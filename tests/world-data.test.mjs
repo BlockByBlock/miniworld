@@ -101,6 +101,16 @@ test('rejects doorways with insufficient player clearance in either direction', 
   }
 });
 
+test('a doorway must reach the walkable space in each connected room', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  const entry = copy.corridors.find((corridor) => corridor.id === 'entry-corridor');
+  Object.assign(entry.bounds, { minX: 7, maxX: 11, minZ: 18, maxZ: 20 });
+  assert.doesNotThrow(() => loadWorldData(copy));
+
+  Object.assign(entry.bounds, { minX: 9, maxX: 13 });
+  assert.throws(() => loadWorldData(copy), /doorway.*walkable.*entrance/i);
+});
+
 test('rejects missing or reassigned progression corridors', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   const north = copy.corridors.find((corridor) => corridor.id === 'north-corridor');
@@ -109,6 +119,15 @@ test('rejects missing or reassigned progression corridors', () => {
   assert.throws(() => validateWorldData(copy), /missing progression corridor north-corridor/i);
   [north.id, keep.id] = [keep.id, 'north-corridor'];
   assert.throws(() => validateWorldData(copy), /north-corridor.*connect.*hub.*northHall/i);
+});
+
+test('loading bounds preserves the validated progression corridor identity and endpoints', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  const north = copy.corridors.find((corridor) => corridor.id === 'north-corridor');
+  Object.assign(north.bounds, { id: 'north-entry', connects: ['hub', 'northLibrary'] });
+
+  const world = loadWorldData(copy);
+  assert.deepEqual(world.corridorById.get('north-corridor')?.connects, ['hub', 'northHall']);
 });
 
 test('rejects malformed town placements', () => {

@@ -1,5 +1,10 @@
 import worldJson from './data/world.json' with { type: 'json' };
-import { PROGRESSION_GATES, gateOpeningWidth, gateTravelsAlongZ } from './game/world-rules.js';
+import {
+  PROGRESSION_GATES,
+  gateOpeningWidth,
+  gateTravelsAlongZ,
+  gateWallPosition,
+} from './game/world-rules.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
 const SECTION_SHAPES = {
@@ -199,9 +204,22 @@ function validateCorridors(corridors, roomsById, errors) {
       continue;
     }
     const [first, second] = connectedRooms;
-    const openingWidth = gateOpeningWidth(corridor.bounds, gateTravelsAlongZ(first.bounds, second.bounds));
-    if (openingWidth <= 2 * DUNGEON_ACTOR_PADDING) {
+    const travelsAlongZ = gateTravelsAlongZ(first.bounds, second.bounds);
+    const halfUsableWidth = gateOpeningWidth(corridor.bounds, travelsAlongZ) / 2 - DUNGEON_ACTOR_PADDING;
+    if (halfUsableWidth <= 0) {
       errors.add(`${path}.bounds`, 'doorway must leave enough clearance for the player');
+      continue;
+    }
+    const doorway = gateWallPosition(corridor.bounds, first.bounds, travelsAlongZ);
+    const center = travelsAlongZ ? doorway.x : doorway.z;
+    for (const { id, bounds } of connectedRooms) {
+      const roomMin = travelsAlongZ ? bounds.minX : bounds.minZ;
+      const roomMax = travelsAlongZ ? bounds.maxX : bounds.maxZ;
+      const passageMin = Math.max(center - halfUsableWidth, roomMin + DUNGEON_ACTOR_PADDING);
+      const passageMax = Math.min(center + halfUsableWidth, roomMax - DUNGEON_ACTOR_PADDING);
+      if (passageMin >= passageMax) {
+        errors.add(`${path}.bounds`, `doorway must overlap walkable space in ${id}`);
+      }
     }
   }
 
@@ -441,9 +459,8 @@ export function validateWorldData(raw, options = {}) {
   errors.throwIfAny();
 }
 
-function normalizeBounds(record) {
-  const { bounds, ...rest } = record;
-  return { ...rest, ...bounds };
+function normalizeBounds({ bounds: { minX, maxX, minZ, maxZ }, ...record }) {
+  return { ...record, minX, maxX, minZ, maxZ };
 }
 
 export function loadWorldData(raw) {
