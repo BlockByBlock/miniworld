@@ -107,7 +107,10 @@ test('a doorway must reach the walkable space in each connected room', () => {
   Object.assign(entry.bounds, { minX: 7, maxX: 11, minZ: 18, maxZ: 20 });
   assert.doesNotThrow(() => loadWorldData(copy));
 
-  Object.assign(entry.bounds, { minX: 9, maxX: 13 });
+  Object.assign(entry.bounds, { minZ: 18.04 });
+  assert.throws(() => loadWorldData(copy), /doorway.*walkable.*hub/i);
+
+  Object.assign(entry.bounds, { minX: 9, maxX: 13, minZ: 18 });
   assert.throws(() => loadWorldData(copy), /doorway.*walkable.*entrance/i);
 });
 

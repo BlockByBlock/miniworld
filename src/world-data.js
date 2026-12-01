@@ -217,7 +217,10 @@ function validateCorridors(corridors, roomsById, errors) {
       const roomMax = travelsAlongZ ? bounds.maxX : bounds.maxZ;
       const passageMin = Math.max(center - halfUsableWidth, roomMin + DUNGEON_ACTOR_PADDING);
       const passageMax = Math.min(center + halfUsableWidth, roomMax - DUNGEON_ACTOR_PADDING);
-      if (passageMin >= passageMax) {
+      const travelOverlap = travelsAlongZ
+        ? Math.min(corridor.bounds.maxZ, bounds.maxZ) - Math.max(corridor.bounds.minZ, bounds.minZ)
+        : Math.min(corridor.bounds.maxX, bounds.maxX) - Math.max(corridor.bounds.minX, bounds.minX);
+      if (passageMin >= passageMax || travelOverlap < 0) {
         errors.add(`${path}.bounds`, `doorway must overlap walkable space in ${id}`);
       }
     }
