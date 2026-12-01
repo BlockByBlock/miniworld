@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { WORLD_DATA } from '../../src/world-data.js';
 
 test('entering a room mounts alternate closed corridors on the current wall', { timeout: 60_000 }, async () => {
   const server = await createServer({
@@ -19,7 +19,7 @@ test('entering a room mounts alternate closed corridors on the current wall', { 
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     const page = await browser.newPage({ viewport: { width: 800, height: 500 } });
-    const world = JSON.parse(readFileSync('src/data/world.json', 'utf8'));
+    const world = structuredClone(WORLD_DATA.raw);
     world.corridors.push({
       id: 'north-side-corridor',
       connects: ['hub', 'northHall'],
