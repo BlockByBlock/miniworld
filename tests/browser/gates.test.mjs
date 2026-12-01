@@ -15,7 +15,7 @@ test('entering a room mounts alternate closed corridors on the current wall', { 
     const { port } = server.httpServer.address();
     const origin = `http://127.0.0.1:${port}`;
     browser = await chromium.launch({
-      executablePath: process.env.CHROMIUM_PATH,
+      executablePath: process.env.CHROMIUM_PATH || undefined,
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     const page = await browser.newPage({ viewport: { width: 800, height: 500 } });
@@ -37,13 +37,35 @@ test('entering a room mounts alternate closed corridors on the current wall', { 
       window.__cryptTest.enterDungeon();
       window.__cryptTest.placeAt(0, -10);
       window.__cryptTest.clearRoom();
-      window.__cryptTest.placeAt(-8, -5.2);
+      window.__cryptTest.placeAt(-8, -5.8);
+      window.__cryptWalkTarget = { x: -8, z: -2 };
     });
+    // Walking south while closed must advance to and stop at northHall's wall (z = -4).
+    const blocked = await page.evaluate(async () => {
+      for (let frames = 0; frames < 12; frames += 1) {
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+      }
+      window.__cryptWalkTarget = null;
+      return window.__cryptTest.snapshot();
+    });
+    assert.equal(blocked.roomId, 'northHall');
+    assert.ok(
+      blocked.position.z > -5.5 && blocked.position.z < -4.5,
+      `expected closed gate to block at z=-4, got z=${blocked.position.z}`,
+    );
+
     await page.waitForFunction(() => /bell hub/i.test(document.querySelector('#interaction')?.textContent ?? ''));
     await page.keyboard.press('e');
-    const snapshot = await page.evaluate(() => window.__cryptTest.snapshot());
-    assert.equal(snapshot.gates.find((gate) => gate.corridorId === 'north-side-corridor')?.open, true);
-    assert.deepEqual(snapshot.windowRuntimeErrors, []);
+    await page.evaluate(() => {
+      window.__cryptWalkTarget = { x: -8, z: 3.5 };
+    });
+    await page.waitForFunction(() => window.__cryptTest.snapshot().roomId === 'hub');
+    const crossed = await page.evaluate(() => {
+      window.__cryptWalkTarget = null;
+      return window.__cryptTest.snapshot();
+    });
+    assert.equal(crossed.gates.find((gate) => gate.corridorId === 'north-side-corridor')?.open, false);
+    assert.deepEqual(crossed.windowRuntimeErrors, []);
   } finally {
     await browser?.close();
     await server.close();

@@ -185,7 +185,7 @@ function validateCorridors(corridors, roomsById, errors) {
       }
       return roomsById.get(roomId);
     });
-    if (!boundsValid || connectedRooms.some((room) => room === null)) continue;
+    if (!boundsValid || firstId === secondId || connectedRooms.some((room) => room === null)) continue;
     const geometricNeighbors = [...roomsById.values()]
       .filter((room) => isRecord(room.bounds) && BOUND_KEYS.every((key) => isFiniteNumber(room.bounds[key])))
       .filter((room) => {

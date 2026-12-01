@@ -16,7 +16,7 @@ test('reload preserves the surviving Warden Thrall and keeps the spoils warded',
     const { port } = server.httpServer.address();
     const origin = `http://127.0.0.1:${port}`;
     browser = await chromium.launch({
-      executablePath: process.env.CHROMIUM_PATH,
+      executablePath: process.env.CHROMIUM_PATH || undefined,
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     const page = await browser.newPage({ viewport: { width: 800, height: 500 } });

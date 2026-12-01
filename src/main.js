@@ -610,6 +610,12 @@ function moveGateAssemblyToRoom(gate, roomId) {
   gate.position.set(nextPosition.x, 0, nextPosition.z);
 }
 
+function setGateWallFrameVisible(gate, roomId, visible) {
+  gate.wallFrames.get(roomId)?.forEach((root) => {
+    root.visible = visible;
+  });
+}
+
 function mountGateFrameOnRoom(gate, roomId, hiddenRoomId) {
   moveGateAssemblyToRoom(gate, roomId);
   setGateWallFrameVisible(gate, roomId, true);
@@ -622,12 +628,6 @@ function syncClosedGatesToRoom(roomId) {
     const otherRoomId = gate.roomIds.find((id) => id !== roomId);
     mountGateFrameOnRoom(gate, roomId, otherRoomId);
   }
-}
-
-function setGateWallFrameVisible(gate, roomId, visible) {
-  gate.wallFrames.get(roomId)?.forEach((root) => {
-    root.visible = visible;
-  });
 }
 
 function buildGateWallFrame({ corridor, position, travelsAlongZ, openingWidth }) {
