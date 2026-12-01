@@ -32,6 +32,11 @@ test('round-trips a checkpoint and clears it', () => {
   const storage = memoryStorage();
   writeCheckpoint(storage, checkpoint);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...checkpoint, version: 1 });
+  for (const livingWardenThralls of [[], ['warden-thrall-east']]) {
+    const withThralls = { ...checkpoint, livingWardenThralls };
+    writeCheckpoint(storage, withThralls);
+    assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withThralls, version: 1 });
+  }
   clearCheckpoint(storage);
   assert.equal(readCheckpoint(storage, WORLD_DATA), null);
 });
@@ -43,6 +48,7 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, deadEnemies: ['missing-spawn'] },
     { ...checkpoint, openedChests: ['missing-chest'] },
     { ...checkpoint, livingWardenThralls: ['missing-thrall'] },
+    { ...checkpoint, livingWardenThralls: null },
     { ...checkpoint, equippedSlot: 0 },
     { ...checkpoint, equippedSlot: '1' },
     { ...checkpoint, position: { x: 0, z: 9 } },

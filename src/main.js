@@ -610,6 +610,20 @@ function moveGateAssemblyToRoom(gate, roomId) {
   gate.position.set(nextPosition.x, 0, nextPosition.z);
 }
 
+function mountGateFrameOnRoom(gate, roomId, hiddenRoomId) {
+  moveGateAssemblyToRoom(gate, roomId);
+  setGateWallFrameVisible(gate, roomId, true);
+  setGateWallFrameVisible(gate, hiddenRoomId, false);
+}
+
+function syncClosedGatesToRoom(roomId) {
+  for (const gate of state.gates) {
+    if (gate.open || !gate.roomIds.includes(roomId) || gate.wallRoomId === roomId) continue;
+    const otherRoomId = gate.roomIds.find((id) => id !== roomId);
+    mountGateFrameOnRoom(gate, roomId, otherRoomId);
+  }
+}
+
 function setGateWallFrameVisible(gate, roomId, visible) {
   gate.wallFrames.get(roomId)?.forEach((root) => {
     root.visible = visible;
@@ -1025,6 +1039,7 @@ function enterDungeon(checkpoint = null) {
   state.currentZoneId = state.currentRoomId;
   state.discoveredRooms = new Set([...(checkpoint?.discoveredRooms ?? []), state.currentRoomId]);
   if (checkpoint) applyCheckpointProgress(checkpoint);
+  syncClosedGatesToRoom(state.currentRoomId);
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
   updateZoneVisibility(state.currentRoomId, true);
@@ -1196,6 +1211,7 @@ function updateProgression() {
     traversedGate.toRoomId = null;
   }
   state.currentRoomId = transition.roomId;
+  syncClosedGatesToRoom(transition.roomId);
   state.discoveredRooms.add(transition.roomId);
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
@@ -1597,9 +1613,7 @@ function openGate(gate) {
     return;
   }
   for (const { gate: otherGate, fromRoomId, toRoomId } of applyGateOpen(state.gates, gate, state.currentRoomId)) {
-    moveGateAssemblyToRoom(otherGate, fromRoomId);
-    setGateWallFrameVisible(otherGate, fromRoomId, true);
-    setGateWallFrameVisible(otherGate, toRoomId, false);
+    mountGateFrameOnRoom(otherGate, fromRoomId, toRoomId);
     otherGate.root.visible = true;
   }
   setGateWallFrameVisible(gate, gate.fromRoomId, true);
