@@ -89,6 +89,50 @@ test('rejects corridors with a third geometric room neighbor', () => {
   assert.throws(() => validateWorldData(copy), /corridors\[0\].*geometric.*neighbor/i);
 });
 
+test('rejects doorways with insufficient player clearance in either direction', () => {
+  const narrowCorridors = [
+    ['entry-corridor', { minX: -1, maxX: 1 }],
+    ['west-corridor', { minZ: 6.75, maxZ: 9.25 }],
+  ];
+  for (const [id, bounds] of narrowCorridors) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    Object.assign(copy.corridors.find((corridor) => corridor.id === id).bounds, bounds);
+    assert.throws(() => validateWorldData(copy), /doorway.*clearance/i);
+  }
+});
+
+test('a doorway must reach the walkable space in each connected room', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  const entry = copy.corridors.find((corridor) => corridor.id === 'entry-corridor');
+  Object.assign(entry.bounds, { minX: 7, maxX: 11, minZ: 18, maxZ: 20 });
+  assert.doesNotThrow(() => loadWorldData(copy));
+
+  Object.assign(entry.bounds, { minZ: 18.04 });
+  assert.throws(() => loadWorldData(copy), /doorway.*walkable.*hub/i);
+
+  Object.assign(entry.bounds, { minX: 9, maxX: 13, minZ: 18 });
+  assert.throws(() => loadWorldData(copy), /doorway.*walkable.*entrance/i);
+});
+
+test('rejects missing or reassigned progression corridors', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  const north = copy.corridors.find((corridor) => corridor.id === 'north-corridor');
+  const keep = copy.corridors.find((corridor) => corridor.id === 'warden-corridor');
+  north.id = 'north-entry';
+  assert.throws(() => validateWorldData(copy), /missing progression corridor north-corridor/i);
+  [north.id, keep.id] = [keep.id, 'north-corridor'];
+  assert.throws(() => validateWorldData(copy), /north-corridor.*connect.*hub.*northHall/i);
+});
+
+test('loading bounds preserves the validated progression corridor identity and endpoints', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  const north = copy.corridors.find((corridor) => corridor.id === 'north-corridor');
+  Object.assign(north.bounds, { id: 'north-entry', connects: ['hub', 'northLibrary'] });
+
+  const world = loadWorldData(copy);
+  assert.deepEqual(world.corridorById.get('north-corridor')?.connects, ['hub', 'northHall']);
+});
+
 test('rejects malformed town placements', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.town.placements = null;

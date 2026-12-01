@@ -13,6 +13,7 @@ import {
   createSlotPool,
 } from './optimization-contracts.js';
 import {
+  DUNGEON_ACTOR_PADDING,
   cameraRelativeDirection,
   createNavigationContext,
   isWalkablePoint,
@@ -21,6 +22,7 @@ import {
 import { initAudio, isMuted, playSfx, setMuted } from './audio.js';
 import { browserStorage, clearCheckpoint, readCheckpoint, writeCheckpoint } from './save-game.js';
 import { WORLD_DATA } from './world-data.js';
+import { WARDEN_THRALL_SPAWNS } from './game/warden-thralls.js';
 import {
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
@@ -36,6 +38,7 @@ import {
   findRoomAt,
   findZoneAt,
   gateCrossing,
+  gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
   hasBranchSeals,
@@ -160,8 +163,8 @@ const state = {
   finished: false,
   failed: false,
   paused: false,
-  playerHp: 100,
-  playerMaxHp: 100,
+  playerHp: WORLD_DATA.player.maxHp,
+  playerMaxHp: WORLD_DATA.player.maxHp,
   playerBuffTimer: 0,
   actionCooldowns: Object.fromEntries(Object.keys(ACTIONS).map((key) => [key, 0])),
   seals: { west: false, east: false },
@@ -599,8 +602,7 @@ function buildChests() {
 
 function moveGateAssemblyToRoom(gate, roomId) {
   gate.wallRoomId = roomId;
-  const corridor = ZONE_BY_ID.get(gate.corridorId);
-  const nextPosition = gateWallPosition(corridor, ZONE_BY_ID.get(roomId), gate.travelsAlongZ);
+  const nextPosition = gate.wallPositions.get(roomId);
   const offsetX = nextPosition.x - gate.position.x;
   const offsetZ = nextPosition.z - gate.position.z;
   if (Math.abs(offsetX) + Math.abs(offsetZ) < 0.001) return;
@@ -614,8 +616,22 @@ function setGateWallFrameVisible(gate, roomId, visible) {
   });
 }
 
-function buildGateWallFrame({ corridor, roomId, travelsAlongZ, openingWidth }) {
-  const { x, z } = gateWallPosition(corridor, ZONE_BY_ID.get(roomId), travelsAlongZ);
+function mountGateFrameOnRoom(gate, roomId, hiddenRoomId) {
+  moveGateAssemblyToRoom(gate, roomId);
+  setGateWallFrameVisible(gate, roomId, true);
+  setGateWallFrameVisible(gate, hiddenRoomId, false);
+}
+
+function syncClosedGatesToRoom(roomId) {
+  for (const gate of state.gates) {
+    if (gate.open || !gate.roomIds.includes(roomId) || gate.wallRoomId === roomId) continue;
+    const otherRoomId = gate.roomIds.find((id) => id !== roomId);
+    mountGateFrameOnRoom(gate, roomId, otherRoomId);
+  }
+}
+
+function buildGateWallFrame({ corridor, position, travelsAlongZ, openingWidth }) {
+  const { x, z } = position;
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
@@ -660,10 +676,9 @@ function buildGateWallFrame({ corridor, roomId, travelsAlongZ, openingWidth }) {
   return wallRoots;
 }
 
-function buildGateCorridorWalls({ corridor, roomIds, travelsAlongZ, openingWidth }) {
+function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, openingWidth }) {
   const corridorX = (corridor.minX + corridor.maxX) / 2;
   const corridorZ = (corridor.minZ + corridor.maxZ) / 2;
-  const endpointPositions = roomIds.map((roomId) => gateWallPosition(corridor, ZONE_BY_ID.get(roomId), travelsAlongZ));
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
@@ -719,27 +734,28 @@ function buildGates() {
     if (roomIds.length !== 2) {
       throw new Error(`Corridor ${corridor.id} must connect exactly two rooms.`);
     }
-    const width = corridor.maxX - corridor.minX;
-    const depth = corridor.maxZ - corridor.minZ;
     const [firstRoom, secondRoom] = roomIds.map((id) => ZONE_BY_ID.get(id));
     const travelsAlongZ = gateTravelsAlongZ(firstRoom, secondRoom);
+    const wallPositions = new Map([
+      [firstRoom.id, gateWallPosition(corridor, firstRoom, secondRoom, travelsAlongZ)],
+      [secondRoom.id, gateWallPosition(corridor, secondRoom, firstRoom, travelsAlongZ)],
+    ]);
     // MAP room order follows progression, so mount the gate on the wall of the
     // first connected room until the player opens it.
-    const { x, z } = gateWallPosition(corridor, firstRoom, travelsAlongZ);
-    const span = travelsAlongZ ? width : depth;
-    const openingWidth = Math.min(3.6, span - 1.2);
+    const { x, z } = wallPositions.get(firstRoom.id);
+    const openingWidth = gateOpeningWidth(corridor, travelsAlongZ);
     const parent = zoneRenderGroups.get(corridor.id);
     // Bridge the two room wall planes along the corridor so the side walls do
     // not leave a visible strip of corridor tiles between the sections.
     buildGateCorridorWalls({
       corridor,
-      roomIds,
+      endpointPositions: [...wallPositions.values()],
       travelsAlongZ,
       openingWidth,
     });
-    const wallFrames = new Map(roomIds.map((roomId) => [roomId, buildGateWallFrame({
+    const wallFrames = new Map([...wallPositions].map(([roomId, position]) => [roomId, buildGateWallFrame({
       corridor,
-      roomId,
+      position,
       travelsAlongZ,
       openingWidth,
     })]));
@@ -762,6 +778,7 @@ function buildGates() {
       travelsAlongZ,
       position: new THREE.Vector3(x, 0, z),
       wallRoomId: firstRoom.id,
+      wallPositions,
       root,
       wallFrames,
       open: false,
@@ -778,7 +795,6 @@ function buildActors() {
     sceneRoot: townScene,
   });
   for (const spawn of WORLD_DATA.enemySpawns) {
-    const profile = ENEMY_PROFILES[spawn.profileKey];
     const [x, z] = spawn.position;
     const enemy = spawnActor({
       assetKey: spawn.assetKey,
@@ -787,8 +803,8 @@ function buildActors() {
       x,
       z,
       height: spawn.height,
-      maxHp: profile.maxHp,
-      speed: profile.speed,
+      maxHp: spawn.maxHp,
+      speed: spawn.speed,
       profileKey: spawn.profileKey,
       roomId: spawn.roomId,
     });
@@ -1023,6 +1039,7 @@ function enterDungeon(checkpoint = null) {
   state.currentZoneId = state.currentRoomId;
   state.discoveredRooms = new Set([...(checkpoint?.discoveredRooms ?? []), state.currentRoomId]);
   if (checkpoint) applyCheckpointProgress(checkpoint);
+  syncClosedGatesToRoom(state.currentRoomId);
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
   updateZoneVisibility(state.currentRoomId, true);
@@ -1056,6 +1073,10 @@ function saveCheckpoint() {
     archiveKey: state.archiveKey,
     openedChests: state.chests.filter((chest) => chest.opened).map((chest) => chest.id),
     deadEnemies: enemies.filter((enemy) => enemy.dead && enemy.spawnId).map((enemy) => enemy.spawnId),
+    // An empty list records that the Warden summoned thralls and all were defeated.
+    livingWardenThralls: state.wardenSummoned
+      ? enemies.filter((enemy) => enemy.wardenThrallId && !enemy.dead).map((enemy) => enemy.wardenThrallId)
+      : undefined,
     loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, position }) => ({ itemId, x: position.x, z: position.z })),
     // An open gate is saved as closed on the side it was opened from, the
     // same placement applyGateOpen gives a gate closed by opening another.
@@ -1091,6 +1112,7 @@ function applyCheckpointProgress(checkpoint) {
     enemy.lootDropped = true;
     enemy.root.visible = false;
   }
+  if (checkpoint.livingWardenThralls !== undefined) spawnWardenAdds(checkpoint.livingWardenThralls);
   for (const drop of checkpoint.loot) createLootVisual(drop.itemId, new THREE.Vector3(drop.x, 0, drop.z));
   for (const saved of checkpoint.gates) {
     const gate = findGate(saved.corridorId);
@@ -1189,6 +1211,7 @@ function updateProgression() {
     traversedGate.toRoomId = null;
   }
   state.currentRoomId = transition.roomId;
+  syncClosedGatesToRoom(transition.roomId);
   state.discoveredRooms.add(transition.roomId);
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
@@ -1590,9 +1613,7 @@ function openGate(gate) {
     return;
   }
   for (const { gate: otherGate, fromRoomId, toRoomId } of applyGateOpen(state.gates, gate, state.currentRoomId)) {
-    moveGateAssemblyToRoom(otherGate, fromRoomId);
-    setGateWallFrameVisible(otherGate, fromRoomId, true);
-    setGateWallFrameVisible(otherGate, toRoomId, false);
+    mountGateFrameOnRoom(otherGate, fromRoomId, toRoomId);
     otherGate.root.visible = true;
   }
   setGateWallFrameVisible(gate, gate.fromRoomId, true);
@@ -2378,7 +2399,7 @@ function updatePlayer(delta) {
       const cameraRelative = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
       movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
       const speed = player.speed * (state.playerBuffTimer > 0 ? 1.25 : 1);
-      moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, 0.65);
+      moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
       player.faceDirection(movementDirection);
       player.play(['running', 'walking']);
       if (state.footstepTimer <= 0) {
@@ -2410,7 +2431,7 @@ function updateWeaponState(delta) {
 function moveEnemy(enemy, direction, speed, delta) {
   if (direction.lengthSq() <= 0.001) return;
   direction.normalize();
-  moveActorWithinMap(enemy, direction.x * speed * delta, direction.z * speed * delta, 0.65);
+  moveActorWithinMap(enemy, direction.x * speed * delta, direction.z * speed * delta, DUNGEON_ACTOR_PADDING);
   enemy.faceDirection(direction);
   enemy.play(['running', 'walking']);
 }
@@ -2542,27 +2563,30 @@ function startWardenPhaseTwo(enemy) {
   setToast('The Crypt Warden tears open the dark. Keep moving.', 2800);
 }
 
-function spawnWardenAdds() {
+function spawnWardenAdds(livingThrallIds) {
   if (state.wardenSummoned) return;
   state.wardenSummoned = true;
-  for (const x of [-4.2, 4.2]) {
+  const restoring = livingThrallIds !== undefined;
+  for (const { id, x, z } of WARDEN_THRALL_SPAWNS) {
+    if (restoring && !livingThrallIds.includes(id)) continue;
     const add = spawnActor({
       assetKey: 'skeletonWarrior',
       type: 'enemy',
       name: 'Warden Thrall',
       x,
-      z: -43,
+      z,
       height: 1.75,
       maxHp: 200,
       speed: 1.2,
       profileKey: 'rusher',
       roomId: 'wardenKeep',
     });
-    add.awake = true;
+    add.wardenThrallId = id;
+    add.awake = !restoring;
     enemies.push(add);
-    spawnBurst(add.root.position, 0x9a73bd, 18);
+    if (!restoring) spawnBurst(add.root.position, 0x9a73bd, 18);
   }
-  setToast('The Crypt Warden calls two thralls from the dust!', 2600);
+  if (!restoring) setToast('The Crypt Warden calls two thralls from the dust!', 2600);
 }
 
 function updatePendingMelee(enemy, delta) {

@@ -16,6 +16,11 @@ export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4 };
 
 // --- Gates ---------------------------------------------------------------
 
+export const PROGRESSION_GATES = {
+  north: { id: 'north-corridor', fromRoomId: 'hub', toRoomId: 'northHall' },
+  keep: { id: 'warden-corridor', fromRoomId: 'northLibrary', toRoomId: 'wardenKeep' },
+};
+
 export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
@@ -35,10 +40,11 @@ export function evaluateGateOpen({
       message: `The gate is sealed by ${livingInRoomCount} remaining guardian${livingInRoomCount === 1 ? '' : 's'}.`,
     };
   }
-  if (gate.corridorId === 'north-corridor' && currentRoomId === 'hub' && !hasBranchSeals(seals)) {
+  const { north, keep } = PROGRESSION_GATES;
+  if (currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(seals)) {
     return { ok: false, code: 'seals-required', message: 'Claim both branch seals to open the northern way.' };
   }
-  if (gate.corridorId === 'warden-corridor' && currentRoomId === 'northLibrary' && !archiveKey) {
+  if (currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !archiveKey) {
     return { ok: false, code: 'archive-key-required', message: 'The Archive key opens the Warden’s Keep.' };
   }
   return { ok: true, code: 'opened', message: '' };
@@ -49,13 +55,20 @@ export function gateTravelsAlongZ(first, second) {
     > Math.abs(first.minX + first.maxX - second.minX - second.maxX);
 }
 
-// Both adapters interact with the doorway on the current room's wall.
-export function gateWallPosition(corridor, room, travelsAlongZ) {
+export function gateOpeningWidth(corridor, travelsAlongZ) {
+  const span = travelsAlongZ ? corridor.maxX - corridor.minX : corridor.maxZ - corridor.minZ;
+  return Math.min(3.6, span - 1.2);
+}
+
+// The adjoining room selects the wall even when the corridor extends into a room.
+export function gateWallPosition(corridor, room, adjoiningRoom, travelsAlongZ) {
   const x = (corridor.minX + corridor.maxX) / 2;
   const z = (corridor.minZ + corridor.maxZ) / 2;
+  const wallX = room.minX + room.maxX < adjoiningRoom.minX + adjoiningRoom.maxX ? room.maxX : room.minX;
+  const wallZ = room.minZ + room.maxZ < adjoiningRoom.minZ + adjoiningRoom.maxZ ? room.maxZ : room.minZ;
   return {
-    x: travelsAlongZ ? x : (room.minX + room.maxX) / 2 < x ? room.maxX : room.minX,
-    z: travelsAlongZ ? (room.minZ + room.maxZ) / 2 < z ? room.maxZ : room.minZ : z,
+    x: travelsAlongZ ? x : wallX,
+    z: travelsAlongZ ? wallZ : z,
   };
 }
 

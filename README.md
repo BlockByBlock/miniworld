@@ -89,5 +89,9 @@ Headless time advances in 0.1-second steps. Shorter increments carry over to
 the next tick. Load checkpoints into a core using the same world. Start a fresh
 game before running the full scripted delve.
 
+Run the browser regressions with `npm run test:browser` after
+`npx playwright install chromium` (or with Chrome installed locally). Set
+`CHROMIUM_PATH` to use a specific Chromium executable.
+
 See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for the exact source commit and
 license record for the bundled models.

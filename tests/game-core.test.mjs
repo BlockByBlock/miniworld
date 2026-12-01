@@ -105,6 +105,21 @@ test('closed gates block headless traversal until opened', () => {
   assert.equal(core.describe().room, 'hub');
 });
 
+test('an extended corridor keeps its return gate on the adjoining wall', () => {
+  const raw = structuredClone(WORLD_DATA.raw);
+  raw.corridors.find(({ id }) => id === 'entry-corridor').bounds.minZ = -2.5;
+  const core = createGameCore({ worldData: loadWorldData(raw) });
+  enterDungeon(core);
+
+  assert.equal(core.moveTo(0, 21.4).ok, true);
+  assert.equal(core.interact().corridorId, 'entry-corridor');
+  assert.equal(core.moveTo(0, 16.7).ok, true);
+  assert.equal(core.describe().room, 'hub');
+  assert.equal(core.interact().corridorId, 'entry-corridor');
+  assert.equal(core.moveTo(0, 22).ok, true);
+  assert.equal(core.describe().room, 'entrance');
+});
+
 test('switching gates reveals only the chosen room and closes after full entry', () => {
   const core = freshCore();
   enterDungeon(core);
@@ -176,6 +191,29 @@ test('the north gate requires both seals and can be reached through interact', (
   checkpoint.state.seals = { west: true, east: true };
   core.loadCheckpoint(checkpoint);
   assert.equal(core.interact().corridorId, 'north-corridor');
+});
+
+test('an alternate corridor from the hub into the north requires the same seals', () => {
+  const raw = structuredClone(WORLD_DATA.raw);
+  const corridorId = 'north-side-corridor';
+  raw.corridors.push({
+    id: corridorId,
+    connects: ['hub', 'northHall'],
+    bounds: { minX: -11, maxX: -5, minZ: -4, maxZ: 2 },
+  });
+  const core = createGameCore({ worldData: loadWorldData(raw) });
+  enterDungeon(core);
+  assert.equal(core.openGate('entry-corridor').ok, true);
+  assert.equal(core.moveTo(0, 12.5).ok, true);
+  assert.equal(core.openGate(corridorId).code, 'seals-required');
+
+  const checkpoint = core.saveCheckpoint();
+  checkpoint.state.seals = { west: true, east: true };
+  core.loadCheckpoint(checkpoint);
+  assert.equal(core.openGate(corridorId).ok, true);
+  assert.equal(core.moveTo(-8, 3.5).ok, true);
+  assert.equal(core.moveTo(-8, -5.6).ok, true);
+  assert.equal(core.describe().room, 'northHall');
 });
 
 test('seal chests stay warded until their whole branch is cleared', () => {

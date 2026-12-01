@@ -3,6 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { zoneContains } from './game/world-rules.js';
+import { WARDEN_THRALL_SPAWNS } from './game/warden-thralls.js';
 import { isFiniteNumber } from './world-data.js';
 
 export const CHECKPOINT_KEY = 'forgotten-crypt:checkpoint';
@@ -18,6 +19,7 @@ export function browserStorage() {
 
 const isBoolean = (value) => typeof value === 'boolean';
 const everyIn = (values, allowed) => Array.isArray(values) && values.every((value) => allowed.has(value));
+const thrallIds = new Set(WARDEN_THRALL_SPAWNS.map(({ id }) => id));
 
 export function isValidCheckpoint(value, world) {
   if (!value || typeof value !== 'object' || value.version !== CHECKPOINT_VERSION) return false;
@@ -46,6 +48,7 @@ export function isValidCheckpoint(value, world) {
     && isBoolean(value.archiveKey)
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
+    && (value.livingWardenThralls === undefined || everyIn(value.livingWardenThralls, thrallIds))
     && Array.isArray(value.loot)
     && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)

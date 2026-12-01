@@ -1,4 +1,11 @@
 import worldJson from './data/world.json' with { type: 'json' };
+import {
+  PROGRESSION_GATES,
+  gateOpeningWidth,
+  gateTravelsAlongZ,
+  gateWallPosition,
+} from './game/world-rules.js';
+import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
 const SECTION_SHAPES = {
   assets: 'object',
@@ -178,7 +185,7 @@ function validateCorridors(corridors, roomsById, errors) {
       }
       return roomsById.get(roomId);
     });
-    if (!boundsValid || connectedRooms.some((room) => room === null)) continue;
+    if (!boundsValid || firstId === secondId || connectedRooms.some((room) => room === null)) continue;
     const geometricNeighbors = [...roomsById.values()]
       .filter((room) => isRecord(room.bounds) && BOUND_KEYS.every((key) => isFiniteNumber(room.bounds[key])))
       .filter((room) => {
@@ -194,6 +201,38 @@ function validateCorridors(corridors, roomsById, errors) {
     if (declaredNeighbors.length !== geometricNeighbors.length
       || declaredNeighbors.some((roomId, roomIndex) => roomId !== geometricNeighbors[roomIndex])) {
       errors.add(`${path}.connects`, `must match geometric room neighbors (${geometricNeighbors.join(', ') || 'none'})`);
+      continue;
+    }
+    const [first, second] = connectedRooms;
+    const travelsAlongZ = gateTravelsAlongZ(first.bounds, second.bounds);
+    const halfUsableWidth = gateOpeningWidth(corridor.bounds, travelsAlongZ) / 2 - DUNGEON_ACTOR_PADDING;
+    if (halfUsableWidth <= 0) {
+      errors.add(`${path}.bounds`, 'doorway must leave enough clearance for the player');
+      continue;
+    }
+    const doorway = gateWallPosition(corridor.bounds, first.bounds, second.bounds, travelsAlongZ);
+    const center = travelsAlongZ ? doorway.x : doorway.z;
+    for (const { id, bounds } of connectedRooms) {
+      const roomMin = travelsAlongZ ? bounds.minX : bounds.minZ;
+      const roomMax = travelsAlongZ ? bounds.maxX : bounds.maxZ;
+      const passageMin = Math.max(center - halfUsableWidth, roomMin + DUNGEON_ACTOR_PADDING);
+      const passageMax = Math.min(center + halfUsableWidth, roomMax - DUNGEON_ACTOR_PADDING);
+      const travelOverlap = travelsAlongZ
+        ? Math.min(corridor.bounds.maxZ, bounds.maxZ) - Math.max(corridor.bounds.minZ, bounds.minZ)
+        : Math.min(corridor.bounds.maxX, bounds.maxX) - Math.max(corridor.bounds.minX, bounds.minX);
+      if (passageMin >= passageMax || travelOverlap < 0) {
+        errors.add(`${path}.bounds`, `doorway must overlap walkable space in ${id}`);
+      }
+    }
+  }
+
+  for (const { id, fromRoomId, toRoomId } of Object.values(PROGRESSION_GATES)) {
+    const corridor = corridors.find((candidate) => candidate?.id === id);
+    if (!corridor) {
+      errors.add('corridors', `missing progression corridor ${id}`);
+    } else if (!Array.isArray(corridor.connects)
+      || !corridor.connects.includes(fromRoomId) || !corridor.connects.includes(toRoomId)) {
+      errors.add(`corridors (${id}).connects`, `must connect ${fromRoomId} and ${toRoomId}`);
     }
   }
 }
@@ -258,7 +297,7 @@ function validateEnemyProfiles(profiles, errors) {
       continue;
     }
     if (!PROFILE_KINDS.has(profile.kind)) errors.add(`${path}.kind`, 'must be melee, pulse, support, or warden');
-    for (const field of ['damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash', 'maxHp', 'speed', 'height']) {
+    for (const field of ['damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash']) {
       validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     }
     for (const field of ['chaseMult', 'radius', 'heal', 'slamCooldown']) {
@@ -423,9 +462,8 @@ export function validateWorldData(raw, options = {}) {
   errors.throwIfAny();
 }
 
-function normalizeBounds(record) {
-  const { bounds, ...rest } = record;
-  return { ...rest, ...bounds };
+function normalizeBounds({ bounds: { minX, maxX, minZ, maxZ }, ...record }) {
+  return { ...record, minX, maxX, minZ, maxZ };
 }
 
 export function loadWorldData(raw) {

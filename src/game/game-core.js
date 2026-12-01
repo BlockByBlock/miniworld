@@ -12,6 +12,7 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import {
+  DUNGEON_ACTOR_PADDING,
   createNavigationContext,
   isWalkablePoint,
   stepActorWithinMap,
@@ -178,10 +179,9 @@ export function createGameCore({
   const gateByCorridor = (corridorId) => state.gates.find((gate) => gate.corridorId === corridorId) ?? null;
 
   function gatePosition(gate) {
-    const first = zoneById.get(gate.roomIds[0]);
-    const second = zoneById.get(gate.roomIds[1]);
-    return gateWallPosition(zoneById.get(gate.corridorId), zoneById.get(state.currentRoomId),
-      gateTravelsAlongZ(first, second));
+    const room = zoneById.get(state.currentRoomId);
+    const adjoiningRoom = zoneById.get(gate.roomIds.find((id) => id !== room.id));
+    return gateWallPosition(zoneById.get(gate.corridorId), room, adjoiningRoom, gateTravelsAlongZ(room, adjoiningRoom));
   }
 
   // Equipment rules (mirrors main.js): an equipped item scales damage and
@@ -318,7 +318,7 @@ export function createGameCore({
       }
       const step = Math.min(distance, worldData.player.speed * 1.15 * SIM_STEP_SECONDS);
       stepActorWithinMap(point, (dx / distance) * step, (dz / distance) * step,
-        navigation.modeBounds(), isTraversable, 0.65);
+        navigation.modeBounds(), isTraversable, DUNGEON_ACTOR_PADDING);
       if (distance - Math.hypot(x - point.x, z - point.z) <= STEP_EPSILON) break;
       state.started = true;
       state.playerX = point.x;
