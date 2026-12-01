@@ -1,4 +1,5 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const DUNGEON_ACTOR_PADDING = 0.65;
 
 export function createNavigationContext({
   getMode,

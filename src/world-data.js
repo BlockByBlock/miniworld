@@ -1,4 +1,6 @@
 import worldJson from './data/world.json' with { type: 'json' };
+import { PROGRESSION_GATES, gateOpeningWidth, gateTravelsAlongZ } from './game/world-rules.js';
+import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
 const SECTION_SHAPES = {
   assets: 'object',
@@ -194,6 +196,22 @@ function validateCorridors(corridors, roomsById, errors) {
     if (declaredNeighbors.length !== geometricNeighbors.length
       || declaredNeighbors.some((roomId, roomIndex) => roomId !== geometricNeighbors[roomIndex])) {
       errors.add(`${path}.connects`, `must match geometric room neighbors (${geometricNeighbors.join(', ') || 'none'})`);
+      continue;
+    }
+    const [first, second] = connectedRooms;
+    const openingWidth = gateOpeningWidth(corridor.bounds, gateTravelsAlongZ(first.bounds, second.bounds));
+    if (openingWidth <= 2 * DUNGEON_ACTOR_PADDING) {
+      errors.add(`${path}.bounds`, 'doorway must leave enough clearance for the player');
+    }
+  }
+
+  for (const { id, fromRoomId, toRoomId } of Object.values(PROGRESSION_GATES)) {
+    const corridor = corridors.find((candidate) => candidate?.id === id);
+    if (!corridor) {
+      errors.add('corridors', `missing progression corridor ${id}`);
+    } else if (!Array.isArray(corridor.connects)
+      || !corridor.connects.includes(fromRoomId) || !corridor.connects.includes(toRoomId)) {
+      errors.add(`corridors (${id}).connects`, `must connect ${fromRoomId} and ${toRoomId}`);
     }
   }
 }
@@ -258,7 +276,7 @@ function validateEnemyProfiles(profiles, errors) {
       continue;
     }
     if (!PROFILE_KINDS.has(profile.kind)) errors.add(`${path}.kind`, 'must be melee, pulse, support, or warden');
-    for (const field of ['damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash', 'maxHp', 'speed', 'height']) {
+    for (const field of ['damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash']) {
       validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     }
     for (const field of ['chaseMult', 'radius', 'heal', 'slamCooldown']) {

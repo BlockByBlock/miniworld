@@ -8,12 +8,14 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "test:headless": "node tools/crypt-headless.mjs"
+    "test:headless": "node tools/crypt-headless.mjs",
+    "test:browser": "node --test tests/browser/*.test.mjs"
   },
   "dependencies": {
     "three": "^0.178.0"
   },
   "devDependencies": {
+    "playwright": "1.64.1",
     "vite": "^7.0.0"
   }
 }

@@ -42,6 +42,7 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, roomId: 'missingRoom' },
     { ...checkpoint, deadEnemies: ['missing-spawn'] },
     { ...checkpoint, openedChests: ['missing-chest'] },
+    { ...checkpoint, livingWardenThralls: ['missing-thrall'] },
     { ...checkpoint, equippedSlot: 0 },
     { ...checkpoint, equippedSlot: '1' },
     { ...checkpoint, position: { x: 0, z: 9 } },

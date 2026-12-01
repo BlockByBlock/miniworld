@@ -16,6 +16,11 @@ export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4 };
 
 // --- Gates ---------------------------------------------------------------
 
+export const PROGRESSION_GATES = {
+  north: { id: 'north-corridor', fromRoomId: 'hub', toRoomId: 'northHall' },
+  keep: { id: 'warden-corridor', fromRoomId: 'northLibrary', toRoomId: 'wardenKeep' },
+};
+
 export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
@@ -35,10 +40,11 @@ export function evaluateGateOpen({
       message: `The gate is sealed by ${livingInRoomCount} remaining guardian${livingInRoomCount === 1 ? '' : 's'}.`,
     };
   }
-  if (gate.corridorId === 'north-corridor' && currentRoomId === 'hub' && !hasBranchSeals(seals)) {
+  const { north, keep } = PROGRESSION_GATES;
+  if (currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(seals)) {
     return { ok: false, code: 'seals-required', message: 'Claim both branch seals to open the northern way.' };
   }
-  if (gate.corridorId === 'warden-corridor' && currentRoomId === 'northLibrary' && !archiveKey) {
+  if (currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !archiveKey) {
     return { ok: false, code: 'archive-key-required', message: 'The Archive key opens the Warden’s Keep.' };
   }
   return { ok: true, code: 'opened', message: '' };
@@ -47,6 +53,11 @@ export function evaluateGateOpen({
 export function gateTravelsAlongZ(first, second) {
   return Math.abs(first.minZ + first.maxZ - second.minZ - second.maxZ)
     > Math.abs(first.minX + first.maxX - second.minX - second.maxX);
+}
+
+export function gateOpeningWidth(corridor, travelsAlongZ) {
+  const span = travelsAlongZ ? corridor.maxX - corridor.minX : corridor.maxZ - corridor.minZ;
+  return Math.min(3.6, span - 1.2);
 }
 
 // Both adapters interact with the doorway on the current room's wall.

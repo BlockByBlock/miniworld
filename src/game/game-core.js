@@ -12,6 +12,7 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import {
+  DUNGEON_ACTOR_PADDING,
   createNavigationContext,
   isWalkablePoint,
   stepActorWithinMap,
@@ -318,7 +319,7 @@ export function createGameCore({
       }
       const step = Math.min(distance, worldData.player.speed * 1.15 * SIM_STEP_SECONDS);
       stepActorWithinMap(point, (dx / distance) * step, (dz / distance) * step,
-        navigation.modeBounds(), isTraversable, 0.65);
+        navigation.modeBounds(), isTraversable, DUNGEON_ACTOR_PADDING);
       if (distance - Math.hypot(x - point.x, z - point.z) <= STEP_EPSILON) break;
       state.started = true;
       state.playerX = point.x;

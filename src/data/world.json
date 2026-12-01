@@ -151,10 +151,7 @@
       "attackRange": 2.25,
       "attackCooldown": 1.9,
       "windup": 0.32,
-      "leash": 9,
-      "maxHp": 250,
-      "speed": 1.05,
-      "height": 1.8
+      "leash": 9
     },
     "rusher": {
       "kind": "melee",
@@ -164,10 +161,7 @@
       "attackCooldown": 1.65,
       "windup": 0.24,
       "chaseMult": 1.55,
-      "leash": 10,
-      "maxHp": 200,
-      "speed": 1.18,
-      "height": 1.8
+      "leash": 10
     },
     "pulser": {
       "kind": "pulse",
@@ -177,10 +171,7 @@
       "attackCooldown": 3.6,
       "windup": 0.9,
       "radius": 1.8,
-      "leash": 8,
-      "maxHp": 300,
-      "speed": 0.9,
-      "height": 1.8
+      "leash": 8
     },
     "support": {
       "kind": "support",
@@ -191,10 +182,7 @@
       "windup": 0.95,
       "radius": 1.35,
       "heal": 10,
-      "leash": 8,
-      "maxHp": 280,
-      "speed": 0.92,
-      "height": 1.8
+      "leash": 8
     },
     "warden": {
       "kind": "warden",
@@ -204,10 +192,7 @@
       "attackCooldown": 2.15,
       "windup": 0.38,
       "leash": 11,
-      "slamCooldown": 6.4,
-      "maxHp": 2000,
-      "speed": 0.72,
-      "height": 2.2
+      "slamCooldown": 6.4
     }
   },
   "world": {

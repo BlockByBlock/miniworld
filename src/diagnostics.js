@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 import { createCryptProfile, waitForProfileTarget } from './optimization-contracts.js';
 
 // Opt-in browser diagnostics for ?e2e pages: published state snapshots, the
@@ -274,7 +275,8 @@ export function installDiagnostics(game) {
     const distance = movementDirection.length();
     if (distance <= 0.25) return false;
     movementDirection.normalize();
-    moveActorWithinMap(player, movementDirection.x * player.speed * delta * 1.15, movementDirection.z * player.speed * delta * 1.15, 0.65);
+    const step = player.speed * delta * 1.15;
+    moveActorWithinMap(player, movementDirection.x * step, movementDirection.z * step, DUNGEON_ACTOR_PADDING);
     player.faceDirection(movementDirection);
     player.play(['running', 'walking']);
     state.started = true;
