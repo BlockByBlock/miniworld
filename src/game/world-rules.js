@@ -60,13 +60,15 @@ export function gateOpeningWidth(corridor, travelsAlongZ) {
   return Math.min(3.6, span - 1.2);
 }
 
-// Both adapters interact with the doorway on the current room's wall.
-export function gateWallPosition(corridor, room, travelsAlongZ) {
+// The adjoining room selects the wall even when the corridor extends into a room.
+export function gateWallPosition(corridor, room, adjoiningRoom, travelsAlongZ) {
   const x = (corridor.minX + corridor.maxX) / 2;
   const z = (corridor.minZ + corridor.maxZ) / 2;
+  const wallX = room.minX + room.maxX < adjoiningRoom.minX + adjoiningRoom.maxX ? room.maxX : room.minX;
+  const wallZ = room.minZ + room.maxZ < adjoiningRoom.minZ + adjoiningRoom.maxZ ? room.maxZ : room.minZ;
   return {
-    x: travelsAlongZ ? x : (room.minX + room.maxX) / 2 < x ? room.maxX : room.minX,
-    z: travelsAlongZ ? (room.minZ + room.maxZ) / 2 < z ? room.maxZ : room.minZ : z,
+    x: travelsAlongZ ? x : wallX,
+    z: travelsAlongZ ? wallZ : z,
   };
 }
 

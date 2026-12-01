@@ -602,8 +602,7 @@ function buildChests() {
 
 function moveGateAssemblyToRoom(gate, roomId) {
   gate.wallRoomId = roomId;
-  const corridor = ZONE_BY_ID.get(gate.corridorId);
-  const nextPosition = gateWallPosition(corridor, ZONE_BY_ID.get(roomId), gate.travelsAlongZ);
+  const nextPosition = gate.wallPositions.get(roomId);
   const offsetX = nextPosition.x - gate.position.x;
   const offsetZ = nextPosition.z - gate.position.z;
   if (Math.abs(offsetX) + Math.abs(offsetZ) < 0.001) return;
@@ -617,8 +616,8 @@ function setGateWallFrameVisible(gate, roomId, visible) {
   });
 }
 
-function buildGateWallFrame({ corridor, roomId, travelsAlongZ, openingWidth }) {
-  const { x, z } = gateWallPosition(corridor, ZONE_BY_ID.get(roomId), travelsAlongZ);
+function buildGateWallFrame({ corridor, position, travelsAlongZ, openingWidth }) {
+  const { x, z } = position;
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
@@ -663,10 +662,9 @@ function buildGateWallFrame({ corridor, roomId, travelsAlongZ, openingWidth }) {
   return wallRoots;
 }
 
-function buildGateCorridorWalls({ corridor, roomIds, travelsAlongZ, openingWidth }) {
+function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, openingWidth }) {
   const corridorX = (corridor.minX + corridor.maxX) / 2;
   const corridorZ = (corridor.minZ + corridor.maxZ) / 2;
-  const endpointPositions = roomIds.map((roomId) => gateWallPosition(corridor, ZONE_BY_ID.get(roomId), travelsAlongZ));
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
@@ -724,22 +722,26 @@ function buildGates() {
     }
     const [firstRoom, secondRoom] = roomIds.map((id) => ZONE_BY_ID.get(id));
     const travelsAlongZ = gateTravelsAlongZ(firstRoom, secondRoom);
+    const wallPositions = new Map([
+      [firstRoom.id, gateWallPosition(corridor, firstRoom, secondRoom, travelsAlongZ)],
+      [secondRoom.id, gateWallPosition(corridor, secondRoom, firstRoom, travelsAlongZ)],
+    ]);
     // MAP room order follows progression, so mount the gate on the wall of the
     // first connected room until the player opens it.
-    const { x, z } = gateWallPosition(corridor, firstRoom, travelsAlongZ);
+    const { x, z } = wallPositions.get(firstRoom.id);
     const openingWidth = gateOpeningWidth(corridor, travelsAlongZ);
     const parent = zoneRenderGroups.get(corridor.id);
     // Bridge the two room wall planes along the corridor so the side walls do
     // not leave a visible strip of corridor tiles between the sections.
     buildGateCorridorWalls({
       corridor,
-      roomIds,
+      endpointPositions: [...wallPositions.values()],
       travelsAlongZ,
       openingWidth,
     });
-    const wallFrames = new Map(roomIds.map((roomId) => [roomId, buildGateWallFrame({
+    const wallFrames = new Map([...wallPositions].map(([roomId, position]) => [roomId, buildGateWallFrame({
       corridor,
-      roomId,
+      position,
       travelsAlongZ,
       openingWidth,
     })]));
@@ -762,6 +764,7 @@ function buildGates() {
       travelsAlongZ,
       position: new THREE.Vector3(x, 0, z),
       wallRoomId: firstRoom.id,
+      wallPositions,
       root,
       wallFrames,
       open: false,

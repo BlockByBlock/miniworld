@@ -105,6 +105,21 @@ test('closed gates block headless traversal until opened', () => {
   assert.equal(core.describe().room, 'hub');
 });
 
+test('an extended corridor keeps its return gate on the adjoining wall', () => {
+  const raw = structuredClone(WORLD_DATA.raw);
+  raw.corridors.find(({ id }) => id === 'entry-corridor').bounds.minZ = -2.5;
+  const core = createGameCore({ worldData: loadWorldData(raw) });
+  enterDungeon(core);
+
+  assert.equal(core.moveTo(0, 21.4).ok, true);
+  assert.equal(core.interact().corridorId, 'entry-corridor');
+  assert.equal(core.moveTo(0, 16.7).ok, true);
+  assert.equal(core.describe().room, 'hub');
+  assert.equal(core.interact().corridorId, 'entry-corridor');
+  assert.equal(core.moveTo(0, 22).ok, true);
+  assert.equal(core.describe().room, 'entrance');
+});
+
 test('switching gates reveals only the chosen room and closes after full entry', () => {
   const core = freshCore();
   enterDungeon(core);

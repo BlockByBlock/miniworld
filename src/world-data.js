@@ -210,7 +210,7 @@ function validateCorridors(corridors, roomsById, errors) {
       errors.add(`${path}.bounds`, 'doorway must leave enough clearance for the player');
       continue;
     }
-    const doorway = gateWallPosition(corridor.bounds, first.bounds, travelsAlongZ);
+    const doorway = gateWallPosition(corridor.bounds, first.bounds, second.bounds, travelsAlongZ);
     const center = travelsAlongZ ? doorway.x : doorway.z;
     for (const { id, bounds } of connectedRooms) {
       const roomMin = travelsAlongZ ? bounds.minX : bounds.minZ;
