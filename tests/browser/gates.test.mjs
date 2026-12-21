@@ -19,27 +19,53 @@ test('entering a room mounts alternate closed corridors on the current wall', { 
     await page.goto(`${origin}/?e2e`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__gameReady === true);
     await page.locator('#loading').waitFor({ state: 'hidden' });
+    async function walkBriefly(target) {
+      return page.evaluate(async (walkTarget) => {
+        window.__cryptWalkTarget = walkTarget;
+        let simSeconds = 0;
+        let previous = performance.now();
+        while (simSeconds < 0.45) {
+          await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          const now = performance.now();
+          simSeconds += Math.min((now - previous) / 1000, 0.05);
+          previous = now;
+        }
+        window.__cryptWalkTarget = null;
+        return window.__cryptTest.snapshot();
+      }, target);
+    }
+
     await page.evaluate(() => {
       window.__cryptTest.enterDungeon();
       window.__cryptTest.placeAt(0, -10);
       window.__cryptTest.clearRoom();
       window.__cryptTest.placeAt(-8, -5.8);
-      window.__cryptWalkTarget = { x: -8, z: -2 };
     });
     // Walking south while closed must advance to and stop at northHall's wall (z = -4).
-    const blocked = await page.evaluate(async () => {
-      for (let frames = 0; frames < 12; frames += 1) {
-        await new Promise((resolve) => window.requestAnimationFrame(resolve));
-      }
-      window.__cryptWalkTarget = null;
-      return window.__cryptTest.snapshot();
-    });
+    const blocked = await walkBriefly({ x: -8, z: -2 });
     assert.equal(blocked.roomId, 'northHall');
     assert.ok(
-      blocked.position.z > -5.5 && blocked.position.z < -4.5,
-      `expected closed gate to block at z=-4, got z=${blocked.position.z}`,
+      blocked.position.z > -5.5 && blocked.position.z < -4.9,
+      `expected mounted closed gate at z=-4 to block before z=-4.9, got z=${blocked.position.z}`,
     );
 
+    // While crossing through an open corridor, a closed alternate corridor must still block from the far side.
+    const openedMain = await page.evaluate(() => {
+      const opened = window.__cryptTest.openGateById('north-corridor');
+      window.__cryptTest.placeAt(-8, 3.0);
+      return opened;
+    });
+    assert.equal(openedMain, true);
+    const farSideBlocked = await walkBriefly({ x: -8, z: -2 });
+    assert.equal(farSideBlocked.roomId, 'northHall');
+    assert.ok(
+      farSideBlocked.position.z > 2.5 && farSideBlocked.position.z < 2.95,
+      `expected closed alternate corridor to block at hub wall (z=2), got z=${farSideBlocked.position.z}`,
+    );
+
+    await page.evaluate(() => {
+      window.__cryptTest.placeAt(-8, -5.5);
+    });
     await page.waitForFunction(() => /bell hub/i.test(document.querySelector('#interaction')?.textContent ?? ''));
     await page.keyboard.press('e');
     await page.evaluate(() => {

@@ -2,8 +2,7 @@
 // and applies checkpoints; this module only validates and stores them, so a
 // malformed or stale save is discarded whole rather than half-applied.
 
-import { zoneContains } from './game/world-rules.js';
-import { WARDEN_THRALL_SPAWNS } from './game/warden-thralls.js';
+import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
 import { isFiniteNumber } from './world-data.js';
 
 export const CHECKPOINT_KEY = 'forgotten-crypt:checkpoint';

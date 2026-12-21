@@ -7,6 +7,10 @@
 export const EXIT_POSITION = { x: 0, z: 32.4 };
 export const EXIT_RADIUS = 2.4;
 export const DUNGEON_ENTRANCE = { x: 0, z: 26.8 };
+export const WARDEN_THRALL_SPAWNS = [
+  { id: 'warden-thrall-west', x: -4.2, z: -43 },
+  { id: 'warden-thrall-east', x: 4.2, z: -43 },
+];
 export const ROOM_ENTRY_CLEARANCE = 1.1;
 export const HEAL_FRACTION = 0.3;
 export const CONSUMABLE_HEAL = 30;

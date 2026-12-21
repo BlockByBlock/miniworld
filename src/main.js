@@ -22,13 +22,13 @@ import {
 import { initAudio, isMuted, playSfx, setMuted } from './audio.js';
 import { browserStorage, clearCheckpoint, readCheckpoint, writeCheckpoint } from './save-game.js';
 import { WORLD_DATA } from './world-data.js';
-import { WARDEN_THRALL_SPAWNS } from './game/warden-thralls.js';
 import {
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
   HEAL_FRACTION,
   INTERACT_RADII,
   ROOM_ENTRY_CLEARANCE,
+  WARDEN_THRALL_SPAWNS,
   applyChestRewards,
   applyGateOpen,
   attackDamage,
@@ -49,6 +49,7 @@ import {
   resolveRoomEntry,
   runObjectivesComplete as evaluateObjectivesComplete,
   visibleZoneIdsFor,
+  zoneContains,
 } from './game/world-rules.js';
 import './style.css';
 
@@ -1234,7 +1235,9 @@ function runObjectivesComplete() {
 }
 
 function isWalkable(x, z, padding = 0.55) {
-  return isWalkablePoint({ x, z, padding, navigation });
+  if (!isWalkablePoint({ x, z, padding, navigation })) return false;
+  if (state.mode !== 'dungeon' || findRoomAt(MAP.rooms, x, z, padding)) return true;
+  return state.gates.some((gate) => gate.open && zoneContains(ZONE_BY_ID.get(gate.corridorId), x, z, -padding));
 }
 
 function moveActorWithinMap(actor, offsetX, offsetZ, padding = 0.55) {
