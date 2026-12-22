@@ -360,6 +360,8 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
     recordZoneLight(room.id, { x: center.x, z: center.z, color, intensity });
   }
 
+  const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x244e61, roughness: 0.42, metalness: 0.14 });
+
   // Decoration ops are data (src/game/room-decorations.js); this is the
   // interpreter that maps each op onto the world-building helpers.
   const DECOR_OPS = {
@@ -371,12 +373,7 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
     zoneLight: (room, { x, z, color, intensity }) => recordZoneLight(room.id, { x, z, color, intensity }),
     box: (_, spec) => addBox(spec),
-    water: (_, { spots, ...spec }) => {
-      const material = new THREE.MeshStandardMaterial({ color: 0x244e61, roughness: 0.42, metalness: 0.14 });
-      for (const [x, z] of spots) {
-        addBox({ x, y: 0.03, z, width: spec.width, height: spec.height ?? 0.08, depth: spec.depth, material });
-      }
-    },
+    water: (_, { x, z, width, depth }) => addBox({ x, y: 0.03, z, width, height: 0.08, depth, material: waterMaterial }),
     bookcases: () => {
       for (const z of [-21, -25, -29]) {
         addDecoration('bookcase', -10.4, z, {
@@ -401,10 +398,14 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
   }
 
   function decorateRoom(room) {
-    for (const { op: name, x, z, ...spec } of ROOM_DECORATIONS[room.id] ?? []) {
+    for (const { op: name, x, z, spots = [[x, z]], rotations, ...spec } of ROOM_DECORATIONS[room.id] ?? []) {
       const operation = DECOR_OPS[name];
       if (!operation) throw new Error(`Unknown decoration op ${name} in ${room.id}`);
-      operation(room, { ...spec, x: resolveCoordinate(x, room), z: resolveCoordinate(z, room) });
+      spots.forEach(([spotX, spotZ], index) => {
+        const placement = { ...spec, x: resolveCoordinate(spotX, room), z: resolveCoordinate(spotZ, room) };
+        if (rotations) placement.rotationY = rotations[index];
+        operation(room, placement);
+      });
     }
   }
 
