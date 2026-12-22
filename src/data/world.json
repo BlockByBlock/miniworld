@@ -312,7 +312,7 @@
     { "id": "ossuary-ringer", "name": "Ossuary Ringer", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "westOssuary", "position": [-52, -9], "height": 1.8, "maxHp": 300, "speed": 0.9 },
     { "id": "marrow-guard", "name": "Marrow Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westOssuary", "position": [-43, -9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
     { "id": "bone-collector", "name": "Bone Collector", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "westOssuary", "position": [-50, -3], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "sepulcher-fang", "name": "Sepulcher Fang", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "westOssuary", "position": [-42, -12], "height": 1.8, "maxHp": 200, "speed": 1.18 },
+    { "id": "sepulcher-fang", "name": "Sepulcher Fang", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "westOssuary", "position": [-42, -11.5], "height": 1.8, "maxHp": 200, "speed": 1.18 },
     { "id": "flooded-hall-guard", "name": "Flooded Hall Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [20, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
     { "id": "brine-reaver", "name": "Brine Reaver", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "eastGate", "position": [24, 8], "height": 1.8, "maxHp": 200, "speed": 1.18 },
     { "id": "sunken-watch", "name": "Sunken Watch", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [29, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },

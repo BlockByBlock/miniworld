@@ -229,7 +229,7 @@ h1 {
 }
 
 .minimap-card {
-  top: 210px;
+  top: 258px;
   right: 28px;
   width: 240px;
   padding: 12px;
@@ -294,7 +294,7 @@ h1 {
   right: 28px;
   bottom: 27px;
   display: flex;
-  gap: 15px;
+  gap: 10px;
   padding: 10px 13px;
   border-radius: 11px;
 }
@@ -324,7 +324,7 @@ kbd {
 }
 
 .interaction {
-  bottom: 87px;
+  bottom: 128px;
   left: 50%;
   padding: 9px 13px;
   border: 1px solid rgba(226, 201, 144, 0.32);
@@ -343,7 +343,7 @@ kbd {
 }
 
 .dialogue-card {
-  bottom: 94px;
+  bottom: 225px;
   left: 28px;
   width: min(310px, calc(100vw - 56px));
   padding: 12px 14px 13px;
@@ -479,7 +479,7 @@ kbd {
 }
 
 .backpack-card {
-  bottom: 94px;
+  bottom: 128px;
   left: 28px;
   width: 292px;
   padding: 9px 10px 10px;
@@ -696,7 +696,7 @@ kbd {
 }
 
 .toast {
-  bottom: 29px;
+  bottom: 176px;
   left: 50%;
   max-width: min(440px, calc(100vw - 40px));
   padding: 10px 15px;
@@ -838,7 +838,13 @@ kbd {
   display: none !important;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1270px) {
+  .help-line span {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
   .hud-top {
     top: 13px;
     left: 13px;
@@ -858,19 +864,19 @@ kbd {
   }
 
   .quest-card {
-    top: 120px;
+    top: 150px;
     left: 13px;
     width: min(285px, calc(100vw - 26px));
   }
 
   .target-card {
-    top: 120px;
+    top: 150px;
     right: 13px;
     width: 150px;
   }
 
   .minimap-card {
-    top: 220px;
+    top: 282px;
     right: 13px;
     width: 170px;
     padding: 8px;
@@ -883,7 +889,7 @@ kbd {
 
   .help-card {
     right: 13px;
-    bottom: 84px;
+    bottom: 107px;
     gap: 7px;
     padding: 8px 9px;
   }
@@ -897,7 +903,7 @@ kbd {
   }
 
   .backpack-card {
-    bottom: 67px;
+    bottom: 107px;
     left: 13px;
     width: 230px;
     padding: 7px 8px 8px;
@@ -931,22 +937,18 @@ kbd {
     font-size: 18px;
   }
 
-  .help-line span {
-    display: none;
-  }
-
   .interaction {
-    bottom: 118px;
+    bottom: 182px;
   }
 
   .dialogue-card {
-    bottom: 143px;
+    bottom: 300px;
     left: 13px;
     width: min(285px, calc(100vw - 26px));
   }
 
   .toast {
-    bottom: 63px;
+    bottom: 242px;
   }
 }
 
