@@ -1,0 +1,10 @@
+# Files that decide what passes review and CI.
+/.github/                 @BlockByBlock
+/.claude/                 @BlockByBlock
+/AGENTS.md                @BlockByBlock
+/CLAUDE.md                @BlockByBlock
+/REVIEW.md                @BlockByBlock
+/package.json             @BlockByBlock
+/scripts/                 @BlockByBlock
+/tests/                   @BlockByBlock
+/src/game/delve-route.js  @BlockByBlock
