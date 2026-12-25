@@ -62,21 +62,29 @@
         <p id="dialogue-copy"></p>
       </aside>
 
+      <div id="player-cast-bar" class="hud cast-bar is-hidden" aria-live="off">
+        <div class="cast-bar-heading">
+          <span id="cast-bar-label">CASTING</span>
+          <strong id="cast-bar-time">0.0s</strong>
+        </div>
+        <div class="cast-bar-track"><span id="cast-bar-fill"></span></div>
+      </div>
+
       <div id="ability-strip" class="hud ability-strip" aria-label="Action bar. Select a target, then choose an ability.">
         <button class="ability-slot" data-ability="sword" data-key="1" type="button" aria-label="Sword. Press 1.">
-          <kbd>1</kbd><span aria-hidden="true">⚔</span><small>Sword</small><strong>READY</strong>
+          <kbd>1</kbd><span class="ability-icon" aria-hidden="true">⚔</span><small>Sword</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="fire" data-key="2" type="button" aria-label="Fire. Press 2.">
-          <kbd>2</kbd><span aria-hidden="true">✹</span><small>Fire</small><strong>READY</strong>
+          <kbd>2</kbd><span class="ability-icon" aria-hidden="true">✹</span><small>Fire</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="freeze" data-key="3" type="button" aria-label="Frostbolt. Press 3.">
-          <kbd>3</kbd><span aria-hidden="true">❄</span><small>Frostbolt</small><strong>READY</strong>
+          <kbd>3</kbd><span class="ability-icon" aria-hidden="true">❄</span><small>Frostbolt</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="heal" data-key="4" type="button" aria-label="Heal. Press 4.">
-          <kbd>4</kbd><span aria-hidden="true">✚</span><small>Heal</small><strong>READY</strong>
+          <kbd>4</kbd><span class="ability-icon" aria-hidden="true">✚</span><small>Heal</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="buff" data-key="5" type="button" aria-label="Ward. Press 5.">
-          <kbd>5</kbd><span aria-hidden="true">✦</span><small>Ward</small><strong>READY</strong>
+          <kbd>5</kbd><span class="ability-icon" aria-hidden="true">✦</span><small>Ward</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
       </div>
 

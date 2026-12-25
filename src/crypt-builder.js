@@ -7,9 +7,17 @@ import { assets, fitStaticVisual } from './models.js';
 // World-building helpers for static models, walls, floors, and room dressing.
 // Objects land in the zone group currently being built, so each room or
 // corridor can be shown or hidden as a unit.
-export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, recordZoneLight }) {
+export function createWorldBuilder({
+  scene,
+  staticColliders,
+  zoneRenderGroups,
+  recordZoneLight,
+  recordFlameSite = null,
+  getWaterMaterial = null,
+}) {
   const tempBox = new THREE.Box3();
   const tempSize = new THREE.Vector3();
+  const tempCenter = new THREE.Vector3();
   let activeWorldGroup = null;
 
   function addWorldObject(object, parent = null) {
@@ -98,16 +106,48 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
     root.rotation.y = localSpanAlongX === travelsAlongZ ? 0 : Math.PI / 2;
     addWorldObject(root, parent);
 
+    // Separate blocker node owns the walkability toggle so the archway and
+    // swinging door leaves can stay rendered while the gate is open.
+    const blocker = new THREE.Object3D();
+    blocker.name = 'gate-collider-blocker';
+    root.add(blocker);
+
     const colliderWidth = travelsAlongZ ? span : 0.65;
     const colliderDepth = travelsAlongZ ? 0.65 : span;
     const collider = {
-      root,
+      root: blocker,
       minX: x - colliderWidth / 2,
       maxX: x + colliderWidth / 2,
       minZ: z - colliderDepth / 2,
       maxZ: z + colliderDepth / 2,
     };
+    function repivotGateDoor(leaf, outerSign) {
+      if (!leaf?.parent) return null;
+      const parentNode = leaf.parent;
+      let halfWidth = 0.8;
+      if (leaf.isMesh && leaf.geometry) {
+        if (!leaf.geometry.boundingBox) leaf.geometry.computeBoundingBox();
+        const box = leaf.geometry.boundingBox;
+        if (box) {
+          halfWidth = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) * Math.abs(leaf.scale.x);
+        }
+      }
+      const hingeX = leaf.position.x + outerSign * halfWidth;
+      const hinge = new THREE.Group();
+      hinge.name = `${leaf.name}_hinge`;
+      hinge.position.set(hingeX, leaf.position.y, leaf.position.z);
+      parentNode.add(hinge);
+      leaf.position.set(leaf.position.x - hingeX, 0, 0);
+      hinge.add(leaf);
+      return hinge;
+    }
+
     root.userData.staticCollider = collider;
+    root.userData.gateBlocker = blocker;
+    root.userData.gateDoors = {
+      left: repivotGateDoor(visual.getObjectByName('arch_gate_left'), 1),
+      right: repivotGateDoor(visual.getObjectByName('arch_gate_right'), -1),
+    };
     staticColliders.push(collider);
     return root;
   }
@@ -347,12 +387,32 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
   function addWallTorch(room, wall, along) {
     const inset = 0.58;
     const positions = {
-      west: { x: room.minX + inset, z: along, rotationY: Math.PI / 2 },
-      east: { x: room.maxX - inset, z: along, rotationY: -Math.PI / 2 },
-      north: { x: along, z: room.minZ + inset, rotationY: 0 },
-      south: { x: along, z: room.maxZ - inset, rotationY: Math.PI },
+      west: { x: room.minX + inset, z: along, rotationY: Math.PI / 2, inwardX: 1, inwardZ: 0 },
+      east: { x: room.maxX - inset, z: along, rotationY: -Math.PI / 2, inwardX: -1, inwardZ: 0 },
+      north: { x: along, z: room.minZ + inset, rotationY: 0, inwardX: 0, inwardZ: 1 },
+      south: { x: along, z: room.maxZ - inset, rotationY: Math.PI, inwardX: 0, inwardZ: -1 },
     };
-    createStatic('torch', { ...positions[wall], height: 2.2 });
+    const { inwardX, inwardZ, ...placement } = positions[wall];
+    const root = createStatic('torch', { ...placement, height: 2.2 });
+    if (recordFlameSite) {
+      root.updateMatrixWorld(true);
+      tempBox.setFromObject(root);
+      tempBox.getCenter(tempCenter);
+      tempBox.getSize(tempSize);
+      recordFlameSite({
+        zoneId: room.id,
+        kind: 'torch',
+        x: tempCenter.x,
+        y: tempBox.min.y,
+        z: tempCenter.z,
+        sizeX: tempSize.x,
+        sizeY: tempSize.y,
+        sizeZ: tempSize.z,
+        rotationY: placement.rotationY,
+        inwardX,
+        inwardZ,
+      });
+    }
   }
 
   function addRoomLight(room, color, intensity = 1.35) {
@@ -366,15 +426,45 @@ export function createWorldBuilder({ scene, staticColliders, zoneRenderGroups, r
     column: (_, { x, z, height = 2.7 }) => addColumn(x, z, height),
     tomb: (_, { x, z, rotationY = 0, scale = 1 }) => addTomb(x, z, rotationY, scale),
     torch: (room, { wall, along }) => addWallTorch(room, wall, along),
-    decoration: (room, { asset, x, z, ...options }) => addDecoration(asset, x, z, options),
+    decoration: (room, { asset, x, z, ...options }) => {
+      const root = addDecoration(asset, x, z, options);
+      if (recordFlameSite && (asset === 'candleTriple' || asset === 'skullCandle')) {
+        root.updateMatrixWorld(true);
+        tempBox.setFromObject(root);
+        tempBox.getCenter(tempCenter);
+        tempBox.getSize(tempSize);
+        recordFlameSite({
+          zoneId: room.id,
+          kind: asset,
+          x: tempCenter.x,
+          y: tempBox.min.y,
+          z: tempCenter.z,
+          sizeX: tempSize.x,
+          sizeY: tempSize.y,
+          sizeZ: tempSize.z,
+          rotationY: options.rotationY ?? 0,
+        });
+      }
+      return root;
+    },
     brokenFloor: (_, { asset, x, z, rotationY }) => addBrokenFloor(asset, x, z, rotationY),
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
     zoneLight: (room, { x, z, color, intensity }) => recordZoneLight(room.id, { x, z, color, intensity }),
     box: (_, spec) => addBox(spec),
-    water: (_, { spots, ...spec }) => {
-      const material = new THREE.MeshStandardMaterial({ color: 0x244e61, roughness: 0.42, metalness: 0.14 });
+    water: (_, { spots, width = 5.5, depth = 4.2 }) => {
+      const material = getWaterMaterial?.() ?? new THREE.MeshStandardMaterial({
+        color: 0x244e61,
+        roughness: 0.42,
+        metalness: 0.14,
+      });
+      const geometry = new THREE.PlaneGeometry(width, depth, 8, 8);
+      geometry.rotateX(-Math.PI / 2);
       for (const [x, z] of spots) {
-        addBox({ x, y: 0.03, z, width: spec.width, height: spec.height ?? 0.08, depth: spec.depth, material });
+        const sheet = new THREE.Mesh(geometry, material);
+        sheet.name = 'crypt-water-pool';
+        sheet.position.set(x, 0.165, z);
+        sheet.renderOrder = 1;
+        addWorldObject(sheet);
       }
     },
     bookcases: () => {

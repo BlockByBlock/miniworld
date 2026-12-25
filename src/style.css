@@ -291,20 +291,26 @@ h1 {
 }
 
 .help-card {
-  right: 28px;
+  right: 22px;
   bottom: 27px;
   display: flex;
-  gap: 15px;
-  padding: 10px 13px;
+  gap: 10px;
+  padding: 9px 11px;
   border-radius: 11px;
 }
 
 .help-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: #a9a6b1;
-  font-size: 11px;
+  font-size: 10px;
+}
+
+.help-line kbd {
+  min-width: 22px;
+  min-height: 19px;
+  padding: 1px 5px;
 }
 
 kbd {
@@ -324,7 +330,7 @@ kbd {
 }
 
 .interaction {
-  bottom: 87px;
+  bottom: 118px;
   left: 50%;
   padding: 9px 13px;
   border: 1px solid rgba(226, 201, 144, 0.32);
@@ -362,6 +368,55 @@ kbd {
   line-height: 1.45;
 }
 
+.cast-bar {
+  --cast-color: #f6b17d;
+  bottom: 118px;
+  left: 50%;
+  width: 244px;
+  padding: 7px 11px 8px;
+  border-color: color-mix(in srgb, var(--cast-color) 45%, rgba(235, 217, 179, 0.2));
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+
+.cast-bar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}
+
+.cast-bar-heading span {
+  color: var(--cast-color);
+  font-weight: 700;
+}
+
+.cast-bar-heading strong {
+  color: #efe5d3;
+  font-weight: 500;
+}
+
+.cast-bar-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cast-bar-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cast-color) 72%, #fff), var(--cast-color));
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
 .ability-strip {
   bottom: 27px;
   left: 50%;
@@ -375,15 +430,17 @@ kbd {
 
 .ability-slot {
   --ability-color: #e8c98e;
+  --cd-fill: 0%;
   position: relative;
   display: grid;
   width: 68px;
-  min-height: 65px;
+  min-height: 68px;
+  overflow: hidden;
   grid-template-columns: 1fr;
-  grid-template-rows: 16px 22px 13px 12px;
+  grid-template-rows: 30px 13px 11px;
   align-items: center;
   justify-items: center;
-  padding: 4px 5px 5px;
+  padding: 8px 5px 5px;
   border: 1px solid rgba(235, 217, 179, 0.2);
   border-radius: 7px;
   background: linear-gradient(145deg, rgba(36, 32, 50, 0.94), rgba(11, 14, 25, 0.96));
@@ -413,19 +470,72 @@ kbd {
   position: absolute;
   top: 4px;
   left: 4px;
+  z-index: 3;
   min-width: 17px;
   min-height: 16px;
   padding: 0 3px;
   border-color: rgba(239, 221, 182, 0.2);
   border-radius: 3px;
+  background: rgba(8, 10, 18, 0.65);
   color: #f6dfae;
   font-size: 8px;
 }
 
-.ability-slot > span {
+.ability-slot .ability-icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
   color: var(--ability-color);
-  font-size: 21px;
-  line-height: 1;
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--ability-color) 35%, transparent));
+}
+
+.ability-slot .ability-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ability-slot .cd-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  border-radius: inherit;
+  background: conic-gradient(
+    rgba(5, 7, 14, 0.78) 0% var(--cd-fill),
+    transparent var(--cd-fill) 100%
+  );
+  pointer-events: none;
+}
+
+.ability-slot .cd-count {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  bottom: 22px;
+  left: 0;
+  z-index: 3;
+  display: none;
+  place-items: center;
+  color: #fff2d6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.98);
+  pointer-events: none;
+}
+
+.ability-slot.is-cooling .cd-sweep {
+  display: block;
+}
+
+.ability-slot.is-cooling .cd-count {
+  display: grid;
+}
+
+.ability-slot.is-cooling .ability-icon {
+  opacity: 0.38;
 }
 
 .ability-slot small,
@@ -471,11 +581,11 @@ kbd {
 }
 
 .ability-slot.is-cooling {
-  background: rgba(5, 6, 11, 0.38);
+  background: rgba(5, 6, 11, 0.56);
 }
 
 .ability-slot.is-cooling strong {
-  color: #e2b48c;
+  opacity: 0;
 }
 
 .backpack-card {
@@ -521,6 +631,19 @@ kbd {
   color: #857f8c;
   font-size: 17px;
   transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+}
+
+.backpack-slot .item-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--item-color, #fff) 38%, transparent));
+}
+
+.backpack-slot .item-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .backpack-slot::after {
@@ -642,15 +765,41 @@ kbd {
 
 .combat-text {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 5;
   pointer-events: none;
   color: #f4d394;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 800;
-  text-shadow: 0 2px 5px #000, 0 0 8px rgba(0, 0, 0, 0.8);
-  transform: translate(-50%, -50%);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.96), 0 0 10px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
   will-change: transform, opacity;
+}
+
+.combat-text.is-damage {
+  font-size: 18px;
+}
+
+.combat-text.is-player-hit {
+  font-size: 17px;
+}
+
+.combat-text.is-heal {
+  font-size: 17px;
+}
+
+.combat-text.is-callout {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.combat-text.is-boss {
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 8px #000, 0 0 16px rgba(235, 110, 150, 0.65);
 }
 
 .town-nameplate {
@@ -696,7 +845,7 @@ kbd {
 }
 
 .toast {
-  bottom: 29px;
+  bottom: 168px;
   left: 50%;
   max-width: min(440px, calc(100vw - 40px));
   padding: 10px 15px;
@@ -838,6 +987,12 @@ kbd {
   display: none !important;
 }
 
+@media (max-width: 1180px) {
+  .help-line span {
+    display: none;
+  }
+}
+
 @media (max-width: 720px) {
   .hud-top {
     top: 13px;
@@ -912,14 +1067,22 @@ kbd {
     max-width: 130px;
   }
 
+  .cast-bar {
+    bottom: 86px;
+    width: 204px;
+  }
+
   .ability-slot {
     width: 51px;
     min-height: 57px;
-    padding: 4px 3px;
+    grid-template-rows: 26px 12px;
+    padding: 10px 3px 4px;
     text-align: center;
   }
 
-  .ability-slot > span {
+  .ability-slot .ability-icon {
+    width: 21px;
+    height: 21px;
     grid-row: auto;
   }
 
@@ -927,16 +1090,12 @@ kbd {
     display: none;
   }
 
-  .ability-slot > span {
-    font-size: 18px;
-  }
-
   .help-line span {
     display: none;
   }
 
   .interaction {
-    bottom: 118px;
+    bottom: 124px;
   }
 
   .dialogue-card {
@@ -946,7 +1105,7 @@ kbd {
   }
 
   .toast {
-    bottom: 63px;
+    bottom: 164px;
   }
 }
 

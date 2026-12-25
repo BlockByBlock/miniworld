@@ -4,10 +4,29 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Actor } from './actor.js';
+import {
+  createHitFlashController,
+  createHostileReticle,
+  setCharacterRimMood,
+} from './character-fx.js';
+import {
+  createProjectilePool,
+  createSlashArcPool,
+  createTelegraphPool,
+} from './combat-vfx.js';
+import {
+  createCausticWaterMaterial,
+  createCryptParticles,
+  createFloorSigils,
+} from './crypt-atmosphere.js';
 import { createWorldBuilder } from './crypt-builder.js';
 import { installDiagnostics } from './diagnostics.js';
+import { createFrostCagePool } from './frost-cage.js';
+import { createGateFxController } from './gate-fx.js';
+import { ITEM_ICONS, createCombatTextPool, hydrateAbilityIcons } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { assets } from './models.js';
+import { createTorchFx } from './torch-fx.js';
 import {
   collectDungeonLightRecipes,
   createSlotPool,
@@ -27,6 +46,7 @@ import {
   EXIT_POSITION,
   HEAL_FRACTION,
   INTERACT_RADII,
+  PROGRESSION_GATES,
   ROOM_ENTRY_CLEARANCE,
   WARDEN_THRALL_SPAWNS,
   applyChestRewards,
@@ -86,6 +106,10 @@ const playerStatus = $('#player-status');
 const interaction = $('#interaction');
 const toast = $('#toast');
 const abilitySlots = [...document.querySelectorAll('[data-ability]')];
+const castBar = $('#player-cast-bar');
+const castBarLabel = $('#cast-bar-label');
+const castBarTime = $('#cast-bar-time');
+const castBarFill = $('#cast-bar-fill');
 const minimap = $('#minimap');
 const areaName = $('#area-name');
 const minimapLabel = $('#minimap-label');
@@ -96,6 +120,7 @@ const backpackCard = $('#backpack-card');
 const dialogueCard = $('#dialogue-card');
 const dialogueName = $('#dialogue-name');
 const dialogueCopy = $('#dialogue-copy');
+hydrateAbilityIcons(abilitySlots);
 
 const MAX_RENDER_PIXEL_RATIO = 1.25;
 const MAX_RENDER_PIXELS = 1920 * 1080;
@@ -127,6 +152,8 @@ const ACTION_BY_KEY = new Map(
 const SPELL_COLORS = Object.fromEntries(Object.entries(WORLD_DATA.actions)
   .filter(([, action]) => action.spellColor)
   .map(([id, action]) => [id, action.spellColor]));
+const SPELL_COLOR_CSS = Object.fromEntries(Object.entries(SPELL_COLORS)
+  .map(([id, color]) => [id, `#${new THREE.Color(color).getHexString()}`]));
 const SPELL_CAST_TIMES = Object.fromEntries(Object.entries(WORLD_DATA.actions)
   .filter(([, action]) => action.castTime !== undefined)
   .map(([id, action]) => [id, action.castTime]));
@@ -220,7 +247,7 @@ const effects = [];
 const spellProjectiles = [];
 const spellVisuals = [];
 const telegraphs = [];
-const combatTexts = [];
+const combatTextPool = createCombatTextPool(document.body);
 const lootDrops = [];
 const zoneRenderGroups = new Map();
 const visibleZoneIds = new Set();
@@ -248,7 +275,19 @@ const {
   roomCenter,
   shiftStaticObject,
   tileZone,
-} = createWorldBuilder({ scene, staticColliders, zoneRenderGroups, recordZoneLight });
+} = createWorldBuilder({
+  scene,
+  staticColliders,
+  zoneRenderGroups,
+  recordZoneLight,
+  recordFlameSite: (site) => {
+    torchFx?.addSite(site);
+    if (site.kind === 'torch') {
+      cryptParticles?.addTorchEmbers(site.zoneId, site.x, site.y + site.sizeY * 0.85, site.z);
+    }
+  },
+  getWaterMaterial: () => causticWater?.material ?? null,
+});
 const updateMinimap = createMinimap({
   canvas: minimap,
   world: WORLD,
@@ -345,7 +384,17 @@ let blobShadowMesh = null;
 let townBlobShadowMesh = null;
 let townWorldGroup = null;
 let wardVisual = null;
-let targetMarker = null;
+let torchFx = null;
+let frostCages = null;
+let causticWater = null;
+let cryptParticles = null;
+let floorSigils = null;
+let gateFx = null;
+let telegraphPool = null;
+let slashArcPool = null;
+let projectilePool = null;
+let hitFlash = null;
+let hostileReticle = null;
 let dialogueTimeout;
 
 const blobShadowPosition = new THREE.Vector3();
@@ -394,26 +443,39 @@ function applyDungeonLights() {
       // zero intensity so the shader's light count never changes.
       light.position.set(0, -50, 0);
       light.intensity = 0;
+      light.userData.baseIntensity = 0;
       continue;
     }
     light.color.set(recipe.color);
-    light.intensity = recipe.intensity;
+    light.intensity = recipe.intensity * 1.25;
+    light.userData.baseIntensity = recipe.intensity * 1.25;
     light.position.set(recipe.x, 2.2, recipe.z);
+  }
+}
+
+function updateDungeonLightFlicker(elapsed) {
+  for (let index = 0; index < dungeonLightPool.length; index += 1) {
+    const light = dungeonLightPool[index];
+    const base = light.userData.baseIntensity ?? 0;
+    if (base <= 0) continue;
+    const phase = index * 1.9;
+    light.intensity = base * (0.94 + Math.sin(elapsed * 6.4 + phase) * 0.055 + Math.sin(elapsed * 11.7 + phase * 1.7) * 0.025);
   }
 }
 
 function buildDungeonLightPool() {
   for (let index = 0; index < DUNGEON_LIGHT_POOL_SIZE; index += 1) {
-    const light = new THREE.PointLight(0xffbd74, 0, 7, 2);
+    const light = new THREE.PointLight(0xffbd74, 0, 13, 1.65);
     light.position.set(0, -50, 0);
+    light.userData.baseIntensity = 0;
     dungeonScene.add(light);
     dungeonLightPool.push(light);
   }
 }
 
 function buildLighting() {
-  scene.add(new THREE.HemisphereLight(0x8886b3, 0x17131b, 1.7));
-  moonLight = new THREE.DirectionalLight(0xc8c9ff, 2.1);
+  scene.add(new THREE.HemisphereLight(0x787eb5, 0x120f19, 1.12));
+  moonLight = new THREE.DirectionalLight(0xbcc4ff, 1.55);
   moonLight.position.set(-5, 12, 7);
   scene.add(moonLight, moonLight.target);
 }
@@ -521,12 +583,6 @@ function buildCrypt() {
   underfloor.position.x = (WORLD.minX + WORLD.maxX) / 2;
   underfloor.position.z = (WORLD.minZ + WORLD.maxZ) / 2;
   scene.add(underfloor);
-
-  const grid = new THREE.GridHelper(120, 60, 0x525168, 0x292a3a);
-  grid.position.y = 0.012;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.11;
-  scene.add(grid);
 
   const corridorMaterial = new THREE.MeshStandardMaterial({
     color: 0x34374a,
@@ -781,8 +837,13 @@ function buildGates() {
       wallRoomId: firstRoom.id,
       wallPositions,
       root,
+      blocker: root.userData.gateBlocker ?? null,
+      doors: root.userData.gateDoors ?? null,
+      barrier: gateFx.attachBarrier(root, { span: openingWidth, height: 3.2 }),
       wallFrames,
       open: false,
+      openProgress: 0,
+      swingSign: 1,
       fromRoomId: null,
       toRoomId: null,
     };
@@ -934,15 +995,44 @@ function buildTown() {
   buildTownLighting();
 }
 
+function isWardenPhaseTwo() {
+  return enemies.some((enemy) => !enemy.dead && enemy.profileKey === 'warden' && enemy.bossPhase >= 2);
+}
+
+function syncRimMood() {
+  if (state.mode === 'town') {
+    setCharacterRimMood('town');
+    return;
+  }
+  if (state.currentRoomId === 'wardenKeep' && isWardenPhaseTwo()) {
+    setCharacterRimMood('wardenPhaseTwo');
+    return;
+  }
+  setCharacterRimMood(ROOM_BRANCH[state.currentRoomId] ?? 'hub');
+}
+
 function buildWorld() {
   buildDungeonLightPool();
   buildLighting();
+  torchFx = createTorchFx(dungeonScene);
+  frostCages = createFrostCagePool(dungeonScene);
+  causticWater = createCausticWaterMaterial();
+  cryptParticles = createCryptParticles(dungeonScene, MAP.rooms, ROOM_BRANCH);
+  gateFx = createGateFxController();
+  telegraphPool = createTelegraphPool(dungeonScene);
+  slashArcPool = createSlashArcPool(dungeonScene);
+  projectilePool = createProjectilePool(dungeonScene);
+  hitFlash = createHitFlashController();
+  hostileReticle = createHostileReticle(dungeonScene);
   buildCrypt();
+  cryptParticles.finalize();
+  floorSigils = createFloorSigils(zoneRenderGroups);
   buildChests();
   buildGates();
   buildActors();
   buildTown();
   buildBlobShadows();
+  syncRimMood();
   updateHealthUi();
   updateQuestUi();
 }
@@ -1000,8 +1090,12 @@ function updateModeUi() {
   targetCard.classList.toggle('is-hidden', inTown);
   abilityStrip.classList.toggle('is-hidden', inTown);
   backpackCard.classList.toggle('is-hidden', inTown);
-  if (inTown) clearSelectedTarget({ silent: true });
-  else updateTargetUi();
+  if (inTown) {
+    castBar.classList.add('is-hidden');
+    clearSelectedTarget({ silent: true });
+  } else {
+    updateTargetUi();
+  }
 }
 
 function nearestTownNpc(maxDistance = Infinity) {
@@ -1044,10 +1138,12 @@ function enterDungeon(checkpoint = null) {
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
   updateZoneVisibility(state.currentRoomId, true);
+  syncRimMood();
   camera.position.set(player.root.position.x + 10.6, 11.5, player.root.position.z + 12.2);
   controls.target.set(player.root.position.x, 0.8, player.root.position.z);
   controls.update();
   updateModeUi();
+  updateCastBar();
   updateMinimap(0, true);
   if (checkpoint) {
     setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
@@ -1119,6 +1215,10 @@ function applyCheckpointProgress(checkpoint) {
     const gate = findGate(saved.corridorId);
     if (!gate?.roomIds.includes(saved.wallRoomId)) continue;
     moveGateAssemblyToRoom(gate, saved.wallRoomId);
+    gate.open = false;
+    gate.root.visible = true;
+    if (gate.blocker) gate.blocker.visible = true;
+    gateFx?.setClosedImmediate(gate);
     for (const roomId of gate.roomIds) setGateWallFrameVisible(gate, roomId, saved.visibleFrames.includes(roomId));
   }
   updateHealthUi();
@@ -1203,9 +1303,12 @@ function updateProgression() {
   const traversedGate = transition.traversedGate;
   if (traversedGate) {
     diagnostics?.onGateTraversal();
+    moveGateAssemblyToRoom(traversedGate, transition.roomId);
     returnCrossingGuardians(traversedGate, transition.roomId);
     traversedGate.open = false;
     traversedGate.root.visible = true;
+    if (traversedGate.blocker) traversedGate.blocker.visible = true;
+    gateFx?.setClosedImmediate(traversedGate);
     setGateWallFrameVisible(traversedGate, state.currentRoomId, true);
     setGateWallFrameVisible(traversedGate, transition.roomId, true);
     traversedGate.fromRoomId = null;
@@ -1216,6 +1319,7 @@ function updateProgression() {
   state.discoveredRooms.add(transition.roomId);
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
+  syncRimMood();
   if (state.started) {
     playSfx('room');
     addCameraFeedback(0.035, 1.1);
@@ -1276,27 +1380,9 @@ function pickActor(clientX, clientY) {
   return null;
 }
 
-function ensureTargetMarker() {
-  if (targetMarker) return;
-  targetMarker = new THREE.Mesh(
-    new THREE.TorusGeometry(0.82, 0.035, 8, 40),
-    new THREE.MeshBasicMaterial({
-      color: 0xd8b5f0,
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }),
-  );
-  targetMarker.name = 'selected-target-marker';
-  targetMarker.rotation.x = Math.PI / 2;
-  targetMarker.visible = false;
-  scene.add(targetMarker);
-}
-
 function clearSelectedTarget({ silent = false } = {}) {
   selectedTarget = null;
-  if (targetMarker) targetMarker.visible = false;
+  hostileReticle?.hide();
   if (!silent && state.started) setToast('Target cleared.', 900);
   updateTargetUi();
   updateActionUi();
@@ -1310,26 +1396,21 @@ function selectTarget(target) {
   }
   state.started = true;
   selectedTarget = target;
-  ensureTargetMarker();
-  targetMarker.visible = target !== player;
+  if (target === player) hostileReticle?.hide();
+  else hostileReticle?.update(target, 0, state.elapsed);
   updateTargetUi();
   updateActionUi();
 }
 
 function updateTargetMarker(delta = 0) {
-  if (!targetMarker || !isTargetableEnemy(selectedTarget)) {
-    if (targetMarker) targetMarker.visible = false;
+  if (!hostileReticle || !isTargetableEnemy(selectedTarget)) {
+    hostileReticle?.hide();
     if (selectedTarget && selectedTarget !== player) {
       clearSelectedTarget({ silent: true });
     }
     return;
   }
-  targetMarker.visible = true;
-  targetMarker.position.copy(selectedTarget.root.position);
-  targetMarker.position.y = 0.055;
-  targetMarker.scale.setScalar(0.86 + Math.sin(state.elapsed * 5.2) * 0.045);
-  targetMarker.rotation.z += delta * 1.8;
-  targetMarker.material.opacity = 0.58 + Math.sin(state.elapsed * 6.5) * 0.1;
+  hostileReticle.update(selectedTarget, delta, state.elapsed);
 }
 
 function updateHealthUi() {
@@ -1372,6 +1453,8 @@ function updateActionUi() {
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
     const remaining = state.actionCooldowns[action] ?? 0;
+    const maxCd = Math.max(0.01, actionCooldownFor(action));
+    const cdFill = remaining > 0 ? THREE.MathUtils.clamp((remaining / maxCd) * 100, 0, 100) : 0;
     const needsTarget = action !== 'heal' && action !== 'buff';
     const outOfRange = target && needsTarget
       ? player.root.position.distanceTo(target.root.position) > ACTIONS[action].range
@@ -1381,6 +1464,9 @@ function updateActionUi() {
     slot.classList.toggle('is-cooling', remaining > 0);
     slot.classList.toggle('is-unusable', blocked);
     slot.classList.toggle('is-casting', player?.pendingAction === action);
+    slot.style.setProperty('--cd-fill', `${cdFill.toFixed(1)}%`);
+    const cdCount = slot.querySelector('.cd-count');
+    if (cdCount) cdCount.textContent = remaining > 0 ? remaining.toFixed(1) : '';
     slot.querySelector('strong').textContent = remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY';
     const targetHint = needsTarget
       ? !target
@@ -1393,6 +1479,23 @@ function updateActionUi() {
         : '';
     slot.setAttribute('aria-label', `${ACTION_NAMES[action]}. Press ${slot.dataset.key}.${targetHint}`);
   }
+}
+
+function updateCastBar() {
+  const action = player?.pendingAction;
+  const runtime = action ? ACTION_RUNTIME[action] : null;
+  if (!isRunActive() || state.mode !== 'dungeon' || !runtime?.spell || player.attackTimer <= 0) {
+    castBar.classList.add('is-hidden');
+    return;
+  }
+  const total = Math.max(0.01, runtime.attackTimer);
+  const remaining = Math.max(0, player.attackTimer);
+  const progress = THREE.MathUtils.clamp(1 - remaining / total, 0, 1);
+  castBar.classList.remove('is-hidden');
+  castBar.style.setProperty('--cast-color', SPELL_COLOR_CSS[action] ?? '#f6b17d');
+  castBarLabel.textContent = ACTION_NAMES[action].toUpperCase();
+  castBarTime.textContent = `${remaining.toFixed(1)}s`;
+  castBarFill.style.transform = `scaleX(${progress.toFixed(3)})`;
 }
 
 function equippedDefinition() {
@@ -1421,10 +1524,12 @@ function updateInventoryUi() {
       button.setAttribute('aria-label', `Empty backpack slot ${index + 1}`);
       return;
     }
-    const glyph = document.createElement('span');
-    glyph.textContent = item.glyph;
-    glyph.style.color = item.color;
-    button.append(glyph);
+    const icon = document.createElement('span');
+    icon.className = 'item-icon';
+    if (ITEM_ICONS[itemId]) icon.innerHTML = ITEM_ICONS[itemId];
+    else icon.textContent = item.glyph;
+    icon.style.color = item.color;
+    button.append(icon);
     button.style.setProperty('--item-color', item.color);
     button.title = `${item.name} · ${item.description}`;
     button.setAttribute('aria-label', `${item.name}. ${item.description}${item.kind === 'equipment' ? ' Click to equip.' : ' Click to use.'}`);
@@ -1448,7 +1553,7 @@ function useInventorySlot(index) {
     state.playerHp += restored;
     state.inventory[index] = null;
     spawnBurst(player.root.position, 0x8ed9a8, 14);
-    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2);
+    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2, 'heal');
     playSfx('pickup');
     setToast(`${item.name} restores ${restored} vitality.`);
     updateHealthUi();
@@ -1608,6 +1713,19 @@ function gateOpenVerdict(gate) {
   });
 }
 
+function gateLockKind(gate) {
+  if (!gate || gate.open || !gate.roomIds.includes(state.currentRoomId)) return null;
+  if (livingEnemiesInRoom(state.currentRoomId).length > 0) return 'enemies';
+  const { north, keep } = PROGRESSION_GATES;
+  if (state.currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(state.seals)) {
+    return 'seals';
+  }
+  if (state.currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !state.archiveKey) {
+    return 'archive';
+  }
+  return null;
+}
+
 function openGate(gate) {
   if (!canPlay() || state.mode !== 'dungeon') return;
   const verdict = gateOpenVerdict(gate);
@@ -1618,11 +1736,20 @@ function openGate(gate) {
   for (const { gate: otherGate, fromRoomId, toRoomId } of applyGateOpen(state.gates, gate, state.currentRoomId)) {
     mountGateFrameOnRoom(otherGate, fromRoomId, toRoomId);
     otherGate.root.visible = true;
+    if (otherGate.blocker) otherGate.blocker.visible = true;
+    gateFx?.setClosedImmediate(otherGate);
   }
   setGateWallFrameVisible(gate, gate.fromRoomId, true);
   setGateWallFrameVisible(gate, gate.toRoomId, true);
-  moveGateAssemblyToRoom(gate, gate.toRoomId);
-  gate.root.visible = false;
+  // Keep archway visible at the opening side so the iron leaves swing into the corridor.
+  moveGateAssemblyToRoom(gate, gate.fromRoomId);
+  gate.root.visible = true;
+  if (gate.blocker) gate.blocker.visible = false;
+  const swingAxis = gate.travelsAlongZ ? 'z' : 'x';
+  gate.swingSign = Math.sign(
+    roomCenter(ZONE_BY_ID.get(gate.toRoomId))[swingAxis]
+    - roomCenter(ZONE_BY_ID.get(gate.fromRoomId))[swingAxis],
+  ) || 1;
   updateZoneVisibility(state.currentRoomId, true);
   const destination = ZONE_BY_ID.get(gate.toRoomId);
   playSfx('room');
@@ -1890,31 +2017,8 @@ function spawnSpellCharge(action) {
   });
   playSfx(`cast-${action}`);
   if (action !== 'buff') {
-    spawnCombatText(player.root.position, spellCastLabel(action), `#${new THREE.Color(color).getHexString()}`, player.height + 0.18);
+    spawnCombatText(player.root.position, spellCastLabel(action), SPELL_COLOR_CSS[action] ?? '#f3d093', player.height + 0.18);
   }
-}
-
-function createSpellProjectile(action) {
-  const color = SPELL_COLORS[action];
-  const root = new THREE.Group();
-  root.name = `spell-projectile-${action}`;
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(action === 'fire' ? 0.16 : 0.14, 1), spellMaterial(color, 0.95));
-  root.add(core);
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(action === 'fire' ? 0.32 : 0.27, 12, 8), spellMaterial(color, 0.16));
-  root.add(halo);
-  const ring = createSpellRing(action === 'fire' ? 0xffd27a : 0xdaf5ff, action === 'fire' ? 0.24 : 0.2, 0.025);
-  ring.rotation.y = Math.PI / 2;
-  root.add(ring);
-  for (let index = 0; index < 3; index += 1) {
-    const tail = new THREE.Mesh(
-      new THREE.SphereGeometry(action === 'fire' ? 0.07 : 0.055, 8, 6),
-      spellMaterial(color, 0.32 - index * 0.07),
-    );
-    tail.position.z = 0.18 + index * 0.14;
-    tail.scale.setScalar(1 - index * 0.18);
-    root.add(tail);
-  }
-  return root;
 }
 
 function spellTargetPosition(target) {
@@ -1928,12 +2032,11 @@ function spawnSpellProjectile(action, target) {
   const destination = spellTargetPosition(target);
   const distance = spellOrigin.distanceTo(destination);
   const speed = action === 'fire' ? 18 : 15;
-  const root = createSpellProjectile(action);
-  root.position.copy(spellOrigin);
-  scene.add(root);
+  const slot = projectilePool?.acquire(action, spellOrigin) ?? null;
+  if (slot) slot.root.lookAt(destination);
   spellProjectiles.push({
     action,
-    root,
+    slot,
     target,
     start: spellOrigin.clone(),
     destination,
@@ -2021,12 +2124,14 @@ function updateSpellProjectiles(delta) {
     const destination = projectile.target && !projectile.target.dead
       ? spellTargetPosition(projectile.target)
       : projectile.destination;
-    projectile.root.position.lerpVectors(projectile.start, destination, progress);
-    projectile.root.lookAt(destination);
-    const pulse = 0.9 + Math.sin(projectile.life * 28) * 0.1;
-    projectile.root.scale.setScalar(pulse);
+    if (projectile.slot) {
+      projectile.slot.root.position.lerpVectors(projectile.start, destination, progress);
+      projectile.slot.root.lookAt(destination);
+      projectile.slot.core.rotation.z += delta * 9;
+      projectile.slot.core.scale.setScalar(0.92 + Math.sin(projectile.life * 28) * 0.12);
+    }
     if (progress >= 1) {
-      disposeVisual(projectile.root);
+      projectilePool?.release(projectile.slot);
       spellProjectiles.splice(index, 1);
       const target = projectile.target;
       const impactPosition = target && !target.dead ? target.root.position.clone() : destination.clone();
@@ -2081,37 +2186,12 @@ function updateWardVisual(delta) {
   setVisualOpacity(wardVisual.root, 0.92 + Math.min(0.18, state.playerBuffTimer / 40));
 }
 
-function spawnCombatText(position, text, color = '#f3d093', height = 1.55) {
-  const element = document.createElement('div');
-  element.className = 'combat-text';
-  element.textContent = text;
-  element.style.color = color;
-  document.body.append(element);
-  combatTexts.push({
-    element,
-    position: position.clone().add(new THREE.Vector3(0, height, 0)),
-    life: 1.05,
-    maxLife: 1.05,
-  });
+function spawnCombatText(position, text, color = '#f3d093', height = 1.55, kind = 'callout') {
+  combatTextPool.spawn(position, text, color, height, kind);
 }
 
 function updateCombatTexts(delta) {
-  for (let index = combatTexts.length - 1; index >= 0; index -= 1) {
-    const item = combatTexts[index];
-    item.life -= delta;
-    item.position.y += delta * 0.7;
-    projectedAnchor.copy(item.position).project(camera);
-    const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1;
-    item.element.style.display = visible ? 'block' : 'none';
-    item.element.style.left = `${(projectedAnchor.x * 0.5 + 0.5) * window.innerWidth}px`;
-    item.element.style.top = `${(-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight}px`;
-    item.element.style.opacity = `${Math.max(0, item.life / item.maxLife)}`;
-    item.element.style.transform = `translate(-50%, -50%) scale(${0.9 + (1 - item.life / item.maxLife) * 0.18})`;
-    if (item.life <= 0) {
-      item.element.remove();
-      combatTexts.splice(index, 1);
-    }
-  }
+  combatTextPool.update(delta, camera);
 }
 
 function updateEnemyNameplates() {
@@ -2178,19 +2258,8 @@ function updateTownNpcNameplates() {
 }
 
 function spawnTelegraph({ position, radius, duration, color, enemy, attack, onResolve }) {
-  const material = new THREE.MeshBasicMaterial({
-    color,
-    transparent: true,
-    opacity: 0.22,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(radius, 48), material);
-  disc.rotation.x = -Math.PI / 2;
-  disc.position.copy(position);
-  disc.position.y = 0.045;
-  scene.add(disc);
-  telegraphs.push({ disc, material, life: duration, duration, enemy, attack, onResolve });
+  const slot = telegraphPool?.acquire({ position, radius, color }) ?? null;
+  telegraphs.push({ slot, life: duration, duration, enemy, attack, onResolve });
 }
 
 function updateTelegraphs(delta) {
@@ -2201,7 +2270,7 @@ function updateTelegraphs(delta) {
       || telegraph.enemy.pendingEnemyAttack !== telegraph.attack;
     telegraph.life -= delta;
     if (canceled || telegraph.life <= 0) {
-      disposeVisual(telegraph.disc);
+      telegraphPool?.release(telegraph.slot);
       telegraphs.splice(index, 1);
       if (!canceled) telegraph.onResolve();
       if (!isRunActive()) return;
@@ -2209,9 +2278,7 @@ function updateTelegraphs(delta) {
     }
     telegraph.attack.castRemaining = telegraph.life;
     const progress = 1 - Math.max(0, telegraph.life / telegraph.duration);
-    const pulse = 0.92 + Math.sin(progress * Math.PI * 8) * 0.035;
-    telegraph.disc.scale.setScalar(pulse);
-    telegraph.material.opacity = 0.13 + progress * 0.32;
+    if (telegraph.slot) telegraphPool.updateSlot(telegraph.slot, progress, state.elapsed);
   }
 }
 
@@ -2243,13 +2310,16 @@ function applyEnemyDamage(target, damage, color, message) {
   target.hp = Math.max(0, target.hp - damage);
   target.attackLock = 0.28;
   target.play(['hit'], { once: true, force: true });
+  hitFlash?.trigger(target);
   spawnBurst(target.root.position, color, 10);
-  spawnCombatText(target.root.position, `${damage}`, `#${new THREE.Color(color).getHexString()}`, target.height + 0.2);
+  spawnCombatText(target.root.position, `${damage}`, `#${new THREE.Color(color).getHexString()}`, target.height + 0.2, 'damage');
   addCameraFeedback(target.profileKey === 'warden' ? 0.16 : 0.08, target.profileKey === 'warden' ? 1.5 : 0.75);
   if (target.hp <= 0) {
     target.dead = true;
     target.deathTimer = 0.95;
+    target.deathBurstTriggered = false;
     target.play(['death'], { once: true, force: true });
+    if (target.profileKey === 'warden') syncRimMood();
     spawnLootDrop(target);
     setToast(`${target.name} falls.`);
   } else {
@@ -2274,6 +2344,7 @@ function applyPlayerAction() {
   // their own impact effects on arrival (see updateSpellProjectiles).
   if (action === 'sword') {
     const damage = playerDamage(attackDamage('sword', target.profileKey), action);
+    slashArcPool?.trigger(player.root.position, player.root.rotation.y, equippedDefinition()?.color ?? '#f4ddb0');
     playSfx('sword');
     applyEnemyDamage(target, damage, 0xe9b36f, `${target.name} takes ${damage} damage.`);
   } else {
@@ -2290,7 +2361,7 @@ function applySelfAction(action) {
     state.playerHp += restored;
     updateHealthUi();
     spawnSpellImpact('heal', player.root.position);
-    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2);
+    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2, 'heal');
     setToast(restored > 0 ? `Vitality restored by ${restored}.` : 'Vitality is already full.');
   } else if (action === 'buff') {
     state.playerBuffTimer = 8;
@@ -2370,9 +2441,10 @@ function damagePlayer(amount, sourceName) {
   state.weaponReadyTimer = 4.5;
   player.setWeaponSheathed(false);
   player.play(['hit'], { once: true, force: true });
+  hitFlash?.trigger(player, 0.14);
   player.attackLock = Math.max(player.attackLock, 0.32);
   updateHealthUi();
-  spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2);
+  spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
   playSfx('hurt');
   addCameraFeedback(0.22, 1.8);
   setToast(`${sourceName} hits for ${amount}.`, 1050);
@@ -2532,7 +2604,7 @@ function healWeakestAlly(enemy, profile) {
   enemy.face(target.root.position);
   enemy.play(['1h_melee_attack', 'melee_attack', 'attack'], { once: true, force: true });
   spawnBurst(target.root.position, 0x9ad3ac, 14);
-  spawnCombatText(target.root.position, `+${restored}`, '#9fe1bb', target.height + 0.2);
+  spawnCombatText(target.root.position, `+${restored}`, '#9fe1bb', target.height + 0.2, 'heal');
   setToast(`${enemy.name} restores ${target.name}.`, 1000);
   return true;
 }
@@ -2559,8 +2631,9 @@ function startWardenPhaseTwo(enemy) {
     moonLight.color.set(0xe5a1bb);
     moonLight.intensity = 1.75;
   }
+  syncRimMood();
   spawnBurst(enemy.root.position, 0xc45f83, 30);
-  spawnCombatText(enemy.root.position, 'PHASE II', '#ef9ab2', enemy.height + 0.6);
+  spawnCombatText(enemy.root.position, 'PHASE II', '#ef9ab2', enemy.height + 0.6, 'boss');
   addCameraFeedback(0.25, 1.8);
   playSfx('warden-phase');
   setToast('The Crypt Warden tears open the dark. Keep moving.', 2800);
@@ -2610,7 +2683,18 @@ function updatePendingMelee(enemy, delta) {
 function updateEnemy(enemy, delta) {
   if (enemy.dead) {
     enemy.deathTimer -= delta;
-    if (enemy.deathTimer <= 0) enemy.root.visible = false;
+    if (enemy.deathTimer <= 0.4) {
+      if (!enemy.deathBurstTriggered) {
+        enemy.deathBurstTriggered = true;
+        spawnBurst(enemy.root.position, 0x9ea3b8, 12);
+      }
+      const sink = THREE.MathUtils.clamp((0.4 - Math.max(0, enemy.deathTimer)) / 0.4, 0, 1);
+      enemy.root.position.y = -1.15 * sink * sink;
+    }
+    if (enemy.deathTimer <= 0) {
+      enemy.root.visible = false;
+      enemy.root.position.y = 0;
+    }
     return;
   }
   if (!state.started || !state.combatStarted || !isEnemyAccessible(enemy)) {
@@ -2809,15 +2893,21 @@ function finishRun(success) {
     enemy.pendingEnemyAttack = null;
     enemy.nameplate?.element.classList.add('is-hidden');
   }
-  for (const projectile of spellProjectiles.splice(0)) disposeVisual(projectile.root);
+  for (const projectile of spellProjectiles.splice(0)) projectilePool?.release(projectile.slot);
   for (const visual of spellVisuals.splice(0)) disposeVisual(visual.root);
-  for (const telegraph of telegraphs.splice(0)) disposeVisual(telegraph.disc);
+  for (const telegraph of telegraphs.splice(0)) telegraphPool?.release(telegraph.slot);
   clearWardVisual();
+  frostCages?.clear();
+  projectilePool?.clear();
+  telegraphPool?.clear();
+  slashArcPool?.clear();
+  hitFlash?.clear();
   for (const effect of effects.splice(0)) {
     effect.mesh.visible = false;
     burstMeshPool.release(effect.mesh);
   }
-  for (const text of combatTexts.splice(0)) text.element.remove();
+  combatTextPool.clear();
+  castBar.classList.add('is-hidden');
   if (success) {
     endEyebrow.textContent = 'CRYPT CLEARED';
     endTitle.textContent = 'The path is clear.';
@@ -2859,6 +2949,7 @@ function setPaused(paused) {
   clearInputState();
   controls.enabled = !paused && !renderingPaused;
   pauseScreen.classList.toggle('is-hidden', !paused);
+  if (paused) castBar.classList.add('is-hidden');
   // Keep keyboard focus and clicks inside the modal pause screen.
   for (const element of app.children) {
     if (element !== pauseScreen) element.inert = paused;
@@ -3009,8 +3100,15 @@ function animate() {
       }
       if (isRunActive()) {
         updateEffects(delta);
+        projectilePool?.updateTime(state.elapsed);
         updateSpellProjectiles(delta);
         updateSpellVisuals(delta);
+        slashArcPool?.update(delta);
+        hitFlash?.update(delta);
+        player.weaponSparks?.update(state.elapsed);
+        frostCages?.update(delta, state.elapsed, enemies, (position) => {
+          spawnBurst(position, 0xbfefff, 14);
+        });
         updateWardVisual(delta);
         updateLootDrops(delta);
         updateTelegraphs(delta);
@@ -3023,6 +3121,21 @@ function animate() {
   if (isRunActive()) {
     updateBlobShadows();
     updateCamera(delta);
+    if (state.mode === 'dungeon') {
+      const wardenPhaseTwo = isWardenPhaseTwo();
+      updateDungeonLightFlicker(state.elapsed);
+      torchFx?.update(state.elapsed, visibleZoneIds, camera.quaternion);
+      gateFx?.update(delta, state.elapsed, state.gates, gateLockKind);
+      causticWater?.update(state.elapsed);
+      cryptParticles?.update(state.elapsed, visibleZoneIds, wardenPhaseTwo);
+      floorSigils?.update(state.elapsed, {
+        westSeal: state.seals.west,
+        eastSeal: state.seals.east,
+        archiveKey: state.archiveKey,
+        wardenPhaseTwo,
+      });
+      updateCastBar();
+    }
     state.overlayTimer -= delta;
     if (state.overlayTimer <= 0) {
       state.overlayTimer = 1 / 30;
@@ -3123,8 +3236,25 @@ async function start() {
     await loadAssets();
     buildWorld();
     setLoading(0.98, 'Settling the shadows');
+    frostCages?.setPrewarmVisible(true);
+    telegraphPool?.setPrewarmVisible(true);
+    slashArcPool?.setPrewarmVisible(true);
+    projectilePool?.setPrewarmVisible(true);
+    gateFx?.setPrewarmVisible(state.gates, true);
+    cryptParticles?.update(0, new Set(['entrance', 'hub']), false);
     await renderer.compileAsync(scene, camera);
+    frostCages?.setPrewarmVisible(false);
+    telegraphPool?.setPrewarmVisible(false);
+    slashArcPool?.setPrewarmVisible(false);
+    projectilePool?.setPrewarmVisible(false);
+    gateFx?.setPrewarmVisible(state.gates, false);
+    const prevHandVisible = player.handWeapon?.visible ?? false;
+    const prevSparksVisible = player.weaponSparks?.object.visible ?? false;
+    if (player.handWeapon) player.handWeapon.visible = true;
+    if (player.weaponSparks) player.weaponSparks.object.visible = true;
     await renderer.compileAsync(townScene, camera);
+    if (player.weaponSparks) player.weaponSparks.object.visible = prevSparksVisible;
+    if (player.handWeapon) player.handWeapon.visible = prevHandVisible;
     state.loaded = true;
     updateModeUi();
     updateInterface(0, true);

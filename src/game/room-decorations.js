@@ -74,7 +74,7 @@ export const ROOM_DECORATIONS = {
   ],
   eastGate: [
     { op: 'column', spots: [[22, 5], [30, 5], [22, 13], [30, 13]], height: 2.3 },
-    { op: 'water', spots: [[26, 5], [26, 13]] },
+    { op: 'water', spots: [[26, 5.2], [26, 12.8]], width: 7.4, depth: 4.8 },
     { op: 'torch', wall: 'north', along: 20.5 },
     { op: 'torch', wall: 'south', along: 31.5 },
     { op: 'decoration', asset: 'barrelStack', x: 19.6, z: 14.2, width: 1.4, colliderWidth: 1.25, colliderDepth: 1.05 },
@@ -84,6 +84,7 @@ export const ROOM_DECORATIONS = {
   ],
   eastFlooded: [
     { op: 'tomb', spots: [[41, 5], [47, 5], [53, 5], [41, 13], [53, 13]], rotations: [0, 0, 0, Math.PI, Math.PI], scale: 0.9 },
+    { op: 'water', spots: [[47, 8.8], [41.5, 12.2], [52.5, 5.4]], width: 6.4, depth: 4.6 },
     { op: 'torch', wall: 'south', along: 41 },
     { op: 'torch', wall: 'south', along: 53 },
     { op: 'decoration', asset: 'woodSupport', x: 47, z: 3.1, height: 2.1, rotationY: Math.PI / 2 },
