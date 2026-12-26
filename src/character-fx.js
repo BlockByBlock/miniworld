@@ -1,0 +1,275 @@
+import * as THREE from 'three';
+
+const RIM_MARKER = 'CRYPT_PBR_RIM_V1';
+const RIM_CACHE_KEY = 'crypt-pbr-rim-v1';
+const rimPatchedMaterials = new WeakSet();
+
+const rimUniforms = {
+  uRimColor: { value: new THREE.Color(0xe8b47c) },
+  uRimBoost: { value: 0.95 },
+};
+
+const RIM_MOODS = {
+  town: { color: 0xdbe8d8, boost: 0.45 },
+  hub: { color: 0xe8b47c, boost: 0.95 },
+  west: { color: 0xd99272, boost: 1.0 },
+  east: { color: 0x7ccce6, boost: 1.05 },
+  north: { color: 0xa992ea, boost: 1.05 },
+  wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
+};
+
+// Patches a shared MeshStandardMaterial once with a lightweight view-dependent
+// Fresnel rim (4 ALU ops) so characters pop off dark stonework without cloning
+// materials per actor.
+function patchRimGlowMaterial(material) {
+  if (!material?.isMeshStandardMaterial || rimPatchedMaterials.has(material)) return;
+  rimPatchedMaterials.add(material);
+  const previousCompile = material.onBeforeCompile.bind(material);
+  const previousCacheKey = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = (shader, renderer) => {
+    previousCompile(shader, renderer);
+    if (shader.fragmentShader.includes(RIM_MARKER)) return;
+    if (!shader.fragmentShader.includes('#include <common>')
+      || !shader.fragmentShader.includes('#include <lights_fragment_begin>')) {
+      return;
+    }
+    shader.uniforms.uRimColor = rimUniforms.uRimColor;
+    shader.uniforms.uRimBoost = rimUniforms.uRimBoost;
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+// ${RIM_MARKER}
+uniform vec3 uRimColor;
+uniform float uRimBoost;`,
+      )
+      .replace(
+        '#include <lights_fragment_begin>',
+        `#include <lights_fragment_begin>
+totalEmissiveRadiance += uRimColor * 0.24 * uRimBoost *
+  pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.8);`,
+      );
+  };
+  material.customProgramCacheKey = () => `${previousCacheKey()}|${RIM_CACHE_KEY}`;
+}
+
+export function installCharacterRimGlow(root) {
+  root.traverse((child) => {
+    if (!child.isMesh || !child.material) return;
+    if (Array.isArray(child.material)) child.material.forEach(patchRimGlowMaterial);
+    else patchRimGlowMaterial(child.material);
+  });
+}
+
+export function setCharacterRimMood(moodKey) {
+  const mood = RIM_MOODS[moodKey] ?? RIM_MOODS.hub;
+  rimUniforms.uRimColor.value.setHex(mood.color);
+  rimUniforms.uRimBoost.value = mood.boost;
+}
+
+// Reuses one flash-material clone per unique base material (at most ~6 across
+// all character GLBs) instead of cloning materials for every enemy spawn.
+export function createHitFlashController() {
+  const flashCloneByBase = new Map();
+  const activeActors = new Set();
+
+  function getFlashMaterial(base) {
+    if (!base?.isMeshStandardMaterial) return base;
+    let clone = flashCloneByBase.get(base);
+    if (!clone) {
+      clone = base.clone();
+      clone.emissive = new THREE.Color(0xffe6cc);
+      clone.emissiveIntensity = 0.66;
+      patchRimGlowMaterial(clone);
+      flashCloneByBase.set(base, clone);
+    }
+    return clone;
+  }
+
+  function applyFlash(actor, active) {
+    actor.visual.traverse((child) => {
+      if (!child.isMesh || !child.material || child.userData.skipHitFlash) return;
+      if (active) {
+        if (!child.userData.baseMaterial) child.userData.baseMaterial = child.material;
+        const base = child.userData.baseMaterial;
+        child.material = Array.isArray(base)
+          ? base.map(getFlashMaterial)
+          : getFlashMaterial(base);
+      } else if (child.userData.baseMaterial) {
+        child.material = child.userData.baseMaterial;
+      }
+    });
+  }
+
+  function trigger(actor, duration = 0.11) {
+    if (!actor?.visual) return;
+    actor.hitFlashTimer = duration;
+    if (!activeActors.has(actor)) {
+      applyFlash(actor, true);
+      activeActors.add(actor);
+    }
+  }
+
+  function update(delta) {
+    for (const actor of activeActors) {
+      actor.hitFlashTimer = Math.max(0, (actor.hitFlashTimer ?? 0) - delta);
+      if (actor.hitFlashTimer <= 0 || !actor.root.visible) {
+        applyFlash(actor, false);
+        activeActors.delete(actor);
+      }
+    }
+  }
+
+  function clear() {
+    for (const actor of activeActors) {
+      actor.hitFlashTimer = 0;
+      applyFlash(actor, false);
+    }
+    activeActors.clear();
+  }
+
+  return {
+    trigger,
+    update,
+    clear,
+  };
+}
+
+// Merged 4-chevron inward-pointing ticks geometry for the hostile reticle.
+function buildChevronTicksGeometry(innerR = 0.92, outerR = 1.2, halfWidth = 0.14) {
+  const positions = [];
+  for (let i = 0; i < 4; i += 1) {
+    const angle = (i * Math.PI) / 2;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const px = -sin;
+    const pz = cos;
+    // Tip points inward toward target center.
+    positions.push(
+      cos * innerR, 0, sin * innerR,
+      cos * outerR + px * halfWidth, 0, sin * outerR + pz * halfWidth,
+      cos * outerR - px * halfWidth, 0, sin * outerR - pz * halfWidth,
+    );
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  return geometry;
+}
+
+// Merged dashed outer ring for elite/boss targets (the Crypt Warden).
+function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, fillFraction = 0.56) {
+  const positions = [];
+  const step = (Math.PI * 2) / dashCount;
+  const arc = step * fillFraction;
+  for (let i = 0; i < dashCount; i += 1) {
+    const a0 = i * step;
+    const a1 = a0 + arc;
+    const c0 = Math.cos(a0);
+    const s0 = Math.sin(a0);
+    const c1 = Math.cos(a1);
+    const s1 = Math.sin(a1);
+    positions.push(
+      c0 * innerR, 0, s0 * innerR,
+      c0 * outerR, 0, s0 * outerR,
+      c1 * outerR, 0, s1 * outerR,
+      c0 * innerR, 0, s0 * innerR,
+      c1 * outerR, 0, s1 * outerR,
+      c1 * innerR, 0, s1 * innerR,
+    );
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  return geometry;
+}
+
+// Multi-part hostile crimson/gold selection reticle that cleanly separates
+// targeted enemies from purple Ward/Loot visuals.
+export function createHostileReticle(scene) {
+  const root = new THREE.Group();
+  root.name = 'selected-target-marker';
+  root.visible = false;
+
+  const discGeo = new THREE.CircleGeometry(0.84, 28);
+  discGeo.rotateX(-Math.PI / 2);
+  const discMat = new THREE.MeshBasicMaterial({
+    color: 0xd94444,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const disc = new THREE.Mesh(discGeo, discMat);
+  disc.renderOrder = 2;
+  root.add(disc);
+
+  const ringGeo = new THREE.RingGeometry(0.76, 0.88, 36);
+  ringGeo.rotateX(-Math.PI / 2);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xe8564a,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.renderOrder = 3;
+  root.add(ring);
+
+  const ticksMat = new THREE.MeshBasicMaterial({
+    color: 0xf6cf7c,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  const ticks = new THREE.Mesh(buildChevronTicksGeometry(), ticksMat);
+  ticks.renderOrder = 3;
+  root.add(ticks);
+
+  const bossRingMat = new THREE.MeshBasicMaterial({
+    color: 0xf27a8e,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  const bossRing = new THREE.Mesh(buildDashedRingGeometry(), bossRingMat);
+  bossRing.visible = false;
+  bossRing.renderOrder = 3;
+  root.add(bossRing);
+
+  scene.add(root);
+
+  function hide() {
+    root.visible = false;
+  }
+
+  function update(target, delta, elapsed) {
+    if (!target) {
+      root.visible = false;
+      return;
+    }
+    const isBoss = target.profileKey === 'warden';
+    const baseScale = isBoss ? 1.35 : 0.96;
+    const pulse = baseScale * (1 + Math.sin(elapsed * 5.2) * 0.035);
+    root.visible = true;
+    root.position.set(target.root.position.x, 0.176, target.root.position.z);
+    root.scale.setScalar(pulse);
+    ticks.rotation.y += delta * 1.15;
+    bossRing.visible = isBoss;
+    if (isBoss) bossRing.rotation.y -= delta * 0.7;
+    ringMat.opacity = 0.76 + Math.sin(elapsed * 6.5) * 0.12;
+    discMat.opacity = 0.13 + Math.sin(elapsed * 4.5) * 0.04;
+  }
+
+  return {
+    root,
+    hide,
+    update,
+  };
+}

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { installCharacterRimGlow } from './character-fx.js';
+import { createRelicBladeSparks } from './combat-vfx.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { alignVisualToGround, assets } from './models.js';
 
@@ -49,6 +51,7 @@ function attachEquipment(visual, assetKey, boneName, { scale = 1, position = [0,
   equipment.scale.setScalar(scale);
   equipment.traverse((child) => {
     if (!child.isMesh) return;
+    child.userData.skipHitFlash = true;
     if (Array.isArray(child.material)) child.material = child.material.map((material) => material.clone());
     else if (child.material) child.material = child.material.clone();
   });
@@ -118,8 +121,10 @@ export class Actor {
     this.spawnPosition = position.clone();
     this.visual = SkeletonUtils.clone(source.scene);
     alignVisualToGround(this.visual, height);
+    installCharacterRimGlow(this.visual);
     this.handWeapon = null;
     this.backWeapon = null;
+    this.weaponSparks = null;
     this.weaponSheathed = false;
     if (type === 'player') {
       this.handWeapon = attachEquipment(this.visual, 'sword', 'hand.r', {
@@ -129,6 +134,10 @@ export class Actor {
         position: [0.16, 0, 0],
         rotation: [0, 0, Math.PI / 2],
       });
+      if (this.handWeapon) {
+        this.weaponSparks = createRelicBladeSparks();
+        this.handWeapon.add(this.weaponSparks.object);
+      }
       this.backWeapon = attachEquipment(this.visual, 'sword', 'chest', {
         scale: 1.05,
         position: [0.06, 0.18, -0.18],
@@ -152,9 +161,11 @@ export class Actor {
     this.pendingEnemyAttack = null;
     this.animationAccumulator = 0;
     this.frozenTimer = 0;
+    this.hitFlashTimer = 0;
     this.specialCooldown = profileKey === 'warden' ? 3.5 : 0;
     this.bossPhase = profileKey === 'warden' ? 1 : 0;
     this.deathTimer = 0;
+    this.deathBurstTriggered = false;
     this.height = height;
     this.maxHp = maxHp;
     this.hp = maxHp;
@@ -189,11 +200,12 @@ export class Actor {
         const materials = Array.isArray(child.material) ? child.material : [child.material];
         for (const material of materials) {
           if (!material) continue;
-          if ('emissive' in material) material.emissive.copy(tint).multiplyScalar(color ? 0.16 : 0);
-          if ('emissiveIntensity' in material) material.emissiveIntensity = color ? 0.75 : 0;
+          if ('emissive' in material) material.emissive.copy(tint).multiplyScalar(color ? 0.55 : 0);
+          if ('emissiveIntensity' in material) material.emissiveIntensity = color ? 1.15 : 0;
         }
       });
     }
+    this.weaponSparks?.setColor(color);
   }
 
   actionFor(clip) {
