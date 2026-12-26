@@ -46,7 +46,6 @@ import {
   EXIT_POSITION,
   HEAL_FRACTION,
   INTERACT_RADII,
-  PROGRESSION_GATES,
   ROOM_ENTRY_CLEARANCE,
   WARDEN_THRALL_SPAWNS,
   applyChestRewards,
@@ -1026,7 +1025,7 @@ function buildWorld() {
   hostileReticle = createHostileReticle(dungeonScene);
   buildCrypt();
   cryptParticles.finalize();
-  floorSigils = createFloorSigils(zoneRenderGroups);
+  floorSigils = createFloorSigils(zoneRenderGroups, MAP.rooms);
   buildChests();
   buildGates();
   buildActors();
@@ -1713,17 +1712,22 @@ function gateOpenVerdict(gate) {
   });
 }
 
+const GATE_LOCK_KIND_BY_CODE = {
+  warded: 'enemies',
+  'seals-required': 'seals',
+  'archive-key-required': 'archive',
+};
+
 function gateLockKind(gate) {
-  if (!gate || gate.open || !gate.roomIds.includes(state.currentRoomId)) return null;
-  if (livingEnemiesInRoom(state.currentRoomId).length > 0) return 'enemies';
-  const { north, keep } = PROGRESSION_GATES;
-  if (state.currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(state.seals)) {
-    return 'seals';
-  }
-  if (state.currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !state.archiveKey) {
-    return 'archive';
-  }
-  return null;
+  const verdict = evaluateGateOpen({
+    gate,
+    currentRoomId: state.currentRoomId,
+    livingInRoomCount: livingEnemiesInRoom(state.currentRoomId).length,
+    crossing: false,
+    seals: state.seals,
+    archiveKey: state.archiveKey,
+  });
+  return GATE_LOCK_KIND_BY_CODE[verdict.code] ?? null;
 }
 
 function openGate(gate) {
@@ -3127,12 +3131,13 @@ function animate() {
       torchFx?.update(state.elapsed, visibleZoneIds, camera.quaternion);
       gateFx?.update(delta, state.elapsed, state.gates, gateLockKind);
       causticWater?.update(state.elapsed);
-      cryptParticles?.update(state.elapsed, visibleZoneIds, wardenPhaseTwo);
+      cryptParticles?.update(state.elapsed, visibleZoneIds, wardenPhaseTwo, delta);
       floorSigils?.update(state.elapsed, {
         westSeal: state.seals.west,
         eastSeal: state.seals.east,
         archiveKey: state.archiveKey,
         wardenPhaseTwo,
+        delta,
       });
       updateCastBar();
     }

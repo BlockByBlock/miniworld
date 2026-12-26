@@ -15,7 +15,7 @@ This plan records the **13 low-compute visual upgrades** (across 6 areas) distil
 ### 1. Living Torches, Candles & Crypt Air (`#5`)
 * **#5a — Living Torches & Candles (`Strong Yes`):**
   Instanced animated emissive flames + shared soft additive floor glow pools and flame halos on all 24 wall torches and 9 candle props (`candleTriple`, `skullCandle`), paired with slightly moodier ambient lighting and subtle sinusoidal flicker on active `dungeonLightPool` lights.
-  * *Budget:* `+2–3` instanced draw calls, `+~300` tris, `+~0.12 ms` iGPU, `+~0.01 ms` CPU, `~30 KB` RAM/VRAM.
+  * *Budget:* `+4` instanced draw calls, `+~300` tris, `+~0.12 ms` iGPU, `+~0.01 ms` CPU, `~30 KB` RAM/VRAM.
 * **#5b — Single-Draw GPU Room Particles (`Strong Yes`):**
   One vertex-shader `THREE.Points` draw call per visible room emitting branch-themed ambience (torch embers, West bone dust, East damp mist, Archive arcane motes, Warden Phase II soul vortex).
   * *Budget:* `+1` draw call, `~200` points, `+~0.08 ms` iGPU, `+~0.001 ms` CPU, `~65 KB` RAM/VRAM.
@@ -60,7 +60,7 @@ This plan records the **13 low-compute visual upgrades** (across 6 areas) distil
 
 ### 6. Lean RPG HUD Polish (`#10b`)
 * **#10b — Icons, Conic Cooldowns, Cast Bar & Pooled `translate3d` FCT (`Strong Yes`):**
-  Replace Unicode ability/item glyphs with 10 custom SVG icons, add CSS `conic-gradient` radial cooldown clock-wipes + a player cast bar, and switch `updateCombatTexts` to a 16-node DOM pool using `transform: translate3d(...)` with horizontal scatter and size/color tiers.
+  Replace Unicode ability/item glyphs with 10 custom SVG icons, add CSS `conic-gradient` radial cooldown clock-wipes + a player cast bar, and switch `updateCombatTexts` to a 20-node DOM pool using `transform: translate3d(...)` with horizontal scatter and size/color tiers.
   * *Budget:* `0` WebGL cost, `+~0.03 ms` DOM compositor, net faster CPU (no `left`/`top` layout thrash), `~35 KB`.
 
 ---
@@ -80,5 +80,5 @@ This plan records the **13 low-compute visual upgrades** (across 6 areas) distil
 ## Performance Guardrails for Implementation
 1. Pre-compile every new custom `ShaderMaterial` inside boot-time `compileAsync` (zero runtime link hitches).
 2. Pool all combat visuals and DOM combat-text nodes upfront (zero per-cast geometry/material/DOM churn).
-3. Instance torch flames and glow pools (`+2` draws total, matching `blobShadowMesh`).
+3. Instance torch flames and glow pools (`+4` draws total, matching `blobShadowMesh`).
 4. Keep character rim glow on shared materials and pool only 2–4 hit-flash material swaps instead of cloning across all 38 enemies.

@@ -118,7 +118,8 @@ export function createGateFxController() {
       gate.barrier.uniforms.uOpacity.value = next < 0.01 && targetOpacity === 0 ? 0 : next;
       gate.barrier.mesh.visible = gate.barrier.uniforms.uOpacity.value > 0.01;
       if (lockKind && GATE_WARD_COLORS[lockKind]) {
-        gate.barrier.uniforms.uColor.value.lerp(GATE_WARD_COLORS[lockKind], Math.min(1, delta * 10));
+        if (current <= 0.01) gate.barrier.uniforms.uColor.value.copy(GATE_WARD_COLORS[lockKind]);
+        else gate.barrier.uniforms.uColor.value.lerp(GATE_WARD_COLORS[lockKind], Math.min(1, delta * 10));
       }
     }
   }

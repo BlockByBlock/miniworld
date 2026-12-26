@@ -191,12 +191,13 @@ export function createCryptParticles(scene, rooms, roomBranch) {
     return points;
   }
 
-  function update(elapsed, visibleZoneIds, wardenPhaseTwo = false) {
+  function update(elapsed, visibleZoneIds, wardenPhaseTwo = false, delta = 1 / 60) {
     uniforms.uTime.value = elapsed;
-    uniforms.uWardenPhaseTwo.value = THREE.MathUtils.lerp(
+    uniforms.uWardenPhaseTwo.value = THREE.MathUtils.damp(
       uniforms.uWardenPhaseTwo.value,
       wardenPhaseTwo ? 1 : 0,
-      0.08,
+      5,
+      delta,
     );
     zoneVisible.fill(0);
     for (const zoneId of visibleZoneIds) {
@@ -297,9 +298,15 @@ export function createCausticWaterMaterial() {
   };
 }
 
+function centerForRoom(rooms, roomId, fallbackX, fallbackZ) {
+  const room = rooms.find((candidate) => candidate.id === roomId);
+  if (!room) return { x: fallbackX, z: fallbackZ };
+  return { x: (room.minX + room.maxX) / 2, z: (room.minZ + room.maxZ) / 2 };
+}
+
 // Pure procedural GLSL floor sigils (zero texture VRAM) for the Hub compass
 // rosette and Warden's Keep ritual circle.
-export function createFloorSigils(zoneRenderGroups) {
+export function createFloorSigils(zoneRenderGroups, rooms = []) {
   const sharedTime = { value: 0 };
 
   const hubUniforms = {
@@ -372,11 +379,12 @@ export function createFloorSigils(zoneRenderGroups) {
     `,
   });
 
+  const hubCenter = centerForRoom(rooms, 'hub', 0, 10);
   const hubPlane = new THREE.PlaneGeometry(11.6, 11.6);
   hubPlane.rotateX(-Math.PI / 2);
   const hubSigil = new THREE.Mesh(hubPlane, hubMaterial);
   hubSigil.name = 'hub-floor-sigil';
-  hubSigil.position.set(0, 0.168, 10);
+  hubSigil.position.set(hubCenter.x, 0.168, hubCenter.z);
   hubSigil.renderOrder = 1;
   zoneRenderGroups.get('hub')?.add(hubSigil);
 
@@ -442,24 +450,26 @@ export function createFloorSigils(zoneRenderGroups) {
     `,
   });
 
+  const wardenCenter = centerForRoom(rooms, 'wardenKeep', 0, -42);
   const wardenPlane = new THREE.PlaneGeometry(14.8, 14.8);
   wardenPlane.rotateX(-Math.PI / 2);
   const wardenSigil = new THREE.Mesh(wardenPlane, wardenMaterial);
   wardenSigil.name = 'warden-floor-sigil';
-  wardenSigil.position.set(0, 0.168, -42);
+  wardenSigil.position.set(wardenCenter.x, 0.168, wardenCenter.z);
   wardenSigil.renderOrder = 1;
   zoneRenderGroups.get('wardenKeep')?.add(wardenSigil);
 
   return {
-    update(elapsed, { westSeal = false, eastSeal = false, archiveKey = false, wardenPhaseTwo = false } = {}) {
+    update(elapsed, { westSeal = false, eastSeal = false, archiveKey = false, wardenPhaseTwo = false, delta = 1 / 60 } = {}) {
       sharedTime.value = elapsed;
       hubUniforms.uWestSeal.value = westSeal ? 1 : 0;
       hubUniforms.uEastSeal.value = eastSeal ? 1 : 0;
       hubUniforms.uArchiveKey.value = archiveKey ? 1 : 0;
-      wardenUniforms.uPhaseTwo.value = THREE.MathUtils.lerp(
+      wardenUniforms.uPhaseTwo.value = THREE.MathUtils.damp(
         wardenUniforms.uPhaseTwo.value,
         wardenPhaseTwo ? 1 : 0,
-        0.08,
+        5,
+        delta,
       );
     },
   };
