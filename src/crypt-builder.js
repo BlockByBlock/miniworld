@@ -420,6 +420,9 @@ export function createWorldBuilder({
     recordZoneLight(room.id, { x: center.x, z: center.z, color, intensity });
   }
 
+  const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x244e61, roughness: 0.42, metalness: 0.14 });
+  const waterGeometryCache = new Map();
+
   // Decoration ops are data (src/game/room-decorations.js); this is the
   // interpreter that maps each op onto the world-building helpers.
   const DECOR_OPS = {
@@ -451,21 +454,20 @@ export function createWorldBuilder({
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
     zoneLight: (room, { x, z, color, intensity }) => recordZoneLight(room.id, { x, z, color, intensity }),
     box: (_, spec) => addBox(spec),
-    water: (_, { spots, width = 5.5, depth = 4.2 }) => {
-      const material = getWaterMaterial?.() ?? new THREE.MeshStandardMaterial({
-        color: 0x244e61,
-        roughness: 0.42,
-        metalness: 0.14,
-      });
-      const geometry = new THREE.PlaneGeometry(width, depth, 8, 8);
-      geometry.rotateX(-Math.PI / 2);
-      for (const [x, z] of spots) {
-        const sheet = new THREE.Mesh(geometry, material);
-        sheet.name = 'crypt-water-pool';
-        sheet.position.set(x, 0.165, z);
-        sheet.renderOrder = 1;
-        addWorldObject(sheet);
+    water: (_, { x, z, width = 5.5, depth = 4.2 }) => {
+      const material = getWaterMaterial?.() ?? waterMaterial;
+      const key = `${width}x${depth}`;
+      let geometry = waterGeometryCache.get(key);
+      if (!geometry) {
+        geometry = new THREE.PlaneGeometry(width, depth, 8, 8);
+        geometry.rotateX(-Math.PI / 2);
+        waterGeometryCache.set(key, geometry);
       }
+      const sheet = new THREE.Mesh(geometry, material);
+      sheet.name = 'crypt-water-pool';
+      sheet.position.set(x, 0.165, z);
+      sheet.renderOrder = 1;
+      addWorldObject(sheet);
     },
     bookcases: () => {
       for (const z of [-21, -25, -29]) {
@@ -491,10 +493,14 @@ export function createWorldBuilder({
   }
 
   function decorateRoom(room) {
-    for (const { op: name, x, z, ...spec } of ROOM_DECORATIONS[room.id] ?? []) {
+    for (const { op: name, x, z, spots = [[x, z]], rotations, ...spec } of ROOM_DECORATIONS[room.id] ?? []) {
       const operation = DECOR_OPS[name];
       if (!operation) throw new Error(`Unknown decoration op ${name} in ${room.id}`);
-      operation(room, { ...spec, x: resolveCoordinate(x, room), z: resolveCoordinate(z, room) });
+      spots.forEach(([spotX, spotZ], index) => {
+        const placement = { ...spec, x: resolveCoordinate(spotX, room), z: resolveCoordinate(spotZ, room) };
+        if (rotations) placement.rotationY = rotations[index];
+        operation(room, placement);
+      });
     }
   }
 

@@ -83,15 +83,20 @@ The game rules are split from the 3D presentation:
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`.
 The headless model omits furniture collisions and simplifies combat timing,
 enemy movement, and status effects. Completing its route verifies progression;
-use browser checks to verify rendered movement and combat.
+the browser tests verify movement and combat.
 
 Headless time advances in 0.1-second steps. Shorter increments carry over to
 the next tick. Load checkpoints into a core using the same world. Start a fresh
 game before running the full scripted delve.
 
-Run the browser regressions with `npm run test:browser` after
-`npx playwright install chromium` (or with Chrome installed locally). Set
-`CHROMIUM_PATH` to use a specific Chromium executable.
+`npm run test:browser` plays the rendered game with real keys and clicks: it
+walks the whole delve, fights the Warden, and checks gates, checkpoints, and
+rendering. `npm run test:playthrough` fights every other room as well. Both need
+a browser: run `npx playwright install chromium`, install Chrome, or point
+`CHROMIUM_PATH` at a Chromium executable.
+
+`bash scripts/check.sh` runs every check except the playthrough, and installs
+what is missing first. Pull requests run it along with the playthrough.
 
 See [ASSET_CREDITS.md](./ASSET_CREDITS.md) for the exact source commit and
 license record for the bundled models.

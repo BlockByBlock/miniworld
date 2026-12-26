@@ -299,9 +299,10 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   assert.equal(core.moveTo(4, 32.4).ok, true);
   assert.equal(core.describe().finished, true, 'crossing the exit en route wins');
 
-  for (const milestone of ['west', 'east', 'archiveKey']) {
+  for (const milestone of ['west', 'east', 'archiveKey', 'every guardian dead']) {
     const incomplete = structuredClone(exitApproach);
     if (milestone === 'archiveKey') incomplete.state.archiveKey = false;
+    else if (milestone === 'every guardian dead') Object.assign(incomplete.state.enemies[0], { dead: false, hp: 1 });
     else incomplete.state.seals[milestone] = false;
     core.loadCheckpoint(incomplete);
     core.moveTo(0, 31.2);
@@ -360,6 +361,7 @@ test('equip rejects consumables; consume drinks them', () => {
   const consumed = core.consume(slot);
   assert.equal(consumed.ok, true);
   assert.ok(consumed.restored > 0);
+  assert.equal(core.describe().player.hp, core.describe().player.maxHp, 'a draft stops at full vitality');
   assert.equal(core.describe().player.inventory[slot], null);
 });
 

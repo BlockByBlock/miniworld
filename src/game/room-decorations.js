@@ -1,11 +1,13 @@
 // Per-room crypt decoration data. This is level content, not logic: each
 // room maps to a list of operation entries interpreted by decorateRoom() in
-// src/main.js. Coordinates may be absolute numbers or ['minX'|'maxX'|'minZ'
-// |'maxZ', offset] pairs resolved against the room bounds.
+// src/crypt-builder.js. Coordinates may be absolute numbers or ['minX'|'maxX'|'minZ'
+// |'maxZ', offset] pairs resolved against the room bounds. Any op can take
+// `spots: [[x, z], ...]` in place of x and z to repeat a prop, with an optional
+// `rotations` entry per spot.
 //
 // Ops: column, tomb, torch, decoration, brokenFloor, light (room center
 // light), zoneLight (extra point-light recipe), box (raw geometry slab),
-// water (shared-material puddle slabs).
+// water (puddle slab).
 
 export const ROOM_DECORATIONS = {
   entrance: [

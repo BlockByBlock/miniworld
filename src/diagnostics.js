@@ -70,7 +70,14 @@ export function installDiagnostics(game) {
         fromRoomId: gate.fromRoomId,
         toRoomId: gate.toRoomId,
       })),
-      enemies: enemies.map((enemy) => ({ id: enemy.name, roomId: enemy.roomId, dead: enemy.dead })),
+      enemies: enemies.map((enemy) => ({
+        id: enemy.name,
+        roomId: enemy.roomId,
+        dead: enemy.dead,
+        hp: enemy.hp,
+        x: enemy.root.position.x,
+        z: enemy.root.position.z,
+      })),
       livingEnemies: countLivingEnemies(),
       loot: lootDrops.map((drop) => ({ itemId: drop.itemId, collected: drop.collected })),
       objectives: {

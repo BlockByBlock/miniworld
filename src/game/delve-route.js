@@ -1,9 +1,10 @@
-// Canonical headless delve route, shared by tests/game-core.test.mjs and
-// tools/crypt-headless.mjs so the walkthrough exists exactly once.
+// Canonical delve route, shared by tests/game-core.test.mjs,
+// tests/browser/delve.test.mjs, and tools/crypt-headless.mjs so the
+// walkthrough exists exactly once.
 //
 // Ordinary rooms are cleared through clearRoom(), an accelerated test
-// affordance that stands in for room combat; the Warden itself is fought
-// through semantic useAction() calls from outside every enemy's reach.
+// affordance that stands in for room combat; the headless core fights the
+// Warden through semantic useAction() calls from outside every enemy's reach.
 
 const WARDEN_ID = 'crypt-warden';
 const KILL_LOOP_GUARD = 400;
