@@ -206,9 +206,14 @@ export function createCryptParticles(scene, rooms, roomBranch) {
     }
   }
 
+  function setVisible(visible) {
+    if (points) points.visible = Boolean(visible);
+  }
+
   return {
     addTorchEmbers,
     finalize,
+    setVisible,
     update,
   };
 }

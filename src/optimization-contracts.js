@@ -1,3 +1,162 @@
+// Single source of truth for the ~2016 integrated-GPU PC budget (e.g., Intel HD
+// 520/530/620, dual-core CPU, 4-8 GB shared RAM, ANGLE/D3D11 WebGL2). Both the
+// runtime renderer (src/main.js) and the automated unit/browser checks read
+// these limits so code and tests cannot drift apart.
+export const PERFORMANCE_BUDGET = Object.freeze({
+  // Resolution & adaptive quality controller.
+  maxPixelRatio: 1.25,
+  maxRenderPixels: 1920 * 1080,
+  minResolutionScale: 0.65,
+  resolutionSampleSeconds: 1,
+  resolutionDownshiftMs: 20,
+  resolutionUpshiftMs: 17.2,
+  resolutionStepDown: 0.1,
+  resolutionStepUp: 0.05,
+  resolutionChangeCooldown: 1.5,
+
+  // Fixed shader pools & per-frame GPU ceilings.
+  dungeonLightPoolSize: 5,
+  maxBlobShadows: 64,
+  maxDrawCallsPerFrame: 150,
+  maxTrianglesPerFrame: 95_000,
+  maxShaderPrograms: 36,
+  maxActiveDungeonLights: 5,
+  maxRuntimeProgramGrowth: 0,
+  maxCombatGeometryGrowth: 0,
+
+  // Bundled GLB asset ceilings (disk size, per-model geometry, textures).
+  maxTotalAssetBytes: 8 * 1024 * 1024,
+  maxSingleAssetBytes: 1024 * 1024,
+  maxSingleModelTriangles: 10_000,
+  maxEmbeddedTextures: 64,
+});
+
+const SOFTWARE_RENDERER_PATTERN = /(swiftshader|llvmpipe|softpipe|microsoft basic render|software rasterizer|mesa offscreen|angle \(google, vulkan .*swiftshader)/i;
+
+export function detectSoftwareRenderer(rendererName) {
+  return typeof rendererName === 'string' && SOFTWARE_RENDERER_PATTERN.test(rendererName);
+}
+
+export function frameIntervalMsForCap(fpsCap) {
+  if (fpsCap === '30') return 1000 / 30;
+  if (fpsCap === '60') return 1000 / 60;
+  return 0;
+}
+
+// Allow a 1.5 ms vsync jitter tolerance so a 30 FPS cap lands cleanly on every
+// second 60 Hz refresh rather than slipping a full slot to 20 FPS.
+export function shouldStepFrame(elapsedSinceRenderMs, fpsCap) {
+  const interval = frameIntervalMsForCap(fpsCap);
+  if (interval <= 0) return true;
+  return elapsedSinceRenderMs >= interval - 1.5;
+}
+
+export function computeAdaptiveResolution({
+  averageFrameMs,
+  currentScale,
+  fastSamples = 0,
+  cooldown = 0,
+  fpsCap = 'auto',
+  budget = PERFORMANCE_BUDGET,
+}) {
+  if (cooldown > 0 || !Number.isFinite(averageFrameMs) || !Number.isFinite(currentScale)) {
+    return { nextScale: currentScale, fastSamples, changed: false };
+  }
+  const capInterval = frameIntervalMsForCap(fpsCap);
+  const downshiftMs = capInterval > budget.resolutionDownshiftMs
+    ? capInterval * 1.15
+    : budget.resolutionDownshiftMs;
+  const upshiftMs = capInterval > budget.resolutionDownshiftMs
+    ? capInterval * 1.04
+    : budget.resolutionUpshiftMs;
+  if (averageFrameMs > downshiftMs && currentScale > budget.minResolutionScale) {
+    const nextScale = Math.max(budget.minResolutionScale, Number((currentScale - budget.resolutionStepDown).toFixed(4)));
+    return { nextScale, fastSamples: 0, changed: Math.abs(nextScale - currentScale) >= 0.001 };
+  }
+  if (averageFrameMs < upshiftMs && currentScale < 1) {
+    const nextFastSamples = fastSamples + 1;
+    if (nextFastSamples >= 2) {
+      const nextScale = Math.min(1, Number((currentScale + budget.resolutionStepUp).toFixed(4)));
+      return { nextScale, fastSamples: 0, changed: Math.abs(nextScale - currentScale) >= 0.001 };
+    }
+    return { nextScale: currentScale, fastSamples: nextFastSamples, changed: false };
+  }
+  return { nextScale: currentScale, fastSamples: 0, changed: false };
+}
+
+export function evaluateFrameBudget(sample, budget = PERFORMANCE_BUDGET) {
+  const violations = [];
+  if (!sample || typeof sample !== 'object') {
+    return { ok: false, violations: ['Frame sample is missing.'] };
+  }
+  if (sample.shadowMapEnabled === true) {
+    violations.push('Real-time shadow maps must remain disabled (use instanced blob shadows).');
+  }
+  if (Number.isFinite(sample.calls) && sample.calls > budget.maxDrawCallsPerFrame) {
+    violations.push(`Draw calls ${sample.calls} exceed budget ${budget.maxDrawCallsPerFrame}.`);
+  }
+  if (Number.isFinite(sample.triangles) && sample.triangles > budget.maxTrianglesPerFrame) {
+    violations.push(`Frame triangles ${sample.triangles} exceed budget ${budget.maxTrianglesPerFrame}.`);
+  }
+  if (Number.isFinite(sample.programs) && sample.programs > budget.maxShaderPrograms) {
+    violations.push(`Compiled shader programs ${sample.programs} exceed budget ${budget.maxShaderPrograms}.`);
+  }
+  if (Number.isFinite(sample.activeLights) && sample.activeLights > budget.maxActiveDungeonLights) {
+    violations.push(`Active dungeon lights ${sample.activeLights} exceed budget ${budget.maxActiveDungeonLights}.`);
+  }
+  if (Number.isFinite(sample.programGrowth) && sample.programGrowth > budget.maxRuntimeProgramGrowth) {
+    violations.push(`Runtime shader program growth ${sample.programGrowth} exceeds budget ${budget.maxRuntimeProgramGrowth}.`);
+  }
+  if (Number.isFinite(sample.geometryGrowth) && sample.geometryGrowth > budget.maxCombatGeometryGrowth) {
+    violations.push(`Combat GPU geometry growth ${sample.geometryGrowth} exceeds budget ${budget.maxCombatGeometryGrowth}.`);
+  }
+  return { ok: violations.length === 0, violations };
+}
+
+export function evaluateAssetBudget(entries, budget = PERFORMANCE_BUDGET) {
+  const violations = [];
+  let totalBytes = 0;
+  let totalTriangles = 0;
+  let totalEmbeddedTextures = 0;
+  let largestBytes = 0;
+  let maxModelTriangles = 0;
+
+  for (const entry of entries ?? []) {
+    const bytes = entry.bytes ?? 0;
+    const triangles = entry.triangles ?? 0;
+    const embeddedTextures = entry.embeddedTextures ?? 0;
+    totalBytes += bytes;
+    totalTriangles += triangles;
+    totalEmbeddedTextures += embeddedTextures;
+    if (bytes > largestBytes) largestBytes = bytes;
+    if (triangles > maxModelTriangles) maxModelTriangles = triangles;
+    if (bytes > budget.maxSingleAssetBytes) {
+      violations.push(`${entry.name} is ${bytes} bytes (budget ${budget.maxSingleAssetBytes}).`);
+    }
+    if (triangles > budget.maxSingleModelTriangles) {
+      violations.push(`${entry.name} has ${triangles} triangles (budget ${budget.maxSingleModelTriangles}).`);
+    }
+  }
+  if (totalBytes > budget.maxTotalAssetBytes) {
+    violations.push(`Total bundled assets ${totalBytes} bytes exceed budget ${budget.maxTotalAssetBytes}.`);
+  }
+  if (totalEmbeddedTextures > budget.maxEmbeddedTextures) {
+    violations.push(`Embedded textures ${totalEmbeddedTextures} exceed budget ${budget.maxEmbeddedTextures}.`);
+  }
+  return {
+    ok: violations.length === 0,
+    totals: {
+      count: (entries ?? []).length,
+      totalBytes,
+      largestBytes,
+      totalTriangles,
+      maxModelTriangles,
+      totalEmbeddedTextures,
+    },
+    violations,
+  };
+}
+
 export function createCryptProfile() {
   return {
     active: false,

@@ -297,6 +297,7 @@ export function installDiagnostics(game) {
   // for any timing/frame measurement.
   const placeAt = (x, z) => {
     if (!game.player) throw new Error('World not built yet.');
+    game.clearClickMove?.();
     game.player.root.position.x = x;
     game.player.root.position.z = z;
     updateProgression();
@@ -506,6 +507,18 @@ export function installDiagnostics(game) {
 
   window.__cryptTest = {
     snapshot: e2eSnapshot,
+    renderMetrics: () => game.getRenderMetrics?.() ?? null,
+    getSettings: () => game.getSettings?.() ?? null,
+    updateSetting: (patch) => game.updateSetting?.(patch),
+    getRunStats: () => game.getRunStats?.() ?? null,
+    getDeathRecap: () => game.getDeathRecap?.() ?? [],
+    getPracticeSummary: () => game.getPracticeSummary?.() ?? null,
+    selectTownDummy: () => game.selectTownDummy?.(),
+    selectEnemyByName: (name) => game.selectEnemyByName?.(name) ?? false,
+    isClickMoving: () => game.isClickMoving?.() ?? false,
+    useAction: (action) => game.useAction?.(action),
+    damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
+    createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
     enterDungeon,
     placeAt,
     clearRoom() {

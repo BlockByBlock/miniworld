@@ -1,12 +1,55 @@
 import { strict as assert } from 'node:assert';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
+  PERFORMANCE_BUDGET,
   collectDungeonLightRecipes,
+  computeAdaptiveResolution,
   createCryptProfile,
   createSlotPool,
+  detectSoftwareRenderer,
+  evaluateAssetBudget,
+  evaluateFrameBudget,
+  frameIntervalMsForCap,
+  shouldStepFrame,
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
+import { isInterruptibleAttack } from '../src/game/world-rules.js';
+
+function collectFiles(directory, extension) {
+  const results = [];
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const fullPath = join(directory, entry.name);
+    if (entry.isDirectory()) results.push(...collectFiles(fullPath, extension));
+    else if (entry.name.endsWith(extension)) results.push(fullPath);
+  }
+  return results;
+}
+
+function inspectGlb(filePath) {
+  const buffer = readFileSync(filePath);
+  const jsonLength = buffer.readUInt32LE(12);
+  const gltf = JSON.parse(buffer.toString('utf8', 20, 20 + jsonLength));
+  let triangles = 0;
+  for (const mesh of gltf.meshes ?? []) {
+    for (const primitive of mesh.primitives ?? []) {
+      if (primitive.indices !== undefined) {
+        triangles += (gltf.accessors?.[primitive.indices]?.count ?? 0) / 3;
+      } else if (primitive.attributes?.POSITION !== undefined) {
+        triangles += (gltf.accessors?.[primitive.attributes.POSITION]?.count ?? 0) / 3;
+      }
+    }
+  }
+  return {
+    name: filePath.split('/').slice(-2).join('/'),
+    bytes: statSync(filePath).size,
+    triangles: Math.round(triangles),
+    embeddedTextures: (gltf.images ?? []).length,
+  };
+}
 
 test('creates an inactive profiling buffer', () => {
   const profile = createCryptProfile();
@@ -61,4 +104,137 @@ test('fails a profiling route step when the target is unreachable', async () => 
     /Profile route could not reach \(1, 1\)/,
   );
   assert.deepEqual(target, { x: 1, z: 1 });
+});
+
+test('adaptive resolution downshifts on slow frames and requires two fast samples to recover', () => {
+  const down = computeAdaptiveResolution({ averageFrameMs: 24, currentScale: 1, fastSamples: 1, cooldown: 0 });
+  assert.deepEqual(down, { nextScale: 0.9, fastSamples: 0, changed: true });
+
+  const cooled = computeAdaptiveResolution({ averageFrameMs: 28, currentScale: 0.9, fastSamples: 0, cooldown: 0.5 });
+  assert.deepEqual(cooled, { nextScale: 0.9, fastSamples: 0, changed: false });
+
+  const floored = computeAdaptiveResolution({
+    averageFrameMs: 30,
+    currentScale: PERFORMANCE_BUDGET.minResolutionScale,
+    fastSamples: 0,
+    cooldown: 0,
+  });
+  assert.deepEqual(floored, { nextScale: PERFORMANCE_BUDGET.minResolutionScale, fastSamples: 0, changed: false });
+
+  const firstFast = computeAdaptiveResolution({ averageFrameMs: 14, currentScale: 0.8, fastSamples: 0, cooldown: 0 });
+  assert.deepEqual(firstFast, { nextScale: 0.8, fastSamples: 1, changed: false });
+
+  const secondFast = computeAdaptiveResolution({ averageFrameMs: 14, currentScale: 0.8, fastSamples: 1, cooldown: 0 });
+  assert.deepEqual(secondFast, { nextScale: 0.85, fastSamples: 0, changed: true });
+});
+
+test('detects software WebGL renderers without flagging hardware integrated GPUs', () => {
+  assert.equal(detectSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))'), true);
+  assert.equal(detectSoftwareRenderer('llvmpipe (LLVM 15.0.7, 256 bits)'), true);
+  assert.equal(detectSoftwareRenderer('Microsoft Basic Render Driver'), true);
+  assert.equal(detectSoftwareRenderer('ANGLE (Intel, Intel(R) HD Graphics 520 Direct3D11 vs_5_0 ps_5_0)'), false);
+  assert.equal(detectSoftwareRenderer('Apple M2'), false);
+  assert.equal(detectSoftwareRenderer(''), false);
+});
+
+test('frame and asset budget evaluators catch 10-year-old PC regressions', () => {
+  const cleanFrame = evaluateFrameBudget({
+    shadowMapEnabled: false,
+    calls: 105,
+    triangles: 60_000,
+    programs: 31,
+    activeLights: 4,
+    programGrowth: 0,
+    geometryGrowth: 0,
+  });
+  assert.equal(cleanFrame.ok, true);
+
+  const badFrame = evaluateFrameBudget({
+    shadowMapEnabled: true,
+    calls: PERFORMANCE_BUDGET.maxDrawCallsPerFrame + 1,
+    triangles: PERFORMANCE_BUDGET.maxTrianglesPerFrame + 1,
+    programs: PERFORMANCE_BUDGET.maxShaderPrograms + 1,
+    activeLights: PERFORMANCE_BUDGET.maxActiveDungeonLights + 1,
+    programGrowth: 1,
+    geometryGrowth: 2,
+  });
+  assert.equal(badFrame.ok, false);
+  assert.equal(badFrame.violations.length, 7);
+
+  const badAssets = evaluateAssetBudget([
+    {
+      name: 'huge.glb',
+      bytes: PERFORMANCE_BUDGET.maxTotalAssetBytes + 1,
+      triangles: PERFORMANCE_BUDGET.maxSingleModelTriangles + 1,
+      embeddedTextures: PERFORMANCE_BUDGET.maxEmbeddedTextures + 1,
+    },
+  ]);
+  assert.equal(badAssets.ok, false);
+  assert.equal(badAssets.violations.length, 4);
+});
+
+test('bundled GLB assets stay within the 10-year-old PC asset budget', () => {
+  const assetsDir = fileURLToPath(new URL('../public/assets', import.meta.url));
+  const glbs = collectFiles(assetsDir, '.glb').map(inspectGlb);
+  assert.ok(glbs.length > 0, 'expected bundled GLB models under public/assets');
+
+  const report = evaluateAssetBudget(glbs, PERFORMANCE_BUDGET);
+  assert.equal(report.ok, true, `Asset budget violations:\n${report.violations.join('\n')}`);
+});
+
+test('client source respects the 10-year-old PC forward-rendering and DOM guardrails', () => {
+  const srcDir = fileURLToPath(new URL('../src', import.meta.url));
+  const jsFiles = collectFiles(srcDir, '.js');
+  const forbiddenPatterns = [
+    [/\bEffectComposer\b|\bUnrealBloomPass\b|\bShaderPass\b|\bN8AO\b/, 'offscreen post-processing pass'],
+    [/shadowMap\.enabled\s*=\s*true/, 'real-time shadow maps'],
+    [/nameplate\.element\.style\.(left|top)\s*=/, 'layout-thrashing nameplate left/top assignment'],
+  ];
+
+  const violations = [];
+  for (const file of jsFiles) {
+    const source = readFileSync(file, 'utf8');
+    for (const [pattern, label] of forbiddenPatterns) {
+      if (pattern.test(source)) violations.push(`${file.split('/src/')[1]}: ${label}`);
+    }
+  }
+  assert.deepEqual(violations, [], `10-year-old PC guardrail violations:\n${violations.join('\n')}`);
+});
+
+test('frame-rate cap cadence handles auto, 60 FPS, and 30 FPS with vsync jitter tolerance', () => {
+  assert.equal(frameIntervalMsForCap('auto'), 0);
+  assert.ok(Math.abs(frameIntervalMsForCap('60') - 1000 / 60) < 0.01);
+  assert.ok(Math.abs(frameIntervalMsForCap('30') - 1000 / 30) < 0.01);
+
+  assert.equal(shouldStepFrame(0, 'auto'), true);
+  assert.equal(shouldStepFrame(16.7, '30'), false);
+  assert.equal(shouldStepFrame(32.0, '30'), true);
+  assert.equal(shouldStepFrame(10.0, '60'), false);
+  assert.equal(shouldStepFrame(15.5, '60'), true);
+
+  // Deliberate 30 FPS pacing (~33.3ms/frame) must not trigger resolution downshift.
+  const cap30Steady = computeAdaptiveResolution({
+    averageFrameMs: 34,
+    currentScale: 1,
+    fastSamples: 0,
+    cooldown: 0,
+    fpsCap: '30',
+  });
+  assert.deepEqual(cap30Steady, { nextScale: 1, fastSamples: 0, changed: false });
+
+  // Truly slow frames (> 38.3ms) under 30 FPS cap still downshift.
+  const cap30Slow = computeAdaptiveResolution({
+    averageFrameMs: 42,
+    currentScale: 1,
+    fastSamples: 0,
+    cooldown: 0,
+    fpsCap: '30',
+  });
+  assert.deepEqual(cap30Slow, { nextScale: 0.9, fastSamples: 0, changed: true });
+});
+
+test('marks only enemy ground casts as interruptible', () => {
+  assert.equal(isInterruptibleAttack({ kind: 'ground', label: 'DEATH PULSE' }), true);
+  assert.equal(isInterruptibleAttack({ kind: 'melee', label: 'STRIKE' }), false);
+  assert.equal(isInterruptibleAttack(null), false);
 });

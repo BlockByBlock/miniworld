@@ -123,7 +123,10 @@ export async function openGame(page, url) {
     const nameplate = page.locator('.enemy-nameplate:not(.is-hidden)', { hasText: name }).first();
     for (const below of [50, 38, 62, 28]) {
       if (await nameplate.count() === 0) return;
-      const { left, top } = await nameplate.evaluate(({ style }) => ({ left: parseFloat(style.left), top: parseFloat(style.top) }));
+      const { left, top } = await nameplate.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return { left: rect.left + rect.width / 2, top: rect.bottom };
+      });
       await page.mouse.click(left, top + below);
       await frames(2);
       if ((await view()).target === name) return;

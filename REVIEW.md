@@ -16,4 +16,10 @@ checkpoint. Either one is always Important.
 - Skip `package-lock.json`, what is inside `public/`, and anything
   `scripts/check.sh` covers. A new file in `public/` still needs entries in
   `ASSET_CREDITS.md` and `THIRD_PARTY_NOTICES.md`, which no check enforces.
+- Treat any regression against the 10-year-old PC rules in `AGENTS.md` as
+  Important: flag `EffectComposer`/post-FX, `shadowMap.enabled = true`,
+  per-cast/per-frame `THREE.*Geometry`/`Material` creation or `.dispose()`,
+  un-prewarmed `ShaderMaterial`s, dynamic light additions past the fixed pool,
+  `style.left`/`style.top` positioning in update loops, or loosened caps in
+  `PERFORMANCE_BUDGET`.
 - Style and naming are a Nit. Report five of those at most.
