@@ -52,11 +52,11 @@ matching action-bar slot for `Sword`, `Fire`, `Frostbolt`, `Heal`, or `Ward`.
 Press `Space` to use `Sword` on the selected target, and press `Esc` or click
 empty ground to clear the target. Casting `Frostbolt` (`3`) during a glowing
 enemy ground cast interrupts it. Press `E` to open gates and reliquaries or
-collect drops manually (walk-over auto-loot is enabled by default and can be
-toggled in Pause settings). Gates remain sealed until the current room is clear.
-Entering the revealed room closes the gate and hides the chamber behind. Blob
-shadows are always enabled while render resolution adapts to frame time. Click a
-backpack item to consume or equip it. Once all guardians are defeated and the
+collect drops manually (walk-over auto-loot is enabled by default, leaves relics
+you already carry on the floor, and can be toggled in Pause settings). Gates
+remain sealed until the current room is clear. Entering the revealed room closes
+the gate and hides the chamber behind. Blob shadows are always enabled while
+render resolution adapts to frame time. Click a backpack item to consume or equip it. Once all guardians are defeated and the
 Warden's spoils are claimed, return through the southern entrance to finish.
 Room caches provide small recovery and cooldown relief.
 
@@ -68,11 +68,12 @@ and victory screens show a run breakdown (plus a Death Recap on defeat). The
 browser saves a checkpoint in `localStorage` when you enter a chamber, open a
 reliquary, or leave the page, and reloading resumes the delve from it. A
 checkpoint keeps your vitality, backpack, objectives, cleared enemies, dropped
-loot, and gate placement; enemies still alive return to their posts. After a
-defeat, **Retry from checkpoint** resumes the last checkpoint with full
-vitality. **New game** on the pause or end screen discards it, and victory
-clears it. Pages opened with `?e2e` never read or write the checkpoint or
-preferences.
+loot, gate placement, and run time and stats; enemies still alive return to
+their posts. After a defeat, **Retry from checkpoint** resumes the last
+checkpoint with full vitality, and the failed attempt still counts toward the
+run's time and deeds. **New game** on the pause or end screen discards it, and
+victory clears it. Pages opened with `?e2e` never read or write the checkpoint
+or preferences.
 
 ## Build
 

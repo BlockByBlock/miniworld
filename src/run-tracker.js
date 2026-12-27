@@ -38,22 +38,37 @@ export function formatDuration(seconds) {
   return `${mins}:${String(secs).padStart(2, '0')}`;
 }
 
+// Saved with each checkpoint so a resumed delve keeps its whole history.
+export const RUN_STAT_KEYS = Object.freeze([
+  'damageDealt',
+  'damageTaken',
+  'damageAbsorbed',
+  'healingDone',
+  'healsUsed',
+  'castsInterrupted',
+  'attacksDodged',
+  'bossTelegraphHits',
+  'enemiesDefeated',
+]);
+
+export function isValidRunStats(value) {
+  const isCount = (number) => Number.isFinite(number) && number >= 0;
+  return Boolean(value) && typeof value === 'object'
+    && typeof value.complete === 'boolean'
+    && isCount(value.durationSeconds)
+    && RUN_STAT_KEYS.every((key) => isCount(value[key]));
+}
+
 export function createRunTracker() {
   let stats = emptyStats();
   let recap = [];
 
   function emptyStats() {
     return {
-      damageDealt: 0,
-      damageTaken: 0,
-      damageAbsorbed: 0,
-      healingDone: 0,
-      healsUsed: 0,
-      castsInterrupted: 0,
-      attacksDodged: 0,
-      bossTelegraphHits: 0,
-      enemiesDefeated: 0,
+      ...Object.fromEntries(RUN_STAT_KEYS.map((key) => [key, 0])),
       startedAtElapsed: null,
+      // False when the delve began before its stats were saved.
+      complete: true,
     };
   }
 
@@ -67,6 +82,25 @@ export function createRunTracker() {
       stats = emptyStats();
       stats.startedAtElapsed = startedAtElapsed;
       recap = [];
+    },
+    // Checkpoints written before stats were saved have none to restore. Their
+    // history is unknown, so that delve cannot claim a time or a flawless deed.
+    resume(saved, elapsed) {
+      this.reset(elapsed);
+      if (!saved) {
+        stats.complete = false;
+        return;
+      }
+      for (const key of RUN_STAT_KEYS) stats[key] = saved[key];
+      stats.complete = saved.complete;
+      stats.startedAtElapsed = elapsed - saved.durationSeconds;
+    },
+    snapshot(elapsed) {
+      return {
+        ...Object.fromEntries(RUN_STAT_KEYS.map((key) => [key, stats[key]])),
+        complete: stats.complete,
+        durationSeconds: this.getDuration(elapsed),
+      };
     },
     markDungeonStart(elapsed) {
       if (stats.startedAtElapsed === null) stats.startedAtElapsed = elapsed;
@@ -153,10 +187,10 @@ export function createRunTracker() {
     evaluateVictoryDeeds(currentElapsed = 0) {
       const durationSeconds = this.getDuration(currentElapsed);
       const earned = [];
-      if (stats.bossTelegraphHits === 0) earned.push('untouched');
+      if (stats.complete && stats.bossTelegraphHits === 0) earned.push('untouched');
       if (stats.castsInterrupted >= INTERRUPT_DEED_TARGET) earned.push('interruptor');
-      if (stats.healsUsed === 0) earned.push('no_heal');
-      if (durationSeconds > 0 && durationSeconds <= SPEEDRUN_SECONDS) earned.push('speedrun');
+      if (stats.complete && stats.healsUsed === 0) earned.push('no_heal');
+      if (stats.complete && durationSeconds > 0 && durationSeconds <= SPEEDRUN_SECONDS) earned.push('speedrun');
       return earned;
     },
   };
@@ -211,7 +245,10 @@ export function readDeeds(storage) {
   }
 }
 
-export function recordDeedProgress(storage, { earnedIds = [], clearSeconds = null } = {}) {
+// A clear with an unknown time passes `cleared` without `clearSeconds`.
+export function recordDeedProgress(storage, {
+  earnedIds = [], clearSeconds = null, cleared = clearSeconds !== null,
+} = {}) {
   const existing = readDeeds(storage);
   const existingSet = new Set(existing.unlocked);
   const newlyUnlocked = [];
@@ -224,7 +261,7 @@ export function recordDeedProgress(storage, { earnedIds = [], clearSeconds = nul
   }
   const next = {
     unlocked: [...existingSet],
-    clears: existing.clears + (clearSeconds !== null ? 1 : 0),
+    clears: existing.clears + (cleared ? 1 : 0),
     bestClearSeconds: clearSeconds !== null && Number.isFinite(clearSeconds) && clearSeconds > 0
       ? (existing.bestClearSeconds === null
         ? Number(clearSeconds.toFixed(1))

@@ -88,6 +88,32 @@ test('tracks combat stats, caps death recap entries, and evaluates delve deeds a
   assert.equal(recap.at(-1).t, 30 + RECAP_LIMIT + 4);
 });
 
+test('a resumed delve keeps its time and stats, and one without saved stats claims neither', () => {
+  const first = createRunTracker();
+  first.reset(0);
+  first.recordHeal({ amount: 10 });
+  first.recordPlayerHit({ amount: 10, isBossTelegraph: true });
+  first.recordInterrupt({});
+  const saved = JSON.parse(JSON.stringify(first.snapshot(1500)));
+
+  // The page clock restarts at zero after a reload.
+  const resumed = createRunTracker();
+  resumed.resume(saved, 0);
+  assert.equal(resumed.getDuration(90), 1590);
+  assert.equal(resumed.getStats(90).castsInterrupted, 1);
+  assert.deepEqual(resumed.evaluateVictoryDeeds(90), []);
+
+  const unknown = createRunTracker();
+  unknown.resume(undefined, 0);
+  for (let i = 0; i < INTERRUPT_DEED_TARGET; i += 1) unknown.recordInterrupt({});
+  assert.deepEqual(unknown.evaluateVictoryDeeds(90), ['interruptor']);
+  assert.equal(unknown.snapshot(90).complete, false);
+
+  const storage = createMemoryStorage();
+  const { record } = recordDeedProgress(storage, { cleared: true, clearSeconds: null });
+  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1 });
+});
+
 test('practice meter computes sliding DPS and resets cleanly', () => {
   const meter = createPracticeMeter(5);
   assert.deepEqual(meter.summary(0), { dps: 0, hits: 0, lastHit: null });

@@ -23,6 +23,12 @@ export function isInterruptibleAttack(attack) {
   return Boolean(attack && attack.kind === 'ground');
 }
 
+// Seconds a projectile spell spends in the air. Interrupting a cast takes
+// Frostbolt's cast time plus this, so enemy windups have to leave room for both.
+export function spellFlightSeconds(action, distance) {
+  return Math.min(0.58, Math.max(0.22, distance / (action === 'fire' ? 18 : 15)));
+}
+
 // --- Gates ---------------------------------------------------------------
 
 export const PROGRESSION_GATES = {
@@ -163,6 +169,12 @@ export function lootItemForProfile(profileKey) {
   if (profileKey === 'pulser') return 'frostRune';
   if (profileKey === 'guard') return 'ossuaryEdge';
   return 'healingDraft';
+}
+
+// Relics cannot be dropped, so walking over a duplicate must not spend one of
+// the six slots. Collecting it by hand stays the player's choice.
+export function shouldAutoLoot({ itemId, kind, inventory }) {
+  return inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
 }
 
 // --- World geometry -------------------------------------------------------

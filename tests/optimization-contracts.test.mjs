@@ -9,6 +9,7 @@ import {
   collectDungeonLightRecipes,
   computeAdaptiveResolution,
   createCryptProfile,
+  createFrameCadence,
   createSlotPool,
   detectSoftwareRenderer,
   evaluateAssetBudget,
@@ -17,7 +18,8 @@ import {
   shouldStepFrame,
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
-import { isInterruptibleAttack } from '../src/game/world-rules.js';
+import { isInterruptibleAttack, shouldAutoLoot, spellFlightSeconds } from '../src/game/world-rules.js';
+import { WORLD_DATA } from '../src/world-data.js';
 
 function collectFiles(directory, extension) {
   const results = [];
@@ -231,6 +233,53 @@ test('frame-rate cap cadence handles auto, 60 FPS, and 30 FPS with vsync jitter 
     fpsCap: '30',
   });
   assert.deepEqual(cap30Slow, { nextScale: 0.9, fastSamples: 0, changed: true });
+});
+
+test('a frame-rate cap holds its rate on common displays without lowering resolution', () => {
+  for (const [fpsCap, refreshRates] of [['60', [60, 75, 90, 100, 120, 144, 165, 240]], ['30', [50, 60, 72, 75, 100, 144]]]) {
+    for (const hz of refreshRates) {
+      const label = `${fpsCap} FPS cap at ${hz} Hz`;
+      const cadence = createFrameCadence();
+      let frames = 0;
+      let playedMs = 0;
+      let sampleMs = 0;
+      let sampleFrames = 0;
+      for (let refresh = 0; refresh < hz * 20; refresh += 1) {
+        const frameMs = cadence.advance(1000 / hz, fpsCap);
+        if (frameMs === null) continue;
+        frames += 1;
+        playedMs += frameMs;
+        sampleMs += frameMs;
+        sampleFrames += 1;
+        if (sampleMs < 1000) continue;
+        const { nextScale } = computeAdaptiveResolution({ averageFrameMs: sampleMs / sampleFrames, currentScale: 1, fpsCap });
+        assert.equal(nextScale, 1, `${label} lowered the resolution`);
+        sampleMs = 0;
+        sampleFrames = 0;
+      }
+      const fps = frames / 20;
+      assert.ok(Math.abs(fps / Number(fpsCap) - 1) < 0.05, `${label} ran at ${fps}`);
+      assert.ok(Math.abs(playedMs - 20_000) < 50, `${label} played ${playedMs} ms of 20 s`);
+    }
+  }
+  assert.equal(createFrameCadence().advance(7, 'auto'), 7);
+});
+
+test('ordinary casters leave time to react and land a Frostbolt', () => {
+  const casters = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { kind }]) => kind === 'pulse' || kind === 'support');
+  assert.equal(casters.length, 2);
+  for (const [key, { windup, attackRange }] of casters) {
+    const spare = windup - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', attackRange);
+    assert.ok(spare >= 0.4, `${key} leaves ${spare.toFixed(2)} s to react at full range`);
+  }
+});
+
+test('auto-loot leaves duplicate relics and never overfills the backpack', () => {
+  const inventory = ['ossuaryEdge', 'healingDraft', null, null, null, null];
+  assert.equal(shouldAutoLoot({ itemId: 'ossuaryEdge', kind: 'equipment', inventory }), false);
+  assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory }), true);
+  assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory }), true);
+  assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory: Array(6).fill('healingDraft') }), false);
 });
 
 test('marks only enemy ground casts as interruptible', () => {

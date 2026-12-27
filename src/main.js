@@ -33,9 +33,9 @@ import {
   PERFORMANCE_BUDGET,
   collectDungeonLightRecipes,
   computeAdaptiveResolution,
+  createFrameCadence,
   createSlotPool,
   detectSoftwareRenderer,
-  shouldStepFrame,
 } from './optimization-contracts.js';
 import {
   DUNGEON_ACTOR_PADDING,
@@ -85,6 +85,8 @@ import {
   playerDamage as computePlayerDamage,
   resolveRoomEntry,
   runObjectivesComplete as evaluateObjectivesComplete,
+  shouldAutoLoot,
+  spellFlightSeconds,
   visibleZoneIdsFor,
   zoneContains,
 } from './game/world-rules.js';
@@ -270,7 +272,7 @@ const prefersReducedMotion = !E2E_ENABLED && Boolean(window.matchMedia?.('(prefe
 let settings = readSettings(saveStorage, { prefersReducedMotion });
 let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
-let frameCadenceAccumSec = 0;
+const frameCadence = createFrameCadence();
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
 
@@ -410,7 +412,7 @@ function resumeRendering() {
   renderingPaused = false;
   controls.enabled = isRunActive() || !state.loaded;
   clock.getDelta();
-  frameCadenceAccumSec = 0;
+  frameCadence.reset();
   renderStatus.classList.add('is-hidden');
   if (state.teleporting && trailTimeout === null) enterDungeon();
 }
@@ -526,7 +528,7 @@ function updateSetting(patch, toastMessage = null) {
   settings = { ...settings, ...patch };
   writeSettings(saveStorage, settings);
   if (settings.fpsCap !== prevFpsCap) {
-    frameCadenceAccumSec = 0;
+    frameCadence.reset();
     resetFrameSample();
   }
   applySettingsEffects();
@@ -623,7 +625,7 @@ function renderDeedsPanel() {
 function renderRunSummary(stats) {
   if (!runSummary) return;
   const cells = [
-    ['Delve Time', formatDuration(stats.durationSeconds)],
+    ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
     ['Damage Dealt', String(stats.damageDealt)],
     ['Interrupts', String(stats.castsInterrupted)],
     ['Attacks Dodged', String(stats.attacksDodged)],
@@ -1460,7 +1462,8 @@ function enterDungeon(checkpoint = null) {
   trailTimeout = null;
   clearClickMove();
   practiceMeter.reset();
-  runTracker.reset(state.elapsed);
+  if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
+  else runTracker.reset(state.elapsed);
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
@@ -1525,6 +1528,7 @@ function saveCheckpoint() {
     archiveKey: state.archiveKey,
     openedChests: state.chests.filter((chest) => chest.opened).map((chest) => chest.id),
     deadEnemies: enemies.filter((enemy) => enemy.dead && enemy.spawnId).map((enemy) => enemy.spawnId),
+    runStats: runTracker.snapshot(state.elapsed),
     // An empty list records that the Warden summoned thralls and all were defeated.
     livingWardenThralls: state.wardenSummoned
       ? enemies.filter((enemy) => enemy.wardenThrallId && !enemy.dead).map((enemy) => enemy.wardenThrallId)
@@ -2115,13 +2119,13 @@ function updateLootDrops(delta) {
 
 function updateAutoLoot() {
   if (!settings.autoLoot || !canPlay() || state.mode !== 'dungeon' || !state.started) return;
-  if (!state.inventory.includes(null)) return;
   for (const drop of lootDrops) {
     if (drop.collected || !visibleZoneIds.has(drop.zoneId)) continue;
     if (drop.age < AUTO_LOOT_DELAY) continue;
     if (player.root.position.distanceTo(drop.position) > INTERACT_RADII.loot) continue;
+    const { itemId } = drop;
+    if (!shouldAutoLoot({ itemId, kind: ITEM_DEFS[itemId].kind, inventory: state.inventory })) continue;
     collectLootDrop(drop);
-    if (!state.inventory.includes(null)) break;
   }
 }
 
@@ -2459,7 +2463,6 @@ function spawnSpellProjectile(action, target) {
   player.root.localToWorld(spellOrigin);
   const destination = spellTargetPosition(target);
   const distance = spellOrigin.distanceTo(destination);
-  const speed = action === 'fire' ? 18 : 15;
   const slot = projectilePool?.acquire(action, spellOrigin) ?? null;
   if (slot) slot.root.lookAt(destination);
   spellProjectiles.push({
@@ -2468,7 +2471,7 @@ function spawnSpellProjectile(action, target) {
     target,
     start: spellOrigin.clone(),
     destination,
-    duration: THREE.MathUtils.clamp(distance / speed, 0.22, 0.58),
+    duration: spellFlightSeconds(action, distance),
     life: 0,
   });
   playSfx(action === 'fire' ? 'fire-launch' : 'frost-launch');
@@ -3126,7 +3129,6 @@ function startWardenPhaseTwo(enemy) {
   phaseVisual.position.y = 0.05;
   phaseVisual.add(createSpellRing(0xde7290, 1.28, 0.05));
   const innerRing = createSpellRing(0x9a5ec1, 0.86, 0.028);
-  innerRing.rotation.z = Math.PI / 2;
   phaseVisual.add(innerRing);
   enemy.root.add(phaseVisual);
 
@@ -3384,10 +3386,17 @@ function finishRun(success) {
   state.finished = success;
   state.failed = !success;
   // Victory ends the delve; defeat keeps the last checkpoint and retries it
-  // with full vitality so a low-health save cannot trap the player.
+  // with full vitality so a low-health save cannot trap the player. The failed
+  // attempt still counts toward the delve's time and deeds.
   const checkpoint = readCheckpoint(saveStorage, WORLD_DATA);
   if (success) clearCheckpoint(saveStorage);
-  else if (checkpoint) writeCheckpoint(saveStorage, { ...checkpoint, playerHp: state.playerMaxHp });
+  else if (checkpoint) {
+    writeCheckpoint(saveStorage, {
+      ...checkpoint,
+      playerHp: state.playerMaxHp,
+      runStats: runTracker.snapshot(state.elapsed),
+    });
+  }
   clearInputState();
   controls.enabled = false;
   state.playerBuffTimer = 0;
@@ -3423,7 +3432,8 @@ function finishRun(success) {
     const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed);
     const { record, newlyUnlocked } = recordDeedProgress(saveStorage, {
       earnedIds,
-      clearSeconds: stats.durationSeconds,
+      cleared: true,
+      clearSeconds: stats.complete ? stats.durationSeconds : null,
     });
     sessionDeedRecord = record;
     renderEarnedDeedChips(earnedIds, newlyUnlocked);
@@ -3664,13 +3674,9 @@ function animate() {
   requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
   if (renderingPaused) return;
-  let frameDelta = rawDelta;
-  if (settings.fpsCap !== 'auto') {
-    frameCadenceAccumSec += rawDelta;
-    if (!shouldStepFrame(frameCadenceAccumSec * 1000, settings.fpsCap)) return;
-    frameDelta = frameCadenceAccumSec;
-    frameCadenceAccumSec = 0;
-  }
+  const frameMs = frameCadence.advance(rawDelta * 1000, settings.fpsCap);
+  if (frameMs === null) return;
+  const frameDelta = frameMs / 1000;
   updateAdaptiveQuality(frameDelta);
   const delta = Math.min(frameDelta, 0.05);
   if (isRunActive()) {
@@ -3879,6 +3885,21 @@ try {
   applyMuted(false);
 }
 
+// compileAsync prepares shaders only; geometry reaches the GPU the first time
+// it is drawn. Draw the pooled effects parked at y = -100 once at startup, plus
+// the loot shapes, so the first cast or drop does not stall a fight.
+function uploadPooledGeometries(material) {
+  const loot = new THREE.Group();
+  for (const geometry of Object.values(ensureLootAssets())) loot.add(new THREE.Mesh(geometry, material));
+  loot.position.y = -100;
+  scene.add(loot);
+  const warmupCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 20);
+  warmupCamera.position.set(0, -98, 6);
+  warmupCamera.lookAt(0, -100, 0);
+  renderer.render(scene, warmupCamera);
+  loot.removeFromParent();
+}
+
 async function start() {
   try {
     initializeRenderer();
@@ -3911,6 +3932,7 @@ async function start() {
     prewarmBurst.visible = true;
     cryptParticles?.update(0, new Set(['entrance', 'hub']), false);
     await renderer.compileAsync(scene, camera);
+    uploadPooledGeometries(prewarmBurst.material);
     prewarmBurst.visible = false;
     burstMeshPool.release(prewarmBurst);
     if (clickMoveMarkerDungeon) clickMoveMarkerDungeon.visible = false;

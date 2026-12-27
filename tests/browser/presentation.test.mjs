@@ -65,16 +65,25 @@ test('the village and the crypt both render within budget, with every message re
       assert.equal(verdict.ok, true, `${label} budget violations: ${verdict.violations.join('; ')}`);
     }
 
-    // Cast Ward (triggers charge + Ward shell + impact + burst) and verify no
-    // mid-run shader compiles or leaked geometries across active spell frames.
+    // The first Ward cast draws its charge, shell, impact, and burst. Measure
+    // from before it so anything startup failed to upload shows up here. The
+    // room is cleared and the camera settled so nothing else enters the view.
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    let beforeCast = await sampleMetrics();
+    for (let steady = 0, tries = 0; steady < 3; tries += 1) {
+      assert.ok(tries < 60, 'the view never settled');
+      await page.waitForTimeout(100);
+      const next = await sampleMetrics();
+      steady = next.geometries === beforeCast.geometries ? steady + 1 : 0;
+      beforeCast = next;
+    }
     await page.keyboard.press('5');
-    const duringCast = await sampleMetrics();
-    await page.waitForTimeout(450);
+    await page.waitForFunction(() => /buff active/i.test(document.querySelector('#toast').textContent));
     const afterResolve = await sampleMetrics();
     const combatVerdict = evaluateFrameBudget({
       ...afterResolve,
       programGrowth: afterResolve.programs - baselinePrograms,
-      geometryGrowth: afterResolve.geometries - duringCast.geometries,
+      geometryGrowth: afterResolve.geometries - beforeCast.geometries,
     }, PERFORMANCE_BUDGET);
     assert.equal(combatVerdict.ok, true, `Combat cast budget violations: ${combatVerdict.violations.join('; ')}`);
     assert.deepEqual(problems, []);

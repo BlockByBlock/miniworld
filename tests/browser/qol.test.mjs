@@ -99,6 +99,14 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.equal(afterAutoLoot.loot[0]?.collected, true, 'walk-over auto-loot should collect nearby drop after delay');
     assert.ok(afterAutoLoot.draftSlot >= 0, 'auto-looted Gravebloom Draft should appear in backpack');
 
+    // A second copy of a carried relic stays on the floor.
+    for (let copy = 0; copy < 2; copy += 1) {
+      await page.evaluate(() => window.__cryptTest.createLootAtPlayer('ossuaryEdge'));
+      await game.frames(12);
+    }
+    const edges = (await game.view()).loot.filter(({ itemId }) => itemId === 'ossuaryEdge');
+    assert.deepEqual(edges.map(({ collected }) => collected), [true, false], 'auto-loot should leave a duplicate relic');
+
     // 6. Interruptible cast bar + Frostbolt interrupt feedback in westGate.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
@@ -122,6 +130,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
       }
     }
     assert.equal(sawInterruptible, true, 'expected Dustbound Ringer to show interruptible cast highlight');
+    // A person needs about 0.3 s to notice the prompt and press the key.
+    await game.frames(6);
     await page.keyboard.press('3');
     await game.frames(20);
     const statsAfterInterrupt = await page.evaluate(() => window.__cryptTest.getRunStats());

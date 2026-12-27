@@ -706,7 +706,8 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
     if (isFreeze) {
       slot.accentMat.color.setHex(0xdaf5ff);
       slot.accent.position.set(0, 0, 0);
-      slot.accent.rotation.set(0, Math.PI / 2, 0);
+      // The geometry already lies flat, so tip it upright to cross the main ring.
+      slot.accent.rotation.set(0, 0, Math.PI / 2);
     } else if (isHeal) {
       slot.accentMat.color.setHex(0xc6f5d5);
       slot.accent.position.set(0, 0.32, 0);

@@ -51,6 +51,32 @@ export function shouldStepFrame(elapsedSinceRenderMs, fpsCap) {
   return elapsedSinceRenderMs >= interval - 1.5;
 }
 
+// Paces frames to the cap on any refresh rate. Time left over after a frame
+// counts toward the next one; dropping it would round every wait up to a whole
+// refresh, so a 60 FPS cap would run at 48 on 144 Hz and 37.5 on 75 Hz.
+export function createFrameCadence() {
+  let creditMs = 0;
+  let sinceFrameMs = 0;
+  return {
+    reset() {
+      creditMs = 0;
+      sinceFrameMs = 0;
+    },
+    // Returns the time since the last frame when one is due, otherwise null.
+    advance(elapsedMs, fpsCap) {
+      const interval = frameIntervalMsForCap(fpsCap);
+      if (interval <= 0) return elapsedMs;
+      creditMs += elapsedMs;
+      sinceFrameMs += elapsedMs;
+      if (!shouldStepFrame(creditMs, fpsCap)) return null;
+      const frameMs = sinceFrameMs;
+      sinceFrameMs = 0;
+      creditMs = Math.max(0, creditMs - interval) % interval;
+      return frameMs;
+    },
+  };
+}
+
 export function computeAdaptiveResolution({
   averageFrameMs,
   currentScale,
