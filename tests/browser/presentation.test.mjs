@@ -1,10 +1,11 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
+import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { withBrowserPage } from './harness.mjs';
 
-// The only test that draws: it catches shader errors and blank scenes, which
-// the other pages skip along with their draw calls.
-test('the village and the crypt both render, with every message readable', { timeout: 120_000 }, async () => {
+// The only test that draws: it catches shader errors, blank scenes, and
+// 10-year-old PC render-budget regressions, which the other pages skip.
+test('the village and the crypt both render within budget, with every message readable', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const problems = [];
     page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
@@ -21,11 +22,72 @@ test('the village and the crypt both render, with every message readable', { tim
         resolve(new Set(pixels).size);
       });
     }));
+    const sampleMetrics = () => page.evaluate(() => new Promise((resolve) => {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+        resolve(window.__cryptTest.renderMetrics());
+      }));
+    }));
+
     const village = await countColors();
+    const townMetrics = await sampleMetrics();
+    assert.ok(townMetrics, 'expected renderMetrics in town');
+    const townVerdict = evaluateFrameBudget(townMetrics, PERFORMANCE_BUDGET);
+    assert.equal(townVerdict.ok, true, `Town budget violations: ${townVerdict.violations.join('; ')}`);
+
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     const crypt = await countColors();
     assert.ok(village > 100, `the village drew ${village} colors`);
     assert.ok(crypt > 100, `the crypt drew ${crypt} colors`);
+
+    const baselinePrograms = (await sampleMetrics()).programs;
+    const roomCheckpoints = [
+      ['entrance', () => {}],
+      ['hub', () => {
+        window.__cryptTest.openGateById('entry-corridor');
+        window.__cryptTest.placeAt(0, 12);
+      }],
+      ['westGate', () => {
+        window.__cryptTest.openGateById('west-corridor');
+        window.__cryptTest.placeAt(-26, 9);
+      }],
+      ['wardenKeep', () => {
+        window.__cryptTest.clearRoom();
+        window.__cryptTest.placeAt(0, -42);
+      }],
+    ];
+    for (const [label, move] of roomCheckpoints) {
+      await page.evaluate(move);
+      const metrics = await sampleMetrics();
+      const verdict = evaluateFrameBudget({
+        ...metrics,
+        programGrowth: metrics.programs - baselinePrograms,
+      }, PERFORMANCE_BUDGET);
+      assert.equal(verdict.ok, true, `${label} budget violations: ${verdict.violations.join('; ')}`);
+    }
+
+    // Selecting the Crypt Warden draws all four hostile reticle geometries
+    // (including its boss dashed ring), and the first Ward cast draws its
+    // charge, shell, impact, and burst. Measure from before both so anything
+    // startup failed to upload shows up here. Combat has not started, so the
+    // Warden stands idle while the view settles.
+    let beforeCast = await sampleMetrics();
+    for (let steady = 0, tries = 0; steady < 3; tries += 1) {
+      assert.ok(tries < 60, 'the view never settled');
+      await page.waitForTimeout(100);
+      const next = await sampleMetrics();
+      steady = next.geometries === beforeCast.geometries ? steady + 1 : 0;
+      beforeCast = next;
+    }
+    assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
+    await page.keyboard.press('5');
+    await page.waitForFunction(() => /buff active/i.test(document.querySelector('#toast').textContent));
+    const afterResolve = await sampleMetrics();
+    const combatVerdict = evaluateFrameBudget({
+      ...afterResolve,
+      programGrowth: afterResolve.programs - baselinePrograms,
+      geometryGrowth: afterResolve.geometries - beforeCast.geometries,
+    }, PERFORMANCE_BUDGET);
+    assert.equal(combatVerdict.ok, true, `Combat cast budget violations: ${combatVerdict.violations.join('; ')}`);
     assert.deepEqual(problems, []);
 
     // Other panels used to cover all four of these.

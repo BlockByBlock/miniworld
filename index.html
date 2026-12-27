@@ -52,8 +52,16 @@
         <div class="minimap-legend" aria-hidden="true">
           <span><i class="legend-dot legend-player"></i>You</span>
           <span><i class="legend-dot legend-seal"></i>Seal</span>
+          <span><i class="legend-dot legend-foe"></i>Foe</span>
+          <span><i class="legend-dot legend-loot"></i>Loot</span>
         </div>
       </aside>
+
+      <div id="gpu-notice" class="hud gpu-notice is-hidden" role="status" aria-live="polite">
+        <span id="gpu-notice-copy">Software WebGL detected. Switch to 30 FPS for smoother play.</span>
+        <button id="gpu-notice-cap" type="button">Use 30 FPS</button>
+        <button id="gpu-notice-dismiss" class="secondary" type="button" aria-label="Dismiss graphics notice">Dismiss</button>
+      </div>
 
       <div id="interaction" class="interaction is-hidden">Press <kbd>E</kbd> to interact</div>
       <div id="toast" class="toast" aria-live="polite"></div>
@@ -106,7 +114,7 @@
 
       <aside class="hud help-card">
         <div class="help-line"><kbd>WASD</kbd><span>Move</span></div>
-        <div class="help-line"><kbd>DRAG</kbd><span>View</span></div>
+        <div class="help-line"><kbd>R-CLICK</kbd><span>Walk</span></div>
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
         <div class="help-line"><kbd>1–5</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
@@ -128,19 +136,61 @@
         <span id="end-eyebrow" class="eyebrow">CRYPT CLEARED</span>
         <h2 id="end-title">The path is clear.</h2>
         <p id="end-copy">The expanded crypt is clear.</p>
+        <div id="run-summary" class="run-summary is-hidden" aria-label="Run breakdown"></div>
+        <div id="deeds-earned" class="deeds-earned is-hidden" aria-label="Earned delve deeds"></div>
+        <section id="death-recap" class="death-recap is-hidden" aria-label="Death recap">
+          <span class="eyebrow">DEATH RECAP</span>
+          <ol id="death-recap-list" class="death-recap-list"></ol>
+        </section>
         <div class="card-actions">
           <button id="restart-button" type="button">Run it again</button>
           <button id="end-new-game-button" class="secondary" type="button">New game</button>
         </div>
       </div>
 
-      <div id="pause-screen" class="screen-card end-card is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div id="pause-screen" class="screen-card end-card pause-card is-hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <span class="eyebrow">PAUSED</span>
         <h2 id="pause-title">The crypt waits.</h2>
-        <p>Progress saves when you enter a chamber or open a reliquary. Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume and <kbd>M</kbd> to toggle sound.</p>
+        <div class="pause-tabs" role="tablist" aria-label="Pause sections">
+          <button class="pause-tab is-active" data-pause-tab="settings" type="button" role="tab" aria-selected="true">Settings</button>
+          <button class="pause-tab" data-pause-tab="journal" type="button" role="tab" aria-selected="false">Journal</button>
+          <button class="pause-tab" data-pause-tab="deeds" type="button" role="tab" aria-selected="false">Deeds</button>
+        </div>
+
+        <section id="pause-panel-settings" class="pause-panel" data-pause-panel="settings" role="tabpanel">
+          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume and <kbd>M</kbd> to toggle sound.</p>
+          <div class="settings-grid">
+            <div class="setting-row">
+              <span>Frame rate cap</span>
+              <button id="fps-cap-button" class="secondary setting-toggle" type="button">Auto</button>
+            </div>
+            <div class="setting-row">
+              <span>Reduced motion</span>
+              <button id="reduced-motion-button" class="secondary setting-toggle" type="button" aria-pressed="false">Off</button>
+            </div>
+            <div class="setting-row">
+              <span>Walk-over auto-loot</span>
+              <button id="auto-loot-button" class="secondary setting-toggle" type="button" aria-pressed="true">On</button>
+            </div>
+            <div class="setting-row">
+              <span>Audio</span>
+              <button id="sound-button" class="secondary setting-toggle" type="button" aria-pressed="true">Sound on</button>
+            </div>
+          </div>
+          <p id="gpu-status-line" class="gpu-status-line"></p>
+        </section>
+
+        <section id="pause-panel-journal" class="pause-panel is-hidden" data-pause-panel="journal" role="tabpanel">
+          <div id="journal-content" class="journal-scroll"></div>
+        </section>
+
+        <section id="pause-panel-deeds" class="pause-panel is-hidden" data-pause-panel="deeds" role="tabpanel">
+          <p id="deeds-record-line" class="deeds-record-line"></p>
+          <ul id="deeds-list" class="deeds-list"></ul>
+        </section>
+
         <div class="card-actions">
           <button id="resume-button" type="button">Resume</button>
-          <button id="sound-button" class="secondary" type="button" aria-pressed="true">Sound on</button>
           <button id="pause-new-game-button" class="secondary" type="button">New game</button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import { WORLD_DATA } from '../src/world-data.js';
+import { createRunTracker } from '../src/run-tracker.js';
 import { CHECKPOINT_KEY, clearCheckpoint, readCheckpoint, writeCheckpoint } from '../src/save-game.js';
 
 function memoryStorage() {
@@ -37,6 +38,9 @@ test('round-trips a checkpoint and clears it', () => {
     writeCheckpoint(storage, withThralls);
     assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withThralls, version: 1 });
   }
+  const withStats = { ...checkpoint, runStats: createRunTracker().snapshot(12.5) };
+  writeCheckpoint(storage, withStats);
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: 1 });
   clearCheckpoint(storage);
   assert.equal(readCheckpoint(storage, WORLD_DATA), null);
 });
@@ -53,6 +57,8 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, equippedSlot: '1' },
     { ...checkpoint, position: { x: 0, z: 9 } },
     { ...checkpoint, playerHp: 0 },
+    { ...checkpoint, runStats: null },
+    { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },
   ];
   for (const value of stale) {

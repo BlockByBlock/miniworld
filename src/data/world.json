@@ -169,7 +169,7 @@
       "desiredRange": 5.4,
       "attackRange": 7.2,
       "attackCooldown": 3.6,
-      "windup": 0.9,
+      "windup": 1.4,
       "radius": 1.8,
       "leash": 8
     },
@@ -179,7 +179,7 @@
       "desiredRange": 5.8,
       "attackRange": 7.5,
       "attackCooldown": 4.2,
-      "windup": 0.95,
+      "windup": 1.4,
       "radius": 1.35,
       "heal": 10,
       "leash": 8

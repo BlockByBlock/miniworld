@@ -1,5 +1,18 @@
 // Canvas minimap for the village and crypt; returns the per-frame updater.
-export function createMinimap({ canvas, world, townWorld, map, roomBranch, state, townNpcs, getPlayer }) {
+export function createMinimap({
+  canvas,
+  world,
+  townWorld,
+  map,
+  roomBranch,
+  state,
+  townNpcs,
+  enemies = [],
+  lootDrops = [],
+  visibleZoneIds = null,
+  getTownDummy = () => null,
+  getPlayer,
+}) {
   const context = canvas.getContext('2d');
 
   function minimapPoint(x, z) {
@@ -28,6 +41,22 @@ export function createMinimap({ canvas, world, townWorld, map, roomBranch, state
     context.strokeRect(first.x, first.y, second.x - first.x, second.y - first.y);
   }
 
+  function drawDiamond(x, y, radius, fill, stroke = null) {
+    context.beginPath();
+    context.moveTo(x, y - radius);
+    context.lineTo(x + radius, y);
+    context.lineTo(x, y + radius);
+    context.lineTo(x - radius, y);
+    context.closePath();
+    context.fillStyle = fill;
+    context.fill();
+    if (stroke) {
+      context.strokeStyle = stroke;
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  }
+
   return function updateMinimap(delta, force = false) {
     const player = getPlayer();
     state.minimapTimer -= delta;
@@ -49,6 +78,19 @@ export function createMinimap({ canvas, world, townWorld, map, roomBranch, state
       const crossStart = townMinimapPoint(townWorld.minX, 2.25);
       const crossEnd = townMinimapPoint(townWorld.maxX, 5.35);
       context.fillRect(crossStart.x, crossStart.y, crossEnd.x - crossStart.x, crossEnd.y - crossStart.y);
+      const dummy = getTownDummy();
+      if (dummy) {
+        const targetPt = townMinimapPoint(dummy.root.position.x, dummy.root.position.z);
+        context.strokeStyle = '#f28b79';
+        context.lineWidth = 1.4;
+        context.beginPath();
+        context.arc(targetPt.x, targetPt.y, 4, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = '#fff3d6';
+        context.beginPath();
+        context.arc(targetPt.x, targetPt.y, 1.5, 0, Math.PI * 2);
+        context.fill();
+      }
       for (const npc of townNpcs) {
         const point = townMinimapPoint(npc.root.position.x, npc.root.position.z);
         context.fillStyle = npc.role === 'Hunter' ? '#e7c16f' : '#b8a0e8';
@@ -65,7 +107,13 @@ export function createMinimap({ canvas, world, townWorld, map, roomBranch, state
     }
 
     for (const corridor of map.corridors) {
-      drawMinimapZone(corridor, 'rgba(48, 47, 65, 0.8)', 'rgba(111, 103, 132, 0.36)');
+      const isOpen = state.gates.some((gate) => gate.open && gate.corridorId === corridor.id);
+      drawMinimapZone(
+        corridor,
+        isOpen ? 'rgba(218, 178, 108, 0.52)' : 'rgba(48, 47, 65, 0.8)',
+        isOpen ? 'rgba(246, 217, 148, 0.95)' : 'rgba(111, 103, 132, 0.36)',
+        isOpen ? 1.5 : 1,
+      );
     }
     for (const room of map.rooms) {
       const discovered = state.discoveredRooms.has(room.id);
@@ -94,6 +142,27 @@ export function createMinimap({ canvas, world, townWorld, map, roomBranch, state
       context.fillStyle = chest.kind === 'seal' || chest.kind === 'archive' ? '#e7c16f' : '#9b8766';
       context.fillRect(point.x - 2.5, point.y - 2.5, 5, 5);
     }
+
+    for (const drop of lootDrops) {
+      if (drop.collected || !state.discoveredRooms.has(drop.zoneId)) continue;
+      const point = minimapPoint(drop.position.x, drop.position.z);
+      drawDiamond(point.x, point.y, 2.8, '#7ad8c9', '#d8fff8');
+    }
+
+    for (const enemy of enemies) {
+      if (enemy.dead) continue;
+      if (visibleZoneIds && !visibleZoneIds.has(enemy.roomId)) continue;
+      const point = minimapPoint(enemy.root.position.x, enemy.root.position.z);
+      if (enemy.profileKey === 'warden') {
+        drawDiamond(point.x, point.y, 4.2, '#e35c7c', '#ffd7e2');
+      } else {
+        context.fillStyle = '#e5665c';
+        context.beginPath();
+        context.arc(point.x, point.y, 2.3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
     const playerPoint = minimapPoint(player.root.position.x, player.root.position.z);
     context.fillStyle = '#c9b2f0';
     context.strokeStyle = '#fff5df';

@@ -14,9 +14,27 @@ export const WARDEN_THRALL_SPAWNS = [
 export const ROOM_ENTRY_CLEARANCE = 1.1;
 export const HEAL_FRACTION = 0.3;
 export const CONSUMABLE_HEAL = 30;
+export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
 export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4 };
+
+export function isInterruptibleAttack(attack) {
+  return Boolean(attack && attack.kind === 'ground');
+}
+
+// Seconds a projectile spell spends in the air. Interrupting a cast takes
+// Frostbolt's cast time plus this, so enemy windups have to leave room for both.
+export function spellFlightSeconds(action, distance) {
+  return Math.min(0.58, Math.max(0.22, distance / (action === 'fire' ? 18 : 15)));
+}
+
+// Boss interruptible ground casts; durations leave >= 0.4 s of human reaction
+// time before Frostbolt's cast and flight finish at maximum cast range.
+export const WARDEN_GROUND_CASTS = Object.freeze({
+  slam: Object.freeze({ duration: 1.35, range: 5.5 }),
+  soulCollapse: Object.freeze({ duration: 1.48, range: 8.5 }),
+});
 
 // --- Gates ---------------------------------------------------------------
 
@@ -158,6 +176,13 @@ export function lootItemForProfile(profileKey) {
   if (profileKey === 'pulser') return 'frostRune';
   if (profileKey === 'guard') return 'ossuaryEdge';
   return 'healingDraft';
+}
+
+// Relics cannot be dropped, so walking over a duplicate must not spend one of
+// the six slots, and a duplicate on the floor yields E-key priority to usable
+// chests and gates. Collecting it by hand stays the player's choice.
+export function shouldAutoLoot({ itemId, kind, inventory }) {
+  return inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
 }
 
 // --- World geometry -------------------------------------------------------

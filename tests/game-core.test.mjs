@@ -446,3 +446,25 @@ test('the walkthrough rejects a pickup that masks its expected seal', () => {
   assert.equal(core.describe().seals.west, false);
   assert.throws(() => runDelve(core), /fresh game/);
 });
+
+test('a duplicate relic yields interact priority to a usable chest and stays manually collectible', () => {
+  const core = freshCore();
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.8);
+  const checkpoint = core.saveCheckpoint();
+  checkpoint.state.inventory[0] = 'ossuaryEdge';
+  checkpoint.state.loot.push({ id: 'dup-edge', itemId: 'ossuaryEdge', x: 0, z: 12.8, collected: false });
+  core.loadCheckpoint(checkpoint);
+
+  const first = core.interact();
+  assert.equal(first.ok, true);
+  assert.equal(first.kind, 'chest');
+  assert.equal(core.describe().loot.length, 1);
+
+  const second = core.interact();
+  assert.equal(second.ok, true);
+  assert.equal(second.kind, 'loot');
+  assert.equal(core.describe().loot.length, 0);
+  assert.equal(core.describe().player.inventory.filter((id) => id === 'ossuaryEdge').length, 2);
+});

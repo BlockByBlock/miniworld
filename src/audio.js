@@ -106,6 +106,14 @@ const SFX_RECIPES = {
     { noise: { duration: 0.12, gain: 0.026, frequency: 680 } },
     { tone: { frequency: 120, endFrequency: 420, duration: 0.34, gain: 0.022, type: 'square' } },
   ],
+  interrupt: [
+    { tone: { frequency: 660, endFrequency: 1180, duration: 0.16, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 990, endFrequency: 1480, duration: 0.22, gain: 0.018, type: 'sine' } },
+  ],
+  practice: [
+    { noise: { duration: 0.06, gain: 0.028, frequency: 920 } },
+    { tone: { frequency: 170, endFrequency: 95, duration: 0.09, gain: 0.02, type: 'triangle' } },
+  ],
 };
 
 export function playSfx(name) {

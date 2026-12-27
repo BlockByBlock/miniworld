@@ -3,6 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
+import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
 
 export const CHECKPOINT_KEY = 'forgotten-crypt:checkpoint';
@@ -48,6 +49,8 @@ export function isValidCheckpoint(value, world) {
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
     && (value.livingWardenThralls === undefined || everyIn(value.livingWardenThralls, thrallIds))
+    // Saves from before run stats existed have none, and still resume.
+    && (value.runStats === undefined || isValidRunStats(value.runStats))
     && Array.isArray(value.loot)
     && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)

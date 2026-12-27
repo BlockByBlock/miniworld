@@ -24,6 +24,36 @@ simulation. `README.md` covers play, setup, and which file owns what.
   `THIRD_PARTY_NOTICES.md`, because their licenses follow them into this public
   repo.
 
+## Performance budget (10-year-old PC target)
+
+Forgotten Crypt must load quickly and hold smooth frame pacing on a ~2016 PC
+(integrated GPU such as Intel HD 520/530/620, dual-core CPU, 4–8 GB shared RAM,
+ANGLE/D3D11 WebGL2). `PERFORMANCE_BUDGET` in `src/optimization-contracts.js` is
+the single source of truth and is enforced by
+`tests/optimization-contracts.test.mjs` and `tests/browser/presentation.test.mjs`.
+
+- **No offscreen post-processing or real-time shadow maps.** Do not add
+  `EffectComposer`, HDR bloom, N8AO, full-screen grading passes, or enable
+  `renderer.shadowMap.enabled`. Keep the forward render path, tone mapping,
+  instanced additive halos, and single instanced blob-shadow pass.
+- **Zero runtime GPU/DOM allocations in frame and combat loops.** Pre-allocate
+  and pool combat VFX, projectiles, bursts, telegraphs, Ward shells, loot
+  geometries/materials, scratch vectors/colors, and floating HUD nodes upfront.
+  Never call `new THREE.*Geometry`, `new THREE.*Material`, or `.dispose()` on
+  every swing, cast, hit, or enemy drop.
+- **No mid-run shader compilation.** Keep the dungeon point-light pool fixed at
+  `DUNGEON_LIGHT_POOL_SIZE = 5` (zero unused intensities instead of removing
+  lights) and prewarm every custom `ShaderMaterial` inside boot-time
+  `compileAsync` so `renderer.info.programs` never grows after startup.
+- **No layout-thrashing DOM writes in hot loops.** Position moving HUD overlays
+  and nameplates via GPU-composited `transform: translate3d(...)`, never
+  `style.left` / `style.top`.
+- **Stay inside asset and frame ceilings.** Keep bundled GLB disk size, single
+  file size, per-model triangle counts, embedded textures, active draw calls,
+  and frame triangles within `PERFORMANCE_BUDGET`. Instance or merge repeated
+  geometry, keep room-level `VisibilityGroup` culling intact, and never loosen
+  budget caps to mask a regression.
+
 ## Checks
 
 - While working, run the tests for what you changed, once.
