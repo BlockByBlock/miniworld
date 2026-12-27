@@ -25,6 +25,11 @@
           <span class="eyebrow">THREATS</span>
           <strong id="threat-value">36 REMAIN</strong>
         </div>
+        <button id="skills-button" class="skills-button" type="button" title="Skill Tree (K)" aria-label="Skill Tree. Press K.">
+          <kbd aria-hidden="true">K</kbd>
+          <span id="skills-button-label">Skills</span>
+          <em id="skills-unspent-badge" class="skills-unspent-badge is-hidden" aria-hidden="true"></em>
+        </button>
         <button id="pause-button" class="pause-button" type="button" title="Pause (P)" aria-label="Pause. Press P.">
           <span aria-hidden="true">II</span>
         </button>
@@ -69,6 +74,7 @@
       <aside id="dialogue-card" class="hud dialogue-card is-hidden" aria-live="polite">
         <span id="dialogue-name" class="eyebrow">Ranger Rowan</span>
         <p id="dialogue-copy"></p>
+        <div id="dialogue-actions" class="dialogue-actions is-hidden"></div>
       </aside>
 
       <div id="player-cast-bar" class="hud cast-bar is-hidden" aria-live="off">
@@ -95,6 +101,9 @@
         <button class="ability-slot" data-ability="buff" data-key="5" type="button" aria-label="Ward. Press 5.">
           <kbd>5</kbd><span class="ability-icon" aria-hidden="true">✦</span><small>Ward</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
+        <button class="ability-slot" data-ability="signature" data-key="6" type="button" aria-label="Whirlwind Cleave. Press 6.">
+          <kbd>6</kbd><span class="ability-icon" aria-hidden="true">❂</span><small>Whirlwind</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
       </div>
 
       <aside id="backpack-card" class="hud backpack-card" aria-label="Six-slot backpack">
@@ -116,8 +125,9 @@
         <div class="help-line"><kbd>WASD</kbd><span>Move</span></div>
         <div class="help-line"><kbd>R-CLICK</kbd><span>Walk</span></div>
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
-        <div class="help-line"><kbd>1–5</kbd><span>Cast</span></div>
+        <div class="help-line"><kbd>1–6</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
+        <div class="help-line"><kbd>K</kbd><span>Skills</span></div>
       </aside>
 
       <div id="loading" class="screen-card loading-card">
@@ -158,8 +168,12 @@
         </div>
 
         <section id="pause-panel-settings" class="pause-panel" data-pause-panel="settings" role="tabpanel">
-          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume and <kbd>M</kbd> to toggle sound.</p>
+          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for skills, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
           <div class="settings-grid">
+            <div class="setting-row">
+              <span>Heroic Crypt <small class="setting-hint">(+45% foe HP, +25% dmg)</small></span>
+              <button id="difficulty-button" class="secondary setting-toggle" type="button" aria-pressed="false">Standard</button>
+            </div>
             <div class="setting-row">
               <span>Frame rate cap</span>
               <button id="fps-cap-button" class="secondary setting-toggle" type="button">Auto</button>
@@ -194,6 +208,8 @@
           <button id="pause-new-game-button" class="secondary" type="button">New game</button>
         </div>
       </div>
+
+      <div id="skill-tree-screen" class="skill-tree-modal is-hidden" role="dialog" aria-modal="true" aria-label="Skill Tree and Oaths"></div>
     </main>
 
     <script type="module" src="/src/main.js"></script>

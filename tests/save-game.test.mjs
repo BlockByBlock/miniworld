@@ -41,6 +41,18 @@ test('round-trips a checkpoint and clears it', () => {
   const withStats = { ...checkpoint, runStats: createRunTracker().snapshot(12.5) };
   writeCheckpoint(storage, withStats);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: 1 });
+  const withSkillsAndHeroic = {
+    ...checkpoint,
+    difficulty: 'heroic',
+    skillAllocation: {
+      classId: 'knight',
+      oath: 'pyromancy',
+      ranks: { core_vigor: 1, pyro_burn: 2 },
+      choices: {},
+    },
+  };
+  writeCheckpoint(storage, withSkillsAndHeroic);
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withSkillsAndHeroic, version: 1 });
   clearCheckpoint(storage);
   assert.equal(readCheckpoint(storage, WORLD_DATA), null);
 });
@@ -57,6 +69,11 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, equippedSlot: '1' },
     { ...checkpoint, position: { x: 0, z: 9 } },
     { ...checkpoint, playerHp: 0 },
+    { ...checkpoint, difficulty: 'nightmare' },
+    { ...checkpoint, skillAllocation: null },
+    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'unknown', ranks: {}, choices: {} } },
+    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: { fake_node: 1 }, choices: {} } },
+    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: { van_keystone: 1 }, choices: {} } },
     { ...checkpoint, runStats: null },
     { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },

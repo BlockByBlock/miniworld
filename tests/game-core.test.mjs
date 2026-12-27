@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
+import { exportSkillBuild, getClassSkillTree, presetAllocation } from '../src/game/skill-tree.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -467,4 +468,93 @@ test('a duplicate relic yields interact priority to a usable chest and stays man
   assert.equal(second.kind, 'loot');
   assert.equal(core.describe().loot.length, 0);
   assert.equal(core.describe().player.inventory.filter((id) => id === 'ossuaryEdge').length, 2);
+});
+
+test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () => {
+  const core = freshCore();
+  const standardHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').maxHp;
+  assert.equal(core.setDifficulty('heroic').ok, true);
+  assert.equal(core.describe().difficulty, 'heroic');
+  const heroicHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').maxHp;
+  assert.equal(heroicHp, Math.round(standardHp * 1.45));
+
+  enterDungeon(core);
+  assert.equal(core.setDifficulty('standard').ok, false);
+  assert.equal(core.describe().difficulty, 'heroic');
+});
+
+test('Oath signatures, burning DoT, Base64 import, and out-of-combat respec lock work end to end', () => {
+  const tree = getClassSkillTree(WORLD_DATA);
+  const core = freshCore();
+
+  // Default new game auto-equips 15-pt Vanguard preset (+10 Mastery + 20 core_vigor R2 = 130 HP).
+  assert.equal(core.describe().skills.oath, 'vanguard');
+  assert.equal(core.describe().skills.spent, 15);
+  assert.equal(core.describe().player.maxHp, 130);
+
+  // Import Pyromancy preset via Base64 string in town.
+  const pyroCode = exportSkillBuild(presetAllocation(tree, 'pyromancy'));
+  assert.equal(core.importSkillBuild(pyroCode).ok, true);
+  assert.equal(core.describe().skills.oath, 'pyromancy');
+  assert.equal(core.describe().skills.signature, 'pyroclasm');
+
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.5);
+  core.openGate('west-corridor');
+  core.moveTo(-23, 9);
+
+  // Cast Pyroclasm (Key 6) on sepulcher-watch -> deals damage + ignites Burning DoT.
+  const beforeHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
+  assert.equal(core.useAction('signature', 'sepulcher-watch').ok, true);
+  const afterBlastHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
+  assert.ok(afterBlastHp < beforeHp, 'Pyroclasm must damage target');
+  core.tick(2.0);
+  const afterBurnHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
+  assert.ok(afterBurnHp < afterBlastHp, 'Burning DoT ticks must continue damaging target');
+
+  // Living awake guardians in westGate lock skill tree edits.
+  assert.equal(core.respecSkills().ok, false);
+
+  // Once westGate is cleared, respeccing & switching to Rimeguard succeeds.
+  core.clearRoom('westGate');
+  assert.equal(core.applySkillBuild(presetAllocation(tree, 'rimeguard')).ok, true);
+  assert.equal(core.describe().skills.oath, 'rimeguard');
+  assert.equal(core.describe().skills.signature, 'glacialNova');
+
+  // Respeccing must not cheat-reset an active cooldown; once signature cools down, Glacial Nova grants a 2.5s micro-Ward.
+  assert.equal(core.useAction('signature').reason, 'cooldown');
+  core.tick(11.0);
+  assert.equal(core.useAction('signature').ok, true);
+  assert.ok(core.describe().player.buffTimer >= 2.4);
+
+  // Checkpoint preserves custom Rimeguard build & difficulty cleanly.
+  const saved = core.saveCheckpoint();
+  const restored = createGameCore();
+  restored.startNewGame();
+  restored.loadCheckpoint(saved);
+  assert.equal(restored.describe().skills.oath, 'rimeguard');
+  assert.equal(restored.describe().player.maxHp, core.describe().player.maxHp);
+});
+
+test('Rimeguard Undying Bastion defies lethal damage once per 90s ICD', () => {
+  const tree = getClassSkillTree(WORLD_DATA);
+  const core = freshCore();
+  assert.equal(core.applySkillBuild(presetAllocation(tree, 'rimeguard')).ok, true);
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.5);
+  core.openGate('west-corridor');
+  core.moveTo(-26, 9);
+
+  // Set HP to 1 via checkpoint and let westGate enemies swing.
+  const cp = core.saveCheckpoint();
+  cp.state.playerHp = 1;
+  core.loadCheckpoint(cp);
+  core.tick(4.0);
+  const view = core.describe();
+  assert.equal(view.failed, false, 'Undying Bastion should prevent first lethal hit');
+  assert.equal(view.player.hp, 1);
+  assert.ok(view.player.buffTimer > 0, 'Undying Bastion should grant Ward');
+  assert.ok(core.getEvents().some((e) => e.type === 'cheat-death'));
 });

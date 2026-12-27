@@ -2,6 +2,7 @@
 // and applies checkpoints; this module only validates and stores them, so a
 // malformed or stale save is discarded whole rather than half-applied.
 
+import { getClassSkillTree, validateAllocation } from './game/skill-tree.js';
 import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
@@ -21,6 +22,14 @@ const isBoolean = (value) => typeof value === 'boolean';
 const everyIn = (values, allowed) => Array.isArray(values) && values.every((value) => allowed.has(value));
 const thrallIds = new Set(WARDEN_THRALL_SPAWNS.map(({ id }) => id));
 
+function isValidCheckpointSkillAllocation(allocation, world) {
+  if (allocation === undefined) return true;
+  if (!allocation || typeof allocation !== 'object' || Array.isArray(allocation)) return false;
+  const classTree = getClassSkillTree(world, allocation.classId);
+  if (!classTree) return false;
+  return validateAllocation(classTree, allocation).ok;
+}
+
 export function isValidCheckpoint(value, world) {
   if (!value || typeof value !== 'object' || value.version !== CHECKPOINT_VERSION) return false;
   const roomIds = new Set(world.map.rooms.map((room) => room.id));
@@ -28,6 +37,7 @@ export function isValidCheckpoint(value, world) {
   const chestIds = new Set(world.chests.map((chest) => chest.id));
   const spawnIds = new Set(world.enemySpawns.map((spawn) => spawn.id));
   const itemIds = new Set(Object.keys(world.items));
+  const difficultyIds = new Set(Object.keys(world.difficulties ?? { standard: true }));
   const { inventory, equippedSlot } = value;
   const room = world.map.rooms.find((candidate) => candidate.id === value.roomId);
   // A room-entry position outside its room (for example after the layout
@@ -49,8 +59,10 @@ export function isValidCheckpoint(value, world) {
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
     && (value.livingWardenThralls === undefined || everyIn(value.livingWardenThralls, thrallIds))
-    // Saves from before run stats existed have none, and still resume.
+    // Saves from before run stats, skills, or Heroic difficulty existed still resume.
     && (value.runStats === undefined || isValidRunStats(value.runStats))
+    && (value.difficulty === undefined || (typeof value.difficulty === 'string' && difficultyIds.has(value.difficulty)))
+    && isValidCheckpointSkillAllocation(value.skillAllocation, world)
     && Array.isArray(value.loot)
     && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)

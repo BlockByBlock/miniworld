@@ -6,6 +6,9 @@ export const RECAP_LIMIT = 8;
 export const SPEEDRUN_SECONDS = 300;
 export const INTERRUPT_DEED_TARGET = 3;
 
+export const OATH_DEED_IDS = Object.freeze(['vanguard', 'pyromancy', 'rimeguard']);
+const VALID_OATH_IDS = new Set(OATH_DEED_IDS);
+
 export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'untouched',
@@ -15,7 +18,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'interruptor',
     name: 'Spellbreaker',
-    description: `Interrupt ${INTERRUPT_DEED_TARGET} enemy casts with Frostbolt in one delve.`,
+    description: `Interrupt ${INTERRUPT_DEED_TARGET} enemy casts with Frostbolt or Glacial Nova in one delve.`,
   }),
   Object.freeze({
     id: 'no_heal',
@@ -26,6 +29,16 @@ export const DEED_DEFS = Object.freeze([
     id: 'speedrun',
     name: 'Swift Cryptwalker',
     description: 'Clear the crypt in under 5 minutes.',
+  }),
+  Object.freeze({
+    id: 'heroic_clear',
+    name: 'Heroic Cryptwalker',
+    description: 'Clear the crypt on Heroic Crypt difficulty.',
+  }),
+  Object.freeze({
+    id: 'oathmaster',
+    name: 'Oathmaster',
+    description: 'Clear the crypt with all three Oaths (Vanguard, Pyromancy, and Rimeguard).',
   }),
 ]);
 
@@ -184,13 +197,14 @@ export function createRunTracker() {
     getDeathRecap() {
       return [...recap];
     },
-    evaluateVictoryDeeds(currentElapsed = 0) {
+    evaluateVictoryDeeds(currentElapsed = 0, { difficulty = 'standard' } = {}) {
       const durationSeconds = this.getDuration(currentElapsed);
       const earned = [];
       if (stats.complete && stats.bossTelegraphHits === 0) earned.push('untouched');
       if (stats.castsInterrupted >= INTERRUPT_DEED_TARGET) earned.push('interruptor');
       if (stats.complete && stats.healsUsed === 0) earned.push('no_heal');
       if (stats.complete && durationSeconds > 0 && durationSeconds <= SPEEDRUN_SECONDS) earned.push('speedrun');
+      if (difficulty === 'heroic') earned.push('heroic_clear');
       return earned;
     },
   };
@@ -230,11 +244,14 @@ export function normalizeDeedRecord(raw) {
   const unlocked = Array.isArray(source.unlocked)
     ? [...new Set(source.unlocked.filter((id) => VALID_DEED_IDS.has(id)))]
     : [];
+  const clearedOaths = Array.isArray(source.clearedOaths)
+    ? [...new Set(source.clearedOaths.filter((id) => VALID_OATH_IDS.has(id)))]
+    : [];
   const bestClearSeconds = Number.isFinite(source.bestClearSeconds) && source.bestClearSeconds > 0
     ? Number(source.bestClearSeconds.toFixed(1))
     : null;
   const clears = Number.isInteger(source.clears) && source.clears >= 0 ? source.clears : 0;
-  return { unlocked, bestClearSeconds, clears };
+  return { unlocked, clearedOaths, bestClearSeconds, clears };
 }
 
 export function readDeeds(storage) {
@@ -247,12 +264,18 @@ export function readDeeds(storage) {
 
 // A clear with an unknown time passes `cleared` without `clearSeconds`.
 export function recordDeedProgress(storage, {
-  earnedIds = [], clearSeconds = null, cleared = clearSeconds !== null,
+  earnedIds = [], clearSeconds = null, cleared = clearSeconds !== null, oathId = null,
 } = {}) {
   const existing = readDeeds(storage);
   const existingSet = new Set(existing.unlocked);
+  const clearedOathsSet = new Set(existing.clearedOaths);
+  if (cleared && VALID_OATH_IDS.has(oathId)) clearedOathsSet.add(oathId);
+  const allEarned = [...earnedIds];
+  if (OATH_DEED_IDS.every((id) => clearedOathsSet.has(id))) {
+    allEarned.push('oathmaster');
+  }
   const newlyUnlocked = [];
-  for (const id of earnedIds) {
+  for (const id of allEarned) {
     if (!VALID_DEED_IDS.has(id)) continue;
     if (!existingSet.has(id)) {
       existingSet.add(id);
@@ -261,6 +284,7 @@ export function recordDeedProgress(storage, {
   }
   const next = {
     unlocked: [...existingSet],
+    clearedOaths: [...clearedOathsSet],
     clears: existing.clears + (cleared ? 1 : 0),
     bestClearSeconds: clearSeconds !== null && Number.isFinite(clearSeconds) && clearSeconds > 0
       ? (existing.bestClearSeconds === null
@@ -279,6 +303,7 @@ export function recordDeedProgress(storage, {
 export function buildEncounterJournal(worldData) {
   const profiles = worldData.enemyProfiles ?? {};
   const items = worldData.items ?? {};
+  const oaths = Object.values(worldData.skillTree?.classes?.knight?.oaths ?? {});
   return {
     guardians: [
       {
@@ -294,7 +319,7 @@ export function buildEncounterJournal(worldData) {
       {
         name: 'Death Pulser',
         role: 'Ranged Caster · Interruptible',
-        detail: `Casts Death Pulse (${profiles.pulser?.damage ?? 5} AoE dmg). Freeze with Frostbolt (3) to interrupt. Drops Rimebound Rune.`,
+        detail: `Casts Death Pulse (${profiles.pulser?.damage ?? 5} AoE dmg). Freeze with Frostbolt (3) or Glacial Nova (6) to interrupt. Drops Rimebound Rune.`,
       },
       {
         name: 'Grave Support',
@@ -307,6 +332,14 @@ export function buildEncounterJournal(worldData) {
         detail: 'Summons two thralls at 55% HP. At 50% HP enters Phase II, accelerates, and swaps Warden Slam for player-targeted Soul Collapse (12 dmg). Frostbolt interrupts casts for 3.5s.',
       },
     ],
+    oaths: oaths.map((oath) => ({
+      id: oath.id,
+      name: oath.name,
+      title: oath.title,
+      color: oath.color,
+      signature: oath.signature?.name ?? 'Signature',
+      detail: `${oath.mastery?.name ?? 'Mastery'}: ${oath.mastery?.description ?? ''} Signature [6]: ${oath.signature?.name ?? ''}.`,
+    })),
     relics: Object.entries(items).map(([id, item]) => ({
       id,
       name: item.name,
@@ -316,9 +349,10 @@ export function buildEncounterJournal(worldData) {
       description: item.description,
     })),
     tips: [
-      'Frostbolt (3) cancels glowing enemy ground casts and triggers an INTERRUPTED bonus.',
+      'Press K (or speak with Guard Elin) to customize your 15-point Skill Tree, switch Oaths, and unlock Key 6 Signature abilities.',
+      'Frostbolt (3) and Glacial Nova (6) cancel glowing enemy ground casts and trigger an INTERRUPTED bonus.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
-      'Click the Archery Target in Ravenrest Village to test abilities and live DPS before entering.',
+      'Click the Archery Target in Ravenrest Village to test builds and live DPS — or toggle Heroic Crypt (+45% HP, +25% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',
     ],
   };

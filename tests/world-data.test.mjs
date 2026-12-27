@@ -18,7 +18,7 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 5);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 6);
   assert.equal(Object.keys(WORLD_DATA.items).length, 5);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 5);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
@@ -29,6 +29,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.sword.keys[0], 'Digit1');
+  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit6');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
     { ...WORLD_DATA.raw.rooms[0].bounds, id: 'entrance', label: 'Entrance Vault', branch: null, openings: { north: [[-4, 4]] } },
@@ -39,7 +40,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['sword', 'fire', 'freeze', 'heal', 'buff']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['sword', 'fire', 'freeze', 'heal', 'buff', 'signature']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -47,6 +48,14 @@ test('exposes the runtime content contracts', () => {
     'frostRune',
     'wardenRelic',
   ]);
+  assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
+  const knightTree = WORLD_DATA.skillTree.classes.knight;
+  assert.equal(knightTree.pointBudget, 15);
+  assert.equal(knightTree.branches.length, 4);
+  assert.equal(knightTree.nodes.length, 30);
+  assert.equal(knightTree.nodes.reduce((sum, node) => sum + node.maxRank, 0), 55);
+  assert.deepEqual(Object.keys(knightTree.oaths), ['vanguard', 'pyromancy', 'rimeguard']);
+  assert.deepEqual(Object.keys(knightTree.presets), ['vanguard', 'pyromancy', 'rimeguard']);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ name }) => name === 'Crypt Warden').length, 1);
@@ -190,4 +199,29 @@ test('rejects invalid geometry and missing progression records', () => {
   copy.rooms[0].bounds.maxX = copy.rooms[0].bounds.minX;
   copy.chests = copy.chests.filter(({ id }) => id !== 'warden-spoils');
   assert.throws(() => validateWorldData(copy), /rooms\[0\].*bounds|warden-spoils/i);
+});
+
+test('rejects skill tree DAG cycles, bad presets, invalid procs, and bad difficulties', () => {
+  const cycle = structuredClone(WORLD_DATA.raw);
+  const vigor = cycle.skillTree.classes.knight.nodes.find((n) => n.id === 'core_vigor');
+  vigor.requires = ['core_relic'];
+  assert.throws(() => validateWorldData(cycle), /cycle/i);
+
+  const overBudget = structuredClone(WORLD_DATA.raw);
+  overBudget.skillTree.classes.knight.presets.vanguard.ranks.pyro_burn = 3;
+  assert.throws(() => validateWorldData(overBudget), /exceeding budget/i);
+
+  const wrongOathPreset = structuredClone(WORLD_DATA.raw);
+  wrongOathPreset.skillTree.classes.knight.presets.vanguard.ranks = { pyro_burn: 3, pyro_splash: 2, pyro_haste: 2, pyro_choice_cast: 1 };
+  wrongOathPreset.skillTree.classes.knight.presets.vanguard.choices = { pyro_choice_cast: 'firestarter' };
+  assert.throws(() => validateWorldData(wrongOathPreset), /requires oath pyromancy/i);
+
+  const badProc = structuredClone(WORLD_DATA.raw);
+  const sunder = badProc.skillTree.classes.knight.nodes.find((n) => n.id === 'van_sunder');
+  sunder.rankEffects[0].procs[0].trigger.actions = ['unknownAction'];
+  assert.throws(() => validateWorldData(badProc), /unknown action/i);
+
+  const badDiff = structuredClone(WORLD_DATA.raw);
+  badDiff.difficulties.heroic.enemyHpMult = 0;
+  assert.throws(() => validateWorldData(badDiff), /enemyHpMult/i);
 });

@@ -25,7 +25,7 @@ import { createWorldBuilder } from './crypt-builder.js';
 import { installDiagnostics } from './diagnostics.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { createGateFxController } from './gate-fx.js';
-import { ITEM_ICONS, createCombatTextPool, hydrateAbilityIcons } from './hud-fx.js';
+import { ITEM_ICONS, SIGNATURE_ICONS, createCombatTextPool, hydrateAbilityIcons } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { assets } from './models.js';
 import { createTorchFx } from './torch-fx.js';
@@ -56,12 +56,28 @@ import {
 } from './run-tracker.js';
 import { browserStorage, clearCheckpoint, readCheckpoint, writeCheckpoint } from './save-game.js';
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
+import { deleteSkillLoadout, readSkillLoadouts, saveSkillLoadout } from './skill-loadouts.js';
+import { createSkillTreeUi } from './skill-tree-ui.js';
 import { WORLD_DATA } from './world-data.js';
+import {
+  checkRenewalEcho,
+  cloneAllocation,
+  computeSkillModifiers,
+  consumeEmpowerForAction,
+  createProcState,
+  defaultAllocation,
+  evaluateProcEvent,
+  getClassSkillTree,
+  peekEmpowerForAction,
+  pointsSpent,
+  repairAllocation,
+  tickProcState,
+  validateAllocation,
+} from './game/skill-tree.js';
 import {
   AUTO_LOOT_DELAY,
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
-  HEAL_FRACTION,
   INTERACT_RADII,
   ROOM_ENTRY_CLEARANCE,
   WARDEN_GROUND_CASTS,
@@ -69,7 +85,20 @@ import {
   applyChestRewards,
   applyGateOpen,
   attackDamage,
+  canModifySkillsInState,
   computeZoneNeighbors,
+  difficultyMultipliers,
+  effectiveActionCooldown,
+  effectiveActionRange,
+  effectiveCastTime,
+  effectiveConsumableHeal,
+  effectiveFreezeDuration,
+  effectiveHealAmount,
+  effectiveIncomingDamage,
+  effectiveMaxHp,
+  effectiveMoveSpeed,
+  effectiveRelicDamageMultiplier,
+  effectiveWardDuration,
   evaluateChestBlock,
   evaluateGateOpen,
   findRoomAt,
@@ -112,10 +141,14 @@ const deathRecap = $('#death-recap');
 const deathRecapList = $('#death-recap-list');
 const restartButton = $('#restart-button');
 const endNewGameButton = $('#end-new-game-button');
+const skillsButton = $('#skills-button');
+const skillsUnspentBadge = $('#skills-unspent-badge');
+const skillTreeScreen = $('#skill-tree-screen');
 const pauseButton = $('#pause-button');
 const pauseScreen = $('#pause-screen');
 const pauseTabs = [...document.querySelectorAll('[data-pause-tab]')];
 const pausePanels = [...document.querySelectorAll('[data-pause-panel]')];
+const difficultyButton = $('#difficulty-button');
 const fpsCapButton = $('#fps-cap-button');
 const reducedMotionButton = $('#reduced-motion-button');
 const autoLootButton = $('#auto-loot-button');
@@ -156,6 +189,7 @@ const backpackCard = $('#backpack-card');
 const dialogueCard = $('#dialogue-card');
 const dialogueName = $('#dialogue-name');
 const dialogueCopy = $('#dialogue-copy');
+const dialogueActions = $('#dialogue-actions');
 hydrateAbilityIcons(abilitySlots);
 
 const MAX_RENDER_PIXEL_RATIO = PERFORMANCE_BUDGET.maxPixelRatio;
@@ -190,6 +224,15 @@ const SPELL_CAST_TIMES = Object.fromEntries(Object.entries(WORLD_DATA.actions)
   .filter(([, action]) => action.castTime !== undefined)
   .map(([id, action]) => [id, action.castTime]));
 
+const CLASS_SKILL_TREE = getClassSkillTree(WORLD_DATA);
+const ISOLATED_RADIUS = 3.5;
+const BURN_TICK_INTERVAL = 0.5;
+const SIGNATURE_SHORT_LABELS = {
+  whirlwind: 'Whirlwind',
+  pyroclasm: 'Pyroclasm',
+  glacialNova: 'Glacial Nova',
+};
+
 // Per-action runtime constants that are presentation/timing concerns rather
 // than world data: windup locks, recovery, cast clips/timers, and resolve
 // behavior. One row per action instead of ternaries scattered through
@@ -214,18 +257,26 @@ const ZONE_BY_ID = new Map(MAP.zones.map((zone) => [zone.id, zone]));
 const ROOM_IDS = new Set(MAP.rooms.map((room) => room.id));
 const ZONE_NEIGHBORS = computeZoneNeighbors(MAP.zones);
 
+const initialSkillAllocation = defaultAllocation(CLASS_SKILL_TREE);
+let skillMods = computeSkillModifiers(CLASS_SKILL_TREE, initialSkillAllocation);
+const initialMaxHp = effectiveMaxHp(WORLD_DATA.player.maxHp, skillMods);
+
 const state = {
   loaded: false,
   mode: 'town',
+  difficulty: 'standard',
   teleporting: false,
   started: false,
   combatStarted: false,
   finished: false,
   failed: false,
   paused: false,
-  playerHp: WORLD_DATA.player.maxHp,
-  playerMaxHp: WORLD_DATA.player.maxHp,
+  skillTreeOpen: false,
+  playerHp: initialMaxHp,
+  playerMaxHp: initialMaxHp,
   playerBuffTimer: 0,
+  skillAllocation: initialSkillAllocation,
+  procState: createProcState(),
   actionCooldowns: Object.fromEntries(Object.keys(ACTIONS).map((key) => [key, 0])),
   seals: { west: false, east: false },
   archiveKey: false,
@@ -260,8 +311,55 @@ const state = {
   lastInteraction: null,
 };
 
+function actionRuntimeFor(action) {
+  if (action === 'signature') {
+    const sig = skillMods.signature;
+    if (sig?.id === 'pyroclasm') {
+      const castTime = effectiveCastTime(sig.castTime ?? 0.42, 'signature', skillMods);
+      return {
+        attackLock: Math.max(0.45, castTime + 0.16),
+        attackCooldown: 0.72,
+        attackTimer: castTime,
+        castClip: 'Cast_Pyroclasm',
+        spell: true,
+        targetAoe: true,
+        selfAoe: false,
+      };
+    }
+    if (sig?.id === 'glacialNova') {
+      return {
+        attackLock: 0.42,
+        attackCooldown: 0.52,
+        attackTimer: 0.14,
+        clips: ['Cast_GlacialNova', 'spellcast_raise'],
+        spell: false,
+        targetAoe: false,
+        selfAoe: true,
+      };
+    }
+    return {
+      attackLock: 0.42,
+      attackCooldown: 0.46,
+      attackTimer: 0.14,
+      clips: ['Attack_Whirlwind', '1h_melee_attack_slice_horizontal', '1h_melee_attack'],
+      spell: false,
+      targetAoe: false,
+      selfAoe: true,
+    };
+  }
+  const base = ACTION_RUNTIME[action];
+  if (!base) return null;
+  if (!base.spell) return base;
+  const castTime = effectiveCastTime(base.attackTimer, action, skillMods);
+  return {
+    ...base,
+    attackTimer: castTime,
+    attackLock: Math.max(0.32, Math.min(base.attackLock, castTime + 0.16)),
+  };
+}
+
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
-const isRunActive = () => runInProgress() && !state.paused;
+const isRunActive = () => runInProgress() && !state.paused && !state.skillTreeOpen;
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
 // Diagnostics drive the game from a fresh town, so ?e2e runs never read or
@@ -276,6 +374,7 @@ let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
+let skillTreeUi = null;
 
 const keys = new Set();
 const enemies = [];
@@ -502,7 +601,214 @@ function syncGpuNotice() {
   gpuNotice.classList.toggle('is-hidden', !show);
 }
 
+function syncDifficultyUi() {
+  if (!difficultyButton) return;
+  const heroic = state.difficulty === 'heroic';
+  const locked = state.mode !== 'town';
+  difficultyButton.textContent = heroic
+    ? (locked ? 'Heroic (Locked)' : 'Heroic Crypt')
+    : (locked ? 'Standard (Locked)' : 'Standard');
+  difficultyButton.setAttribute('aria-pressed', String(heroic));
+  difficultyButton.classList.toggle('is-heroic', heroic);
+  difficultyButton.disabled = locked;
+}
+
+function applyDifficultyToEnemies() {
+  const { enemyHpMult } = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
+  for (const enemy of enemies) {
+    if (enemy.dead) continue;
+    const base = enemy.baseMaxHp ?? enemy.maxHp;
+    const scaled = Math.max(1, Math.round(base * enemyHpMult));
+    enemy.maxHp = scaled;
+    enemy.hp = scaled;
+  }
+}
+
+function setDifficulty(difficultyId) {
+  if (state.finished || state.failed) return { ok: false, reason: 'Run already ended.' };
+  if (state.mode !== 'town') {
+    setToast('Difficulty can only be changed in Ravenrest Village.', 1800);
+    return { ok: false, reason: 'Difficulty is locked inside the crypt.' };
+  }
+  if (!Object.hasOwn(WORLD_DATA.difficulties ?? {}, difficultyId)) {
+    return { ok: false, reason: `Unknown difficulty "${difficultyId}".` };
+  }
+  state.difficulty = difficultyId;
+  applyDifficultyToEnemies();
+  syncDifficultyUi();
+  skillTreeUi?.refresh();
+  const def = WORLD_DATA.difficulties[difficultyId];
+  setToast(difficultyId === 'heroic'
+    ? `Heroic Crypt enabled (${def.description})`
+    : 'Standard difficulty restored.', 2200);
+  diagnostics?.publish(true);
+  return { ok: true, difficulty: difficultyId };
+}
+
+function toggleDifficulty() {
+  return setDifficulty(state.difficulty === 'heroic' ? 'standard' : 'heroic');
+}
+
+function syncSkillTreePresentation() {
+  const sig = skillMods.signature;
+  if (sig) {
+    ACTION_NAMES.signature = sig.name;
+    SPELL_COLORS.signature = Number.parseInt(sig.spellColor.slice(1), 16);
+    SPELL_COLOR_CSS.signature = sig.spellColor;
+    const sigSlot = abilitySlots.find((slot) => slot.dataset.ability === 'signature');
+    if (sigSlot) {
+      sigSlot.style.setProperty('--ability-color', sig.spellColor);
+      const iconHost = sigSlot.querySelector('.ability-icon');
+      if (iconHost && SIGNATURE_ICONS[sig.icon]) iconHost.innerHTML = SIGNATURE_ICONS[sig.icon];
+      const label = sigSlot.querySelector('small');
+      if (label) label.textContent = SIGNATURE_SHORT_LABELS[sig.id] ?? sig.name;
+    }
+  }
+  if (skillsUnspentBadge) {
+    const spent = pointsSpent(state.skillAllocation);
+    const unspent = Math.max(0, (CLASS_SKILL_TREE?.pointBudget ?? 15) - spent);
+    skillsUnspentBadge.textContent = `${unspent}`;
+    skillsUnspentBadge.classList.toggle('is-hidden', unspent === 0);
+  }
+  if (skillsButton) {
+    const oathName = skillMods.oathDef?.name ?? 'Skills';
+    const spent = pointsSpent(state.skillAllocation);
+    const budget = CLASS_SKILL_TREE?.pointBudget ?? 15;
+    skillsButton.setAttribute('aria-label', `Skill Tree (${oathName}, ${spent} of ${budget} points). Press K.`);
+  }
+  syncDifficultyUi();
+}
+
+function recomputeSkills({ preserveHpRatio = true } = {}) {
+  skillMods = computeSkillModifiers(CLASS_SKILL_TREE, state.skillAllocation);
+  const oldMax = Math.max(1, state.playerMaxHp);
+  const nextMax = effectiveMaxHp(WORLD_DATA.player.maxHp, skillMods);
+  state.playerMaxHp = nextMax;
+  if (preserveHpRatio && state.playerHp > 0) {
+    state.playerHp = Math.min(nextMax, Math.max(1, Math.round((state.playerHp / oldMax) * nextMax)));
+  } else {
+    state.playerHp = Math.min(nextMax, state.playerHp);
+  }
+  if (state.actionCooldowns) {
+    for (const key of Object.keys(state.actionCooldowns)) {
+      if (state.actionCooldowns[key] > 0) {
+        state.actionCooldowns[key] = Math.min(state.actionCooldowns[key], actionCooldownFor(key));
+      }
+    }
+  }
+  syncSkillTreePresentation();
+  if (state.loaded) {
+    updateHealthUi();
+    updateActionUi();
+  }
+}
+
+function getSkillState() {
+  const spent = pointsSpent(state.skillAllocation);
+  const budget = CLASS_SKILL_TREE?.pointBudget ?? 15;
+  const gate = canModifySkillsInState({
+    mode: state.mode,
+    currentRoomId: state.currentRoomId,
+    enemies,
+  });
+  return {
+    oath: state.skillAllocation.oath,
+    oathName: skillMods.oathDef?.name ?? 'Vanguard',
+    signature: skillMods.signature?.id ?? 'whirlwind',
+    signatureName: skillMods.signature?.name ?? 'Whirlwind Cleave',
+    spent,
+    budget,
+    unspent: Math.max(0, budget - spent),
+    canEdit: gate.ok,
+    lockReason: gate.reason,
+    open: state.skillTreeOpen,
+    allocation: cloneAllocation(state.skillAllocation),
+  };
+}
+
+function applySkillBuild(allocation) {
+  if (state.finished || state.failed) return { ok: false, reason: 'Run already ended.' };
+  const gate = canModifySkillsInState({
+    mode: state.mode,
+    currentRoomId: state.currentRoomId,
+    enemies,
+  });
+  if (!gate.ok) return { ok: false, reason: gate.reason };
+  const verdict = validateAllocation(CLASS_SKILL_TREE, allocation);
+  if (!verdict.ok) {
+    return { ok: false, reason: verdict.errors[0] ?? 'Resolve dormant nodes before applying.' };
+  }
+  const prevIcds = state.mode === 'dungeon' ? { ...(state.procState?.icds ?? {}) } : {};
+  state.skillAllocation = cloneAllocation(allocation);
+  state.procState = createProcState();
+  state.procState.icds = prevIcds;
+  recomputeSkills({ preserveHpRatio: true });
+  saveCheckpoint();
+  const spent = pointsSpent(state.skillAllocation);
+  const unspent = Math.max(0, CLASS_SKILL_TREE.pointBudget - spent);
+  setToast(
+    unspent > 0
+      ? `${skillMods.oathDef.name} build applied (${unspent} unspent).`
+      : `${skillMods.oathDef.name} build applied (${skillMods.signature.name} ready on [6]).`,
+    2200,
+  );
+  diagnostics?.publish(true);
+  return { ok: true, oath: state.skillAllocation.oath, spent };
+}
+
+function setSkillTreeOpen(open) {
+  if (open === state.skillTreeOpen || !runInProgress()) return;
+  if (open && state.paused) setPaused(false);
+  state.skillTreeOpen = open;
+  clearInputState();
+  controls.enabled = !open && !state.paused && !renderingPaused;
+  skillTreeScreen.classList.toggle('is-hidden', !open);
+  if (open) {
+    castBar.classList.add('is-hidden');
+    if (!skillTreeUi) {
+      skillTreeUi = createSkillTreeUi({
+        root: skillTreeScreen,
+        worldData: WORLD_DATA,
+        classTree: CLASS_SKILL_TREE,
+        getContext: () => {
+          const gate = canModifySkillsInState({
+            mode: state.mode,
+            currentRoomId: state.currentRoomId,
+            enemies,
+          });
+          return {
+            committedAllocation: state.skillAllocation,
+            equippedItem: equippedDefinition(),
+            canEdit: gate.ok,
+            lockReason: gate.reason,
+            mode: state.mode,
+            difficulty: state.difficulty,
+            loadouts: readSkillLoadouts(saveStorage, CLASS_SKILL_TREE),
+          };
+        },
+        onApply: (staged) => applySkillBuild(staged),
+        onToggleDifficulty: () => toggleDifficulty(),
+        onSaveLoadout: (name, allocation) => saveSkillLoadout(saveStorage, CLASS_SKILL_TREE, { name, allocation }),
+        onDeleteLoadout: (id) => deleteSkillLoadout(saveStorage, CLASS_SKILL_TREE, id),
+        onClose: () => setSkillTreeOpen(false),
+        onPlaySfx: (name) => { initAudio(); playSfx(name); },
+        onToast: (msg, ms) => setToast(msg, ms),
+      });
+    }
+    skillTreeUi.open();
+  }
+  for (const element of app.children) {
+    if (element !== skillTreeScreen) element.inert = open;
+  }
+  if (!open) {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (state.teleporting && trailTimeout === null && !renderingPaused) enterDungeon();
+  }
+  diagnostics?.publish(true);
+}
+
 function applySettingsEffects() {
+  syncDifficultyUi();
   if (fpsCapButton) fpsCapButton.textContent = fpsCapLabel(settings.fpsCap);
   if (reducedMotionButton) {
     reducedMotionButton.textContent = settings.reducedMotion ? 'On' : 'Off';
@@ -576,6 +882,14 @@ function renderEncounterJournal() {
       fragment.append(card);
     }
   };
+  if (journal.oaths?.length) {
+    addGroup('Knight Oaths', journal.oaths.map((entry) => ({
+      title: entry.name,
+      meta: `Key 6 · ${entry.signature}`,
+      color: entry.color,
+      body: `${entry.tagline} ${entry.mastery}`,
+    })));
+  }
   addGroup('Guardians', journal.guardians.map((entry) => ({
     title: entry.name,
     meta: entry.role,
@@ -616,7 +930,13 @@ function renderDeedsPanel() {
     info.append(name, desc);
     const badge = document.createElement('em');
     badge.className = 'deed-badge';
-    badge.textContent = unlocked ? 'Earned' : 'Locked';
+    if (unlocked) {
+      badge.textContent = 'Earned';
+    } else if (deed.id === 'oathmaster') {
+      badge.textContent = `${record.clearedOaths?.length ?? 0}/3`;
+    } else {
+      badge.textContent = 'Locked';
+    }
     item.append(info, badge);
     fragment.append(item);
   }
@@ -625,7 +945,10 @@ function renderDeedsPanel() {
 
 function renderRunSummary(stats) {
   if (!runSummary) return;
+  const diffDef = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
   const cells = [
+    ['Oath', skillMods.oathDef?.name ?? 'Vanguard'],
+    ['Difficulty', diffDef.name],
     ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
     ['Damage Dealt', String(stats.damageDealt)],
     ['Interrupts', String(stats.castsInterrupted)],
@@ -1267,6 +1590,10 @@ function createTownPracticeTarget(root) {
     root,
     baseRotationZ: root.rotation.z,
     recoil: 0,
+    frozenTimer: 0,
+    burnTimer: 0,
+    burnDps: 0,
+    burnTickAccum: 0,
     nameplate: { element },
   };
   root.userData.actor = dummy;
@@ -1274,11 +1601,30 @@ function createTownPracticeTarget(root) {
 }
 
 function updateTownDummy(delta) {
-  if (!townDummy || townDummy.recoil <= 0) return;
-  townDummy.recoil = Math.max(0, townDummy.recoil - delta * 1.45);
-  townDummy.root.rotation.z = townDummy.baseRotationZ
-    + Math.sin(townDummy.recoil * 38) * townDummy.recoil * 0.24;
-  if (townDummy.recoil === 0) townDummy.root.rotation.z = townDummy.baseRotationZ;
+  if (!townDummy) return;
+  if (townDummy.recoil > 0) {
+    townDummy.recoil = Math.max(0, townDummy.recoil - delta * 1.45);
+    townDummy.root.rotation.z = townDummy.baseRotationZ
+      + Math.sin(townDummy.recoil * 38) * townDummy.recoil * 0.24;
+    if (townDummy.recoil === 0) townDummy.root.rotation.z = townDummy.baseRotationZ;
+  }
+  if (townDummy.frozenTimer > 0) {
+    townDummy.frozenTimer = Math.max(0, townDummy.frozenTimer - delta);
+  }
+  if (townDummy.burnTimer > 0 && townDummy.burnDps > 0) {
+    townDummy.burnTimer = Math.max(0, townDummy.burnTimer - delta);
+    townDummy.burnTickAccum += delta;
+    while (townDummy.burnTickAccum >= BURN_TICK_INTERVAL) {
+      townDummy.burnTickAccum -= BURN_TICK_INTERVAL;
+      const tickDamage = Math.max(1, Math.round(townDummy.burnDps * BURN_TICK_INTERVAL));
+      practiceMeter.recordHit(state.elapsed, tickDamage, 'Burn');
+      spawnCombatText(townDummy.root.position, `${tickDamage}`, '#ff9457', townDummy.height + 0.35, 'damage');
+    }
+    if (townDummy.burnTimer <= 0) {
+      townDummy.burnDps = 0;
+      townDummy.burnTickAccum = 0;
+    }
+  }
 }
 
 function buildClickMoveMarkers() {
@@ -1374,6 +1720,8 @@ function buildWorld() {
   buildActors();
   buildTown();
   buildBlobShadows();
+  syncSkillTreePresentation();
+  applyDifficultyToEnemies();
   renderEncounterJournal();
   renderDeedsPanel();
   syncRimMood();
@@ -1418,9 +1766,26 @@ function updateZoneVisibility(roomId, force = false) {
   if (profile?.active) profile.zones.push({ t: performance.now(), visible: [...visibleZoneIds] });
 }
 
-function showDialogue(npcName, copy, duration = 2400) {
+function showDialogue(npcName, copy, duration = 2400, actions = []) {
   dialogueName.textContent = npcName;
   dialogueCopy.textContent = copy;
+  if (dialogueActions) {
+    dialogueActions.replaceChildren();
+    if (actions.length > 0) {
+      for (const action of actions) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `dialogue-action-btn${action.className ? ` ${action.className}` : ''}`;
+        if (action.id) button.dataset.dialogueAction = action.id;
+        button.textContent = action.label;
+        button.addEventListener('click', () => action.onClick?.(button));
+        dialogueActions.append(button);
+      }
+      dialogueActions.classList.remove('is-hidden');
+    } else {
+      dialogueActions.classList.add('is-hidden');
+    }
+  }
   dialogueCard.classList.remove('is-hidden');
   window.clearTimeout(dialogueTimeout);
   dialogueTimeout = window.setTimeout(() => dialogueCard.classList.add('is-hidden'), duration);
@@ -1435,6 +1800,7 @@ function updateModeUi() {
   targetCard.classList.toggle('is-hidden', inTown && !practicing);
   abilityStrip.classList.toggle('is-hidden', inTown && !practicing);
   backpackCard.classList.toggle('is-hidden', inTown);
+  syncDifficultyUi();
   if (inTown && !practicing) {
     castBar.classList.add('is-hidden');
     clearSelectedTarget({ silent: true });
@@ -1463,8 +1829,15 @@ function enterDungeon(checkpoint = null) {
   trailTimeout = null;
   clearClickMove();
   practiceMeter.reset();
+  if (townDummy) {
+    townDummy.burnTimer = 0;
+    townDummy.burnDps = 0;
+    townDummy.burnTickAccum = 0;
+    townDummy.frozenTimer = 0;
+  }
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
   else runTracker.reset(state.elapsed);
+  state.procState = createProcState();
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
@@ -1491,7 +1864,11 @@ function enterDungeon(checkpoint = null) {
   state.currentRoomId = checkpoint?.roomId ?? 'entrance';
   state.currentZoneId = state.currentRoomId;
   state.discoveredRooms = new Set([...(checkpoint?.discoveredRooms ?? []), state.currentRoomId]);
-  if (checkpoint) applyCheckpointProgress(checkpoint);
+  if (checkpoint) {
+    applyCheckpointProgress(checkpoint);
+  } else {
+    applyDifficultyToEnemies();
+  }
   syncClosedGatesToRoom(state.currentRoomId);
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
@@ -1507,14 +1884,18 @@ function enterDungeon(checkpoint = null) {
   if (checkpoint) {
     setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
   } else {
-    showDialogue('Ranger Rowan', 'The cryptwalker has arrived. Keep the old dead from reaching Ravenrest.', 3000);
-    setToast('Ranger Rowan sent you into the Forgotten Crypt.', 2600);
+    showDialogue('Ranger Rowan', state.difficulty === 'heroic'
+      ? 'Heroic cryptwalker — the dead hit harder below. Keep your Oath sharp.'
+      : 'The cryptwalker has arrived. Keep the old dead from reaching Ravenrest.', 3000);
+    setToast(state.difficulty === 'heroic'
+      ? 'Entered the Heroic Crypt (+45% foe HP, +25% damage).'
+      : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
   }
   saveCheckpoint();
 }
 
 // Checkpoints keep durable progress only: the room-entry position, vitality,
-// backpack, objectives, cleared enemies, dropped loot, and gate placement.
+// backpack, objectives, cleared enemies, dropped loot, skills, difficulty, and gate placement.
 // Living enemies return to their spawns, so a resumed room restarts its fight.
 function saveCheckpoint() {
   if (!saveStorage || state.mode !== 'dungeon' || !runInProgress() || !checkpointPosition) return;
@@ -1523,6 +1904,8 @@ function saveCheckpoint() {
     position: checkpointPosition,
     discoveredRooms: [...state.discoveredRooms],
     playerHp: state.playerHp,
+    difficulty: state.difficulty,
+    skillAllocation: cloneAllocation(state.skillAllocation),
     inventory: [...state.inventory],
     equippedSlot: state.equippedSlot,
     seals: { ...state.seals },
@@ -1548,6 +1931,14 @@ function saveCheckpoint() {
 }
 
 function applyCheckpointProgress(checkpoint) {
+  state.difficulty = checkpoint.difficulty && Object.hasOwn(WORLD_DATA.difficulties ?? {}, checkpoint.difficulty)
+    ? checkpoint.difficulty
+    : 'standard';
+  state.skillAllocation = checkpoint.skillAllocation
+    ? repairAllocation(CLASS_SKILL_TREE, checkpoint.skillAllocation)
+    : defaultAllocation(CLASS_SKILL_TREE);
+  recomputeSkills({ preserveHpRatio: false });
+  applyDifficultyToEnemies();
   state.playerHp = Math.min(state.playerMaxHp, checkpoint.playerHp);
   state.inventory.forEach((_, index) => {
     state.inventory[index] = checkpoint.inventory[index] ?? null;
@@ -1600,9 +1991,38 @@ function talkToTownNpc(npc) {
     }, 900);
     return;
   }
-  showDialogue(npc.name, npc.role === 'Town guard'
-    ? 'The southern road is quiet. Rowan knows the safe path into the crypt.'
-    : 'Fresh tools, fresh trouble. Rowan is the one to ask about the dungeon.', 2600);
+  if (npc.role === 'Town guard') {
+    showDialogue(
+      npc.name,
+      `Swear an Oath and spend your 15 talent points before descending — Vanguard, Pyromancy, and Rimeguard each unlock a Key 6 signature. Test builds on the Archery Target.`,
+      6000,
+      [{
+        id: 'open-skills',
+        label: 'Open Skill Tree [K]',
+        onClick: () => {
+          dialogueCard.classList.add('is-hidden');
+          setSkillTreeOpen(true);
+        },
+      }],
+    );
+    return;
+  }
+  showDialogue(
+    npc.name,
+    'Relics scale with your Core Relic Affinity, and if standard crypt guardians feel tame, flip on Heroic Crypt (+45% foe HP, +25% damage) before Rowan opens the trail.',
+    6000,
+    [{
+      id: 'toggle-heroic',
+      label: state.difficulty === 'heroic' ? 'Heroic Crypt: ON' : 'Heroic Crypt: OFF',
+      className: state.difficulty === 'heroic' ? 'is-heroic' : '',
+      onClick: (button) => {
+        toggleDifficulty();
+        const heroic = state.difficulty === 'heroic';
+        button.textContent = heroic ? 'Heroic Crypt: ON' : 'Heroic Crypt: OFF';
+        button.classList.toggle('is-heroic', heroic);
+      },
+    }],
+  );
 }
 
 function livingEnemiesInBranch(branch) {
@@ -1771,7 +2191,7 @@ function selectTarget(target) {
     const newlySelected = selectedTarget !== target;
     selectedTarget = target;
     abilityStrip.classList.remove('is-hidden');
-    if (newlySelected) setToast('Archery Target selected. Press 1–3 to practice.', 1800);
+    if (newlySelected) setToast('Archery Target selected. Press 1–3 or 6 to practice.', 1800);
     updateTargetUi();
     updateActionUi();
     return;
@@ -1813,9 +2233,24 @@ function updateHealthUi() {
   healthFill.style.background = ratio < 0.3
     ? 'linear-gradient(90deg, #ad5e63, #d8866b)'
     : 'linear-gradient(90deg, #e1a26a, #eacb8a)';
-  playerStatus.innerHTML = state.playerBuffTimer > 0
-    ? `<span class="status-chip">WARD ${state.playerBuffTimer.toFixed(1)}s</span>`
-    : '';
+  const chips = [];
+  if (state.difficulty === 'heroic') {
+    chips.push('<span class="status-chip is-danger">HEROIC</span>');
+  }
+  if (state.playerBuffTimer > 0) {
+    chips.push(`<span class="status-chip">WARD ${state.playerBuffTimer.toFixed(1)}s</span>`);
+  }
+  if (state.procState.empower) {
+    const pct = Math.round(state.procState.empower.dmgPct * 100);
+    chips.push(`<span class="status-chip is-empowered">EMPOWERED +${pct}%</span>`);
+  }
+  if (state.procState.speedBuff) {
+    chips.push(`<span class="status-chip is-speed">SURGE ${state.procState.speedBuff.remaining.toFixed(1)}s</span>`);
+  }
+  if (state.procState.echo) {
+    chips.push(`<span class="status-chip is-echo">ECHO ${state.procState.echo.remaining.toFixed(1)}s</span>`);
+  }
+  playerStatus.innerHTML = chips.join('');
 }
 
 function updateTargetUi() {
@@ -1832,7 +2267,13 @@ function updateTargetUi() {
     if (summary.lastHit) {
       chips.push(`<span class="status-chip">LAST ${summary.lastHit.damage}</span>`);
     } else {
-      chips.push('<span class="status-chip">PRESS 1–3</span>');
+      chips.push('<span class="status-chip">PRESS 1–3 / 6</span>');
+    }
+    if (selectedTarget.burnTimer > 0) {
+      chips.push(`<span class="status-chip is-burning">BURN ${selectedTarget.burnTimer.toFixed(1)}s</span>`);
+    }
+    if (selectedTarget.frozenTimer > 0) {
+      chips.push(`<span class="status-chip is-frozen">FROZEN ${selectedTarget.frozenTimer.toFixed(1)}s</span>`);
     }
     targetStatus.innerHTML = chips.join('');
     return;
@@ -1854,6 +2295,7 @@ function updateTargetUi() {
     statuses.push('<span class="status-chip is-danger">PHASE II</span>');
   }
   if (target.frozenTimer > 0) statuses.push(`<span class="status-chip is-frozen">FROZEN ${target.frozenTimer.toFixed(1)}s</span>`);
+  if (target.burnTimer > 0) statuses.push(`<span class="status-chip is-burning">BURN ${target.burnTimer.toFixed(1)}s</span>`);
   if (target.pendingEnemyAttack?.label) {
     if (isInterruptibleAttack(target.pendingEnemyAttack)) {
       statuses.push(`<span class="status-chip is-interruptible">INTERRUPT [3] · ${target.pendingEnemyAttack.label}</span>`);
@@ -1870,26 +2312,32 @@ function updateActionUi() {
   const target = inTown
     ? (isTargetableDummy(selectedTarget) ? selectedTarget : null)
     : (isTargetableEnemy(selectedTarget) ? selectedTarget : null);
+  const sigIsSelfAoe = skillMods.signature?.targetMode === 'selfAoe';
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
     const remaining = state.actionCooldowns[action] ?? 0;
     const maxCd = Math.max(0.01, actionCooldownFor(action));
     const cdFill = remaining > 0 ? THREE.MathUtils.clamp((remaining / maxCd) * 100, 0, 100) : 0;
-    const needsTarget = action !== 'heal' && action !== 'buff';
+    const selfAction = action === 'heal' || action === 'buff' || (!inTown && action === 'signature' && sigIsSelfAoe);
+    const townSelfOnly = inTown && (action === 'heal' || action === 'buff');
+    const needsTarget = !selfAction;
+    const range = actionRangeFor(action);
     const outOfRange = target && needsTarget
-      ? player.root.position.distanceTo(target.root.position) > ACTIONS[action].range
+      ? player.root.position.distanceTo(target.root.position) > range
       : false;
-    const blocked = (inTown && !needsTarget)
+    const blocked = townSelfOnly
       || (needsTarget && (!target || outOfRange))
       || (!inTown && action === 'heal' && state.playerHp >= state.playerMaxHp);
+    const empowered = Boolean(peekEmpowerForAction(state.procState, action));
     slot.classList.toggle('is-cooling', remaining > 0);
     slot.classList.toggle('is-unusable', blocked);
     slot.classList.toggle('is-casting', player?.pendingAction === action);
+    slot.classList.toggle('is-empowered', empowered);
     slot.style.setProperty('--cd-fill', `${cdFill.toFixed(1)}%`);
     const cdCount = slot.querySelector('.cd-count');
     if (cdCount) cdCount.textContent = remaining > 0 ? remaining.toFixed(1) : '';
     slot.querySelector('strong').textContent = remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY';
-    const targetHint = inTown && !needsTarget
+    const targetHint = townSelfOnly
       ? ' Available inside the crypt.'
       : needsTarget
         ? !target
@@ -1906,13 +2354,13 @@ function updateActionUi() {
 
 function updateCastBar() {
   const action = player?.pendingAction;
-  const runtime = action ? ACTION_RUNTIME[action] : null;
+  const runtime = action ? actionRuntimeFor(action) : null;
   const castingAllowed = state.mode === 'dungeon' || isTargetableDummy(player?.attackTarget);
   if (!isRunActive() || !castingAllowed || !runtime?.spell || player.attackTimer <= 0) {
     castBar.classList.add('is-hidden');
     return;
   }
-  const total = Math.max(0.01, runtime.attackTimer);
+  const total = Math.max(0.01, player.currentCastDuration || runtime.attackTimer);
   const remaining = Math.max(0, player.attackTimer);
   const progress = THREE.MathUtils.clamp(1 - remaining / total, 0, 1);
   castBar.classList.remove('is-hidden');
@@ -1928,11 +2376,21 @@ function equippedDefinition() {
 }
 
 function actionCooldownFor(action) {
-  return ACTIONS[action].cooldown * (equippedDefinition()?.cooldown?.[action] ?? 1);
+  const base = action === 'signature'
+    ? (skillMods.signature?.cooldown ?? ACTIONS.signature.cooldown)
+    : ACTIONS[action].cooldown;
+  return effectiveActionCooldown(base, action, equippedDefinition(), skillMods);
+}
+
+function actionRangeFor(action) {
+  const base = action === 'signature'
+    ? (skillMods.signature?.range ?? ACTIONS.signature.range)
+    : ACTIONS[action].range;
+  return effectiveActionRange(base, action, skillMods);
 }
 
 function itemDamageMultiplier(action) {
-  return equippedDefinition()?.damage?.[action] ?? 1;
+  return effectiveRelicDamageMultiplier(equippedDefinition(), action, skillMods);
 }
 
 function updateInventoryUi() {
@@ -1973,7 +2431,7 @@ function useInventorySlot(index) {
       setToast('Vitality is already full.', 1100);
       return;
     }
-    const restored = Math.min(30, state.playerMaxHp - state.playerHp);
+    const restored = Math.min(effectiveConsumableHeal(skillMods), state.playerMaxHp - state.playerHp);
     state.playerHp += restored;
     state.inventory[index] = null;
     runTracker.recordHeal({
@@ -2442,6 +2900,7 @@ function createSpellRing(color, radius = 0.55) {
 }
 
 function spellCastLabel(action) {
+  if (action === 'signature') return (skillMods.signature?.name ?? 'SIGNATURE').toUpperCase();
   return action === 'fire'
     ? 'CAST FIRE'
     : action === 'freeze'
@@ -2451,9 +2910,11 @@ function spellCastLabel(action) {
         : 'RAISE WARD';
 }
 
-function spawnSpellCharge(action) {
-  spellVisualPool?.spawnCharge(action, SPELL_CAST_TIMES[action], SPELL_COLORS[action], player.root);
-  playSfx(`cast-${action}`);
+function spawnSpellCharge(action, duration) {
+  const visualKind = action === 'signature' ? 'fire' : action;
+  const sfxKind = action === 'signature' ? 'cast-fire' : `cast-${action}`;
+  spellVisualPool?.spawnCharge(visualKind, duration ?? SPELL_CAST_TIMES[action] ?? 0.35, SPELL_COLORS[action], player.root);
+  playSfx(sfxKind);
   if (action !== 'buff') {
     spawnCombatText(player.root.position, spellCastLabel(action), SPELL_COLOR_CSS[action] ?? '#f3d093', player.height + 0.18);
   }
@@ -2463,7 +2924,7 @@ function spellTargetPosition(target) {
   return spellTarget.copy(target.root.position).setY(target.root.position.y + target.height * 0.56).clone();
 }
 
-function spawnSpellProjectile(action, target) {
+function spawnSpellProjectile(action, target, empower = null) {
   if (!target || target.dead) return;
   spellOrigin.set(0, 1.14, 0.66);
   player.root.localToWorld(spellOrigin);
@@ -2471,13 +2932,15 @@ function spawnSpellProjectile(action, target) {
   const distance = spellOrigin.distanceTo(destination);
   const slot = projectilePool?.acquire(action, spellOrigin) ?? null;
   if (slot) slot.root.lookAt(destination);
+  const speedPct = skillMods.abilities[action]?.projectileSpeedPct ?? 0;
   spellProjectiles.push({
     action,
     slot,
     target,
+    empower,
     start: spellOrigin.clone(),
     destination,
-    duration: spellFlightSeconds(action, distance),
+    duration: spellFlightSeconds(action, distance, speedPct),
     life: 0,
   });
   playSfx(action === 'fire' ? 'fire-launch' : 'frost-launch');
@@ -2498,6 +2961,122 @@ function clearWardVisual() {
 function activateWardVisual() {
   wardVisualPool?.activate(player.root.position);
   spawnSpellImpact('buff', player.root.position);
+}
+
+function shaveCooldowns(actionList, seconds) {
+  if (!seconds || seconds <= 0) return;
+  for (const act of actionList ?? []) {
+    if (state.actionCooldowns[act] !== undefined) {
+      state.actionCooldowns[act] = Math.max(0, state.actionCooldowns[act] - seconds);
+    }
+  }
+}
+
+function healPlayerFlat(amount, source, { countsForDeed = false, text = null } = {}) {
+  if (amount <= 0 || state.playerHp >= state.playerMaxHp) return 0;
+  const restored = Math.min(Math.round(amount), state.playerMaxHp - state.playerHp);
+  if (restored <= 0) return 0;
+  state.playerHp += restored;
+  runTracker.recordHeal({
+    t: runTracker.getDuration(state.elapsed),
+    source,
+    amount: restored,
+    hpAfter: state.playerHp,
+    countsForDeed,
+  });
+  updateHealthUi();
+  spawnBurst(player.root.position, 0x8ed9a8, 10);
+  spawnCombatText(player.root.position, text ?? `+${restored}`, '#9fe1bb', player.height + 0.25, 'heal');
+  return restored;
+}
+
+function applyBurn(target, burnDamage, burnDuration) {
+  if (!target || target.dead || burnDamage <= 0 || burnDuration <= 0) return;
+  target.burnTimer = burnDuration;
+  target.burnDps = burnDamage / burnDuration;
+  target.burnTickAccum = 0;
+}
+
+function isEnemyIsolated(target) {
+  return !enemies.some((other) => (
+    other !== target
+    && !other.dead
+    && isEnemyAccessible(other)
+    && other.root.position.distanceTo(target.root.position) <= ISOLATED_RADIUS
+  ));
+}
+
+function targetCombatState(target) {
+  return {
+    frozen: (target?.frozenTimer ?? 0) > 0,
+    burning: (target?.burnTimer ?? 0) > 0,
+    isolated: target?.isPracticeDummy ? true : isEnemyIsolated(target),
+    hpRatio: target?.maxHp > 0 ? target.hp / target.maxHp : 1,
+  };
+}
+
+function nearbyEnemies(origin, radius, exclude = null) {
+  return enemies
+    .filter((enemy) => enemy !== exclude && !enemy.dead && isEnemyAccessible(enemy))
+    .map((enemy) => ({ enemy, d: enemy.root.position.distanceTo(origin) }))
+    .filter(({ d }) => d <= radius)
+    .sort((a, b) => a.d - b.d)
+    .map(({ enemy }) => enemy);
+}
+
+function applyProcOutcomes(outcomes, context = {}) {
+  for (const out of outcomes) {
+    if (out.kind === 'empowerNext') {
+      playSfx('proc-empower');
+      spawnCombatText(player.root.position, `${out.procName.toUpperCase()}!`, '#ffe38a', player.height + 0.45);
+    } else if (out.kind === 'speedAndHeal') {
+      healPlayerFlat(out.healFlat, out.procName);
+      spawnCombatText(player.root.position, 'MARCH SURGE!', '#f4cca0', player.height + 0.5);
+    } else if (out.kind === 'healAndShave') {
+      healPlayerFlat(out.healFlat, out.procName);
+      shaveCooldowns(out.shaveActions, out.shaveSeconds);
+      spawnCombatText(player.root.position, 'CAUTERIZE!', '#ffb37d', player.height + 0.5);
+    } else if (out.kind === 'reflectAndShave') {
+      if (context.attacker && !context.attacker.dead && out.reflectDamage > 0) {
+        applyEnemyDamage(context.attacker, out.reflectDamage, 0xf2b97c, `Riposte strikes ${context.attacker.name} for ${out.reflectDamage}.`, { silentToast: true });
+      }
+      shaveCooldowns(out.shaveActions, out.shaveSeconds);
+      spawnCombatText(player.root.position, 'RIPOSTE!', '#f4d394', player.height + 0.5);
+    } else if (out.kind === 'refundAndHeal') {
+      if (context.action && state.actionCooldowns[context.action] > 0) {
+        state.actionCooldowns[context.action] = Math.max(
+          0,
+          state.actionCooldowns[context.action] * (1 - out.refundFraction),
+        );
+      }
+      healPlayerFlat(out.healFlat, out.procName);
+      spawnCombatText(player.root.position, 'SPELLBREAKER!', '#b3e8ff', player.height + 0.55);
+    } else if (out.kind === 'shaveAndEmpower') {
+      shaveCooldowns(out.shaveActions, out.shaveSeconds);
+      playSfx('proc-empower');
+      spawnCombatText(player.root.position, 'SHATTER SURGE!', '#b3ecff', player.height + 0.5);
+    } else if (out.kind === 'renewalEcho') {
+      spawnCombatText(player.root.position, 'ECHO READY', '#9fe1bb', player.height + 0.45);
+    }
+  }
+}
+
+function updateEnemyBurns(delta) {
+  for (const enemy of enemies) {
+    if (enemy.dead || enemy.burnTimer <= 0 || enemy.burnDps <= 0) continue;
+    enemy.burnTimer = Math.max(0, enemy.burnTimer - delta);
+    enemy.burnTickAccum += delta;
+    while (enemy.burnTickAccum >= BURN_TICK_INTERVAL && !enemy.dead) {
+      enemy.burnTickAccum -= BURN_TICK_INTERVAL;
+      const tickDmg = Math.max(1, Math.round(enemy.burnDps * BURN_TICK_INTERVAL));
+      applyEnemyDamage(enemy, tickDmg, 0xff8c42, `${enemy.name} burns for ${tickDmg}.`, { silentToast: true, fromBurn: true });
+    }
+    if (enemy.burnTimer <= 0 || enemy.dead) {
+      enemy.burnTimer = 0;
+      enemy.burnDps = 0;
+      enemy.burnTickAccum = 0;
+    }
+  }
 }
 
 function updateSpellProjectiles(delta) {
@@ -2521,10 +3100,18 @@ function updateSpellProjectiles(delta) {
       const impactPosition = target && !target.dead ? target.root.position : destination;
       spawnSpellImpact(projectile.action, impactPosition);
       if (target && !target.dead) {
+        const am = skillMods.abilities[projectile.action];
+        const tState = targetCombatState(target);
         if (projectile.action === 'freeze') {
           const interruptedAttack = isInterruptibleAttack(target.pendingEnemyAttack) ? target.pendingEnemyAttack : null;
-          const damage = playerDamage(attackDamage('freeze', target.profileKey), 'freeze');
-          target.frozenTimer = target.profileKey === 'warden' ? 3.5 : 6;
+          const damage = playerDamage(attackDamage('freeze', target.profileKey), 'freeze', {
+            targetState: tState,
+            empowerDmgPct: projectile.empower?.dmgPct ?? 0,
+          });
+          target.frozenTimer = Math.max(
+            target.frozenTimer,
+            effectiveFreezeDuration('freeze', target.profileKey, skillMods),
+          );
           target.pendingEnemyAttack = null;
           applyEnemyDamage(
             target,
@@ -2542,12 +3129,52 @@ function updateSpellProjectiles(delta) {
             });
             playSfx('interrupt');
             spawnCombatText(target.root.position, 'INTERRUPTED!', '#ffe38a', target.height + 0.9, 'boss');
+            applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'interrupt' }), { action: 'freeze' });
           } else {
             spawnCombatText(target.root.position, 'FROZEN', '#bfe7fa', target.height + 0.55);
           }
+          if (am.freezeSplashCount > 0 && am.freezeSplashRadius > 0) {
+            const extraFrozen = nearbyEnemies(target.root.position, am.freezeSplashRadius, target).slice(0, am.freezeSplashCount);
+            for (const extra of extraFrozen) {
+              const dur = effectiveFreezeDuration('freeze', extra.profileKey, skillMods) * (am.freezeSplashDurationPct || 0.5);
+              extra.frozenTimer = Math.max(extra.frozenTimer, dur);
+              extra.pendingEnemyAttack = null;
+              spawnCombatText(extra.root.position, 'FROZEN', '#bfe7fa', extra.height + 0.45);
+            }
+          }
         } else {
-          const damage = playerDamage(attackDamage('fire', target.profileKey), 'fire');
-          applyEnemyDamage(target, damage, 0xf27e68, `${target.name} burns for ${damage}.`);
+          const damage = playerDamage(attackDamage('fire', target.profileKey), 'fire', {
+            targetState: tState,
+            empowerDmgPct: projectile.empower?.dmgPct ?? 0,
+          });
+          const shattered = tState.frozen && (am.vsFrozenDmgPct ?? 0) > 0;
+          let detonateBonus = 0;
+          if (projectile.empower && am.empoweredDetonateBurnPct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
+            detonateBonus = Math.round(target.burnTimer * target.burnDps * am.empoweredDetonateBurnPct);
+            target.burnTimer = 0;
+            spawnCombatText(target.root.position, `DETONATE +${detonateBonus}`, '#ffbe7d', target.height + 0.7);
+          }
+          applyEnemyDamage(target, damage + detonateBonus, 0xf27e68, `${target.name} burns for ${damage + detonateBonus}.`);
+          if (shattered) {
+            playSfx('shatter');
+            spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
+            applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+          }
+          if (!target.dead && ((am.burnDamage > 0 && am.burnDuration > 0) || (detonateBonus > 0 && am.reigniteBurn))) {
+            const burnDmg = am.burnDamage > 0 ? am.burnDamage : (skillMods.signature?.burnDamage ?? 20);
+            const burnDur = am.burnDuration > 0 ? am.burnDuration : (skillMods.signature?.burnDuration ?? 4);
+            applyBurn(target, burnDmg, burnDur);
+          }
+          if (am.splashPct > 0 && am.splashRadius > 0) {
+            const splashed = nearbyEnemies(target.root.position, am.splashRadius, target);
+            for (const extra of splashed) {
+              const splashDmg = Math.max(1, Math.round(damage * am.splashPct));
+              applyEnemyDamage(extra, splashDmg, 0xff8e58, `${extra.name} seared for ${splashDmg}.`, { silentToast: true });
+              if (!extra.dead && am.burnDamage > 0 && am.burnDuration > 0) {
+                applyBurn(extra, am.burnDamage, am.burnDuration);
+              }
+            }
+          }
         }
       }
     }
@@ -2698,25 +3325,38 @@ function updateEffects(delta) {
   }
 }
 
-function playerDamage(baseDamage, action) {
+function playerDamage(baseDamage, action, { targetState = null, empowerDmgPct = 0 } = {}) {
   return computePlayerDamage(baseDamage, {
     buffed: state.playerBuffTimer > 0,
     itemMultiplier: itemDamageMultiplier(action),
+    action,
+    skillMods,
+    targetState,
+    empowerDmgPct,
   });
 }
 
-function applyEnemyDamage(target, damage, color, message) {
+function applyEnemyDamage(target, damage, color, message, { silentToast = false, fromBurn = false } = {}) {
   if (!target || target.dead) return;
+  const wasBurning = fromBurn || target.burnTimer > 0;
   runTracker.recordPlayerDamageDealt(damage);
   target.hp = Math.max(0, target.hp - damage);
-  target.attackLock = 0.28;
-  target.play(['hit'], { once: true, force: true });
-  hitFlash?.trigger(target);
-  spawnBurst(target.root.position, color, 10);
+  if (!fromBurn) {
+    target.attackLock = 0.28;
+    target.play(['hit'], { once: true, force: true });
+    hitFlash?.trigger(target);
+  }
+  spawnBurst(target.root.position, color, fromBurn ? 5 : 10);
   spawnCombatText(target.root.position, `${damage}`, `#${tempColor.set(color).getHexString()}`, target.height + 0.2, 'damage');
-  addCameraFeedback(target.profileKey === 'warden' ? 0.16 : 0.08, target.profileKey === 'warden' ? 1.5 : 0.75);
+  if (!fromBurn) {
+    addCameraFeedback(target.profileKey === 'warden' ? 0.16 : 0.08, target.profileKey === 'warden' ? 1.5 : 0.75);
+  }
   if (target.hp <= 0) {
     target.dead = true;
+    target.burnTimer = 0;
+    target.burnDps = 0;
+    target.slowTimer = 0;
+    target.slowPct = 0;
     target.deathTimer = 0.95;
     target.deathBurstTriggered = false;
     target.play(['death'], { once: true, force: true });
@@ -2724,9 +3364,153 @@ function applyEnemyDamage(target, damage, color, message) {
     if (target.profileKey === 'warden') syncRimMood();
     spawnLootDrop(target);
     setToast(`${target.name} falls.`);
-  } else {
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'kill' }));
+    if (wasBurning) {
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'killBurning' }));
+    }
+  } else if (!silentToast && message) {
     setToast(message, 1000);
   }
+}
+
+function triggerWhirlwindPulse(sig) {
+  const sigMod = skillMods.abilities.signature;
+  const radius = (sig?.radius ?? 3.6) + (sigMod.radiusFlat ?? 0);
+  const empower = consumeEmpowerForAction(state.procState, 'signature');
+  slashArcPool?.triggerWhirlwind(player.root.position, player.root.rotation.y, radius, sig?.spellColor ?? '#e59866');
+  playSfx('whirlwind');
+  addCameraFeedback(0.14, 1.3);
+  const hits = nearbyEnemies(player.root.position, radius);
+  let hitCount = 0;
+  for (const foe of hits) {
+    const tState = targetCombatState(foe);
+    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
+      targetState: tState,
+      empowerDmgPct: empower?.dmgPct ?? 0,
+    });
+    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
+    applyEnemyDamage(foe, dmg, 0xe59866, `Whirlwind Cleave strikes ${foe.name} for ${dmg}.`, { silentToast: hitCount > 0 });
+    hitCount += 1;
+    if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.7);
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+    }
+    if (sigMod.doubleStrikePct > 0 && !foe.dead) {
+      const secondDmg = Math.max(1, Math.round(dmg * sigMod.doubleStrikePct));
+      applyEnemyDamage(foe, secondDmg, 0xf2b578, `Crimson Tempest hits ${foe.name} for ${secondDmg}.`, { silentToast: true });
+    }
+  }
+  if (sigMod.extendWardOnMultiHit > 0 && state.playerBuffTimer > 0 && hitCount >= sigMod.multiHitThreshold) {
+    state.playerBuffTimer += sigMod.extendWardOnMultiHit;
+    spawnCombatText(player.root.position, `+${sigMod.extendWardOnMultiHit}s WARD`, '#d8b5f0', player.height + 0.45);
+  }
+  if (sigMod.healPerHit > 0 && hitCount > 0) {
+    const healCap = sigMod.healPerHitCap || Infinity;
+    healPlayerFlat(Math.min(healCap, hitCount * sigMod.healPerHit), 'Crimson Tempest');
+  }
+  if (hitCount === 0) setToast('Whirlwind Cleave sweeps the air.', 900);
+}
+
+function triggerPyroclasmBlast(sig, target) {
+  if (!target || target.dead) return;
+  const sigMod = skillMods.abilities.signature;
+  const radius = (sig?.radius ?? 3.2) + (sigMod.radiusFlat ?? 0);
+  const empower = consumeEmpowerForAction(state.procState, 'signature');
+  spellVisualPool?.spawnAoeRing(target.root.position, radius, 0xff7a3d, { isFrost: false });
+  spawnBurst(target.root.position, 0xff7a3d, 22);
+  playSfx('pyroclasm');
+  addCameraFeedback(0.18, 1.6);
+  const blastTargets = [target, ...nearbyEnemies(target.root.position, radius, target)];
+  blastTargets.forEach((foe, idx) => {
+    const tState = targetCombatState(foe);
+    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
+      targetState: tState,
+      empowerDmgPct: empower?.dmgPct ?? 0,
+    });
+    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
+    let detonateBonus = 0;
+    if (sigMod.detonateBurnPct > 0 && foe.burnTimer > 0 && foe.burnDps > 0) {
+      detonateBonus = Math.round(foe.burnTimer * foe.burnDps * sigMod.detonateBurnPct);
+      foe.burnTimer = 0;
+      spawnCombatText(foe.root.position, `DETONATE +${detonateBonus}`, '#ffd18a', foe.height + 0.72);
+    }
+    applyEnemyDamage(foe, dmg + detonateBonus, 0xff7a3d, `Pyroclasm blasts ${foe.name} for ${dmg + detonateBonus}.`, { silentToast: idx > 0 });
+    if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.72);
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+    }
+    if (!foe.dead) {
+      const burnDmg = Math.max(sig?.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
+      const burnDur = sig?.burnDuration ?? skillMods.abilities.fire.burnDuration ?? 4;
+      if (burnDmg > 0) applyBurn(foe, burnDmg, burnDur);
+      if (sigMod.slowDuration > 0 && sigMod.slowPct > 0) {
+        foe.slowTimer = Math.max(foe.slowTimer, sigMod.slowDuration);
+        foe.slowPct = Math.max(foe.slowPct, sigMod.slowPct);
+      }
+    }
+  });
+}
+
+function triggerGlacialNovaPulse(sig, isFree = false) {
+  const sigMod = skillMods.abilities.signature;
+  const radius = (sig?.radius ?? 4.5) + (sigMod.radiusFlat ?? 0);
+  const empower = isFree ? null : consumeEmpowerForAction(state.procState, 'signature');
+  spellVisualPool?.spawnAoeRing(player.root.position, radius, 0x7ecdf2, { isFrost: true });
+  spawnBurst(player.root.position, 0x99e0ff, 22);
+  playSfx('glacial-nova');
+  addCameraFeedback(0.14, 1.4);
+  const hits = nearbyEnemies(player.root.position, radius);
+  let interruptedAny = false;
+  hits.forEach((foe, idx) => {
+    const tState = targetCombatState(foe);
+    const interruptedAttack = isInterruptibleAttack(foe.pendingEnemyAttack) ? foe.pendingEnemyAttack : null;
+    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
+      targetState: tState,
+      empowerDmgPct: empower?.dmgPct ?? 0,
+    });
+    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
+    foe.frozenTimer = Math.max(
+      foe.frozenTimer,
+      effectiveFreezeDuration('signature', foe.profileKey, skillMods, sig),
+    );
+    foe.pendingEnemyAttack = null;
+    applyEnemyDamage(
+      foe,
+      dmg,
+      0x7ecdf2,
+      interruptedAttack
+        ? `Glacial Nova interrupts ${foe.name}!`
+        : `Glacial Nova freezes ${foe.name}.`,
+      { silentToast: idx > 0 },
+    );
+    if (interruptedAttack) {
+      interruptedAny = true;
+      runTracker.recordInterrupt({
+        t: runTracker.getDuration(state.elapsed),
+        targetName: foe.name,
+        castLabel: interruptedAttack.label,
+      });
+      spawnCombatText(foe.root.position, 'INTERRUPTED!', '#ffe38a', foe.height + 0.9, 'boss');
+    } else if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.72);
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+    } else {
+      spawnCombatText(foe.root.position, 'FROZEN', '#bfe7fa', foe.height + 0.5);
+    }
+  });
+  if (interruptedAny) {
+    playSfx('interrupt');
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'interrupt' }), { action: 'signature' });
+  }
+  const microWard = sig?.microWardDuration ?? 2.5;
+  if (microWard > 0 && state.playerBuffTimer < microWard) {
+    state.playerBuffTimer = microWard;
+    activateWardVisual();
+  }
+  if (hits.length === 0 && !isFree) setToast('Glacial Nova pulses a frost barrier.', 1000);
 }
 
 function applyPlayerAction() {
@@ -2740,42 +3524,150 @@ function applyPlayerAction() {
   }
   if (isTargetableDummy(target)) {
     const distance = player.root.position.distanceTo(target.root.position);
-    if (distance > ACTIONS[action].range) return;
-    const damage = playerDamage(attackDamage(action, 'guard'), action);
-    practiceMeter.recordHit(state.elapsed, damage, ACTION_NAMES[action]);
+    const sig = skillMods.signature;
+    const range = actionRangeFor(action);
+    if (distance > range) return;
+    const empower = consumeEmpowerForAction(state.procState, action);
+    const tState = targetCombatState(target);
+    const baseDmg = action === 'signature'
+      ? attackDamage('signature', 'guard', sig)
+      : attackDamage(action, 'guard');
+    const damage = playerDamage(baseDmg, action, {
+      targetState: tState,
+      empowerDmgPct: empower?.dmgPct ?? 0,
+    });
+    const am = skillMods.abilities[action];
+    const shattered = action !== 'freeze' && tState.frozen && (am?.vsFrozenDmgPct ?? 0) > 0;
+    let totalDamage = damage;
+    if (action === 'signature' && sig?.id === 'whirlwind') {
+      const radius = (sig.radius ?? 3.6) + (am.radiusFlat ?? 0);
+      slashArcPool?.triggerWhirlwind(player.root.position, player.root.rotation.y, radius, sig.spellColor ?? '#e59866');
+      if (am.doubleStrikePct > 0) {
+        totalDamage += Math.max(1, Math.round(damage * am.doubleStrikePct));
+      }
+    } else if (action === 'signature' && sig?.id === 'pyroclasm') {
+      const radius = (sig.radius ?? 3.2) + (am.radiusFlat ?? 0);
+      spellVisualPool?.spawnAoeRing(target.root.position, radius, 0xff7a3d, { isFrost: false });
+      spawnBurst(target.root.position, 0xff7a3d, 20);
+      const detonatePct = empower && am.empoweredDetonateBurnPct > 0 ? am.empoweredDetonateBurnPct : am.detonateBurnPct;
+      if (detonatePct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
+        totalDamage += Math.round(target.burnTimer * target.burnDps * detonatePct);
+        target.burnTimer = 0;
+      }
+    } else if (action === 'signature' && sig?.id === 'glacialNova') {
+      const radius = (sig.radius ?? 4.5) + (am.radiusFlat ?? 0);
+      spellVisualPool?.spawnAoeRing(player.root.position, radius, 0x7ecdf2, { isFrost: true });
+      spawnBurst(player.root.position, 0x99e0ff, 20);
+    } else if (action === 'fire' && empower && am.empoweredDetonateBurnPct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
+      totalDamage += Math.round(target.burnTimer * target.burnDps * am.empoweredDetonateBurnPct);
+      target.burnTimer = 0;
+    } else if (action === 'sword') {
+      slashArcPool?.trigger(player.root.position, player.root.rotation.y, equippedDefinition()?.color ?? '#f4ddb0');
+    }
+    practiceMeter.recordHit(state.elapsed, totalDamage, ACTION_NAMES[action]);
     target.recoil = 0.42;
-    playSfx(action === 'sword' ? 'practice' : action === 'fire' ? 'fire-impact' : 'frost-impact');
+    if (action === 'fire' && ((am.burnDamage > 0 && am.burnDuration > 0) || (empower && am.reigniteBurn))) {
+      const burnDmg = am.burnDamage > 0 ? am.burnDamage : (sig?.burnDamage ?? 20);
+      const burnDur = am.burnDuration > 0 ? am.burnDuration : (sig?.burnDuration ?? 4);
+      applyBurn(target, burnDmg, burnDur);
+    } else if (action === 'signature' && sig?.id === 'pyroclasm') {
+      const burnDmg = Math.max(sig.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
+      applyBurn(target, burnDmg, sig.burnDuration ?? 4);
+    } else if (action === 'freeze') {
+      target.frozenTimer = effectiveFreezeDuration('freeze', 'guard', skillMods);
+    } else if (action === 'signature' && sig?.id === 'glacialNova') {
+      target.frozenTimer = effectiveFreezeDuration('signature', 'guard', skillMods, sig);
+    }
+    const sfxName = action === 'sword'
+      ? 'practice'
+      : action === 'fire'
+        ? 'fire-impact'
+        : action === 'freeze'
+          ? 'frost-impact'
+          : sig?.id === 'pyroclasm'
+            ? 'pyroclasm'
+            : sig?.id === 'glacialNova'
+              ? 'glacial-nova'
+              : 'whirlwind';
+    playSfx(sfxName);
     spawnCombatText(
       target.root.position,
-      `${damage}`,
+      shattered ? `${totalDamage}!` : `${totalDamage}`,
       action === 'sword' ? '#f4ddb0' : (SPELL_COLOR_CSS[action] ?? '#f3d093'),
       target.height + 0.35,
       'damage',
     );
+    if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+    }
+    if (action !== 'signature') {
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
+    }
     addCameraFeedback(0.045, 0.45);
     updateTargetUi();
+    updateHealthUi();
+    updateActionUi();
     return;
   }
-  if (!isTargetableEnemy(target)) return;
 
+  const sig = skillMods.signature;
+  if (action === 'signature') {
+    if (state.mode !== 'dungeon') return;
+    if (sig?.id === 'glacialNova') {
+      triggerGlacialNovaPulse(sig, false);
+    } else if (sig?.id === 'pyroclasm') {
+      if (isTargetableEnemy(target) && player.root.position.distanceTo(target.root.position) <= actionRangeFor('signature')) {
+        triggerPyroclasmBlast(sig, target);
+      }
+    } else {
+      triggerWhirlwindPulse(sig);
+    }
+    return;
+  }
+
+  if (!isTargetableEnemy(target)) return;
   const distance = player.root.position.distanceTo(target.root.position);
-  if (distance > ACTIONS[action].range) return;
+  if (distance > actionRangeFor(action)) return;
   // Melee resolves immediately; spells fly as projectiles that apply
   // their own impact effects on arrival (see updateSpellProjectiles).
   if (action === 'sword') {
-    const damage = playerDamage(attackDamage('sword', target.profileKey), action);
+    const empower = consumeEmpowerForAction(state.procState, 'sword');
+    const am = skillMods.abilities.sword;
+    const tState = targetCombatState(target);
+    const damage = playerDamage(attackDamage('sword', target.profileKey), 'sword', {
+      targetState: tState,
+      empowerDmgPct: empower?.dmgPct ?? 0,
+    });
+    const shattered = tState.frozen && (am.vsFrozenDmgPct ?? 0) > 0;
     slashArcPool?.trigger(player.root.position, player.root.rotation.y, equippedDefinition()?.color ?? '#f4ddb0');
     playSfx('sword');
     applyEnemyDamage(target, damage, 0xe9b36f, `${target.name} takes ${damage} damage.`);
+    if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
+      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
+    }
+    if (am.cleaveCount > 0 && am.cleavePct > 0) {
+      const cleaved = nearbyEnemies(target.root.position, am.cleaveRadius || 2.8, target).slice(0, am.cleaveCount);
+      for (const extra of cleaved) {
+        const cleaveDmg = Math.max(1, Math.round(damage * am.cleavePct));
+        applyEnemyDamage(extra, cleaveDmg, 0xe5b170, `Cleave strikes ${extra.name} for ${cleaveDmg}.`, { silentToast: true });
+      }
+    }
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action: 'sword' }));
   } else {
-    spawnSpellProjectile(action, target);
+    const empower = consumeEmpowerForAction(state.procState, action);
+    spawnSpellProjectile(action, target, empower);
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
   }
 }
 
 function applySelfAction(action) {
   if (action === 'heal') {
     const restored = Math.min(
-      Math.round(state.playerMaxHp * HEAL_FRACTION),
+      effectiveHealAmount(state.playerMaxHp, skillMods),
       state.playerMaxHp - state.playerHp,
     );
     state.playerHp += restored;
@@ -2792,11 +3684,24 @@ function applySelfAction(action) {
     spawnSpellImpact('heal', player.root.position);
     spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2, 'heal');
     setToast(restored > 0 ? `Vitality restored by ${restored}.` : 'Vitality is already full.');
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'healCast' }));
   } else if (action === 'buff') {
-    state.playerBuffTimer = 8;
+    const duration = effectiveWardDuration(skillMods);
+    state.playerBuffTimer = duration;
     activateWardVisual();
     spawnCombatText(player.root.position, 'WARD', '#d8b5f0', player.height + 0.2);
-    setToast('Arcane buff active: enemy damage is negated for 8s.');
+    setToast(`Arcane buff active: enemy damage is negated for ${duration.toFixed(0)}s.`);
+    const buffMod = skillMods.abilities.buff;
+    if (buffMod.wardOtherCooldownShave > 0) {
+      shaveCooldowns(Object.keys(state.actionCooldowns).filter((k) => k !== 'buff'), buffMod.wardOtherCooldownShave);
+    }
+    if (buffMod.wardChillRadius > 0 && buffMod.wardChillDuration > 0) {
+      spellVisualPool?.spawnAoeRing(player.root.position, buffMod.wardChillRadius, 0x8dcdf3, { isFrost: true });
+      for (const foe of nearbyEnemies(player.root.position, buffMod.wardChillRadius)) {
+        foe.slowTimer = Math.max(foe.slowTimer, buffMod.wardChillDuration);
+        foe.slowPct = Math.max(foe.slowPct, buffMod.wardChillSlowPct || 0.35);
+      }
+    }
   }
 }
 
@@ -2805,10 +3710,12 @@ function useAction(action, target = selectedTarget) {
   const inTown = state.mode === 'town';
   const actionDef = ACTIONS[action];
   if (!actionDef) return;
-  const selfAction = action === 'heal' || action === 'buff';
+  const runtime = actionRuntimeFor(action);
+  if (!runtime) return;
+  const selfAction = action === 'heal' || action === 'buff' || (!inTown && runtime.selfAoe);
   if (inTown) {
     if (state.teleporting) return;
-    if (selfAction) {
+    if (action === 'heal' || action === 'buff') {
       setToast('Heal and Ward are available inside the crypt.', 1200);
       return;
     }
@@ -2834,9 +3741,9 @@ function useAction(action, target = selectedTarget) {
     setToast('Vitality is already full.', 1000);
     return;
   }
-  const runtime = ACTION_RUNTIME[action];
+  const range = actionRangeFor(action);
   if (!selfAction) {
-    if (player.root.position.distanceTo(target.root.position) > actionDef.range) {
+    if (player.root.position.distanceTo(target.root.position) > range) {
       setToast(`${target.name} is out of range.`, 1100);
       return;
     }
@@ -2847,20 +3754,26 @@ function useAction(action, target = selectedTarget) {
     player.face(target.root.position);
     player.play(runtime.clips ?? [runtime.castClip], { once: true, force: true });
   } else {
+    if (runtime.selfAoe) {
+      state.combatStarted = true;
+      state.weaponReadyTimer = 4.5;
+      player.setWeaponSheathed(false);
+    }
     player.attackTarget = null;
-    player.play([runtime.castClip], { once: true, force: true });
+    player.play(runtime.clips ?? [runtime.castClip], { once: true, force: true });
   }
   clearClickMove();
   player.attackLock = runtime.attackLock;
   player.attackCooldown = runtime.attackCooldown;
   player.attackTimer = runtime.attackTimer;
+  player.currentCastDuration = runtime.attackTimer;
   player.pendingAction = action;
   if (runtime.spell) {
     if (inTown) {
-      playSfx(`cast-${action}`);
+      playSfx(action === 'signature' ? 'cast-fire' : `cast-${action}`);
       spawnCombatText(player.root.position, spellCastLabel(action), SPELL_COLOR_CSS[action] ?? '#f3d093', player.height + 0.18);
     } else {
-      spawnSpellCharge(action);
+      spawnSpellCharge(action, runtime.attackTimer);
     }
   }
   state.actionCooldowns[action] = actionCooldownFor(action);
@@ -2882,28 +3795,51 @@ function attemptAttack() {
   useAction('sword', target);
 }
 
-function damagePlayer(amount, sourceName, { attackLabel = 'Strike', isBossTelegraph = false } = {}) {
+function damagePlayer(amount, sourceName, { attackLabel = 'Strike', isBossTelegraph = false, attacker = null } = {}) {
   if (state.finished || state.failed) return;
+  const scaledAmount = effectiveIncomingDamage(amount, {
+    difficulty: state.difficulty,
+    difficulties: WORLD_DATA.difficulties,
+    skillMods,
+  });
   if (state.playerBuffTimer > 0) {
     runTracker.recordPlayerHit({
       t: runTracker.getDuration(state.elapsed),
       source: sourceName,
       attack: attackLabel,
-      amount,
+      amount: scaledAmount,
       hpAfter: state.playerHp,
       absorbed: true,
       isBossTelegraph,
     });
     setToast(`${sourceName}'s hit is absorbed.`, 900);
     spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
+    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'wardAbsorb' }), { attacker });
     return;
   }
-  state.playerHp = Math.max(0, state.playerHp - amount);
+  if (state.playerHp - scaledAmount <= 0) {
+    const outcomes = evaluateProcEvent(skillMods, state.procState, { type: 'lethalHit' });
+    const cheat = outcomes.find((out) => out.kind === 'cheatDeath');
+    if (cheat) {
+      state.playerHp = 1;
+      state.playerBuffTimer = Math.max(state.playerBuffTimer, cheat.wardDuration ?? 4);
+      activateWardVisual();
+      playSfx('cheat-death');
+      spawnCombatText(player.root.position, 'UNDYING BASTION!', '#9fe8ff', player.height + 0.8, 'boss');
+      setToast('Undying Bastion defies death with a Glacial Nova!', 2400);
+      if (cheat.freeGlacialNova) {
+        triggerGlacialNovaPulse(CLASS_SKILL_TREE?.oaths?.rimeguard?.signature ?? skillMods.signature, true);
+      }
+      updateHealthUi();
+      return;
+    }
+  }
+  state.playerHp = Math.max(0, state.playerHp - scaledAmount);
   runTracker.recordPlayerHit({
     t: runTracker.getDuration(state.elapsed),
     source: sourceName,
     attack: attackLabel,
-    amount,
+    amount: scaledAmount,
     hpAfter: state.playerHp,
     absorbed: false,
     isBossTelegraph,
@@ -2914,11 +3850,19 @@ function damagePlayer(amount, sourceName, { attackLabel = 'Strike', isBossTelegr
   hitFlash?.trigger(player, 0.14);
   player.attackLock = Math.max(player.attackLock, 0.32);
   updateHealthUi();
-  spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
+  spawnCombatText(player.root.position, `-${scaledAmount}`, '#f19b87', player.height + 0.2, 'player-hit');
   playSfx('hurt');
   addCameraFeedback(0.22, 1.8);
-  setToast(`${sourceName} hits for ${amount}.`, 1050);
-  if (state.playerHp <= 0) finishRun(false);
+  setToast(`${sourceName} hits for ${scaledAmount}.`, 1050);
+  if (state.playerHp <= 0) {
+    finishRun(false);
+    return;
+  }
+  const echo = checkRenewalEcho(state.procState, state.playerHp, state.playerMaxHp);
+  if (echo) {
+    playSfx('heal-impact');
+    healPlayerFlat(echo.healFlat, echo.name, { text: `ECHO +${echo.healFlat}` });
+  }
 }
 
 function updatePlayer(delta) {
@@ -2929,12 +3873,18 @@ function updatePlayer(delta) {
     player.attackTimer -= delta;
     if (player.attackTimer <= 0) applyPlayerAction();
   }
-  if (player.attackLock <= 0) {
+  const movingCastAllowed = player.pendingAction === 'fire' && skillMods.abilities.fire.castWhileMoving;
+  if (player.attackLock <= 0 || movingCastAllowed) {
     const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
       - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
       - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     movementDirection.set(0, 0, 0);
+    const speed = effectiveMoveSpeed(player.speed, {
+      buffed: state.playerBuffTimer > 0,
+      skillMods,
+      procSpeedPct: state.procState.speedBuff?.speedPct ?? 0,
+    });
     if (forwardInput !== 0 || strafeInput !== 0) {
       clearClickMove();
       camera.getWorldDirection(cameraForward);
@@ -2944,15 +3894,16 @@ function updatePlayer(delta) {
       cameraRight.crossVectors(cameraForward, worldUp).normalize();
       const cameraRelative = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
       movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
-      const speed = player.speed * (state.playerBuffTimer > 0 ? 1.25 : 1);
       moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
-      player.faceDirection(movementDirection);
-      player.play(['running', 'walking']);
+      if (player.attackLock <= 0) {
+        player.faceDirection(movementDirection);
+        player.play(['running', 'walking']);
+      }
       if (state.footstepTimer <= 0) {
         playSfx('step');
         state.footstepTimer = 0.34;
       }
-    } else if (clickMoveActive) {
+    } else if (clickMoveActive && player.attackLock <= 0) {
       tempVector.set(
         clickMoveTarget.x - player.root.position.x,
         0,
@@ -2964,7 +3915,6 @@ function updatePlayer(delta) {
         player.play(['idle']);
       } else {
         tempVector.multiplyScalar(1 / remaining);
-        const speed = player.speed * (state.playerBuffTimer > 0 ? 1.25 : 1);
         const step = Math.min(remaining, speed * delta);
         const prevX = player.root.position.x;
         const prevZ = player.root.position.z;
@@ -2987,7 +3937,7 @@ function updatePlayer(delta) {
           }
         }
       }
-    } else {
+    } else if (player.attackLock <= 0) {
       player.play(['idle']);
     }
   }
@@ -3012,7 +3962,9 @@ function updateWeaponState(delta) {
 function moveEnemy(enemy, direction, speed, delta) {
   if (direction.lengthSq() <= 0.001) return;
   direction.normalize();
-  moveActorWithinMap(enemy, direction.x * speed * delta, direction.z * speed * delta, DUNGEON_ACTOR_PADDING);
+  const slowMult = enemy.slowTimer > 0 ? Math.max(0.25, 1 - (enemy.slowPct || 0.35)) : 1;
+  const effectiveSpeed = speed * slowMult;
+  moveActorWithinMap(enemy, direction.x * effectiveSpeed * delta, direction.z * effectiveSpeed * delta, DUNGEON_ACTOR_PADDING);
   enemy.faceDirection(direction);
   enemy.play(['running', 'walking']);
 }
@@ -3090,7 +4042,7 @@ function startGroundAttack(enemy, profile, { wardenSlam = false, phaseTwo = fals
     onResolve: () => {
       enemy.pendingEnemyAttack = null;
       if (player.root.position.distanceTo(position) <= radius) {
-        damagePlayer(damage, enemy.name, { attackLabel: label, isBossTelegraph: wardenSlam });
+        damagePlayer(damage, enemy.name, { attackLabel: label, isBossTelegraph: wardenSlam, attacker: enemy });
       } else {
         runTracker.recordDodge({
           t: runTracker.getDuration(state.elapsed),
@@ -3160,6 +4112,8 @@ function spawnWardenAdds(livingThrallIds) {
   if (state.wardenSummoned) return;
   state.wardenSummoned = true;
   const restoring = livingThrallIds !== undefined;
+  const { enemyHpMult } = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
+  const thrallHp = Math.max(1, Math.round(200 * enemyHpMult));
   for (const { id, x, z } of WARDEN_THRALL_SPAWNS) {
     if (restoring && !livingThrallIds.includes(id)) continue;
     const add = spawnActor({
@@ -3169,11 +4123,12 @@ function spawnWardenAdds(livingThrallIds) {
       x,
       z,
       height: 1.75,
-      maxHp: 200,
+      maxHp: thrallHp,
       speed: 1.2,
       profileKey: 'rusher',
       roomId: 'wardenKeep',
     });
+    add.baseMaxHp = 200;
     add.wardenThrallId = id;
     add.awake = !restoring;
     enemies.push(add);
@@ -3189,7 +4144,7 @@ function updatePendingMelee(enemy, delta) {
   if (attack.timer <= 0) {
     enemy.pendingEnemyAttack = null;
     if (player.root.position.distanceTo(enemy.root.position) <= attack.range) {
-      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label || 'Strike', isBossTelegraph: false });
+      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label || 'Strike', isBossTelegraph: false, attacker: enemy });
     } else {
       spawnCombatText(player.root.position, 'MISSED', '#a9d8ef', player.height + 0.2);
     }
@@ -3330,7 +4285,7 @@ function openChest(chest) {
     return;
   }
   showChestOpened(chest);
-  applyChestRewards(state, chest, Object.keys(state.actionCooldowns));
+  applyChestRewards(state, chest, Object.keys(state.actionCooldowns), skillMods);
   if (chest.kind === 'seal') {
     spawnCombatText(chest.position, `${chest.branch.toUpperCase()} SEAL`, '#f2cf7c', 1.8);
     setToast(`The ${chest.branch}ern branch seal is yours.`, 2400);
@@ -3395,6 +4350,7 @@ function interact() {
 
 function finishRun(success) {
   if (state.finished || state.failed) return;
+  if (state.skillTreeOpen) setSkillTreeOpen(false);
   state.finished = success;
   state.failed = !success;
   // Victory ends the delve; defeat keeps the last checkpoint and retries it
@@ -3406,12 +4362,15 @@ function finishRun(success) {
     writeCheckpoint(saveStorage, {
       ...checkpoint,
       playerHp: state.playerMaxHp,
+      difficulty: state.difficulty,
+      skillAllocation: cloneAllocation(state.skillAllocation),
       runStats: runTracker.snapshot(state.elapsed),
     });
   }
   clearInputState();
   controls.enabled = false;
   state.playerBuffTimer = 0;
+  state.procState = createProcState();
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
@@ -3437,18 +4396,20 @@ function finishRun(success) {
   const stats = runTracker.getStats(state.elapsed);
   renderRunSummary(stats);
   if (success) {
-    endEyebrow.textContent = 'CRYPT CLEARED';
+    endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC CRYPT CLEARED' : 'CRYPT CLEARED';
     endTitle.textContent = 'The path is clear.';
-    endCopy.textContent = 'You cleared every chamber in the expanded crypt.';
+    endCopy.textContent = `Cleared as ${skillMods.oathDef?.name ?? 'Vanguard'} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
     restartButton.textContent = 'Run it again';
-    const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed);
+    const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed, { difficulty: state.difficulty });
     const { record, newlyUnlocked } = recordDeedProgress(saveStorage, {
       earnedIds,
       cleared: true,
       clearSeconds: stats.complete ? stats.durationSeconds : null,
+      oathId: state.skillAllocation.oath,
     });
     sessionDeedRecord = record;
-    renderEarnedDeedChips(earnedIds, newlyUnlocked);
+    const displayEarned = [...new Set([...earnedIds, ...newlyUnlocked])];
+    renderEarnedDeedChips(displayEarned, newlyUnlocked);
     renderDeathRecap([]);
     renderDeedsPanel();
   } else {
@@ -3485,9 +4446,10 @@ function startNewGame() {
 
 function setPaused(paused) {
   if (paused === state.paused || !runInProgress()) return;
+  if (paused && state.skillTreeOpen) setSkillTreeOpen(false);
   state.paused = paused;
   clearInputState();
-  controls.enabled = !paused && !renderingPaused;
+  controls.enabled = !paused && !state.skillTreeOpen && !renderingPaused;
   pauseScreen.classList.toggle('is-hidden', !paused);
   if (paused) {
     castBar.classList.add('is-hidden');
@@ -3545,21 +4507,33 @@ async function loadAssets() {
 
 function onKeyDown(event) {
   const pressed = event.key.toLowerCase();
+  const target = event.target;
+  const typingInField = target instanceof Element && Boolean(target.closest('input, textarea, select, [contenteditable]'));
   // Leave browser and OS shortcuts such as Cmd+P and Cmd+M alone.
   const shortcut = state.loaded && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey;
-  if (shortcut && (pressed === 'p' || (pressed === 'escape' && state.paused))) {
+  if (shortcut && pressed === 'escape' && state.skillTreeOpen) {
+    skillTreeUi?.closeSubPanelOrModal();
+    event.preventDefault();
+    return;
+  }
+  if (shortcut && !typingInField && pressed === 'k') {
+    initAudio();
+    setSkillTreeOpen(!state.skillTreeOpen);
+    event.preventDefault();
+    return;
+  }
+  if (shortcut && !typingInField && (pressed === 'p' || (pressed === 'escape' && state.paused))) {
     setPaused(!state.paused);
     event.preventDefault();
     return;
   }
-  if (shortcut && pressed === 'm') {
+  if (shortcut && !typingInField && pressed === 'm') {
     toggleMuted();
     return;
   }
   if (!canPlay()) return;
-  const target = event.target;
   if (target instanceof Element) {
-    if (target.closest('input, textarea, select, [contenteditable]')) return;
+    if (typingInField) return;
     if (event.code === 'Space' && target.closest('button, a[href], [role="button"]')) return;
   }
   initAudio();
@@ -3697,6 +4671,7 @@ function animate() {
     for (const action of Object.keys(state.actionCooldowns)) {
       state.actionCooldowns[action] = Math.max(0, state.actionCooldowns[action] - delta);
     }
+    tickProcState(state.procState, delta);
     player.update(delta);
     updatePlayer(delta);
     updateWeaponState(delta);
@@ -3726,6 +4701,7 @@ function animate() {
         updateEnemy(enemy, delta);
       }
       if (isRunActive()) {
+        updateEnemyBurns(delta);
         updateEffects(delta);
         projectilePool?.updateTime(state.elapsed);
         updateSpellProjectiles(delta);
@@ -3865,6 +4841,14 @@ backpackSlots.forEach((button) => {
 restartButton.addEventListener('click', resetRun);
 endNewGameButton.addEventListener('click', startNewGame);
 pauseNewGameButton.addEventListener('click', startNewGame);
+skillsButton?.addEventListener('click', () => {
+  initAudio();
+  setSkillTreeOpen(!state.skillTreeOpen);
+});
+difficultyButton?.addEventListener('click', () => {
+  initAudio();
+  toggleDifficulty();
+});
 pauseButton.addEventListener('click', () => setPaused(!state.paused));
 resumeButton.addEventListener('click', () => setPaused(false));
 soundButton.addEventListener('click', toggleMuted);
@@ -3979,7 +4963,7 @@ async function start() {
     window.setTimeout(() => loadingScreen.classList.add('is-hidden'), 420);
     const checkpoint = readCheckpoint(saveStorage, WORLD_DATA);
     if (checkpoint) enterDungeon(checkpoint);
-    else setToast('Find Ranger Rowan by the archery yard.');
+    else setToast('Find Ranger Rowan by the archery yard, or press K to tune your Skill Tree.');
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {
@@ -4035,6 +5019,10 @@ const diagnostics = E2E_ENABLED ? installDiagnostics({
   getRunStats: () => runTracker.getStats(state.elapsed),
   getDeathRecap: () => runTracker.getDeathRecap(),
   getPracticeSummary: () => practiceMeter.summary(state.elapsed),
+  getSkillState,
+  setSkillTreeOpen,
+  applySkillBuild,
+  setDifficulty,
   selectTownDummy: () => selectTarget(townDummy),
   selectEnemyByName: (name) => {
     const enemy = enemies.find((candidate) => candidate.name === name);
