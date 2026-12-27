@@ -64,6 +64,7 @@ export function createFrameCadence() {
     },
     // Returns the time since the last frame when one is due, otherwise null.
     advance(elapsedMs, fpsCap) {
+      if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
       const interval = frameIntervalMsForCap(fpsCap);
       if (interval <= 0) return elapsedMs;
       creditMs += elapsedMs;
@@ -71,7 +72,11 @@ export function createFrameCadence() {
       if (!shouldStepFrame(creditMs, fpsCap)) return null;
       const frameMs = sinceFrameMs;
       sinceFrameMs = 0;
-      creditMs = Math.max(0, creditMs - interval) % interval;
+      // Drop leftover debt after a stall or background-tab pause so a single
+      // hitch cannot trigger an immediate back-to-back catch-up frame.
+      creditMs = elapsedMs >= interval * 1.5
+        ? 0
+        : Math.max(0, creditMs - interval) % interval;
       return frameMs;
     },
   };

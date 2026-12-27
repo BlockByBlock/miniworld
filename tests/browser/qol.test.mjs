@@ -107,9 +107,28 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const edges = (await game.view()).loot.filter(({ itemId }) => itemId === 'ossuaryEdge');
     assert.deepEqual(edges.map(({ collected }) => collected), [true, false], 'auto-loot should leave a duplicate relic');
 
-    // 6. Interruptible cast bar + Frostbolt interrupt feedback in westGate.
+    // A skipped duplicate relic on the floor must not block opening a nearby chest with E.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
+      window.__cryptTest.placeAt(0, 12.8);
+      window.__cryptTest.createLootAtPlayer('ossuaryEdge');
+    });
+    await game.frames(12);
+    await page.keyboard.press('e');
+    await game.frames(2);
+    const afterCacheInteract = await game.view();
+    assert.equal(
+      afterCacheInteract.chests.find(({ id }) => id === 'hub-cache')?.opened,
+      true,
+      'E should open Bell Hub cache instead of picking up a duplicate relic',
+    );
+    const uncollectedDuplicates = afterCacheInteract.loot.filter(
+      ({ itemId, collected }) => itemId === 'ossuaryEdge' && !collected,
+    );
+    assert.equal(uncollectedDuplicates.length, 2, 'duplicate relics should remain uncollected when opening the cache');
+
+    // 6. Interruptible cast bar + Frostbolt interrupt feedback in westGate.
+    await page.evaluate(() => {
       window.__cryptTest.placeAt(0, 12);
       window.__cryptTest.openGateById('west-corridor');
       window.__cryptTest.placeAt(-20, 9.2);

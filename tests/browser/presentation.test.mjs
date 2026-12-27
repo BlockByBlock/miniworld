@@ -65,10 +65,11 @@ test('the village and the crypt both render within budget, with every message re
       assert.equal(verdict.ok, true, `${label} budget violations: ${verdict.violations.join('; ')}`);
     }
 
-    // The first Ward cast draws its charge, shell, impact, and burst. Measure
-    // from before it so anything startup failed to upload shows up here. The
-    // room is cleared and the camera settled so nothing else enters the view.
-    await page.evaluate(() => window.__cryptTest.clearRoom());
+    // Selecting the Crypt Warden draws all four hostile reticle geometries
+    // (including its boss dashed ring), and the first Ward cast draws its
+    // charge, shell, impact, and burst. Measure from before both so anything
+    // startup failed to upload shows up here. Combat has not started, so the
+    // Warden stands idle while the view settles.
     let beforeCast = await sampleMetrics();
     for (let steady = 0, tries = 0; steady < 3; tries += 1) {
       assert.ok(tries < 60, 'the view never settled');
@@ -77,6 +78,7 @@ test('the village and the crypt both render within budget, with every message re
       steady = next.geometries === beforeCast.geometries ? steady + 1 : 0;
       beforeCast = next;
     }
+    assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
     await page.keyboard.press('5');
     await page.waitForFunction(() => /buff active/i.test(document.querySelector('#toast').textContent));
     const afterResolve = await sampleMetrics();

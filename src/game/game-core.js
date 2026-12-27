@@ -40,6 +40,7 @@ import {
   playerDamage,
   resolveRoomEntry,
   runObjectivesComplete,
+  shouldAutoLoot,
   visibleZoneIdsFor,
   zoneContains,
 } from './world-rules.js';
@@ -544,7 +545,11 @@ export function createGameCore({
         })
         .sort((a, b) => a.d - b.d)[0];
       if (!nearest || nearest.d > radius) continue;
-      if (kind === 'loot' && !state.inventory.includes(null)) {
+      if (kind === 'loot' && !shouldAutoLoot({
+        itemId: nearest.item.itemId,
+        kind: worldData.items[nearest.item.itemId].kind,
+        inventory: state.inventory,
+      })) {
         blockedLoot = nearest.item;
         continue;
       }

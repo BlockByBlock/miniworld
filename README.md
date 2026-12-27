@@ -56,9 +56,10 @@ collect drops manually (walk-over auto-loot is enabled by default, leaves relics
 you already carry on the floor, and can be toggled in Pause settings). Gates
 remain sealed until the current room is clear. Entering the revealed room closes
 the gate and hides the chamber behind. Blob shadows are always enabled while
-render resolution adapts to frame time. Click a backpack item to consume or equip it. Once all guardians are defeated and the
-Warden's spoils are claimed, return through the southern entrance to finish.
-Room caches provide small recovery and cooldown relief.
+render resolution adapts to frame time. Click a backpack item to consume or
+equip it. Once all guardians are defeated and the Warden's spoils are claimed,
+return through the southern entrance to finish. Room caches provide small
+recovery and cooldown relief.
 
 Press `P` or the pause button to pause; `P` or `Esc` resumes, and `M` toggles
 sound. The pause screen includes **Settings** (frame-rate cap `Auto / 60 / 30`,

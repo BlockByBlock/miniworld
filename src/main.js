@@ -64,6 +64,7 @@ import {
   HEAL_FRACTION,
   INTERACT_RADII,
   ROOM_ENTRY_CLEARANCE,
+  WARDEN_GROUND_CASTS,
   WARDEN_THRALL_SPAWNS,
   applyChestRewards,
   applyGateOpen,
@@ -2309,7 +2310,12 @@ function updateQuestUi() {
 // The prompt and E key use the same interaction priority.
 function interactionCandidate() {
   const loot = nearestLootDrop(INTERACT_RADII.loot);
-  if (loot && state.inventory.includes(null)) return { kind: 'loot', item: loot };
+  const preferredLoot = loot && shouldAutoLoot({
+    itemId: loot.itemId,
+    kind: ITEM_DEFS[loot.itemId].kind,
+    inventory: state.inventory,
+  });
+  if (preferredLoot) return { kind: 'loot', item: loot };
   const chest = nearestClosedChest(INTERACT_RADII.chest);
   if (chest && (!loot || !chestBlockReason(chest))) return { kind: 'chest', item: chest };
   const gate = nearestClosedGate(INTERACT_RADII.gate);
@@ -3063,7 +3069,11 @@ function startGroundAttack(enemy, profile, { wardenSlam = false, phaseTwo = fals
       : profile.kind === 'support'
         ? 'GRAVE BOLT'
         : 'DEATH PULSE';
-  const castDuration = soulCollapse ? 1.05 : wardenSlam ? 1.2 : profile.windup;
+  const castDuration = soulCollapse
+    ? WARDEN_GROUND_CASTS.soulCollapse.duration
+    : wardenSlam
+      ? WARDEN_GROUND_CASTS.slam.duration
+      : profile.windup;
   const attack = { kind: 'ground', label, position, radius, damage, castDuration, castRemaining: castDuration };
   enemy.pendingEnemyAttack = attack;
   enemy.attackLock = castDuration + 0.3;
@@ -3127,8 +3137,8 @@ function startWardenPhaseTwo(enemy) {
   const phaseVisual = new THREE.Group();
   phaseVisual.name = 'warden-phase-two-mark';
   phaseVisual.position.y = 0.05;
-  phaseVisual.add(createSpellRing(0xde7290, 1.28, 0.05));
-  const innerRing = createSpellRing(0x9a5ec1, 0.86, 0.028);
+  phaseVisual.add(createSpellRing(0xde7290, 1.28));
+  const innerRing = createSpellRing(0x9a5ec1, 0.86);
   phaseVisual.add(innerRing);
   enemy.root.add(phaseVisual);
 
@@ -3239,7 +3249,9 @@ function updateEnemy(enemy, delta) {
     if (enemy.hp <= enemy.maxHp * 0.55) spawnWardenAdds();
     if (enemy.hp <= enemy.maxHp * 0.5) startWardenPhaseTwo(enemy);
     const phaseTwo = enemy.bossPhase >= 2;
-    const specialRange = phaseTwo ? 8.5 : 5.5;
+    const specialRange = phaseTwo
+      ? WARDEN_GROUND_CASTS.soulCollapse.range
+      : WARDEN_GROUND_CASTS.slam.range;
     if (enemy.specialCooldown <= 0 && distance <= specialRange) {
       enemy.specialCooldown = phaseTwo ? 5.2 : profile.slamCooldown;
       startGroundAttack(enemy, profile, { wardenSlam: true, phaseTwo });
@@ -3922,6 +3934,7 @@ async function start() {
     projectilePool?.setPrewarmVisible(true);
     spellVisualPool?.setPrewarmVisible(true);
     wardVisualPool?.setPrewarmVisible(true);
+    hostileReticle?.setPrewarmVisible(true);
     gateFx?.setPrewarmVisible(state.gates, true);
     if (clickMoveMarkerDungeon) {
       clickMoveMarkerDungeon.position.set(0, -100, 0);
@@ -3942,6 +3955,7 @@ async function start() {
     projectilePool?.setPrewarmVisible(false);
     spellVisualPool?.setPrewarmVisible(false);
     wardVisualPool?.setPrewarmVisible(false);
+    hostileReticle?.setPrewarmVisible(false);
     gateFx?.setPrewarmVisible(state.gates, false);
     const prevHandVisible = player.handWeapon?.visible ?? false;
     const prevSparksVisible = player.weaponSparks?.object.visible ?? false;

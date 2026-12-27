@@ -18,7 +18,12 @@ import {
   shouldStepFrame,
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
-import { isInterruptibleAttack, shouldAutoLoot, spellFlightSeconds } from '../src/game/world-rules.js';
+import {
+  WARDEN_GROUND_CASTS,
+  isInterruptibleAttack,
+  shouldAutoLoot,
+  spellFlightSeconds,
+} from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 function collectFiles(directory, extension) {
@@ -265,12 +270,26 @@ test('a frame-rate cap holds its rate on common displays without lowering resolu
   assert.equal(createFrameCadence().advance(7, 'auto'), 7);
 });
 
-test('ordinary casters leave time to react and land a Frostbolt', () => {
+test('frame-rate cadence drops stall debt and ignores invalid deltas', () => {
+  const cadence = createFrameCadence();
+  assert.equal(cadence.advance(Number.NaN, '30'), null);
+  assert.equal(cadence.advance(-5, '30'), null);
+  // A 66 ms hitch under a 30 FPS cap must draw once and not fire an immediate
+  // catch-up frame on the very next 144 Hz refresh.
+  assert.equal(cadence.advance(66, '30'), 66);
+  assert.equal(cadence.advance(1000 / 144, '30'), null);
+});
+
+test('interruptible enemy and boss casts leave time to react and land a Frostbolt', () => {
   const casters = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { kind }]) => kind === 'pulse' || kind === 'support');
   assert.equal(casters.length, 2);
   for (const [key, { windup, attackRange }] of casters) {
     const spare = windup - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', attackRange);
     assert.ok(spare >= 0.4, `${key} leaves ${spare.toFixed(2)} s to react at full range`);
+  }
+  for (const [key, { duration, range }] of Object.entries(WARDEN_GROUND_CASTS)) {
+    const spare = duration - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', range);
+    assert.ok(spare >= 0.4, `warden.${key} leaves ${spare.toFixed(2)} s to react at full range`);
   }
 });
 

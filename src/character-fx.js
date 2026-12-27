@@ -267,9 +267,16 @@ export function createHostileReticle(scene) {
     discMat.opacity = 0.13 + Math.sin(elapsed * 4.5) * 0.04;
   }
 
+  function setPrewarmVisible(visible) {
+    root.position.set(0, visible ? -100 : 0, 0);
+    bossRing.visible = visible;
+    root.visible = visible;
+  }
+
   return {
     root,
     hide,
     update,
+    setPrewarmVisible,
   };
 }
