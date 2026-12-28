@@ -386,7 +386,10 @@ export function createCryptScenery({ scene, shade, zones, rooms, zoneRenderGroup
     if (MOONLIGHT[room.id]) zoneRenderGroups.get(room.id).add(beams.build(MOONLIGHT[room.id]));
   }
   return {
-    cavern,
+    // For computers that cannot keep up.
+    lighten() {
+      beams.material.visible = false;
+    },
     update(elapsed, tint) {
       beams.material.uniforms.uTime.value = elapsed;
       beams.material.uniforms.uTint.value.copy(tint);

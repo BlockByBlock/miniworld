@@ -10,6 +10,7 @@ import {
   computeAdaptiveResolution,
   createCryptProfile,
   createFrameCadence,
+  createSceneryWatch,
   createSlotPool,
   detectSoftwareRenderer,
   evaluateAssetBudget,
@@ -238,6 +239,19 @@ test('frame-rate cap cadence handles auto, 60 FPS, and 30 FPS with vsync jitter 
     fpsCap: '30',
   });
   assert.deepEqual(cap30Slow, { nextScale: 0.9, fastSamples: 0, changed: true });
+});
+
+test('decoration goes only when a computer stays slow at the lowest resolution', () => {
+  const slow = { averageFrameMs: 40, currentScale: PERFORMANCE_BUDGET.minResolutionScale };
+  const watch = createSceneryWatch();
+  const answers = (samples) => samples.map((sample) => watch.sample(sample));
+  assert.deepEqual(answers([slow, slow, slow]), [false, false, false]);
+  // One good second starts the count again.
+  assert.deepEqual(answers([{ ...slow, averageFrameMs: 15 }, slow, slow, slow, slow, slow]), [false, false, false, false, true, false]);
+  const steady = createSceneryWatch();
+  for (const sample of [{ ...slow, currentScale: 1 }, { ...slow, averageFrameMs: 34, fpsCap: '30' }]) {
+    for (let second = 0; second < 10; second += 1) assert.equal(steady.sample(sample), false);
+  }
 });
 
 test('a frame-rate cap holds its rate on common displays without lowering resolution', () => {

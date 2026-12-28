@@ -352,13 +352,18 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
     uTime: time,
   };
   const ravens = createRavens();
-  group.add(createGround(uniforms), createGrass(uniforms, blockers), ravens.mesh);
+  const grass = createGrass(uniforms, blockers);
+  group.add(createGround(uniforms), grass, ravens.mesh);
 
   let leafTimer = 0;
   let glowTimer = 0;
   let smokeTimer = 0;
 
   return {
+    // For computers that cannot keep up.
+    lighten() {
+      grass.visible = false;
+    },
     // Wind, clouds, sails, and birds.
     sway(elapsed) {
       time.value = elapsed;

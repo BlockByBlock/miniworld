@@ -44,6 +44,7 @@ import {
   PERFORMANCE_BUDGET,
   collectDungeonLightRecipes,
   computeAdaptiveResolution,
+  createSceneryWatch,
   createFrameCadence,
   detectSoftwareRenderer,
 } from './optimization-contracts.js';
@@ -301,6 +302,7 @@ let settings = readSettings(saveStorage, { prefersReducedMotion });
 let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
+const sceneryWatch = createSceneryWatch();
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
 let heroScreen = null;
@@ -1091,6 +1093,10 @@ function updateAdaptiveQuality(frameDelta) {
 
   const averageFrameMs = (state.frameSampleSeconds * 1000) / state.frameSampleFrames;
   resetFrameSample();
+  if (sceneryWatch.sample({ averageFrameMs, currentScale: state.resolutionScale, fpsCap: settings.fpsCap })) {
+    townScenery.lighten();
+    cryptScenery.lighten();
+  }
   const decision = computeAdaptiveResolution({
     averageFrameMs,
     currentScale: state.resolutionScale,

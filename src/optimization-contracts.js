@@ -87,6 +87,24 @@ export function createFrameCadence() {
   };
 }
 
+// Some computers stay slow even at the lowest resolution. After a few seconds of
+// that, the scenery that is only decoration goes, and stays away for this visit.
+const STRUGGLING_SAMPLES = 4;
+
+export function createSceneryWatch(budget = PERFORMANCE_BUDGET) {
+  let struggling = 0;
+  return {
+    // Returns true once, when it is time to drop the decoration.
+    sample({ averageFrameMs, currentScale, fpsCap = 'auto' }) {
+      if (struggling >= STRUGGLING_SAMPLES) return false;
+      const slowMs = Math.max(budget.resolutionDownshiftMs, frameIntervalMsForCap(fpsCap) * 1.15);
+      const slow = currentScale <= budget.minResolutionScale + 0.001 && averageFrameMs > slowMs;
+      struggling = slow ? struggling + 1 : 0;
+      return struggling >= STRUGGLING_SAMPLES;
+    },
+  };
+}
+
 export function computeAdaptiveResolution({
   averageFrameMs,
   currentScale,

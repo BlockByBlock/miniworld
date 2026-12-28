@@ -16,8 +16,10 @@ floors bridge every doorway, while interactive gates unload chambers behind
 the player and keep only the active room, its approaches, and an opened
 destination rendered. Chests, tombs, and columns block movement.
 An adaptive quality controller lowers or restores render resolution using
-averaged frame time; the renderer uses a single instanced blob-shadow pass for
-lightweight, consistent shadows.
+averaged frame time; a computer that stays slow at the lowest resolution also
+loses the village's grass and the crypt's moonbeams, which are only decoration.
+Rooms and the village are shaded once at startup, and characters by a single
+instanced blob-shadow pass.
 Ravenrest is an autumn village at dusk, with lantern light, falling leaves, and a
 forest past the fences. Each wing of the crypt has its own light: embers in the
 west, deep water in the east, gold in the Reliquary, violet in the north, and
