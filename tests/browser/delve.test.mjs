@@ -16,7 +16,7 @@ const { roster, default: defaultHero } = WORLD_DATA.heroes;
 describe('the whole delve', { concurrency: 2 }, () => {
   for (const heroId of FIGHT_EVERY_ROOM ? Object.keys(roster) : [defaultHero]) {
     const hero = roster[heroId];
-    test(`the ${hero.name} can walk the whole delve, beat the Warden, and win`, { timeout: FIGHT_EVERY_ROOM ? 1_800_000 : 300_000 }, async () => {
+    test(`the ${hero.name} can walk the whole delve, beat the Warden, and win`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const game = await openGame(page, `${origin}/?e2e`);
         await game.chooseHero(heroId);

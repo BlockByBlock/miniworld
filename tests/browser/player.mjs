@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
+import { reachOf } from '../../src/game/delve-route.js';
 import { resolveKit } from '../../src/game/heroes.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
@@ -179,7 +180,7 @@ export async function openGame(page, url) {
       else await hold([]);
 
       const ready = (slot) => state.ready.includes(slot);
-      const reaches = (slot) => ready(slot) && distance < (abilities[slot].range || 6);
+      const reaches = (slot) => ready(slot) && distance < reachOf(abilities[slot]);
       if (ready('heal') && health < 0.6) await page.keyboard.press('4');
       else if (reaches('guard') && health < 0.85) await page.keyboard.press('5');
       else if (reaches('signature')) await page.keyboard.press('6');

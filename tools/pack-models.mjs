@@ -201,7 +201,7 @@ function dropStillTracks(gltf, binary) {
     animation.channels = animation.channels.filter(({ sampler, target }) => {
       if (moving.size > 0 && !moving.has(target.node)) { dropped += 1; return false; }
       const accessor = gltf.accessors[animation.samplers[sampler].output];
-      const scale = accessor.normalized ? { 5120: 127, 5122: 32767 }[accessor.componentType] : 1;
+      const scale = accessor.normalized ? { 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }[accessor.componentType] : 1;
       const pose = gltf.nodes[target.node][target.path] ?? rest[target.path];
       const still = readAccessor(gltf, binary, animation.samplers[sampler].output)
         .every((key) => key.every((value, axis) => Math.abs(value / scale - pose[axis]) < 5e-4));
@@ -258,8 +258,13 @@ function shareTextures() {
       drop.add(image);
     }
     // Only a model whose every picture is shared elsewhere gets smaller.
-    if (drop.size === 0 || drop.size !== gltf.images.length) continue;
+    if (gltf.images && drop.size !== gltf.images.length) continue;
+    // Without pictures, a model must not ask the viewer to read them.
+    if (!gltf.images && !gltf.extensionsUsed?.includes('KHR_texture_basisu')) continue;
     for (const key of ['images', 'textures', 'samplers']) delete gltf[key];
+    for (const key of ['extensionsUsed', 'extensionsRequired']) {
+      gltf[key] = gltf[key]?.filter((name) => name !== 'KHR_texture_basisu');
+    }
     writeGlb(path, gltf, compact(gltf, binary));
   }
   console.log(`${owners.size} pictures shared by ${Object.keys(world.assets).length} models`);

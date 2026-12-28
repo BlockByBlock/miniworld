@@ -99,6 +99,89 @@ test('a fallen beast stays down until it is called or the room is clear', { time
     await page.evaluate(() => window.__cryptTest.clearRoom());
     await game.frames(4);
     assert.equal((await game.view()).companions[0].down, false);
+
+    // Call the Pack brings a fallen wolf back at once, and the bull with it.
+    await page.evaluate(() => {
+      window.__cryptTest.openGateById('west-deep-corridor');
+      window.__cryptTest.placeAt(-47, 9);
+    });
+    await page.keyboard.press('w', { delay: 60 });
+    for (let step = 0; step < 40 && !(await game.view()).companions[0].down; step += 1) {
+      await page.keyboard.press('4');
+      await game.frames(20);
+    }
+    assert.equal((await game.view()).companions[0].down, true, 'the wolf never fell again');
+    await game.pressUntil('6', ({ companions }) => companions.length > 1, 'call the pack');
+    const called = (await game.view()).companions.map(({ kind, down }) => [kind, down]);
+    assert.deepEqual(called.slice(0, 2), [['wolf', false], ['bull', false]]);
+  });
+});
+
+test('Heroic Crypt is switched on in town, toughens every guardian, and stays locked inside', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    const standard = (await game.view()).enemies;
+    await page.keyboard.press('k');
+    await page.locator('.hero-difficulty').click();
+    assert.equal(await page.locator('.hero-difficulty').getAttribute('aria-pressed'), 'true');
+    // The message has to be readable in front of the hero screen.
+    const front = await page.evaluate(() => {
+      const [toast, screen] = ['#toast', '#hero-screen'].map((id) => getComputedStyle(document.querySelector(id)).zIndex);
+      return Number(toast) > Number(screen);
+    });
+    assert.equal(front, true);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__cryptTest.enterDungeon());
+    await game.frames(4);
+
+    const { difficulty, enemies } = await game.view();
+    assert.equal(difficulty, 'heroic');
+    const { enemyHpMult } = WORLD_DATA.difficulties.heroic;
+    enemies.forEach(({ id, maxHp }, index) => {
+      assert.equal(maxHp, Math.round(standard[index].maxHp * enemyHpMult), `${id} is not tougher`);
+    });
+    assert.match(await page.locator('#player-status').textContent(), /HEROIC/);
+    assert.equal(await page.evaluate(() => window.__cryptTest.setDifficulty('standard').ok), false);
+    assert.equal((await game.view()).difficulty, 'heroic');
+  });
+});
+
+test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    await game.chooseHero('mage');
+    await page.evaluate(() => {
+      window.__cryptTest.enterDungeon();
+      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-deep-corridor', -47, 9], ['west-drop', -47, -13]]) {
+        window.__cryptTest.openGateById(corridor);
+        window.__cryptTest.placeAt(x, z);
+        window.__cryptTest.clearRoom();
+      }
+    });
+    await game.pressUntil('e', ({ hero }) => hero.screenOpen, 'open the talent screen');
+    await game.pickTalent('firestarter');
+    await page.evaluate(() => {
+      for (const [corridor, x, z] of [['west-drop', -47, 9], ['west-deep-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 26, 9]]) {
+        window.__cryptTest.openGateById(corridor);
+        window.__cryptTest.placeAt(x, z);
+      }
+    });
+    await game.frames(2);
+    await page.evaluate(() => window.__cryptTest.selectEnemyByName('Sunken Watch'));
+
+    // From pressing 1 until the Mage can act again, the spell goes off halfway.
+    const { position: from, enemies: before } = await game.view();
+    await page.keyboard.down('s');
+    await page.keyboard.press('1');
+    await game.frames(12);
+    await page.keyboard.up('s');
+    const { position: to } = await game.view();
+    const walked = Math.hypot(to.x - from.x, to.z - from.z);
+    await game.frames(10);
+    const hp = (enemies) => enemies.find(({ id }) => id === 'Sunken Watch').hp;
+    assert.ok(hp((await game.view()).enemies) < hp(before), 'the spell never landed');
+    const steps = 0.6 * WORLD_DATA.player.speed;
+    assert.ok(walked > steps * 0.85, `the Mage walked ${walked.toFixed(2)} m instead of ${steps.toFixed(2)} m`);
   });
 });
 

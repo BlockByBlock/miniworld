@@ -62,22 +62,22 @@ const SPRITE_VERT = /* glsl */ `
 
     vec4 view;
     if (facing < 0.5) {
-      view = viewMatrix * vec4(center, 1.0);
+      view = modelViewMatrix * vec4(center, 1.0);
       view.xy += mat2(c, s, -s, c) * corner;
       // Lean towards the camera so floors and bodies do not slice the sprite.
       view.z += min(size * 0.35, 0.6);
     } else if (facing < 1.5) {
       corner = mat2(c, s, -s, c) * corner;
-      view = viewMatrix * vec4(center + vec3(corner.x, 0.0, -corner.y), 1.0);
+      view = modelViewMatrix * vec4(center + vec3(corner.x, 0.0, -corner.y), 1.0);
     } else if (facing < 2.5) {
       vec3 heading = aVelocity.xyz * exp(-drag * age) - vec3(0.0, aMotion.x * age, 0.0);
-      view = viewMatrix * vec4(center, 1.0);
+      view = modelViewMatrix * vec4(center, 1.0);
       vec2 along = (viewMatrix * vec4(heading, 0.0)).xy;
       along = length(along) > 0.001 ? normalize(along) : vec2(0.0, 1.0);
       view.xy += vec2(along.y, -along.x) * corner.x + along * corner.y;
     } else {
       vec3 right = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
-      view = viewMatrix * vec4(center + right * corner.x + vec3(0.0, corner.y + size * abs(aMotion.w) * 0.5, 0.0), 1.0);
+      view = modelViewMatrix * vec4(center + right * corner.x + vec3(0.0, corner.y + size * abs(aMotion.w) * 0.5, 0.0), 1.0);
     }
     gl_Position = projectionMatrix * view;
 
@@ -102,7 +102,7 @@ const SPRITE_FRAG = /* glsl */ `
     float shape = texture2D(uAtlas, vUv).r;
     // Thin parts burn away first, so flames and smoke break up as they die.
     float body = shape * smoothstep(vLook.y * 0.35 - 0.12, vLook.y * 0.35 + 0.16, shape);
-    float alpha = body * vColor.a;
+    float alpha = min(body * vColor.a, 1.0);
     if (alpha < 0.004) discard;
     vec3 color = mix(vColor.rgb, vec3(1.0, 0.98, 0.94), pow(shape, 5.0) * 0.38 * vLook.x);
     gl_FragColor = vec4(color * alpha * (1.0 + vLook.x * 0.08), alpha * (1.0 - vLook.x));
@@ -148,7 +148,7 @@ const CHUNK_VERT = /* glsl */ `
     vec3 deep = aColor * aColor * 0.62;
     vec3 lit = mix(deep, aColor, smoothstep(0.0, 0.7, position.y)) * (0.55 + light * 0.62) + vec3(0.22) * smoothstep(0.6, 1.0, position.y);
     vColor = mix(aColor * light, lit, aLean.w);
-    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
   }
 `;
 
@@ -274,8 +274,8 @@ export function createSpellFx({ particles, sigils, noise }) {
     update(delta, hero) {
       time.value += delta;
       if (time.value > CLOCK_WRAP) {
-        time.value = 0;
-        clear();
+        time.value -= CLOCK_WRAP;
+        for (const buffer of [spriteRing, chunkRing, shapes]) buffer.rebase(CLOCK_WRAP);
       }
       spriteRing.flush(time.value);
       chunkRing.flush(time.value);
@@ -298,7 +298,7 @@ const WARD_VERT = /* glsl */ `
 `;
 
 // A glassy dome of hexagon plates. It snaps together from the feet up, flares
-// where it is hit, and flickers when it is about to end.
+// where it is hit, and pulses when it is about to end.
 const WARD_FRAG = /* glsl */ `
   precision highp float;
   uniform float uTime;
@@ -321,12 +321,12 @@ const WARD_FRAG = /* glsl */ `
   void main() {
     float height = vLocal.y * 0.5 + 0.5;
     if (height > uBuild) discard;
-    float rim = pow(1.0 - abs(dot(vNormalView, vToCamera)), 2.4);
+    float rim = pow(max(1.0 - abs(dot(normalize(vNormalView), normalize(vToCamera))), 0.0), 2.4);
     vec2 sheet = vec2(atan(vLocal.x, vLocal.z) * 2.2282, vLocal.y * 3.1);
     float lines = 1.0 - smoothstep(0.015, 0.075, hexEdge(sheet));
     float sweep = smoothstep(0.16, 0.0, abs(fract(height - uTime * 0.42) - 0.5));
     float seam = smoothstep(0.12, 0.0, uBuild - height) * step(uBuild, 1.02);
-    float flicker = mix(1.0, 0.45 + 0.55 * step(0.5, fract(uTime * 7.0)), uEnding);
+    float flicker = mix(1.0, 0.62 + 0.38 * sin(uTime * 11.0), uEnding);
     float alpha = (rim * 0.75 + lines * (0.16 + sweep * 0.5 + uHit * 0.7) + seam + uHit * 0.16 + 0.025) * flicker;
     vec3 color = mix(uColor, vec3(1.0), clamp(rim * 0.35 + seam * 0.7 + uHit * 0.5, 0.0, 1.0));
     gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.92));

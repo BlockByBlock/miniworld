@@ -62,7 +62,7 @@ const DECAL_VERT = /* glsl */ `
       vec2 lying = mat2(c, s, -s, c) * position.xy * size;
       world += vec3(lying.x, 0.0, -lying.y);
     }
-    gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
     vUv = (vec2(mod(aLook.x, 4.0), 2.0 - floor(aLook.x / 4.0)) + position.xy + 0.5) / vec2(4.0, 3.0);
     vColor = vec4(aColor.rgb, aColor.a * smoothstep(0.0, 0.05, t));
     vCore = aCore.rgb;
@@ -151,11 +151,12 @@ const VOLUME_VERT = /* glsl */ `
       float level = aForm.w < 1.5 ? -cos(tilt) : sin(tilt);
       float width = aForm.w < 1.5 ? sin(tilt) : cos(tilt);
       // Fire billows; a glassy shell stays smooth.
-      radius *= 1.0 + (texture2D(uNoise, vec2(position.x, up * 0.5 + aOrigin.w * 0.3 - age * 0.2)).r - 0.45) * 0.62 * (1.0 - aFlow.w);
+      // The poles are single points, so they stay where they are.
+      radius *= 1.0 + (texture2D(uNoise, vec2(position.x, up * 0.5 + aOrigin.w * 0.3 - age * 0.2)).r - 0.45) * 0.62 * (1.0 - aFlow.w) * smoothstep(0.0, 0.35, width);
       local = vec3(out2.x * width * radius, level * radius * aForm.z, out2.y * width * radius);
       normal = normalize(vec3(out2.x * width, level, out2.y * width));
     }
-    vec4 view = viewMatrix * vec4(aOrigin.xyz + aVelocity.xyz * age + uHero * aFollow + local, 1.0);
+    vec4 view = modelViewMatrix * vec4(aOrigin.xyz + aVelocity.xyz * age + uHero * aFollow + local, 1.0);
     vNormal = normalize((viewMatrix * vec4(normal, 0.0)).xyz);
     vToCamera = normalize(-view.xyz);
     gl_Position = projectionMatrix * view;
@@ -184,7 +185,7 @@ const VOLUME_FRAG = /* glsl */ `
     float density = texture2D(uNoise, vSheet).r * 0.62 + texture2D(uNoise, vSheet * vec2(2.0, 1.7) + 0.31).b * 0.38;
     float facing = abs(dot(normalize(vNormal), normalize(vToCamera)));
     // rim 0: a soft body that melts at its outline. rim 1: a thin glassy shell.
-    float body = mix(smoothstep(0.0, 0.65, facing), 0.12 + pow(1.0 - facing, 2.2) * 1.5, vLook.z);
+    float body = mix(smoothstep(0.0, 0.65, facing), 0.12 + pow(max(1.0 - facing, 0.0), 2.2) * 1.5, vLook.z);
     float ends = mix(1.0, smoothstep(1.0, 0.45, vHeight) * smoothstep(-0.02, 0.06, vHeight), vLook.w);
     float gone = mix(1.0 - vLook.y, 1.05, vLook.x) + (1.0 - ends) * 0.35;
     float shape = smoothstep(gone * 0.72, gone * 0.72 + 0.24, density) * body * ends;
@@ -306,6 +307,10 @@ export function createSpellShapes({ time, sigils, noise }) {
     clear() {
       decalRing.clear();
       volumeRing.clear();
+    },
+    rebase(seconds) {
+      decalRing.rebase(seconds);
+      volumeRing.rebase(seconds);
     },
     update(position) {
       if (position) hero.value.set(position.x, 0, position.z);

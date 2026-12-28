@@ -1,22 +1,38 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { installCharacterRimGlow } from './character-fx.js';
+import { measureBlade } from './blade-trail.js';
 import { createRelicBladeSparks } from './combat-vfx.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { tickStatuses } from './game/world-rules.js';
 import { alignVisualToGround, assets } from './models.js';
 
-// When the blow or the spell goes off in each clip, in seconds from the clip's start.
-const CLIP_CONTACT = {
-  '1H_Melee_Attack_Chop': 0.59,
-  '1H_Melee_Attack_Slice_Diagonal': 0.41,
-  '2H_Melee_Attack_Chop': 0.83,
-  Dualwield_Melee_Attack_Chop: 0.5,
-  Spellcast_Raise: 0.47,
-  Spellcast_Shoot: 0.24,
-};
-// The part of a swing that is always fast, however long the weapon was raised.
+const UP = new THREE.Vector3(0, 1, 0);
+
+// When the blow or the spell goes off in each clip, in seconds from the clip's
+// start, and how much of the time before it is always fast: a weapon comes down
+// quickly however long it was raised, while a spell builds up evenly.
 const DOWNSWING = 0.09;
+const CLIP_CONTACT = {
+  '1H_Melee_Attack_Chop': { at: 0.59, snap: DOWNSWING },
+  '1H_Melee_Attack_Slice_Diagonal': { at: 0.41, snap: DOWNSWING },
+  '2H_Melee_Attack_Chop': { at: 0.83, snap: DOWNSWING },
+  Dualwield_Melee_Attack_Chop: { at: 0.5, snap: DOWNSWING },
+  Spellcast_Raise: { at: 0.47, snap: 0 },
+  Spellcast_Shoot: { at: 0.24, snap: 0 },
+};
+
+// How to play a clip so that its blow lands after `landsIn` seconds: where to
+// start, and for how long to play the wind-up at another speed first.
+export function timeStrike(clipName, landsIn, speed = 1) {
+  const contact = CLIP_CONTACT[clipName];
+  if (!contact || landsIn === null) return { start: 0, leadSeconds: 0, leadSpeed: speed };
+  if (landsIn * speed <= contact.at) return { start: contact.at - landsIn * speed, leadSeconds: 0, leadSpeed: speed };
+  const leadSeconds = landsIn - contact.snap;
+  const lead = contact.at - contact.snap * speed;
+  if (leadSeconds <= 0 || lead <= 0) return { start: 0, leadSeconds: 0, leadSpeed: speed };
+  return { start: 0, leadSeconds, leadSpeed: lead / leadSeconds };
+}
 
 function findClip(clips, patterns) {
   const wanted = patterns.map((pattern) => pattern.toLowerCase());
@@ -120,6 +136,8 @@ export class Actor {
       this.handWeapon = attachEquipment(this.visual, weaponKey, 'handslot.r');
       if (this.handWeapon) {
         this.weaponSparks = createRelicBladeSparks();
+        // The sparks climb their own y axis, and not every weapon points that way.
+        this.weaponSparks.object.quaternion.setFromUnitVectors(UP, measureBlade(this.handWeapon).tip.normalize());
         this.handWeapon.add(this.weaponSparks.object);
       }
       // Only a weapon with somewhere to go is put away between fights.
@@ -139,6 +157,7 @@ export class Actor {
     this.currentAction = null;
     this.currentClipName = '';
     this.raisedFor = 0;
+    this.strikeSpeed = 1;
     this.attackLock = 0;
     this.attackTimer = 0;
     this.attackCooldown = 0;
@@ -215,17 +234,11 @@ export class Actor {
     const next = this.actionFor(clip);
     const previous = this.currentAction;
     if (previous && previous !== next) previous.fadeOut(0.11);
-    next.reset().setEffectiveTimeScale(speed).fadeIn(0.11);
-    this.raisedFor = 0;
-    const contact = CLIP_CONTACT[clip.name];
-    if (landsIn !== null && contact) {
-      if (landsIn * speed <= contact) {
-        next.time = contact - landsIn * speed;
-      } else {
-        this.raisedFor = landsIn - DOWNSWING;
-        next.setEffectiveTimeScale((contact - DOWNSWING) / this.raisedFor);
-      }
-    }
+    const strike = timeStrike(clip.name, landsIn, speed);
+    next.reset().setEffectiveTimeScale(strike.leadSpeed).fadeIn(0.11);
+    next.time = strike.start;
+    this.raisedFor = strike.leadSeconds;
+    this.strikeSpeed = speed;
     if (once) {
       next.setLoop(THREE.LoopOnce, 1);
       next.clampWhenFinished = true;
@@ -253,7 +266,7 @@ export class Actor {
   update(delta, animationInterval = 0) {
     if (this.raisedFor > 0) {
       this.raisedFor -= delta;
-      if (this.raisedFor <= 0) this.currentAction.setEffectiveTimeScale(1);
+      if (this.raisedFor <= 0) this.currentAction.setEffectiveTimeScale(this.strikeSpeed);
     }
     if (animationInterval !== null) {
       this.animationAccumulator += delta;

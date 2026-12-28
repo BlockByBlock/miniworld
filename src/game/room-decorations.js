@@ -6,8 +6,7 @@
 // `rotations` entry per spot.
 //
 // Ops: column, tomb, torch, decoration, brokenFloor, light (room center
-// light), zoneLight (extra point-light recipe), box (raw geometry slab),
-// water (puddle slab).
+// light), box (raw geometry slab), water (puddle slab).
 
 export const ROOM_DECORATIONS = {
   entrance: [
@@ -43,9 +42,6 @@ export const ROOM_DECORATIONS = {
     { op: 'decoration', asset: 'swordShield', x: -12.9, z: 16.9, height: 1.2, rotationY: 0.8 },
     { op: 'decoration', asset: 'candleTriple', spots: [[-12.9, 13.2], [12.9, 13.2]], height: 0.5 },
     { op: 'light', color: 0xffa767, intensity: 1.75 },
-    { op: 'zoneLight', x: -6.1, z: 4.25 },
-    { op: 'zoneLight', x: 6.1, z: 4.25, color: 0xffa767, intensity: 2.6 },
-    { op: 'zoneLight', x: 0, z: -4.75, color: 0x8e9aff, intensity: 2.2 },
   ],
   westGate: [
     { op: 'tomb', spots: [[-30, 4.4], [-30, 13.6], [-26, 4.4], [-26, 13.6], [-22, 4.4], [-22, 13.6]], rotationY: Math.PI / 2, scale: 0.82 },
@@ -111,7 +107,7 @@ export const ROOM_DECORATIONS = {
     { op: 'water', spots: [[47, 8.8], [41.5, 12.2], [52.5, 5.4]], width: 6.4, depth: 4.6 },
     { op: 'torch', wall: 'south', along: 41 },
     { op: 'torch', wall: 'south', along: 53 },
-    { op: 'decoration', asset: 'woodSupport', x: 47, z: 3.1, height: 2.1, rotationY: Math.PI / 2 },
+    { op: 'decoration', asset: 'woodSupport', x: 55.1, z: 7, height: 2.1 },
     { op: 'decoration', asset: 'brokenTable', x: 54, z: 14.1, width: 2.2, rotationY: Math.PI / 2, colliderWidth: 1.9, colliderDepth: 0.8 },
     { op: 'decoration', asset: 'boneC', x: 39.8, z: 14.1, width: 1.15, rotationY: -0.8 },
     { op: 'brokenFloor', asset: 'brokenFloorA', x: 47, z: 5, rotationY: 0.3 },
@@ -128,7 +124,7 @@ export const ROOM_DECORATIONS = {
     { op: 'tomb', x: 51, z: -8, rotationY: Math.PI, scale: 0.9 },
     { op: 'torch', wall: 'north', along: 41 },
     { op: 'torch', wall: 'north', along: 53 },
-    { op: 'decoration', asset: 'horseStatue', x: 47, z: -2.2, height: 2.35, rotationY: Math.PI },
+    { op: 'decoration', asset: 'horseStatue', x: 39.1, z: -6.4, height: 2.35, rotationY: Math.PI / 2, colliderWidth: 0.9, colliderDepth: 0.9 },
     { op: 'decoration', asset: 'goldRocks', x: 50, z: -14.7, height: 0.8, rotationY: 2 },
     { op: 'decoration', asset: 'candleTriple', x: 39.8, z: -14.1, height: 0.52 },
     { op: 'decoration', asset: 'candleTriple', x: 54.2, z: -14.1, height: 0.52, rotationY: Math.PI },

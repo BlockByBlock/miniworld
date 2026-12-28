@@ -10,6 +10,7 @@ import {
   computeAdaptiveResolution,
   createCryptProfile,
   createFrameCadence,
+  createFrameSampler,
   createSceneryWatch,
   createSlotPool,
   detectSoftwareRenderer,
@@ -181,12 +182,15 @@ test('frame and asset budget evaluators catch 10-year-old PC regressions', () =>
   assert.equal(badAssets.violations.length, 4);
 });
 
-test('bundled GLB assets stay within the 10-year-old PC asset budget', () => {
+test('bundled assets stay within the 10-year-old PC asset budget', () => {
   const assetsDir = fileURLToPath(new URL('../public/assets', import.meta.url));
   const glbs = collectFiles(assetsDir, '.glb').map(inspectGlb);
   assert.ok(glbs.length > 0, 'expected bundled GLB models under public/assets');
 
-  const report = evaluateAssetBudget(glbs, PERFORMANCE_BUDGET);
+  const images = collectFiles(assetsDir, '.webp').map((path) => ({ name: path, bytes: statSync(path).size }));
+  assert.ok(images.length > 0, 'expected portraits and effect sheets under public/assets');
+
+  const report = evaluateAssetBudget([...glbs, ...images], PERFORMANCE_BUDGET);
   assert.equal(report.ok, true, `Asset budget violations:\n${report.violations.join('\n')}`);
 });
 
@@ -254,6 +258,18 @@ test('decoration goes only when a computer stays slow at the lowest resolution',
   }
 });
 
+test('a hiccup is not a slow computer, but a very slow computer still is', () => {
+  const feed = (sampler, frames) => frames.map((seconds) => sampler.add(seconds)).filter((average) => average !== null);
+  const smooth = Array(70).fill(1 / 60);
+  for (const hiccup of [[0.4], [0.4, 0.4], [30], [2, 0.3]]) {
+    const sampler = createFrameSampler(1);
+    const [average, ...more] = feed(sampler, [...smooth.slice(0, 40), ...hiccup, ...smooth]);
+    assert.ok(Math.abs(average - 1000 / 60) < 1 && more.length === 0, `${hiccup} spoiled the sample: ${average}`);
+  }
+  const crawling = feed(createFrameSampler(1), Array(12).fill(0.4));
+  assert.ok(crawling.length >= 2 && crawling.every((average) => Math.abs(average - 400) < 1), 'under three frames a second goes unnoticed');
+});
+
 test('a frame-rate cap holds its rate on common displays without lowering resolution', () => {
   for (const [fpsCap, refreshRates] of [['60', [60, 75, 90, 100, 120, 144, 165, 240]], ['30', [50, 60, 72, 75, 100, 144]]]) {
     for (const hz of refreshRates) {
@@ -304,7 +320,9 @@ test('every hero has time to react to a cast and interrupt it', () => {
   for (const { name, abilities: { interrupt } } of Object.values(WORLD_DATA.heroes.roster)) {
     for (const [key, seconds, distance] of casts) {
       const flight = interrupt.projectile ? projectileFlightSeconds(interrupt.projectile, distance) : 0;
-      const spare = seconds - interrupt.windup - flight;
+      // Some have to take a few steps before they can reach the caster.
+      const walk = Math.max(0, distance - interrupt.range) / WORLD_DATA.player.speed;
+      const spare = seconds - interrupt.windup - flight - walk;
       assert.ok(spare >= 0.4, `${key} leaves the ${name} ${spare.toFixed(2)} s to react at its full range`);
     }
   }

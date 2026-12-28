@@ -67,7 +67,7 @@ button {
   left: 28px;
   right: 28px;
   display: grid;
-  grid-template-columns: minmax(210px, 1fr) minmax(240px, 0.7fr) auto auto auto;
+  grid-template-columns: minmax(210px, 0.7fr) minmax(240px, 1fr) auto auto auto;
   align-items: center;
   gap: 20px;
   padding: 16px 20px;
@@ -239,12 +239,6 @@ h1 {
   color: #bfeed6;
 }
 
-.status-chip.is-empowered {
-  border-color: rgba(246, 206, 114, 0.62);
-  background: rgba(209, 146, 46, 0.24);
-  color: #ffe8a6;
-}
-
 .status-chip.is-speed {
   border-color: rgba(229, 172, 112, 0.52);
   background: rgba(162, 102, 48, 0.24);
@@ -356,6 +350,8 @@ kbd {
 .interaction {
   bottom: 160px;
   left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 26px);
   padding: 9px 13px;
   border: 1px solid rgba(226, 201, 144, 0.32);
   border-radius: 999px;
@@ -910,6 +906,8 @@ kbd {
 .toast {
   bottom: 218px;
   left: 50%;
+  z-index: 30;
+  width: max-content;
   max-width: min(440px, calc(100vw - 40px));
   padding: 10px 15px;
   border: 1px solid rgba(220, 190, 135, 0.21);
@@ -925,6 +923,18 @@ kbd {
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Over a screen that covers the game, messages keep clear of its text. */
+#app:has(> #pause-screen:not(.is-hidden)) .toast {
+  bottom: 18px;
+  background: rgb(10, 11, 18);
+}
+
+#app:has(> #hero-screen:not(.is-hidden)) .toast {
+  top: 20px;
+  bottom: auto;
+  background: rgb(10, 11, 18);
 }
 
 .screen-card {
@@ -1087,7 +1097,7 @@ kbd {
 }
 
 .gpu-notice {
-  top: 96px;
+  top: 124px;
   left: 50%;
   display: flex;
   flex-wrap: wrap;
@@ -1773,7 +1783,10 @@ kbd {
 
 @media (max-width: 980px) {
   .gpu-notice {
-    top: 150px;
+    top: 270px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
+    transform: none;
   }
 
   .hud-top {
@@ -1922,10 +1935,26 @@ kbd {
   }
 
   .cast-bar {
-    bottom: 184px;
+    bottom: 226px;
+  }
+
+  .toast {
+    bottom: 268px;
+  }
+
+  .dialogue-card {
+    bottom: 316px;
   }
 
   .help-card {
     display: none;
   }
+}
+
+/* Reduced Motion: controls and messages change at once instead of sliding. */
+.is-calm *,
+.is-calm *::before,
+.is-calm *::after {
+  transition: none !important;
+  animation: none !important;
 }

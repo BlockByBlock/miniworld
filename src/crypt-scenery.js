@@ -71,26 +71,27 @@ const distanceTo = ({ minX, maxX, minZ, maxZ }, x, z) => Math.hypot(
   Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ),
 );
 
-// Rock rises behind each room and stays low in front of it, where it would
-// stand between the camera and the hero.
+// The highest anything at this spot may stand without hiding a room from the
+// camera. Behind the rooms there is no limit.
+function cameraCeiling(zones, x, z) {
+  for (let step = 1.2; step < 16; step += 1.2) {
+    const [atX, atZ] = [x - TO_CAMERA.x * step, z - TO_CAMERA.z * step];
+    if (zones.some((zone) => distanceTo(zone, atX, atZ) < 0.8)) return step * TO_CAMERA.rise - 0.4;
+  }
+  return Infinity;
+}
+
+// Rock rises behind each room and stays low in front of it.
 function groundHeight(zones, x, z) {
   const distance = zones.reduce((least, zone) => Math.min(least, distanceTo(zone, x, z)), Infinity);
   // Rooms nobody has opened yet are still out of sight, over a dark pit.
   if (distance === 0) return -4.6 - drift(x * 0.4, z * 0.4) * 1.6;
-  let ceiling = Infinity;
-  for (let step = 1.2; step < 16; step += 1.2) {
-    const [atX, atZ] = [x - TO_CAMERA.x * step, z - TO_CAMERA.z * step];
-    if (zones.some((zone) => distanceTo(zone, atX, atZ) < 0.8)) {
-      ceiling = step * TO_CAMERA.rise - 0.4;
-      break;
-    }
-  }
   const ridges = drift(x * 0.11, z * 0.11) * 0.75 + drift(x * 0.31 + 9, z * 0.31) * 0.35;
   const cliffs = Math.min(1, (distance - 0.9) / 7);
   const height = -2.6 + cliffs * (ridges * 14.5 - 2.4) + (lattice(Math.round(x * 3), Math.round(z * 3)) - 0.5) * 1.1;
   // Rifts run between the ridges, down to where the glow comes from.
   const rift = 1 - Math.min(1, Math.abs(drift(x * 0.085 + 40, z * 0.085 + 17) - 0.5) / 0.055);
-  return Math.min(height - rift * 6.5 * Math.min(1, distance / 3), ceiling);
+  return Math.min(height - rift * 6.5 * Math.min(1, distance / 3), cameraCeiling(zones, x, z));
 }
 
 function wingColors(x, z, rock, glow, scratch) {
@@ -247,9 +248,14 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
     const distance = zones.reduce((least, zone) => Math.min(least, distanceTo(zone, x, z)), Infinity);
     if (distance < 1.6 || distance > 17 || y < -4.4) continue;
     if ([...crystals, ...spires].some((other) => Math.hypot(other.x - x, other.z - z) < 3.4)) continue;
-    const headroom = groundHeight(zones, x, z) + 0.1;
-    if (random() < 0.42) crystals.push({ x, y, z, size: Math.min(3, 1 + random() * 2.4) });
-    else if (headroom > 0.6) spires.push({ x, y, z, height: 2.5 + random() * 5 });
+    const headroom = cameraCeiling(zones, x, z) - y;
+    if (random() < 0.42) {
+      const size = Math.min(3, 1 + random() * 2.4, headroom);
+      if (size > 0.7) crystals.push({ x, y, z, size });
+    } else {
+      const height = Math.min(2.5 + random() * 5, headroom);
+      if (height > 1.6) spires.push({ x, y, z, height });
+    }
   }
 
   const group = new THREE.Group();
@@ -319,7 +325,9 @@ function createBeams(toLight, noise) {
       varying float vSeed;
       void main() {
         vec3 along = aFoot + uAxis * (position.y * 9.5 - 0.6);
-        vec3 side = normalize(cross(uAxis, cameraPosition - along));
+        // Seen along its own axis, a beam has no side to turn; any will do.
+        vec3 side = cross(uAxis, cameraPosition - along);
+        side = dot(side, side) > 1e-4 ? normalize(side) : vec3(1.0, 0.0, 0.0);
         vAt = position.xy;
         vSeed = aFoot.x * 0.37 + aFoot.z * 0.21;
         gl_Position = projectionMatrix * viewMatrix * vec4(along + side * position.x * position.z, 1.0);
@@ -335,7 +343,7 @@ function createBeams(toLight, noise) {
         float across = 1.0 - vAt.x * vAt.x;
         float dust = texture2D(uNoise, vec2(vAt.x * 0.32 + vSeed, vAt.y * 0.5 - uTime * 0.012)).r;
         float streaks = texture2D(uNoise, vec2(vAt.x * 0.55 + vSeed * 1.7 + uTime * 0.004, 0.3)).r;
-        float glow = across * across * smoothstep(0.0, 0.3, vAt.y) * pow(1.0 - vAt.y, 1.1) * 0.62;
+        float glow = across * across * smoothstep(0.0, 0.3, vAt.y) * pow(max(1.0 - vAt.y, 0.0), 1.1) * 0.62;
         gl_FragColor = vec4(uTint * glow * (0.35 + dust * 0.65) * (0.35 + streaks * 0.9), 1.0);
       }
     `,

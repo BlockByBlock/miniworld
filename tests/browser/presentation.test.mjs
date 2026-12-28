@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
+import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 
 // The only test that draws: it catches shader errors, blank scenes, and
@@ -97,6 +98,29 @@ test('the village and the crypt both render within budget, with every message re
       geometryGrowth: afterResolve.geometries - beforeCast.geometries,
     }, PERFORMANCE_BUDGET);
     assert.equal(combatVerdict.ok, true, `Combat cast budget violations: ${combatVerdict.violations.join('; ')}`);
+
+    // Everything a guardian can drop, none of which has been drawn yet.
+    await page.evaluate((itemIds) => {
+      for (const itemId of itemIds) window.__cryptTest.createLootAtPlayer(itemId);
+    }, Object.keys(WORLD_DATA.items));
+    const afterLoot = await sampleMetrics();
+    const lootVerdict = evaluateFrameBudget({
+      ...afterLoot,
+      programGrowth: afterLoot.programs - baselinePrograms,
+      geometryGrowth: afterLoot.geometries - beforeCast.geometries,
+    }, PERFORMANCE_BUDGET);
+    assert.equal(lootVerdict.ok, true, `Loot budget violations: ${lootVerdict.violations.join('; ')}`);
+
+    // A graphics driver can restart at any time. The game waits, then goes on.
+    await page.evaluate(() => {
+      window.__lostContext = document.querySelector('#scene').getContext('webgl2').getExtension('WEBGL_lose_context');
+      window.__lostContext.loseContext();
+    });
+    await page.locator('#render-status').waitFor({ state: 'visible' });
+    await page.evaluate(() => window.__lostContext.restoreContext());
+    await page.locator('#render-status').waitFor({ state: 'hidden' });
+    const recovered = await countColors();
+    assert.ok(recovered > 100, `after a restart the crypt drew ${recovered} colors`);
     assert.deepEqual(problems, []);
 
     // Other panels used to cover all four of these.

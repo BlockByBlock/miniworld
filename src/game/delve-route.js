@@ -81,6 +81,10 @@ export const DELVE_STEPS = [
   { type: 'moveTo', x: 0, z: 31.2 },
 ];
 
+// How far away a foe can be for this ability to be worth using. One the hero
+// casts on themselves is worth it as soon as a foe is near.
+export const reachOf = (ability) => ability.range || 9;
+
 // Fights through real useAction() calls until every listed enemy is dead: heal
 // when low, guard when pressed, then whatever hits. Returns false on defeat.
 export function fight(core, targetIds) {
@@ -99,7 +103,7 @@ export function fight(core, targetIds) {
     const health = player.hp / player.maxHp;
     const distance = distanceTo(foes[0]);
     const slot = [
-      health < 0.5 && 'heal', health < 0.8 && 'guard', distance < 5 && 'signature', 'interrupt', 'attack',
+      health < 0.5 && 'heal', health < 0.8 && 'guard', distance <= reachOf(kit.abilities.signature) && 'signature', 'interrupt', 'attack',
     ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
     if (slot) {
       core.tick(Math.max(0.1, kit.abilities[slot].recovery));

@@ -125,7 +125,8 @@ export function createCombat({
         break;
       case 'bolt':
         launch(slot, ability, target, () => {
-          if (!target.dead) {
+          // A gate may have closed on the target while the bolt was in the air.
+          if (!target.dead && canReach(target)) {
             emit('landed', { slot, ability, target });
             strike(slot, target);
           }
@@ -259,6 +260,8 @@ export function createCombat({
   }
 
   function damageEnemy(enemy, amount, info) {
+    // Two blows can land in the same moment; only the first one kills.
+    if (enemy.dead) return;
     enemy.awake = true;
     enemy.hp = Math.max(0, enemy.hp - amount);
     emit('enemy-hit', { enemy, amount, ...info });
@@ -355,7 +358,10 @@ export function createCombat({
   // when a saved run resumes.
   function resetCompanions(summoned = []) {
     const { companions } = getState();
-    for (const companion of companions.splice(0)) emit('companion-left', { companion });
+    for (const companion of companions.splice(0)) {
+      companion.down = true;
+      emit('companion-left', { companion });
+    }
     focus = null;
     for (const [kind, definition] of Object.entries(getKit().companions)) {
       if (definition.from === 'start' || summoned.includes(kind)) addCompanion(kind);
@@ -401,6 +407,8 @@ export function createCombat({
       companion.remaining -= delta;
       if (companion.remaining > 0 && !companion.down) continue;
       companions.splice(index, 1);
+      // An enemy may still be swinging at it.
+      companion.down = true;
       emit('companion-left', { companion });
     }
     stepCompanions({

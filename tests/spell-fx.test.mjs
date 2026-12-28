@@ -80,6 +80,27 @@ test('an idle effect buffer draws nothing, and a full one replaces its oldest sp
   assert.equal(sprites.geometry.getAttribute('aOrigin').getX(4), capacity + 4);
 });
 
+test('a long effect survives any number of short ones, and the clock starting over', () => {
+  const fx = createSpellFx({ particles: new THREE.Texture(), sigils: new THREE.Texture(), noise: new THREE.Texture() });
+  const [, volumes] = fx.group.children[0].children;
+  const origins = volumes.geometry.getAttribute('aOrigin');
+  // Marked by its position; its birth has to keep up with the clock.
+  const longOne = () => {
+    for (let index = 0; index < volumes.geometry.instanceCount; index += 1) if (origins.getX(index) === 77) return origins.getW(index);
+    return null;
+  };
+  // Just before the clock starts over.
+  for (let second = 0; second < 995; second += 1) fx.update(1);
+  fx.volume({ x: 77, life: 20 });
+  const age = () => fx.group.children[1].material.uniforms.uTime.value - longOne();
+  for (let step = 1; step <= 600; step += 1) {
+    fx.volume({ life: 0.1 });
+    fx.update(1 / 60);
+    assert.notEqual(longOne(), null, `gone after ${step} short effects`);
+    assert.ok(Math.abs(age() - step / 60) < 1e-3, `it is ${age()} s old after ${step / 60} s`);
+  }
+});
+
 test('merging props keeps every face the camera can see and leaves moving ones alone', () => {
   const group = new THREE.Group();
   const picture = new THREE.Texture();

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 const SAMPLES = 48;
 const BETWEEN = 4;
 const FADE_SECONDS = 0.2;
+const WIDEST_TURN = Math.PI * 0.65;
 
 const VERT = /* glsl */ `
   attribute vec2 aLook; // born, 0 at the grip and 1 at the tip
@@ -35,7 +36,7 @@ const FRAG = /* glsl */ `
 
 // The two ends of the blade in the weapon's own space: a little above the grip,
 // and the far end of its longest side.
-function measureBlade(weapon) {
+export function measureBlade(weapon) {
   weapon.updateWorldMatrix(true, true);
   const inverse = weapon.matrixWorld.clone().invert();
   const bounds = new THREE.Box3();
@@ -106,6 +107,13 @@ export function createBladeTrail() {
     let sweep = Math.atan2(to.x - hero.x, to.z - hero.z) - start;
     if (sweep > Math.PI) sweep -= Math.PI * 2;
     if (sweep < -Math.PI) sweep += Math.PI * 2;
+    // Passing over the hero, as an overhead chop does, is not a turn around them.
+    if (Math.abs(sweep) > WIDEST_TURN) {
+      next[at] = last[at] + (to.x - last[at]) * along;
+      next[at + 1] = last[at + 1] + (to.y - last[at + 1]) * along;
+      next[at + 2] = last[at + 2] + (to.z - last[at + 2]) * along;
+      return;
+    }
     const angle = start + sweep * along;
     const from = Math.hypot(last[at] - hero.x, last[at + 2] - hero.z);
     const reach = from + (Math.hypot(to.x - hero.x, to.z - hero.z) - from) * along;

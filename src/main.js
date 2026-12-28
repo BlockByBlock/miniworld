@@ -38,12 +38,13 @@ import { mergeStatics } from './static-merge.js';
 import { createBakedShade } from './baked-shade.js';
 import { createStoneFinish } from './stone-finish.js';
 import { createCryptScenery } from './crypt-scenery.js';
-import { DUSK, TOWN_GROUND, createTownScenery, forestSpots } from './town-scenery.js';
+import { DUSK, EFFECT_DROP, TOWN_GROUND, createTownScenery, forestSpots } from './town-scenery.js';
 import { createTorchFx } from './torch-fx.js';
 import {
   PERFORMANCE_BUDGET,
   collectDungeonLightRecipes,
   computeAdaptiveResolution,
+  createFrameSampler,
   createSceneryWatch,
   createFrameCadence,
   detectSoftwareRenderer,
@@ -196,7 +197,6 @@ const dialogueActions = $('#dialogue-actions');
 const MAX_RENDER_PIXEL_RATIO = PERFORMANCE_BUDGET.maxPixelRatio;
 const MAX_RENDER_PIXELS = PERFORMANCE_BUDGET.maxRenderPixels;
 const MIN_RESOLUTION_SCALE = PERFORMANCE_BUDGET.minResolutionScale;
-const RESOLUTION_SAMPLE_SECONDS = PERFORMANCE_BUDGET.resolutionSampleSeconds;
 const RESOLUTION_CHANGE_COOLDOWN = PERFORMANCE_BUDGET.resolutionChangeCooldown;
 const MAX_BLOB_SHADOWS = PERFORMANCE_BUDGET.maxBlobShadows;
 const DISTANT_ANIMATION_INTERVAL = 0.1;
@@ -274,12 +274,12 @@ const state = {
   // is in the entrance room at z=32.4.
   exitPosition: new THREE.Vector3(EXIT_POSITION.x, 0, EXIT_POSITION.z),
   elapsed: 0,
+  // Runs slower with Reduced Motion on. Flames, water, and the like follow it.
+  ambientTime: 0,
   uiTimer: 0,
   overlayTimer: 0,
   weaponUiSheathed: null,
   resolutionScale: 1,
-  frameSampleSeconds: 0,
-  frameSampleFrames: 0,
   resolutionCooldown: 0,
   fastFrameSamples: 0,
   interactionCount: 0,
@@ -290,6 +290,8 @@ const state = {
 function isSpell(ability) {
   return ['heal', 'ward', 'blast'].includes(ability.kind) || ['fire', 'frost'].includes(ability.projectile);
 }
+
+const CALM_PACE = 0.2;
 
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
 const isRunActive = () => runInProgress() && !state.paused && !state.heroScreenOpen;
@@ -302,7 +304,9 @@ let settings = readSettings(saveStorage, { prefersReducedMotion });
 let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
-const sceneryWatch = createSceneryWatch();
+const frameSampler = createFrameSampler();
+const townWatch = createSceneryWatch();
+const cryptWatch = createSceneryWatch();
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
 let heroScreen = null;
@@ -457,7 +461,7 @@ function pauseRendering() {
 
 function resumeRendering() {
   renderingPaused = false;
-  if (state.loaded) restoreShade();
+  restoreShade();
   controls.enabled = isRunActive() || !state.loaded;
   clock.getDelta();
   frameCadence.reset();
@@ -472,7 +476,6 @@ const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
 const projectedAnchor = new THREE.Vector3();
 const spellOrigin = new THREE.Vector3();
-const spellTarget = new THREE.Vector3();
 const movementDirection = new THREE.Vector3();
 const cameraForward = new THREE.Vector3();
 const cameraRight = new THREE.Vector3();
@@ -626,17 +629,20 @@ function syncHeroPresentation() {
   syncDifficultyUi();
 }
 
-// Every hero's actor is built once and kept, so changing hero in town only
+// Every hero's actor is built at startup and kept, so changing hero in town only
 // swaps which one is in the scene.
-function showHeroActor() {
-  const { heroId, hero } = kit;
-  let actor = heroActors.get(heroId);
-  if (!actor) {
-    actor = spawnActor({
+function buildHeroActors() {
+  for (const [heroId, hero] of Object.entries(HEROES.roster)) {
+    const actor = spawnActor({
       ...hero, ...WORLD_DATA.player, type: 'player', name: hero.name, sceneRoot: townScene,
     });
+    actor.root.removeFromParent();
     heroActors.set(heroId, actor);
   }
+}
+
+function showHeroActor() {
+  const actor = heroActors.get(kit.heroId);
   if (player && player !== actor) {
     actor.root.position.copy(player.root.position);
     actor.root.rotation.copy(player.root.rotation);
@@ -671,9 +677,10 @@ function setHero(heroId, { signatureId = heroPrefs.signatures[heroId] } = {}) {
   if (state.mode !== 'town' || state.teleporting) return { ok: false, reason: 'locked-in-dungeon' };
   if (!Object.hasOwn(HEROES.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
   const changed = heroId !== state.heroId;
-  player.pendingAction = null;
-  player.attackTarget = null;
-  player.attackTimer = 0;
+  // Before the heroes swap, because some of it belongs to the one leaving.
+  stopHeroAction();
+  spellFx.clear();
+  calmTownDummy();
   applyHeroChoice({ heroId, signatureId });
   state.playerHp = state.playerMaxHp;
   combat.clearEffects();
@@ -722,8 +729,8 @@ function getHeroState() {
 
 function setHeroScreenOpen(open) {
   if (open === state.heroScreenOpen || !runInProgress()) return;
-  if (open && state.paused) setPaused(false);
   state.heroScreenOpen = open;
+  if (open && state.paused) setPaused(false);
   clearInputState();
   controls.enabled = !open && !state.paused && !renderingPaused;
   heroScreenRoot.classList.toggle('is-hidden', !open);
@@ -751,7 +758,8 @@ function setHeroScreenOpen(open) {
     heroScreen.refresh({ focus: true });
   }
   for (const element of app.children) {
-    if (element !== heroScreenRoot) element.inert = open;
+    // Inert text is not read out, and a hero's first words are a toast.
+    if (element !== heroScreenRoot && element !== toast) element.inert = open;
   }
   if (!open) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -771,11 +779,15 @@ function applySettingsEffects() {
     autoLootButton.textContent = settings.autoLoot ? 'On' : 'Off';
     autoLootButton.setAttribute('aria-pressed', String(settings.autoLoot));
   }
+  document.body.classList.toggle('is-calm', settings.reducedMotion);
   cryptParticles?.setVisible(!settings.reducedMotion);
   spellShow?.setDensity(settings.reducedMotion ? 0.35 : 1);
   if (settings.reducedMotion) {
     state.cameraShake = 0;
     state.cameraFovKick = 0;
+    endLightFlash();
+    ghostPack?.clear();
+    if (player) stopWhirl();
     for (const light of dungeonLightPool) {
       light.intensity = light.userData.baseIntensity ?? 0;
     }
@@ -790,7 +802,7 @@ function updateSetting(patch, toastMessage = null) {
   writeSettings(saveStorage, settings);
   if (settings.fpsCap !== prevFpsCap) {
     frameCadence.reset();
-    resetFrameSample();
+    frameSampler.reset();
   }
   applySettingsEffects();
   if (toastMessage) setToast(toastMessage, 1400);
@@ -1067,11 +1079,6 @@ function buildDungeonLightPool() {
   }
 }
 
-function resetFrameSample() {
-  state.frameSampleSeconds = 0;
-  state.frameSampleFrames = 0;
-}
-
 function applyAdaptiveResolutionScale(nextScale) {
   const clamped = THREE.MathUtils.clamp(nextScale, MIN_RESOLUTION_SCALE, 1);
   if (Math.abs(clamped - state.resolutionScale) < 0.001) return;
@@ -1082,20 +1089,18 @@ function applyAdaptiveResolutionScale(nextScale) {
 }
 
 function updateAdaptiveQuality(frameDelta) {
-  if (!state.loaded || document.hidden || frameDelta <= 0 || frameDelta > 0.25) {
-    resetFrameSample();
+  if (!isRunActive() || document.hidden || frameDelta <= 0) {
+    frameSampler.reset();
     return;
   }
   state.resolutionCooldown = Math.max(0, state.resolutionCooldown - frameDelta);
-  state.frameSampleSeconds += frameDelta;
-  state.frameSampleFrames += 1;
-  if (state.frameSampleSeconds < RESOLUTION_SAMPLE_SECONDS) return;
+  const averageFrameMs = frameSampler.add(frameDelta);
+  if (averageFrameMs === null) return;
 
-  const averageFrameMs = (state.frameSampleSeconds * 1000) / state.frameSampleFrames;
-  resetFrameSample();
-  if (sceneryWatch.sample({ averageFrameMs, currentScale: state.resolutionScale, fpsCap: settings.fpsCap })) {
-    townScenery.lighten();
-    cryptScenery.lighten();
+  // Each place is judged on its own, because the village draws much more.
+  const place = state.mode === 'town' ? { watch: townWatch, scenery: townScenery } : { watch: cryptWatch, scenery: cryptScenery };
+  if (place.watch.sample({ averageFrameMs, currentScale: state.resolutionScale, fpsCap: settings.fpsCap })) {
+    place.scenery.lighten();
   }
   const decision = computeAdaptiveResolution({
     averageFrameMs,
@@ -1144,7 +1149,7 @@ function updateBlobShadows() {
   const actors = state.mode === 'town' ? [player, ...townNpcs, ...townAnimals, ...beasts] : [player, ...enemies, ...beasts];
   let count = 0;
   for (const actor of actors) {
-    if (!actor || actor.dead || !actor.root.visible || count >= MAX_BLOB_SHADOWS) continue;
+    if (!actor || actor.dead || actor.companion?.down || !actor.root.visible || count >= shadowMesh.instanceMatrix.count) continue;
     const radius = actor.profileKey === 'warden' ? 1.05 : actor.type === 'player' ? 0.62 : 0.56;
     blobShadowPosition.set(actor.root.position.x, 0.035, actor.root.position.z);
     blobShadowScale.set(radius, radius, 1);
@@ -1431,6 +1436,7 @@ function buildGates() {
 
 function buildActors() {
   buildCompanionActors();
+  buildHeroActors();
   showHeroActor();
   for (const spawn of WORLD_DATA.enemySpawns) {
     const [x, z] = spawn.position;
@@ -1609,6 +1615,13 @@ function createTownPracticeTarget(root) {
   return dummy;
 }
 
+function calmTownDummy() {
+  if (!townDummy) return;
+  clearBurn(townDummy);
+  townDummy.frozenTimer = 0;
+  townDummy.stunTimer = 0;
+}
+
 function updateTownDummy(delta) {
   if (!townDummy) return;
   if (townDummy.recoil > 0) {
@@ -1723,8 +1736,8 @@ function bakeShade() {
 }
 
 function restoreShade() {
-  cryptShade.restore(renderer);
-  townShade.restore(renderer);
+  cryptShade?.restore(renderer);
+  townShade?.restore(renderer);
 }
 
 // For what stands apart from the merged props: gates, chests, and sails.
@@ -1888,21 +1901,14 @@ function enterDungeon(checkpoint = null) {
   trailTimeout = null;
   clearClickMove();
   practiceMeter.reset();
-  if (townDummy) {
-    clearBurn(townDummy);
-    townDummy.frozenTimer = 0;
-  }
+  frameSampler.reset();
+  stopHeroAction();
+  calmTownDummy();
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
   else runTracker.reset(state.elapsed);
   combat.clearEffects();
-  player.pendingAction = null;
-  player.attackTarget = null;
-  player.attackTimer = 0;
-  player.attackLock = 0;
-  player.attackCooldown = 0;
   combatTextPool.clear();
   state.mode = 'dungeon';
-  for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
   spellFx.clear();
   dungeonScene.add(combatFxRoot);
   combatFxRoot.position.y = 0;
@@ -2528,6 +2534,9 @@ function lootMaterialsFor(itemId) {
       emissiveIntensity: 1.15,
       roughness: 0.35,
       metalness: item.kind === 'equipment' ? 0.65 : 0.18,
+      // These two let it share the frost cages' shader.
+      flatShading: true,
+      transparent: true,
     }),
     ring: new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.68 }),
   };
@@ -2535,19 +2544,23 @@ function lootMaterialsFor(itemId) {
   return cached;
 }
 
-function createLootVisual(itemId, position) {
-  const item = ITEM_DEFS[itemId];
-  const zoneId = zoneAtPosition(position)?.id ?? state.currentRoomId;
+function createLootModel(itemId) {
   const geometries = ensureLootAssets();
   const materials = lootMaterialsFor(itemId);
   const root = new THREE.Group();
-  const core = new THREE.Mesh(
-    item.kind === 'equipment' ? geometries.equipmentCore : geometries.consumableCore,
-    materials.core,
+  root.add(
+    new THREE.Mesh(
+      ITEM_DEFS[itemId].kind === 'equipment' ? geometries.equipmentCore : geometries.consumableCore,
+      materials.core,
+    ),
+    new THREE.Mesh(geometries.ring, materials.ring),
   );
-  root.add(core);
-  const ring = new THREE.Mesh(geometries.ring, materials.ring);
-  root.add(ring);
+  return root;
+}
+
+function createLootVisual(itemId, position) {
+  const zoneId = zoneAtPosition(position)?.id ?? state.currentRoomId;
+  const root = createLootModel(itemId);
   root.position.copy(position);
   root.position.y = 0.36;
   zoneRenderGroups.get(zoneId).add(root);
@@ -2916,17 +2929,22 @@ function createSpellRing(color, radius = 0.55) {
   return ring;
 }
 
-function spellTargetPosition(target) {
-  return spellTarget.copy(target.root.position).setY(target.root.position.y + target.height * 0.56).clone();
+function spellTargetPosition(target, position) {
+  return position.copy(target.root.position).setY(target.root.position.y + target.height * 0.56);
 }
+
+const TRAIL_SECONDS = 0.022;
 
 // Flies a bolt from the hero's hands and calls `arrive` when it gets there.
 function spawnSpellProjectile(slot, ability, target, arrive) {
   spellOrigin.set(0, 1.14, 0.66);
   player.root.localToWorld(spellOrigin);
-  const destination = spellTargetPosition(target);
+  const destination = spellTargetPosition(target, new THREE.Vector3());
   const visual = projectilePool?.acquire(ability.projectile, spellOrigin) ?? null;
-  if (visual) visual.root.lookAt(destination);
+  if (visual) {
+    visual.root.position.y -= combatFxRoot.position.y;
+    visual.root.lookAt(destination);
+  }
   spellProjectiles.push({
     projectile: ability.projectile,
     visual,
@@ -2936,6 +2954,7 @@ function spawnSpellProjectile(slot, ability, target, arrive) {
     destination,
     duration: projectileFlightSeconds(ability.projectile, spellOrigin.distanceTo(destination)),
     life: 0,
+    trailTimer: 0,
   });
   playSfx(ability.projectile === 'silence' ? 'arrow-launch' : `${ability.projectile}-launch`);
 }
@@ -2945,13 +2964,20 @@ function updateSpellProjectiles(delta) {
     const projectile = spellProjectiles[index];
     projectile.life += delta;
     const progress = THREE.MathUtils.clamp(projectile.life / projectile.duration, 0, 1);
-    const destination = projectile.target.dead ? projectile.destination : spellTargetPosition(projectile.target);
-    projectile.destination = destination;
+    const { destination } = projectile;
+    if (!projectile.target.dead) spellTargetPosition(projectile.target, destination);
     if (projectile.visual) {
-      projectile.visual.root.position.lerpVectors(projectile.start, destination, progress);
-      projectile.visual.root.lookAt(destination);
-      projectile.visual.core.rotation.z += delta * 9;
-      spellShow.trail(projectile.projectile, projectile.visual.root.position);
+      const { root, core } = projectile.visual;
+      root.position.lerpVectors(projectile.start, destination, progress);
+      // Effects stand lower in the village than the world they are measured in.
+      root.position.y -= combatFxRoot.position.y;
+      root.lookAt(destination);
+      core.rotation.z += delta * 9;
+      projectile.trailTimer -= delta;
+      if (projectile.trailTimer <= 0) {
+        projectile.trailTimer = settings.reducedMotion ? TRAIL_SECONDS * 3 : TRAIL_SECONDS;
+        spellShow.trail(projectile.projectile, root.position);
+      }
     }
     if (progress < 1) continue;
     projectilePool?.release(projectile.visual);
@@ -3027,6 +3053,22 @@ let whirlSeconds = 0;
 function stopWhirl() {
   whirlSeconds = 0;
   player.visual.rotation.y = 0;
+}
+
+// Ends whatever the hero was doing, including what is still in the air, so none
+// of it carries over to another hero, another place, or the end of the run.
+function stopHeroAction() {
+  player.pendingAction = null;
+  player.attackTarget = null;
+  player.attackTimer = 0;
+  player.attackLock = 0;
+  player.attackCooldown = 0;
+  player.movesWhileActing = false;
+  for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
+  bladeTrail.clear();
+  ghostPack.clear();
+  stopWhirl();
+  endLightFlash();
 }
 
 function updateWhirl(delta) {
@@ -3106,7 +3148,11 @@ function updateCompanionNameplates() {
     projectedAnchor.project(camera);
     const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    nameplate.element.classList.toggle('is-hidden', Math.abs(projectedAnchor.z) > 1);
+    const visible = Math.abs(projectedAnchor.z) <= 1
+      && x > -70 && x < window.innerWidth + 70
+      && y > 20 && y < window.innerHeight + 40;
+    nameplate.element.classList.toggle('is-hidden', !visible);
+    if (!visible) continue;
     nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     nameplate.healthFill.style.width = `${(companion.hp / companion.maxHp) * 100}%`;
   }
@@ -3178,7 +3224,7 @@ function updateTelegraphs(delta) {
     }
     telegraph.attack.castRemaining = telegraph.life;
     const progress = 1 - Math.max(0, telegraph.life / telegraph.duration);
-    if (telegraph.slot) telegraphPool.updateSlot(telegraph.slot, progress, state.elapsed);
+    if (telegraph.slot) telegraphPool.updateSlot(telegraph.slot, progress, state.ambientTime, settings.reducedMotion);
   }
 }
 
@@ -3360,6 +3406,8 @@ const COMBAT_EFFECTS = {
     player.play(['hit'], { once: true, force: true });
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
+    // A hit staggers the hero, unless a spell cast on the move is still building up.
+    if (!player.pendingAction) player.movesWhileActing = false;
     updateHealthUi();
     spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
@@ -3493,7 +3541,7 @@ function updateCompanionActors(delta) {
 
 function updateCompanions(delta) {
   const foes = state.mode === 'town'
-    ? (townDummy && selectedTarget === townDummy && player.attackCooldown > 0 ? [townDummy] : [])
+    ? (townDummy && selectedTarget === townDummy && state.weaponReadyTimer > 0 ? [townDummy] : [])
     : enemies.filter((enemy) => !enemy.dead && enemy.awake && !enemy.evading && isEnemyAccessible(enemy));
   combat.updateCompanions(delta, foes);
   updateCompanionActors(delta);
@@ -3561,6 +3609,7 @@ function useAction(slot, target = selectedTarget) {
   if (!ability.castWhileMoving) clearClickMove();
   // The hero may walk again shortly after the blow lands, but not act.
   player.attackLock = Math.min(recovery, windup + 0.3);
+  player.movesWhileActing = Boolean(ability.castWhileMoving);
   player.attackCooldown = recovery;
   player.attackTimer = windup;
   player.currentCastDuration = windup;
@@ -3590,16 +3639,22 @@ function applyPlayerAction() {
   updateActionUi();
 }
 
+const RUSH_STEP = 0.3;
+
 // Carries the hero to the target during a rush, so the blow lands on arrival.
 function updateRush(delta) {
   const ability = kit.abilities[player.pendingAction];
-  if (!ability?.rush || !player.attackTarget) return;
-  tempVector.subVectors(player.attackTarget.root.position, player.root.position).setY(0);
+  const target = player.attackTarget;
+  if (!ability?.rush || !target || target.dead) return;
+  tempVector.subVectors(target.root.position, player.root.position).setY(0);
   const gap = tempVector.length() - RUSH_STOP_DISTANCE;
   if (gap <= 0) return;
-  const step = Math.min(gap, (gap / Math.max(player.attackTimer, delta)) * delta);
-  tempVector.normalize().multiplyScalar(step);
-  moveActorWithinMap(player, tempVector.x, tempVector.z, DUNGEON_ACTOR_PADDING);
+  tempVector.normalize();
+  // In short steps, because collisions only look at where a step ends.
+  for (let left = gap * Math.min(1, delta / player.attackTimer); left > 1e-4; left -= RUSH_STEP) {
+    const step = Math.min(left, RUSH_STEP);
+    moveActorWithinMap(player, tempVector.x * step, tempVector.z * step, DUNGEON_ACTOR_PADDING);
+  }
 }
 
 function attemptAttack() {
@@ -3627,13 +3682,15 @@ function updatePlayer(delta) {
   if (player.dead) return;
   state.footstepTimer = Math.max(0, state.footstepTimer - delta);
   if (player.attackTimer > 0) {
+    // First, so the last frame of a rush still covers its share of the ground.
+    updateRush(Math.min(delta, player.attackTimer));
     player.attackTimer -= delta;
     if (player.attackTimer <= 0) applyPlayerAction();
-    else updateRush(delta);
     if (!isRunActive()) return;
   }
-  const movingCastAllowed = Boolean(kit.abilities[player.pendingAction]?.castWhileMoving);
-  if (player.attackLock <= 0 || movingCastAllowed) {
+  if (player.attackLock <= 0 || player.movesWhileActing) {
+    // Until a moving cast goes off, the hero keeps facing the target.
+    const free = player.attackLock <= 0 || player.attackTimer <= 0;
     const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
       - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
@@ -3650,7 +3707,7 @@ function updatePlayer(delta) {
       const cameraRelative = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
       movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
       moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
-      if (player.attackLock <= 0) {
+      if (free) {
         player.faceDirection(movementDirection);
         player.play(['running', 'walking']);
       }
@@ -3679,7 +3736,7 @@ function updatePlayer(delta) {
           clearClickMove();
           player.play(['idle']);
         } else {
-          if (player.attackLock <= 0) {
+          if (free) {
             player.faceDirection(tempVector);
             player.play(['running', 'walking']);
           }
@@ -4137,23 +4194,16 @@ function finishRun(success) {
   clearInputState();
   controls.enabled = false;
   combat.clearEffects();
-  player.pendingAction = null;
-  player.attackTarget = null;
-  player.attackTimer = 0;
+  stopHeroAction();
   for (const enemy of enemies) {
     enemy.pendingEnemyAttack = null;
     enemy.nameplate?.element.classList.add('is-hidden');
   }
   for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
-  for (const projectile of spellProjectiles.splice(0)) projectilePool?.release(projectile.visual);
   for (const telegraph of telegraphs.splice(0)) telegraphPool?.release(telegraph.slot);
   wardDome.mesh.visible = false;
   frostCages?.clear();
-  projectilePool?.clear();
   telegraphPool?.clear();
-  bladeTrail?.clear();
-  ghostPack?.clear();
-  stopWhirl();
   hitFlash?.clear();
   combatTextPool.clear();
   castBar.classList.add('is-hidden');
@@ -4210,8 +4260,9 @@ function startNewGame() {
 
 function setPaused(paused) {
   if (paused === state.paused || !runInProgress()) return;
-  if (paused && state.heroScreenOpen) setHeroScreenOpen(false);
+  // Set before the other screen closes, or closing it would let the game run on.
   state.paused = paused;
+  if (paused && state.heroScreenOpen) setHeroScreenOpen(false);
   clearInputState();
   controls.enabled = !paused && !state.heroScreenOpen && !renderingPaused;
   pauseScreen.classList.toggle('is-hidden', !paused);
@@ -4448,6 +4499,7 @@ function animate() {
   const delta = Math.min(frameDelta, 0.05);
   if (isRunActive()) {
     state.elapsed += delta;
+    state.ambientTime += delta * (settings.reducedMotion ? CALM_PACE : 1);
     combat.tick(delta);
     player.update(delta);
     updatePlayer(delta);
@@ -4511,15 +4563,15 @@ function animate() {
       const wardenPhaseTwo = isWardenPhaseTwo();
       updateDungeonLightFlicker(state.elapsed);
       moodLighting.update(delta);
-      cryptFinish.update(state.elapsed);
-      cryptScenery.update(state.elapsed, moodLighting.beam);
+      cryptFinish.update(state.ambientTime);
+      cryptScenery.update(state.ambientTime, moodLighting.beam);
       updateMist(delta);
       updateSlowEffects(delta);
-      torchFx?.update(state.elapsed, visibleZoneIds, camera.quaternion);
-      gateFx?.update(delta, state.elapsed, state.gates, gateLockKind);
-      causticWater?.update(state.elapsed);
-      cryptParticles?.update(state.elapsed, visibleZoneIds, wardenPhaseTwo, delta);
-      floorSigils?.update(state.elapsed, {
+      torchFx?.update(state.ambientTime, visibleZoneIds, camera.quaternion);
+      gateFx?.update(delta, state.ambientTime, state.gates, gateLockKind);
+      causticWater?.update(state.ambientTime);
+      cryptParticles?.update(state.ambientTime, visibleZoneIds, wardenPhaseTwo, delta);
+      floorSigils?.update(state.ambientTime, {
         westSeal: state.seals.west,
         eastSeal: state.seals.east,
         archiveKey: state.archiveKey,
@@ -4674,14 +4726,18 @@ try {
   applyMuted(false);
 }
 
+// One of everything an enemy can drop, parked out of sight.
+function createLootSamples() {
+  const samples = new THREE.Group();
+  for (const itemId of Object.keys(ITEM_DEFS)) samples.add(createLootModel(itemId));
+  samples.position.y = -100;
+  return samples;
+}
+
 // compileAsync prepares shaders only; geometry reaches the GPU the first time
-// it is drawn. Draw the pooled effects parked at y = -100 once at startup, plus
-// the loot shapes, so the first cast or drop does not stall a fight.
-function uploadPooledGeometries(material) {
-  const loot = new THREE.Group();
-  for (const geometry of Object.values(ensureLootAssets())) loot.add(new THREE.Mesh(geometry, material));
-  loot.position.y = -100;
-  scene.add(loot);
+// it is drawn. Draw the pooled effects parked at y = -100 once at startup, so
+// the first cast or drop does not stall a fight.
+function uploadPooledGeometries() {
   const warmupCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 20);
   warmupCamera.position.set(0, -98, 6);
   warmupCamera.lookAt(0, -100, 0);
@@ -4696,7 +4752,6 @@ function uploadPooledGeometries(material) {
     root.position.y = 0;
     root.visible = false;
   }
-  loot.removeFromParent();
 }
 
 async function start() {
@@ -4730,8 +4785,11 @@ async function start() {
       clickMoveMarkerDungeon.visible = true;
     }
     cryptParticles?.update(0, new Set(['entrance', 'hub']), false);
+    const lootSamples = createLootSamples();
+    scene.add(lootSamples);
     await renderer.compileAsync(scene, camera);
-    uploadPooledGeometries(clickMoveMarkerDungeon.material);
+    uploadPooledGeometries();
+    lootSamples.removeFromParent();
     if (clickMoveMarkerDungeon) clickMoveMarkerDungeon.visible = false;
     frostCages?.setPrewarmVisible(false);
     telegraphPool?.setPrewarmVisible(false);
@@ -4755,7 +4813,7 @@ async function start() {
     if (player.handWeapon) player.handWeapon.visible = prevHandVisible;
     townScene.add(combatFxRoot);
     // Village ground is level with everyone's feet; crypt tiles stand higher.
-    combatFxRoot.position.y = -0.16;
+    combatFxRoot.position.y = -EFFECT_DROP;
     state.loaded = true;
     applySettingsEffects();
     updateModeUi();

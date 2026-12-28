@@ -112,10 +112,15 @@ const HERO_FIELDS = {
   height: isPositive,
   maxHp: isPositive,
 };
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'signatures', 'talents'];
 const WEAPON = shape({
   assetKey: isText,
   stow: optional(shape({ position: isVector, rotation: isVector })),
 });
+
+function checkNames(path, record, allowed, message, errors) {
+  for (const key of Object.keys(record)) if (!allowed.includes(key)) errors.add(`${path}.${key}`, message);
+}
 
 function checkFields(path, record, fields, required, errors) {
   if (!isRecord(record)) {
@@ -142,8 +147,9 @@ function checkAbility(path, ability, errors) {
   }
 }
 
-export function validateHeroes(heroes, assets, errors) {
+export function validateHeroes(heroes, assets, errors, { assetPaths } = {}) {
   if (!isRecord(heroes)) return;
+  checkNames('heroes', heroes, ['default', 'heal', 'roster', 'companions'], 'unknown field', errors);
   const { roster, companions, heal } = heroes;
   if (!isRecord(roster) || Object.keys(roster).length === 0) {
     errors.add('heroes.roster', 'expected a non-empty object');
@@ -174,7 +180,9 @@ export function validateHeroes(heroes, assets, errors) {
     for (const [field, check] of Object.entries(HERO_FIELDS)) {
       if (!check(hero[field])) errors.add(`${path}.${field}`, EXPECTATIONS.get(check));
     }
+    checkNames(path, hero, [...Object.keys(HERO_FIELDS), ...HERO_PARTS], 'unknown field', errors);
     checkAsset(`${path}.assetKey`, hero.assetKey);
+    if (assetPaths && !assetPaths.has(hero.portrait)) errors.add(`${path}.portrait`, `path does not exist: ${hero.portrait}`);
     for (const [slot, weapon] of Object.entries(hero.weapons ?? {})) {
       if (!['main', 'off'].includes(slot) || !WEAPON(weapon)) errors.add(`${path}.weapons.${slot}`, 'has an invalid value');
       else checkAsset(`${path}.weapons.${slot}.assetKey`, weapon.assetKey);
@@ -192,17 +200,16 @@ export function validateHeroes(heroes, assets, errors) {
       errors.add(path, 'signature and talent ids must be unique non-empty strings');
       continue;
     }
+    // The heal is everyone's, and key 6 comes from the signatures.
+    checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard'], 'unknown ability slot', errors);
     for (const talent of hero.talents) {
       const talentPath = `${path}.talents.${talent.id}`;
       for (const field of ['name', 'icon', 'description']) {
         if (!isText(talent[field])) errors.add(`${talentPath}.${field}`, 'expected a non-empty string');
       }
-      for (const key of Object.keys(talent.effect ?? {})) {
-        if (!['abilities', 'passives'].includes(key)) errors.add(`${talentPath}.effect.${key}`, 'unknown effect');
-      }
-      for (const slot of Object.keys(talent.effect?.abilities ?? {})) {
-        if (!ABILITY_SLOTS.includes(slot)) errors.add(`${talentPath}.effect.abilities.${slot}`, 'unknown ability slot');
-      }
+      checkNames(talentPath, talent, ['id', 'name', 'icon', 'description', 'effect'], 'unknown field', errors);
+      checkNames(`${talentPath}.effect`, talent.effect ?? {}, ['abilities', 'passives'], 'unknown effect', errors);
+      checkNames(`${talentPath}.effect.abilities`, talent.effect?.abilities ?? {}, ABILITY_SLOTS, 'unknown ability slot', errors);
       if (Object.keys(talent.effect?.abilities ?? {}).length + Object.keys(talent.effect?.passives ?? {}).length === 0) {
         errors.add(`${talentPath}.effect`, 'does nothing');
       }

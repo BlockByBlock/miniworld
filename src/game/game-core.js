@@ -531,7 +531,7 @@ export function createGameCore({
 
   function setHero(heroId, { signatureId = null } = {}) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (state.mode !== 'town') return { ok: false, reason: 'locked-in-dungeon' };
+    if (state.mode !== 'town' || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
     Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
     kit = resolveKit(heroes, state);
@@ -796,8 +796,15 @@ export function createGameCore({
     }
     const restoredKit = resolveKit(heroes, restored);
     for (const companion of restored.companions) {
-      validateCheckpointShape(companion, { uid: '', kind: '', hp: 0, down: false, x: 0, z: 0 }, 'companions');
-      if (!Object.hasOwn(restoredKit.companions, companion.kind)) throw new TypeError('Invalid checkpoint companion');
+      validateCheckpointShape(companion, {
+        uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
+      }, 'companions');
+      const { kind, hp, maxHp, remaining, cooldown, windup, stuck } = companion;
+      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== restoredKit.companions[kind].maxHp
+        || hp < 0 || hp > maxHp || cooldown < 0 || windup < 0 || stuck < 0
+        || !(remaining === null || (Number.isFinite(remaining) && remaining > 0))) {
+        throw new TypeError('Invalid checkpoint companion');
+      }
     }
     for (const drop of restored.loot) {
       validateCheckpointShape(drop, { id: '', itemId: '', x: 0, z: 0, collected: false }, 'loot');

@@ -458,7 +458,6 @@ export function createWorldBuilder({
     },
     brokenFloor: (_, { asset, x, z, rotationY }) => addBrokenFloor(asset, x, z, rotationY),
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
-    zoneLight: (room, { x, z, color, intensity }) => recordZoneLight(room.id, { x, z, color, intensity }),
     box: (_, spec) => addBox(spec),
     water: (_, { x, z, width = 5.5, depth = 4.2 }) => {
       const material = getWaterMaterial?.() ?? waterMaterial;

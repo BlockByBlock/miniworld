@@ -113,7 +113,9 @@ function createGround(uniforms) {
       #include <fog_pars_fragment>
       ${MEADOW}
       void main() {
-        vec4 baked = texture2D(uShade, vShadeUv);
+        // Past the edge of the baked picture lies open meadow in the sun.
+        vec2 inside = step(abs(vShadeUv - 0.5), vec2(0.5));
+        vec4 baked = texture2D(uShade, vShadeUv) * inside.x * inside.y;
         vec3 broad = vBroad;
         vec4 fine = texture2D(uNoise, vAt * 0.19 + 0.4);
         vec3 color = meadow(broad) * (0.74 + fine.b * 0.55);
@@ -334,6 +336,10 @@ function createRavens() {
   return { mesh, update };
 }
 
+// Spell effects are placed for the crypt, where tiles stand higher than feet. The
+// village draws them this much lower, on the ground.
+export const EFFECT_DROP = 0.16;
+
 // `lamps` are world positions of lantern flames, `blockers` the ground under
 // buildings, and `sails` the windmill's wheel.
 export function createTownScenery({ group, lamps, smokes, blockers, sails, shade, noise }) {
@@ -355,6 +361,10 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
   const grass = createGrass(uniforms, blockers);
   group.add(createGround(uniforms), grass, ravens.mesh);
 
+  // Lamps and chimneys are measured in the world, not from the lowered effects.
+  const raise = ({ x, y, z }) => ({ x, y: y + EFFECT_DROP, z });
+  const lampLights = lamps.map(raise);
+  const smokeTops = smokes.map(raise);
   let leafTimer = 0;
   let glowTimer = 0;
   let smokeTimer = 0;
@@ -385,7 +395,7 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
       glowTimer -= delta;
       if (glowTimer <= 0) {
         glowTimer = 0.4;
-        for (const { x, y, z } of lamps) {
+        for (const { x, y, z } of lampLights) {
           sprite({ tile: TILE.glow, x, y, z, life: 1.3, size: 1.5, end: 1.7, color: 0xffb04a, alpha: 0.34 + Math.random() * 0.1 });
           sprite({ tile: TILE.glow, facing: FACING.floor, x, y: 0.2, z, life: 1.3, size: 5, end: 5.4, color: 0xff9a3c, alpha: 0.07 });
           if (Math.random() < 0.5) {
@@ -399,7 +409,7 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
       smokeTimer -= delta;
       if (smokeTimer > 0) return;
       smokeTimer = 0.34;
-      for (const { x, y, z } of smokes) {
+      for (const { x, y, z } of smokeTops) {
         sprite({
           tile: TILE.smoke, x, y, z, vx: 0.4 + Math.random() * 0.2, vy: 0.85, vz: 0.15, life: 4.4, size: 0.5, end: 2.3,
           turn: Math.random() * 6, spin: 0.25, color: 0xe6d2c6, fade: 0xc9a898, alpha: 0.3, additive: 0,

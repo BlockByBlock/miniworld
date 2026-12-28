@@ -6,6 +6,8 @@
 // positions and movement, which lets the rendered game and the headless core
 // run the same behaviour.
 
+import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
+
 export const COMPANION_ROLES = Object.freeze(['striker', 'protector']);
 // 'summon': comes back when called again or when the room is cleared.
 // 'seal': stays down until the next seal is claimed.
@@ -56,13 +58,14 @@ export function reviveCompanions(companions, definitions, returns) {
   return revived;
 }
 
-// Companions outside the room the hero just entered. The gate has closed behind
-// the hero, so the caller brings them through.
+// Companions that are not fully inside the room the hero just entered. The gate
+// has closed behind the hero, on top of anyone still in it, so the caller brings
+// them through.
 export function leftBehind(companions, room, positionOf) {
   return companions.filter((companion) => {
     if (companion.down) return false;
     const { x, z } = positionOf(companion);
-    return x < room.minX || x > room.maxX || z < room.minZ || z > room.maxZ;
+    return !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
   });
 }
 
@@ -113,10 +116,12 @@ export function chooseCompanionTarget(role, { self, hero, focus, foes, positionO
 export function stepCompanions({
   companions, definitions, delta, heroPosition, focus, foes, frenzied, host,
 }) {
-  const engaged = foes.filter((foe) => distanceBetween(heroPosition, host.positionOf(foe)) <= ENGAGE_DISTANCE);
+  const near = foes.filter((foe) => distanceBetween(heroPosition, host.positionOf(foe)) <= ENGAGE_DISTANCE);
   let followIndex = 0;
   for (const companion of companions) {
     if (companion.down) continue;
+    // Another companion may have just killed one of them.
+    const engaged = near.filter((foe) => !foe.dead);
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
     const haste = frenzied ? 2 : 1;

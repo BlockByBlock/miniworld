@@ -188,6 +188,10 @@ test('all canonical asset files exist under public', () => {
   };
   collectFiles(fileURLToPath(new URL('../public/assets/', import.meta.url)), '/assets');
   validateWorldData(WORLD_DATA.raw, { assetPaths: publicAssetPaths });
+
+  const copy = structuredClone(WORLD_DATA.raw);
+  copy.heroes.roster.mage.portrait = '/assets/portraits/wizard.webp';
+  assert.throws(() => validateWorldData(copy, { assetPaths: publicAssetPaths }), /mage\.portrait.*does not exist/);
 });
 
 test('rejects invalid geometry and missing progression records', () => {
@@ -208,6 +212,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     // A misspelled bonus.
     [({ roster }) => { roster.mage.talents[2].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
+    // Misplaced or misspelled parts, which would otherwise be ignored.
+    [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
+    [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],
+    [({ roster }) => { roster.mage.abilities.gaurd = {}; }, /gaurd.*unknown ability slot/],
+    [({ roster }) => { roster.mage.talents[0].efect = {}; }, /efect.*unknown field/],
     [({ companions }) => { companions.wolf.role = 'mascot'; }, /companions\.wolf\.role/],
   ];
   for (const [damage, message] of mistakes) {

@@ -516,6 +516,27 @@ test('a hero is chosen in town, earns key 6 from a cleared room, and picks one t
   assert.deepEqual(restored.describe(), core.describe());
 });
 
+test('the hero is settled once the trail opens', () => {
+  const core = freshCore();
+  assert.equal(core.setHero('mage').ok, true);
+  const rowan = WORLD_DATA.town.npcs.find(({ role }) => role === 'Hunter');
+  core.moveTo(...rowan.position);
+  assert.equal(core.talkTo('Hunter').ok, true);
+  assert.deepEqual(core.setHero('knight'), { ok: false, reason: 'locked-in-dungeon' });
+});
+
+test('a checkpoint with a broken beast is refused', () => {
+  const core = freshCore();
+  core.setHero('beastmaster');
+  enterDungeon(core);
+  for (const damage of [{ maxHp: 5000 }, { hp: -1 }, { cooldown: Number.NaN }, { windup: '1' }, { stuck: -1 }, { remaining: 'soon' }, { kind: 'bear' }]) {
+    const checkpoint = core.saveCheckpoint();
+    Object.assign(checkpoint.state.companions[0], damage);
+    assert.throws(() => core.loadCheckpoint(checkpoint), /Invalid checkpoint/, JSON.stringify(damage));
+  }
+  core.loadCheckpoint(core.saveCheckpoint());
+});
+
 test('the wolf starts with the Beastmaster, follows through gates, and fights on its own', () => {
   const core = freshCore();
   core.setHero('beastmaster');

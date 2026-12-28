@@ -28,7 +28,11 @@ const VERTEX_BODY = /* glsl */ `
     #ifdef SHADE_FLOOR
       vShadeUv = (shadePoint.xz - uShadeArea.xy) * uShadeArea.zw;
       // Each tile gets its own tint.
-      vec2 tile = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+      #ifdef USE_INSTANCING
+        vec2 tile = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+      #else
+        vec2 tile = floor(shadePoint.xz * 0.5);
+      #endif
       vFloor = vec4(shadePoint.xz, fract(sin(dot(tile, vec2(12.99, 78.23))) * 43758.5), fract(sin(dot(tile, vec2(39.35, 11.14))) * 24634.6));
     #else
       // Read the ground just in front of the surface, not the ground under it.

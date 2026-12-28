@@ -21,16 +21,29 @@ export function instanced(base, names, capacity) {
 
 // Hands out instances, uploads only the ones written since the last frame, and
 // draws no further than the last one still alive. It starts over from the front
-// as soon as the front is free, and replaces the oldest when the buffer is full.
+// as soon as the front is free, skips whatever is still alive, and replaces the
+// one closest to its end only when every slot is taken. The first attribute has
+// to hold the time of birth in its last component.
 export function createRing({ geometry, attributes }, capacity) {
+  const [births] = attributes;
   const deaths = new Float64Array(capacity);
   let next = 0;
   let written = [];
 
+  function freeSlot(now) {
+    let soonest = next;
+    for (let offset = 0; offset < capacity; offset += 1) {
+      const index = (next + offset) % capacity;
+      if (deaths[index] <= now) return index;
+      if (deaths[index] < deaths[soonest]) soonest = index;
+    }
+    return soonest;
+  }
+
   function claim(now, death) {
     if (next >= capacity || (next >= geometry.instanceCount && deaths[0] <= now)) next = 0;
-    const index = next;
-    next += 1;
+    const index = freeSlot(now);
+    next = index + 1;
     deaths[index] = death;
     geometry.instanceCount = Math.max(geometry.instanceCount, next);
     const last = written.at(-1);
@@ -50,6 +63,15 @@ export function createRing({ geometry, attributes }, capacity) {
     written = [];
   }
 
+  // Moves everything alive back in time, for when the clock starts over.
+  function rebase(seconds) {
+    for (let index = 0; index < geometry.instanceCount; index += 1) {
+      deaths[index] -= seconds;
+      births.setW(index, births.getW(index) - seconds);
+    }
+    if (geometry.instanceCount > 0) written = [{ start: 0, end: geometry.instanceCount }];
+  }
+
   function clear() {
     deaths.fill(0);
     next = 0;
@@ -57,5 +79,5 @@ export function createRing({ geometry, attributes }, capacity) {
     geometry.instanceCount = 0;
   }
 
-  return { claim, clear, flush };
+  return { claim, clear, flush, rebase };
 }

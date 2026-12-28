@@ -383,7 +383,6 @@ function validateWorldDataInternal(raw, options, errors) {
   validateItems(items, actions, errors);
   validateEnemyProfiles(profiles, errors);
   validateDifficulties(raw.difficulties, errors);
-  validateHeroes(raw.heroes, assets, errors);
   validateBounds('world', raw.world, errors);
   if (isRecord(raw.town)) validateBounds('town.bounds', town.bounds, errors);
   if (!Array.isArray(placements)) errors.add('town.placements', 'expected an array');
@@ -471,7 +470,9 @@ function validateWorldDataInternal(raw, options, errors) {
 
   const assetPaths = options?.assetPaths;
   if (assetPaths !== undefined && !(assetPaths instanceof Set)) errors.add('options.assetPaths', 'expected a Set when supplied');
-  validateAssetReferences(assets, assetPaths instanceof Set ? assetPaths : undefined, errors);
+  const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
+  validateAssetReferences(assets, knownPaths, errors);
+  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths });
 }
 
 export function validateWorldData(raw, options = {}) {

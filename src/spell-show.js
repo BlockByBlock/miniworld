@@ -220,7 +220,8 @@ export function createSpellShow({ sprite, chunk, decal, volume }, { flash }) {
     },
     glacialNova: (hero, hand, windup) => underfoot(1.8, SIGIL.frost, 0x5fc4ff, { appear: windup, life: windup + 0.2, core: 0xffffff }),
     pack: (hero, hand, windup) => {
-      underfoot(3, SIGIL.pack, 0x46e89a, { appear: windup * 1.1, life: windup + 1.5, core: 0xf0fff0 });
+      // The wolf's head is solid, so it must stay dim enough to be recognised.
+      underfoot(3, SIGIL.pack, 0x2fc47e, { appear: windup * 1.1, life: windup + 1.5, core: 0x8ff0bc, alpha: 0.6 });
       gather(at(hero, 0.6), windup, 0x7dffc0, { count: 14, reach: 2.4 });
     },
     // The meteor falls while the hero chants, so it lands as the spell goes off.
@@ -390,8 +391,8 @@ export function createSpellShow({ sprite, chunk, decal, volume }, { flash }) {
       flash(at(hero, 1), 0x7fd8ff, 1.8);
       flare(at(hero, 1.1), 4.5, 0xa8e2ff, { life: 0.22 });
       // The floor freezes over, and stays frozen for a while.
-      sigil(hero, radius * 1.02, SIGIL.rime, 0x9fe0ff, { reveal: REVEAL.spread, appear: 0.32, life: 4.5, turn: random(0, TAU), grow: 1, additive: 0.55, core: 0xffffff });
-      sigil(hero, radius * 0.6, SIGIL.frost, 0x3f9cf0, { appear: 0.2, life: 1.3, spin: 0.5, core: 0xbfe8ff, alpha: 0.7 });
+      sigil(hero, radius * 1.02, SIGIL.rime, 0x9fe0ff, { reveal: REVEAL.spread, appear: 0.32, life: 4.5, turn: random(0, TAU), grow: 1, additive: 0.3, core: 0xc8ecff, alpha: 0.75 });
+      sigil(hero, radius * 0.6, SIGIL.frost, 0x3f9cf0, { appear: 0.2, life: 1.3, spin: 0.5, core: 0x8fd0ff, alpha: 0.35 });
       shockwave(hero, radius * 1.05, 0xb8eaff, 0x2f86e0, { height: 1.5, life: 0.55, alpha: 0.6 });
       shockwave(hero, radius * 0.75, 0x9fdcff, 0x1f5fd0, { height: 2.5, life: 0.4, alpha: 0.3 });
       volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.6, end: radius * 0.98, height: 0.55, life: 0.6, coarseness: 3, thickness: 0.75, rim: 1, color: 0xc8f2ff, deep: 0x2a74e0, alpha: 0.4 });
@@ -611,7 +612,7 @@ export function createSpellShow({ sprite, chunk, decal, volume }, { flash }) {
       ring(position, 1.1, 0x7ad29a);
     },
     arrived(position, color) {
-      sigil(position, 1.35, SIGIL.pack, color, { appear: 0.25, life: 1.3, core: 0xffffff });
+      sigil(position, 1.35, SIGIL.pack, color, { appear: 0.25, life: 1.3, core: color, alpha: 0.5 });
       volume({ x: position.x, z: position.z, radius: 1.1, end: 0.7, height: 2.6, top: 0.6, twist: 3, spin: 5, rise: 1.2, coarseness: 3, thickness: 0.48, life: 0.8, color: 0xe8fff0, deep: color, alpha: 0.75 });
       motes(at(position, 0.2), 12, color, { radius: 0.8, rise: 2.4 });
       flash(at(position, 0.8), color, 0.6);

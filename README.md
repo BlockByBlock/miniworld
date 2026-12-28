@@ -61,7 +61,7 @@ or click the matching action-bar slot:
 | Key | Knight | Mage | Berserker | Beastmaster |
 | --- | --- | --- | --- | --- |
 | `1` attack | Sword | Fire | Axe Swing | Crossbow Shot |
-| `2` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
+| `2` or `3` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
 | `4` | Heal | Heal | Heal | Heal |
 | `5` | Ward | Ward | Bloodthirst | Ward |
 | `6` | Whirlwind Cleave | Pyroclasm or Glacial Nova | Blood Frenzy | Call the Pack |
@@ -92,15 +92,17 @@ Reduced Motion, walk-over auto-loot, audio, and GPU/scale status), an
 `Heroic Cryptwalker` and `Four Lanterns`) persisted in `localStorage`. Defeat
 and victory screens show a run breakdown (plus a Death Recap on defeat). The
 browser saves a checkpoint in `localStorage` when you enter a chamber, open a
-reliquary, pick a talent, or leave the page, and reloading resumes the
-delve from it. A checkpoint keeps your vitality, hero, talent,
-difficulty, backpack, objectives, cleared enemies, dropped loot, gate placement,
-and run time and stats; enemies still alive return to their posts. After a
-defeat, **Retry from checkpoint** resumes the last checkpoint with full
-vitality, and the failed attempt still counts toward the run's time and deeds.
-**New game** on the pause or end screen discards it, and victory clears it.
-Your last hero and talent are remembered separately. A run saved before the heroes
-existed resumes as the Knight (Vanguard) or the Mage (Pyromancy and Rimeguard).
+reliquary, pick a talent, or leave the page, and reloading resumes the delve
+from it. A checkpoint keeps your vitality, hero, key `6` ability, talent,
+summoned beasts, difficulty, backpack, objectives, cleared enemies, dropped
+loot, gate placement, and run time and stats; enemies still alive return to
+their posts. After a defeat, **Retry from checkpoint** resumes the last
+checkpoint with full vitality, and the failed attempt still counts toward the
+run's time and deeds. **New game** on the pause or end screen discards it, and
+victory clears it. Your last hero is remembered separately, and so is the
+talent you last picked for each hero, which the talent screen marks. A run
+saved before the heroes existed resumes as the Knight (Vanguard) or the Mage
+(Pyromancy and Rimeguard).
 Pages opened with `?e2e` never read or write checkpoints, heroes, or preferences.
 
 ## Build

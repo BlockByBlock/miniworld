@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { ROOM_DECORATIONS } from '../src/game/room-decorations.js';
-import { DUNGEON_ENTRANCE, INTERACT_RADII, WARDEN_THRALL_SPAWNS, zoneContains } from '../src/game/world-rules.js';
+import {
+  DUNGEON_ENTRANCE, INTERACT_RADII, WARDEN_THRALL_SPAWNS, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
+} from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { buildRooms, createWalkable, findPath } from './support/dungeon-map.mjs';
 
@@ -24,6 +26,29 @@ test('an entry with several spots places one prop at each of them', () => {
         assert.ok(prop, `${roomId} is missing its ${op} at (${x}, ${z})`);
         if (rotations) assert.equal(prop.rotation.y, rotations[index]);
       });
+    }
+  }
+});
+
+test('nothing stands in front of a gate', () => {
+  // These lie flat, hang on a wall, or line the side walls.
+  const harmless = new Set(['brokenFloor', 'water', 'light', 'torch', 'bookcases']);
+  const { rooms, corridors } = WORLD_DATA.map;
+  for (const corridor of corridors) {
+    const ends = corridor.connects.map((id) => rooms.find((room) => room.id === id));
+    const alongZ = gateTravelsAlongZ(...ends);
+    for (const [room, adjoining] of [ends, [...ends].reverse()]) {
+      const wall = gateWallPosition(corridor, room, adjoining, alongZ);
+      for (const { op, asset, x, z, spots = [[x, z]] } of ROOM_DECORATIONS[room.id]) {
+        if (harmless.has(op)) continue;
+        for (const [propX, propZ] of spots) {
+          const [aside, ahead] = alongZ ? [propX - wall.x, propZ - wall.z] : [propZ - wall.z, propX - wall.x];
+          assert.ok(
+            Math.abs(aside) >= gateOpeningWidth(corridor, alongZ) / 2 || Math.abs(ahead) >= 2.5,
+            `${asset ?? op} at (${propX}, ${propZ}) hides ${corridor.id} in ${room.id}`,
+          );
+        }
+      }
     }
   }
 });

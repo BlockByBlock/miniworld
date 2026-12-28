@@ -17,7 +17,8 @@ function foe(x, z, fields = {}) {
 }
 
 // One hero at the origin facing the given foes. Bolts land at once.
-function arena(choice, enemies, fields = {}) {
+// `launch` and `canReach` stand in for bolts in flight and closed gates.
+function arena(choice, enemies, fields = {}, { launch = (slot, ability, target, arrive) => arrive(), canReach = () => true } = {}) {
   const kit = resolveKit(heroes, choice);
   const state = {
     playerHp: kit.hero.maxHp,
@@ -38,9 +39,9 @@ function arena(choice, enemies, fields = {}) {
     getRelic: () => null,
     difficulties: WORLD_DATA.difficulties,
     listEnemies: () => enemies,
-    canReach: () => true,
+    canReach,
     positionOf: (entity) => (entity === 'hero' ? hero : entity),
-    launch: (slot, ability, target, arrive) => arrive(),
+    launch,
     companionHost: {
       move(companion, dx, dz) {
         companion.x += dx;
@@ -204,6 +205,79 @@ test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return'
   assert.equal(state.companions.length, 2, 'calling again adds no second bull');
 });
 
+test('two beasts striking in the same moment kill an enemy once', () => {
+  const [weak, other] = [foe(0, 1.2, { hp: 1 }), foe(3, 3)];
+  const { combat, events, state, use } = arena({ heroId: 'beastmaster' }, [weak, other]);
+  use('signature');
+  for (const companion of state.companions) Object.assign(companion, { x: 0, z: 0.2, cooldown: 9, windup: 0.01 });
+  combat.updateCompanions(0.05, [weak, other]);
+  assert.equal(weak.dead, true);
+  assert.equal(events.filter(({ type }) => type === 'enemy-killed').length, 1);
+  assert.equal(events.filter(({ type, enemy }) => type === 'enemy-hit' && enemy === weak).length, 1, 'nothing hits a corpse');
+});
+
+test('nothing can hit a visiting wolf after it has left', () => {
+  const { combat, events, state, use } = arena({ heroId: 'beastmaster', talentId: 'stampede' }, [foe(0, 5)]);
+  use('signature');
+  const visitor = state.companions.find(({ remaining }) => remaining !== null);
+  for (let step = 0; step < 90; step += 1) combat.updateCompanions(0.1, []);
+  assert.equal(isActive(visitor), false, 'an enemy already swinging at it has to miss');
+  events.length = 0;
+  combat.hurt(visitor, 999);
+  assert.deepEqual(events, []);
+});
+
+test('a bolt does nothing when a gate closed on its target', () => {
+  const target = foe(0, 5);
+  let land;
+  let open = true;
+  const { events, use } = arena({ heroId: 'mage' }, [target], {}, {
+    launch: (slot, ability, enemy, arrive) => { land = arrive; }, canReach: () => open,
+  });
+  use('attack', target);
+  open = false;
+  land();
+  assert.equal(lost(target), 0);
+  assert.equal(events.some(({ type }) => type === 'landed'), false);
+});
+
+test('talents that change one hit: stronger fire, splashes, finishing blows, and pain', () => {
+  const hitWith = (heroId, talentId, slot, enemies, fields) => {
+    const { use } = arena({ heroId, talentId }, enemies, fields);
+    use(slot, enemies[0]);
+    return enemies.map(lost);
+  };
+  const { kit } = arena({ heroId: 'mage', talentId: 'firestarter' }, []);
+  assert.deepEqual([kit.abilities.attack.castWhileMoving, kit.abilities.signature.castWhileMoving], [true, true]);
+  const fire = damageOf('mage', 'attack');
+  assert.deepEqual(hitWith('mage', 'firestarter', 'attack', [foe(0, 5)]), [Math.round(fire * 1.15)]);
+  assert.deepEqual(hitWith('mage', 'ember_splash', 'attack', [foe(0, 5), foe(1, 5), foe(8, 5)]), [fire, Math.round(fire * 0.6), 0]);
+
+  const axe = damageOf('berserker', 'attack');
+  assert.deepEqual(hitWith('berserker', 'finish_them', 'attack', [foe(0, 2, { hp: 90, maxHp: 300 })]), [210 + Math.round(axe * 1.7)]);
+  assert.deepEqual(hitWith('berserker', 'blood_price', 'attack', [foe(0, 2)], { playerHp: 65 }), [Math.round(axe * 1.4)], 'half of 80%');
+
+  const landing = [foe(0, 8), foe(1.5, 8), foe(6, 8)];
+  const leap = arena({ heroId: 'berserker', talentId: 'vaulting_leap' }, landing);
+  assert.equal(leap.combat.blockReason('interrupt', landing[0]), null, 'reaches 8.5 m');
+  assert.equal(arena({ heroId: 'berserker' }, landing).combat.blockReason('interrupt', landing[0]), 'out-of-range');
+  // The rush carries the hero there before the blow lands.
+  leap.hero.z = 7;
+  leap.combat.release('interrupt', landing[0]);
+  const slam = damageOf('berserker', 'interrupt');
+  assert.deepEqual(landing.map(lost), [slam, slam, 0]);
+});
+
+test('Second Bite: every third shot, the beasts strike that enemy too', () => {
+  const enemy = foe(0, 5, { hp: 500, maxHp: 500 });
+  const { combat, events, use } = arena({ heroId: 'beastmaster', talentId: 'second_bite' }, [enemy]);
+  for (let shot = 0; shot < 6; shot += 1) {
+    use('attack', enemy);
+    combat.tick(5);
+  }
+  assert.equal(events.filter(({ label }) => label === 'second-bite').length, 2);
+});
+
 test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
   const hitsToFall = (difficulty) => {
     const { combat, state } = arena({ heroId: 'beastmaster' }, [], { difficulty });
@@ -250,5 +324,7 @@ test('beasts left in the last room are found, and fallen ones are not dragged al
   const inside = { x: 5, z: 5, down: false };
   const outside = { x: 5, z: 14, down: false };
   const fallen = { x: 5, z: 14, down: true };
-  assert.deepEqual(leftBehind([inside, outside, fallen], room, (beast) => beast), [outside]);
+  // The gate closes on anyone who is only just through it.
+  const inTheGate = { x: 5, z: 9.6, down: false };
+  assert.deepEqual(leftBehind([inside, outside, fallen, inTheGate], room, (beast) => beast), [outside, inTheGate]);
 });

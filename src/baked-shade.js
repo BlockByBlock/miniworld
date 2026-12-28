@@ -143,7 +143,8 @@ function joinCasters(roots, passes) {
   let indexCount = 0;
   for (const root of roots) {
     root.updateMatrixWorld(true);
-    root.traverse((object) => {
+    // Hidden parts, such as the wall that replaces a moved gate, shade nothing.
+    root.traverseVisible((object) => {
       if (!object.isMesh || object.isSkinnedMesh || object.userData.castsNoShade || object.material.transparent) return;
       const { index, attributes: { position } } = object.geometry;
       const copies = object.isInstancedMesh ? object.count : 1;
@@ -257,6 +258,7 @@ export function createBakedShade({ minX, maxX, minZ, maxZ, width, height, toLigh
     // The picture lives only on the graphics card, so draw it again after a
     // lost context.
     restore(renderer) {
+      if (!shadows) return;
       render(renderer);
       shadows.dispose();
     },

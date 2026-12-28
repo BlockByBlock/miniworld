@@ -87,6 +87,42 @@ export function createFrameCadence() {
   };
 }
 
+const HICCUP_SECONDS = 0.25;
+const AWAY_SECONDS = 1.5;
+
+// Averages the frame time over a while. One long frame is a hiccup and says
+// nothing about the computer, but several in a row do. After a gap as long as
+// `AWAY_SECONDS`, the page was simply not running.
+export function createFrameSampler(sampleSeconds = PERFORMANCE_BUDGET.resolutionSampleSeconds) {
+  let seconds = 0;
+  let frames = 0;
+  let longInRow = 0;
+  const reset = () => {
+    seconds = 0;
+    frames = 0;
+  };
+  return {
+    reset() {
+      reset();
+      longInRow = 0;
+    },
+    // Returns the average in milliseconds each time a sample is complete.
+    add(frameSeconds) {
+      longInRow = frameSeconds > HICCUP_SECONDS ? longInRow + 1 : 0;
+      if (frameSeconds > AWAY_SECONDS || longInRow === 1 || longInRow === 2) {
+        reset();
+        return null;
+      }
+      seconds += frameSeconds;
+      frames += 1;
+      if (seconds < sampleSeconds) return null;
+      const average = (seconds * 1000) / frames;
+      reset();
+      return average;
+    },
+  };
+}
+
 // Some computers stay slow even at the lowest resolution. After a few seconds of
 // that, the scenery that is only decoration goes, and stays away for this visit.
 const STRUGGLING_SAMPLES = 4;

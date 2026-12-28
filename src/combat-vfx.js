@@ -101,12 +101,13 @@ export function createTelegraphPool(scene, sigils, capacity = 6) {
     return slot;
   }
 
-  function updateSlot(slot, progress, elapsed) {
+  // `steady` keeps the final warning from pulsing.
+  function updateSlot(slot, progress, elapsed, steady = false) {
     sharedTime.value = elapsed;
     const clamped = THREE.MathUtils.clamp(progress, 0, 1);
     slot.uniforms.uFill.value = clamped;
     const warnPhase = clamped > 0.72 ? (clamped - 0.72) / 0.28 : 0;
-    slot.uniforms.uWarn.value = warnPhase * (0.55 + 0.45 * Math.sin(elapsed * 28));
+    slot.uniforms.uWarn.value = warnPhase * (steady ? 0.8 : 0.55 + 0.45 * Math.sin(elapsed * 28));
   }
 
   function release(slot) {
@@ -167,7 +168,7 @@ export function createRelicBladeSparks() {
         float life = fract(uTime * 1.15 + aSeed.x);
         float angle = aSeed.y * 6.2831853 + uTime * 3.4;
         float radius = 0.05 + life * 0.14;
-        // Sword blade extends along local +Y in sword_1handed.glb.
+        // Climbs local +Y. The actor turns that to point along its weapon.
         vec3 p = vec3(
           cos(angle) * radius,
           0.2 + aSeed.z * 0.95 + life * 0.18,
@@ -266,8 +267,8 @@ const TRAIL_FRAG = /* glsl */ `
   varying vec2 vUv;
 
   void main() {
-    float across = 1.0 - abs(vUv.y * 2.0 - 1.0);
-    float along = 1.0 - vUv.x;
+    float across = max(1.0 - abs(vUv.y * 2.0 - 1.0), 0.0);
+    float along = max(1.0 - vUv.x, 0.0);
     float flutter = 0.72 + 0.28 * sin(vUv.x * 16.0 - uTime * 24.0 + vUv.y * 5.0);
     float shape = pow(across, 1.35) * pow(along, 1.45) * flutter;
     if (shape <= 0.01) discard;

@@ -8,6 +8,7 @@ import { alignVisualToGround, assets } from './models.js';
 
 const RUN_SECONDS = 1.05;
 const RUN_METERS = 9.5;
+const TRAIL_SECONDS = 0.03;
 // Beside the hero, behind the hero, and when each sets off.
 const PLACES = [[-1.5, -1.6, 0], [1.6, -2, 0.09], [0.1, -3, 0.2]];
 
@@ -43,7 +44,7 @@ const createMaterial = (noise) => new THREE.ShaderMaterial({
     void main() {
       float grain = texture2D(uNoise, vAt.xz * 0.35 + vAt.y * 0.2).r;
       if (grain < uGone) discard;
-      float rim = pow(1.0 - abs(dot(normalize(vNormalView), normalize(vToCamera))), 1.6);
+      float rim = pow(max(1.0 - abs(dot(normalize(vNormalView), normalize(vToCamera))), 0.0), 1.6);
       float burning = smoothstep(uGone + 0.12, uGone, grain) * step(0.01, uGone);
       vec3 color = mix(vec3(0.05, 0.42, 0.26), vec3(0.62, 1.0, 0.82), rim) + burning * vec3(0.5, 0.9, 0.7);
       gl_FragColor = vec4(color * (0.22 + rim * 1.05 + burning) * uPower, 1.0);
@@ -78,6 +79,7 @@ export function createGhostPack(noise) {
   });
   const start = new THREE.Vector3();
   let running = 0;
+  let trailTimer = 0;
   let [forwardX, forwardZ] = [0, 1];
 
   return {
@@ -96,6 +98,9 @@ export function createGhostPack(noise) {
     update(delta, trail) {
       if (running <= 0) return;
       running = Math.max(0, running - delta);
+      trailTimer -= delta;
+      const leavesTrail = trailTimer <= 0;
+      if (leavesTrail) trailTimer = TRAIL_SECONDS;
       for (const { root, mixer, uniforms, side, behind, delay } of wolves) {
         const along = (RUN_SECONDS + 0.2 - running - delay) / RUN_SECONDS;
         root.visible = along > 0 && along < 1;
@@ -107,7 +112,7 @@ export function createGhostPack(noise) {
         uniforms.uPower.value = Math.min(1, along * 7);
         uniforms.uGone.value = THREE.MathUtils.smoothstep(along, 0.55, 1) * 0.9;
         mixer.update(delta);
-        trail(root.position);
+        if (leavesTrail) trail(root.position);
       }
     },
     setPrewarmVisible(visible) {

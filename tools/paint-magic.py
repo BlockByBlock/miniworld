@@ -1,5 +1,6 @@
 """Paints the textures behind the ability effects and the crypt floor.
 
+    pip install numpy pillow
     python3 tools/paint-magic.py
 
 Everything here is drawn by this script, so the output needs no credit.
@@ -264,7 +265,9 @@ def scorch():
     dx, dy = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
     radius, angle = np.hypot(dx, dy), np.arctan2(dx, dy)
     clouds = fbm(size, 6, 5, 31)
-    streaks = np.interp((angle / math.tau + 0.5) * 256, np.arange(257), np.random.default_rng(4).random(257))
+    rays = np.random.default_rng(4).random(257)
+    rays[-1] = rays[0]  # where the circle closes
+    streaks = np.interp((angle / math.tau + 0.5) * 256, np.arange(257), rays)
     edge = 0.55 + 0.28 * clouds + 0.2 * streaks
     mark = np.clip((edge - radius) / 0.3, 0, 1) * (0.55 + 0.45 * clouds)
     return Image.fromarray((np.clip(mark, 0, 1) * 255).astype(np.uint8))
@@ -328,6 +331,7 @@ def save_sigils():
 
 
 if __name__ == '__main__':
+    OUTPUT.mkdir(parents=True, exist_ok=True)
     save_noise()
     sheet = save_sigils()
     for name in ('sigils.webp', 'noise.webp'):
