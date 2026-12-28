@@ -40,6 +40,6 @@ test('furniture leaves every chest and guardian reachable from the entrance', ()
   const spawns = WORLD_DATA.enemySpawns.map(({ id, position: [x, z] }) => ({ id, x, z }));
   for (const { id, x, z } of [...spawns, ...WARDEN_THRALL_SPAWNS]) {
     assert.ok(walkable(x, z), `${id} spawns inside furniture`);
-    assert.ok(reach(x, z) <= WORLD_DATA.actions.sword.range, `${id} cannot be reached on foot`);
+    assert.ok(reach(x, z) <= WORLD_DATA.heroes.roster.knight.abilities.attack.range, `${id} cannot be reached on foot`);
   }
 });

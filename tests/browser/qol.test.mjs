@@ -26,7 +26,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.keyboard.up('w');
     assert.equal(await page.evaluate(() => window.__cryptTest.isClickMoving()), false, 'WASD must cancel click-to-move');
 
-    // 2. Town Practice Target (select, test Sword + Fire for live DPS, then clean handoff into crypt).
+    // 2. Town Practice Target (select, test key 1 + key 2 for live DPS, then clean handoff into crypt).
     await page.evaluate(() => {
       window.__cryptTest.placeAt(6.2, 10.2);
       window.__cryptTest.selectTownDummy();
@@ -72,7 +72,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const journalText = await page.locator('#journal-content').textContent();
     assert.match(journalText, /The Crypt Warden/);
     assert.match(journalText, /Rimebound Rune/);
-    assert.match(journalText, /Vanguard/);
+    assert.match(journalText, /Berserker/);
 
     await page.locator('[data-pause-tab="deeds"]').click();
     assert.equal(await page.locator('#deeds-list .deed-item').count(), 6);
@@ -86,7 +86,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const afterEnter = await game.view();
     assert.equal(afterEnter.mode, 'dungeon');
     assert.equal(afterEnter.target, null);
-    assert.equal(afterEnter.ready.includes('fire'), true, 'practice cooldowns must reset upon entering the crypt');
+    assert.equal(afterEnter.ready.includes('interrupt'), true, 'practice cooldowns must reset upon entering the crypt');
 
     // 5. Walk-over Auto-Loot collects drops after AUTO_LOOT_DELAY without pressing E.
     await page.evaluate(() => {
@@ -128,7 +128,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     );
     assert.equal(uncollectedDuplicates.length, 2, 'duplicate relics should remain uncollected when opening the cache');
 
-    // 6. Interruptible cast bar + Frostbolt interrupt feedback in westGate.
+    // 6. Interruptible cast bar + interrupt feedback in westGate.
     await page.evaluate(() => {
       window.__cryptTest.placeAt(0, 12);
       window.__cryptTest.openGateById('west-corridor');
@@ -155,7 +155,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.keyboard.press('3');
     await game.frames(20);
     const statsAfterInterrupt = await page.evaluate(() => window.__cryptTest.getRunStats());
-    assert.ok(statsAfterInterrupt.castsInterrupted >= 1, `expected Frostbolt interrupt count >= 1, got ${JSON.stringify(statsAfterInterrupt)}`);
+    assert.ok(statsAfterInterrupt.castsInterrupted >= 1, `expected interrupt count >= 1, got ${JSON.stringify(statsAfterInterrupt)}`);
 
     // 7. Death Recap & End-of-Run Breakdown on defeat.
     await page.evaluate(() => {

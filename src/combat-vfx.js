@@ -441,7 +441,9 @@ const TRAIL_FRAG = /* glsl */ `
 
 const PROJECTILE_PALETTES = {
   fire: { core: 0xffe49a, shell: 0xff6e1f, trail: 0xff7a22, trailCore: 0xfff0b3 },
-  freeze: { core: 0xe8f9ff, shell: 0x62cbff, trail: 0x5cc4ff, trailCore: 0xecfbff },
+  frost: { core: 0xe8f9ff, shell: 0x62cbff, trail: 0x5cc4ff, trailCore: 0xecfbff },
+  arrow: { core: 0xfff1cf, shell: 0xd8b98a, trail: 0xcaa873, trailCore: 0xfff6df },
+  silence: { core: 0xe4fff4, shell: 0x5fd6b0, trail: 0x58c9a5, trailCore: 0xe9fff7 },
 };
 
 export function createProjectilePool(scene, capacity = 4) {
@@ -495,10 +497,10 @@ export function createProjectilePool(scene, capacity = 4) {
     });
   }
 
-  function acquire(action, startPosition) {
+  function acquire(projectile, startPosition) {
     const slot = slots.find((candidate) => !candidate.inUse);
     if (!slot) return null;
-    const palette = PROJECTILE_PALETTES[action] ?? PROJECTILE_PALETTES.fire;
+    const palette = PROJECTILE_PALETTES[projectile];
     slot.inUse = true;
     slot.coreMaterial.color.setHex(palette.core);
     slot.trailUniforms.uColor.value.setHex(palette.trail);
@@ -714,14 +716,14 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
     );
   }
 
-  function spawnCharge(action, duration, color, anchorRoot) {
+  function spawnCharge(style, duration, color, anchorRoot) {
     const slot = chargeSlots.find((candidate) => !candidate.active) ?? chargeSlots[0];
     slot.active = true;
     slot.anchorRoot = anchorRoot;
     slot.life = duration;
     slot.maxLife = Math.max(0.01, duration);
-    const isHeal = action === 'heal';
-    const isFreeze = action === 'freeze';
+    const isHeal = style === 'heal';
+    const isFreeze = style === 'frost';
     slot.ring.scale.setScalar(isHeal ? 1.18 : 1);
     slot.orb.scale.setScalar(isHeal ? 0.82 : 1);
     slot.halo.scale.setScalar(isHeal ? 0.88 : 1.07);
@@ -744,14 +746,14 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
     slot.root.visible = true;
   }
 
-  function spawnImpact(action, position, color) {
+  function spawnImpact(style, position, color) {
     const slot = impactSlots.find((candidate) => !candidate.active) ?? impactSlots[0];
     slot.active = true;
     slot.life = 0.46;
     slot.maxLife = 0.46;
     slot.startScale = 0.55;
     slot.endScale = 2.35;
-    const isFreeze = action === 'freeze';
+    const isFreeze = style === 'frost';
     slot.ring.scale.setScalar(isFreeze ? 1.0 : 0.82);
     slot.flash.scale.setScalar(isFreeze ? 0.78 : 0.9);
     slot.shards.visible = isFreeze;

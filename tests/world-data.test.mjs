@@ -1,15 +1,16 @@
 import { strict as assert } from 'node:assert';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
+import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 11);
   assert.equal(WORLD_DATA.corridors.length, 10);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 55);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 64);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -18,7 +19,7 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 6);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 5);
   assert.equal(Object.keys(WORLD_DATA.items).length, 5);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 5);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
@@ -28,7 +29,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.town.npcs.length, 3);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
-  assert.equal(WORLD_DATA.actions.sword.keys[0], 'Digit1');
+  assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
   assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit6');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
@@ -40,7 +41,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['sword', 'fire', 'freeze', 'heal', 'buff', 'signature']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -49,13 +50,8 @@ test('exposes the runtime content contracts', () => {
     'wardenRelic',
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
-  const knightTree = WORLD_DATA.skillTree.classes.knight;
-  assert.equal(knightTree.pointBudget, 15);
-  assert.equal(knightTree.branches.length, 4);
-  assert.equal(knightTree.nodes.length, 30);
-  assert.equal(knightTree.nodes.reduce((sum, node) => sum + node.maxRank, 0), 55);
-  assert.deepEqual(Object.keys(knightTree.oaths), ['vanguard', 'pyromancy', 'rimeguard']);
-  assert.deepEqual(Object.keys(knightTree.presets), ['vanguard', 'pyromancy', 'rimeguard']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull']);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ name }) => name === 'Crypt Warden').length, 1);
@@ -201,27 +197,51 @@ test('rejects invalid geometry and missing progression records', () => {
   assert.throws(() => validateWorldData(copy), /rooms\[0\].*bounds|warden-spoils/i);
 });
 
-test('rejects skill tree DAG cycles, bad presets, invalid procs, and bad difficulties', () => {
-  const cycle = structuredClone(WORLD_DATA.raw);
-  const vigor = cycle.skillTree.classes.knight.nodes.find((n) => n.id === 'core_vigor');
-  vigor.requires = ['core_relic'];
-  assert.throws(() => validateWorldData(cycle), /cycle/i);
+test('rejects heroes that would break or quietly do nothing in a fight', () => {
+  const mistakes = [
+    [(heroes) => { heroes.default = 'paladin'; }, /unknown hero paladin/],
+    [({ roster }) => { roster.mage.assetKey = 'wizard'; }, /unknown asset wizard/],
+    [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
+    [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
+    [({ roster }) => { roster.knight.talents.pop(); }, /exactly three talents/],
+    [({ roster }) => { roster.knight.talents[0].effect = {}; }, /does nothing/],
+    // A misspelled bonus.
+    [({ roster }) => { roster.mage.talents[2].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
+    [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
+    [({ companions }) => { companions.wolf.role = 'mascot'; }, /companions\.wolf\.role/],
+  ];
+  for (const [damage, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    damage(copy.heroes);
+    assert.throws(() => validateWorldData(copy), message);
+  }
+});
 
-  const overBudget = structuredClone(WORLD_DATA.raw);
-  overBudget.skillTree.classes.knight.presets.vanguard.ranks.pyro_burn = 3;
-  assert.throws(() => validateWorldData(overBudget), /exceeding budget/i);
+test('rejects impossible difficulties', () => {
+  const copy = structuredClone(WORLD_DATA.raw);
+  copy.difficulties.heroic.enemyHpMult = 0;
+  assert.throws(() => validateWorldData(copy), /enemyHpMult/i);
+});
 
-  const wrongOathPreset = structuredClone(WORLD_DATA.raw);
-  wrongOathPreset.skillTree.classes.knight.presets.vanguard.ranks = { pyro_burn: 3, pyro_splash: 2, pyro_haste: 2, pyro_choice_cast: 1 };
-  wrongOathPreset.skillTree.classes.knight.presets.vanguard.choices = { pyro_choice_cast: 'firestarter' };
-  assert.throws(() => validateWorldData(wrongOathPreset), /requires oath pyromancy/i);
-
-  const badProc = structuredClone(WORLD_DATA.raw);
-  const sunder = badProc.skillTree.classes.knight.nodes.find((n) => n.id === 'van_sunder');
-  sunder.rankEffects[0].procs[0].trigger.actions = ['unknownAction'];
-  assert.throws(() => validateWorldData(badProc), /unknown action/i);
-
-  const badDiff = structuredClone(WORLD_DATA.raw);
-  badDiff.difficulties.heroic.enemyHpMult = 0;
-  assert.throws(() => validateWorldData(badDiff), /enemyHpMult/i);
+test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
+  const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
+  const clipsIn = (assetKey) => {
+    const buffer = readFileSync(publicPath(WORLD_DATA.assets[assetKey]));
+    const { animations = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+    return new Set(animations.map(({ name }) => name));
+  };
+  const { heal, roster, companions } = WORLD_DATA.heroes;
+  const heroClips = clipsIn('heroClips');
+  for (const hero of Object.values(roster)) {
+    assert.ok(statSync(publicPath(hero.portrait)).isFile());
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures]) {
+      assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
+      assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
+    }
+    for (const { name, icon } of hero.talents) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
+  }
+  for (const { name, assetKey, clips } of Object.values(companions)) {
+    const available = clipsIn(assetKey);
+    for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
+  }
 });

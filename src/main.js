@@ -25,7 +25,9 @@ import { createWorldBuilder } from './crypt-builder.js';
 import { installDiagnostics } from './diagnostics.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { createGateFxController } from './gate-fx.js';
-import { ITEM_ICONS, SIGNATURE_ICONS, createCombatTextPool, hydrateAbilityIcons } from './hud-fx.js';
+import { createHeroScreen } from './hero-screen.js';
+import { readHeroPrefs, writeHeroPrefs } from './hero-prefs.js';
+import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
 import { createMinimap } from './minimap.js';
 import { assets } from './models.js';
 import { createTorchFx } from './torch-fx.js';
@@ -47,6 +49,7 @@ import {
 import { initAudio, isMuted, playSfx, setMuted } from './audio.js';
 import {
   DEED_DEFS,
+  DEED_HERO_IDS,
   buildEncounterJournal,
   createPracticeMeter,
   createRunTracker,
@@ -54,79 +57,58 @@ import {
   readDeeds,
   recordDeedProgress,
 } from './run-tracker.js';
-import { browserStorage, clearCheckpoint, readCheckpoint, writeCheckpoint } from './save-game.js';
+import {
+  browserStorage,
+  clearCheckpoint,
+  heroChoiceFromCheckpoint,
+  readCheckpoint,
+  writeCheckpoint,
+} from './save-game.js';
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
-import {
-  deleteSkillLoadout,
-  readLastBuild,
-  readSkillLoadouts,
-  saveSkillLoadout,
-  writeLastBuild,
-} from './skill-loadouts.js';
-import { createSkillTreeUi } from './skill-tree-ui.js';
 import { WORLD_DATA } from './world-data.js';
+import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './game/combat.js';
+import { COMPANION_PADDING, chooseVictim, isActive, leftBehind } from './game/companions.js';
 import {
-  checkRenewalEcho,
-  cloneAllocation,
-  computeSkillModifiers,
-  consumeEmpowerForAction,
-  createProcState,
-  defaultAllocation,
-  evaluateProcEvent,
-  getClassSkillTree,
-  peekEmpowerForAction,
-  pointsSpent,
-  repairAllocation,
-  tickProcState,
-  validateAllocation,
-} from './game/skill-tree.js';
+  ABILITY_SLOTS,
+  hasClearedRoom,
+  isTalentOffered,
+  needsTarget,
+  normalizeHeroChoice,
+  resolveKit,
+} from './game/heroes.js';
 import {
   AUTO_LOOT_DELAY,
+  CONSUMABLE_HEAL,
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
   INTERACT_RADII,
-  ISOLATED_RADIUS,
   ROOM_ENTRY_CLEARANCE,
   WARDEN_GROUND_CASTS,
   WARDEN_THRALL_SPAWNS,
-  advanceBurn,
   applyChestRewards,
   applyGateOpen,
-  attackDamage,
-  canModifySkillsInState,
   clearBurn,
   computeZoneNeighbors,
   difficultyMultipliers,
-  effectiveActionCooldown,
-  effectiveActionRange,
-  effectiveCastTime,
-  effectiveConsumableHeal,
-  effectiveFreezeDuration,
-  effectiveHealAmount,
-  effectiveIncomingDamage,
-  effectiveMaxHp,
-  effectiveMoveSpeed,
-  effectiveRelicDamageMultiplier,
-  effectiveWardDuration,
   evaluateChestBlock,
   evaluateGateOpen,
   findRoomAt,
   findZoneAt,
-  igniteTarget,
   gateCrossing,
   gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
   hasBranchSeals,
   isArchiveGuardian,
+  isDisabled,
   isInterruptibleAttack,
   isRunVictory,
   lootItemForProfile,
-  playerDamage as computePlayerDamage,
+  projectileFlightSeconds,
   resolveRoomEntry,
   runObjectivesComplete as evaluateObjectivesComplete,
   shouldAutoLoot,
-  spellFlightSeconds,
+  tickStatuses,
   visibleZoneIdsFor,
   zoneContains,
 } from './game/world-rules.js';
@@ -151,9 +133,10 @@ const deathRecap = $('#death-recap');
 const deathRecapList = $('#death-recap-list');
 const restartButton = $('#restart-button');
 const endNewGameButton = $('#end-new-game-button');
-const skillsButton = $('#skills-button');
-const skillsUnspentBadge = $('#skills-unspent-badge');
-const skillTreeScreen = $('#skill-tree-screen');
+const heroButton = $('#hero-button');
+const heroButtonLabel = $('#hero-button-label');
+const heroBadge = $('#hero-badge');
+const heroScreenRoot = $('#hero-screen');
 const pauseButton = $('#pause-button');
 const pauseScreen = $('#pause-screen');
 const pauseTabs = [...document.querySelectorAll('[data-pause-tab]')];
@@ -200,7 +183,6 @@ const dialogueCard = $('#dialogue-card');
 const dialogueName = $('#dialogue-name');
 const dialogueCopy = $('#dialogue-copy');
 const dialogueActions = $('#dialogue-actions');
-hydrateAbilityIcons(abilitySlots);
 
 const MAX_RENDER_PIXEL_RATIO = PERFORMANCE_BUDGET.maxPixelRatio;
 const MAX_RENDER_PIXELS = PERFORMANCE_BUDGET.maxRenderPixels;
@@ -214,44 +196,11 @@ const ENEMY_SIMULATION_DISTANCE_SQ = 18 ** 2;
 const ENEMY_RENDER_DISTANCE_SQ = 34 ** 2;
 
 const ASSETS = WORLD_DATA.assets;
-const ACTIONS = Object.fromEntries(Object.entries(WORLD_DATA.actions).map(([id, action]) => [id, {
-  cooldown: action.cooldown,
-  range: action.range,
-}]));
-const ACTION_NAMES = Object.fromEntries(Object.entries(WORLD_DATA.actions).map(([id, action]) => [id, action.name]));
-const ACTION_BAR_KEYS = Object.fromEntries(Object.entries(WORLD_DATA.actions).map(([id, action]) => [id, action.keys]));
-
+const HEROES = WORLD_DATA.heroes;
 const ACTION_BY_KEY = new Map(
-  Object.entries(ACTION_BAR_KEYS).flatMap(([action, codes]) => codes.map((code) => [code, action])),
+  Object.entries(WORLD_DATA.actions).flatMap(([slot, { keys }]) => keys.map((code) => [code, slot])),
 );
 
-const SPELL_COLORS = Object.fromEntries(Object.entries(WORLD_DATA.actions)
-  .filter(([, action]) => action.spellColor)
-  .map(([id, action]) => [id, action.spellColor]));
-const SPELL_COLOR_CSS = Object.fromEntries(Object.entries(SPELL_COLORS)
-  .map(([id, color]) => [id, `#${new THREE.Color(color).getHexString()}`]));
-const SPELL_CAST_TIMES = Object.fromEntries(Object.entries(WORLD_DATA.actions)
-  .filter(([, action]) => action.castTime !== undefined)
-  .map(([id, action]) => [id, action.castTime]));
-
-const CLASS_SKILL_TREE = getClassSkillTree(WORLD_DATA);
-const SIGNATURE_SHORT_LABELS = {
-  whirlwind: 'Whirlwind',
-  pyroclasm: 'Pyroclasm',
-  glacialNova: 'Glacial Nova',
-};
-
-// Per-action runtime constants that are presentation/timing concerns rather
-// than world data: windup locks, recovery, cast clips/timers, and resolve
-// behavior. One row per action instead of ternaries scattered through
-// useAction and applyPlayerAction.
-const ACTION_RUNTIME = {
-  sword: { attackLock: 0.67, attackCooldown: 0.52, attackTimer: 0.24, clips: ['1h_melee_attack', 'melee_attack', 'attack'], spell: false },
-  fire: { attackLock: 0.58, attackCooldown: 0.78, attackTimer: SPELL_CAST_TIMES.fire, castClip: 'Cast_Fire', spell: true },
-  freeze: { attackLock: 0.58, attackCooldown: 0.78, attackTimer: SPELL_CAST_TIMES.freeze, castClip: 'Cast_Frost', spell: true },
-  heal: { attackLock: 0.62, attackCooldown: 0.65, attackTimer: SPELL_CAST_TIMES.heal, castClip: 'Cast_Heal', spell: true },
-  buff: { attackLock: 0.56, attackCooldown: 0.65, attackTimer: SPELL_CAST_TIMES.buff, castClip: 'Cast_Arcane', spell: true },
-};
 const ITEM_DEFS = WORLD_DATA.items;
 const ENEMY_PROFILES = WORLD_DATA.enemyProfiles;
 const WORLD = WORLD_DATA.world;
@@ -266,11 +215,14 @@ const ROOM_IDS = new Set(MAP.rooms.map((room) => room.id));
 const ZONE_NEIGHBORS = computeZoneNeighbors(MAP.zones);
 
 // Diagnostics drive the game from a fresh town, so ?e2e runs never read or
-// overwrite the player's checkpoint or last build.
+// overwrite the player's checkpoint or hero.
 let saveStorage = E2E_ENABLED ? null : browserStorage();
-const initialSkillAllocation = readLastBuild(saveStorage, CLASS_SKILL_TREE) ?? defaultAllocation(CLASS_SKILL_TREE);
-let skillMods = computeSkillModifiers(CLASS_SKILL_TREE, initialSkillAllocation);
-const initialMaxHp = effectiveMaxHp(WORLD_DATA.player.maxHp, skillMods);
+const heroPrefs = readHeroPrefs(saveStorage, HEROES);
+const initialChoice = normalizeHeroChoice(HEROES, {
+  heroId: heroPrefs.heroId,
+  signatureId: heroPrefs.signatures[heroPrefs.heroId],
+});
+let kit = resolveKit(HEROES, initialChoice);
 
 const state = {
   loaded: false,
@@ -282,13 +234,16 @@ const state = {
   finished: false,
   failed: false,
   paused: false,
-  skillTreeOpen: false,
-  playerHp: initialMaxHp,
-  playerMaxHp: initialMaxHp,
+  heroScreenOpen: false,
+  playerHp: kit.hero.maxHp,
+  playerMaxHp: kit.hero.maxHp,
   playerBuffTimer: 0,
-  skillAllocation: initialSkillAllocation,
-  procState: createProcState(),
-  actionCooldowns: Object.fromEntries(Object.keys(ACTIONS).map((key) => [key, 0])),
+  ...initialChoice,
+  // Earned by clearing a room; in town every ability can be practised.
+  signatureUnlocked: true,
+  companions: [],
+  combat: createCombatState(),
+  actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
   seals: { west: false, east: false },
   archiveKey: false,
   discoveredRooms: new Set(['entrance']),
@@ -322,55 +277,13 @@ const state = {
   lastInteraction: null,
 };
 
-function actionRuntimeFor(action) {
-  if (action === 'signature') {
-    const sig = skillMods.signature;
-    if (sig?.id === 'pyroclasm') {
-      const castTime = effectiveCastTime(sig.castTime ?? 0.42, 'signature', skillMods);
-      return {
-        attackLock: Math.max(0.45, castTime + 0.16),
-        attackCooldown: 0.72,
-        attackTimer: castTime,
-        castClip: 'Cast_Pyroclasm',
-        spell: true,
-        targetAoe: true,
-        selfAoe: false,
-      };
-    }
-    if (sig?.id === 'glacialNova') {
-      return {
-        attackLock: 0.42,
-        attackCooldown: 0.52,
-        attackTimer: 0.14,
-        clips: ['Cast_GlacialNova', 'spellcast_raise'],
-        spell: false,
-        targetAoe: false,
-        selfAoe: true,
-      };
-    }
-    return {
-      attackLock: 0.42,
-      attackCooldown: 0.46,
-      attackTimer: 0.14,
-      clips: ['Attack_Whirlwind', '1h_melee_attack_slice_horizontal', '1h_melee_attack'],
-      spell: false,
-      targetAoe: false,
-      selfAoe: true,
-    };
-  }
-  const base = ACTION_RUNTIME[action];
-  if (!base) return null;
-  if (!base.spell) return base;
-  const castTime = effectiveCastTime(base.attackTimer, action, skillMods);
-  return {
-    ...base,
-    attackTimer: castTime,
-    attackLock: Math.max(0.32, Math.min(base.attackLock, castTime + 0.16)),
-  };
+// Abilities that build up before they go off, and show the cast bar.
+function isSpell(ability) {
+  return ['heal', 'ward', 'blast'].includes(ability.kind) || ['fire', 'frost'].includes(ability.projectile);
 }
 
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
-const isRunActive = () => runInProgress() && !state.paused && !state.skillTreeOpen;
+const isRunActive = () => runInProgress() && !state.paused && !state.heroScreenOpen;
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
 let checkpointPosition = null;
@@ -382,7 +295,9 @@ let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
-let skillTreeUi = null;
+let heroScreen = null;
+const heroActors = new Map();
+const companionActors = [];
 
 const keys = new Set();
 const enemies = [];
@@ -442,6 +357,7 @@ const updateMinimap = createMinimap({
   state,
   townNpcs,
   enemies,
+  companions: state.companions,
   lootDrops,
   visibleZoneIds,
   getTownDummy: () => townDummy,
@@ -644,7 +560,7 @@ function setDifficulty(difficultyId) {
   state.difficulty = difficultyId;
   applyDifficultyToEnemies();
   syncDifficultyUi();
-  skillTreeUi?.refresh();
+  heroScreen?.refresh();
   const def = WORLD_DATA.difficulties[difficultyId];
   setToast(difficultyId === 'heroic'
     ? `Heroic Crypt enabled (${def.description})`
@@ -657,157 +573,150 @@ function toggleDifficulty() {
   return setDifficulty(state.difficulty === 'heroic' ? 'standard' : 'heroic');
 }
 
-function syncSkillTreePresentation() {
-  const sig = skillMods.signature;
-  if (sig) {
-    ACTION_NAMES.signature = sig.name;
-    SPELL_COLORS.signature = Number.parseInt(sig.spellColor.slice(1), 16);
-    SPELL_COLOR_CSS.signature = sig.spellColor;
-    const sigSlot = abilitySlots.find((slot) => slot.dataset.ability === 'signature');
-    if (sigSlot) {
-      sigSlot.style.setProperty('--ability-color', sig.spellColor);
-      const iconHost = sigSlot.querySelector('.ability-icon');
-      if (iconHost && SIGNATURE_ICONS[sig.icon]) iconHost.innerHTML = SIGNATURE_ICONS[sig.icon];
-      const label = sigSlot.querySelector('small');
-      if (label) label.textContent = SIGNATURE_SHORT_LABELS[sig.id] ?? sig.name;
-    }
+// --- Hero ----------------------------------------------------------------
+
+function syncHeroPresentation() {
+  for (const slot of abilitySlots) {
+    const ability = kit.abilities[slot.dataset.ability];
+    slot.style.setProperty('--ability-color', ability.color);
+    slot.querySelector('.ability-icon').innerHTML = ABILITY_ICONS[ability.icon];
+    slot.querySelector('small').textContent = ability.short ?? ability.name;
+    slot.title = `${ability.name}: ${ability.description}`;
   }
-  if (skillsUnspentBadge) {
-    const spent = pointsSpent(state.skillAllocation);
-    const unspent = Math.max(0, (CLASS_SKILL_TREE?.pointBudget ?? 15) - spent);
-    skillsUnspentBadge.textContent = `${unspent}`;
-    skillsUnspentBadge.classList.toggle('is-hidden', unspent === 0);
-  }
-  if (skillsButton) {
-    const oathName = skillMods.oathDef?.name ?? 'Skills';
-    const spent = pointsSpent(state.skillAllocation);
-    const budget = CLASS_SKILL_TREE?.pointBudget ?? 15;
-    skillsButton.setAttribute('aria-label', `Skill Tree (${oathName}, ${spent} of ${budget} points). Press K.`);
-  }
+  const offered = isTalentOffered(state);
+  heroButtonLabel.textContent = kit.hero.name;
+  heroBadge.classList.toggle('is-hidden', !offered);
+  heroButton.setAttribute('aria-label', offered
+    ? 'Choose a talent. Press K.'
+    : `${state.mode === 'town' ? 'Choose a hero' : 'Hero details'} (${kit.hero.name}). Press K.`);
   syncDifficultyUi();
 }
 
-function recomputeSkills({ preserveHpRatio = true } = {}) {
-  skillMods = computeSkillModifiers(CLASS_SKILL_TREE, state.skillAllocation);
-  const oldMax = Math.max(1, state.playerMaxHp);
-  const nextMax = effectiveMaxHp(WORLD_DATA.player.maxHp, skillMods);
-  state.playerMaxHp = nextMax;
-  if (preserveHpRatio && state.playerHp > 0) {
-    state.playerHp = Math.min(nextMax, Math.max(1, Math.round((state.playerHp / oldMax) * nextMax)));
-  } else {
-    state.playerHp = Math.min(nextMax, state.playerHp);
+// Every hero's actor is built once and kept, so changing hero in town only
+// swaps which one is in the scene.
+function showHeroActor() {
+  const { heroId, hero } = kit;
+  let actor = heroActors.get(heroId);
+  if (!actor) {
+    actor = spawnActor({
+      ...hero, ...WORLD_DATA.player, type: 'player', name: hero.name, sceneRoot: townScene,
+    });
+    heroActors.set(heroId, actor);
   }
-  if (state.actionCooldowns) {
-    for (const key of Object.keys(state.actionCooldowns)) {
-      if (state.actionCooldowns[key] > 0) {
-        state.actionCooldowns[key] = Math.min(state.actionCooldowns[key], actionCooldownFor(key));
-      }
-    }
+  if (player && player !== actor) {
+    actor.root.position.copy(player.root.position);
+    actor.root.rotation.copy(player.root.rotation);
+    player.root.removeFromParent();
   }
-  syncSkillTreePresentation();
-  if (state.loaded) {
-    updateHealthUi();
-    updateActionUi();
-  }
+  player = actor;
+  (state.mode === 'town' ? townScene : scene).add(player.root);
+  player.setWeaponColor(equippedDefinition()?.color ?? null);
+  player.setWeaponSheathed(true);
+  player.play(['idle'], { force: true });
 }
 
-function getSkillState() {
-  const spent = pointsSpent(state.skillAllocation);
-  const budget = CLASS_SKILL_TREE?.pointBudget ?? 15;
-  const gate = canModifySkillsInState({
-    mode: state.mode,
-    currentRoomId: state.currentRoomId,
-    enemies,
-  });
+// Applies a hero, key 6 ability, and talent to the running game.
+function applyHeroChoice(choice) {
+  Object.assign(state, normalizeHeroChoice(HEROES, choice));
+  kit = resolveKit(HEROES, state);
+  state.playerMaxHp = kit.hero.maxHp;
+  state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
+  showHeroActor();
+  syncHeroPresentation();
+}
+
+function rememberHero() {
+  heroPrefs.heroId = state.heroId;
+  heroPrefs.signatures[state.heroId] = state.signatureId;
+  if (state.talentId) heroPrefs.talents[state.heroId] = state.talentId;
+  writeHeroPrefs(saveStorage, heroPrefs);
+}
+
+function setHero(heroId, { signatureId = heroPrefs.signatures[heroId] } = {}) {
+  if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+  if (state.mode !== 'town' || state.teleporting) return { ok: false, reason: 'locked-in-dungeon' };
+  if (!Object.hasOwn(HEROES.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
+  const changed = heroId !== state.heroId;
+  player.pendingAction = null;
+  player.attackTarget = null;
+  player.attackTimer = 0;
+  applyHeroChoice({ heroId, signatureId });
+  state.playerHp = state.playerMaxHp;
+  combat.clearEffects();
+  combat.resetCompanions();
+  practiceMeter.reset();
+  rememberHero();
+  updateHealthUi();
+  updateActionUi();
+  if (changed) {
+    playSfx('hero-chosen');
+    setToast(`${kit.hero.name} chosen. ${kit.hero.tagline}`, 2600);
+  }
+  diagnostics?.publish(true);
+  return { ok: true, heroId };
+}
+
+function chooseTalent(talentId) {
+  if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+  if (!isTalentOffered(state)) return { ok: false, reason: 'not-offered' };
+  const talent = kit.hero.talents.find(({ id }) => id === talentId);
+  if (!talent) return { ok: false, reason: 'unknown-talent' };
+  state.talentId = talentId;
+  kit = resolveKit(HEROES, state);
+  syncHeroPresentation();
+  rememberHero();
+  saveCheckpoint();
+  playSfx('earned');
+  setToast(`${talent.name} learned. ${talent.description}`, 3200);
+  updateActionUi();
+  diagnostics?.publish(true);
+  return { ok: true, talentId };
+}
+
+function getHeroState() {
   return {
-    oath: state.skillAllocation.oath,
-    oathName: skillMods.oathDef?.name ?? 'Vanguard',
-    signature: skillMods.signature?.id ?? 'whirlwind',
-    signatureName: skillMods.signature?.name ?? 'Whirlwind Cleave',
-    spent,
-    budget,
-    unspent: Math.max(0, budget - spent),
-    canEdit: gate.ok,
-    lockReason: gate.reason,
-    open: state.skillTreeOpen,
-    allocation: cloneAllocation(state.skillAllocation),
+    id: state.heroId,
+    signatureId: state.signatureId,
+    talentId: state.talentId,
+    signatureUnlocked: state.signatureUnlocked,
+    talentOffered: isTalentOffered(state),
+    screenOpen: state.heroScreenOpen,
+    effects: { ...state.combat },
   };
 }
 
-function applySkillBuild(allocation) {
-  if (state.finished || state.failed) return { ok: false, reason: 'Run already ended.' };
-  const gate = canModifySkillsInState({
-    mode: state.mode,
-    currentRoomId: state.currentRoomId,
-    enemies,
-  });
-  if (!gate.ok) return { ok: false, reason: gate.reason };
-  const verdict = validateAllocation(CLASS_SKILL_TREE, allocation);
-  if (!verdict.ok) {
-    return { ok: false, reason: verdict.errors[0] ?? 'Resolve dormant nodes before applying.' };
-  }
-  const prevIcds = state.mode === 'dungeon' ? { ...(state.procState?.icds ?? {}) } : {};
-  state.skillAllocation = cloneAllocation(allocation);
-  state.procState = createProcState();
-  state.procState.icds = prevIcds;
-  recomputeSkills({ preserveHpRatio: true });
-  writeLastBuild(saveStorage, state.skillAllocation);
-  saveCheckpoint();
-  const spent = pointsSpent(state.skillAllocation);
-  const unspent = Math.max(0, CLASS_SKILL_TREE.pointBudget - spent);
-  setToast(
-    unspent > 0
-      ? `${skillMods.oathDef.name} build applied (${unspent} unspent).`
-      : `${skillMods.oathDef.name} build applied (${skillMods.signature.name} ready on [6]).`,
-    2200,
-  );
-  diagnostics?.publish(true);
-  return { ok: true, oath: state.skillAllocation.oath, spent };
-}
-
-function setSkillTreeOpen(open) {
-  if (open === state.skillTreeOpen || !runInProgress()) return;
+function setHeroScreenOpen(open) {
+  if (open === state.heroScreenOpen || !runInProgress()) return;
   if (open && state.paused) setPaused(false);
-  state.skillTreeOpen = open;
+  state.heroScreenOpen = open;
   clearInputState();
   controls.enabled = !open && !state.paused && !renderingPaused;
-  skillTreeScreen.classList.toggle('is-hidden', !open);
+  heroScreenRoot.classList.toggle('is-hidden', !open);
   if (open) {
     castBar.classList.add('is-hidden');
-    if (!skillTreeUi) {
-      skillTreeUi = createSkillTreeUi({
-        root: skillTreeScreen,
-        worldData: WORLD_DATA,
-        classTree: CLASS_SKILL_TREE,
-        getContext: () => {
-          const gate = canModifySkillsInState({
-            mode: state.mode,
-            currentRoomId: state.currentRoomId,
-            enemies,
-          });
-          return {
-            committedAllocation: state.skillAllocation,
-            equippedItem: equippedDefinition(),
-            canEdit: gate.ok,
-            lockReason: gate.reason,
-            mode: state.mode,
-            difficulty: state.difficulty,
-            loadouts: readSkillLoadouts(saveStorage, CLASS_SKILL_TREE),
-          };
-        },
-        onApply: (staged) => applySkillBuild(staged),
-        onToggleDifficulty: () => toggleDifficulty(),
-        onSaveLoadout: (name, allocation) => saveSkillLoadout(saveStorage, CLASS_SKILL_TREE, { name, allocation }),
-        onDeleteLoadout: (id) => deleteSkillLoadout(saveStorage, CLASS_SKILL_TREE, id),
-        onClose: () => setSkillTreeOpen(false),
-        onPlaySfx: (name) => { initAudio(); playSfx(name); },
-        onToast: (msg, ms) => setToast(msg, ms),
-      });
-    }
-    skillTreeUi.open();
+    heroScreen ??= createHeroScreen({
+      root: heroScreenRoot,
+      heroes: HEROES,
+      getContext: () => ({
+        kit,
+        choice: { heroId: state.heroId, signatureId: state.signatureId, talentId: state.talentId },
+        canChooseHero: state.mode === 'town' && !state.teleporting,
+        signatureUnlocked: state.mode === 'town' || state.signatureUnlocked,
+        talentOffered: isTalentOffered(state),
+        lastTalentId: heroPrefs.talents[state.heroId] ?? null,
+        difficulty: state.difficulty,
+      }),
+      onChooseHero: setHero,
+      onChooseTalent(talentId) {
+        if (chooseTalent(talentId).ok) setHeroScreenOpen(false);
+      },
+      onToggleDifficulty: toggleDifficulty,
+      onClose: () => setHeroScreenOpen(false),
+    });
+    heroScreen.refresh({ focus: true });
   }
   for (const element of app.children) {
-    if (element !== skillTreeScreen) element.inert = open;
+    if (element !== heroScreenRoot) element.inert = open;
   }
   if (!open) {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -891,14 +800,12 @@ function renderEncounterJournal() {
       fragment.append(card);
     }
   };
-  if (journal.oaths?.length) {
-    addGroup('Knight Oaths', journal.oaths.map((entry) => ({
-      title: entry.name,
-      meta: `Key 6 · ${entry.signature}`,
-      color: entry.color,
-      body: entry.detail,
-    })));
-  }
+  addGroup('Heroes', journal.heroes.map((entry) => ({
+    title: entry.name,
+    meta: `Key 6 · ${entry.signature}`,
+    color: entry.color,
+    body: entry.detail,
+  })));
   addGroup('Guardians', journal.guardians.map((entry) => ({
     title: entry.name,
     meta: entry.role,
@@ -923,11 +830,12 @@ function renderDeedsPanel() {
   const record = saveStorage ? readDeeds(saveStorage) : sessionDeedRecord;
   sessionDeedRecord = record;
   const unlockedSet = new Set(record.unlocked);
+  const deeds = DEED_DEFS.filter(({ id, retired }) => !retired || unlockedSet.has(id));
   deedsRecordLine.textContent = record.clears > 0
-    ? `Clears: ${record.clears} · Best: ${formatDuration(record.bestClearSeconds ?? 0)} · Deeds: ${record.unlocked.length}/${DEED_DEFS.length}`
-    : `No crypt clears recorded yet · Deeds: ${record.unlocked.length}/${DEED_DEFS.length}`;
+    ? `Clears: ${record.clears} · Best: ${formatDuration(record.bestClearSeconds ?? 0)} · Deeds: ${record.unlocked.length}/${deeds.length}`
+    : `No crypt clears recorded yet · Deeds: ${record.unlocked.length}/${deeds.length}`;
   const fragment = document.createDocumentFragment();
-  for (const deed of DEED_DEFS) {
+  for (const deed of deeds) {
     const unlocked = unlockedSet.has(deed.id);
     const item = document.createElement('li');
     item.className = `deed-item${unlocked ? ' is-unlocked' : ''}`;
@@ -941,8 +849,8 @@ function renderDeedsPanel() {
     badge.className = 'deed-badge';
     if (unlocked) {
       badge.textContent = 'Earned';
-    } else if (deed.id === 'oathmaster') {
-      badge.textContent = `${record.clearedOaths?.length ?? 0}/3`;
+    } else if (deed.id === 'all_heroes') {
+      badge.textContent = `${record.clearedHeroes.length}/${DEED_HERO_IDS.length}`;
     } else {
       badge.textContent = 'Locked';
     }
@@ -956,7 +864,8 @@ function renderRunSummary(stats) {
   if (!runSummary) return;
   const diffDef = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
   const cells = [
-    ['Oath', skillMods.oathDef?.name ?? 'Vanguard'],
+    ['Hero', kit.hero.name],
+    ['Talent', kit.talent?.name ?? 'None'],
     ['Difficulty', diffDef.name],
     ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
     ['Damage Dealt', String(stats.damageDealt)],
@@ -1163,7 +1072,8 @@ function buildBlobShadows() {
 function updateBlobShadows() {
   const shadowMesh = state.mode === 'town' ? townBlobShadowMesh : blobShadowMesh;
   if (!shadowMesh?.visible) return;
-  const actors = state.mode === 'town' ? [player, ...townNpcs] : [player, ...enemies];
+  const beasts = companionActors.filter((actor) => actor.companion);
+  const actors = state.mode === 'town' ? [player, ...townNpcs, ...beasts] : [player, ...enemies, ...beasts];
   let count = 0;
   for (const actor of actors) {
     if (!actor || actor.dead || !actor.root.visible || count >= MAX_BLOB_SHADOWS) continue;
@@ -1227,7 +1137,9 @@ function buildCrypt() {
   }
 }
 
-function spawnActor({ assetKey, type, name, role, x, z, height, maxHp, speed, profileKey, roomId, sceneRoot = scene }) {
+function spawnActor({
+  assetKey, type, name, role, x, z, height, maxHp, speed, profileKey, roomId, weapons, sceneRoot = scene,
+}) {
   return new Actor({
     assetKey,
     type,
@@ -1239,6 +1151,7 @@ function spawnActor({ assetKey, type, name, role, x, z, height, maxHp, speed, pr
     speed,
     profileKey,
     roomId,
+    weapons,
     sceneRoot,
   });
 }
@@ -1461,11 +1374,8 @@ function buildGates() {
 }
 
 function buildActors() {
-  player = spawnActor({
-    ...WORLD_DATA.player,
-    type: 'player',
-    sceneRoot: townScene,
-  });
+  buildCompanionActors();
+  showHeroActor();
   for (const spawn of WORLD_DATA.enemySpawns) {
     const [x, z] = spawn.position;
     const enemy = spawnActor({
@@ -1599,7 +1509,10 @@ function createTownPracticeTarget(root) {
     root,
     baseRotationZ: root.rotation.z,
     recoil: 0,
+    awake: true,
+    pendingEnemyAttack: null,
     frozenTimer: 0,
+    stunTimer: 0,
     burnTimer: 0,
     burnDps: 0,
     burnTickAccum: 0,
@@ -1618,14 +1531,7 @@ function updateTownDummy(delta) {
       + Math.sin(townDummy.recoil * 38) * townDummy.recoil * 0.24;
     if (townDummy.recoil === 0) townDummy.root.rotation.z = townDummy.baseRotationZ;
   }
-  if (townDummy.frozenTimer > 0) {
-    townDummy.frozenTimer = Math.max(0, townDummy.frozenTimer - delta);
-  }
-  const tickDamage = advanceBurn(townDummy, delta);
-  if (tickDamage > 0) {
-    practiceMeter.recordHit(state.elapsed, tickDamage, 'Burn');
-    spawnCombatText(townDummy.root.position, `${tickDamage}`, '#ff9457', townDummy.height + 0.35, 'damage');
-  }
+  tickStatuses(townDummy, delta);
 }
 
 function buildClickMoveMarkers() {
@@ -1708,7 +1614,7 @@ function buildWorld() {
   slashArcPool = createSlashArcPool(dungeonScene);
   projectilePool = createProjectilePool(dungeonScene);
   spellVisualPool = createSpellVisualPool(dungeonScene);
-  wardVisualPool = createWardVisualPool(dungeonScene, SPELL_COLORS.buff);
+  wardVisualPool = createWardVisualPool(dungeonScene, 0xc9a6ff);
   ensureSharedCombatGeometries();
   buildClickMoveMarkers();
   hitFlash = createHitFlashController();
@@ -1721,7 +1627,8 @@ function buildWorld() {
   buildActors();
   buildTown();
   buildBlobShadows();
-  syncSkillTreePresentation();
+  syncHeroPresentation();
+  combat.resetCompanions();
   applyDifficultyToEnemies();
   renderEncounterJournal();
   renderDeedsPanel();
@@ -1836,13 +1743,12 @@ function enterDungeon(checkpoint = null) {
   }
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
   else runTracker.reset(state.elapsed);
-  state.procState = createProcState();
+  combat.clearEffects();
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
   player.attackLock = 0;
   player.attackCooldown = 0;
-  for (const action of Object.keys(state.actionCooldowns)) state.actionCooldowns[action] = 0;
   combatTextPool.clear();
   state.mode = 'dungeon';
   state.teleporting = false;
@@ -1866,8 +1772,11 @@ function enterDungeon(checkpoint = null) {
   if (checkpoint) {
     applyCheckpointProgress(checkpoint);
   } else {
+    state.signatureUnlocked = false;
     applyDifficultyToEnemies();
   }
+  combat.resetCompanions(checkpoint?.companions);
+  syncHeroPresentation();
   syncClosedGatesToRoom(state.currentRoomId);
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
@@ -1884,8 +1793,8 @@ function enterDungeon(checkpoint = null) {
     setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
   } else {
     showDialogue('Ranger Rowan', state.difficulty === 'heroic'
-      ? 'Heroic cryptwalker — the dead hit harder below. Keep your Oath sharp.'
-      : 'The cryptwalker has arrived. Keep the old dead from reaching Ravenrest.', 3000);
+      ? `A brave choice, ${kit.hero.name}. The dead hit harder below.`
+      : `Good hunting, ${kit.hero.name}. Keep the old dead from reaching Ravenrest.`, 3000);
     setToast(state.difficulty === 'heroic'
       ? 'Entered the Heroic Crypt (+75% foe HP, +50% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
@@ -1894,7 +1803,7 @@ function enterDungeon(checkpoint = null) {
 }
 
 // Checkpoints keep durable progress only: the room-entry position, vitality,
-// backpack, objectives, cleared enemies, dropped loot, skills, difficulty, and gate placement.
+// backpack, objectives, cleared enemies, dropped loot, hero, difficulty, and gate placement.
 // Living enemies return to their spawns, so a resumed room restarts its fight.
 function saveCheckpoint() {
   if (!saveStorage || state.mode !== 'dungeon' || !runInProgress() || !checkpointPosition) return;
@@ -1904,7 +1813,10 @@ function saveCheckpoint() {
     discoveredRooms: [...state.discoveredRooms],
     playerHp: state.playerHp,
     difficulty: state.difficulty,
-    skillAllocation: cloneAllocation(state.skillAllocation),
+    heroId: state.heroId,
+    signatureId: state.signatureId,
+    talentId: state.talentId,
+    companions: state.companions.filter(({ remaining }) => remaining === null).map(({ kind }) => kind),
     inventory: [...state.inventory],
     equippedSlot: state.equippedSlot,
     seals: { ...state.seals },
@@ -1933,10 +1845,7 @@ function applyCheckpointProgress(checkpoint) {
   state.difficulty = checkpoint.difficulty && Object.hasOwn(WORLD_DATA.difficulties ?? {}, checkpoint.difficulty)
     ? checkpoint.difficulty
     : 'standard';
-  state.skillAllocation = checkpoint.skillAllocation
-    ? repairAllocation(CLASS_SKILL_TREE, checkpoint.skillAllocation)
-    : defaultAllocation(CLASS_SKILL_TREE);
-  recomputeSkills({ preserveHpRatio: false });
+  applyHeroChoice(heroChoiceFromCheckpoint(checkpoint, WORLD_DATA));
   applyDifficultyToEnemies();
   state.playerHp = Math.min(state.playerMaxHp, checkpoint.playerHp);
   state.inventory.forEach((_, index) => {
@@ -1959,6 +1868,7 @@ function applyCheckpointProgress(checkpoint) {
     enemy.lootDropped = true;
     enemy.root.visible = false;
   }
+  state.signatureUnlocked = hasClearedRoom(enemies);
   if (checkpoint.livingWardenThralls !== undefined) spawnWardenAdds(checkpoint.livingWardenThralls);
   for (const drop of checkpoint.loot) createLootVisual(drop.itemId, new THREE.Vector3(drop.x, 0, drop.z));
   for (const saved of checkpoint.gates) {
@@ -1993,14 +1903,14 @@ function talkToTownNpc(npc) {
   if (npc.role === 'Town guard') {
     showDialogue(
       npc.name,
-      `Swear an Oath and spend your 15 talent points before descending — Vanguard, Pyromancy, and Rimeguard each unlock a Key 6 signature. Test builds on the Archery Target.`,
+      'Knight, Mage, Berserker, or Beastmaster: choose who goes below before you see Rowan. You can try each of them on the Archery Target.',
       6000,
       [{
-        id: 'open-skills',
-        label: 'Open Skill Tree [K]',
+        id: 'open-heroes',
+        label: 'Choose a hero [K]',
         onClick: () => {
           dialogueCard.classList.add('is-hidden');
-          setSkillTreeOpen(true);
+          setHeroScreenOpen(true);
         },
       }],
     );
@@ -2008,7 +1918,7 @@ function talkToTownNpc(npc) {
   }
   showDialogue(
     npc.name,
-    'Relics scale with your Core Relic Affinity, and if standard crypt guardians feel tame, flip on Heroic Crypt (+75% foe HP, +50% damage) before Rowan opens the trail.',
+    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+75% foe HP, +50% damage) before Rowan opens the trail.',
     6000,
     [{
       id: 'toggle-heroic',
@@ -2106,6 +2016,8 @@ function updateProgression() {
     addCameraFeedback(0.035, 1.1);
     if (traversedGate) setToast('The gate closes and the previous chamber fades into the dark.');
   }
+  // The gate has closed behind the hero, so bring any straggling beast through.
+  leftBehind(state.companions, ZONE_BY_ID.get(transition.roomId), positionOf).forEach(placeCompanionBesideHero);
   checkpointPosition = { x: player.root.position.x, z: player.root.position.z };
   saveCheckpoint();
 }
@@ -2190,7 +2102,7 @@ function selectTarget(target) {
     const newlySelected = selectedTarget !== target;
     selectedTarget = target;
     abilityStrip.classList.remove('is-hidden');
-    if (newlySelected) setToast('Archery Target selected. Press 1–3 or 6 to practice.', 1800);
+    if (newlySelected) setToast('Archery Target selected. Press 1, 2, or 6 to practice.', 1800);
     updateTargetUi();
     updateActionUi();
     return;
@@ -2239,15 +2151,20 @@ function updateHealthUi() {
   if (state.playerBuffTimer > 0) {
     chips.push(`<span class="status-chip">WARD ${state.playerBuffTimer.toFixed(1)}s</span>`);
   }
-  if (state.procState.empower) {
-    const pct = Math.round(state.procState.empower.dmgPct * 100);
-    chips.push(`<span class="status-chip is-empowered">EMPOWERED +${pct}%</span>`);
+  const { combat: effect } = state;
+  const timed = [
+    ['frenzy', kit.abilities.signature.name, 'is-danger'],
+    ['lifesteal', kit.abilities.guard.name, 'is-danger'],
+    ['shelter', 'Shared Healing', ''],
+    ['surge', 'Surge', 'is-speed'],
+    ['packFrenzy', 'Pack Frenzy', 'is-speed'],
+  ];
+  for (const [timer, label, className] of timed) {
+    if (effect[timer] > 0) chips.push(`<span class="status-chip ${className}">${label.toUpperCase()} ${effect[timer].toFixed(1)}s</span>`);
   }
-  if (state.procState.speedBuff) {
-    chips.push(`<span class="status-chip is-speed">SURGE ${state.procState.speedBuff.remaining.toFixed(1)}s</span>`);
-  }
-  if (state.procState.echo) {
-    chips.push(`<span class="status-chip is-echo">ECHO ${state.procState.echo.remaining.toFixed(1)}s</span>`);
+  for (const { definition, hp, maxHp, down, remaining } of state.companions) {
+    if (remaining !== null) continue;
+    chips.push(`<span class="status-chip is-companion${down ? ' is-danger' : ''}">${definition.name.toUpperCase()} ${down ? 'DOWN' : `${Math.ceil((hp / maxHp) * 100)}%`}</span>`);
   }
   playerStatus.innerHTML = chips.join('');
 }
@@ -2266,7 +2183,7 @@ function updateTargetUi() {
     if (summary.lastHit) {
       chips.push(`<span class="status-chip">LAST ${summary.lastHit.damage}</span>`);
     } else {
-      chips.push('<span class="status-chip">PRESS 1–3 / 6</span>');
+      chips.push('<span class="status-chip">PRESS 1, 2, 6</span>');
     }
     if (selectedTarget.burnTimer > 0) {
       chips.push(`<span class="status-chip is-burning">BURN ${selectedTarget.burnTimer.toFixed(1)}s</span>`);
@@ -2294,10 +2211,11 @@ function updateTargetUi() {
     statuses.push('<span class="status-chip is-danger">PHASE II</span>');
   }
   if (target.frozenTimer > 0) statuses.push(`<span class="status-chip is-frozen">FROZEN ${target.frozenTimer.toFixed(1)}s</span>`);
+  if (target.stunTimer > 0) statuses.push(`<span class="status-chip">STUNNED ${target.stunTimer.toFixed(1)}s</span>`);
   if (target.burnTimer > 0) statuses.push(`<span class="status-chip is-burning">BURN ${target.burnTimer.toFixed(1)}s</span>`);
   if (target.pendingEnemyAttack?.label) {
     if (isInterruptibleAttack(target.pendingEnemyAttack)) {
-      statuses.push(`<span class="status-chip is-interruptible">INTERRUPT [3] · ${target.pendingEnemyAttack.label}</span>`);
+      statuses.push(`<span class="status-chip is-interruptible">INTERRUPT [2] · ${target.pendingEnemyAttack.label}</span>`);
     } else {
       statuses.push(`<span class="status-chip is-danger">${target.pendingEnemyAttack.label}</span>`);
     }
@@ -2306,65 +2224,54 @@ function updateTargetUi() {
   targetStatus.innerHTML = statuses.join('');
 }
 
+const ACTION_HINTS = {
+  locked: ' Clear a room to earn it.',
+  'invalid-target': ' Select a target first.',
+  'out-of-range': ' Target is out of range.',
+  'hp-full': ' Vitality is already full.',
+};
+
 function updateActionUi() {
   const inTown = state.mode === 'town';
   const target = inTown
     ? (isTargetableDummy(selectedTarget) ? selectedTarget : null)
     : (isTargetableEnemy(selectedTarget) ? selectedTarget : null);
-  const sigIsSelfAoe = skillMods.signature?.targetMode === 'selfAoe';
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
-    const remaining = state.actionCooldowns[action] ?? 0;
-    const maxCd = Math.max(0.01, actionCooldownFor(action));
-    const cdFill = remaining > 0 ? THREE.MathUtils.clamp((remaining / maxCd) * 100, 0, 100) : 0;
-    const selfAction = action === 'heal' || action === 'buff' || (!inTown && action === 'signature' && sigIsSelfAoe);
-    const townSelfOnly = inTown && (action === 'heal' || action === 'buff');
-    const needsTarget = !selfAction;
-    const range = actionRangeFor(action);
-    const outOfRange = target && needsTarget
-      ? player.root.position.distanceTo(target.root.position) > range
-      : false;
-    const blocked = townSelfOnly
-      || (needsTarget && (!target || outOfRange))
-      || (!inTown && action === 'heal' && state.playerHp >= state.playerMaxHp);
-    const empowered = Boolean(peekEmpowerForAction(state.procState, action));
+    const ability = kit.abilities[action];
+    const remaining = state.actionCooldowns[action];
+    const cdFill = remaining > 0
+      ? THREE.MathUtils.clamp((remaining / combat.cooldownFor(action)) * 100, 0, 100)
+      : 0;
+    const townOnly = inTown && (action === 'heal' || action === 'guard');
+    const reason = combat.blockReason(action, target);
+    const locked = reason === 'locked';
     slot.classList.toggle('is-cooling', remaining > 0);
-    slot.classList.toggle('is-unusable', blocked);
+    slot.classList.toggle('is-locked', locked);
+    slot.classList.toggle('is-unusable', townOnly || (reason !== null && reason !== 'cooldown'));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', empowered);
+    slot.classList.toggle('is-empowered', (action === 'attack' && state.combat.frenzy > 0)
+      || (action === 'guard' && state.combat.lifesteal > 0));
     slot.style.setProperty('--cd-fill', `${cdFill.toFixed(1)}%`);
-    const cdCount = slot.querySelector('.cd-count');
-    if (cdCount) cdCount.textContent = remaining > 0 ? remaining.toFixed(1) : '';
-    slot.querySelector('strong').textContent = remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY';
-    const targetHint = townSelfOnly
-      ? ' Available inside the crypt.'
-      : needsTarget
-        ? !target
-          ? ' Select a target first.'
-          : outOfRange
-            ? ' Target is out of range.'
-            : ''
-        : action === 'heal' && state.playerHp >= state.playerMaxHp
-          ? ' Vitality is already full.'
-          : '';
-    slot.setAttribute('aria-label', `${ACTION_NAMES[action]}. Press ${slot.dataset.key}.${targetHint}`);
+    slot.querySelector('.cd-count').textContent = remaining > 0 ? remaining.toFixed(1) : '';
+    slot.querySelector('strong').textContent = locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY';
+    const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
+    slot.setAttribute('aria-label', `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }
 }
 
 function updateCastBar() {
-  const action = player?.pendingAction;
-  const runtime = action ? actionRuntimeFor(action) : null;
-  const castingAllowed = state.mode === 'dungeon' || isTargetableDummy(player?.attackTarget);
-  if (!isRunActive() || !castingAllowed || !runtime?.spell || player.attackTimer <= 0) {
+  const ability = kit.abilities[player?.pendingAction];
+  if (!isRunActive() || !ability || !isSpell(ability) || player.attackTimer <= 0) {
     castBar.classList.add('is-hidden');
     return;
   }
-  const total = Math.max(0.01, player.currentCastDuration || runtime.attackTimer);
+  const total = Math.max(0.01, player.currentCastDuration);
   const remaining = Math.max(0, player.attackTimer);
   const progress = THREE.MathUtils.clamp(1 - remaining / total, 0, 1);
   castBar.classList.remove('is-hidden');
-  castBar.style.setProperty('--cast-color', SPELL_COLOR_CSS[action] ?? '#f6b17d');
-  castBarLabel.textContent = ACTION_NAMES[action].toUpperCase();
+  castBar.style.setProperty('--cast-color', ability.color);
+  castBarLabel.textContent = ability.name.toUpperCase();
   castBarTime.textContent = `${remaining.toFixed(1)}s`;
   castBarFill.style.transform = `scaleX(${progress.toFixed(3)})`;
 }
@@ -2372,24 +2279,6 @@ function updateCastBar() {
 function equippedDefinition() {
   const itemId = state.equippedSlot === null ? null : state.inventory[state.equippedSlot];
   return itemId ? ITEM_DEFS[itemId] : null;
-}
-
-function actionCooldownFor(action) {
-  const base = action === 'signature'
-    ? (skillMods.signature?.cooldown ?? ACTIONS.signature.cooldown)
-    : ACTIONS[action].cooldown;
-  return effectiveActionCooldown(base, action, equippedDefinition(), skillMods);
-}
-
-function actionRangeFor(action) {
-  const base = action === 'signature'
-    ? (skillMods.signature?.range ?? ACTIONS.signature.range)
-    : ACTIONS[action].range;
-  return effectiveActionRange(base, action, skillMods);
-}
-
-function itemDamageMultiplier(action) {
-  return effectiveRelicDamageMultiplier(equippedDefinition(), action, skillMods);
 }
 
 function updateInventoryUi() {
@@ -2430,7 +2319,7 @@ function useInventorySlot(index) {
       setToast('Vitality is already full.', 1100);
       return;
     }
-    const restored = Math.min(effectiveConsumableHeal(skillMods), state.playerMaxHp - state.playerHp);
+    const restored = Math.min(CONSUMABLE_HEAL, state.playerMaxHp - state.playerHp);
     state.playerHp += restored;
     state.inventory[index] = null;
     runTracker.recordHeal({
@@ -2621,13 +2510,16 @@ function findGate(corridorId) {
 
 function clearEnemies(filter = () => true) {
   if (!isRunActive() || state.mode !== 'dungeon') return;
+  let cleared = false;
   for (const enemy of enemies) {
     if (enemy.dead || !filter(enemy)) continue;
+    cleared = true;
     enemy.hp = 0;
     enemy.dead = true;
     enemy.pendingEnemyAttack = null;
     enemy.root.visible = false;
   }
+  if (cleared) combat.roomCleared();
 }
 
 function gateOpenVerdict(gate) {
@@ -2898,168 +2790,32 @@ function createSpellRing(color, radius = 0.55) {
   return ring;
 }
 
-function spellCastLabel(action) {
-  if (action === 'signature') return (skillMods.signature?.name ?? 'SIGNATURE').toUpperCase();
-  return action === 'fire'
-    ? 'CAST FIRE'
-    : action === 'freeze'
-      ? 'CAST FROST'
-      : action === 'heal'
-        ? 'CAST HEAL'
-        : 'RAISE WARD';
-}
-
-function spawnSpellCharge(action, duration) {
-  const visualKind = action === 'signature' ? 'fire' : action;
-  const sfxKind = action === 'signature' ? 'cast-fire' : `cast-${action}`;
-  spellVisualPool?.spawnCharge(visualKind, duration ?? SPELL_CAST_TIMES[action] ?? 0.35, SPELL_COLORS[action], player.root);
-  playSfx(sfxKind);
-  if (action !== 'buff') {
-    spawnCombatText(player.root.position, spellCastLabel(action), SPELL_COLOR_CSS[action] ?? '#f3d093', player.height + 0.18);
-  }
-}
-
 function spellTargetPosition(target) {
   return spellTarget.copy(target.root.position).setY(target.root.position.y + target.height * 0.56).clone();
 }
 
-function spawnSpellProjectile(action, target, empower = null) {
-  if (!target || target.dead) return;
+// Flies a bolt from the hero's hands and calls `arrive` when it gets there. In
+// town there is nothing to fly, so a practice shot lands at once.
+function spawnSpellProjectile(slot, ability, target, arrive) {
+  if (state.mode === 'town') {
+    arrive();
+    return;
+  }
   spellOrigin.set(0, 1.14, 0.66);
   player.root.localToWorld(spellOrigin);
   const destination = spellTargetPosition(target);
-  const distance = spellOrigin.distanceTo(destination);
-  const slot = projectilePool?.acquire(action, spellOrigin) ?? null;
-  if (slot) slot.root.lookAt(destination);
-  const speedPct = skillMods.abilities[action]?.projectileSpeedPct ?? 0;
+  const visual = projectilePool?.acquire(ability.projectile, spellOrigin) ?? null;
+  if (visual) visual.root.lookAt(destination);
   spellProjectiles.push({
-    action,
-    slot,
+    visual,
     target,
-    empower,
+    arrive,
     start: spellOrigin.clone(),
     destination,
-    duration: spellFlightSeconds(action, distance, speedPct),
+    duration: projectileFlightSeconds(ability.projectile, spellOrigin.distanceTo(destination)),
     life: 0,
   });
-  playSfx(action === 'fire' ? 'fire-launch' : 'frost-launch');
-}
-
-function spawnSpellImpact(action, position) {
-  const color = SPELL_COLORS[action];
-  spellVisualPool?.spawnImpact(action, position, color);
-  spawnBurst(position, color, action === 'freeze' ? 18 : 16);
-  playSfx(action === 'fire' ? 'fire-impact' : action === 'freeze' ? 'frost-impact' : action === 'buff' ? 'ward-impact' : 'heal-impact');
-  addCameraFeedback(action === 'freeze' ? 0.1 : 0.075, action === 'freeze' ? 1.1 : 0.8);
-}
-
-function clearWardVisual() {
-  wardVisualPool?.clear();
-}
-
-function activateWardVisual() {
-  wardVisualPool?.activate(player.root.position);
-  spawnSpellImpact('buff', player.root.position);
-}
-
-function shaveCooldowns(actionList, seconds) {
-  if (!seconds || seconds <= 0) return;
-  for (const act of actionList ?? []) {
-    if (state.actionCooldowns[act] !== undefined) {
-      state.actionCooldowns[act] = Math.max(0, state.actionCooldowns[act] - seconds);
-    }
-  }
-}
-
-function healPlayerFlat(amount, source, { countsForDeed = false, text = null } = {}) {
-  if (amount <= 0 || state.playerHp >= state.playerMaxHp) return 0;
-  const restored = Math.min(Math.round(amount), state.playerMaxHp - state.playerHp);
-  if (restored <= 0) return 0;
-  state.playerHp += restored;
-  runTracker.recordHeal({
-    t: runTracker.getDuration(state.elapsed),
-    source,
-    amount: restored,
-    hpAfter: state.playerHp,
-    countsForDeed,
-  });
-  updateHealthUi();
-  spawnBurst(player.root.position, 0x8ed9a8, 10);
-  spawnCombatText(player.root.position, text ?? `+${restored}`, '#9fe1bb', player.height + 0.25, 'heal');
-  return restored;
-}
-
-function isEnemyIsolated(target) {
-  return !enemies.some((other) => (
-    other !== target
-    && !other.dead
-    && isEnemyAccessible(other)
-    && other.root.position.distanceTo(target.root.position) <= ISOLATED_RADIUS
-  ));
-}
-
-function targetCombatState(target) {
-  return {
-    frozen: (target?.frozenTimer ?? 0) > 0,
-    burning: (target?.burnTimer ?? 0) > 0,
-    isolated: target?.isPracticeDummy ? true : isEnemyIsolated(target),
-    hpRatio: target?.maxHp > 0 ? target.hp / target.maxHp : 1,
-  };
-}
-
-function nearbyEnemies(origin, radius, exclude = null) {
-  return enemies
-    .filter((enemy) => enemy !== exclude && !enemy.dead && isEnemyAccessible(enemy))
-    .map((enemy) => ({ enemy, d: enemy.root.position.distanceTo(origin) }))
-    .filter(({ d }) => d <= radius)
-    .sort((a, b) => a.d - b.d)
-    .map(({ enemy }) => enemy);
-}
-
-function applyProcOutcomes(outcomes, context = {}) {
-  for (const out of outcomes) {
-    if (out.kind === 'empowerNext') {
-      playSfx('proc-empower');
-      spawnCombatText(player.root.position, `${out.procName.toUpperCase()}!`, '#ffe38a', player.height + 0.45);
-    } else if (out.kind === 'speedAndHeal') {
-      healPlayerFlat(out.healFlat, out.procName);
-      spawnCombatText(player.root.position, 'MARCH SURGE!', '#f4cca0', player.height + 0.5);
-    } else if (out.kind === 'healAndShave') {
-      healPlayerFlat(out.healFlat, out.procName);
-      shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      spawnCombatText(player.root.position, 'CAUTERIZE!', '#ffb37d', player.height + 0.5);
-    } else if (out.kind === 'reflectAndShave') {
-      if (context.attacker && !context.attacker.dead && out.reflectDamage > 0) {
-        applyEnemyDamage(context.attacker, out.reflectDamage, 0xf2b97c, `Riposte strikes ${context.attacker.name} for ${out.reflectDamage}.`, { silentToast: true });
-      }
-      shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      spawnCombatText(player.root.position, 'RIPOSTE!', '#f4d394', player.height + 0.5);
-    } else if (out.kind === 'refundAndHeal') {
-      if (context.action && state.actionCooldowns[context.action] > 0) {
-        state.actionCooldowns[context.action] = Math.max(
-          0,
-          state.actionCooldowns[context.action] * (1 - out.refundFraction),
-        );
-      }
-      healPlayerFlat(out.healFlat, out.procName);
-      spawnCombatText(player.root.position, 'SPELLBREAKER!', '#b3e8ff', player.height + 0.55);
-    } else if (out.kind === 'shaveAndEmpower') {
-      shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      playSfx('proc-empower');
-      spawnCombatText(player.root.position, 'SHATTER SURGE!', '#b3ecff', player.height + 0.5);
-    } else if (out.kind === 'renewalEcho') {
-      spawnCombatText(player.root.position, 'ECHO READY', '#9fe1bb', player.height + 0.45);
-    }
-  }
-}
-
-function updateEnemyBurns(delta) {
-  for (const enemy of enemies) {
-    const tickDmg = advanceBurn(enemy, delta);
-    if (tickDmg > 0) {
-      applyEnemyDamage(enemy, tickDmg, 0xff8c42, `${enemy.name} burns for ${tickDmg}.`, { silentToast: true, fromBurn: true });
-    }
-  }
+  playSfx(ability.projectile === 'silence' ? 'arrow-launch' : `${ability.projectile}-launch`);
 }
 
 function updateSpellProjectiles(delta) {
@@ -3067,100 +2823,19 @@ function updateSpellProjectiles(delta) {
     const projectile = spellProjectiles[index];
     projectile.life += delta;
     const progress = THREE.MathUtils.clamp(projectile.life / projectile.duration, 0, 1);
-    const destination = projectile.target && !projectile.target.dead
-      ? spellTargetPosition(projectile.target)
-      : projectile.destination;
-    if (projectile.slot) {
-      projectile.slot.root.position.lerpVectors(projectile.start, destination, progress);
-      projectile.slot.root.lookAt(destination);
-      projectile.slot.core.rotation.z += delta * 9;
-      projectile.slot.core.scale.setScalar(0.92 + Math.sin(projectile.life * 28) * 0.12);
+    const destination = projectile.target.dead ? projectile.destination : spellTargetPosition(projectile.target);
+    projectile.destination = destination;
+    if (projectile.visual) {
+      projectile.visual.root.position.lerpVectors(projectile.start, destination, progress);
+      projectile.visual.root.lookAt(destination);
+      projectile.visual.core.rotation.z += delta * 9;
+      projectile.visual.core.scale.setScalar(0.92 + Math.sin(projectile.life * 28) * 0.12);
     }
-    if (progress >= 1) {
-      projectilePool?.release(projectile.slot);
-      spellProjectiles.splice(index, 1);
-      const target = projectile.target;
-      const impactPosition = target && !target.dead ? target.root.position : destination;
-      spawnSpellImpact(projectile.action, impactPosition);
-      if (target && !target.dead) {
-        const am = skillMods.abilities[projectile.action];
-        const tState = targetCombatState(target);
-        if (projectile.action === 'freeze') {
-          const interruptedAttack = isInterruptibleAttack(target.pendingEnemyAttack) ? target.pendingEnemyAttack : null;
-          const damage = playerDamage(attackDamage('freeze', target.profileKey), 'freeze', {
-            targetState: tState,
-            empowerDmgPct: projectile.empower?.dmgPct ?? 0,
-          });
-          target.frozenTimer = Math.max(
-            target.frozenTimer,
-            effectiveFreezeDuration('freeze', target.profileKey, skillMods),
-          );
-          target.pendingEnemyAttack = null;
-          applyEnemyDamage(
-            target,
-            damage,
-            0x8dcdf3,
-            interruptedAttack
-              ? `Interrupted ${target.name}'s ${interruptedAttack.label.toLowerCase()}!`
-              : `${target.name} freezes solid.`,
-          );
-          if (interruptedAttack) {
-            runTracker.recordInterrupt({
-              t: runTracker.getDuration(state.elapsed),
-              targetName: target.name,
-              castLabel: interruptedAttack.label,
-            });
-            playSfx('interrupt');
-            spawnCombatText(target.root.position, 'INTERRUPTED!', '#ffe38a', target.height + 0.9, 'boss');
-            applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'interrupt' }), { action: 'freeze' });
-          } else {
-            spawnCombatText(target.root.position, 'FROZEN', '#bfe7fa', target.height + 0.55);
-          }
-          if (am.freezeSplashCount > 0 && am.freezeSplashRadius > 0) {
-            const extraFrozen = nearbyEnemies(target.root.position, am.freezeSplashRadius, target).slice(0, am.freezeSplashCount);
-            for (const extra of extraFrozen) {
-              const dur = effectiveFreezeDuration('freeze', extra.profileKey, skillMods) * (am.freezeSplashDurationPct || 0.5);
-              extra.frozenTimer = Math.max(extra.frozenTimer, dur);
-              extra.pendingEnemyAttack = null;
-              spawnCombatText(extra.root.position, 'FROZEN', '#bfe7fa', extra.height + 0.45);
-            }
-          }
-        } else {
-          const damage = playerDamage(attackDamage('fire', target.profileKey), 'fire', {
-            targetState: tState,
-            empowerDmgPct: projectile.empower?.dmgPct ?? 0,
-          });
-          const shattered = tState.frozen && (am.vsFrozenDmgPct ?? 0) > 0;
-          let detonateBonus = 0;
-          if (projectile.empower && am.empoweredDetonateBurnPct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
-            detonateBonus = Math.round(target.burnTimer * target.burnDps * am.empoweredDetonateBurnPct);
-            target.burnTimer = 0;
-            spawnCombatText(target.root.position, `DETONATE +${detonateBonus}`, '#ffbe7d', target.height + 0.7);
-          }
-          applyEnemyDamage(target, damage + detonateBonus, 0xf27e68, `${target.name} burns for ${damage + detonateBonus}.`);
-          if (shattered) {
-            playSfx('shatter');
-            spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
-            applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-          }
-          if (!target.dead && ((am.burnDamage > 0 && am.burnDuration > 0) || (detonateBonus > 0 && am.reigniteBurn))) {
-            const burnDmg = am.burnDamage > 0 ? am.burnDamage : (skillMods.signature?.burnDamage ?? 20);
-            const burnDur = am.burnDuration > 0 ? am.burnDuration : (skillMods.signature?.burnDuration ?? 4);
-            igniteTarget(target, burnDmg, burnDur);
-          }
-          if (am.splashPct > 0 && am.splashRadius > 0) {
-            const splashed = nearbyEnemies(target.root.position, am.splashRadius, target);
-            for (const extra of splashed) {
-              const splashDmg = Math.max(1, Math.round(damage * am.splashPct));
-              applyEnemyDamage(extra, splashDmg, 0xff8e58, `${extra.name} seared for ${splashDmg}.`, { silentToast: true });
-              if (!extra.dead && am.burnDamage > 0 && am.burnDuration > 0) {
-                igniteTarget(extra, am.burnDamage, am.burnDuration);
-              }
-            }
-          }
-        }
-      }
-    }
+    if (progress < 1) continue;
+    projectilePool?.release(projectile.visual);
+    spellProjectiles.splice(index, 1);
+    projectile.arrive();
+    if (!isRunActive()) return;
   }
 }
 
@@ -3215,8 +2890,25 @@ function updateEnemyNameplates() {
     const progress = THREE.MathUtils.clamp(1 - remaining / duration, 0, 1);
     nameplate.cast.classList.remove('is-hidden');
     nameplate.cast.classList.toggle('is-interruptible', interruptible);
-    nameplate.castLabel.textContent = interruptible ? `${attack.label} · [3]` : attack.label;
+    nameplate.castLabel.textContent = interruptible ? `${attack.label} · [2]` : attack.label;
     nameplate.castFill.style.width = `${progress * 100}%`;
+  }
+}
+
+function updateCompanionNameplates() {
+  for (const { nameplate, companion, root, height } of companionActors) {
+    if (!companion || companion.down || !root.visible || state.mode !== 'dungeon') {
+      nameplate.element.classList.add('is-hidden');
+      continue;
+    }
+    projectedAnchor.copy(root.position);
+    projectedAnchor.y += height + 0.35;
+    projectedAnchor.project(camera);
+    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
+    nameplate.element.classList.toggle('is-hidden', Math.abs(projectedAnchor.z) > 1);
+    nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    nameplate.healthFill.style.width = `${(companion.hp / companion.maxHp) * 100}%`;
   }
 }
 
@@ -3273,7 +2965,7 @@ function spawnTelegraph({ position, radius, duration, color, enemy, attack, onRe
 function updateTelegraphs(delta) {
   for (let index = telegraphs.length - 1; index >= 0; index -= 1) {
     const telegraph = telegraphs[index];
-    const canceled = telegraph.enemy.dead || telegraph.enemy.frozenTimer > 0
+    const canceled = telegraph.enemy.dead || isDisabled(telegraph.enemy)
       || !isEnemyAccessible(telegraph.enemy)
       || telegraph.enemy.pendingEnemyAttack !== telegraph.attack;
     telegraph.life -= delta;
@@ -3308,464 +3000,410 @@ function updateEffects(delta) {
   }
 }
 
-function playerDamage(baseDamage, action, { targetState = null, empowerDmgPct = 0 } = {}) {
-  return computePlayerDamage(baseDamage, {
-    buffed: state.playerBuffTimer > 0,
-    itemMultiplier: itemDamageMultiplier(action),
-    action,
-    skillMods,
-    targetState,
-    empowerDmgPct,
-  });
-}
+// --- Combat presentation -------------------------------------------------
+//
+// combat.js decides what happens; everything here shows it.
 
-function applyEnemyDamage(target, damage, color, message, { silentToast = false, fromBurn = false } = {}) {
-  if (!target || target.dead) return;
-  const wasBurning = fromBurn || target.burnTimer > 0;
-  runTracker.recordPlayerDamageDealt(damage);
-  target.hp = Math.max(0, target.hp - damage);
-  if (!fromBurn) {
-    target.attackLock = 0.28;
-    target.play(['hit'], { once: true, force: true });
-    hitFlash?.trigger(target);
-  }
-  spawnBurst(target.root.position, color, fromBurn ? 5 : 10);
-  spawnCombatText(target.root.position, `${damage}`, `#${tempColor.set(color).getHexString()}`, target.height + 0.2, 'damage');
-  if (!fromBurn) {
-    addCameraFeedback(target.profileKey === 'warden' ? 0.16 : 0.08, target.profileKey === 'warden' ? 1.5 : 0.75);
-  }
-  if (target.hp <= 0) {
-    target.dead = true;
-    clearBurn(target);
-    target.slowTimer = 0;
-    target.slowPct = 0;
-    target.deathTimer = 0.95;
-    target.deathBurstTriggered = false;
-    target.play(['death'], { once: true, force: true });
-    runTracker.recordEnemyDefeated();
-    if (target.profileKey === 'warden') syncRimMood();
-    spawnLootDrop(target);
-    setToast(`${target.name} falls.`);
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'kill' }));
-    if (wasBurning) {
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'killBurning' }));
-    }
-  } else if (!silentToast && message) {
-    setToast(message, 1000);
-  }
-}
+const ACTOR_OF = (entity) => (entity === 'hero' ? player : entity.actor ?? entity);
+const positionOf = (entity) => ACTOR_OF(entity).root.position;
 
-function triggerWhirlwindPulse(sig) {
-  const sigMod = skillMods.abilities.signature;
-  const radius = (sig?.radius ?? 3.6) + (sigMod.radiusFlat ?? 0);
-  const empower = consumeEmpowerForAction(state.procState, 'signature');
-  slashArcPool?.triggerWhirlwind(player.root.position, player.root.rotation.y, radius, sig?.spellColor ?? '#e59866');
-  playSfx('whirlwind');
-  addCameraFeedback(0.14, 1.3);
-  const hits = nearbyEnemies(player.root.position, radius);
-  let hitCount = 0;
-  for (const foe of hits) {
-    const tState = targetCombatState(foe);
-    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
-      targetState: tState,
-      empowerDmgPct: empower?.dmgPct ?? 0,
-    });
-    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
-    applyEnemyDamage(foe, dmg, 0xe59866, `Whirlwind Cleave strikes ${foe.name} for ${dmg}.`, { silentToast: hitCount > 0 });
-    hitCount += 1;
-    if (shattered) {
-      playSfx('shatter');
-      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.7);
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-    }
-    if (sigMod.doubleStrikePct > 0 && !foe.dead) {
-      const secondDmg = Math.max(1, Math.round(dmg * sigMod.doubleStrikePct));
-      applyEnemyDamage(foe, secondDmg, 0xf2b578, `Crimson Tempest hits ${foe.name} for ${secondDmg}.`, { silentToast: true });
-    }
-  }
-  if (sigMod.extendWardOnMultiHit > 0 && state.playerBuffTimer > 0 && hitCount >= sigMod.multiHitThreshold) {
-    state.playerBuffTimer += sigMod.extendWardOnMultiHit;
-    spawnCombatText(player.root.position, `+${sigMod.extendWardOnMultiHit}s WARD`, '#d8b5f0', player.height + 0.45);
-  }
-  if (sigMod.healPerHit > 0 && hitCount > 0) {
-    const healCap = sigMod.healPerHitCap || Infinity;
-    healPlayerFlat(Math.min(healCap, hitCount * sigMod.healPerHit), 'Crimson Tempest');
-  }
-  if (hitCount === 0) setToast('Whirlwind Cleave sweeps the air.', 900);
-}
+const combat = createCombat({
+  getState: () => state,
+  getKit: () => kit,
+  getRelic: equippedDefinition,
+  difficulties: WORLD_DATA.difficulties,
+  listEnemies: () => (state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : []),
+  canReach: (enemy) => (state.mode === 'dungeon' ? isEnemyAccessible(enemy) : enemy === townDummy),
+  positionOf,
+  launch: spawnSpellProjectile,
+  companionHost: {
+    move(companion, dx, dz) {
+      const { actor } = companion;
+      const { x, z } = actor.root.position;
+      moveActorWithinMap(actor, dx, dz, COMPANION_PADDING);
+      actor.faceDirection(tempVector.set(dx, 0, dz));
+      return Math.hypot(actor.root.position.x - x, actor.root.position.z - z);
+    },
+    warp: placeCompanionBesideHero,
+    act: animateCompanion,
+  },
+  placeCompanion,
+  emit: (type, payload) => COMBAT_EFFECTS[type]?.(payload),
+});
 
-function triggerPyroclasmBlast(sig, target) {
-  if (!target || target.dead) return;
-  const sigMod = skillMods.abilities.signature;
-  const radius = (sig?.radius ?? 3.2) + (sigMod.radiusFlat ?? 0);
-  const empower = consumeEmpowerForAction(state.procState, 'signature');
-  spellVisualPool?.spawnAoeRing(target.root.position, radius, 0xff7a3d, { isFrost: false });
-  spawnBurst(target.root.position, 0xff7a3d, 22);
-  playSfx('pyroclasm');
-  addCameraFeedback(0.18, 1.6);
-  const blastTargets = [target, ...nearbyEnemies(target.root.position, radius, target)];
-  blastTargets.forEach((foe, idx) => {
-    const tState = targetCombatState(foe);
-    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
-      targetState: tState,
-      empowerDmgPct: empower?.dmgPct ?? 0,
-    });
-    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
-    let detonateBonus = 0;
-    if (sigMod.detonateBurnPct > 0 && foe.burnTimer > 0 && foe.burnDps > 0) {
-      detonateBonus = Math.round(foe.burnTimer * foe.burnDps * sigMod.detonateBurnPct);
-      foe.burnTimer = 0;
-      spawnCombatText(foe.root.position, `DETONATE +${detonateBonus}`, '#ffd18a', foe.height + 0.72);
-    }
-    applyEnemyDamage(foe, dmg + detonateBonus, 0xff7a3d, `Pyroclasm blasts ${foe.name} for ${dmg + detonateBonus}.`, { silentToast: idx > 0 });
-    if (shattered) {
-      playSfx('shatter');
-      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.72);
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-    }
-    if (!foe.dead) {
-      const burnDmg = Math.max(sig?.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
-      const burnDur = sig?.burnDuration ?? skillMods.abilities.fire.burnDuration ?? 4;
-      if (burnDmg > 0) igniteTarget(foe, burnDmg, burnDur);
-      if (sigMod.slowDuration > 0 && sigMod.slowPct > 0) {
-        foe.slowTimer = Math.max(foe.slowTimer, sigMod.slowDuration);
-        foe.slowPct = Math.max(foe.slowPct, sigMod.slowPct);
-      }
-    }
-  });
-}
+const COMBAT_EFFECTS = {
+  missed({ ability }) {
+    setToast(`${ability.name} misses.`, 900);
+  },
 
-function triggerGlacialNovaPulse(sig, isFree = false) {
-  const sigMod = skillMods.abilities.signature;
-  const radius = (sig?.radius ?? 4.5) + (sigMod.radiusFlat ?? 0);
-  const empower = isFree ? null : consumeEmpowerForAction(state.procState, 'signature');
-  spellVisualPool?.spawnAoeRing(player.root.position, radius, 0x7ecdf2, { isFrost: true });
-  spawnBurst(player.root.position, 0x99e0ff, 22);
-  playSfx('glacial-nova');
-  addCameraFeedback(0.14, 1.4);
-  const hits = nearbyEnemies(player.root.position, radius);
-  let interruptedAny = false;
-  hits.forEach((foe, idx) => {
-    const tState = targetCombatState(foe);
-    const interruptedAttack = isInterruptibleAttack(foe.pendingEnemyAttack) ? foe.pendingEnemyAttack : null;
-    const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), 'signature', {
-      targetState: tState,
-      empowerDmgPct: empower?.dmgPct ?? 0,
-    });
-    const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
-    foe.frozenTimer = Math.max(
-      foe.frozenTimer,
-      effectiveFreezeDuration('signature', foe.profileKey, skillMods, sig),
-    );
-    foe.pendingEnemyAttack = null;
-    applyEnemyDamage(
-      foe,
-      dmg,
-      0x7ecdf2,
-      interruptedAttack
-        ? `Glacial Nova interrupts ${foe.name}!`
-        : `Glacial Nova freezes ${foe.name}.`,
-      { silentToast: idx > 0 },
-    );
-    if (interruptedAttack) {
-      interruptedAny = true;
-      runTracker.recordInterrupt({
-        t: runTracker.getDuration(state.elapsed),
-        targetName: foe.name,
-        castLabel: interruptedAttack.label,
-      });
-      spawnCombatText(foe.root.position, 'INTERRUPTED!', '#ffe38a', foe.height + 0.9, 'boss');
-    } else if (shattered) {
-      playSfx('shatter');
-      spawnCombatText(foe.root.position, 'SHATTER!', '#b6ecff', foe.height + 0.72);
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-    } else {
-      spawnCombatText(foe.root.position, 'FROZEN', '#bfe7fa', foe.height + 0.5);
+  released({ slot, ability, target }) {
+    const { position } = player.root;
+    const color = tempColor.set(ability.color).getHex();
+    if (ability.kind === 'melee') {
+      const relicColor = slot === 'attack' ? equippedDefinition()?.color : null;
+      slashArcPool?.trigger(position, player.root.rotation.y, relicColor ?? ability.color);
+      if (slot === 'interrupt') addCameraFeedback(0.12, 1.1);
+      if (ability.rush && ability.splash) spellVisualPool?.spawnAoeRing(target.root.position, ability.splash.radius, color);
+    } else if (ability.kind === 'burst') {
+      if (ability.freeze) spellVisualPool?.spawnAoeRing(position, ability.radius, color, { isFrost: true });
+      else slashArcPool?.triggerWhirlwind(position, player.root.rotation.y, ability.radius, color);
+      if (ability.freeze) spawnBurst(position, color, 22);
+      addCameraFeedback(0.14, 1.3);
+    } else if (ability.kind === 'blast') {
+      spellVisualPool?.spawnAoeRing(target.root.position, ability.radius, color);
+      spawnBurst(target.root.position, color, 22);
+      addCameraFeedback(0.18, 1.6);
+    } else if (['lifesteal', 'frenzy', 'pack'].includes(ability.kind)) {
+      spellVisualPool?.spawnAoeRing(position, 2.4, color);
+      spawnBurst(position, color, 18);
+      spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
+      addCameraFeedback(0.1, 1);
+      if (ability.kind === 'lifesteal') playSfx('heal-impact');
     }
-  });
-  if (interruptedAny) {
-    playSfx('interrupt');
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'interrupt' }), { action: 'signature' });
-  }
-  const microWard = sig?.microWardDuration ?? 0;
-  if (microWard > 0 && state.playerBuffTimer < microWard) {
-    state.playerBuffTimer = microWard;
-    activateWardVisual();
-  }
-  if (hits.length === 0 && !isFree) setToast('Glacial Nova pulses a frost barrier.', 1000);
-}
+    if (ability.sound) playSfx(ability.sound);
+  },
 
-function applyPlayerAction() {
-  const action = player.pendingAction;
-  const target = player.attackTarget;
-  player.pendingAction = null;
-  player.attackTarget = null;
-  if (action === 'heal' || action === 'buff') {
-    if (state.mode === 'dungeon') applySelfAction(action);
-    return;
-  }
-  if (isTargetableDummy(target)) {
-    const distance = player.root.position.distanceTo(target.root.position);
-    const sig = skillMods.signature;
-    const range = actionRangeFor(action);
-    if (distance > range) return;
-    const empower = consumeEmpowerForAction(state.procState, action);
-    const tState = targetCombatState(target);
-    const baseDmg = action === 'signature'
-      ? attackDamage('signature', 'guard', sig)
-      : attackDamage(action, 'guard');
-    const damage = playerDamage(baseDmg, action, {
-      targetState: tState,
-      empowerDmgPct: empower?.dmgPct ?? 0,
-    });
-    const am = skillMods.abilities[action];
-    const shattered = action !== 'freeze' && tState.frozen && (am?.vsFrozenDmgPct ?? 0) > 0;
-    let totalDamage = damage;
-    if (action === 'signature' && sig?.id === 'whirlwind') {
-      const radius = (sig.radius ?? 3.6) + (am.radiusFlat ?? 0);
-      slashArcPool?.triggerWhirlwind(player.root.position, player.root.rotation.y, radius, sig.spellColor ?? '#e59866');
-      if (am.doubleStrikePct > 0) {
-        totalDamage += Math.max(1, Math.round(damage * am.doubleStrikePct));
-      }
-    } else if (action === 'signature' && sig?.id === 'pyroclasm') {
-      const radius = (sig.radius ?? 3.2) + (am.radiusFlat ?? 0);
-      spellVisualPool?.spawnAoeRing(target.root.position, radius, 0xff7a3d, { isFrost: false });
-      spawnBurst(target.root.position, 0xff7a3d, 20);
-      const detonatePct = empower && am.empoweredDetonateBurnPct > 0 ? am.empoweredDetonateBurnPct : am.detonateBurnPct;
-      if (detonatePct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
-        totalDamage += Math.round(target.burnTimer * target.burnDps * detonatePct);
-        target.burnTimer = 0;
-      }
-    } else if (action === 'signature' && sig?.id === 'glacialNova') {
-      const radius = (sig.radius ?? 4.5) + (am.radiusFlat ?? 0);
-      spellVisualPool?.spawnAoeRing(player.root.position, radius, 0x7ecdf2, { isFrost: true });
-      spawnBurst(player.root.position, 0x99e0ff, 20);
-    } else if (action === 'fire' && empower && am.empoweredDetonateBurnPct > 0 && target.burnTimer > 0 && target.burnDps > 0) {
-      totalDamage += Math.round(target.burnTimer * target.burnDps * am.empoweredDetonateBurnPct);
-      target.burnTimer = 0;
-    } else if (action === 'sword') {
-      slashArcPool?.trigger(player.root.position, player.root.rotation.y, equippedDefinition()?.color ?? '#f4ddb0');
-    }
-    practiceMeter.recordHit(state.elapsed, totalDamage, ACTION_NAMES[action]);
-    target.recoil = 0.42;
-    if (action === 'fire' && ((am.burnDamage > 0 && am.burnDuration > 0) || (empower && am.reigniteBurn))) {
-      const burnDmg = am.burnDamage > 0 ? am.burnDamage : (sig?.burnDamage ?? 20);
-      const burnDur = am.burnDuration > 0 ? am.burnDuration : (sig?.burnDuration ?? 4);
-      igniteTarget(target, burnDmg, burnDur);
-    } else if (action === 'signature' && sig?.id === 'pyroclasm') {
-      const burnDmg = Math.max(sig.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
-      igniteTarget(target, burnDmg, sig.burnDuration ?? 4);
-    } else if (action === 'freeze') {
-      target.frozenTimer = effectiveFreezeDuration('freeze', 'guard', skillMods);
-    } else if (action === 'signature' && sig?.id === 'glacialNova') {
-      target.frozenTimer = effectiveFreezeDuration('signature', 'guard', skillMods, sig);
-    }
-    const sfxName = action === 'sword'
-      ? 'practice'
-      : action === 'fire'
-        ? 'fire-impact'
-        : action === 'freeze'
-          ? 'frost-impact'
-          : sig?.id === 'pyroclasm'
-            ? 'pyroclasm'
-            : sig?.id === 'glacialNova'
-              ? 'glacial-nova'
-              : 'whirlwind';
-    playSfx(sfxName);
-    spawnCombatText(
-      target.root.position,
-      shattered ? `${totalDamage}!` : `${totalDamage}`,
-      action === 'sword' ? '#f4ddb0' : (SPELL_COLOR_CSS[action] ?? '#f3d093'),
-      target.height + 0.35,
-      'damage',
-    );
-    if (shattered) {
-      playSfx('shatter');
-      spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-    }
-    if (action !== 'signature') {
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
-    }
-    addCameraFeedback(0.045, 0.45);
-    updateTargetUi();
-    updateHealthUi();
-    updateActionUi();
-    return;
-  }
+  // A bolt reached its target. The hit itself follows as 'enemy-hit'.
+  landed({ ability, target }) {
+    showImpact(ability.projectile, target.root.position, ability.color);
+  },
 
-  const sig = skillMods.signature;
-  if (action === 'signature') {
-    if (state.mode !== 'dungeon') return;
-    if (sig?.id === 'glacialNova') {
-      triggerGlacialNovaPulse(sig, false);
-    } else if (sig?.id === 'pyroclasm') {
-      if (isTargetableEnemy(target) && player.root.position.distanceTo(target.root.position) <= actionRangeFor('signature')) {
-        triggerPyroclasmBlast(sig, target);
-      }
-    } else {
-      triggerWhirlwindPulse(sig);
-    }
-    return;
-  }
-
-  if (!isTargetableEnemy(target)) return;
-  const distance = player.root.position.distanceTo(target.root.position);
-  if (distance > actionRangeFor(action)) return;
-  // Melee resolves immediately; spells fly as projectiles that apply
-  // their own impact effects on arrival (see updateSpellProjectiles).
-  if (action === 'sword') {
-    const empower = consumeEmpowerForAction(state.procState, 'sword');
-    const am = skillMods.abilities.sword;
-    const tState = targetCombatState(target);
-    const damage = playerDamage(attackDamage('sword', target.profileKey), 'sword', {
-      targetState: tState,
-      empowerDmgPct: empower?.dmgPct ?? 0,
-    });
-    const shattered = tState.frozen && (am.vsFrozenDmgPct ?? 0) > 0;
-    slashArcPool?.trigger(player.root.position, player.root.rotation.y, equippedDefinition()?.color ?? '#f4ddb0');
-    playSfx('sword');
-    applyEnemyDamage(target, damage, 0xe9b36f, `${target.name} takes ${damage} damage.`);
-    if (shattered) {
-      playSfx('shatter');
-      spawnCombatText(target.root.position, 'SHATTER!', '#b6ecff', target.height + 0.72);
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-    }
-    if (am.cleaveCount > 0 && am.cleavePct > 0) {
-      const cleaved = nearbyEnemies(target.root.position, am.cleaveRadius || 2.8, target).slice(0, am.cleaveCount);
-      for (const extra of cleaved) {
-        const cleaveDmg = Math.max(1, Math.round(damage * am.cleavePct));
-        applyEnemyDamage(extra, cleaveDmg, 0xe5b170, `Cleave strikes ${extra.name} for ${cleaveDmg}.`, { silentToast: true });
-      }
-    }
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action: 'sword' }));
-  } else {
-    const empower = consumeEmpowerForAction(state.procState, action);
-    spawnSpellProjectile(action, target, empower);
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
-  }
-}
-
-function applySelfAction(action) {
-  if (action === 'heal') {
-    const restored = Math.min(
-      effectiveHealAmount(state.playerMaxHp, skillMods),
-      state.playerMaxHp - state.playerHp,
-    );
-    state.playerHp += restored;
-    if (restored > 0) {
-      runTracker.recordHeal({
-        t: runTracker.getDuration(state.elapsed),
-        source: 'Heal',
-        amount: restored,
-        hpAfter: state.playerHp,
-        countsForDeed: true,
-      });
-    }
-    updateHealthUi();
-    spawnSpellImpact('heal', player.root.position);
-    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2, 'heal');
-    setToast(restored > 0 ? `Vitality restored by ${restored}.` : 'Vitality is already full.');
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'healCast' }));
-  } else if (action === 'buff') {
-    const duration = effectiveWardDuration(skillMods);
-    state.playerBuffTimer = duration;
-    activateWardVisual();
+  warded({ seconds }) {
+    wardVisualPool?.activate(player.root.position);
+    showImpact('ward', player.root.position, '#c9a6ff');
     spawnCombatText(player.root.position, 'WARD', '#d8b5f0', player.height + 0.2);
-    setToast(`Arcane buff active: enemy damage is negated for ${duration.toFixed(0)}s.`);
-    const buffMod = skillMods.abilities.buff;
-    if (buffMod.wardOtherCooldownShave > 0) {
-      shaveCooldowns(Object.keys(state.actionCooldowns).filter((k) => k !== 'buff'), buffMod.wardOtherCooldownShave);
+    if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
+  },
+
+  'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered }) {
+    runTracker.recordPlayerDamageDealt(amount);
+    const color = source === 'burn' ? '#ff8c42' : (ability ?? definition).color;
+    spawnCombatText(enemy.root.position, `${amount}`, color, enemy.height + 0.2, 'damage');
+    if (enemy.isPracticeDummy) {
+      practiceMeter.recordHit(state.elapsed, amount, ability?.name ?? definition?.name ?? 'Burn');
+      if (source !== 'burn') enemy.recoil = 0.42;
+      if (source === 'hero') playSfx('practice');
+      updateTargetUi();
+      return;
     }
-    if (buffMod.wardChillRadius > 0 && buffMod.wardChillDuration > 0) {
-      spellVisualPool?.spawnAoeRing(player.root.position, buffMod.wardChillRadius, 0x8dcdf3, { isFrost: true });
-      for (const foe of nearbyEnemies(player.root.position, buffMod.wardChillRadius)) {
-        foe.slowTimer = Math.max(foe.slowTimer, buffMod.wardChillDuration);
-        foe.slowPct = Math.max(foe.slowPct, buffMod.wardChillSlowPct || 0.35);
-      }
+    spawnBurst(enemy.root.position, tempColor.set(color).getHex(), source === 'hero' ? 10 : 5);
+    if (shattered) {
+      playSfx('shatter');
+      spawnCombatText(enemy.root.position, 'SHATTER!', '#b6ecff', enemy.height + 0.72);
+    }
+    if (source === 'companion') playSfx('bite');
+    // Only the hero's own hits stagger, or a pack would keep a foe from acting.
+    if (source !== 'hero') return;
+    enemy.attackLock = Math.max(enemy.attackLock, 0.28);
+    enemy.play(['hit'], { once: true, force: true });
+    hitFlash?.trigger(enemy);
+    const boss = enemy.profileKey === 'warden';
+    addCameraFeedback(boss ? 0.16 : 0.08, boss ? 1.5 : 0.75);
+    if (enemy.hp > 0 && slot === 'attack') setToast(`${enemy.name} takes ${amount} damage.`, 1000);
+  },
+
+  'enemy-status'({ enemy, status }) {
+    const frozen = status === 'frozen';
+    spawnCombatText(enemy.root.position, status.toUpperCase(), frozen ? '#bfe7fa' : '#ffe08a', enemy.height + 0.55);
+  },
+
+  interrupted({ enemy, attack }) {
+    runTracker.recordInterrupt({
+      t: runTracker.getDuration(state.elapsed),
+      targetName: enemy.name,
+      castLabel: attack.label,
+    });
+    playSfx('interrupt');
+    spawnCombatText(enemy.root.position, 'INTERRUPTED!', '#ffe38a', enemy.height + 0.9, 'boss');
+    setToast(`Interrupted ${enemy.name}'s ${attack.label.toLowerCase()}!`, 1400);
+  },
+
+  'enemy-killed'({ enemy }) {
+    enemy.deathTimer = 0.95;
+    enemy.deathBurstTriggered = false;
+    enemy.play(['death'], { once: true, force: true });
+    runTracker.recordEnemyDefeated();
+    if (enemy.profileKey === 'warden') syncRimMood();
+    spawnLootDrop(enemy);
+    setToast(`${enemy.name} falls.`);
+  },
+
+  surge() {
+    spawnCombatText(player.root.position, 'SURGE!', '#f4cca0', player.height + 0.5);
+  },
+
+  'room-cleared'({ signatureEarned }) {
+    if (!signatureEarned) return;
+    const { name } = kit.abilities.signature;
+    playSfx('earned');
+    spawnCombatText(player.root.position, `${name.toUpperCase()} EARNED`, kit.abilities.signature.color, player.height + 0.8, 'boss');
+    setToast(`You earned ${name}. Press 6 to use it.`, 3600);
+  },
+
+  'hero-healed'({ amount, source, countsForDeed }) {
+    runTracker.recordHeal({
+      t: runTracker.getDuration(state.elapsed), source, amount, hpAfter: state.playerHp, countsForDeed,
+    });
+    if (countsForDeed) {
+      showImpact('heal', player.root.position, '#8ed9a8');
+      setToast(amount > 0 ? `Vitality restored by ${amount}.` : 'Your beasts are restored.');
+    }
+    if (amount > 0) spawnCombatText(player.root.position, `+${amount}`, '#9fe1bb', player.height + 0.2, 'heal');
+    updateHealthUi();
+  },
+
+  'hero-hit'({ amount, absorbed, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
+    runTracker.recordPlayerHit({
+      t: runTracker.getDuration(state.elapsed),
+      source,
+      attack: label,
+      amount,
+      hpAfter: state.playerHp,
+      absorbed,
+      isBossTelegraph,
+    });
+    if (absorbed) {
+      setToast(`${source}'s hit is absorbed.`, 900);
+      spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
+      return;
+    }
+    state.weaponReadyTimer = 4.5;
+    player.setWeaponSheathed(false);
+    player.play(['hit'], { once: true, force: true });
+    hitFlash?.trigger(player, 0.14);
+    player.attackLock = Math.max(player.attackLock, 0.32);
+    updateHealthUi();
+    spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
+    playSfx('hurt');
+    addCameraFeedback(0.22, 1.8);
+    setToast(`${source} hits for ${amount}.`, 1050);
+  },
+
+  'hero-down'() {
+    finishRun(false);
+  },
+
+  'companion-up'({ companion }) {
+    if (state.loaded) spawnBurst(companion.actor.root.position, tempColor.set(companion.definition.color).getHex(), 14);
+  },
+
+  'companion-hit'({ companion, amount }) {
+    const { actor, definition } = companion;
+    spawnCombatText(actor.root.position, `-${amount}`, '#f0b9a0', actor.height + 0.2, 'damage');
+    if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
+  },
+
+  'companion-down'({ companion }) {
+    const { actor, definition } = companion;
+    actor.play([definition.clips.death], { once: true, force: true });
+    actor.deathTimer = 1.4;
+    playSfx('beast-down');
+    spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
+    if (companion.remaining === null) {
+      setToast(state.signatureUnlocked
+        ? `Your ${definition.name.toLowerCase()} is down. Press 6 to call it back.`
+        : `Your ${definition.name.toLowerCase()} is down until this room is clear.`, 2600);
+    }
+  },
+
+  // A visiting beast's time is up, or the pack is being rebuilt.
+  'companion-left'({ companion }) {
+    releaseCompanionActor(companion);
+  },
+};
+
+function showImpact(style, position, color) {
+  spellVisualPool?.spawnImpact(style, position, color);
+  spawnBurst(position, tempColor.set(color).getHex(), style === 'frost' ? 18 : 14);
+  playSfx(style === 'silence' ? 'arrow-impact' : `${style}-impact`);
+  addCameraFeedback(style === 'frost' ? 0.1 : 0.06, 0.8);
+}
+
+// --- Companions ----------------------------------------------------------
+
+// Enough actors for every beast that can be out at once, built at startup so
+// summoning one never compiles a shader or uploads a model during a fight.
+function buildCompanionActors() {
+  const visitors = {};
+  for (const hero of Object.values(HEROES.roster)) {
+    for (const { effect } of hero.talents) {
+      const beasts = effect.abilities?.signature?.extraBeasts;
+      if (beasts) visitors[beasts.kind] = Math.max(visitors[beasts.kind] ?? 0, beasts.count);
+    }
+  }
+  const used = new Set(Object.values(HEROES.roster).flatMap((hero) => hero.companions ?? []));
+  for (const kind of used) {
+    const { assetKey, name, height } = HEROES.companions[kind];
+    for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
+      const actor = spawnActor({
+        assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
+      });
+      actor.kind = kind;
+      actor.companion = null;
+      actor.root.visible = false;
+      companionActors.push(actor);
     }
   }
 }
 
-function useAction(action, target = selectedTarget) {
+function placeCompanionBesideHero(companion) {
+  const { position } = companion.actor.root;
+  position.copy(player.root.position);
+  // Step out from under the hero, towards whichever side has room.
+  const side = companion.uid === 'bull' ? -1 : 1;
+  moveActorWithinMap(companion.actor, side * 1.1, 0.7, COMPANION_PADDING);
+}
+
+function placeCompanion(companion) {
+  companion.definition = HEROES.companions[companion.kind];
+  companion.actor ??= companionActors.find((actor) => actor.kind === companion.kind && !actor.companion);
+  const { actor } = companion;
+  actor.companion = companion;
+  actor.attackLock = 0;
+  actor.deathTimer = 0;
+  actor.root.position.y = 0;
+  (state.mode === 'town' ? townScene : dungeonScene).add(actor.root);
+  actor.root.visible = true;
+  placeCompanionBesideHero(companion);
+  actor.play([companion.definition.clips.idle], { force: true });
+}
+
+function releaseCompanionActor({ actor }) {
+  actor.companion = null;
+  // One that fell finishes its fall first.
+  if (actor.deathTimer <= 0) actor.root.visible = false;
+}
+
+function animateCompanion({ actor, definition }, action, target) {
+  if (action === 'attack') {
+    actor.attackLock = definition.windup + 0.3;
+    actor.play([definition.clips.attack], { once: true, force: true, speed: 1.4 });
+  }
+  if (target && action !== 'run') actor.face(positionOf(target));
+  if (actor.attackLock <= 0 || action === 'run') actor.play([definition.clips[action]]);
+}
+
+function updateCompanionActors(delta) {
+  for (const actor of companionActors) {
+    if (!actor.root.visible) continue;
+    actor.update(delta);
+    if (actor.deathTimer <= 0) continue;
+    actor.deathTimer -= delta;
+    if (actor.deathTimer < 0.4) actor.root.position.y = -1.1 * (1 - Math.max(0, actor.deathTimer) / 0.4);
+    if (actor.deathTimer <= 0) {
+      actor.root.visible = false;
+      actor.root.position.y = 0;
+    }
+  }
+}
+
+function updateCompanions(delta) {
+  const foes = state.mode === 'town'
+    ? (townDummy && selectedTarget === townDummy && player.attackCooldown > 0 ? [townDummy] : [])
+    : enemies.filter((enemy) => !enemy.dead && enemy.awake && !enemy.evading && isEnemyAccessible(enemy));
+  combat.updateCompanions(delta, foes);
+  updateCompanionActors(delta);
+}
+
+// --- Hero abilities ------------------------------------------------------
+
+function useAction(slot, target = selectedTarget) {
   if (!canPlay()) return;
+  const ability = kit.abilities[slot];
+  if (!ability) return;
   const inTown = state.mode === 'town';
-  const actionDef = ACTIONS[action];
-  if (!actionDef) return;
-  const runtime = actionRuntimeFor(action);
-  if (!runtime) return;
-  const selfAction = action === 'heal' || action === 'buff' || (!inTown && runtime.selfAoe);
   if (inTown) {
     if (state.teleporting) return;
-    if (action === 'heal' || action === 'buff') {
-      setToast('Heal and Ward are available inside the crypt.', 1200);
+    if (slot === 'heal' || slot === 'guard') {
+      setToast(`${ability.name} is available inside the crypt.`, 1200);
       return;
     }
     if (!isTargetableDummy(target)) {
       setToast('Click the Archery Target to practice abilities.', 1200);
       return;
     }
-  } else if (!selfAction && !isTargetableEnemy(target)) {
-    if (target && target !== player) clearSelectedTarget({ silent: true });
-    setToast('Select a living enemy target first.', 1100);
-    return;
   }
-  const remaining = state.actionCooldowns[action] ?? 0;
-  if (remaining > 0) {
-    setToast(`${ACTION_NAMES[action]} is ready in ${remaining.toFixed(1)}s.`, 1000);
-    return;
-  }
-  if (player.attackLock > 0 || player.attackCooldown > 0) {
-    setToast('The cryptwalker is still recovering.', 1000);
-    return;
-  }
-  if (!inTown && action === 'heal' && state.playerHp >= state.playerMaxHp) {
-    setToast('Vitality is already full.', 1000);
-    return;
-  }
-  const range = actionRangeFor(action);
-  if (!selfAction) {
-    if (player.root.position.distanceTo(target.root.position) > range) {
+  switch (combat.blockReason(slot, target)) {
+    case 'locked':
+      setToast(`Clear a room to earn ${ability.name}.`, 1500);
+      return;
+    case 'invalid-target':
+      if (target && target !== player) clearSelectedTarget({ silent: true });
+      setToast('Select a living enemy target first.', 1100);
+      return;
+    case 'cooldown':
+      setToast(`${ability.name} is ready in ${state.actionCooldowns[slot].toFixed(1)}s.`, 1000);
+      return;
+    case 'hp-full':
+      setToast('Vitality is already full.', 1000);
+      return;
+    case 'out-of-range':
       setToast(`${target.name} is out of range.`, 1100);
       return;
-    }
+    default:
+  }
+  if (player.attackLock > 0 || player.attackCooldown > 0) {
+    setToast(`The ${kit.hero.name.toLowerCase()} is still recovering.`, 1000);
+    return;
+  }
+  const windup = combat.windupFor(slot);
+  const recovery = combat.recoveryFor(slot);
+  if (needsTarget(ability)) {
+    player.face(target.root.position);
     if (!inTown) state.combatStarted = true;
+  }
+  if (slot !== 'heal') {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
-    player.attackTarget = target;
-    player.face(target.root.position);
-    player.play(runtime.clips ?? [runtime.castClip], { once: true, force: true });
-  } else {
-    if (runtime.selfAoe) {
-      state.combatStarted = true;
-      state.weaponReadyTimer = 4.5;
-      player.setWeaponSheathed(false);
-    }
-    player.attackTarget = null;
-    player.play(runtime.clips ?? [runtime.castClip], { once: true, force: true });
+    if (ability.kind === 'burst') state.combatStarted = true;
   }
-  if (!skillMods.abilities[action]?.castWhileMoving) clearClickMove();
-  player.attackLock = runtime.attackLock;
-  player.attackCooldown = runtime.attackCooldown;
-  player.attackTimer = runtime.attackTimer;
-  player.currentCastDuration = runtime.attackTimer;
-  player.pendingAction = action;
-  if (runtime.spell) {
-    if (inTown) {
-      playSfx(action === 'signature' ? 'cast-fire' : `cast-${action}`);
-      spawnCombatText(player.root.position, spellCastLabel(action), SPELL_COLOR_CSS[action] ?? '#f3d093', player.height + 0.18);
-    } else {
-      spawnSpellCharge(action, runtime.attackTimer);
-    }
+  player.play([ability.clip], {
+    once: true, force: true, speed: (ability.clipSpeed ?? 1) * (ability.windup / windup),
+  });
+  if (!ability.castWhileMoving) clearClickMove();
+  // The hero may walk again shortly after the blow lands, but not act.
+  player.attackLock = Math.min(recovery, windup + 0.3);
+  player.attackCooldown = recovery;
+  player.attackTimer = windup;
+  player.currentCastDuration = windup;
+  player.attackTarget = needsTarget(ability) ? target : null;
+  player.pendingAction = slot;
+  if (isSpell(ability)) {
+    const style = ability.projectile ?? (slot === 'heal' ? 'heal' : slot === 'guard' ? 'ward' : 'fire');
+    spellVisualPool?.spawnCharge(style, windup, ability.color, player.root);
+    playSfx(`cast-${style}`);
   }
-  state.actionCooldowns[action] = actionCooldownFor(action);
+  combat.begin(slot);
   if (!inTown) state.started = true;
+}
+
+function applyPlayerAction() {
+  const slot = player.pendingAction;
+  const target = player.attackTarget;
+  player.pendingAction = null;
+  player.attackTarget = null;
+  if (!slot) return;
+  combat.release(slot, target);
+  updateHealthUi();
+  updateActionUi();
+}
+
+// Carries the hero to the target during a rush, so the blow lands on arrival.
+function updateRush(delta) {
+  const ability = kit.abilities[player.pendingAction];
+  if (!ability?.rush || !player.attackTarget) return;
+  tempVector.subVectors(player.attackTarget.root.position, player.root.position).setY(0);
+  const gap = tempVector.length() - RUSH_STOP_DISTANCE;
+  if (gap <= 0) return;
+  const step = Math.min(gap, (gap / Math.max(player.attackTimer, delta)) * delta);
+  tempVector.normalize().multiplyScalar(step);
+  moveActorWithinMap(player, tempVector.x, tempVector.z, DUNGEON_ACTOR_PADDING);
 }
 
 function attemptAttack() {
   if (!canPlay()) return;
   if (state.mode === 'town') {
-    if (isTargetableDummy(selectedTarget)) useAction('sword', selectedTarget);
+    if (isTargetableDummy(selectedTarget)) useAction('attack', selectedTarget);
     return;
   }
   const target = isTargetableEnemy(selectedTarget) ? selectedTarget : null;
@@ -3774,77 +3412,12 @@ function attemptAttack() {
     setToast('Select an enemy target first.');
     return;
   }
-  useAction('sword', target);
+  useAction('attack', target);
 }
 
-function damagePlayer(amount, sourceName, { attackLabel = 'Strike', isBossTelegraph = false, attacker = null } = {}) {
+function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph = false } = {}) {
   if (state.finished || state.failed) return;
-  const scaledAmount = effectiveIncomingDamage(amount, {
-    difficulty: state.difficulty,
-    difficulties: WORLD_DATA.difficulties,
-    skillMods,
-  });
-  if (state.playerBuffTimer > 0) {
-    runTracker.recordPlayerHit({
-      t: runTracker.getDuration(state.elapsed),
-      source: sourceName,
-      attack: attackLabel,
-      amount: scaledAmount,
-      hpAfter: state.playerHp,
-      absorbed: true,
-      isBossTelegraph,
-    });
-    setToast(`${sourceName}'s hit is absorbed.`, 900);
-    spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'wardAbsorb' }), { attacker });
-    return;
-  }
-  if (state.playerHp - scaledAmount <= 0) {
-    const outcomes = evaluateProcEvent(skillMods, state.procState, { type: 'lethalHit' });
-    const cheat = outcomes.find((out) => out.kind === 'cheatDeath');
-    if (cheat) {
-      state.playerHp = 1;
-      state.playerBuffTimer = Math.max(state.playerBuffTimer, cheat.wardDuration ?? 4);
-      activateWardVisual();
-      playSfx('cheat-death');
-      spawnCombatText(player.root.position, 'UNDYING BASTION!', '#9fe8ff', player.height + 0.8, 'boss');
-      if (cheat.triggerNova) {
-        triggerGlacialNovaPulse(skillMods.signature, true);
-      }
-      setToast('Undying Bastion defies death with a Glacial Nova!', 2400);
-      updateHealthUi();
-      return;
-    }
-  }
-  state.playerHp = Math.max(0, state.playerHp - scaledAmount);
-  runTracker.recordPlayerHit({
-    t: runTracker.getDuration(state.elapsed),
-    source: sourceName,
-    attack: attackLabel,
-    amount: scaledAmount,
-    hpAfter: state.playerHp,
-    absorbed: false,
-    isBossTelegraph,
-  });
-  state.weaponReadyTimer = 4.5;
-  player.setWeaponSheathed(false);
-  player.play(['hit'], { once: true, force: true });
-  hitFlash?.trigger(player, 0.14);
-  player.attackLock = Math.max(player.attackLock, 0.32);
-  updateHealthUi();
-  spawnCombatText(player.root.position, `-${scaledAmount}`, '#f19b87', player.height + 0.2, 'player-hit');
-  playSfx('hurt');
-  addCameraFeedback(0.22, 1.8);
-  setToast(`${sourceName} hits for ${scaledAmount}.`, 1050);
-  if (state.playerHp <= 0) {
-    finishRun(false);
-    return;
-  }
-  const echo = checkRenewalEcho(state.procState, state.playerHp, state.playerMaxHp);
-  if (echo) {
-    playSfx('heal-impact');
-    healPlayerFlat(echo.healFlat, echo.name, { text: `ECHO +${echo.healFlat}` });
-  }
+  combat.hurt('hero', amount, { source, label: attackLabel, isBossTelegraph });
 }
 
 function updatePlayer(delta) {
@@ -3854,19 +3427,17 @@ function updatePlayer(delta) {
   if (player.attackTimer > 0) {
     player.attackTimer -= delta;
     if (player.attackTimer <= 0) applyPlayerAction();
+    else updateRush(delta);
+    if (!isRunActive()) return;
   }
-  const movingCastAllowed = Boolean(skillMods.abilities[player.pendingAction]?.castWhileMoving);
+  const movingCastAllowed = Boolean(kit.abilities[player.pendingAction]?.castWhileMoving);
   if (player.attackLock <= 0 || movingCastAllowed) {
     const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
       - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
       - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     movementDirection.set(0, 0, 0);
-    const speed = effectiveMoveSpeed(player.speed, {
-      buffed: state.playerBuffTimer > 0,
-      skillMods,
-      procSpeedPct: state.procState.speedBuff?.speedPct ?? 0,
-    });
+    const speed = player.speed * combat.moveSpeedMult();
     if (forwardInput !== 0 || strafeInput !== 0) {
       clearClickMove();
       camera.getWorldDirection(cameraForward);
@@ -3946,9 +3517,7 @@ function updateWeaponState(delta) {
 function moveEnemy(enemy, direction, speed, delta) {
   if (direction.lengthSq() <= 0.001) return;
   direction.normalize();
-  const slowMult = enemy.slowTimer > 0 ? Math.max(0.25, 1 - (enemy.slowPct || 0.35)) : 1;
-  const effectiveSpeed = speed * slowMult;
-  moveActorWithinMap(enemy, direction.x * effectiveSpeed * delta, direction.z * effectiveSpeed * delta, DUNGEON_ACTOR_PADDING);
+  moveActorWithinMap(enemy, direction.x * speed * delta, direction.z * speed * delta, DUNGEON_ACTOR_PADDING);
   enemy.faceDirection(direction);
   enemy.play(['running', 'walking']);
 }
@@ -3974,9 +3543,10 @@ function updateEnemyEvade(enemy, delta) {
   moveEnemy(enemy, tempVector, enemy.speed * 1.25, delta);
 }
 
-function startMeleeAttack(enemy, profile) {
+function startMeleeAttack(enemy, profile, victim) {
   enemy.pendingEnemyAttack = {
     kind: 'melee',
+    victim,
     timer: profile.windup,
     duration: profile.windup,
     range: profile.attackRange,
@@ -3985,17 +3555,14 @@ function startMeleeAttack(enemy, profile) {
   };
   enemy.attackCooldown = profile.attackCooldown;
   enemy.attackLock = profile.windup + 0.38;
-  enemy.face(player.root.position);
+  enemy.face(positionOf(victim));
   enemy.play(['1h_melee_attack', 'melee_attack', 'attack'], { once: true, force: true });
 }
 
-function startGroundAttack(enemy, profile, { wardenSlam = false, phaseTwo = false } = {}) {
+function startGroundAttack(enemy, profile, victim, { wardenSlam = false, phaseTwo = false } = {}) {
   const soulCollapse = wardenSlam && phaseTwo;
-  const position = soulCollapse
-    ? player.root.position.clone()
-    : wardenSlam
-      ? enemy.root.position.clone()
-      : player.root.position.clone();
+  // The Warden's slam lands around itself; every other cast lands on its victim.
+  const position = (wardenSlam && !soulCollapse ? enemy.root.position : positionOf(victim)).clone();
   const radius = soulCollapse ? 2.35 : wardenSlam ? 3.9 : profile.radius;
   const damage = soulCollapse ? 12 : wardenSlam ? 10 : profile.damage;
   const label = soulCollapse
@@ -4014,7 +3581,7 @@ function startGroundAttack(enemy, profile, { wardenSlam = false, phaseTwo = fals
   enemy.pendingEnemyAttack = attack;
   enemy.attackLock = castDuration + 0.3;
   enemy.attackCooldown = profile.attackCooldown;
-  enemy.face(player.root.position);
+  enemy.face(positionOf(victim));
   enemy.play(['1h_melee_attack', 'melee_attack', 'attack'], { once: true, force: true });
   spawnTelegraph({
     position,
@@ -4025,9 +3592,13 @@ function startGroundAttack(enemy, profile, { wardenSlam = false, phaseTwo = fals
     attack,
     onResolve: () => {
       enemy.pendingEnemyAttack = null;
+      // Anyone standing in the circle is hit, whoever it was aimed at.
+      for (const companion of [...state.companions]) {
+        if (isActive(companion) && positionOf(companion).distanceTo(position) <= radius) combat.hurt(companion, damage);
+      }
       if (player.root.position.distanceTo(position) <= radius) {
-        damagePlayer(damage, enemy.name, { attackLabel: label, isBossTelegraph: wardenSlam, attacker: enemy });
-      } else {
+        damagePlayer(damage, enemy.name, { attackLabel: label, isBossTelegraph: wardenSlam });
+      } else if (victim === 'hero' || wardenSlam) {
         runTracker.recordDodge({
           t: runTracker.getDuration(state.elapsed),
           source: enemy.name,
@@ -4127,10 +3698,13 @@ function updatePendingMelee(enemy, delta) {
   attack.timer -= delta;
   if (attack.timer <= 0) {
     enemy.pendingEnemyAttack = null;
-    if (player.root.position.distanceTo(enemy.root.position) <= attack.range) {
-      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label || 'Strike', isBossTelegraph: false, attacker: enemy });
-    } else {
-      spawnCombatText(player.root.position, 'MISSED', '#a9d8ef', player.height + 0.2);
+    const { victim } = attack;
+    if (positionOf(victim).distanceTo(enemy.root.position) > attack.range) {
+      if (victim === 'hero') spawnCombatText(player.root.position, 'MISSED', '#a9d8ef', player.height + 0.2);
+    } else if (victim === 'hero') {
+      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label });
+    } else if (isActive(victim)) {
+      combat.hurt(victim, attack.damage);
     }
   }
   return true;
@@ -4164,7 +3738,15 @@ function updateEnemy(enemy, delta) {
   }
 
   const profile = ENEMY_PROFILES[enemy.profileKey] ?? ENEMY_PROFILES.guard;
-  const distance = player.root.position.distanceTo(enemy.root.position);
+  const victim = chooseVictim(
+    enemy.root.position,
+    ['hero', ...state.companions.filter(isActive)],
+    positionOf,
+    enemy.victim,
+  );
+  enemy.victim = victim;
+  const aim = positionOf(victim);
+  const distance = aim.distanceTo(enemy.root.position);
   if (!enemy.awake && distance > (profile.attackRange + 3.2)) {
     enemy.play(['idle_combat', 'idle']);
     return;
@@ -4175,9 +3757,9 @@ function updateEnemy(enemy, delta) {
     startEnemyEvade(enemy);
     return;
   }
-  if (enemy.frozenTimer > 0) {
+  if (isDisabled(enemy)) {
     enemy.pendingEnemyAttack = null;
-    enemy.face(player.root.position);
+    enemy.face(aim);
     enemy.play(['idle_combat', 'idle']);
     return;
   }
@@ -4193,39 +3775,39 @@ function updateEnemy(enemy, delta) {
       : WARDEN_GROUND_CASTS.slam.range;
     if (enemy.specialCooldown <= 0 && distance <= specialRange) {
       enemy.specialCooldown = phaseTwo ? 5.2 : profile.slamCooldown;
-      startGroundAttack(enemy, profile, { wardenSlam: true, phaseTwo });
+      startGroundAttack(enemy, profile, victim, { wardenSlam: true, phaseTwo });
       return;
     }
   }
   if (enemy.profileKey === 'support' && enemy.attackCooldown <= 0 && healWeakestAlly(enemy, profile)) return;
 
   if (enemy.attackLock > 0) {
-    enemy.face(player.root.position);
+    enemy.face(aim);
     return;
   }
 
   if (profile.kind === 'pulse' || profile.kind === 'support') {
     if (distance > profile.desiredRange) {
-      tempVector.subVectors(player.root.position, enemy.root.position).setY(0);
+      tempVector.subVectors(aim, enemy.root.position).setY(0);
       moveEnemy(enemy, tempVector, enemy.speed, delta);
     } else if (distance < profile.desiredRange - 1.4) {
-      tempVector.subVectors(enemy.root.position, player.root.position).setY(0);
+      tempVector.subVectors(enemy.root.position, aim).setY(0);
       moveEnemy(enemy, tempVector, enemy.speed * 0.75, delta);
     } else {
-      enemy.face(player.root.position);
+      enemy.face(aim);
       enemy.play(['idle_combat', 'idle']);
     }
-    if (enemy.attackCooldown <= 0 && distance <= profile.attackRange) startGroundAttack(enemy, profile);
+    if (enemy.attackCooldown <= 0 && distance <= profile.attackRange) startGroundAttack(enemy, profile, victim);
     return;
   }
 
   if (distance > profile.desiredRange) {
-    tempVector.subVectors(player.root.position, enemy.root.position).setY(0);
+    tempVector.subVectors(aim, enemy.root.position).setY(0);
     moveEnemy(enemy, tempVector, enemy.speed * (profile.chaseMult ?? 1), delta);
   } else {
-    enemy.face(player.root.position);
+    enemy.face(aim);
     enemy.play(['idle_combat', 'idle']);
-    if (enemy.attackCooldown <= 0 && distance <= profile.attackRange) startMeleeAttack(enemy, profile);
+    if (enemy.attackCooldown <= 0 && distance <= profile.attackRange) startMeleeAttack(enemy, profile, victim);
   }
 }
 
@@ -4269,8 +3851,10 @@ function openChest(chest) {
     return;
   }
   showChestOpened(chest);
-  applyChestRewards(state, chest, Object.keys(state.actionCooldowns), skillMods);
+  applyChestRewards(state, chest);
   if (chest.kind === 'seal') {
+    combat.revive('seal');
+    syncHeroPresentation();
     spawnCombatText(chest.position, `${chest.branch.toUpperCase()} SEAL`, '#f2cf7c', 1.8);
     setToast(`The ${chest.branch}ern branch seal is yours.`, 2400);
   } else if (chest.kind === 'archive') {
@@ -4287,6 +3871,7 @@ function openChest(chest) {
   updateProgression();
   updateQuestUi();
   saveCheckpoint();
+  if (isTalentOffered(state)) setHeroScreenOpen(true);
 }
 
 function showChestOpened(chest) {
@@ -4334,7 +3919,7 @@ function interact() {
 
 function finishRun(success) {
   if (state.finished || state.failed) return;
-  if (state.skillTreeOpen) setSkillTreeOpen(false);
+  if (state.heroScreenOpen) setHeroScreenOpen(false);
   state.finished = success;
   state.failed = !success;
   // Victory ends the delve; defeat keeps the last checkpoint and retries it
@@ -4347,14 +3932,15 @@ function finishRun(success) {
       ...checkpoint,
       playerHp: state.playerMaxHp,
       difficulty: state.difficulty,
-      skillAllocation: cloneAllocation(state.skillAllocation),
+      heroId: state.heroId,
+      signatureId: state.signatureId,
+      talentId: state.talentId,
       runStats: runTracker.snapshot(state.elapsed),
     });
   }
   clearInputState();
   controls.enabled = false;
-  state.playerBuffTimer = 0;
-  state.procState = createProcState();
+  combat.clearEffects();
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
@@ -4362,9 +3948,10 @@ function finishRun(success) {
     enemy.pendingEnemyAttack = null;
     enemy.nameplate?.element.classList.add('is-hidden');
   }
-  for (const projectile of spellProjectiles.splice(0)) projectilePool?.release(projectile.slot);
+  for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
+  for (const projectile of spellProjectiles.splice(0)) projectilePool?.release(projectile.visual);
   for (const telegraph of telegraphs.splice(0)) telegraphPool?.release(telegraph.slot);
-  clearWardVisual();
+  wardVisualPool?.clear();
   spellVisualPool?.clear();
   frostCages?.clear();
   projectilePool?.clear();
@@ -4382,14 +3969,14 @@ function finishRun(success) {
   if (success) {
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC CRYPT CLEARED' : 'CRYPT CLEARED';
     endTitle.textContent = 'The path is clear.';
-    endCopy.textContent = `Cleared as ${skillMods.oathDef?.name ?? 'Vanguard'} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
+    endCopy.textContent = `Cleared as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
     restartButton.textContent = 'Run it again';
     const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed, { difficulty: state.difficulty });
     const { record, newlyUnlocked } = recordDeedProgress(saveStorage, {
       earnedIds,
       cleared: true,
       clearSeconds: stats.complete ? stats.durationSeconds : null,
-      oathId: state.skillAllocation.oath,
+      heroId: state.heroId,
     });
     sessionDeedRecord = record;
     const displayEarned = [...new Set([...earnedIds, ...newlyUnlocked])];
@@ -4430,10 +4017,10 @@ function startNewGame() {
 
 function setPaused(paused) {
   if (paused === state.paused || !runInProgress()) return;
-  if (paused && state.skillTreeOpen) setSkillTreeOpen(false);
+  if (paused && state.heroScreenOpen) setHeroScreenOpen(false);
   state.paused = paused;
   clearInputState();
-  controls.enabled = !paused && !state.skillTreeOpen && !renderingPaused;
+  controls.enabled = !paused && !state.heroScreenOpen && !renderingPaused;
   pauseScreen.classList.toggle('is-hidden', !paused);
   if (paused) {
     castBar.classList.add('is-hidden');
@@ -4495,14 +4082,14 @@ function onKeyDown(event) {
   const typingInField = target instanceof Element && Boolean(target.closest('input, textarea, select, [contenteditable]'));
   // Leave browser and OS shortcuts such as Cmd+P and Cmd+M alone.
   const shortcut = state.loaded && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey;
-  if (shortcut && pressed === 'escape' && state.skillTreeOpen) {
-    skillTreeUi?.closeSubPanelOrModal();
+  if (shortcut && pressed === 'escape' && state.heroScreenOpen) {
+    setHeroScreenOpen(false);
     event.preventDefault();
     return;
   }
   if (shortcut && !typingInField && pressed === 'k') {
     initAudio();
-    setSkillTreeOpen(!state.skillTreeOpen);
+    setHeroScreenOpen(!state.heroScreenOpen);
     event.preventDefault();
     return;
   }
@@ -4651,11 +4238,7 @@ function animate() {
   const delta = Math.min(frameDelta, 0.05);
   if (isRunActive()) {
     state.elapsed += delta;
-    state.playerBuffTimer = Math.max(0, state.playerBuffTimer - delta);
-    for (const action of Object.keys(state.actionCooldowns)) {
-      state.actionCooldowns[action] = Math.max(0, state.actionCooldowns[action] - delta);
-    }
-    tickProcState(state.procState, delta);
+    combat.tick(delta);
     player.update(delta);
     updatePlayer(delta);
     updateWeaponState(delta);
@@ -4685,7 +4268,8 @@ function animate() {
         updateEnemy(enemy, delta);
       }
       if (isRunActive()) {
-        updateEnemyBurns(delta);
+        updateCompanions(delta);
+        combat.tickBurns(delta);
         updateEffects(delta);
         projectilePool?.updateTime(state.elapsed);
         updateSpellProjectiles(delta);
@@ -4705,6 +4289,8 @@ function animate() {
     } else {
       updateTownActors(delta);
       updateTownDummy(delta);
+      updateCompanions(delta);
+      combat.tickBurns(delta);
       updateCombatTexts(delta);
     }
   }
@@ -4730,7 +4316,10 @@ function animate() {
     state.overlayTimer -= delta;
     if (state.overlayTimer <= 0) {
       state.overlayTimer = 1 / 30;
-      if (state.mode === 'dungeon') updateEnemyNameplates();
+      if (state.mode === 'dungeon') {
+        updateEnemyNameplates();
+        updateCompanionNameplates();
+      }
       else updateTownNpcNameplates();
     }
     updateMinimap(delta);
@@ -4825,9 +4414,9 @@ backpackSlots.forEach((button) => {
 restartButton.addEventListener('click', resetRun);
 endNewGameButton.addEventListener('click', startNewGame);
 pauseNewGameButton.addEventListener('click', startNewGame);
-skillsButton?.addEventListener('click', () => {
+heroButton.addEventListener('click', () => {
   initAudio();
-  setSkillTreeOpen(!state.skillTreeOpen);
+  setHeroScreenOpen(!state.heroScreenOpen);
 });
 difficultyButton?.addEventListener('click', () => {
   initAudio();
@@ -4876,7 +4465,17 @@ function uploadPooledGeometries(material) {
   const warmupCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 20);
   warmupCamera.position.set(0, -98, 6);
   warmupCamera.lookAt(0, -100, 0);
+  // Beasts first appear in the middle of a fight, so upload them now as well.
+  const beasts = companionActors.filter((actor) => !actor.companion);
+  for (const { root } of beasts) {
+    root.position.y = -100;
+    root.visible = true;
+  }
   renderer.render(scene, warmupCamera);
+  for (const { root } of beasts) {
+    root.position.y = 0;
+    root.visible = false;
+  }
   loot.removeFromParent();
 }
 
@@ -4947,7 +4546,7 @@ async function start() {
     window.setTimeout(() => loadingScreen.classList.add('is-hidden'), 420);
     const checkpoint = readCheckpoint(saveStorage, WORLD_DATA);
     if (checkpoint) enterDungeon(checkpoint);
-    else setToast('Find Ranger Rowan by the archery yard, or press K to tune your Skill Tree.');
+    else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {
@@ -5003,9 +4602,10 @@ const diagnostics = E2E_ENABLED ? installDiagnostics({
   getRunStats: () => runTracker.getStats(state.elapsed),
   getDeathRecap: () => runTracker.getDeathRecap(),
   getPracticeSummary: () => practiceMeter.summary(state.elapsed),
-  getSkillState,
-  setSkillTreeOpen,
-  applySkillBuild,
+  getHeroState,
+  setHeroScreenOpen,
+  setHero,
+  chooseTalent,
   setDifficulty,
   selectTownDummy: () => selectTarget(townDummy),
   selectEnemyByName: (name) => {

@@ -5,8 +5,9 @@ simulation. `README.md` covers play, setup, and which file owns what.
 
 ## What the code does not show
 
-- Shared gameplay decisions go in `src/game/world-rules.js`. The client and the
-  headless core both read it, and a rule written in only one of them drifts.
+- Shared gameplay decisions go in `src/game/world-rules.js`, and what abilities and
+  companions do goes in `src/game/combat.js`. The client and the headless core both
+  read them, and a rule written in only one of them drifts.
 - A passing headless delve does not prove that a person can finish the game,
   because the simulation ignores furniture and simplifies combat. Misplaced
   columns once blocked the only way north while every headless check passed.

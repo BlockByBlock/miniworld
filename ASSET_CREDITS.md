@@ -10,8 +10,10 @@ name and branding are not used by this preview.
 | Local files | Source pack | Author | License |
 | --- | --- | --- | --- |
 | `public/assets/models/chars/players/knight.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
-| `public/assets/models/chars/players/ranger.glb`, `rogue.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
-| `public/assets/models/weapons/sword_1handed.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/beasts/wolf.glb`, `bull.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
+| `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/dungeon/*` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_coins.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |
@@ -23,6 +25,11 @@ The models were copied from World of ClaudeCraft at commit
 `7e8c2c3cd8136242a2d8ff29c376dd2bef66f849` on 2026-08-08. The asset register
 records the underlying packs as CC0 1.0 and permits redistribution, including
 commercial redistribution.
+
+The hero, beast, shield, axe, crossbow, and staff models were copied at commit
+`39fc13e39d1c7c80b600890769d1c9adb95be76e` on 2026-12-28 with
+`tools/pack-models.mjs`, which stores the heroes' shared animation clips once in
+`hero_clips.glb` and drops the clips this game does not use.
 
 ## Runtime dependencies
 

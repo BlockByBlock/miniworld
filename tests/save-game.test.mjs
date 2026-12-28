@@ -1,10 +1,12 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { getClassSkillTree, repairAllocation } from '../src/game/skill-tree.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
-import { CHECKPOINT_KEY, clearCheckpoint, readCheckpoint, writeCheckpoint } from '../src/save-game.js';
+import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
+import {
+  CHECKPOINT_KEY, clearCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, writeCheckpoint,
+} from '../src/save-game.js';
 
 function memoryStorage() {
   const values = new Map();
@@ -42,18 +44,11 @@ test('round-trips a checkpoint and clears it', () => {
   const withStats = { ...checkpoint, runStats: createRunTracker().snapshot(12.5) };
   writeCheckpoint(storage, withStats);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: 1 });
-  const withSkillsAndHeroic = {
-    ...checkpoint,
-    difficulty: 'heroic',
-    skillAllocation: {
-      classId: 'knight',
-      oath: 'pyromancy',
-      ranks: { core_vigor: 1, pyro_burn: 2 },
-      choices: {},
-    },
+  const withHeroAndHeroic = {
+    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', signatureId: 'callThePack', talentId: 'stampede', companions: ['wolf', 'bull'],
   };
-  writeCheckpoint(storage, withSkillsAndHeroic);
-  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withSkillsAndHeroic, version: 1 });
+  writeCheckpoint(storage, withHeroAndHeroic);
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: 1 });
   clearCheckpoint(storage);
   assert.equal(readCheckpoint(storage, WORLD_DATA), null);
 });
@@ -71,9 +66,7 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, position: { x: 0, z: 9 } },
     { ...checkpoint, playerHp: 0 },
     { ...checkpoint, difficulty: 'nightmare' },
-    { ...checkpoint, skillAllocation: null },
-    { ...checkpoint, skillAllocation: { classId: 'missing', oath: 'vanguard', ranks: {}, choices: {} } },
-    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: [], choices: {} } },
+    { ...checkpoint, companions: 'wolf' },
     { ...checkpoint, runStats: null },
     { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },
@@ -88,13 +81,38 @@ test('discards checkpoints that do not match the current world', () => {
   assert.equal(readCheckpoint(corrupt, WORLD_DATA), null);
 });
 
-test('keeps the run when a rebalanced tree no longer fits the saved build', () => {
+test('a run saved with an Oath resumes as the matching hero', () => {
+  const heroFor = (extra) => {
+    const storage = memoryStorage();
+    writeCheckpoint(storage, { ...checkpoint, ...extra });
+    const { heroId, signatureId, talentId } = heroChoiceFromCheckpoint(readCheckpoint(storage, WORLD_DATA), WORLD_DATA);
+    return [heroId, signatureId, talentId];
+  };
+  const oath = (id) => ({ skillAllocation: { classId: 'knight', oath: id, ranks: { van_edge: 2 }, choices: {} } });
+  assert.deepEqual(heroFor(oath('vanguard')), ['knight', 'whirlwind', null]);
+  assert.deepEqual(heroFor(oath('pyromancy')), ['mage', 'pyroclasm', null]);
+  assert.deepEqual(heroFor(oath('rimeguard')), ['mage', 'glacialNova', null]);
+  assert.deepEqual(heroFor({}), ['knight', 'whirlwind', null], 'a save from before Oaths');
+  // Something removed later costs the choice, never the run.
+  assert.deepEqual(heroFor({ heroId: 'mage', signatureId: 'gone', talentId: 'gone' }), ['mage', 'pyroclasm', null]);
+});
+
+test('remembers the last hero with their own key 6 spell and talent, and clears retired builds', () => {
+  const { heroes } = WORLD_DATA;
   const storage = memoryStorage();
-  const skillAllocation = { classId: 'knight', oath: 'vanguard', ranks: { van_edge: 2, van_keystone: 1, removed_node: 1 }, choices: {} };
-  writeCheckpoint(storage, { ...checkpoint, skillAllocation });
-  const saved = readCheckpoint(storage, WORLD_DATA);
-  assert.equal(saved.roomId, checkpoint.roomId);
-  assert.deepEqual(repairAllocation(getClassSkillTree(WORLD_DATA), saved.skillAllocation).ranks, { van_edge: 2 });
+  storage.setItem('forgotten-crypt:builds', '[]');
+  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, talents: {} });
+  assert.equal(storage.getItem('forgotten-crypt:builds'), null);
+
+  const prefs = { heroId: 'mage', signatures: { mage: 'glacialNova' }, talents: { mage: 'shatter', knight: 'cleaving_edge' } };
+  writeHeroPrefs(storage, prefs);
+  assert.deepEqual(readHeroPrefs(storage, heroes), prefs);
+
+  storage.setItem(HERO_PREFS_KEY, JSON.stringify({ heroId: 'toString', signatures: { mage: 'gone' }, talents: 4 }));
+  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, talents: {} });
+  storage.setItem(HERO_PREFS_KEY, '{not json');
+  assert.equal(readHeroPrefs(storage, heroes).heroId, 'knight');
+  assert.equal(readHeroPrefs(null, heroes).heroId, 'knight');
 });
 
 test('treats blocked storage as no checkpoint', () => {

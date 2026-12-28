@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 import { createCryptProfile, waitForProfileTarget } from './optimization-contracts.js';
+import { WORLD_DATA } from './world-data.js';
 
 // Opt-in browser diagnostics for ?e2e pages: published state snapshots, the
 // keyboard smoke, the fast functional checkpoint, the __cryptRun profiling
@@ -58,7 +59,16 @@ export function installDiagnostics(game) {
       playerHp: state.playerHp,
       playerMaxHp: state.playerMaxHp,
       difficulty: state.difficulty,
-      skills: game.getSkillState?.() ?? null,
+      hero: game.getHeroState(),
+      companions: state.companions.map((companion) => ({
+        uid: companion.uid,
+        kind: companion.kind,
+        hp: companion.hp,
+        maxHp: companion.maxHp,
+        down: companion.down,
+        x: companion.actor.root.position.x,
+        z: companion.actor.root.position.z,
+      })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
       chests: state.chests.map((chest) => ({
@@ -81,6 +91,7 @@ export function installDiagnostics(game) {
         maxHp: enemy.maxHp,
         awake: enemy.awake,
         frozen: enemy.frozenTimer > 0,
+        stunned: enemy.stunTimer > 0,
         burning: enemy.burnTimer > 0,
         x: enemy.root.position.x,
         z: enemy.root.position.z,
@@ -360,6 +371,8 @@ export function installDiagnostics(game) {
       interactChestAt('ashen-cache', -47, 10);
       openFastGate('west-drop');
       interactChestAt('west-seal', -47, -13);
+      const talentOffered = state.heroScreenOpen;
+      window.__cryptTest.chooseTalent(WORLD_DATA.heroes.roster[state.heroId].talents[0].id);
 
       openFastGate('west-drop');
       placeAt(-47, 9);
@@ -406,6 +419,7 @@ export function installDiagnostics(game) {
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
         requiredChests: requiredChestIds.every((id) => snapshot.chests.find((chest) => chest.id === id)?.opened),
+        talentPicked: talentOffered && state.talentId !== null,
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,
@@ -526,11 +540,15 @@ export function installDiagnostics(game) {
     useAction: (action) => game.useAction?.(action),
     damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
     createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
-    openSkillTree: () => game.setSkillTreeOpen?.(true),
-    closeSkillTree: () => game.setSkillTreeOpen?.(false),
-    applySkillBuild: (allocation) => game.applySkillBuild?.(allocation),
+    openHeroScreen: () => game.setHeroScreenOpen(true),
+    closeHeroScreen: () => game.setHeroScreenOpen(false),
+    setHero: (heroId, options) => game.setHero(heroId, options),
+    chooseTalent(talentId) {
+      const result = game.chooseTalent(talentId);
+      if (result.ok) game.setHeroScreenOpen(false);
+      return result;
+    },
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
-    getSkillState: () => game.getSkillState?.() ?? null,
     talkToNpcByRole: (role) => {
       const npc = townNpcs.find((candidate) => candidate.role === role);
       if (npc) talkToTownNpc(npc);

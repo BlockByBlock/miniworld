@@ -8,6 +8,7 @@ export function createMinimap({
   state,
   townNpcs,
   enemies = [],
+  companions = [],
   lootDrops = [],
   visibleZoneIds = null,
   getTownDummy = () => null,
@@ -161,6 +162,16 @@ export function createMinimap({
         context.arc(point.x, point.y, 2.3, 0, Math.PI * 2);
         context.fill();
       }
+    }
+
+    for (const companion of companions) {
+      if (companion.down) continue;
+      const { x, z } = companion.actor.root.position;
+      const point = minimapPoint(x, z);
+      context.fillStyle = '#8ed9a8';
+      context.beginPath();
+      context.arc(point.x, point.y, 2.3, 0, Math.PI * 2);
+      context.fill();
     }
 
     const playerPoint = minimapPoint(player.root.position.x, player.root.position.z);

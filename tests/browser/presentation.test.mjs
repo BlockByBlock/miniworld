@@ -34,6 +34,8 @@ test('the village and the crypt both render within budget, with every message re
     const townVerdict = evaluateFrameBudget(townMetrics, PERFORMANCE_BUDGET);
     assert.equal(townVerdict.ok, true, `Town budget violations: ${townVerdict.violations.join('; ')}`);
 
+    // The Beastmaster with every beast out is the most a hero can put on screen.
+    await page.evaluate(() => window.__cryptTest.setHero('beastmaster'));
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     const crypt = await countColors();
     assert.ok(village > 100, `the village drew ${village} colors`);
@@ -80,9 +82,13 @@ test('the village and the crypt both render within budget, with every message re
     }
     assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
     await page.keyboard.press('5');
-    await page.waitForFunction(() => /buff active/i.test(document.querySelector('#toast').textContent));
-    // Also exercise Key 6 Oath Signature (Whirlwind Cleave) to guarantee pooled signature VFX add zero shaders/geometries.
-    await page.keyboard.press('6');
+    await page.waitForFunction(() => /ward active/i.test(document.querySelector('#toast').textContent));
+    // Key 6 brings the bull out for the first time, so its model must already be uploaded.
+    await page.waitForFunction(() => {
+      if (window.__cryptTest.snapshot().companions.length === 2) return true;
+      window.__cryptTest.useAction('signature');
+      return false;
+    }, null, { polling: 100 });
     await page.waitForTimeout(200);
     const afterResolve = await sampleMetrics();
     const combatVerdict = evaluateFrameBudget({
@@ -100,7 +106,7 @@ test('the village and the crypt both render within budget, with every message re
       message.textContent = 'The guardians still hold this chamber.';
       message.classList.add('is-visible');
       document.querySelector('#target-status').innerHTML = '<span>Frozen</span>';
-      document.querySelector('#dialogue-copy').textContent = 'The cryptwalker has arrived. Keep the old dead from reaching Ravenrest.';
+      document.querySelector('#dialogue-copy').textContent = 'Good hunting, Beastmaster. Keep the old dead from reaching Ravenrest.';
       for (const id of ['interaction', 'target-card', 'dialogue-card']) document.getElementById(id).classList.remove('is-hidden');
       const panels = ['#ability-strip', '#minimap-card', '#backpack-card', '.help-card'];
       return ['#toast', '#interaction', '#target-card', '#dialogue-card'].filter((selector) => panels.some((panel) => {

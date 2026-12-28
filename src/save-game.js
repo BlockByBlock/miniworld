@@ -2,7 +2,7 @@
 // and applies checkpoints; this module only validates and stores them, so a
 // malformed or stale save is discarded whole rather than half-applied.
 
-import { getClassSkillTree } from './game/skill-tree.js';
+import { heroChoiceFromOath, normalizeHeroChoice } from './game/heroes.js';
 import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
@@ -22,14 +22,15 @@ const isBoolean = (value) => typeof value === 'boolean';
 const everyIn = (values, allowed) => Array.isArray(values) && values.every((value) => allowed.has(value));
 const thrallIds = new Set(WARDEN_THRALL_SPAWNS.map(({ id }) => id));
 
-// Only the shape has to hold. The game repairs a build that no longer fits a
-// rebalanced tree, so changing the tree never costs a player their run.
-function isValidCheckpointSkillAllocation(allocation, world) {
-  if (allocation === undefined) return true;
-  if (!allocation || typeof allocation !== 'object' || Array.isArray(allocation)) return false;
-  const { classId, ranks, choices } = allocation;
-  const isRecord = (entry) => Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry);
-  return Boolean(getClassSkillTree(world, classId)) && isRecord(ranks) && isRecord(choices);
+// The hero to resume as. A build from before heroes existed maps its Oath to
+// the closest hero, and anything unknown falls back to a playable choice, so a
+// change to the heroes never costs a player their run.
+export function heroChoiceFromCheckpoint(checkpoint, world) {
+  const { heroId, signatureId, talentId, skillAllocation } = checkpoint;
+  return normalizeHeroChoice(
+    world.heroes,
+    heroId === undefined && skillAllocation ? heroChoiceFromOath(skillAllocation.oath) : { heroId, signatureId, talentId },
+  );
 }
 
 export function isValidCheckpoint(value, world) {
@@ -61,10 +62,10 @@ export function isValidCheckpoint(value, world) {
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
     && (value.livingWardenThralls === undefined || everyIn(value.livingWardenThralls, thrallIds))
-    // Saves from before run stats, skills, or Heroic difficulty existed still resume.
+    // Saves from before run stats, heroes, or Heroic difficulty existed still resume.
     && (value.runStats === undefined || isValidRunStats(value.runStats))
     && (value.difficulty === undefined || (typeof value.difficulty === 'string' && difficultyIds.has(value.difficulty)))
-    && isValidCheckpointSkillAllocation(value.skillAllocation, world)
+    && (value.companions === undefined || Array.isArray(value.companions))
     && Array.isArray(value.loot)
     && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)

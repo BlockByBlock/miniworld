@@ -3,11 +3,13 @@
 // walkthrough exists exactly once.
 //
 // Ordinary rooms are cleared through clearRoom(), an accelerated test
-// affordance that stands in for room combat; the headless core fights the
-// Warden through semantic useAction() calls from outside every enemy's reach.
+// affordance that stands in for room combat; the Warden is fought for real.
+
+import { WORLD_DATA } from '../world-data.js';
+import { resolveKit } from './heroes.js';
 
 const WARDEN_ID = 'crypt-warden';
-const KILL_LOOP_GUARD = 400;
+const FIGHT_LOOP_GUARD = 4000;
 
 export const DELVE_STEPS = [
   { type: 'talkTo', role: 'Hunter' },
@@ -79,21 +81,43 @@ export const DELVE_STEPS = [
   { type: 'moveTo', x: 0, z: 31.2 },
 ];
 
-function killWithFire(core, targetId) {
-  // The guard counts simulation turns (cooldown ticks included), not swings.
-  let turns = 0;
-  while (true) {
-    const target = core.describe().enemies.find((enemy) => enemy.id === targetId);
-    if (!target) throw new Error(`No enemy for ${targetId}.`);
-    if (target.dead) return;
-    const swing = core.useAction('fire', targetId);
-    if (!swing.ok && swing.reason === 'cooldown') {
-      core.tick(swing.remaining);
-    } else if (!swing.ok) {
-      throw new Error(`attack failed: ${swing.reason}`);
+// Fights through real useAction() calls until every listed enemy is dead: heal
+// when low, guard when pressed, then whatever hits. Returns false on defeat.
+export function fight(core, targetIds) {
+  // The guard counts simulation turns (waits included), not swings.
+  for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
+    const view = core.describe();
+    if (view.failed) return false;
+    const { player } = view;
+    const distanceTo = (enemy) => Math.hypot(enemy.x - player.x, enemy.z - player.z);
+    const foes = view.enemies.filter(({ id, dead }) => !dead && targetIds.includes(id))
+      .sort((first, second) => distanceTo(first) - distanceTo(second));
+    if (foes.length === 0) return true;
+    const kit = resolveKit(WORLD_DATA.heroes, {
+      heroId: view.hero.id, signatureId: view.hero.signatureId, talentId: view.hero.talentId,
+    });
+    const health = player.hp / player.maxHp;
+    const distance = distanceTo(foes[0]);
+    const slot = [
+      health < 0.5 && 'heal', health < 0.8 && 'guard', distance < 5 && 'signature', 'interrupt', 'attack',
+    ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
+    if (slot) {
+      core.tick(Math.max(0.1, kit.abilities[slot].recovery));
+      continue;
     }
-    if ((turns += 1) > KILL_LOOP_GUARD) throw new Error(`${targetId} fight did not converge`);
+    const reach = kit.abilities.attack.range * 0.85;
+    if (distance <= reach) {
+      core.tick(0.1);
+      continue;
+    }
+    const step = Math.min(distance - reach, 1);
+    core.moveTo(
+      player.x + ((foes[0].x - player.x) / distance) * step,
+      player.z + ((foes[0].z - player.z) / distance) * step,
+    );
+    core.tick(0.1);
   }
+  throw new Error(`the fight with ${targetIds.join(', ')} did not converge`);
 }
 
 // Executes DELVE_STEPS against a fresh core. `onStep` receives
@@ -135,7 +159,7 @@ export function runDelve(core, { onStep } = {}) {
         break;
       }
       case 'kill':
-        killWithFire(core, step.targetId);
+        if (!fight(core, [step.targetId])) throw new Error(`the hero fell to ${step.targetId}`);
         break;
       case 'tick':
         core.tick(step.delta);

@@ -3,7 +3,6 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
-import { exportSkillBuild, getClassSkillTree, presetAllocation } from '../src/game/skill-tree.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -415,13 +414,13 @@ test('waiting the advertised relic cooldown makes the action ready', () => {
   checkpoint.state.inventory[0] = 'frostRune';
   core.loadCheckpoint(checkpoint);
   assert.equal(core.equip(0).ok, true);
-  assert.equal(core.useAction('freeze', 'sepulcher-watch').ok, true);
-  core.tick(0.05);
-  const blocked = core.useAction('freeze', 'sepulcher-watch');
+  assert.equal(core.useAction('interrupt', 'sepulcher-watch').ok, true);
+  core.tick(1);
+  const blocked = core.useAction('interrupt', 'sepulcher-watch');
   assert.equal(blocked.reason, 'cooldown');
-  assert.equal(blocked.remaining, core.describe().player.cooldowns.freeze);
+  assert.equal(blocked.remaining, core.describe().player.cooldowns.interrupt);
   core.tick(blocked.remaining);
-  assert.equal(core.useAction('freeze', 'sepulcher-watch').ok, true);
+  assert.equal(core.useAction('interrupt', 'sepulcher-watch').ok, true);
 });
 
 test('invalid command arguments leave the headless run unchanged', () => {
@@ -483,100 +482,52 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.describe().difficulty, 'heroic');
 });
 
-test('Oath signatures, burning DoT, Base64 import, and out-of-combat respec lock work end to end', () => {
-  const tree = getClassSkillTree(WORLD_DATA);
+test('a hero is chosen in town, earns key 6 from a cleared room, and picks one talent at the first seal', () => {
   const core = freshCore();
-
-  // Default new game auto-equips 15-pt Vanguard preset (+10 Mastery + 20 core_vigor R2 = 130 HP).
-  assert.equal(core.describe().skills.oath, 'vanguard');
-  assert.equal(core.describe().skills.spent, 15);
-  assert.equal(core.describe().player.maxHp, 130);
-
-  // Import Pyromancy preset via Base64 string in town.
-  const pyroCode = exportSkillBuild(presetAllocation(tree, 'pyromancy'));
-  assert.equal(core.importSkillBuild(pyroCode).ok, true);
-  assert.equal(core.describe().skills.oath, 'pyromancy');
-  assert.equal(core.describe().skills.signature, 'pyroclasm');
+  assert.equal(core.describe().hero.id, 'knight');
+  assert.equal(core.setHero('nobody').ok, false);
+  assert.equal(core.setHero('mage', { signatureId: 'glacialNova' }).ok, true);
+  assert.equal(core.describe().hero.signatureId, 'glacialNova');
+  assert.equal(core.describe().player.maxHp, WORLD_DATA.heroes.roster.mage.maxHp);
 
   enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
-  core.openGate('west-corridor');
-  core.moveTo(-23, 9);
-
-  // Cast Pyroclasm (Key 6) on sepulcher-watch -> deals damage + ignites Burning DoT.
-  const beforeHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
-  assert.equal(core.useAction('signature', 'sepulcher-watch').ok, true);
-  const afterBlastHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
-  assert.ok(afterBlastHp < beforeHp, 'Pyroclasm must damage target');
-  core.tick(2.0);
-  const afterBurnHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').hp;
-  assert.ok(afterBurnHp < afterBlastHp, 'Burning DoT ticks must continue damaging target');
-
-  // Living awake guardians in westGate lock skill tree edits.
-  assert.equal(core.respecSkills().ok, false);
-
-  // Once westGate is cleared, respeccing & switching to Rimeguard succeeds.
-  core.clearRoom('westGate');
-  assert.equal(core.applySkillBuild(presetAllocation(tree, 'rimeguard')).ok, true);
-  assert.equal(core.describe().skills.oath, 'rimeguard');
-  assert.equal(core.describe().skills.signature, 'glacialNova');
-
-  // Respeccing must not cheat-reset an active cooldown; once signature cools down, Glacial Nova grants a 1.5s micro-Ward.
-  assert.equal(core.useAction('signature').reason, 'cooldown');
-  core.tick(11.0);
-  assert.equal(core.useAction('signature').ok, true);
-  assert.ok(core.describe().player.buffTimer >= 1.4);
-
-  // Checkpoint preserves custom Rimeguard build & difficulty cleanly.
-  const saved = core.saveCheckpoint();
-  const restored = createGameCore();
-  restored.startNewGame();
-  restored.loadCheckpoint(saved);
-  assert.equal(restored.describe().skills.oath, 'rimeguard');
-  assert.equal(restored.describe().player.maxHp, core.describe().player.maxHp);
-});
-
-test('Rimeguard Undying Bastion defies lethal damage once per 90s ICD', () => {
-  const tree = getClassSkillTree(WORLD_DATA);
-  const core = freshCore();
-  assert.equal(core.applySkillBuild(presetAllocation(tree, 'rimeguard')).ok, true);
-  enterDungeon(core);
+  assert.equal(core.setHero('knight').ok, false, 'the hero is locked for the run');
+  assert.equal(core.useAction('signature').reason, 'locked');
+  assert.equal(core.chooseTalent('firestarter').ok, false, 'no talent before a seal');
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
   core.openGate('west-corridor');
   core.moveTo(-26, 9);
+  core.clearRoom('westGate');
+  assert.equal(core.describe().hero.signatureUnlocked, true);
+  assert.equal(core.useAction('signature').ok, true);
 
-  // Set HP to 1 via checkpoint and let westGate enemies swing.
-  const cp = core.saveCheckpoint();
-  cp.state.playerHp = 1;
-  core.loadCheckpoint(cp);
-  core.tick(4.0);
-  const view = core.describe();
-  assert.equal(view.failed, false, 'Undying Bastion should prevent first lethal hit');
-  assert.equal(view.player.hp, 1);
-  assert.ok(view.player.buffTimer > 0, 'Undying Bastion should grant Ward');
-  assert.ok(core.getEvents().some((e) => e.type === 'cheat-death'));
+  const checkpoint = core.saveCheckpoint();
+  checkpoint.state.seals.west = true;
+  core.loadCheckpoint(checkpoint);
+  assert.equal(core.describe().hero.talentOffered, true);
+  assert.equal(core.chooseTalent('cleaving_edge').ok, false, "another hero's talent");
+  assert.equal(core.chooseTalent('shatter').ok, true);
+  assert.equal(core.chooseTalent('firestarter').ok, false, 'one talent per run');
+
+  const restored = createGameCore();
+  restored.startNewGame();
+  restored.loadCheckpoint(core.saveCheckpoint());
+  assert.deepEqual(restored.describe(), core.describe());
 });
 
-test('a kill made by Pyroclasm shortens its own cooldown through Cauterize', () => {
+test('the wolf starts with the Beastmaster, follows through gates, and fights on its own', () => {
   const core = freshCore();
-  assert.equal(core.applySkillBuild({
-    classId: 'knight',
-    oath: 'pyromancy',
-    ranks: { pyro_burn: 2, pyro_splash: 2, pyro_stoke: 2, pyro_siphon: 2 },
-    choices: {},
-  }).ok, true);
+  core.setHero('beastmaster');
   enterDungeon(core);
+  assert.deepEqual(core.describe().companions.map(({ kind }) => kind), ['wolf']);
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
   core.openGate('west-corridor');
-  core.moveTo(-23, 9);
-  const checkpoint = core.saveCheckpoint();
-  const foe = checkpoint.state.enemies.find(({ id }) => id === 'sepulcher-watch');
-  foe.hp = 1;
-  Object.assign(foe, { burnTimer: 4, burnDps: 1 });
-  core.loadCheckpoint(checkpoint);
-  assert.equal(core.useAction('signature', 'sepulcher-watch').ok, true);
-  assert.equal(core.describe().player.cooldowns.signature, 10);
+  core.moveTo(-24, 9);
+  const { player, companions: [wolf], enemies } = core.describe();
+  assert.ok(Math.hypot(wolf.x - player.x, wolf.z - player.z) < 12, 'the wolf came along');
+  const health = (list) => list.reduce((sum, { hp }) => sum + hp, 0);
+  core.tick(5);
+  assert.ok(health(core.describe().enemies) < health(enemies), 'the wolf hurts foes without orders');
 });

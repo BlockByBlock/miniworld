@@ -10,7 +10,7 @@ const save = {
   roomId: 'wardenKeep',
   position: { x: 0, z: -46 },
   discoveredRooms: WORLD_DATA.rooms.map(({ id }) => id),
-  playerHp: WORLD_DATA.player.maxHp,
+  playerHp: 100,
   inventory: Array(6).fill(null),
   equippedSlot: null,
   seals: { west: true, east: true },

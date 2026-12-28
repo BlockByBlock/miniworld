@@ -5,6 +5,15 @@
     "ranger": "/assets/models/chars/players/ranger.glb",
     "rogue": "/assets/models/chars/players/rogue.glb",
     "sword": "/assets/models/weapons/sword_1handed.glb",
+    "shield": "/assets/models/weapons/shield_square.glb",
+    "staff": "/assets/models/weapons/staff.glb",
+    "axe": "/assets/models/weapons/axe_2handed.glb",
+    "crossbow": "/assets/models/weapons/crossbow_2handed.glb",
+    "heroClips": "/assets/models/chars/players/hero_clips.glb",
+    "mage": "/assets/models/chars/players/mage.glb",
+    "barbarian": "/assets/models/chars/players/barbarian.glb",
+    "wolf": "/assets/models/chars/beasts/wolf.glb",
+    "bull": "/assets/models/chars/beasts/bull.glb",
     "skeletonWarrior": "/assets/models/chars/enemies/skeleton_warrior.glb",
     "skeletonGolem": "/assets/models/chars/enemies/skeleton_golem.glb",
     "skeletonMage": "/assets/models/chars/enemies/skeleton_mage.glb",
@@ -58,51 +67,11 @@
     "townVillageWell": "/assets/models/props/well.glb"
   },
   "actions": {
-    "sword": {
-      "name": "Sword",
-      "cooldown": 0.7,
-      "range": 3.45,
-      "keys": ["Digit1", "Numpad1"]
-    },
-    "fire": {
-      "name": "Fire",
-      "cooldown": 3.8,
-      "range": 8.5,
-      "keys": ["Digit2", "Numpad2"],
-      "spellColor": "#ff7a2a",
-      "castTime": 0.32
-    },
-    "freeze": {
-      "name": "Frostbolt",
-      "cooldown": 7.5,
-      "range": 8.5,
-      "keys": ["Digit3", "Numpad3"],
-      "spellColor": "#9fd8f0",
-      "castTime": 0.48
-    },
-    "heal": {
-      "name": "Heal",
-      "cooldown": 14,
-      "range": 0,
-      "keys": ["Digit4", "Numpad4"],
-      "spellColor": "#8ed9a8",
-      "castTime": 0.44
-    },
-    "buff": {
-      "name": "Ward",
-      "cooldown": 18,
-      "range": 0,
-      "keys": ["Digit5", "Numpad5"],
-      "spellColor": "#c9a6ff",
-      "castTime": 0.36
-    },
-    "signature": {
-      "name": "Whirlwind Cleave",
-      "cooldown": 10,
-      "range": 3.6,
-      "keys": ["Digit6", "Numpad6"],
-      "spellColor": "#e59866"
-    }
+    "attack": { "name": "Attack", "keys": ["Digit1", "Numpad1"] },
+    "interrupt": { "name": "Interrupt", "keys": ["Digit2", "Numpad2", "Digit3", "Numpad3"] },
+    "heal": { "name": "Heal", "keys": ["Digit4", "Numpad4"] },
+    "guard": { "name": "Guard", "keys": ["Digit5", "Numpad5"] },
+    "signature": { "name": "Signature", "keys": ["Digit6", "Numpad6"] }
   },
   "items": {
     "healingDraft": {
@@ -119,8 +88,8 @@
       "rarity": "uncommon",
       "glyph": "⚔",
       "color": "#8fc8bd",
-      "description": "Sword damage +20%.",
-      "damage": { "sword": 1.2 }
+      "description": "Main attack damage +20%.",
+      "damage": { "attack": 1.2 }
     },
     "emberCharm": {
       "name": "Ember Charm",
@@ -128,8 +97,8 @@
       "rarity": "rare",
       "glyph": "✹",
       "color": "#d68b65",
-      "description": "Fire damage +25%.",
-      "damage": { "fire": 1.25 }
+      "description": "Key 6 damage +25%.",
+      "damage": { "signature": 1.25 }
     },
     "frostRune": {
       "name": "Rimebound Rune",
@@ -137,8 +106,8 @@
       "rarity": "rare",
       "glyph": "❄",
       "color": "#87c8e8",
-      "description": "Frostbolt cooldown -25%.",
-      "cooldown": { "freeze": 0.75 }
+      "description": "Interrupt cooldown -25%.",
+      "cooldown": { "interrupt": 0.75 }
     },
     "wardenRelic": {
       "name": "Warden Relic",
@@ -147,7 +116,7 @@
       "glyph": "◆",
       "color": "#c49ae6",
       "description": "All damage +12%.",
-      "damage": { "sword": 1.12, "fire": 1.12, "freeze": 1.12, "signature": 1.12 }
+      "damage": { "attack": 1.12, "interrupt": 1.12, "signature": 1.12 }
     }
   },
   "enemyProfiles": {
@@ -355,1086 +324,316 @@
     { "id": "warden-spoils", "name": "Warden's spoils", "position": [0, -47.5], "roomId": "wardenKeep", "kind": "final", "branch": null }
   ],
   "player": {
-    "assetKey": "knight",
     "name": "Cryptwalker",
     "x": 0,
     "z": 12,
-    "height": 1.85,
-    "maxHp": 100,
     "speed": 4.2
   },
   "difficulties": {
     "standard": {
       "name": "Standard",
-      "description": "Balanced for any Cryptwalker build.",
+      "description": "Balanced for every hero.",
       "enemyHpMult": 1,
       "enemyDamageMult": 1
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +75% health and +50% damage. Built for honed 15-point builds.",
+      "description": "Enemies gain +75% health and +50% damage. For players who know their hero.",
       "enemyHpMult": 1.75,
       "enemyDamageMult": 1.5
     }
   },
-  "skillTree": {
-    "version": 1,
-    "defaultClass": "knight",
-    "classes": {
+  "heroes": {
+    "default": "knight",
+    "heal": {
+      "name": "Heal",
+      "kind": "heal",
+      "description": "Restore 30% of your vitality.",
+      "icon": "heal",
+      "color": "#8ed9a8",
+      "cooldown": 14,
+      "range": 0,
+      "windup": 0.44,
+      "recovery": 0.65,
+      "clip": "Spellcast_Raise",
+      "clipSpeed": 4.8,
+      "healPct": 0.3
+    },
+    "roster": {
       "knight": {
-        "name": "Cryptwalker",
-        "pointBudget": 15,
-        "defaultPreset": "vanguard",
-        "tierGates": [0, 2, 4, 7, 9],
-        "oaths": {
-          "vanguard": {
-            "id": "vanguard",
-            "name": "Vanguard",
-            "title": "Steel & Momentum",
-            "color": "#e59866",
-            "icon": "vanguard",
-            "description": "Frontline blade specialist combining sweeping melee cleave, aggressive tempo, and Ward counter-strikes.",
-            "mastery": {
-              "name": "Steelborn Momentum",
-              "description": "Sword deals +12% damage and gains +0.4m melee reach.",
-              "effect": {
-                "abilities": {
-                  "sword": { "dmgPct": 0.12, "rangeFlat": 0.4 }
-                }
-              }
-            },
-            "signature": {
-              "id": "whirlwind",
-              "name": "Whirlwind Cleave",
-              "description": "Instant 360-degree blade sweep hitting all enemies within 3.6m for 34 damage (26 vs. Warden).",
-              "cooldown": 10,
-              "range": 3.6,
-              "radius": 3.6,
-              "damage": 34,
-              "wardenDamage": 26,
-              "targetMode": "selfAoe",
-              "spellColor": "#e59866",
-              "icon": "whirlwind"
-            }
+        "name": "Knight",
+        "tagline": "Holds the front line and hits whole groups.",
+        "color": "#e8806f",
+        "portrait": "/assets/portraits/knight.webp",
+        "assetKey": "knight",
+        "height": 1.85,
+        "maxHp": 125,
+        "weapons": {
+          "main": { "assetKey": "sword", "stow": { "position": [0.06, 0.18, -0.18], "rotation": [1.5708, 0, -0.18] } },
+          "off": { "assetKey": "shield" }
+        },
+        "abilities": {
+          "attack": {
+            "name": "Sword", "kind": "melee", "icon": "sword", "color": "#f4ddb0",
+            "description": "Fast swings up close.",
+            "damage": 23, "wardenDamage": 17, "cooldown": 0.7, "range": 3.45,
+            "windup": 0.24, "recovery": 0.67, "clip": "1H_Melee_Attack_Chop", "sound": "sword"
           },
-          "pyromancy": {
-            "id": "pyromancy",
-            "name": "Pyromancy",
-            "title": "Ash & Meltdown",
-            "color": "#ff7a3d",
-            "icon": "pyromancy",
-            "description": "High-heat spellblade spreading deterministic Burning DoTs, AoE fire eruptions, and burn detonations.",
-            "mastery": {
-              "name": "Kindled Mastery",
-              "description": "Fire and Pyroclasm deal +15% damage and spell projectiles fly 20% faster.",
-              "effect": {
-                "abilities": {
-                  "fire": { "dmgPct": 0.15, "projectileSpeedPct": 0.2 },
-                  "signature": { "dmgPct": 0.15 }
-                }
-              }
-            },
-            "signature": {
-              "id": "pyroclasm",
-              "name": "Pyroclasm",
-              "description": "Call a 3.2m fiery eruption at the target for 44 damage (32 vs. Warden) and ignite every foe hit.",
-              "cooldown": 12,
-              "range": 8.5,
-              "radius": 3.2,
-              "castTime": 0.42,
-              "damage": 44,
-              "wardenDamage": 32,
-              "burnDamage": 20,
-              "burnDuration": 4,
-              "targetMode": "targetAoe",
-              "spellColor": "#ff7a3d",
-              "icon": "pyroclasm"
-            }
+          "interrupt": {
+            "name": "Shield Bash", "kind": "melee", "icon": "bash", "color": "#f2c65a",
+            "description": "Rush at an enemy, stun it and interrupt its cast.",
+            "damage": 14, "wardenDamage": 10, "cooldown": 7, "range": 6.5, "rush": true,
+            "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.8 },
+            "windup": 0.26, "recovery": 0.6, "clip": "Block", "clipSpeed": 1.6, "sound": "bash"
           },
-          "rimeguard": {
-            "id": "rimeguard",
-            "name": "Rimeguard",
-            "title": "Frost & Bastion",
-            "color": "#7ecdf2",
-            "icon": "rimeguard",
-            "description": "Tactical frostwarden pairing AoE crowd control, interrupt rewards, Shatter bursts, and unbreakable defense.",
-            "mastery": {
-              "name": "Winter's Ward",
-              "description": "Frostbolt and Glacial Nova freeze +1.0s longer (+0.5s vs. Warden) and Ward lasts +1.0s.",
-              "effect": {
-                "abilities": {
-                  "freeze": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
-                  "signature": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
-                  "buff": { "wardDurationFlat": 1 }
-                }
-              }
-            },
-            "signature": {
-              "id": "glacialNova",
-              "name": "Glacial Nova",
-              "description": "Unleash a 4.5m frost ring dealing 18 damage (12 vs. Warden), interrupting and freezing nearby foes for 3.5s (2.5s vs. Warden), and pulsing a 1.5s micro-Ward.",
-              "cooldown": 14,
-              "range": 4.5,
-              "radius": 4.5,
-              "damage": 18,
-              "wardenDamage": 12,
-              "freezeDuration": 3.5,
-              "wardenFreezeDuration": 2.5,
-              "microWardDuration": 1.5,
-              "targetMode": "selfAoe",
-              "spellColor": "#7ecdf2",
-              "icon": "glacialNova"
-            }
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
           }
         },
-        "branches": [
+        "signatures": [
           {
-            "id": "core",
-            "name": "Cryptwalker Core",
-            "subtitle": "Utility & Defense",
-            "oathId": null,
-            "color": "#d4c39c",
-            "tiers": 3
-          },
-          {
-            "id": "vanguard",
-            "name": "Vanguard",
-            "subtitle": "Steel & Momentum",
-            "oathId": "vanguard",
-            "color": "#e59866",
-            "tiers": 5
-          },
-          {
-            "id": "pyromancy",
-            "name": "Pyromancy",
-            "subtitle": "Ash & Meltdown",
-            "oathId": "pyromancy",
-            "color": "#ff7a3d",
-            "tiers": 5
-          },
-          {
-            "id": "rimeguard",
-            "name": "Rimeguard",
-            "subtitle": "Frost & Bastion",
-            "oathId": "rimeguard",
-            "color": "#7ecdf2",
-            "tiers": 5
+            "id": "whirlwind", "name": "Whirlwind Cleave", "short": "Whirlwind", "kind": "burst", "icon": "whirlwind", "color": "#e59866",
+            "description": "Strike every enemy around you.",
+            "damage": 38, "wardenDamage": 28, "cooldown": 9, "range": 3.8, "radius": 3.8,
+            "windup": 0.14, "recovery": 0.46, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.35, "sound": "whirlwind"
           }
         ],
-        "nodes": [
+        "talents": [
           {
-            "id": "core_vigor",
-            "branch": "core",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Graveborn Vigor",
-            "icon": "vigor",
-            "rankDescriptions": [
-              "Gain +15 maximum vitality and +20% Gravebloom Draft healing.",
-              "Gain +30 maximum vitality and +40% Gravebloom Draft healing."
-            ],
-            "rankEffects": [
-              { "stats": { "maxHpFlat": 15, "consumableHealPct": 0.2 } },
-              { "stats": { "maxHpFlat": 30, "consumableHealPct": 0.4 } }
-            ]
+            "id": "cleaving_edge", "name": "Cleaving Edge", "icon": "cleave",
+            "description": "Sword also hits two nearby enemies for 70% damage.",
+            "effect": { "abilities": { "attack": { "cleave": { "count": 2, "pct": 0.7, "radius": 2.8 } } } }
           },
           {
-            "id": "core_stride",
-            "branch": "core",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Cryptstride",
-            "icon": "stride",
-            "rankDescriptions": [
-              "Increase base movement speed by 8%.",
-              "Increase base movement speed by 16%."
-            ],
-            "rankEffects": [
-              { "stats": { "moveSpeedPct": 0.08 } },
-              { "stats": { "moveSpeedPct": 0.16 } }
-            ]
+            "id": "crushing_blow", "name": "Crushing Blow", "icon": "execute",
+            "description": "Sword deals 35% more damage to enemies with no allies nearby.",
+            "effect": { "abilities": { "attack": { "vsIsolatedPct": 0.35 } } }
           },
           {
-            "id": "core_relic",
-            "branch": "core",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["core_vigor"],
-            "name": "Relic Attunement",
-            "icon": "relic",
-            "rankDescriptions": [
-              "Your equipped relic's damage or cooldown bonus is 40% stronger.",
-              "Your equipped relic's damage or cooldown bonus is 80% stronger."
-            ],
-            "rankEffects": [
-              { "stats": { "relicPowerPct": 0.4 } },
-              { "stats": { "relicPowerPct": 0.8 } }
-            ]
+            "id": "executioners_march", "name": "Executioner's March", "icon": "march",
+            "description": "Each kill restores 12 vitality and makes you 25% faster for 4 seconds.",
+            "effect": { "passives": { "killSurge": { "heal": 12, "speedPct": 0.25, "seconds": 4 } } }
+          }
+        ]
+      },
+      "mage": {
+        "name": "Mage",
+        "tagline": "Burns groups or freezes them solid, from a safe distance.",
+        "color": "#a78bf0",
+        "portrait": "/assets/portraits/mage.webp",
+        "assetKey": "mage",
+        "height": 1.95,
+        "maxHp": 100,
+        "weapons": { "main": { "assetKey": "staff" } },
+        "abilities": {
+          "attack": {
+            "name": "Fire", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
+            "description": "A quick bolt of fire from range.",
+            "damage": 27, "wardenDamage": 19, "cooldown": 1.05, "range": 8.5,
+            "windup": 0.32, "recovery": 0.62, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
+          },
+          "interrupt": {
+            "name": "Frostbolt", "kind": "bolt", "icon": "freeze", "color": "#9fd8f0", "projectile": "frost",
+            "description": "Freeze an enemy for 6 seconds and interrupt its cast.",
+            "damage": 10, "wardenDamage": 7, "cooldown": 7.5, "range": 8.5,
+            "interrupts": true, "freeze": { "seconds": 6, "warden": 3.5 },
+            "windup": 0.48, "recovery": 0.78, "clip": "Spellcast_Raise", "clipSpeed": 4.3
+          },
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
+          }
+        },
+        "signatures": [
+          {
+            "id": "pyroclasm", "name": "Pyroclasm", "path": "Fire", "kind": "blast", "icon": "pyroclasm", "color": "#ff7a3d",
+            "description": "Blow up an area and set every enemy in it on fire.",
+            "damage": 44, "wardenDamage": 32, "cooldown": 12, "range": 8.5, "radius": 3.2,
+            "burn": { "damage": 24, "seconds": 4 },
+            "windup": 0.42, "recovery": 0.72, "clip": "Spellcast_Shoot", "clipSpeed": 2.1, "sound": "pyroclasm"
           },
           {
-            "id": "core_cadence",
-            "branch": "core",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["core_stride"],
-            "name": "Battle Flow",
-            "icon": "cadence",
-            "rankDescriptions": [
-              "Heal cooldown -8%, Ward cooldown -5%, and crypt caches restore +10 extra vitality.",
-              "Heal cooldown -16%, Ward cooldown -10%, and crypt caches restore +20 extra vitality."
-            ],
-            "rankEffects": [
-              { "stats": { "cacheHealFlat": 10 }, "abilities": { "heal": { "cooldownPct": -0.08 }, "buff": { "cooldownPct": -0.05 } } },
-              { "stats": { "cacheHealFlat": 20 }, "abilities": { "heal": { "cooldownPct": -0.16 }, "buff": { "cooldownPct": -0.1 } } }
-            ]
-          },
-          {
-            "id": "core_choice_defense",
-            "branch": "core",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": false,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["core_relic"],
-            "name": "Crypt Stance",
-            "icon": "stance",
-            "options": [
-              {
-                "id": "ironhide_resolve",
-                "name": "Ironhide Resolve",
-                "description": "Reduce all unabsorbed damage taken from enemy strikes and ground casts by 15%.",
-                "icon": "shield",
-                "effect": { "stats": { "damageTakenReductionPct": 0.15 } }
-              },
-              {
-                "id": "swift_recovery",
-                "name": "Swift Recovery",
-                "description": "Heal casts 40% faster and restores +10% more maximum vitality (40% total).",
-                "icon": "heal",
-                "effect": { "abilities": { "heal": { "castTimePct": -0.4, "healFractionBonus": 0.1 } } }
-              }
-            ]
-          },
-          {
-            "id": "core_ward_surge",
-            "branch": "core",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 1,
-            "requires": ["core_cadence"],
-            "name": "Arcane Conduit",
-            "icon": "conduit",
-            "rankDescriptions": [
-              "Casting Ward immediately shaves 2.0s off all other cooldowns and boosts Ward's damage bonus to +50%."
-            ],
-            "rankEffects": [
-              { "abilities": { "buff": { "wardOtherCooldownShave": 2.0, "wardDamageMultBonus": 0.1 } } }
-            ]
-          },
-
-          {
-            "id": "van_cleave",
-            "branch": "vanguard",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Cleaving Edge",
-            "icon": "cleave",
-            "rankDescriptions": [
-              "Sword cleaves 1 additional nearby enemy within 2.8m for 50% damage.",
-              "Sword cleaves up to 2 additional nearby enemies within 2.8m for 70% damage."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "cleaveCount": 1, "cleavePct": 0.5, "cleaveRadius": 2.8 } } },
-              { "abilities": { "sword": { "cleaveCount": 2, "cleavePct": 0.7, "cleaveRadius": 2.8 } } }
-            ]
-          },
-          {
-            "id": "van_edge",
-            "branch": "vanguard",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Honed Steel",
-            "icon": "sword",
-            "rankDescriptions": [
-              "Sword damage +8%.",
-              "Sword damage +16%.",
-              "Sword damage +24%."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "dmgPct": 0.08 } } },
-              { "abilities": { "sword": { "dmgPct": 0.16 } } },
-              { "abilities": { "sword": { "dmgPct": 0.24 } } }
-            ]
-          },
-          {
-            "id": "van_sunder",
-            "branch": "vanguard",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_cleave"],
-            "name": "Sundering Rhythm",
-            "icon": "rhythm",
-            "rankDescriptions": [
-              "Every 3rd Sword hit empowers your next Fire or Signature for +15% damage (8s window).",
-              "Every 3rd Sword hit empowers your next Fire or Signature for +30% damage (8s window)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "sundering_rhythm",
-                    "name": "Sundering Rhythm",
-                    "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.15, "duration": 8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "sundering_rhythm",
-                    "name": "Sundering Rhythm",
-                    "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.3, "duration": 8 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "van_warstride",
-            "branch": "vanguard",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_edge"],
-            "name": "Executioner's March",
-            "icon": "march",
-            "rankDescriptions": [
-              "Defeating an enemy grants +15% movement speed for 4s and restores 6 vitality.",
-              "Defeating an enemy grants +25% movement speed for 4s and restores 12 vitality."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "executioners_march",
-                    "name": "Executioner's March",
-                    "trigger": { "on": "kill" },
-                    "response": { "kind": "speedAndHeal", "speedPct": 0.15, "duration": 4, "healFlat": 6 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "executioners_march",
-                    "name": "Executioner's March",
-                    "trigger": { "on": "kill" },
-                    "response": { "kind": "speedAndHeal", "speedPct": 0.25, "duration": 4, "healFlat": 12 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "van_choice_tempo",
-            "branch": "vanguard",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["van_sunder"],
-            "name": "Duelist's Form",
-            "icon": "tempo",
-            "options": [
-              {
-                "id": "relentless_flurry",
-                "name": "Relentless Flurry",
-                "description": "Whirlwind Cleave cooldown -2.5s and extends an active Ward by +1.0s when hitting 2+ foes.",
-                "icon": "whirlwind",
-                "effect": {
-                  "abilities": {
-                    "signature": { "cooldownFlat": -2.5, "extendWardOnMultiHit": 1, "multiHitThreshold": 2 }
-                  }
-                }
-              },
-              {
-                "id": "crushing_blow",
-                "name": "Crushing Blow",
-                "description": "Sword deals +30% bonus damage against isolated enemies with no allies within 4.5m.",
-                "icon": "sword",
-                "effect": {
-                  "abilities": {
-                    "sword": { "vsIsolatedDmgPct": 0.3 }
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "id": "van_riposte",
-            "branch": "vanguard",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_warstride"],
-            "name": "Riposte Ward",
-            "icon": "riposte",
-            "rankDescriptions": [
-              "Each hit absorbed by Ward reflects 10 damage to the attacker and shaves 0.8s off Fire & Whirlwind Cleave.",
-              "Each hit absorbed by Ward reflects 20 damage to the attacker and shaves 1.5s off Fire & Whirlwind Cleave."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "riposte_ward",
-                    "name": "Riposte Ward",
-                    "trigger": { "on": "wardAbsorb" },
-                    "response": { "kind": "reflectAndShave", "reflectDamage": 10, "shaveActions": ["fire", "signature"], "shaveSeconds": 0.8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "riposte_ward",
-                    "name": "Riposte Ward",
-                    "trigger": { "on": "wardAbsorb" },
-                    "response": { "kind": "reflectAndShave", "reflectDamage": 20, "shaveActions": ["fire", "signature"], "shaveSeconds": 1.5 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "van_bleed",
-            "branch": "vanguard",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_choice_tempo", "van_riposte"],
-            "requiresMode": "any",
-            "name": "Rending Blade",
-            "icon": "execute",
-            "rankDescriptions": [
-              "Sword and Whirlwind Cleave deal +15% bonus damage to enemies below 40% health.",
-              "Sword and Whirlwind Cleave deal +30% bonus damage to enemies below 40% health."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.15 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.15 }
-                }
-              },
-              {
-                "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.3 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.3 }
-                }
-              }
-            ]
-          },
-          {
-            "id": "van_keystone",
-            "branch": "vanguard",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["van_bleed"],
-            "name": "Crimson Tempest",
-            "icon": "keystone_vanguard",
-            "rankDescriptions": [
-              "Whirlwind Cleave strikes a second time for 50% damage and heals you for 8 vitality per enemy hit (up to 24)."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "signature": { "doubleStrikePct": 0.5, "healPerHit": 8, "healPerHitCap": 24 }
-                }
-              }
-            ]
-          },
-
-          {
-            "id": "pyro_burn",
-            "branch": "pyromancy",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Cinderbrand",
-            "icon": "burn",
-            "rankDescriptions": [
-              "Fire ignites the target, dealing 8 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 16 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 24 deterministic Burning damage over 4s."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "burnDamage": 8, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 16, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 24, "burnDuration": 4 } } }
-            ]
-          },
-          {
-            "id": "pyro_splash",
-            "branch": "pyromancy",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Ember Splash",
-            "icon": "splash",
-            "rankDescriptions": [
-              "Fire impacts splash 35% damage to all nearby enemies within 3.0m.",
-              "Fire impacts splash 60% damage to all nearby enemies within 3.0m."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "splashPct": 0.35, "splashRadius": 3.0 } } },
-              { "abilities": { "fire": { "splashPct": 0.6, "splashRadius": 3.0 } } }
-            ]
-          },
-          {
-            "id": "pyro_haste",
-            "branch": "pyromancy",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_burn"],
-            "name": "Kindled Cadence",
-            "icon": "haste",
-            "rankDescriptions": [
-              "Fire cooldown -12% and Fire cast time -15%.",
-              "Fire cooldown -22% and Fire cast time -30%."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "cooldownPct": -0.12, "castTimePct": -0.15 } } },
-              { "abilities": { "fire": { "cooldownPct": -0.22, "castTimePct": -0.3 } } }
-            ]
-          },
-          {
-            "id": "pyro_stoke",
-            "branch": "pyromancy",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_splash"],
-            "name": "Thermal Surge",
-            "icon": "surge",
-            "rankDescriptions": [
-              "Sword and Fire deal +10% bonus damage to Burning targets.",
-              "Sword and Fire deal +20% bonus damage to Burning targets."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.1 }, "fire": { "vsBurningDmgPct": 0.1 } } },
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.2 }, "fire": { "vsBurningDmgPct": 0.2 } } }
-            ]
-          },
-          {
-            "id": "pyro_choice_cast",
-            "branch": "pyromancy",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["pyro_haste"],
-            "name": "Flame Discipline",
-            "icon": "flame",
-            "options": [
-              {
-                "id": "firestarter",
-                "name": "Firestarter",
-                "description": "Fire and Pyroclasm can be cast while moving without interrupting your stride.",
-                "icon": "stride",
-                "effect": {
-                  "abilities": {
-                    "fire": { "castWhileMoving": true },
-                    "signature": { "castWhileMoving": true }
-                  }
-                }
-              },
-              {
-                "id": "seared_earth",
-                "name": "Seared Earth",
-                "description": "Pyroclasm blast radius grows by +1.0m (4.2m total) and slows hit foes by 30% for 3s.",
-                "icon": "pyroclasm",
-                "effect": {
-                  "abilities": {
-                    "signature": { "radiusFlat": 1.0, "slowPct": 0.3, "slowDuration": 3 }
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "id": "pyro_siphon",
-            "branch": "pyromancy",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_stoke"],
-            "name": "Cauterize",
-            "icon": "cauterize",
-            "rankDescriptions": [
-              "Defeating a Burning enemy restores 8 vitality and shaves 1.0s off Pyroclasm.",
-              "Defeating a Burning enemy restores 15 vitality and shaves 2.0s off Pyroclasm."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "cauterize",
-                    "name": "Cauterize",
-                    "trigger": { "on": "killBurning" },
-                    "response": { "kind": "healAndShave", "healFlat": 8, "shaveActions": ["signature"], "shaveSeconds": 1.0 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "cauterize",
-                    "name": "Cauterize",
-                    "trigger": { "on": "killBurning" },
-                    "response": { "kind": "healAndShave", "healFlat": 15, "shaveActions": ["signature"], "shaveSeconds": 2.0 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "pyro_overload",
-            "branch": "pyromancy",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_choice_cast", "pyro_siphon"],
-            "requiresMode": "any",
-            "name": "Molten Cascade",
-            "icon": "overload",
-            "rankDescriptions": [
-              "Every 2nd Fire cast empowers your next Fire or Pyroclasm for +25% damage (10s window).",
-              "Every 2nd Fire cast empowers your next Fire or Pyroclasm for +45% damage (10s window)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "molten_cascade",
-                    "name": "Molten Cascade",
-                    "trigger": { "on": "castNth", "n": 2, "actions": ["fire"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.25, "duration": 10 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "molten_cascade",
-                    "name": "Molten Cascade",
-                    "trigger": { "on": "castNth", "n": 2, "actions": ["fire"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.45, "duration": 10 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "pyro_keystone",
-            "branch": "pyromancy",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["pyro_overload"],
-            "name": "Ashen Conduit",
-            "icon": "keystone_pyromancy",
-            "rankDescriptions": [
-              "Pyroclasm and empowered Fire casts detonate active Burning for 150% of its remaining damage instantly, then re-ignite the target."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "signature": { "detonateBurnPct": 1.5, "reigniteBurn": true },
-                  "fire": { "empoweredDetonateBurnPct": 1.5, "reigniteBurn": true }
-                }
-              }
-            ]
-          },
-
-          {
-            "id": "rime_shatter",
-            "branch": "rimeguard",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Shatter",
-            "icon": "shatter",
-            "rankDescriptions": [
-              "Sword, Fire, and Signature deal +12% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +24% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +36% bonus damage to Frozen enemies."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.12 }, "fire": { "vsFrozenDmgPct": 0.12 }, "signature": { "vsFrozenDmgPct": 0.12 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.24 }, "fire": { "vsFrozenDmgPct": 0.24 }, "signature": { "vsFrozenDmgPct": 0.24 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.36 }, "fire": { "vsFrozenDmgPct": 0.36 }, "signature": { "vsFrozenDmgPct": 0.36 } } }
-            ]
-          },
-          {
-            "id": "rime_breaker",
-            "branch": "rimeguard",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Spellbreaker's Focus",
-            "icon": "interrupt",
-            "rankDescriptions": [
-              "Interrupting an enemy cast refunds 30% of that ability's cooldown and restores 8 vitality.",
-              "Interrupting an enemy cast refunds 55% of that ability's cooldown and restores 15 vitality."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "spellbreakers_focus",
-                    "name": "Spellbreaker's Focus",
-                    "trigger": { "on": "interrupt" },
-                    "response": { "kind": "refundAndHeal", "refundFraction": 0.3, "healFlat": 8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "spellbreakers_focus",
-                    "name": "Spellbreaker's Focus",
-                    "trigger": { "on": "interrupt" },
-                    "response": { "kind": "refundAndHeal", "refundFraction": 0.55, "healFlat": 15 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "rime_reach",
-            "branch": "rimeguard",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_shatter"],
-            "name": "Biting Cold",
-            "icon": "frost",
-            "rankDescriptions": [
-              "Frostbolt cooldown -12% and Frostbolt cast time -15%.",
-              "Frostbolt cooldown -24% and Frostbolt cast time -30%."
-            ],
-            "rankEffects": [
-              { "abilities": { "freeze": { "cooldownPct": -0.12, "castTimePct": -0.15 } } },
-              { "abilities": { "freeze": { "cooldownPct": -0.24, "castTimePct": -0.3 } } }
-            ]
-          },
-          {
-            "id": "rime_aegis",
-            "branch": "rimeguard",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_breaker"],
-            "name": "Glacial Aegis",
-            "icon": "aegis",
-            "rankDescriptions": [
-              "Ward lasts +0.5s longer and chills enemies within 4.0m (30% slow for 4s).",
-              "Ward lasts +1.0s longer and chills enemies within 4.0m (30% slow for 4s)."
-            ],
-            "rankEffects": [
-              { "abilities": { "buff": { "wardDurationFlat": 0.5, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } },
-              { "abilities": { "buff": { "wardDurationFlat": 1.0, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } }
-            ]
-          },
-          {
-            "id": "rime_choice_sustain",
-            "branch": "rimeguard",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["rime_reach"],
-            "name": "Frozen Heart",
-            "icon": "heart",
-            "options": [
-              {
-                "id": "permafrost_spread",
-                "name": "Permafrost Spread",
-                "description": "Frostbolt splashes 50% duration Freeze to 1 additional nearby enemy within 3.2m.",
-                "icon": "glacialNova",
-                "effect": {
-                  "abilities": {
-                    "freeze": { "freezeSplashCount": 1, "freezeSplashDurationPct": 0.5, "freezeSplashRadius": 3.2 }
-                  }
-                }
-              },
-              {
-                "id": "renewal_echo",
-                "name": "Renewal Echo",
-                "description": "Casting Heal leaves a 12s Echo that erupts for +28 vitality if your health drops below 40%.",
-                "icon": "heal",
-                "effect": {
-                  "procs": [
-                    {
-                      "id": "renewal_echo",
-                      "name": "Renewal Echo",
-                      "trigger": { "on": "healCast" },
-                      "response": { "kind": "renewalEcho", "duration": 12, "hpThreshold": 0.4, "healFlat": 28 }
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "id": "rime_fortress",
-            "branch": "rimeguard",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_aegis"],
-            "name": "Icebound Bulwark",
-            "icon": "fortress",
-            "rankDescriptions": [
-              "Gain +15 maximum vitality, and Frostbolt & Glacial Nova deal +30% damage while Ward is active.",
-              "Gain +30 maximum vitality, and Frostbolt & Glacial Nova deal +60% damage while Ward is active."
-            ],
-            "rankEffects": [
-              { "stats": { "maxHpFlat": 15 }, "abilities": { "freeze": { "whileWardDmgPct": 0.3 }, "signature": { "whileWardDmgPct": 0.3 } } },
-              { "stats": { "maxHpFlat": 30 }, "abilities": { "freeze": { "whileWardDmgPct": 0.6 }, "signature": { "whileWardDmgPct": 0.6 } } }
-            ]
-          },
-          {
-            "id": "rime_snap",
-            "branch": "rimeguard",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_choice_sustain", "rime_fortress"],
-            "requiresMode": "any",
-            "name": "Flash Freeze",
-            "icon": "snap",
-            "rankDescriptions": [
-              "Shattering a Frozen enemy shaves 1.0s off Glacial Nova and empowers your next Sword or Fire for +20% damage (6s ICD).",
-              "Shattering a Frozen enemy shaves 2.0s off Glacial Nova and empowers your next Sword or Fire for +35% damage (6s ICD)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "flash_freeze",
-                    "name": "Flash Freeze",
-                    "trigger": { "on": "shatter", "icd": 6 },
-                    "response": { "kind": "shaveAndEmpower", "shaveActions": ["signature"], "shaveSeconds": 1.0, "empowerActions": ["sword", "fire"], "dmgPct": 0.2, "duration": 8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "flash_freeze",
-                    "name": "Flash Freeze",
-                    "trigger": { "on": "shatter", "icd": 6 },
-                    "response": { "kind": "shaveAndEmpower", "shaveActions": ["signature"], "shaveSeconds": 2.0, "empowerActions": ["sword", "fire"], "dmgPct": 0.35, "duration": 8 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "rime_keystone",
-            "branch": "rimeguard",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["rime_snap"],
-            "name": "Undying Bastion",
-            "icon": "keystone_rimeguard",
-            "rankDescriptions": [
-              "A lethal blow leaves you at 1 vitality and triggers a free 4s Ward & Glacial Nova pulse (90s ICD); Glacial Nova deals +80% bonus damage to Frozen enemies."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "signature": { "vsFrozenDmgPct": 0.8 }
-                },
-                "procs": [
-                  {
-                    "id": "undying_bastion",
-                    "name": "Undying Bastion",
-                    "trigger": { "on": "lethalHit", "icd": 90 },
-                    "response": { "kind": "cheatDeath", "wardDuration": 4, "triggerNova": true }
-                  }
-                ]
-              }
-            ]
+            "id": "glacialNova", "name": "Glacial Nova", "path": "Frost", "kind": "burst", "icon": "glacialNova", "color": "#7ecdf2",
+            "description": "Freeze and interrupt every enemy around you, and gain a brief Ward.",
+            "damage": 24, "wardenDamage": 17, "cooldown": 12, "range": 4.5, "radius": 4.5,
+            "interrupts": true, "freeze": { "seconds": 3.5, "warden": 2.5 }, "wardSeconds": 1.5,
+            "windup": 0.14, "recovery": 0.52, "clip": "Spellcast_Raise", "clipSpeed": 3.4, "sound": "glacial-nova"
           }
         ],
-        "presets": {
-          "vanguard": {
-            "name": "Vanguard Duelist",
-            "description": "Cleaving Sword tempo, Crimson Tempest double-Whirlwind, and Cinderbrand Fire splash.",
-            "oath": "vanguard",
-            "ranks": {
-              "core_vigor": 2,
-              "core_relic": 1,
-              "van_cleave": 2,
-              "van_edge": 2,
-              "van_sunder": 2,
-              "van_choice_tempo": 1,
-              "van_bleed": 2,
-              "van_keystone": 1,
-              "pyro_burn": 2
-            },
-            "choices": {
-              "van_choice_tempo": "relentless_flurry"
-            }
+        "talents": [
+          {
+            "id": "firestarter", "name": "Firestarter", "icon": "stride",
+            "description": "Cast Fire and your key 6 spell while moving, and Fire hits 15% harder.",
+            "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } }
           },
-          "pyromancy": {
-            "name": "Ashen Pyromancer",
-            "description": "Mobile Firestarter casts, Ashen Conduit burn detonations, and Frost Shatter burst.",
-            "oath": "pyromancy",
-            "ranks": {
-              "core_stride": 2,
-              "pyro_burn": 3,
-              "pyro_splash": 1,
-              "pyro_haste": 2,
-              "pyro_choice_cast": 1,
-              "pyro_overload": 2,
-              "pyro_keystone": 1,
-              "rime_shatter": 2,
-              "rime_breaker": 1
-            },
-            "choices": {
-              "pyro_choice_cast": "firestarter"
-            }
+          {
+            "id": "ember_splash", "name": "Ember Splash", "icon": "splash",
+            "description": "Fire also hits enemies near the target for 60% damage.",
+            "effect": { "abilities": { "attack": { "splash": { "pct": 0.6, "radius": 3 } } } }
           },
-          "rimeguard": {
-            "name": "Rimeguard Tactician",
-            "description": "Permafrost freeze chains, Shatter combos, Undying Bastion cheat-death, and Cleaving Edge.",
-            "oath": "rimeguard",
-            "ranks": {
-              "core_vigor": 2,
-              "core_relic": 1,
-              "rime_shatter": 3,
-              "rime_breaker": 1,
-              "rime_reach": 2,
-              "rime_choice_sustain": 1,
-              "rime_snap": 2,
-              "rime_keystone": 1,
-              "van_cleave": 2
-            },
-            "choices": {
-              "rime_choice_sustain": "permafrost_spread"
-            }
+          {
+            "id": "shatter", "name": "Shatter", "icon": "shatter",
+            "description": "Fire and your key 6 spell deal 50% more damage to frozen enemies.",
+            "effect": { "abilities": { "attack": { "vsFrozenPct": 0.5 }, "signature": { "vsFrozenPct": 0.5 } } }
           }
-        }
+        ]
+      },
+      "berserker": {
+        "name": "Berserker",
+        "tagline": "Gets more dangerous the closer to death.",
+        "color": "#f08a45",
+        "portrait": "/assets/portraits/berserker.webp",
+        "assetKey": "barbarian",
+        "height": 2.0,
+        "maxHp": 130,
+        "weapons": { "main": { "assetKey": "axe" } },
+        "passives": { "lowHealthPowerPct": 0.4 },
+        "abilities": {
+          "attack": {
+            "name": "Axe Swing", "kind": "melee", "icon": "axe", "color": "#f0b27a",
+            "description": "Slow and heavy. Hits everyone in front of you.",
+            "damage": 32, "wardenDamage": 23, "cooldown": 1.05, "range": 3.5, "arcDegrees": 130,
+            "windup": 0.34, "recovery": 0.86, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "axe"
+          },
+          "interrupt": {
+            "name": "Skullcrack", "kind": "melee", "icon": "skullcrack", "color": "#f2c65a",
+            "description": "Charge in with a headbutt that stuns and interrupts a cast.",
+            "damage": 18, "wardenDamage": 13, "cooldown": 7, "range": 6.5, "rush": true,
+            "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.8 },
+            "windup": 0.24, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.6, "sound": "bash"
+          },
+          "guard": {
+            "name": "Bloodthirst", "kind": "lifesteal", "icon": "bloodthirst", "color": "#e06a5f",
+            "description": "For 7 seconds, your hits heal you for 25% of the damage they deal.",
+            "seconds": 7, "lifestealPct": 0.25, "cooldown": 16, "range": 0,
+            "windup": 0.2, "recovery": 0.45, "clip": "Cheer", "clipSpeed": 2.4
+          }
+        },
+        "signatures": [
+          {
+            "id": "bloodFrenzy", "name": "Blood Frenzy", "short": "Frenzy", "kind": "frenzy", "icon": "frenzy", "color": "#e5533f",
+            "description": "Attack 45% faster for 7 seconds, but take 25% more damage.",
+            "seconds": 7, "attackTimeMult": 0.55, "damageTakenMult": 1.25, "cooldown": 17, "range": 0,
+            "windup": 0.2, "recovery": 0.4, "clip": "Cheer", "clipSpeed": 2.4, "sound": "frenzy"
+          }
+        ],
+        "talents": [
+          {
+            "id": "finish_them", "name": "Finish Them", "icon": "execute",
+            "description": "Axe Swing deals 70% more damage to enemies below 35% health.",
+            "effect": { "abilities": { "attack": { "execute": { "below": 0.35, "pct": 0.7 } } } }
+          },
+          {
+            "id": "blood_price", "name": "Blood Price", "icon": "surge",
+            "description": "Missing health makes you up to 80% stronger instead of 40%.",
+            "effect": { "passives": { "lowHealthPowerPct": 0.8 } }
+          },
+          {
+            "id": "vaulting_leap", "name": "Vaulting Leap", "icon": "leap",
+            "description": "Skullcrack reaches 8.5m and slams everyone where you land.",
+            "effect": { "abilities": { "interrupt": { "range": 8.5, "splash": { "pct": 1, "radius": 3 } } } }
+          }
+        ]
+      },
+      "beastmaster": {
+        "name": "Beastmaster",
+        "tagline": "Fights from range while beasts hold enemies up close.",
+        "color": "#74c8a0",
+        "portrait": "/assets/portraits/beastmaster.webp",
+        "assetKey": "ranger",
+        "height": 1.9,
+        "maxHp": 100,
+        "weapons": { "main": { "assetKey": "crossbow" } },
+        "companions": ["wolf", "bull"],
+        "abilities": {
+          "attack": {
+            "name": "Crossbow Shot", "short": "Crossbow", "kind": "bolt", "icon": "crossbow", "color": "#f0e2c4", "projectile": "arrow",
+            "description": "Steady damage from range.",
+            "damage": 19, "wardenDamage": 14, "cooldown": 0.95, "range": 8.5,
+            "windup": 0.26, "recovery": 0.58, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5
+          },
+          "interrupt": {
+            "name": "Silencing Shot", "short": "Silence", "kind": "bolt", "icon": "silence", "color": "#8fe0c4", "projectile": "silence",
+            "description": "Interrupt a cast from range and stun the enemy.",
+            "damage": 12, "wardenDamage": 9, "cooldown": 7.5, "range": 9,
+            "interrupts": true, "stun": { "seconds": 1.2, "warden": 0.6 },
+            "windup": 0.24, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.7
+          },
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage to you for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
+          }
+        },
+        "signatures": [
+          {
+            "id": "callThePack", "name": "Call the Pack", "short": "The Pack", "kind": "pack", "icon": "pack", "color": "#74c8a0",
+            "description": "Summon the bull, bring back fallen beasts and send them all into a frenzy for 6 seconds.",
+            "seconds": 6, "cooldown": 16, "range": 0,
+            "windup": 0.3, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2, "sound": "howl"
+          }
+        ],
+        "talents": [
+          {
+            "id": "second_bite", "name": "Second Bite", "icon": "bite",
+            "description": "Every third Crossbow Shot, your beasts strike that enemy too.",
+            "effect": { "passives": { "packStrikeEvery": 3 } }
+          },
+          {
+            "id": "shared_healing", "name": "Shared Healing", "icon": "heal",
+            "description": "Heal also restores your beasts, and you all take 30% less damage for 4 seconds.",
+            "effect": { "passives": { "sharedHealing": { "damageTakenMult": 0.7, "seconds": 4 } } }
+          },
+          {
+            "id": "stampede", "name": "Stampede", "icon": "pack",
+            "description": "Call the Pack also brings two more wolves for 8 seconds.",
+            "effect": { "abilities": { "signature": { "extraBeasts": { "kind": "wolf", "count": 2, "seconds": 8 } } } }
+          }
+        ]
+      }
+    },
+    "companions": {
+      "wolf": {
+        "name": "Wolf",
+        "role": "striker",
+        "description": "Attacks whatever you attack.",
+        "assetKey": "wolf",
+        "height": 1.15,
+        "color": "#b9c4d6",
+        "maxHp": 48,
+        "damage": 8,
+        "wardenDamage": 6,
+        "speed": 4.9,
+        "attackRange": 1.7,
+        "attackCooldown": 1.1,
+        "windup": 0.3,
+        "from": "start",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "bull": {
+        "name": "Bull",
+        "role": "protector",
+        "description": "Stands between you and the nearest enemy.",
+        "assetKey": "bull",
+        "height": 1.5,
+        "color": "#d9a27c",
+        "maxHp": 85,
+        "damage": 9,
+        "wardenDamage": 6,
+        "speed": 4.2,
+        "attackRange": 2,
+        "attackCooldown": 2,
+        "windup": 0.4,
+        "from": "signature",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
       }
     }
   }

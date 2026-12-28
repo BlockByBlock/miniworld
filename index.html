@@ -25,10 +25,10 @@
           <span class="eyebrow">THREATS</span>
           <strong id="threat-value">36 REMAIN</strong>
         </div>
-        <button id="skills-button" class="skills-button" type="button" title="Skill Tree (K)" aria-label="Skill Tree. Press K.">
+        <button id="hero-button" class="hero-button" type="button" title="Hero (K)" aria-label="Choose a hero. Press K.">
           <kbd aria-hidden="true">K</kbd>
-          <span id="skills-button-label">Skills</span>
-          <em id="skills-unspent-badge" class="skills-unspent-badge is-hidden" aria-hidden="true"></em>
+          <span id="hero-button-label">Knight</span>
+          <em id="hero-badge" class="hero-badge is-hidden" aria-hidden="true">!</em>
         </button>
         <button id="pause-button" class="pause-button" type="button" title="Pause (P)" aria-label="Pause. Press P.">
           <span aria-hidden="true">II</span>
@@ -86,23 +86,20 @@
       </div>
 
       <div id="ability-strip" class="hud ability-strip" aria-label="Action bar. Select a target, then choose an ability.">
-        <button class="ability-slot" data-ability="sword" data-key="1" type="button" aria-label="Sword. Press 1.">
-          <kbd>1</kbd><span class="ability-icon" aria-hidden="true">⚔</span><small>Sword</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        <button class="ability-slot" data-ability="attack" data-key="1" type="button" aria-label="Sword. Press 1.">
+          <kbd>1</kbd><span class="ability-icon" aria-hidden="true"></span><small>Sword</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
-        <button class="ability-slot" data-ability="fire" data-key="2" type="button" aria-label="Fire. Press 2.">
-          <kbd>2</kbd><span class="ability-icon" aria-hidden="true">✹</span><small>Fire</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
-        </button>
-        <button class="ability-slot" data-ability="freeze" data-key="3" type="button" aria-label="Frostbolt. Press 3.">
-          <kbd>3</kbd><span class="ability-icon" aria-hidden="true">❄</span><small>Frostbolt</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        <button class="ability-slot" data-ability="interrupt" data-key="2" type="button" aria-label="Shield Bash. Press 2.">
+          <kbd>2</kbd><span class="ability-icon" aria-hidden="true"></span><small>Shield Bash</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="heal" data-key="4" type="button" aria-label="Heal. Press 4.">
-          <kbd>4</kbd><span class="ability-icon" aria-hidden="true">✚</span><small>Heal</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+          <kbd>4</kbd><span class="ability-icon" aria-hidden="true"></span><small>Heal</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
-        <button class="ability-slot" data-ability="buff" data-key="5" type="button" aria-label="Ward. Press 5.">
-          <kbd>5</kbd><span class="ability-icon" aria-hidden="true">✦</span><small>Ward</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        <button class="ability-slot" data-ability="guard" data-key="5" type="button" aria-label="Ward. Press 5.">
+          <kbd>5</kbd><span class="ability-icon" aria-hidden="true"></span><small>Ward</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
         <button class="ability-slot" data-ability="signature" data-key="6" type="button" aria-label="Whirlwind Cleave. Press 6.">
-          <kbd>6</kbd><span class="ability-icon" aria-hidden="true">❂</span><small>Whirlwind</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+          <kbd>6</kbd><span class="ability-icon" aria-hidden="true"></span><small>Whirlwind Cleave</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
       </div>
 
@@ -127,7 +124,7 @@
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
         <div class="help-line"><kbd>1–6</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
-        <div class="help-line"><kbd>K</kbd><span>Skills</span></div>
+        <div class="help-line"><kbd>K</kbd><span>Hero</span></div>
       </aside>
 
       <div id="loading" class="screen-card loading-card">
@@ -168,7 +165,7 @@
         </div>
 
         <section id="pause-panel-settings" class="pause-panel" data-pause-panel="settings" role="tabpanel">
-          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for skills, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
+          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for your hero, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
           <div class="settings-grid">
             <div class="setting-row">
               <span>Heroic Crypt <small class="setting-hint">(+75% foe HP, +50% dmg)</small></span>
@@ -209,7 +206,7 @@
         </div>
       </div>
 
-      <div id="skill-tree-screen" class="skill-tree-modal is-hidden" role="dialog" aria-modal="true" aria-label="Skill Tree and Oaths"></div>
+      <div id="hero-screen" class="hero-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="hero-screen-title"></div>
     </main>
 
     <script type="module" src="/src/main.js"></script>

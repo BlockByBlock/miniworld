@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
+import { resolveKit } from '../../src/game/heroes.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
 
@@ -133,33 +134,55 @@ export async function openGame(page, url) {
     }
   }
 
+  // Picks a talent on the screen that opens after the first seal.
+  async function pickTalent(talentId) {
+    assert.equal((await view()).hero.screenOpen, true, 'the talent screen did not open');
+    await page.locator(`[data-talent="${talentId}"]`).click();
+    await frames(2);
+    assert.equal((await view()).hero.talentId, talentId);
+  }
+
+  async function chooseHero(heroId, { path = null } = {}) {
+    await page.keyboard.press('k');
+    await page.locator(`[data-hero="${heroId}"]`).click();
+    if (path) await page.locator(`[data-signature="${path}"]`).click();
+    await page.keyboard.press('Escape');
+    await frames(2);
+    assert.equal((await view()).hero.id, heroId);
+  }
+
   // Fights every guardian in the current room to the death.
   async function fight() {
     for (let turn = 0; turn < 4000; turn += 1) {
       const state = await view();
-      assert.equal(state.failed, false, `the player died in ${state.roomId}`);
+      assert.equal(state.failed, false, `the ${state.hero.id} died in ${state.roomId}`);
+      const { abilities } = resolveKit(WORLD_DATA.heroes, { ...state.hero, heroId: state.hero.id });
       const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
       const foes = state.enemies.filter(({ roomId, dead }) => roomId === state.roomId && !dead)
         .sort((first, second) => distanceTo(first) - distanceTo(second));
       if (foes.length === 0) return hold([]);
       const foe = foes.find(({ id }) => id === state.target && distanceTo(foes[0]) + 1 > distanceTo(foes.find((other) => other.id === id))) ?? foes[0];
       const distance = distanceTo(foe);
+      const health = state.playerHp / state.playerMaxHp;
 
-      if (state.playerHp < 60 && state.draftSlot >= 0) await page.locator(`[data-inventory-slot="${state.draftSlot}"]`).click();
+      if (health < 0.5 && state.draftSlot >= 0) await page.locator(`[data-inventory-slot="${state.draftSlot}"]`).click();
       if (state.target !== foe.id) await select(foe.id);
-      if (distance > 3) await steer(state.position, findPath(walkable, state.position, foe)[3] ?? foe);
+      if (distance > Math.min(abilities.attack.range - 0.4, 6.5)) await steer(state.position, findPath(walkable, state.position, foe)[3] ?? foe);
       else await hold([]);
 
-      const { sword, fire } = WORLD_DATA.actions;
-      if (state.ready.includes('heal') && state.playerHp < 65) await page.keyboard.press('4');
-      else if (state.ready.includes('buff') && state.playerHp < 90) await page.keyboard.press('5');
-      else if (state.ready.includes('fire') && distance < fire.range) await page.keyboard.press('2');
-      else if (state.ready.includes('freeze') && distance < fire.range) await page.keyboard.press('3');
-      else if (distance < sword.range) await page.keyboard.press('1');
+      const ready = (slot) => state.ready.includes(slot);
+      const reaches = (slot) => ready(slot) && distance < (abilities[slot].range || 6);
+      if (ready('heal') && health < 0.6) await page.keyboard.press('4');
+      else if (reaches('guard') && health < 0.85) await page.keyboard.press('5');
+      else if (reaches('signature')) await page.keyboard.press('6');
+      else if (reaches('interrupt')) await page.keyboard.press('2');
+      else if (reaches('attack')) await page.keyboard.press('1');
       await frames(2);
     }
     return assert.fail('the fight did not end');
   }
 
-  return { frames, view, screenshot, walkTo, pressUntil, openGate, openChest, fight };
+  return {
+    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, pickTalent, fight,
+  };
 }

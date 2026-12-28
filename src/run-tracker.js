@@ -6,8 +6,11 @@ export const RECAP_LIMIT = 8;
 export const SPEEDRUN_SECONDS = 300;
 export const INTERRUPT_DEED_TARGET = 3;
 
-export const OATH_DEED_IDS = Object.freeze(['vanguard', 'pyromancy', 'rimeguard']);
-const VALID_OATH_IDS = new Set(OATH_DEED_IDS);
+// Winning once with each of these earns the All Heroes deed. Heroes added later
+// do not raise the bar for players who already have it.
+export const DEED_HERO_IDS = Object.freeze(['knight', 'mage', 'berserker', 'beastmaster']);
+const VALID_HERO_IDS = new Set(DEED_HERO_IDS);
+const HERO_BY_OATH = { vanguard: 'knight', pyromancy: 'mage', rimeguard: 'mage' };
 
 export const DEED_DEFS = Object.freeze([
   Object.freeze({
@@ -18,7 +21,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'interruptor',
     name: 'Spellbreaker',
-    description: `Interrupt ${INTERRUPT_DEED_TARGET} enemy casts with Frostbolt or Glacial Nova in one delve.`,
+    description: `Interrupt ${INTERRUPT_DEED_TARGET} enemy casts in one delve.`,
   }),
   Object.freeze({
     id: 'no_heal',
@@ -36,9 +39,16 @@ export const DEED_DEFS = Object.freeze([
     description: 'Clear the crypt on Heroic Crypt difficulty.',
   }),
   Object.freeze({
+    id: 'all_heroes',
+    name: 'Four Lanterns',
+    description: 'Clear the crypt with the Knight, Mage, Berserker, and Beastmaster.',
+  }),
+  // Can no longer be earned, so it is listed only for players who have it.
+  Object.freeze({
     id: 'oathmaster',
     name: 'Oathmaster',
-    description: 'Clear the crypt with all three Oaths (Vanguard, Pyromancy, and Rimeguard).',
+    description: 'Cleared the crypt with all three Oaths, before the heroes arrived.',
+    retired: true,
   }),
 ]);
 
@@ -244,14 +254,16 @@ export function normalizeDeedRecord(raw) {
   const unlocked = Array.isArray(source.unlocked)
     ? [...new Set(source.unlocked.filter((id) => VALID_DEED_IDS.has(id)))]
     : [];
-  const clearedOaths = Array.isArray(source.clearedOaths)
-    ? [...new Set(source.clearedOaths.filter((id) => VALID_OATH_IDS.has(id)))]
-    : [];
+  const cleared = [
+    ...(Array.isArray(source.clearedHeroes) ? source.clearedHeroes : []),
+    ...(Array.isArray(source.clearedOaths) ? source.clearedOaths.map((oath) => HERO_BY_OATH[oath]) : []),
+  ];
+  const clearedHeroes = [...new Set(cleared.filter((id) => VALID_HERO_IDS.has(id)))];
   const bestClearSeconds = Number.isFinite(source.bestClearSeconds) && source.bestClearSeconds > 0
     ? Number(source.bestClearSeconds.toFixed(1))
     : null;
   const clears = Number.isInteger(source.clears) && source.clears >= 0 ? source.clears : 0;
-  return { unlocked, clearedOaths, bestClearSeconds, clears };
+  return { unlocked, clearedHeroes, bestClearSeconds, clears };
 }
 
 export function readDeeds(storage) {
@@ -264,15 +276,15 @@ export function readDeeds(storage) {
 
 // A clear with an unknown time passes `cleared` without `clearSeconds`.
 export function recordDeedProgress(storage, {
-  earnedIds = [], clearSeconds = null, cleared = clearSeconds !== null, oathId = null,
+  earnedIds = [], clearSeconds = null, cleared = clearSeconds !== null, heroId = null,
 } = {}) {
   const existing = readDeeds(storage);
   const existingSet = new Set(existing.unlocked);
-  const clearedOathsSet = new Set(existing.clearedOaths);
-  if (cleared && VALID_OATH_IDS.has(oathId)) clearedOathsSet.add(oathId);
+  const clearedHeroes = new Set(existing.clearedHeroes);
+  if (cleared && VALID_HERO_IDS.has(heroId)) clearedHeroes.add(heroId);
   const allEarned = [...earnedIds];
-  if (OATH_DEED_IDS.every((id) => clearedOathsSet.has(id))) {
-    allEarned.push('oathmaster');
+  if (DEED_HERO_IDS.every((id) => clearedHeroes.has(id))) {
+    allEarned.push('all_heroes');
   }
   const newlyUnlocked = [];
   for (const id of allEarned) {
@@ -284,7 +296,7 @@ export function recordDeedProgress(storage, {
   }
   const next = {
     unlocked: [...existingSet],
-    clearedOaths: [...clearedOathsSet],
+    clearedHeroes: [...clearedHeroes],
     clears: existing.clears + (cleared ? 1 : 0),
     bestClearSeconds: clearSeconds !== null && Number.isFinite(clearSeconds) && clearSeconds > 0
       ? (existing.bestClearSeconds === null
@@ -303,13 +315,12 @@ export function recordDeedProgress(storage, {
 export function buildEncounterJournal(worldData) {
   const profiles = worldData.enemyProfiles ?? {};
   const items = worldData.items ?? {};
-  const oaths = Object.values(worldData.skillTree?.classes?.knight?.oaths ?? {});
   return {
     guardians: [
       {
         name: 'Crypt Guard',
         role: 'Melee Frontline',
-        detail: `Steady ${profiles.guard?.damage ?? 2}-damage strikes. Drops Ossuary Edge (+20% Sword damage).`,
+        detail: `Steady ${profiles.guard?.damage ?? 2}-damage strikes. Drops Ossuary Edge (+20% main attack damage).`,
       },
       {
         name: 'Crypt Rusher',
@@ -319,26 +330,25 @@ export function buildEncounterJournal(worldData) {
       {
         name: 'Death Pulser',
         role: 'Ranged Caster · Interruptible',
-        detail: `Casts Death Pulse (${profiles.pulser?.damage ?? 5} AoE dmg). Freeze with Frostbolt (3) or Glacial Nova (6) to interrupt. Drops Rimebound Rune.`,
+        detail: `Casts Death Pulse (${profiles.pulser?.damage ?? 5} AoE dmg). Use your interrupt (2) while it casts. Drops Rimebound Rune.`,
       },
       {
         name: 'Grave Support',
         role: 'Healer & Caster · Interruptible',
-        detail: `Restores injured allies (+${profiles.support?.heal ?? 10} HP) and casts Grave Bolt. Focus or freeze early. Drops Ember Charm.`,
+        detail: `Restores injured allies (+${profiles.support?.heal ?? 10} HP) and casts Grave Bolt. Defeat it early. Drops Ember Charm.`,
       },
       {
         name: 'The Crypt Warden',
         role: 'Boss · Two Phases',
-        detail: 'Summons two thralls at 55% HP. At 50% HP enters Phase II, accelerates, and swaps Warden Slam for player-targeted Soul Collapse (12 dmg). Frostbolt interrupts casts for 3.5s.',
+        detail: 'Summons two thralls at 55% HP. At 50% HP enters Phase II, accelerates, and swaps Warden Slam for Soul Collapse (12 dmg), aimed at whoever is closest. Its casts can be interrupted.',
       },
     ],
-    oaths: oaths.map((oath) => ({
-      id: oath.id,
-      name: oath.name,
-      title: oath.title,
-      color: oath.color,
-      signature: oath.signature?.name ?? 'Signature',
-      detail: `${oath.mastery?.name ?? 'Mastery'}: ${oath.mastery?.description ?? ''} Signature [6]: ${oath.signature?.name ?? ''}.`,
+    heroes: Object.entries(worldData.heroes.roster).map(([id, hero]) => ({
+      id,
+      name: hero.name,
+      color: hero.color,
+      signature: hero.signatures.map(({ name }) => name).join(' or '),
+      detail: `${hero.tagline} Interrupts with ${hero.abilities.interrupt.name}.`,
     })),
     relics: Object.entries(items).map(([id, item]) => ({
       id,
@@ -349,10 +359,12 @@ export function buildEncounterJournal(worldData) {
       description: item.description,
     })),
     tips: [
-      'Press K (or speak with Guard Elin) to customize your 15-point Skill Tree, switch Oaths, and unlock Key 6 Signature abilities.',
-      'Frostbolt (3) and Glacial Nova (6) cancel glowing enemy ground casts and trigger an INTERRUPTED bonus.',
+      'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
+      'You start with your main attack and interrupt. Clear a room to earn key 6, and claim a seal to choose a talent.',
+      'Key 2 cancels glowing enemy ground casts.',
+      'Enemies attack whoever is closest. A Beastmaster who loses their beasts is next in line.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
-      'Click the Archery Target in Ravenrest Village to test builds and live DPS — or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
+      'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',
     ],
   };

@@ -21,8 +21,8 @@ import {
 import {
   WARDEN_GROUND_CASTS,
   isInterruptibleAttack,
+  projectileFlightSeconds,
   shouldAutoLoot,
-  spellFlightSeconds,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
@@ -280,16 +280,19 @@ test('frame-rate cadence drops stall debt and ignores invalid deltas', () => {
   assert.equal(cadence.advance(1000 / 144, '30'), null);
 });
 
-test('interruptible enemy and boss casts leave time to react and land a Frostbolt', () => {
+test('every hero has time to react to a cast and interrupt it', () => {
   const casters = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { kind }]) => kind === 'pulse' || kind === 'support');
   assert.equal(casters.length, 2);
-  for (const [key, { windup, attackRange }] of casters) {
-    const spare = windup - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', attackRange);
-    assert.ok(spare >= 0.4, `${key} leaves ${spare.toFixed(2)} s to react at full range`);
-  }
-  for (const [key, { duration, range }] of Object.entries(WARDEN_GROUND_CASTS)) {
-    const spare = duration - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', range);
-    assert.ok(spare >= 0.4, `warden.${key} leaves ${spare.toFixed(2)} s to react at full range`);
+  const casts = [
+    ...casters.map(([key, { windup, attackRange }]) => [key, windup, attackRange]),
+    ...Object.entries(WARDEN_GROUND_CASTS).map(([key, { duration, range }]) => [`warden.${key}`, duration, range]),
+  ];
+  for (const { name, abilities: { interrupt } } of Object.values(WORLD_DATA.heroes.roster)) {
+    for (const [key, seconds, distance] of casts) {
+      const flight = interrupt.projectile ? projectileFlightSeconds(interrupt.projectile, distance) : 0;
+      const spare = seconds - interrupt.windup - flight;
+      assert.ok(spare >= 0.4, `${key} leaves the ${name} ${spare.toFixed(2)} s to react at its full range`);
+    }
   }
 });
 
