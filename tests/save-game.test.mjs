@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
+import { getClassSkillTree, repairAllocation } from '../src/game/skill-tree.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
 import { CHECKPOINT_KEY, clearCheckpoint, readCheckpoint, writeCheckpoint } from '../src/save-game.js';
@@ -71,9 +72,8 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, playerHp: 0 },
     { ...checkpoint, difficulty: 'nightmare' },
     { ...checkpoint, skillAllocation: null },
-    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'unknown', ranks: {}, choices: {} } },
-    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: { fake_node: 1 }, choices: {} } },
-    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: { van_keystone: 1 }, choices: {} } },
+    { ...checkpoint, skillAllocation: { classId: 'missing', oath: 'vanguard', ranks: {}, choices: {} } },
+    { ...checkpoint, skillAllocation: { classId: 'knight', oath: 'vanguard', ranks: [], choices: {} } },
     { ...checkpoint, runStats: null },
     { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },
@@ -86,6 +86,15 @@ test('discards checkpoints that do not match the current world', () => {
   const corrupt = memoryStorage();
   corrupt.setItem(CHECKPOINT_KEY, '{not json');
   assert.equal(readCheckpoint(corrupt, WORLD_DATA), null);
+});
+
+test('keeps the run when a rebalanced tree no longer fits the saved build', () => {
+  const storage = memoryStorage();
+  const skillAllocation = { classId: 'knight', oath: 'vanguard', ranks: { van_edge: 2, van_keystone: 1, removed_node: 1 }, choices: {} };
+  writeCheckpoint(storage, { ...checkpoint, skillAllocation });
+  const saved = readCheckpoint(storage, WORLD_DATA);
+  assert.equal(saved.roomId, checkpoint.roomId);
+  assert.deepEqual(repairAllocation(getClassSkillTree(WORLD_DATA), saved.skillAllocation).ranks, { van_edge: 2 });
 });
 
 test('treats blocked storage as no checkpoint', () => {

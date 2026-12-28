@@ -36,11 +36,14 @@ import {
 import {
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
+  ISOLATED_RADIUS,
   ROOM_ENTRY_CLEARANCE,
+  advanceBurn,
   applyChestRewards,
   applyGateOpen,
   attackDamage,
   canModifySkillsInState,
+  clearBurn,
   computeZoneNeighbors,
   difficultyMultipliers,
   effectiveActionCooldown,
@@ -56,6 +59,7 @@ import {
   evaluateChestBlock,
   findRoomAt,
   findZoneAt,
+  igniteTarget,
   evaluateGateOpen,
   gateCrossing,
   gateTravelsAlongZ,
@@ -73,8 +77,6 @@ import {
 const MOVE_ARRIVE_DISTANCE = 0.35;
 const SIM_STEP_SECONDS = 0.1;
 const STEP_EPSILON = 1e-9;
-const BURN_TICK_INTERVAL = 0.5;
-const ISOLATED_RADIUS = 4.5;
 
 export function createGameCore({
   worldData = WORLD_DATA,
@@ -133,6 +135,7 @@ export function createGameCore({
         burnTimer: 0,
         burnDps: 0,
         burnTickAccum: 0,
+        burnCarry: 0,
         slowTimer: 0,
         // First swing comes after the profile windup, like production.
         attackTimer: profile?.windup ?? 0,
@@ -497,13 +500,6 @@ export function createGameCore({
     return restored;
   }
 
-  function applyBurn(target, burnDamage, burnDuration) {
-    if (!target || target.dead || burnDamage <= 0 || burnDuration <= 0) return;
-    target.burnTimer = burnDuration;
-    target.burnDps = burnDamage / burnDuration;
-    target.burnTickAccum = 0;
-  }
-
   function applyProcOutcomes(outcomes, context = {}) {
     for (const out of outcomes) {
       record('proc-triggered', { procId: out.procId, kind: out.kind });
@@ -565,8 +561,7 @@ export function createGameCore({
     if (target.hp > 0) return false;
     target.dead = true;
     target.frozenTimer = 0;
-    target.burnTimer = 0;
-    target.burnDps = 0;
+    clearBurn(target);
     target.slowTimer = 0;
     record('enemy-killed', { target: target.id, profileKey: target.profileKey });
     spawnLoot(target);
@@ -601,7 +596,7 @@ export function createGameCore({
         applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
       }
     }
-    const microWard = sig?.microWardDuration ?? 2.5;
+    const microWard = sig?.microWardDuration ?? 0;
     if (microWard > 0 && state.playerBuffTimer < microWard) {
       state.playerBuffTimer = microWard;
     }
@@ -639,6 +634,10 @@ export function createGameCore({
         return { ok: false, reason: 'out-of-range', distance };
       }
     }
+
+    // The cooldown starts with the cast, as in the client, so a kill or Shatter
+    // caused by this action can still shorten it.
+    state.actionCooldowns[action] = actionCooldownFor(action);
 
     if (action === 'heal') {
       const restored = Math.min(
@@ -724,7 +723,7 @@ export function createGameCore({
         if (!foe.dead) {
           const burnDmg = Math.max(sig.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
           const burnDur = sig.burnDuration ?? skillMods.abilities.fire.burnDuration ?? 4;
-          if (burnDmg > 0) applyBurn(foe, burnDmg, burnDur);
+          if (burnDmg > 0) igniteTarget(foe, burnDmg, burnDur);
           if (sigMod.slowDuration > 0) foe.slowTimer = Math.max(foe.slowTimer, sigMod.slowDuration);
         }
       }
@@ -766,14 +765,14 @@ export function createGameCore({
         if (!target.dead && ((am.burnDamage > 0 && am.burnDuration > 0) || (detonateBonus > 0 && am.reigniteBurn))) {
           const burnDmg = am.burnDamage > 0 ? am.burnDamage : (skillMods.signature?.burnDamage ?? 20);
           const burnDur = am.burnDuration > 0 ? am.burnDuration : (skillMods.signature?.burnDuration ?? 4);
-          applyBurn(target, burnDmg, burnDur);
+          igniteTarget(target, burnDmg, burnDur);
         }
         if (am.splashPct > 0 && am.splashRadius > 0) {
           const splashed = nearbyEnemies(target.x, target.z, am.splashRadius, target);
           for (const extra of splashed) {
             killEnemy(extra, 'fire', Math.max(1, Math.round(damage * am.splashPct)));
             if (!extra.dead && am.burnDamage > 0 && am.burnDuration > 0) {
-              applyBurn(extra, am.burnDamage, am.burnDuration);
+              igniteTarget(extra, am.burnDamage, am.burnDuration);
             }
           }
         }
@@ -788,7 +787,6 @@ export function createGameCore({
       applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
     }
 
-    state.actionCooldowns[action] = actionCooldownFor(action);
     state.started = true;
     return { ok: true, action };
   }
@@ -973,19 +971,8 @@ export function createGameCore({
         if (enemy.slowTimer > 0) {
           enemy.slowTimer = enemy.slowTimer - delta > STEP_EPSILON ? enemy.slowTimer - delta : 0;
         }
-        if (enemy.burnTimer > 0 && enemy.burnDps > 0) {
-          enemy.burnTimer = enemy.burnTimer - delta > STEP_EPSILON ? enemy.burnTimer - delta : 0;
-          enemy.burnTickAccum += delta;
-          while (enemy.burnTickAccum >= BURN_TICK_INTERVAL - STEP_EPSILON && !enemy.dead) {
-            enemy.burnTickAccum = Math.max(0, enemy.burnTickAccum - BURN_TICK_INTERVAL);
-            const tickDmg = Math.max(1, Math.round(enemy.burnDps * BURN_TICK_INTERVAL));
-            killEnemy(enemy, 'burn', tickDmg);
-          }
-          if (enemy.burnTimer <= STEP_EPSILON) {
-            enemy.burnDps = 0;
-            enemy.burnTickAccum = 0;
-          }
-        }
+        const tickDmg = advanceBurn(enemy, delta);
+        if (tickDmg > 0) killEnemy(enemy, 'burn', tickDmg);
       }
     }
     simulateEnemyAttacks(delta);
@@ -1122,6 +1109,7 @@ export function createGameCore({
         enemy.burnTimer ??= 0;
         enemy.burnDps ??= 0;
         enemy.burnTickAccum ??= 0;
+        enemy.burnCarry ??= 0;
         enemy.slowTimer ??= 0;
       }
     }

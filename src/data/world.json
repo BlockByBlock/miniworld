@@ -372,9 +372,9 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +45% health and +25% damage. Built for honed 15-point builds.",
-      "enemyHpMult": 1.45,
-      "enemyDamageMult": 1.25
+      "description": "Enemies gain +75% health and +50% damage. Built for honed 15-point builds.",
+      "enemyHpMult": 1.75,
+      "enemyDamageMult": 1.5
     }
   },
   "skillTree": {
@@ -460,19 +460,19 @@
             "description": "Tactical frostwarden pairing AoE crowd control, interrupt rewards, Shatter bursts, and unbreakable defense.",
             "mastery": {
               "name": "Winter's Ward",
-              "description": "Frostbolt and Glacial Nova freeze +1.0s longer (+0.5s vs. Warden) and Ward lasts +1.5s.",
+              "description": "Frostbolt and Glacial Nova freeze +1.0s longer (+0.5s vs. Warden) and Ward lasts +1.0s.",
               "effect": {
                 "abilities": {
                   "freeze": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
                   "signature": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
-                  "buff": { "wardDurationFlat": 1.5 }
+                  "buff": { "wardDurationFlat": 1 }
                 }
               }
             },
             "signature": {
               "id": "glacialNova",
               "name": "Glacial Nova",
-              "description": "Unleash a 4.5m frost ring dealing 18 damage (12 vs. Warden), interrupting and freezing nearby foes for 3.5s (2.5s vs. Warden), and pulsing a 2.5s micro-Ward.",
+              "description": "Unleash a 4.5m frost ring dealing 18 damage (12 vs. Warden), interrupting and freezing nearby foes for 3.5s (2.5s vs. Warden), and pulsing a 1.5s micro-Ward.",
               "cooldown": 14,
               "range": 4.5,
               "radius": 4.5,
@@ -480,7 +480,7 @@
               "wardenDamage": 12,
               "freezeDuration": 3.5,
               "wardenFreezeDuration": 2.5,
-              "microWardDuration": 2.5,
+              "microWardDuration": 1.5,
               "targetMode": "selfAoe",
               "spellColor": "#7ecdf2",
               "icon": "glacialNova"
@@ -598,12 +598,12 @@
             "name": "Battle Flow",
             "icon": "cadence",
             "rankDescriptions": [
-              "Heal and Ward cooldowns -8%, and crypt caches restore +10 extra vitality.",
-              "Heal and Ward cooldowns -16%, and crypt caches restore +20 extra vitality."
+              "Heal cooldown -8%, Ward cooldown -5%, and crypt caches restore +10 extra vitality.",
+              "Heal cooldown -16%, Ward cooldown -10%, and crypt caches restore +20 extra vitality."
             ],
             "rankEffects": [
-              { "stats": { "cacheHealFlat": 10 }, "abilities": { "heal": { "cooldownPct": -0.08 }, "buff": { "cooldownPct": -0.08 } } },
-              { "stats": { "cacheHealFlat": 20 }, "abilities": { "heal": { "cooldownPct": -0.16 }, "buff": { "cooldownPct": -0.16 } } }
+              { "stats": { "cacheHealFlat": 10 }, "abilities": { "heal": { "cooldownPct": -0.08 }, "buff": { "cooldownPct": -0.05 } } },
+              { "stats": { "cacheHealFlat": 20 }, "abilities": { "heal": { "cooldownPct": -0.16 }, "buff": { "cooldownPct": -0.1 } } }
             ]
           },
           {
@@ -689,14 +689,14 @@
             "name": "Honed Steel",
             "icon": "sword",
             "rankDescriptions": [
-              "Sword damage +10% and Sword cooldown -6%.",
-              "Sword damage +20% and Sword cooldown -12%.",
-              "Sword damage +30% and Sword cooldown -18%."
+              "Sword damage +8%.",
+              "Sword damage +16%.",
+              "Sword damage +24%."
             ],
             "rankEffects": [
-              { "abilities": { "sword": { "dmgPct": 0.1, "cooldownPct": -0.06 } } },
-              { "abilities": { "sword": { "dmgPct": 0.2, "cooldownPct": -0.12 } } },
-              { "abilities": { "sword": { "dmgPct": 0.3, "cooldownPct": -0.18 } } }
+              { "abilities": { "sword": { "dmgPct": 0.08 } } },
+              { "abilities": { "sword": { "dmgPct": 0.16 } } },
+              { "abilities": { "sword": { "dmgPct": 0.24 } } }
             ]
           },
           {
@@ -712,8 +712,8 @@
             "name": "Sundering Rhythm",
             "icon": "rhythm",
             "rankDescriptions": [
-              "Every 3rd Sword hit empowers your next Fire or Signature for +25% damage (8s window).",
-              "Every 3rd Sword hit empowers your next Fire or Signature for +45% damage (8s window)."
+              "Every 3rd Sword hit empowers your next Fire or Signature for +15% damage (8s window).",
+              "Every 3rd Sword hit empowers your next Fire or Signature for +30% damage (8s window)."
             ],
             "rankEffects": [
               {
@@ -722,7 +722,7 @@
                     "id": "sundering_rhythm",
                     "name": "Sundering Rhythm",
                     "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.25, "duration": 8 }
+                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.15, "duration": 8 }
                   }
                 ]
               },
@@ -732,7 +732,7 @@
                     "id": "sundering_rhythm",
                     "name": "Sundering Rhythm",
                     "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.45, "duration": 8 }
+                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.3, "duration": 8 }
                   }
                 ]
               }
@@ -793,11 +793,11 @@
               {
                 "id": "relentless_flurry",
                 "name": "Relentless Flurry",
-                "description": "Whirlwind Cleave cooldown -2.5s and extends an active Ward by +1.5s when hitting 2+ foes.",
+                "description": "Whirlwind Cleave cooldown -2.5s and extends an active Ward by +1.0s when hitting 2+ foes.",
                 "icon": "whirlwind",
                 "effect": {
                   "abilities": {
-                    "signature": { "cooldownFlat": -2.5, "extendWardOnMultiHit": 1.5, "multiHitThreshold": 2 }
+                    "signature": { "cooldownFlat": -2.5, "extendWardOnMultiHit": 1, "multiHitThreshold": 2 }
                   }
                 }
               },
@@ -867,20 +867,20 @@
             "name": "Rending Blade",
             "icon": "execute",
             "rankDescriptions": [
-              "Sword and Whirlwind Cleave deal +20% bonus damage to enemies below 40% health.",
-              "Sword and Whirlwind Cleave deal +40% bonus damage to enemies below 40% health."
+              "Sword and Whirlwind Cleave deal +15% bonus damage to enemies below 40% health.",
+              "Sword and Whirlwind Cleave deal +30% bonus damage to enemies below 40% health."
             ],
             "rankEffects": [
               {
                 "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.2 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.2 }
+                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.15 },
+                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.15 }
                 }
               },
               {
                 "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.4 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.4 }
+                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.3 },
+                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.3 }
                 }
               }
             ]
@@ -898,12 +898,12 @@
             "name": "Crimson Tempest",
             "icon": "keystone_vanguard",
             "rankDescriptions": [
-              "Whirlwind Cleave strikes a second time for 65% damage and heals you for 8 vitality per enemy hit (up to 24)."
+              "Whirlwind Cleave strikes a second time for 50% damage and heals you for 8 vitality per enemy hit (up to 24)."
             ],
             "rankEffects": [
               {
                 "abilities": {
-                  "signature": { "doubleStrikePct": 0.65, "healPerHit": 8, "healPerHitCap": 24 }
+                  "signature": { "doubleStrikePct": 0.5, "healPerHit": 8, "healPerHitCap": 24 }
                 }
               }
             ]
@@ -922,14 +922,14 @@
             "name": "Cinderbrand",
             "icon": "burn",
             "rankDescriptions": [
-              "Fire ignites the target, dealing 12 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 22 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 34 deterministic Burning damage over 4s."
+              "Fire ignites the target, dealing 8 deterministic Burning damage over 4s.",
+              "Fire ignites the target, dealing 16 deterministic Burning damage over 4s.",
+              "Fire ignites the target, dealing 24 deterministic Burning damage over 4s."
             ],
             "rankEffects": [
-              { "abilities": { "fire": { "burnDamage": 12, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 22, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 34, "burnDuration": 4 } } }
+              { "abilities": { "fire": { "burnDamage": 8, "burnDuration": 4 } } },
+              { "abilities": { "fire": { "burnDamage": 16, "burnDuration": 4 } } },
+              { "abilities": { "fire": { "burnDamage": 24, "burnDuration": 4 } } }
             ]
           },
           {
@@ -987,12 +987,12 @@
             "name": "Thermal Surge",
             "icon": "surge",
             "rankDescriptions": [
-              "Sword and Fire deal +15% bonus damage to Burning targets.",
-              "Sword and Fire deal +28% bonus damage to Burning targets."
+              "Sword and Fire deal +10% bonus damage to Burning targets.",
+              "Sword and Fire deal +20% bonus damage to Burning targets."
             ],
             "rankEffects": [
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.15 }, "fire": { "vsBurningDmgPct": 0.15 } } },
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.28 }, "fire": { "vsBurningDmgPct": 0.28 } } }
+              { "abilities": { "sword": { "vsBurningDmgPct": 0.1 }, "fire": { "vsBurningDmgPct": 0.1 } } },
+              { "abilities": { "sword": { "vsBurningDmgPct": 0.2 }, "fire": { "vsBurningDmgPct": 0.2 } } }
             ]
           },
           {
@@ -1150,14 +1150,14 @@
             "name": "Shatter",
             "icon": "shatter",
             "rankDescriptions": [
-              "Sword, Fire, and Signature deal +20% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +35% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +55% bonus damage to Frozen enemies."
+              "Sword, Fire, and Signature deal +12% bonus damage to Frozen enemies.",
+              "Sword, Fire, and Signature deal +24% bonus damage to Frozen enemies.",
+              "Sword, Fire, and Signature deal +36% bonus damage to Frozen enemies."
             ],
             "rankEffects": [
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.2 }, "fire": { "vsFrozenDmgPct": 0.2 }, "signature": { "vsFrozenDmgPct": 0.2 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.35 }, "fire": { "vsFrozenDmgPct": 0.35 }, "signature": { "vsFrozenDmgPct": 0.35 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.55 }, "fire": { "vsFrozenDmgPct": 0.55 }, "signature": { "vsFrozenDmgPct": 0.55 } } }
+              { "abilities": { "sword": { "vsFrozenDmgPct": 0.12 }, "fire": { "vsFrozenDmgPct": 0.12 }, "signature": { "vsFrozenDmgPct": 0.12 } } },
+              { "abilities": { "sword": { "vsFrozenDmgPct": 0.24 }, "fire": { "vsFrozenDmgPct": 0.24 }, "signature": { "vsFrozenDmgPct": 0.24 } } },
+              { "abilities": { "sword": { "vsFrozenDmgPct": 0.36 }, "fire": { "vsFrozenDmgPct": 0.36 }, "signature": { "vsFrozenDmgPct": 0.36 } } }
             ]
           },
           {
@@ -1233,12 +1233,12 @@
             "name": "Glacial Aegis",
             "icon": "aegis",
             "rankDescriptions": [
-              "Ward lasts +1.5s longer and chills enemies within 4.0m (30% slow for 4s).",
-              "Ward lasts +3.0s longer and chills enemies within 4.0m (30% slow for 4s)."
+              "Ward lasts +0.5s longer and chills enemies within 4.0m (30% slow for 4s).",
+              "Ward lasts +1.0s longer and chills enemies within 4.0m (30% slow for 4s)."
             ],
             "rankEffects": [
-              { "abilities": { "buff": { "wardDurationFlat": 1.5, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } },
-              { "abilities": { "buff": { "wardDurationFlat": 3.0, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } }
+              { "abilities": { "buff": { "wardDurationFlat": 0.5, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } },
+              { "abilities": { "buff": { "wardDurationFlat": 1.0, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } }
             ]
           },
           {

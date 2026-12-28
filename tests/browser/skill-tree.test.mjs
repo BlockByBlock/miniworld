@@ -144,12 +144,12 @@ test('in-crypt Heroic scaling, combat respec lock, Glacial Nova freeze + micro-W
     }, rimePreset);
     await game.frames(4);
 
-    // 1. Heroic scales foe HP by 1.45x (guard base 250 -> 363) and locks difficulty inside the crypt.
+    // 1. Heroic scales foe HP by 1.75x (guard base 250 -> 438) and locks difficulty inside the crypt.
     const entered = await game.view();
     assert.equal(entered.mode, 'dungeon');
     assert.equal(entered.difficulty, 'heroic');
-    const guard = entered.enemies.find((e) => e.roomId === 'westGate' && e.maxHp === 363);
-    assert.ok(guard, `expected Heroic guard with 363 Max HP, saw ${JSON.stringify(entered.enemies.filter((e) => e.roomId === 'westGate'))}`);
+    const guard = entered.enemies.find((e) => e.roomId === 'westGate' && e.maxHp === 438);
+    assert.ok(guard, `expected Heroic guard with 438 Max HP, saw ${JSON.stringify(entered.enemies.filter((e) => e.roomId === 'westGate'))}`);
     assert.match(await page.locator('#player-status').textContent(), /HEROIC/);
 
     await page.keyboard.press('k');
@@ -259,5 +259,71 @@ test('checkpoint persistence restores custom Oath skill build and Heroic difficu
     await assertRestoredState();
 
     assert.deepEqual(errors, []);
+  });
+});
+
+test('Undying Bastion pulses Glacial Nova, Firestarter moves Pyroclasm, and the Journal describes each Oath', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    const apply = (oath) => page.evaluate((build) => window.__cryptTest.applySkillBuild(build), presetAllocation(tree, oath));
+
+    const journal = await page.locator('#journal-content').textContent();
+    assert.doesNotMatch(journal, /undefined/);
+    assert.match(journal, /Steelborn Momentum/);
+
+    await apply('pyromancy');
+    await page.evaluate(() => {
+      window.__cryptTest.placeAt(6.2, 10.2);
+      window.__cryptTest.selectTownDummy();
+    });
+    await game.frames(3);
+    await page.keyboard.press('6');
+    const { position: start } = await game.view();
+    await page.keyboard.down('s');
+    await game.frames(6);
+    await page.keyboard.up('s');
+    const { position: end } = await game.view();
+    assert.ok(Math.hypot(end.x - start.x, end.z - start.z) > 0.3, 'Firestarter must allow moving while casting Pyroclasm');
+    await game.frames(6);
+    assert.ok((await page.evaluate(() => window.__cryptTest.getPracticeSummary())).hits > 0, 'the moving cast must still land');
+
+    await apply('rimeguard');
+    await page.evaluate(([x, z]) => {
+      window.__cryptTest.enterDungeon();
+      window.__cryptTest.placeAt(x, z + 1.6);
+    }, WORLD_DATA.enemySpawns.find(({ id }) => id === 'boneguard-captain').position);
+    await game.frames(1);
+    await page.evaluate(() => window.__cryptTest.damagePlayer(999, 'Test'));
+    const saved = await game.view();
+    assert.equal(saved.playerHp, 1);
+    assert.ok(saved.enemies.some(({ frozen, hp, maxHp }) => frozen && hp < maxHp), 'the free Glacial Nova must hit nearby foes');
+  });
+});
+
+test('a new game starts with the last applied build', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const ready = async () => {
+      await page.waitForFunction(() => window.__gameReady === true);
+      await page.locator('#loading').waitFor({ state: 'hidden' });
+    };
+    const signature = page.locator('[data-ability="signature"] small');
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await ready();
+    assert.equal(await signature.textContent(), 'Whirlwind');
+
+    await page.keyboard.press('k');
+    await page.locator('[data-st-oath="rimeguard"]').click();
+    await page.locator('[data-st-action="load-oath-preset"]').click();
+    await page.locator('[data-st-action="apply"]').click();
+    await page.keyboard.press('Escape');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await ready();
+    assert.equal(await signature.textContent(), 'Glacial Nova');
+
+    await page.keyboard.press('p');
+    await Promise.all([page.waitForEvent('domcontentloaded'), page.locator('#pause-new-game-button').click()]);
+    await ready();
+    assert.equal(await signature.textContent(), 'Glacial Nova');
   });
 });

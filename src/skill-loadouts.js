@@ -4,6 +4,7 @@
 import { cloneAllocation, repairAllocation } from './game/skill-tree.js';
 
 export const SKILL_LOADOUTS_KEY = 'forgotten-crypt:builds';
+export const LAST_BUILD_KEY = 'forgotten-crypt:last-build';
 export const MAX_SAVED_LOADOUTS = 6;
 const MAX_NAME_LENGTH = 24;
 
@@ -30,6 +31,26 @@ export function normalizeLoadouts(raw, classTree) {
     if (out.length >= MAX_SAVED_LOADOUTS) break;
   }
   return out;
+}
+
+// The last applied build, so a new run starts with it. Returns null when there
+// is none; a build from before a tree change is repaired rather than dropped.
+export function readLastBuild(storage, classTree) {
+  try {
+    const parsed = JSON.parse(storage?.getItem(LAST_BUILD_KEY) ?? 'null');
+    if (!classTree || !parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return repairAllocation(classTree, parsed);
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastBuild(storage, allocation) {
+  try {
+    storage?.setItem(LAST_BUILD_KEY, JSON.stringify(cloneAllocation(allocation)));
+  } catch {
+    // Storage may be unavailable or full; the build still applies to this run.
+  }
 }
 
 export function readSkillLoadouts(storage, classTree) {

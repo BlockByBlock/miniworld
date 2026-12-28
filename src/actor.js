@@ -167,6 +167,7 @@ export class Actor {
     this.burnTimer = 0;
     this.burnDps = 0;
     this.burnTickAccum = 0;
+    this.burnCarry = 0;
     this.slowTimer = 0;
     this.slowPct = 0;
     this.hitFlashTimer = 0;

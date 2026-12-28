@@ -352,7 +352,7 @@ export function buildEncounterJournal(worldData) {
       'Press K (or speak with Guard Elin) to customize your 15-point Skill Tree, switch Oaths, and unlock Key 6 Signature abilities.',
       'Frostbolt (3) and Glacial Nova (6) cancel glowing enemy ground casts and trigger an INTERRUPTED bonus.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
-      'Click the Archery Target in Ravenrest Village to test builds and live DPS — or toggle Heroic Crypt (+45% HP, +25% dmg) before entering.',
+      'Click the Archery Target in Ravenrest Village to test builds and live DPS — or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',
     ],
   };

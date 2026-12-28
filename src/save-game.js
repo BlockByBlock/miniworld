@@ -2,7 +2,7 @@
 // and applies checkpoints; this module only validates and stores them, so a
 // malformed or stale save is discarded whole rather than half-applied.
 
-import { getClassSkillTree, validateAllocation } from './game/skill-tree.js';
+import { getClassSkillTree } from './game/skill-tree.js';
 import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
@@ -22,12 +22,14 @@ const isBoolean = (value) => typeof value === 'boolean';
 const everyIn = (values, allowed) => Array.isArray(values) && values.every((value) => allowed.has(value));
 const thrallIds = new Set(WARDEN_THRALL_SPAWNS.map(({ id }) => id));
 
+// Only the shape has to hold. The game repairs a build that no longer fits a
+// rebalanced tree, so changing the tree never costs a player their run.
 function isValidCheckpointSkillAllocation(allocation, world) {
   if (allocation === undefined) return true;
   if (!allocation || typeof allocation !== 'object' || Array.isArray(allocation)) return false;
-  const classTree = getClassSkillTree(world, allocation.classId);
-  if (!classTree) return false;
-  return validateAllocation(classTree, allocation).ok;
+  const { classId, ranks, choices } = allocation;
+  const isRecord = (entry) => Boolean(entry) && typeof entry === 'object' && !Array.isArray(entry);
+  return Boolean(getClassSkillTree(world, classId)) && isRecord(ranks) && isRecord(choices);
 }
 
 export function isValidCheckpoint(value, world) {

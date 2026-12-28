@@ -476,7 +476,7 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.setDifficulty('heroic').ok, true);
   assert.equal(core.describe().difficulty, 'heroic');
   const heroicHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').maxHp;
-  assert.equal(heroicHp, Math.round(standardHp * 1.45));
+  assert.equal(heroicHp, Math.round(standardHp * 1.75));
 
   enterDungeon(core);
   assert.equal(core.setDifficulty('standard').ok, false);
@@ -522,11 +522,11 @@ test('Oath signatures, burning DoT, Base64 import, and out-of-combat respec lock
   assert.equal(core.describe().skills.oath, 'rimeguard');
   assert.equal(core.describe().skills.signature, 'glacialNova');
 
-  // Respeccing must not cheat-reset an active cooldown; once signature cools down, Glacial Nova grants a 2.5s micro-Ward.
+  // Respeccing must not cheat-reset an active cooldown; once signature cools down, Glacial Nova grants a 1.5s micro-Ward.
   assert.equal(core.useAction('signature').reason, 'cooldown');
   core.tick(11.0);
   assert.equal(core.useAction('signature').ok, true);
-  assert.ok(core.describe().player.buffTimer >= 2.4);
+  assert.ok(core.describe().player.buffTimer >= 1.4);
 
   // Checkpoint preserves custom Rimeguard build & difficulty cleanly.
   const saved = core.saveCheckpoint();
@@ -557,4 +557,26 @@ test('Rimeguard Undying Bastion defies lethal damage once per 90s ICD', () => {
   assert.equal(view.player.hp, 1);
   assert.ok(view.player.buffTimer > 0, 'Undying Bastion should grant Ward');
   assert.ok(core.getEvents().some((e) => e.type === 'cheat-death'));
+});
+
+test('a kill made by Pyroclasm shortens its own cooldown through Cauterize', () => {
+  const core = freshCore();
+  assert.equal(core.applySkillBuild({
+    classId: 'knight',
+    oath: 'pyromancy',
+    ranks: { pyro_burn: 2, pyro_splash: 2, pyro_stoke: 2, pyro_siphon: 2 },
+    choices: {},
+  }).ok, true);
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.5);
+  core.openGate('west-corridor');
+  core.moveTo(-23, 9);
+  const checkpoint = core.saveCheckpoint();
+  const foe = checkpoint.state.enemies.find(({ id }) => id === 'sepulcher-watch');
+  foe.hp = 1;
+  Object.assign(foe, { burnTimer: 4, burnDps: 1 });
+  core.loadCheckpoint(checkpoint);
+  assert.equal(core.useAction('signature', 'sepulcher-watch').ok, true);
+  assert.equal(core.describe().player.cooldowns.signature, 10);
 });

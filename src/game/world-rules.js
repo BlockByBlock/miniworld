@@ -289,6 +289,47 @@ export function effectiveIncomingDamage(rawDamage, { difficulty = 'standard', di
   return Math.max(1, Math.round(rawDamage * enemyDamageMult * (1 - reduction)));
 }
 
+// A target counts as isolated when no other living enemy is this close to it.
+export const ISOLATED_RADIUS = 4.5;
+
+const BURN_TICK_SECONDS = 0.5;
+const BURN_EPSILON = 1e-6;
+
+export function igniteTarget(target, burnDamage, burnDuration) {
+  if (!target || target.dead || !(burnDamage > 0) || !(burnDuration > 0)) return;
+  target.burnTimer = burnDuration;
+  target.burnDps = burnDamage / burnDuration;
+  target.burnTickAccum = 0;
+  target.burnCarry = 0;
+}
+
+export function clearBurn(target) {
+  target.burnTimer = 0;
+  target.burnDps = 0;
+  target.burnTickAccum = 0;
+  target.burnCarry = 0;
+}
+
+// Advances a burn and returns the whole damage due this step (0 between ticks).
+// Fractions carry over to the next tick, so a full burn deals exactly the
+// damage its description promises.
+export function advanceBurn(target, delta) {
+  if (target.dead || !(target.burnTimer > 0) || !(target.burnDps > 0)) return 0;
+  const elapsed = Math.min(delta, target.burnTimer);
+  target.burnTimer -= elapsed;
+  target.burnTickAccum += elapsed;
+  const ended = target.burnTimer <= BURN_EPSILON;
+  const due = ended
+    ? target.burnTickAccum
+    : Math.floor((target.burnTickAccum + BURN_EPSILON) / BURN_TICK_SECONDS) * BURN_TICK_SECONDS;
+  target.burnTickAccum = Math.max(0, target.burnTickAccum - due);
+  target.burnCarry += due * target.burnDps;
+  const damage = Math.floor(target.burnCarry + BURN_EPSILON);
+  target.burnCarry -= damage;
+  if (ended) clearBurn(target);
+  return damage;
+}
+
 export function canModifySkillsInState({ mode, currentRoomId, enemies }) {
   if (mode !== 'dungeon') return { ok: true, reason: '' };
   const awakeInRoom = enemies.some((enemy) => !enemy.dead && enemy.roomId === currentRoomId && enemy.awake);

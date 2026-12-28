@@ -118,7 +118,6 @@ export function buildSkillTreeView({
   const oaths = Object.values(classTree.oaths).map((oath) => ({
     id: oath.id,
     name: oath.name,
-    tagline: oath.tagline,
     color: oath.color,
     icon: oath.icon,
     mastery: oath.mastery,

@@ -56,7 +56,13 @@ import {
 } from './run-tracker.js';
 import { browserStorage, clearCheckpoint, readCheckpoint, writeCheckpoint } from './save-game.js';
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
-import { deleteSkillLoadout, readSkillLoadouts, saveSkillLoadout } from './skill-loadouts.js';
+import {
+  deleteSkillLoadout,
+  readLastBuild,
+  readSkillLoadouts,
+  saveSkillLoadout,
+  writeLastBuild,
+} from './skill-loadouts.js';
 import { createSkillTreeUi } from './skill-tree-ui.js';
 import { WORLD_DATA } from './world-data.js';
 import {
@@ -79,13 +85,16 @@ import {
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
   INTERACT_RADII,
+  ISOLATED_RADIUS,
   ROOM_ENTRY_CLEARANCE,
   WARDEN_GROUND_CASTS,
   WARDEN_THRALL_SPAWNS,
+  advanceBurn,
   applyChestRewards,
   applyGateOpen,
   attackDamage,
   canModifySkillsInState,
+  clearBurn,
   computeZoneNeighbors,
   difficultyMultipliers,
   effectiveActionCooldown,
@@ -103,6 +112,7 @@ import {
   evaluateGateOpen,
   findRoomAt,
   findZoneAt,
+  igniteTarget,
   gateCrossing,
   gateOpeningWidth,
   gateTravelsAlongZ,
@@ -225,8 +235,6 @@ const SPELL_CAST_TIMES = Object.fromEntries(Object.entries(WORLD_DATA.actions)
   .map(([id, action]) => [id, action.castTime]));
 
 const CLASS_SKILL_TREE = getClassSkillTree(WORLD_DATA);
-const ISOLATED_RADIUS = 3.5;
-const BURN_TICK_INTERVAL = 0.5;
 const SIGNATURE_SHORT_LABELS = {
   whirlwind: 'Whirlwind',
   pyroclasm: 'Pyroclasm',
@@ -257,7 +265,10 @@ const ZONE_BY_ID = new Map(MAP.zones.map((zone) => [zone.id, zone]));
 const ROOM_IDS = new Set(MAP.rooms.map((room) => room.id));
 const ZONE_NEIGHBORS = computeZoneNeighbors(MAP.zones);
 
-const initialSkillAllocation = defaultAllocation(CLASS_SKILL_TREE);
+// Diagnostics drive the game from a fresh town, so ?e2e runs never read or
+// overwrite the player's checkpoint or last build.
+let saveStorage = E2E_ENABLED ? null : browserStorage();
+const initialSkillAllocation = readLastBuild(saveStorage, CLASS_SKILL_TREE) ?? defaultAllocation(CLASS_SKILL_TREE);
 let skillMods = computeSkillModifiers(CLASS_SKILL_TREE, initialSkillAllocation);
 const initialMaxHp = effectiveMaxHp(WORLD_DATA.player.maxHp, skillMods);
 
@@ -362,9 +373,6 @@ const runInProgress = () => state.loaded && !state.finished && !state.failed;
 const isRunActive = () => runInProgress() && !state.paused && !state.skillTreeOpen;
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
-// Diagnostics drive the game from a fresh town, so ?e2e runs never read or
-// overwrite the player's checkpoint.
-let saveStorage = E2E_ENABLED ? null : browserStorage();
 let checkpointPosition = null;
 const MUTED_KEY = 'forgotten-crypt:muted';
 const prefersReducedMotion = !E2E_ENABLED && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -743,6 +751,7 @@ function applySkillBuild(allocation) {
   state.procState = createProcState();
   state.procState.icds = prevIcds;
   recomputeSkills({ preserveHpRatio: true });
+  writeLastBuild(saveStorage, state.skillAllocation);
   saveCheckpoint();
   const spent = pointsSpent(state.skillAllocation);
   const unspent = Math.max(0, CLASS_SKILL_TREE.pointBudget - spent);
@@ -887,7 +896,7 @@ function renderEncounterJournal() {
       title: entry.name,
       meta: `Key 6 · ${entry.signature}`,
       color: entry.color,
-      body: `${entry.tagline} ${entry.mastery}`,
+      body: entry.detail,
     })));
   }
   addGroup('Guardians', journal.guardians.map((entry) => ({
@@ -1594,6 +1603,7 @@ function createTownPracticeTarget(root) {
     burnTimer: 0,
     burnDps: 0,
     burnTickAccum: 0,
+    burnCarry: 0,
     nameplate: { element },
   };
   root.userData.actor = dummy;
@@ -1611,19 +1621,10 @@ function updateTownDummy(delta) {
   if (townDummy.frozenTimer > 0) {
     townDummy.frozenTimer = Math.max(0, townDummy.frozenTimer - delta);
   }
-  if (townDummy.burnTimer > 0 && townDummy.burnDps > 0) {
-    townDummy.burnTimer = Math.max(0, townDummy.burnTimer - delta);
-    townDummy.burnTickAccum += delta;
-    while (townDummy.burnTickAccum >= BURN_TICK_INTERVAL) {
-      townDummy.burnTickAccum -= BURN_TICK_INTERVAL;
-      const tickDamage = Math.max(1, Math.round(townDummy.burnDps * BURN_TICK_INTERVAL));
-      practiceMeter.recordHit(state.elapsed, tickDamage, 'Burn');
-      spawnCombatText(townDummy.root.position, `${tickDamage}`, '#ff9457', townDummy.height + 0.35, 'damage');
-    }
-    if (townDummy.burnTimer <= 0) {
-      townDummy.burnDps = 0;
-      townDummy.burnTickAccum = 0;
-    }
+  const tickDamage = advanceBurn(townDummy, delta);
+  if (tickDamage > 0) {
+    practiceMeter.recordHit(state.elapsed, tickDamage, 'Burn');
+    spawnCombatText(townDummy.root.position, `${tickDamage}`, '#ff9457', townDummy.height + 0.35, 'damage');
   }
 }
 
@@ -1830,9 +1831,7 @@ function enterDungeon(checkpoint = null) {
   clearClickMove();
   practiceMeter.reset();
   if (townDummy) {
-    townDummy.burnTimer = 0;
-    townDummy.burnDps = 0;
-    townDummy.burnTickAccum = 0;
+    clearBurn(townDummy);
     townDummy.frozenTimer = 0;
   }
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
@@ -1888,7 +1887,7 @@ function enterDungeon(checkpoint = null) {
       ? 'Heroic cryptwalker — the dead hit harder below. Keep your Oath sharp.'
       : 'The cryptwalker has arrived. Keep the old dead from reaching Ravenrest.', 3000);
     setToast(state.difficulty === 'heroic'
-      ? 'Entered the Heroic Crypt (+45% foe HP, +25% damage).'
+      ? 'Entered the Heroic Crypt (+75% foe HP, +50% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
   }
   saveCheckpoint();
@@ -2009,7 +2008,7 @@ function talkToTownNpc(npc) {
   }
   showDialogue(
     npc.name,
-    'Relics scale with your Core Relic Affinity, and if standard crypt guardians feel tame, flip on Heroic Crypt (+45% foe HP, +25% damage) before Rowan opens the trail.',
+    'Relics scale with your Core Relic Affinity, and if standard crypt guardians feel tame, flip on Heroic Crypt (+75% foe HP, +50% damage) before Rowan opens the trail.',
     6000,
     [{
       id: 'toggle-heroic',
@@ -2990,13 +2989,6 @@ function healPlayerFlat(amount, source, { countsForDeed = false, text = null } =
   return restored;
 }
 
-function applyBurn(target, burnDamage, burnDuration) {
-  if (!target || target.dead || burnDamage <= 0 || burnDuration <= 0) return;
-  target.burnTimer = burnDuration;
-  target.burnDps = burnDamage / burnDuration;
-  target.burnTickAccum = 0;
-}
-
 function isEnemyIsolated(target) {
   return !enemies.some((other) => (
     other !== target
@@ -3063,18 +3055,9 @@ function applyProcOutcomes(outcomes, context = {}) {
 
 function updateEnemyBurns(delta) {
   for (const enemy of enemies) {
-    if (enemy.dead || enemy.burnTimer <= 0 || enemy.burnDps <= 0) continue;
-    enemy.burnTimer = Math.max(0, enemy.burnTimer - delta);
-    enemy.burnTickAccum += delta;
-    while (enemy.burnTickAccum >= BURN_TICK_INTERVAL && !enemy.dead) {
-      enemy.burnTickAccum -= BURN_TICK_INTERVAL;
-      const tickDmg = Math.max(1, Math.round(enemy.burnDps * BURN_TICK_INTERVAL));
+    const tickDmg = advanceBurn(enemy, delta);
+    if (tickDmg > 0) {
       applyEnemyDamage(enemy, tickDmg, 0xff8c42, `${enemy.name} burns for ${tickDmg}.`, { silentToast: true, fromBurn: true });
-    }
-    if (enemy.burnTimer <= 0 || enemy.dead) {
-      enemy.burnTimer = 0;
-      enemy.burnDps = 0;
-      enemy.burnTickAccum = 0;
     }
   }
 }
@@ -3163,7 +3146,7 @@ function updateSpellProjectiles(delta) {
           if (!target.dead && ((am.burnDamage > 0 && am.burnDuration > 0) || (detonateBonus > 0 && am.reigniteBurn))) {
             const burnDmg = am.burnDamage > 0 ? am.burnDamage : (skillMods.signature?.burnDamage ?? 20);
             const burnDur = am.burnDuration > 0 ? am.burnDuration : (skillMods.signature?.burnDuration ?? 4);
-            applyBurn(target, burnDmg, burnDur);
+            igniteTarget(target, burnDmg, burnDur);
           }
           if (am.splashPct > 0 && am.splashRadius > 0) {
             const splashed = nearbyEnemies(target.root.position, am.splashRadius, target);
@@ -3171,7 +3154,7 @@ function updateSpellProjectiles(delta) {
               const splashDmg = Math.max(1, Math.round(damage * am.splashPct));
               applyEnemyDamage(extra, splashDmg, 0xff8e58, `${extra.name} seared for ${splashDmg}.`, { silentToast: true });
               if (!extra.dead && am.burnDamage > 0 && am.burnDuration > 0) {
-                applyBurn(extra, am.burnDamage, am.burnDuration);
+                igniteTarget(extra, am.burnDamage, am.burnDuration);
               }
             }
           }
@@ -3353,8 +3336,7 @@ function applyEnemyDamage(target, damage, color, message, { silentToast = false,
   }
   if (target.hp <= 0) {
     target.dead = true;
-    target.burnTimer = 0;
-    target.burnDps = 0;
+    clearBurn(target);
     target.slowTimer = 0;
     target.slowPct = 0;
     target.deathTimer = 0.95;
@@ -3444,7 +3426,7 @@ function triggerPyroclasmBlast(sig, target) {
     if (!foe.dead) {
       const burnDmg = Math.max(sig?.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
       const burnDur = sig?.burnDuration ?? skillMods.abilities.fire.burnDuration ?? 4;
-      if (burnDmg > 0) applyBurn(foe, burnDmg, burnDur);
+      if (burnDmg > 0) igniteTarget(foe, burnDmg, burnDur);
       if (sigMod.slowDuration > 0 && sigMod.slowPct > 0) {
         foe.slowTimer = Math.max(foe.slowTimer, sigMod.slowDuration);
         foe.slowPct = Math.max(foe.slowPct, sigMod.slowPct);
@@ -3505,7 +3487,7 @@ function triggerGlacialNovaPulse(sig, isFree = false) {
     playSfx('interrupt');
     applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'interrupt' }), { action: 'signature' });
   }
-  const microWard = sig?.microWardDuration ?? 2.5;
+  const microWard = sig?.microWardDuration ?? 0;
   if (microWard > 0 && state.playerBuffTimer < microWard) {
     state.playerBuffTimer = microWard;
     activateWardVisual();
@@ -3569,10 +3551,10 @@ function applyPlayerAction() {
     if (action === 'fire' && ((am.burnDamage > 0 && am.burnDuration > 0) || (empower && am.reigniteBurn))) {
       const burnDmg = am.burnDamage > 0 ? am.burnDamage : (sig?.burnDamage ?? 20);
       const burnDur = am.burnDuration > 0 ? am.burnDuration : (sig?.burnDuration ?? 4);
-      applyBurn(target, burnDmg, burnDur);
+      igniteTarget(target, burnDmg, burnDur);
     } else if (action === 'signature' && sig?.id === 'pyroclasm') {
       const burnDmg = Math.max(sig.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
-      applyBurn(target, burnDmg, sig.burnDuration ?? 4);
+      igniteTarget(target, burnDmg, sig.burnDuration ?? 4);
     } else if (action === 'freeze') {
       target.frozenTimer = effectiveFreezeDuration('freeze', 'guard', skillMods);
     } else if (action === 'signature' && sig?.id === 'glacialNova') {
@@ -3762,7 +3744,7 @@ function useAction(action, target = selectedTarget) {
     player.attackTarget = null;
     player.play(runtime.clips ?? [runtime.castClip], { once: true, force: true });
   }
-  clearClickMove();
+  if (!skillMods.abilities[action]?.castWhileMoving) clearClickMove();
   player.attackLock = runtime.attackLock;
   player.attackCooldown = runtime.attackCooldown;
   player.attackTimer = runtime.attackTimer;
@@ -3826,10 +3808,10 @@ function damagePlayer(amount, sourceName, { attackLabel = 'Strike', isBossTelegr
       activateWardVisual();
       playSfx('cheat-death');
       spawnCombatText(player.root.position, 'UNDYING BASTION!', '#9fe8ff', player.height + 0.8, 'boss');
-      setToast('Undying Bastion defies death with a Glacial Nova!', 2400);
-      if (cheat.freeGlacialNova) {
-        triggerGlacialNovaPulse(CLASS_SKILL_TREE?.oaths?.rimeguard?.signature ?? skillMods.signature, true);
+      if (cheat.triggerNova) {
+        triggerGlacialNovaPulse(skillMods.signature, true);
       }
+      setToast('Undying Bastion defies death with a Glacial Nova!', 2400);
       updateHealthUi();
       return;
     }
@@ -3873,7 +3855,7 @@ function updatePlayer(delta) {
     player.attackTimer -= delta;
     if (player.attackTimer <= 0) applyPlayerAction();
   }
-  const movingCastAllowed = player.pendingAction === 'fire' && skillMods.abilities.fire.castWhileMoving;
+  const movingCastAllowed = Boolean(skillMods.abilities[player.pendingAction]?.castWhileMoving);
   if (player.attackLock <= 0 || movingCastAllowed) {
     const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
       - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
@@ -3903,7 +3885,7 @@ function updatePlayer(delta) {
         playSfx('step');
         state.footstepTimer = 0.34;
       }
-    } else if (clickMoveActive && player.attackLock <= 0) {
+    } else if (clickMoveActive) {
       tempVector.set(
         clickMoveTarget.x - player.root.position.x,
         0,
@@ -3924,8 +3906,10 @@ function updatePlayer(delta) {
           clearClickMove();
           player.play(['idle']);
         } else {
-          player.faceDirection(tempVector);
-          player.play(['running', 'walking']);
+          if (player.attackLock <= 0) {
+            player.faceDirection(tempVector);
+            player.play(['running', 'walking']);
+          }
           if (state.footstepTimer <= 0) {
             playSfx('step');
             state.footstepTimer = 0.34;

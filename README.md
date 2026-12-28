@@ -48,7 +48,7 @@ Target in Ravenrest Village to test abilities and live DPS first), press `K` to
 open the **Skill Tree & Oaths** modal (30 nodes across Shared Core and three
 Knight Oaths — **Vanguard**, **Pyromancy**, and **Rimeguard** — with 15 talent
 points, saved loadouts, Base64 build sharing, and an optional **Heroic Crypt**
-toggle for `+45%` foe HP and `+25%` foe damage before descending), then use
+toggle for `+75%` foe HP and `+50%` foe damage before descending), then use
 camera-relative `WASD` — or right-click / `Shift`+click the floor — to move
 through the hub and three branches, drag with the mouse to orbit the view, and
 scroll to zoom. Click an enemy to select it, then press `1`–`6` or click the
@@ -82,7 +82,9 @@ and run time and stats; enemies still alive return to their posts. After a
 defeat, **Retry from checkpoint** resumes the last checkpoint with full
 vitality, and the failed attempt still counts toward the run's time and deeds.
 **New game** on the pause or end screen discards it, and victory clears it.
-Pages opened with `?e2e` never read or write checkpoints, saved loadouts, or
+The last skill build you applied is remembered separately, so every new run
+starts with it.
+Pages opened with `?e2e` never read or write checkpoints, skill builds, or
 preferences.
 
 ## Build

@@ -189,7 +189,7 @@ export function createSkillTreeUi({
     diffBtn.disabled = !view.canToggleDifficulty;
     diffBtn.setAttribute('aria-pressed', String(view.difficulty === 'heroic'));
     diffBtn.title = view.canToggleDifficulty
-      ? 'Toggle Heroic Crypt (+45% enemy HP, +25% enemy damage) before entering the crypt.'
+      ? 'Toggle Heroic Crypt (+75% enemy HP, +50% enemy damage) before entering the crypt.'
       : 'Difficulty is locked once you enter the crypt.';
     diffBtn.textContent = view.difficulty === 'heroic'
       ? (view.canToggleDifficulty ? 'Heroic Crypt: ON' : 'Heroic Crypt (Locked)')

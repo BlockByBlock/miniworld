@@ -2376,7 +2376,12 @@ kbd {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding-top: 2px;
+  position: sticky;
+  bottom: -13px;
+  z-index: 2;
+  margin-bottom: -13px;
+  padding: 6px 0 13px;
+  background: #0b0d17;
 }
 
 .st-footer-group {
