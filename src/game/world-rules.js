@@ -182,8 +182,8 @@ export function lootItemForProfile(profileKey) {
 // Relics cannot be dropped, so walking over a duplicate must not spend one of
 // the six slots, and a duplicate on the floor yields E-key priority to usable
 // chests and gates. Collecting it by hand stays the player's choice.
-export function shouldAutoLoot({ itemId, kind, inventory }) {
-  return inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
+export function shouldAutoLoot({ itemId, kind, inventory, discarded = false }) {
+  return !discarded && inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
 }
 
 // --- World geometry -------------------------------------------------------

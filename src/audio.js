@@ -85,6 +85,7 @@ const SFX_RECIPES = {
     { tone: { frequency: 120, endFrequency: 70, duration: 0.16, gain: 0.03, type: 'square' } },
   ],
   pickup: [{ tone: { frequency: 410, endFrequency: 760, duration: 0.16, gain: 0.026, type: 'sine' } }],
+  drop: [{ tone: { frequency: 420, endFrequency: 210, duration: 0.16, gain: 0.024, type: 'triangle' } }],
   equip: [{ tone: { frequency: 270, endFrequency: 430, duration: 0.14, gain: 0.025, type: 'triangle' } }],
   room: [{ tone: { frequency: 130, endFrequency: 190, duration: 0.3, gain: 0.012, type: 'sine' } }],
   step: [{ noise: { duration: 0.045, gain: 0.012, frequency: 260 } }],

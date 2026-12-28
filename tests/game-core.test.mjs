@@ -516,6 +516,41 @@ test('a hero is chosen in town, earns key 6 from a cleared room, and picks one t
   assert.deepEqual(restored.describe(), core.describe());
 });
 
+test('a dropped item makes room, stays where it is, and can be taken back', () => {
+  const core = freshCore();
+  assert.equal(core.discard(0).reason, 'not-in-dungeon');
+  enterDungeon(core);
+  const checkpoint = core.saveCheckpoint();
+  checkpoint.state.inventory = ['ossuaryEdge', ...Array(5).fill('healingDraft')];
+  checkpoint.state.equippedSlot = 0;
+  core.loadCheckpoint(checkpoint);
+  assert.equal(core.discard(9).reason, 'invalid-slot');
+  assert.equal(core.discard(0).ok, true);
+  assert.equal(core.discard(0).reason, 'empty-slot');
+  const { player: { inventory, equippedSlot }, loot } = core.describe();
+  assert.deepEqual([inventory[0], equippedSlot], [null, null]);
+  assert.deepEqual(loot.map(({ itemId, discarded }) => [itemId, discarded]), [['ossuaryEdge', true]]);
+  core.loadCheckpoint(core.saveCheckpoint());
+  assert.equal(core.interact().ok, true);
+  assert.equal(core.describe().player.inventory[0], 'ossuaryEdge');
+});
+
+test('an ability used without a target goes for the closest enemy', () => {
+  const core = freshCore();
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.5);
+  assert.equal(core.useAction('attack').reason, 'invalid-target');
+  core.openGate('west-corridor');
+  core.moveTo(-24, 9);
+  const { player, enemies } = core.describe();
+  const [closest] = enemies.filter(({ roomId, dead }) => roomId === 'westGate' && !dead)
+    .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z));
+  core.moveTo(closest.x + 1, closest.z);
+  assert.equal(core.useAction('attack').ok, true);
+  assert.ok(core.describe().enemies.find(({ id }) => id === closest.id).hp < closest.hp);
+});
+
 test('the hero is settled once the trail opens', () => {
   const core = freshCore();
   assert.equal(core.setHero('mage').ok, true);

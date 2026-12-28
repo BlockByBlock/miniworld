@@ -55,8 +55,10 @@ Target in Ravenrest Village to test abilities and live DPS first), press `K` to
 choose a hero and optionally turn on **Heroic Crypt** (`+75%` foe HP and `+50%`
 foe damage), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move through the hub and three branches, drag with the mouse to orbit
-the view, and scroll to zoom. Click an enemy to select it, then press a number key
-or click the matching action-bar slot:
+the view, and scroll to zoom. Press a number key or click the matching
+action-bar slot, and the hero goes for the closest enemy, walking up to it first
+when needed. Hold `1` or `Space` to keep attacking. Click an enemy to go for that
+one instead:
 
 | Key | Knight | Mage | Berserker | Beastmaster |
 | --- | --- | --- | --- | --- |
@@ -72,15 +74,14 @@ lasts for the rest of the run. Enemies attack whoever is closest, so the
 Beastmaster's beasts can hold them; a fallen beast returns when it is called with
 `6` or when the room is clear.
 
-Press `Space` to attack the selected target, and press `Esc` or click
-empty ground to clear the target. Using `2` (or `3`) during a glowing enemy ground
+Press `Esc` or click empty ground to let go of a target you clicked. Using `2` (or `3`) during a glowing enemy ground
 cast interrupts it. Press `E` to open gates
 and reliquaries or collect drops manually (walk-over auto-loot is enabled by
 default, leaves relics you already carry on the floor, and can be toggled in
 Pause settings). Gates remain sealed until the current room is clear. Entering
 the revealed room closes the gate and hides the chamber behind. Blob shadows are
 always enabled while render resolution adapts to frame time. Click a backpack
-item to consume or equip it. Once all guardians are defeated and the Warden's
+item to consume or equip it, and press its × or right-click it to drop it. Once all guardians are defeated and the Warden's
 spoils are claimed, return through the southern entrance to finish. Room caches
 provide small recovery and cooldown relief.
 

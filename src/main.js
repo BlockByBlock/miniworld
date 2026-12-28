@@ -53,6 +53,7 @@ import {
   DUNGEON_ACTOR_PADDING,
   cameraRelativeDirection,
   createNavigationContext,
+  createWalker,
   isWalkablePoint,
   stepActorWithinMap,
 } from './movement-contracts.js';
@@ -185,7 +186,9 @@ const castBarFill = $('#cast-bar-fill');
 const minimap = $('#minimap');
 const areaName = $('#area-name');
 const minimapLabel = $('#minimap-label');
+const backpackGrid = $('#backpack-slots');
 const backpackSlots = [...document.querySelectorAll('[data-inventory-slot]')];
+const backpackDrops = [...document.querySelectorAll('[data-drop-slot]')];
 const equippedItem = $('#equipped-item');
 const abilityStrip = $('#ability-strip');
 const backpackCard = $('#backpack-card');
@@ -206,6 +209,9 @@ const ENEMY_RENDER_DISTANCE_SQ = 34 ** 2;
 
 const ASSETS = WORLD_DATA.assets;
 const HEROES = WORLD_DATA.heroes;
+const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+// How near the practice target has to be for an ability to go for it.
+const PRACTICE_DISTANCE = 12;
 const ACTION_BY_KEY = new Map(
   Object.entries(WORLD_DATA.actions).flatMap(([slot, { keys }]) => keys.map((code) => [code, slot])),
 );
@@ -484,12 +490,20 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const groundClickHit = new THREE.Vector3();
 const clickMoveTarget = new THREE.Vector3();
 const hoverRootsScratch = [];
+const heroWalker = createWalker((x, z) => isWalkable(x, z, DUNGEON_ACTOR_PADDING));
 
 let player;
 let toastTimeout;
 let trailTimeout = null;
 let pointerPress = null;
 let selectedTarget = null;
+// Whether the player clicked the target. Otherwise each ability may pick another.
+let targetClicked = false;
+// An ability that was pressed too far away or too early: { slot, target }. The
+// hero walks up to the target and uses it as soon as possible.
+let approach = null;
+// The key that keeps attacking while it is held.
+let heldAttackKey = null;
 let townDummy = null;
 let clickMoveActive = false;
 let clickMovePulse = 0;
@@ -981,6 +995,11 @@ function renderEarnedDeedChips(earnedIds, newlyUnlocked) {
   }
   deedsEarned.replaceChildren(fragment);
   deedsEarned.classList.remove('is-hidden');
+}
+
+function cancelApproach() {
+  approach = null;
+  heroWalker.reset();
 }
 
 function clearClickMove() {
@@ -1989,7 +2008,9 @@ function saveCheckpoint() {
     livingWardenThralls: state.wardenSummoned
       ? enemies.filter((enemy) => enemy.wardenThrallId && !enemy.dead).map((enemy) => enemy.wardenThrallId)
       : undefined,
-    loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, position }) => ({ itemId, x: position.x, z: position.z })),
+    loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, position, discarded }) => ({
+      itemId, x: position.x, z: position.z, discarded,
+    })),
     // An open gate is saved as closed on the side it was opened from, the
     // same placement applyGateOpen gives a gate closed by opening another.
     gates: state.gates.map((gate) => ({
@@ -2031,7 +2052,9 @@ function applyCheckpointProgress(checkpoint) {
   }
   state.signatureUnlocked = hasClearedRoom(enemies);
   if (checkpoint.livingWardenThralls !== undefined) spawnWardenAdds(checkpoint.livingWardenThralls);
-  for (const drop of checkpoint.loot) createLootVisual(drop.itemId, new THREE.Vector3(drop.x, 0, drop.z));
+  for (const { itemId, x, z, discarded } of checkpoint.loot) {
+    createLootVisual(itemId, new THREE.Vector3(x, 0, z)).discarded = discarded === true;
+  }
   for (const saved of checkpoint.gates) {
     const gate = findGate(saved.corridorId);
     if (!gate?.roomIds.includes(saved.wallRoomId)) continue;
@@ -2243,6 +2266,8 @@ function pickActor(clientX, clientY) {
 function clearSelectedTarget({ silent = false } = {}) {
   const hadTarget = selectedTarget !== null;
   selectedTarget = null;
+  targetClicked = false;
+  cancelApproach();
   hostileReticle?.hide();
   if (state.mode === 'town') {
     abilityStrip.classList.add('is-hidden');
@@ -2253,7 +2278,7 @@ function clearSelectedTarget({ silent = false } = {}) {
   updateActionUi();
 }
 
-function selectTarget(target) {
+function selectTarget(target, { clicked = true } = {}) {
   if (!canPlay()) return;
   if (state.mode === 'town') {
     if (state.teleporting || !isTargetableDummy(target)) {
@@ -2262,8 +2287,9 @@ function selectTarget(target) {
     }
     const newlySelected = selectedTarget !== target;
     selectedTarget = target;
+    targetClicked = clicked;
     abilityStrip.classList.remove('is-hidden');
-    if (newlySelected) setToast('Archery Target selected. Press 1, 2, or 6 to practice.', 1800);
+    if (newlySelected && clicked) setToast('Archery Target selected. Press 1, 2, or 6 to practice.', 1800);
     updateTargetUi();
     updateActionUi();
     return;
@@ -2274,6 +2300,7 @@ function selectTarget(target) {
   }
   state.started = true;
   selectedTarget = target;
+  targetClicked = clicked && target !== player;
   if (target === player) hostileReticle?.hide();
   else hostileReticle?.update(target, 0, state.elapsed);
   updateTargetUi();
@@ -2387,16 +2414,13 @@ function updateTargetUi() {
 
 const ACTION_HINTS = {
   locked: ' Clear a room to earn it.',
-  'invalid-target': ' Select a target first.',
-  'out-of-range': ' Target is out of range.',
+  'invalid-target': ' There is no enemy here.',
+  'out-of-range': ' Walks up to the enemy first.',
   'hp-full': ' Vitality is already full.',
 };
 
 function updateActionUi() {
   const inTown = state.mode === 'town';
-  const target = inTown
-    ? (isTargetableDummy(selectedTarget) ? selectedTarget : null)
-    : (isTargetableEnemy(selectedTarget) ? selectedTarget : null);
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
     const ability = kit.abilities[action];
@@ -2405,11 +2429,11 @@ function updateActionUi() {
       ? THREE.MathUtils.clamp((remaining / combat.cooldownFor(action)) * 100, 0, 100)
       : 0;
     const townOnly = inTown && (action === 'heal' || action === 'guard');
-    const reason = combat.blockReason(action, target);
+    const reason = combat.blockReason(action, player ? aimFor(action) : null);
     const locked = reason === 'locked';
     slot.classList.toggle('is-cooling', remaining > 0);
     slot.classList.toggle('is-locked', locked);
-    slot.classList.toggle('is-unusable', townOnly || (reason !== null && reason !== 'cooldown'));
+    slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
     slot.classList.toggle('is-empowered', (action === 'attack' && state.combat.frenzy > 0)
       || (action === 'guard' && state.combat.lifesteal > 0));
@@ -2443,9 +2467,16 @@ function equippedDefinition() {
 }
 
 function updateInventoryUi() {
+  backpackGrid.classList.toggle('is-full', !state.inventory.includes(null));
   backpackSlots.forEach((button, index) => {
     const itemId = state.inventory[index];
     const item = itemId ? ITEM_DEFS[itemId] : null;
+    const dropButton = backpackDrops[index];
+    dropButton.hidden = !item;
+    if (item) {
+      dropButton.title = `Drop ${item.name}`;
+      dropButton.setAttribute('aria-label', dropButton.title);
+    }
     button.replaceChildren();
     button.dataset.slotNumber = `${index + 1}`;
     button.classList.toggle('is-equipped', index === state.equippedSlot);
@@ -2468,6 +2499,21 @@ function updateInventoryUi() {
   const equipped = equippedDefinition();
   equippedItem.textContent = equipped ? `${equipped.glyph} ${equipped.name}` : 'No relic equipped';
   equippedItem.style.color = equipped?.color ?? '';
+}
+
+// Leaves the item on the floor. Auto-loot does not take it back, but E does.
+function discardInventorySlot(index) {
+  const itemId = state.inventory[index];
+  if (!itemId || !canPlay() || state.mode !== 'dungeon') return;
+  if (state.equippedSlot === index) {
+    state.equippedSlot = null;
+    player.setWeaponColor(null);
+  }
+  state.inventory[index] = null;
+  createLootVisual(itemId, player.root.position).discarded = true;
+  playSfx('drop');
+  setToast(`${ITEM_DEFS[itemId].name} dropped. Press E to take it back.`, 1800);
+  updateInventoryUi();
 }
 
 function useInventorySlot(index) {
@@ -2572,6 +2618,7 @@ function createLootVisual(itemId, position) {
     phase: Math.random() * Math.PI * 2,
     age: 0,
     collected: false,
+    discarded: false,
   };
   lootDrops.push(drop);
   return drop;
@@ -2603,7 +2650,7 @@ function collectLootDrop(drop) {
   if (!drop || drop.collected) return;
   const slot = state.inventory.findIndex((itemId) => itemId === null);
   if (slot < 0) {
-    setToast('Your six-slot backpack is full.', 1700);
+    setToast('Your backpack is full. Press × on an item, or right-click it, to drop it.', 2600);
     return;
   }
   drop.collected = true;
@@ -2634,7 +2681,9 @@ function updateAutoLoot() {
     if (drop.age < AUTO_LOOT_DELAY) continue;
     if (player.root.position.distanceTo(drop.position) > INTERACT_RADII.loot) continue;
     const { itemId } = drop;
-    if (!shouldAutoLoot({ itemId, kind: ITEM_DEFS[itemId].kind, inventory: state.inventory })) continue;
+    if (!shouldAutoLoot({
+      itemId, kind: ITEM_DEFS[itemId].kind, inventory: state.inventory, discarded: drop.discarded,
+    })) continue;
     collectLootDrop(drop);
   }
 }
@@ -2827,6 +2876,7 @@ function interactionCandidate() {
     itemId: loot.itemId,
     kind: ITEM_DEFS[loot.itemId].kind,
     inventory: state.inventory,
+    discarded: loot.discarded,
   });
   if (preferredLoot) return { kind: 'loot', item: loot };
   const chest = nearestClosedChest(INTERACT_RADII.chest);
@@ -2864,7 +2914,7 @@ function updateInteractionUi() {
     if (state.inventory.includes(null)) {
       interaction.innerHTML = `Press <kbd>E</kbd> to collect ${ITEM_DEFS[candidate.item.itemId].name.toLowerCase()}`;
     } else {
-      interaction.textContent = 'Backpack full';
+      interaction.textContent = 'Backpack full. Press × on an item to drop it.';
     }
   } else if (candidate.kind === 'chest') {
     interaction.innerHTML = `Press <kbd>E</kbd> to open ${candidate.item.name.toLowerCase()}`;
@@ -3058,6 +3108,7 @@ function stopWhirl() {
 // Ends whatever the hero was doing, including what is still in the air, so none
 // of it carries over to another hero, another place, or the end of the run.
 function stopHeroAction() {
+  cancelApproach();
   player.pendingAction = null;
   player.attackTarget = null;
   player.attackTimer = 0;
@@ -3323,12 +3374,14 @@ const COMBAT_EFFECTS = {
     if (source === 'companion') playSfx('bite');
     // Only the hero's own hits stagger, or a pack would keep a foe from acting.
     if (source !== 'hero') return;
-    enemy.attackLock = Math.max(enemy.attackLock, 0.28);
+    // Quick blows stagger briefly, so hammering key 1 cannot hold a foe still.
+    const quick = slot === 'attack';
+    enemy.attackLock = Math.max(enemy.attackLock, quick ? combat.cooldownFor('attack') * 0.3 : 0.28);
     enemy.play(['hit'], { once: true, force: true });
     hitFlash?.trigger(enemy);
     const boss = enemy.profileKey === 'warden';
-    addCameraFeedback(boss ? 0.16 : 0.08, boss ? 1.5 : 0.75);
-    if (enemy.hp > 0 && slot === 'attack') setToast(`${enemy.name} takes ${amount} damage.`, 1000);
+    const weight = quick ? 0.6 : 1;
+    addCameraFeedback((boss ? 0.16 : 0.08) * weight, (boss ? 1.5 : 0.75) * weight);
   },
 
   'enemy-status'({ enemy, status }) {
@@ -3551,7 +3604,27 @@ function updateCompanions(delta) {
 
 let swordSwings = 0;
 
-function useAction(slot, target = selectedTarget) {
+// The practice target, once the hero is near enough to mean it.
+function practiceTarget() {
+  if (state.mode !== 'town' || state.teleporting || !townDummy) return null;
+  const near = townDummy.root.position.distanceTo(player.root.position) < PRACTICE_DISTANCE;
+  return near || selectedTarget === townDummy ? townDummy : null;
+}
+
+// Who an ability goes for: the enemy the player clicked, or else whoever
+// combat.js picks.
+function aimFor(slot) {
+  if (combat.reachFor(slot) === null) return null;
+  if (state.mode === 'town') return practiceTarget();
+  const current = isTargetableEnemy(selectedTarget) ? selectedTarget : null;
+  return targetClicked && current ? current : combat.pickTarget(slot, current);
+}
+
+const EARLY_PRESS_SECONDS = 0.45;
+
+const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
+
+function useAction(slot, target = aimFor(slot)) {
   if (!canPlay()) return;
   const ability = kit.abilities[slot];
   if (!ability) return;
@@ -3562,37 +3635,51 @@ function useAction(slot, target = selectedTarget) {
       setToast(`${ability.name} is available inside the crypt.`, 1200);
       return;
     }
-    if (!isTargetableDummy(target)) {
-      setToast('Click the Archery Target to practice abilities.', 1200);
+    if (combat.reachFor(slot) !== null && !isTargetableDummy(target)) {
+      setToast('Practice on the Archery Target in the archery yard.', 1400);
       return;
     }
   }
+  if (target && target !== selectedTarget) selectTarget(target, { clicked: false });
   switch (combat.blockReason(slot, target)) {
     case 'locked':
       setToast(`Clear a room to earn ${ability.name}.`, 1500);
       return;
     case 'invalid-target':
       if (target && target !== player) clearSelectedTarget({ silent: true });
-      setToast('Select a living enemy target first.', 1100);
+      setToast('There is no enemy here.', 1100);
       return;
     case 'cooldown':
+      // Someone hammering the key means the next blow.
+      if (target && state.actionCooldowns[slot] < EARLY_PRESS_SECONDS) {
+        approach = { slot, target };
+        return;
+      }
       setToast(`${ability.name} is ready in ${state.actionCooldowns[slot].toFixed(1)}s.`, 1000);
       return;
     case 'hp-full':
       setToast('Vitality is already full.', 1000);
       return;
     case 'out-of-range':
-      setToast(`${target.name} is out of range.`, 1100);
+      if (steeredByHand()) {
+        setToast(`${target.name} is out of range.`, 1100);
+        return;
+      }
+      clearClickMove();
+      approach = { slot, target };
       return;
     default:
   }
   if (player.attackLock > 0 || player.attackCooldown > 0) {
-    setToast(`The ${kit.hero.name.toLowerCase()} is still recovering.`, 1000);
+    // Pressed a moment too early: use it when the hero has recovered.
+    if (target) approach = { slot, target };
+    else setToast(`The ${kit.hero.name.toLowerCase()} is still recovering.`, 1000);
     return;
   }
+  cancelApproach();
   const windup = combat.windupFor(slot);
   const recovery = combat.recoveryFor(slot);
-  if (needsTarget(ability)) {
+  if (target) {
     player.face(target.root.position);
     if (!inTown) state.combatStarted = true;
   }
@@ -3608,7 +3695,7 @@ function useAction(slot, target = selectedTarget) {
   });
   if (!ability.castWhileMoving) clearClickMove();
   // The hero may walk again shortly after the blow lands, but not act.
-  player.attackLock = Math.min(recovery, windup + 0.3);
+  player.attackLock = Math.min(recovery, windup + Math.min(windup, 0.3));
   player.movesWhileActing = Boolean(ability.castWhileMoving);
   player.attackCooldown = recovery;
   player.attackTimer = windup;
@@ -3657,24 +3744,61 @@ function updateRush(delta) {
   }
 }
 
-function attemptAttack() {
-  if (!canPlay()) return;
-  if (state.mode === 'town') {
-    if (isTargetableDummy(selectedTarget)) useAction('attack', selectedTarget);
-    return;
-  }
-  const target = isTargetableEnemy(selectedTarget) ? selectedTarget : null;
-  if (!target) {
-    state.started = true;
-    setToast('Select an enemy target first.');
-    return;
-  }
-  useAction('attack', target);
-}
-
 function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph = false } = {}) {
   if (state.finished || state.failed) return;
   combat.hurt('hero', amount, { source, label: attackLabel, isBossTelegraph });
+}
+
+// One step toward a point, around whatever stands in the way. Returns false once
+// the hero is close enough or cannot get any closer.
+function walkToward(goal, closeEnough, step, free) {
+  const { position } = player.root;
+  if (Math.hypot(goal.x - position.x, goal.z - position.z) <= closeEnough) return false;
+  const next = heroWalker.next(position, goal);
+  tempVector.set(next.x - position.x, 0, next.z - position.z);
+  const left = tempVector.length();
+  if (left < 1e-3) return false;
+  tempVector.multiplyScalar(1 / left);
+  const { x, z } = position;
+  moveActorWithinMap(player, tempVector.x * Math.min(left, step), tempVector.z * Math.min(left, step), DUNGEON_ACTOR_PADDING);
+  if (step > 0.005 && Math.hypot(position.x - x, position.z - z) < 0.001) return false;
+  if (free) {
+    player.faceDirection(tempVector);
+    player.play(['running', 'walking']);
+  }
+  if (state.footstepTimer <= 0) {
+    playSfx('step');
+    state.footstepTimer = 0.34;
+  }
+  return true;
+}
+
+// Uses an ability that was pressed too far away or too early, once it is ready.
+// Returns false while the target is still out of range.
+function finishApproach() {
+  const { slot, target } = approach;
+  const reason = combat.blockReason(slot, target);
+  if (reason === 'out-of-range') return false;
+  if (reason === 'cooldown' || (reason === null && (player.attackLock > 0 || player.attackCooldown > 0))) return true;
+  cancelApproach();
+  if (reason === null) useAction(slot, target);
+  return true;
+}
+
+function updateApproach(step, free) {
+  if (finishApproach()) return;
+  const { slot, target } = approach;
+  if (walkToward(target.root.position, combat.reachFor(slot) * 0.9, step, free)) return;
+  cancelApproach();
+  setToast(`There is no way to ${target.name}.`, 1100);
+}
+
+// Holding the attack key keeps attacking.
+function updateHeldAttack() {
+  if (!heldAttackKey || approach || player.attackLock > 0 || player.attackCooldown > 0) return;
+  const target = aimFor('attack');
+  const reason = combat.blockReason('attack', target);
+  if (reason === null || (reason === 'out-of-range' && !steeredByHand())) useAction('attack', target);
 }
 
 function updatePlayer(delta) {
@@ -3688,6 +3812,7 @@ function updatePlayer(delta) {
     if (player.attackTimer <= 0) applyPlayerAction();
     if (!isRunActive()) return;
   }
+  updateHeldAttack();
   if (player.attackLock <= 0 || player.movesWhileActing) {
     // Until a moving cast goes off, the hero keeps facing the target.
     const free = player.attackLock <= 0 || player.attackTimer <= 0;
@@ -3698,6 +3823,8 @@ function updatePlayer(delta) {
     movementDirection.set(0, 0, 0);
     const speed = player.speed * combat.moveSpeedMult();
     if (forwardInput !== 0 || strafeInput !== 0) {
+      // Steering takes over the walk, but not a blow that is about to follow.
+      if (approach && !finishApproach()) cancelApproach();
       clearClickMove();
       camera.getWorldDirection(cameraForward);
       cameraForward.y = 0;
@@ -3715,41 +3842,17 @@ function updatePlayer(delta) {
         playSfx('step');
         state.footstepTimer = 0.34;
       }
+    } else if (approach) {
+      updateApproach(speed * delta, free);
     } else if (clickMoveActive) {
-      tempVector.set(
-        clickMoveTarget.x - player.root.position.x,
-        0,
-        clickMoveTarget.z - player.root.position.z,
-      );
-      const remaining = tempVector.length();
-      if (remaining <= 0.28) {
+      if (!walkToward(clickMoveTarget, 0.28, speed * delta, free)) {
         clearClickMove();
+        heroWalker.reset();
         player.play(['idle']);
       } else {
-        tempVector.multiplyScalar(1 / remaining);
-        const step = Math.min(remaining, speed * delta);
-        const prevX = player.root.position.x;
-        const prevZ = player.root.position.z;
-        moveActorWithinMap(player, tempVector.x * step, tempVector.z * step, DUNGEON_ACTOR_PADDING);
-        const moved = Math.hypot(player.root.position.x - prevX, player.root.position.z - prevZ);
-        if (moved < 0.001 && step > 0.005) {
-          clearClickMove();
-          player.play(['idle']);
-        } else {
-          if (free) {
-            player.faceDirection(tempVector);
-            player.play(['running', 'walking']);
-          }
-          if (state.footstepTimer <= 0) {
-            playSfx('step');
-            state.footstepTimer = 0.34;
-          }
-          clickMovePulse += delta;
-          const marker = state.mode === 'town' ? clickMoveMarkerTown : clickMoveMarkerDungeon;
-          if (marker?.visible) {
-            marker.scale.setScalar(0.36 + Math.sin(clickMovePulse * 7) * 0.05);
-          }
-        }
+        clickMovePulse += delta;
+        const marker = state.mode === 'town' ? clickMoveMarkerTown : clickMoveMarkerDungeon;
+        if (marker?.visible) marker.scale.setScalar(0.36 + Math.sin(clickMovePulse * 7) * 0.05);
       }
     } else if (player.attackLock <= 0) {
       player.play(['idle']);
@@ -4369,34 +4472,38 @@ function onKeyDown(event) {
   }
   initAudio();
   const action = ACTION_BY_KEY.get(event.code);
-  if (action && (state.mode === 'dungeon' || isTargetableDummy(selectedTarget))) {
+  if (action && (state.mode === 'dungeon' || practiceTarget())) {
+    if (action === 'attack') heldAttackKey = event.code;
     if (!event.repeat) useAction(action);
     event.preventDefault();
     return;
   }
   const key = event.key.toLowerCase();
-  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+  if (MOVE_KEYS.includes(key)) {
     state.started = true;
     state.combatStarted = true;
     keys.add(key);
     event.preventDefault();
   }
   if (key === 'e' && !event.repeat) interact();
-  if (state.mode !== 'dungeon' && !isTargetableDummy(selectedTarget)) return;
-  if (key === 'escape' && !event.repeat) clearSelectedTarget();
-  if (event.code === 'Space') {
-    if (!event.repeat) attemptAttack();
+  if (key === 'escape' && !event.repeat && (state.mode === 'dungeon' || selectedTarget)) clearSelectedTarget();
+  if (event.code === 'Space' && (state.mode === 'dungeon' || practiceTarget())) {
+    heldAttackKey = event.code;
+    if (!event.repeat) useAction('attack');
     event.preventDefault();
   }
 }
 
 function onKeyUp(event) {
   keys.delete(event.key.toLowerCase());
+  if (event.code === heldAttackKey) heldAttackKey = null;
 }
 
 function clearInputState() {
   keys.clear();
+  heldAttackKey = null;
   pointerPress = null;
+  cancelApproach();
   clearClickMove();
   delete canvas.dataset.hover;
 }
@@ -4413,6 +4520,7 @@ function issueClickMove(clientX, clientY) {
   const targetX = THREE.MathUtils.clamp(groundClickHit.x, bounds.minX + 0.6, bounds.maxX - 0.6);
   const targetZ = THREE.MathUtils.clamp(groundClickHit.z, bounds.minZ + 0.6, bounds.maxZ - 0.6);
   if (!isWalkable(targetX, targetZ, DUNGEON_ACTOR_PADDING)) return;
+  cancelApproach();
   clickMoveTarget.set(targetX, 0, targetZ);
   clickMoveActive = true;
   clickMovePulse = 0;
@@ -4681,7 +4789,18 @@ abilitySlots.forEach((button) => {
   button.addEventListener('click', () => useAction(button.dataset.ability));
 });
 backpackSlots.forEach((button) => {
-  button.addEventListener('click', () => useInventorySlot(Number(button.dataset.inventorySlot)));
+  const index = Number(button.dataset.inventorySlot);
+  button.addEventListener('click', () => useInventorySlot(index));
+  button.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    discardInventorySlot(index);
+  });
+  button.addEventListener('keydown', (event) => {
+    if (event.key === 'Delete' || event.key === 'Backspace') discardInventorySlot(index);
+  });
+});
+backpackDrops.forEach((button) => {
+  button.addEventListener('click', () => discardInventorySlot(Number(button.dataset.dropSlot)));
 });
 restartButton.addEventListener('click', resetRun);
 endNewGameButton.addEventListener('click', startNewGame);

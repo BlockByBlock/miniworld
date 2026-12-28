@@ -333,6 +333,7 @@ test('auto-loot leaves duplicate relics and never overfills the backpack', () =>
   assert.equal(shouldAutoLoot({ itemId: 'ossuaryEdge', kind: 'equipment', inventory }), false);
   assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory }), true);
   assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory }), true);
+  assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory, discarded: true }), false);
   assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory: Array(6).fill('healingDraft') }), false);
 });
 

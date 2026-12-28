@@ -5,6 +5,7 @@ import {
   DUNGEON_ENTRANCE, INTERACT_RADII, WARDEN_THRALL_SPAWNS, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
+import { createWalker, stepActorWithinMap } from '../src/movement-contracts.js';
 import { buildRooms, createWalkable, findPath } from './support/dungeon-map.mjs';
 
 test('every room prop is placed inside its own room', () => {
@@ -51,6 +52,37 @@ test('nothing stands in front of a gate', () => {
       }
     }
   }
+});
+
+test('a hero who walks on their own gets around the furniture to anyone in the room', () => {
+  const walkable = createWalkable();
+  const { rooms } = WORLD_DATA.map;
+  const spawns = WORLD_DATA.enemySpawns.map(({ id, roomId, position: [x, z] }) => ({ id, roomId, x, z }));
+  let trips = 0;
+  for (const room of rooms) {
+    const corners = [[room.minX, room.minZ], [room.maxX, room.minZ], [room.minX, room.maxZ], [room.maxX, room.maxZ]]
+      .map(([x, z]) => ({ x: x + Math.sign((room.minX + room.maxX) / 2 - x) * 2.4, z: z + Math.sign((room.minZ + room.maxZ) / 2 - z) * 2.4 }))
+      .filter(({ x, z }) => walkable(x, z));
+    const places = spawns.filter(({ roomId }) => roomId === room.id);
+    for (const start of [...corners, ...places]) {
+      for (const goal of places) {
+        const point = { x: start.x, z: start.z };
+        const walker = createWalker(walkable);
+        const straight = Math.hypot(goal.x - point.x, goal.z - point.z);
+        let walked = 0;
+        while (Math.hypot(goal.x - point.x, goal.z - point.z) > 1.5) {
+          const next = walker.next(point, goal);
+          const left = Math.hypot(next.x - point.x, next.z - point.z);
+          const step = Math.min(left, 0.21);
+          stepActorWithinMap(point, ((next.x - point.x) / left) * step, ((next.z - point.z) / left) * step, WORLD_DATA.world, walkable, 0.65);
+          walked += 0.21;
+          assert.ok(walked < straight * 1.8 + 6, `stuck in ${room.id} on the way from (${start.x}, ${start.z}) to ${goal.id}`);
+        }
+        trips += 1;
+      }
+    }
+  }
+  assert.ok(trips > 150, `only ${trips} trips`);
 });
 
 test('furniture leaves every chest and guardian reachable from the entrance', () => {

@@ -509,9 +509,9 @@ export function createGameCore({
     if (state.mode !== 'dungeon') return { ok: false, reason: 'not-in-dungeon' };
     if (!ABILITY_SLOTS.includes(slot)) return { ok: false, reason: 'unknown-action' };
     const ability = combat.abilityFor(slot);
-    const target = needsTarget(ability)
-      ? state.enemies.find((enemy) => enemy.id === targetId) ?? null
-      : null;
+    // Without a target, the hero goes for whoever combat.js picks, as in the client.
+    const chosen = targetId === null ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
+    const target = needsTarget(ability) ? chosen : null;
     const reason = combat.blockReason(slot, target);
     if (reason === 'cooldown') {
       const remaining = cooldownWait(slot);
@@ -577,6 +577,21 @@ export function createGameCore({
     // Production toggles the slot on re-select.
     state.equippedSlot = state.equippedSlot === slot ? null : slot;
     record('equipped', { itemId, slot });
+    return { ok: true, itemId, slot };
+  }
+
+  // Puts an item on the floor, where it stays until someone asks for it.
+  function discard(slot) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) return { ok: false, reason: 'invalid-slot' };
+    const itemId = state.inventory[slot];
+    if (!itemId) return { ok: false, reason: 'empty-slot' };
+    state.inventory[slot] = null;
+    if (state.equippedSlot === slot) state.equippedSlot = null;
+    state.loot.push({
+      id: `discarded-${state.loot.length}`, itemId, x: state.playerX, z: state.playerZ, collected: false, discarded: true,
+    });
+    record('item-discarded', { itemId, slot });
     return { ok: true, itemId, slot };
   }
 
@@ -654,6 +669,7 @@ export function createGameCore({
         itemId: nearest.item.itemId,
         kind: worldData.items[nearest.item.itemId].kind,
         inventory: state.inventory,
+        discarded: nearest.item.discarded,
       })) {
         blockedLoot = nearest.item;
         continue;
@@ -959,6 +975,7 @@ export function createGameCore({
     interact,
     openGate,
     useAction,
+    discard,
     equip,
     consume,
     setDifficulty,

@@ -432,8 +432,8 @@
           "attack": {
             "name": "Sword", "kind": "melee", "icon": "sword", "color": "#f4ddb0",
             "description": "Fast swings up close.",
-            "damage": 23, "wardenDamage": 17, "cooldown": 0.7, "range": 3.45,
-            "windup": 0.24, "recovery": 0.67, "clip": "1H_Melee_Attack_Chop", "sound": "sword"
+            "damage": 14, "wardenDamage": 11, "cooldown": 0.42, "range": 3.45,
+            "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Chop", "sound": "sword"
           },
           "interrupt": {
             "name": "Shield Bash", "kind": "melee", "icon": "bash", "color": "#f2c65a",
@@ -488,8 +488,8 @@
           "attack": {
             "name": "Fire", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
             "description": "A quick bolt of fire from range.",
-            "damage": 27, "wardenDamage": 19, "cooldown": 1.05, "range": 8.5,
-            "windup": 0.32, "recovery": 0.62, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
+            "damage": 15, "wardenDamage": 10, "cooldown": 0.55, "range": 8.5,
+            "windup": 0.2, "recovery": 0.5, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
           },
           "interrupt": {
             "name": "Frostbolt", "kind": "bolt", "icon": "freeze", "color": "#9fd8f0", "projectile": "frost",
@@ -553,8 +553,8 @@
           "attack": {
             "name": "Axe Swing", "kind": "melee", "icon": "axe", "color": "#f0b27a",
             "description": "Slow and heavy. Hits everyone in front of you.",
-            "damage": 32, "wardenDamage": 23, "cooldown": 1.05, "range": 3.5, "arcDegrees": 130,
-            "windup": 0.34, "recovery": 0.86, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "axe"
+            "damage": 19, "wardenDamage": 13, "cooldown": 0.6, "range": 3.5, "arcDegrees": 130,
+            "windup": 0.2, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "axe"
           },
           "interrupt": {
             "name": "Skullcrack", "kind": "melee", "icon": "skullcrack", "color": "#f2c65a",
@@ -610,8 +610,8 @@
           "attack": {
             "name": "Crossbow Shot", "short": "Crossbow", "kind": "bolt", "icon": "crossbow", "color": "#f0e2c4", "projectile": "arrow",
             "description": "Steady damage from range.",
-            "damage": 19, "wardenDamage": 15, "cooldown": 0.95, "range": 8.5,
-            "windup": 0.26, "recovery": 0.58, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5
+            "damage": 10, "wardenDamage": 8, "cooldown": 0.5, "range": 8.5,
+            "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5
           },
           "interrupt": {
             "name": "Silencing Shot", "short": "Silence", "kind": "bolt", "icon": "silence", "color": "#8fe0c4", "projectile": "silence",
@@ -638,8 +638,8 @@
         "talents": [
           {
             "id": "second_bite", "name": "Second Bite", "icon": "bite",
-            "description": "Every third Crossbow Shot, your beasts strike that enemy too.",
-            "effect": { "passives": { "packStrikeEvery": 3 } }
+            "description": "Every sixth Crossbow Shot, your beasts strike that enemy too.",
+            "effect": { "passives": { "packStrikeEvery": 6 } }
           },
           {
             "id": "shared_healing", "name": "Shared Healing", "icon": "heal",

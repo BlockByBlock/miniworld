@@ -104,6 +104,33 @@ test('abilities refuse when locked, cooling down, out of range, or without a tar
   assert.equal(state.playerHp, 10 + Math.round(state.playerMaxHp * heroes.heal.healPct));
 });
 
+test('without a chosen enemy, an ability goes for a caster, the current enemy, or the closest', () => {
+  const [close, far, distant] = [foe(0, 2), foe(0, 4), foe(0, 7)];
+  const { combat } = arena({ heroId: 'mage' }, [distant, far, close]);
+  assert.equal(combat.pickTarget('attack'), close);
+  assert.equal(combat.pickTarget('attack', far), far, 'keeps fighting the same enemy');
+  distant.pendingEnemyAttack = { kind: 'ground', label: 'DEATH PULSE' };
+  assert.equal(combat.pickTarget('interrupt', far), distant, 'an interrupt is for whoever is casting');
+  assert.equal(combat.pickTarget('attack', far), far);
+  // An enemy that got away is left for one in reach.
+  const { combat: knight } = arena({ heroId: 'knight' }, [distant, close]);
+  assert.equal(knight.pickTarget('attack', distant), close);
+  assert.equal(knight.pickTarget('attack', { ...distant }), close, 'someone who is not here');
+  assert.equal(arena({ heroId: 'knight' }, [far, close]).combat.pickTarget('attack', far), far, 'one step out of reach');
+  close.dead = true;
+  assert.equal(knight.pickTarget('attack'), distant);
+  assert.equal(arena({ heroId: 'knight' }, [close]).combat.pickTarget('attack'), null);
+});
+
+test('an ability that hits all around knows when it would hit nobody', () => {
+  const [near, far] = [foe(0, 2), foe(0, 7)];
+  const { combat } = arena({ heroId: 'knight' }, [near, far]);
+  assert.equal(combat.blockReason('signature', near), null);
+  assert.equal(combat.blockReason('signature', far), 'out-of-range');
+  assert.equal(combat.blockReason('signature', null), null, 'it needs no target');
+  assert.equal(combat.reachFor('heal'), null);
+});
+
 test('clearing the first room earns key 6 once', () => {
   const only = foe(0, 2, { hp: 1 });
   const { events, use } = arena({ heroId: 'knight' }, [only], { signatureUnlocked: false });
@@ -168,13 +195,14 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   const front = [foe(0, 2), foe(1.5, 2), foe(0, -2)];
   const healthy = arena({ heroId: 'berserker' }, front);
   healthy.use('attack', front[0]);
-  assert.deepEqual(front.map(lost), [32, 32, 0], 'the swing hits the front, not the back');
+  const swing = damageOf('berserker', 'attack');
+  assert.deepEqual(front.map(lost), [swing, swing, 0], 'the swing hits the front, not the back');
 
   const enemy = foe(0, 2);
   const hurt = arena({ heroId: 'berserker' }, [enemy], { playerHp: 13 });
   hurt.use('guard');
   hurt.use('attack', enemy);
-  assert.equal(lost(enemy), Math.round(32 * 1.36), '90% of 130 vitality missing');
+  assert.equal(lost(enemy), Math.round(swing * 1.36), '90% of 130 vitality missing');
   assert.equal(hurt.state.playerHp, 13 + Math.round(lost(enemy) * 0.25));
 
   const calm = hurt.combat.cooldownFor('attack');
@@ -268,10 +296,10 @@ test('talents that change one hit: stronger fire, splashes, finishing blows, and
   assert.deepEqual(landing.map(lost), [slam, slam, 0]);
 });
 
-test('Second Bite: every third shot, the beasts strike that enemy too', () => {
+test('Second Bite: every sixth shot, the beasts strike that enemy too', () => {
   const enemy = foe(0, 5, { hp: 500, maxHp: 500 });
   const { combat, events, use } = arena({ heroId: 'beastmaster', talentId: 'second_bite' }, [enemy]);
-  for (let shot = 0; shot < 6; shot += 1) {
+  for (let shot = 0; shot < 12; shot += 1) {
     use('attack', enemy);
     combat.tick(5);
   }

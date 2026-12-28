@@ -24,6 +24,8 @@ const RUSH_REACH = 3.4;
 export const RUSH_STOP_DISTANCE = 1.7;
 // The target may step back while a hit is on its way.
 const RANGE_GRACE = 0.6;
+// How far beyond reach the hero follows an enemy before choosing another.
+const FOLLOW_DISTANCE = 1.5;
 
 const warden = (enemy) => enemy.profileKey === 'warden';
 const secondsFor = (effect, enemy) => (warden(enemy) ? effect.warden ?? effect.seconds : effect.seconds);
@@ -84,7 +86,28 @@ export function createCombat({
     return (1 + surge) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1);
   }
 
-  // Why an ability cannot be used right now, or null when it can.
+  // How close an enemy has to be for an ability, or null when that never matters.
+  function reachFor(slot) {
+    const ability = abilityFor(slot);
+    if (needsTarget(ability)) return ability.range;
+    return ability.kind === 'burst' ? ability.radius : null;
+  }
+
+  // Who an ability goes for when the player has not chosen: for an interrupt,
+  // someone casting; then the enemy already being fought, unless it got away;
+  // then whoever is closest.
+  function pickTarget(slot, current = null) {
+    const near = enemiesNear('hero', Infinity);
+    const reach = reachFor(slot);
+    const within = (enemy, distance) => near.includes(enemy) && distanceTo(enemy) <= distance;
+    const caster = abilityFor(slot).interrupts
+      && near.find((enemy) => isInterruptibleAttack(enemy.pendingEnemyAttack) && within(enemy, reach));
+    if (caster) return caster;
+    return within(current, reach + FOLLOW_DISTANCE) ? current : near[0] ?? null;
+  }
+
+  // Why an ability cannot be used right now, or null when it can. An ability that
+  // hits all around the hero takes a target only to check that it will hit.
   function blockReason(slot, target) {
     const state = getState();
     const ability = abilityFor(slot);
@@ -92,7 +115,7 @@ export function createCombat({
     if (needsTarget(ability) && (!target || target.dead || !canReach(target))) return 'invalid-target';
     if (state.actionCooldowns[slot] > 0) return 'cooldown';
     if (ability.kind === 'heal' && state.playerHp >= state.playerMaxHp && !healsCompanions()) return 'hp-full';
-    if (needsTarget(ability) && distanceTo(target) > ability.range) return 'out-of-range';
+    if (target && reachFor(slot) !== null && distanceTo(target) > reachFor(slot)) return 'out-of-range';
     return null;
   }
 
@@ -461,6 +484,8 @@ export function createCombat({
     hurt,
     healHero,
     moveSpeedMult,
+    pickTarget,
+    reachFor,
     recoveryFor,
     release,
     resetCompanions,

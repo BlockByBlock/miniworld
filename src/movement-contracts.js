@@ -69,6 +69,67 @@ export function isWalkablePoint({ x, z, padding = 0.55, navigation }) {
   return !pointHitsCollider(x, z, navigation.staticColliders, padding);
 }
 
+// Breadth-first walk over a grid. Returns the path to the target, or to the
+// closest point on foot when the target sits inside furniture such as a chest.
+export function findWalkPath(walkable, from, to, cellSize = 0.25) {
+  const cell = ({ x, z }) => ({ x: Math.round(x / cellSize) * cellSize, z: Math.round(z / cellSize) * cellSize });
+  const key = ({ x, z }) => `${x},${z}`;
+  const distance = ({ x, z }) => Math.hypot(x - to.x, z - to.z);
+  const start = cell(from);
+  const cameFrom = new Map([[key(start), null]]);
+  const queue = [start];
+  let closest = start;
+  for (const point of queue) {
+    if (distance(point) < distance(closest)) closest = point;
+    if (distance(point) <= cellSize) break;
+    for (const [dx, dz] of [[cellSize, 0], [-cellSize, 0], [0, cellSize], [0, -cellSize]]) {
+      const next = { x: point.x + dx, z: point.z + dz };
+      if (cameFrom.has(key(next)) || !walkable(next.x, next.z)) continue;
+      cameFrom.set(key(next), point);
+      queue.push(next);
+    }
+  }
+  const path = [];
+  for (let point = closest; point; point = cameFrom.get(key(point))) path.unshift(point);
+  return path;
+}
+
+function isClearWalk(walkable, from, to) {
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.2);
+  for (let step = 1; step <= steps; step += 1) {
+    const along = step / steps;
+    if (!walkable(from.x + (to.x - from.x) * along, from.z + (to.z - from.z) * along)) return false;
+  }
+  return true;
+}
+
+// Tells someone who walks on their own where to head next: straight on while
+// nothing is in the way, and otherwise around the furniture.
+export function createWalker(walkable) {
+  let goal = null;
+  let path = [];
+  return {
+    reset() {
+      goal = null;
+      path = [];
+    },
+    next(from, to) {
+      if (isClearWalk(walkable, from, to)) {
+        goal = null;
+        return to;
+      }
+      // Someone who moved a little is still found by the same way.
+      if (!goal || Math.hypot(goal.x - to.x, goal.z - to.z) > 0.8) {
+        goal = { x: to.x, z: to.z };
+        path = findWalkPath(walkable, from, to);
+      }
+      while (path.length > 1 && (isClearWalk(walkable, from, path[1])
+        || Math.hypot(path[0].x - from.x, path[0].z - from.z) < 0.05)) path.shift();
+      return path[0];
+    },
+  };
+}
+
 export function stepActorWithinMap(point, offsetX, offsetZ, bounds, isWalkable, padding = 0.55) {
   const nextX = clamp(point.x + offsetX, bounds.minX + padding, bounds.maxX - padding);
   const nextZ = clamp(point.z + offsetZ, bounds.minZ + padding, bounds.maxZ - padding);

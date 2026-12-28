@@ -663,6 +663,50 @@ kbd {
   gap: 5px;
 }
 
+.backpack-cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.backpack-drop {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 1px solid rgba(231, 129, 113, 0.6);
+  border-radius: 999px;
+  background: #2a1620;
+  color: #f5c4b5;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.backpack-cell:hover .backpack-drop,
+.backpack-cell:focus-within .backpack-drop,
+.backpack-slots.is-full .backpack-drop {
+  opacity: 1;
+}
+
+.backpack-drop:hover,
+.backpack-drop:focus-visible {
+  border-color: #f0a08c;
+  background: #7a2f33;
+  color: #fff;
+  outline: none;
+}
+
+@media (hover: none) {
+  .backpack-drop {
+    opacity: 1;
+  }
+}
+
 .backpack-slot {
   position: relative;
   display: grid;
