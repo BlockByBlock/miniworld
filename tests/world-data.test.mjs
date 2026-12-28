@@ -10,7 +10,7 @@ import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 11);
   assert.equal(WORLD_DATA.corridors.length, 10);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 88);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 87);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -223,13 +223,33 @@ test('rejects impossible difficulties', () => {
   assert.throws(() => validateWorldData(copy), /enemyHpMult/i);
 });
 
+const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
+
+function clipsIn(assetKey, url = WORLD_DATA.assets[assetKey]) {
+  const buffer = readFileSync(publicPath(url));
+  const { asset, animations = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+  // A skeleton that moves like another borrows its clips.
+  if (asset.extras?.clipsFrom) return clipsIn(null, asset.extras.clipsFrom);
+  return new Set(animations.map(({ name }) => name));
+}
+
+test('each kind of enemy has a model of its own, with every clip it plays', () => {
+  const looks = new Map();
+  for (const { profileKey, assetKey } of WORLD_DATA.enemySpawns) {
+    looks.set(profileKey, (looks.get(profileKey) ?? new Set()).add(assetKey));
+  }
+  const models = [...looks.values()].flatMap((keys) => [...keys]);
+  assert.equal(models.length, Object.keys(WORLD_DATA.enemyProfiles).length, 'one model per kind');
+  assert.equal(new Set(models).size, models.length, 'no two kinds look the same');
+  for (const assetKey of models) {
+    const clips = clipsIn(assetKey);
+    for (const clip of ['Idle', 'Walking_A', 'Running_A', 'Hit_A', 'Death_A', '1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop']) {
+      assert.ok(clips.has(clip), `${assetKey} has no ${clip}`);
+    }
+  }
+});
+
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
-  const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
-  const clipsIn = (assetKey) => {
-    const buffer = readFileSync(publicPath(WORLD_DATA.assets[assetKey]));
-    const { animations = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
-    return new Set(animations.map(({ name }) => name));
-  };
   const { heal, roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {

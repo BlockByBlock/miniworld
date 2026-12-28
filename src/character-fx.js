@@ -7,10 +7,11 @@ const rimPatchedMaterials = new WeakSet();
 const rimUniforms = {
   uRimColor: { value: new THREE.Color(0xe8b47c) },
   uRimBoost: { value: 0.95 },
+  uFill: { value: 0 },
 };
 
 const RIM_MOODS = {
-  town: { color: 0xdbe8d8, boost: 0.45 },
+  town: { color: 0xdbe8d8, boost: 0.45, fill: 0.04 },
   hub: { color: 0xe8b47c, boost: 0.95 },
   west: { color: 0xd99272, boost: 1.0 },
   east: { color: 0x7ccce6, boost: 1.05 },
@@ -21,7 +22,7 @@ const RIM_MOODS = {
 };
 
 // Patches a shared MeshStandardMaterial once with a lightweight view-dependent
-// Fresnel rim (4 ALU ops) so characters pop off dark stonework without cloning
+// Fresnel rim and a little fill so characters pop off dark stonework without cloning
 // materials per actor.
 function patchRimGlowMaterial(material) {
   if (!material?.isMeshStandardMaterial || rimPatchedMaterials.has(material)) return;
@@ -37,19 +38,21 @@ function patchRimGlowMaterial(material) {
     }
     shader.uniforms.uRimColor = rimUniforms.uRimColor;
     shader.uniforms.uRimBoost = rimUniforms.uRimBoost;
+    shader.uniforms.uFill = rimUniforms.uFill;
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 // ${RIM_MARKER}
 uniform vec3 uRimColor;
-uniform float uRimBoost;`,
+uniform float uRimBoost;
+uniform float uFill;`,
       )
       .replace(
         '#include <lights_fragment_begin>',
         `#include <lights_fragment_begin>
 totalEmissiveRadiance += uRimColor * 0.24 * uRimBoost *
-  pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.8);`,
+  pow(1.0 - saturate(dot(normal, geometryViewDir)), 2.8) + diffuseColor.rgb * uFill;`,
       );
   };
   material.customProgramCacheKey = () => `${previousCacheKey()}|${RIM_CACHE_KEY}`;
@@ -67,6 +70,8 @@ export function setCharacterRimMood(moodKey) {
   const mood = RIM_MOODS[moodKey] ?? RIM_MOODS.hub;
   rimUniforms.uRimColor.value.setHex(mood.color);
   rimUniforms.uRimBoost.value = mood.boost;
+  // A little light of their own, so nobody is lost in a dark corner.
+  rimUniforms.uFill.value = mood.fill ?? 0.22;
 }
 
 // Reuses one flash-material clone per unique base material (at most ~6 across
@@ -81,7 +86,7 @@ export function createHitFlashController() {
     if (!clone) {
       clone = base.clone();
       clone.emissive = new THREE.Color(0xffe6cc);
-      clone.emissiveIntensity = 0.66;
+      clone.emissiveIntensity = 0.3;
       patchRimGlowMaterial(clone);
       flashCloneByBase.set(base, clone);
     }

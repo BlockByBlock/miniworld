@@ -15,6 +15,7 @@ export function createWorldBuilder({
   recordZoneLight,
   recordFlameSite = null,
   getWaterMaterial = null,
+  finishFloor = (material) => material,
 }) {
   const tempBox = new THREE.Box3();
   const tempSize = new THREE.Vector3();
@@ -171,14 +172,19 @@ export function createWorldBuilder({
     fitStaticVisual(template, { width: 1.92, depth: 1.92 });
     template.updateMatrixWorld(true);
 
-    const translation = new THREE.Matrix4();
+    const placement = new THREE.Matrix4();
     template.traverse((child) => {
       if (!child.isMesh) return;
       floorTileGeometry ??= withoutUndersides(child.geometry, child.matrixWorld);
-      const tiles = new THREE.InstancedMesh(floorTileGeometry, child.material, placements.length);
+      const tiles = new THREE.InstancedMesh(floorTileGeometry, finishFloor(child.material), placements.length);
       tiles.name = 'instanced-floor-tiles';
+      tiles.userData.castsNoShade = true;
       placements.forEach(({ x, z }, index) => {
-        tiles.setMatrixAt(index, translation.makeTranslation(x, 0, z));
+        // Turned and settled a little differently, so the pattern does not repeat.
+        const turn = Math.abs(Math.round(x * 7.3 + z * 11.9)) % 4;
+        const settled = (Math.abs(Math.sin(x * 12.99 + z * 78.23)) - 0.5) * 0.03;
+        placement.makeRotationY((turn * Math.PI) / 2).setPosition(x, settled, z);
+        tiles.setMatrixAt(index, placement);
       });
       tiles.instanceMatrix.needsUpdate = true;
       tiles.computeBoundingSphere();
@@ -471,8 +477,8 @@ export function createWorldBuilder({
     },
     bookcases: () => {
       // The camera sees the east shelves only from behind, so those are bare.
-      for (const [z, shelf] of [[-21, 'bookcase'], [-25, 'bookcaseEmpty'], [-29, 'bookcase']]) {
-        addDecoration(shelf, -10.4, z, {
+      for (const z of [-21, -25, -29]) {
+        addDecoration('bookcase', -10.4, z, {
           height: 2.35,
           rotationY: Math.PI / 2,
           colliderWidth: 0.75,

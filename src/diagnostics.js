@@ -559,6 +559,7 @@ export function installDiagnostics(game) {
     clearRoom() {
       clearEnemies((enemy) => enemy.roomId === state.currentRoomId);
     },
+    restoreShade: () => game.restoreShade(),
     openGateById(corridorId) {
       const gate = findGate(corridorId);
       if (!gate) throw new Error(`No gate for ${corridorId}.`);

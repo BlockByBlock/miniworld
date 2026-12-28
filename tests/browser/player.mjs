@@ -48,7 +48,15 @@ export async function openGame(page, url) {
   });
 
   async function screenshot(path) {
-    await page.evaluate(() => { window.__skipDrawing = false; });
+    await page.evaluate(() => {
+      // The shadows baked at startup were skipped along with everything else.
+      if (window.__skipDrawing && !window.__shadeDrawn) {
+        window.__skipDrawing = false;
+        window.__cryptTest.restoreShade();
+        window.__shadeDrawn = true;
+      }
+      window.__skipDrawing = false;
+    });
     await frames();
     await page.screenshot({ path });
     await page.evaluate(() => { window.__skipDrawing = true; });

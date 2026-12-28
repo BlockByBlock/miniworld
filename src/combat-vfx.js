@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SIGIL, sheetCell } from './spell-shapes.js';
 
 const TELEGRAPH_VERT = /* glsl */ `
   varying vec2 vLocal;
@@ -18,11 +19,17 @@ const TELEGRAPH_FRAG = /* glsl */ `
   uniform float uWarn;
   uniform vec3 uColor;
   uniform vec3 uAccent;
+  uniform sampler2D uSheet;
   varying vec2 vLocal;
 
   void main() {
     float r = length(vLocal);
     if (r > 1.0) discard;
+
+    // The Order's eye, turning slowly and lighting up as the blow comes near.
+    float turn = uTime * 0.35;
+    vec2 at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * vLocal;
+    float mark = texture2D(uSheet, (${sheetCell(SIGIL.void)} + at * 0.48 + 0.5) / vec2(4.0, 3.0)).r;
 
     float edge = 1.0 - r;
     float rimSoft = 1.0 - smoothstep(0.0, 0.22, edge);
@@ -36,17 +43,17 @@ const TELEGRAPH_FRAG = /* glsl */ `
     float bands = smoothstep(0.0, 0.14, band) * (1.0 - smoothstep(0.24, 0.42, band)) * (1.0 - inside * 0.65);
 
     float alpha = 0.11 + inside * 0.26 + front * 0.44 + rimSoft * 0.22 + rimCore * 0.62 + bands * 0.09;
-    alpha += uWarn * (0.12 + inside * 0.16);
+    alpha += uWarn * (0.12 + inside * 0.16) + mark * (0.2 + uFill * 0.55);
 
     vec3 col = uColor * (0.78 + inside * 0.34 + rimCore * 0.52)
-             + uAccent * (front * 0.68 + rimCore * 0.28 + uWarn * 0.24);
+             + uAccent * (front * 0.68 + rimCore * 0.28 + uWarn * 0.24 + mark * (0.3 + uFill * 0.6));
     gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
   }
 `;
 
 const WHITE_COLOR = new THREE.Color(0xffffff);
 
-export function createTelegraphPool(scene, capacity = 6) {
+export function createTelegraphPool(scene, sigils, capacity = 6) {
   const sharedGeometry = new THREE.PlaneGeometry(2, 2);
   sharedGeometry.rotateX(-Math.PI / 2);
   const sharedTime = { value: 0 };
@@ -59,6 +66,7 @@ export function createTelegraphPool(scene, capacity = 6) {
       uWarn: { value: 0 },
       uColor: { value: new THREE.Color(0xc44743) },
       uAccent: { value: new THREE.Color(0xffbfa8) },
+      uSheet: { value: sigils },
     };
     const material = new THREE.ShaderMaterial({
       name: 'combat-telegraph-shader',
@@ -122,177 +130,6 @@ export function createTelegraphPool(scene, capacity = 6) {
     acquire,
     updateSlot,
     release,
-    clear,
-    setPrewarmVisible,
-  };
-}
-
-// Curved crescent ribbon geometry for sweeping melee steel slash arcs.
-function buildSlashArcGeometry(innerRadius = 0.85, outerRadius = 1.95, spanAngle = Math.PI * 0.82, segments = 22) {
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-
-  for (let i = 0; i <= segments; i += 1) {
-    const u = i / segments;
-    const angle = (u - 0.5) * spanAngle;
-    // Taper arc thickness slightly at the start and tip for a sharp blade profile.
-    const taper = Math.sin(u * Math.PI);
-    const rOut = innerRadius + (outerRadius - innerRadius) * (0.45 + 0.55 * Math.pow(taper, 0.45));
-    const rIn = innerRadius + (outerRadius - innerRadius) * 0.14 * (1 - taper);
-    const sinA = Math.sin(angle);
-    const cosA = Math.cos(angle);
-    const lift = Math.sin(angle) * 0.12;
-
-    positions.push(sinA * rIn, lift, cosA * rIn);
-    uvs.push(u, 0);
-    positions.push(sinA * rOut, lift, cosA * rOut);
-    uvs.push(u, 1);
-
-    if (i < segments) {
-      const base = i * 2;
-      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
-    }
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  return geometry;
-}
-
-const SLASH_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-// Leading-edge + wake envelope modeled after World of ClaudeCraft's steel_sweep.ts.
-const SLASH_FRAG = /* glsl */ `
-  precision highp float;
-  uniform float uAge;
-  uniform vec3 uColor;
-  varying vec2 vUv;
-
-  void main() {
-    float head = clamp(uAge / 0.62, 0.0, 1.0) * 1.24 - 0.12;
-    float lead = 1.0 - smoothstep(0.035, 0.20, abs(vUv.x - head));
-    float wake = smoothstep(head - 0.68, head - 0.10, vUv.x)
-               * (1.0 - smoothstep(head - 0.04, head + 0.08, vUv.x));
-    float sweep = lead * 1.25 + wake * 0.62;
-
-    // Bright crisp cutting edge near outer radius (vUv.y ~ 0.85), soft inner fade.
-    float bladeEdge = smoothstep(0.0, 0.78, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
-    float coreLine = 1.0 - smoothstep(0.0, 0.14, abs(vUv.y - 0.84));
-    float fadeOut = 1.0 - smoothstep(0.58, 1.0, uAge);
-
-    float intensity = sweep * (bladeEdge * 0.82 + coreLine * 0.75) * fadeOut;
-    if (intensity <= 0.01) discard;
-
-    vec3 hotCore = mix(uColor, vec3(1.0, 0.98, 0.92), clamp(coreLine * 0.7 + lead * 0.45, 0.0, 1.0));
-    gl_FragColor = vec4(hotCore * (1.1 + lead * 0.5), clamp(intensity, 0.0, 0.92));
-  }
-`;
-
-export function createSlashArcPool(scene, capacity = 5) {
-  const sharedGeometry = buildSlashArcGeometry();
-  const slots = [];
-  let swingParity = 1;
-
-  for (let i = 0; i < capacity; i += 1) {
-    const uniforms = {
-      uAge: { value: 1 },
-      uColor: { value: new THREE.Color(0xf4ddb0) },
-    };
-    const material = new THREE.ShaderMaterial({
-      name: 'sword-slash-arc',
-      uniforms,
-      vertexShader: SLASH_VERT,
-      fragmentShader: SLASH_FRAG,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-    });
-    const mesh = new THREE.Mesh(sharedGeometry, material);
-    mesh.name = `sword-slash-arc-${i}`;
-    mesh.visible = false;
-    mesh.renderOrder = 4;
-    scene.add(mesh);
-    slots.push({ mesh, uniforms, life: 0, duration: 0.24, active: false });
-  }
-
-  function acquireSlot() {
-    return slots.find((candidate) => !candidate.active) ?? slots[0];
-  }
-
-  function trigger(origin, facingY, colorHex = 0xf4ddb0, size = 1) {
-    const slot = acquireSlot();
-    swingParity *= -1;
-    slot.active = true;
-    slot.life = 0;
-    slot.duration = 0.24;
-    slot.uniforms.uAge.value = 0;
-    slot.uniforms.uColor.value.set(colorHex ?? 0xf4ddb0);
-    slot.mesh.position.set(origin.x, origin.y + 1.06, origin.z);
-    slot.mesh.rotation.set(0.18 * swingParity, facingY, 0.22 * swingParity);
-    slot.mesh.scale.set(swingParity * size, 1, size);
-    slot.mesh.visible = true;
-  }
-
-  function triggerWhirlwind(origin, facingY, radius = 3.6, colorHex = 0xe59866) {
-    const scale = Math.max(1, radius / 1.95);
-    for (let index = 0; index < 2; index += 1) {
-      const slot = acquireSlot();
-      const dir = index === 0 ? 1 : -1;
-      slot.active = true;
-      slot.life = 0;
-      slot.duration = 0.34;
-      slot.uniforms.uAge.value = 0;
-      slot.uniforms.uColor.value.set(colorHex ?? 0xe59866);
-      slot.mesh.position.set(origin.x, origin.y + 1.04 + index * 0.08, origin.z);
-      slot.mesh.rotation.set(0.05 * dir, facingY + index * Math.PI, 0.06 * dir);
-      slot.mesh.scale.set(scale * dir, 1, scale);
-      slot.mesh.visible = true;
-    }
-  }
-
-  function update(delta) {
-    for (const slot of slots) {
-      if (!slot.active) continue;
-      slot.life += delta;
-      const progress = slot.life / slot.duration;
-      if (progress >= 1) {
-        slot.active = false;
-        slot.mesh.visible = false;
-        continue;
-      }
-      slot.uniforms.uAge.value = progress;
-    }
-  }
-
-  function clear() {
-    for (const slot of slots) {
-      slot.active = false;
-      slot.mesh.visible = false;
-    }
-  }
-
-  function setPrewarmVisible(visible) {
-    const first = slots[0];
-    if (!first || first.active) return;
-    first.mesh.position.set(0, visible ? -100 : 0, 0);
-    first.uniforms.uAge.value = 0.35;
-    first.mesh.visible = visible;
-  }
-
-  return {
-    trigger,
-    triggerWhirlwind,
-    update,
     clear,
     setPrewarmVisible,
   };

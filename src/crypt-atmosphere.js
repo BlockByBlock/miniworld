@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SIGIL, sheetCell } from './spell-shapes.js';
 
 const BRANCH_PARTICLE_STYLE = {
   hub: { color: 0xf4c882, count: 80, rise: 1.9, life: 5.5, size: 0.42, swirl: 0.25 },
@@ -311,7 +312,7 @@ function centerForRoom(rooms, roomId, fallbackX, fallbackZ) {
 
 // Pure procedural GLSL floor sigils (zero texture VRAM) for the Hub compass
 // rosette and Warden's Keep ritual circle.
-export function createFloorSigils(zoneRenderGroups, rooms = []) {
+export function createFloorSigils(zoneRenderGroups, rooms, sigils) {
   const sharedTime = { value: 0 };
 
   const hubUniforms = {
@@ -396,6 +397,7 @@ export function createFloorSigils(zoneRenderGroups, rooms = []) {
   const wardenUniforms = {
     uTime: sharedTime,
     uPhaseTwo: { value: 0 },
+    uSheet: { value: sigils },
   };
   const wardenMaterial = new THREE.ShaderMaterial({
     name: 'warden-floor-sigil',
@@ -416,41 +418,29 @@ export function createFloorSigils(zoneRenderGroups, rooms = []) {
       precision highp float;
       uniform float uTime;
       uniform float uPhaseTwo;
+      uniform sampler2D uSheet;
       varying vec2 vLocal;
 
-      float ringBand(float r, float center, float halfW) {
-        return 1.0 - smoothstep(halfW * 0.35, halfW, abs(r - center));
+      float design(vec2 cell, vec2 at, float turn) {
+        if (max(abs(at.x), abs(at.y)) > 1.0) return 0.0;
+        float c = cos(turn);
+        float s = sin(turn);
+        return texture2D(uSheet, (cell + mat2(c, s, -s, c) * at * 0.485 + 0.5) / vec2(4.0, 3.0)).r;
       }
 
       void main() {
         float r = length(vLocal);
         if (r > 1.0) discard;
-        float spin = uTime * (0.14 + uPhaseTwo * 0.32);
-        float ang = atan(vLocal.y, vLocal.x) + spin;
-        float revAng = atan(vLocal.y, vLocal.x) - spin * 1.4;
-
-        float outerRing = ringBand(r, 0.90, 0.024);
-        float midRing = ringBand(r, 0.64, 0.02);
-        float innerRing = ringBand(r, 0.30, 0.018);
-
-        float runeArc = step(0.44, fract((ang / 6.2831853 + 0.5) * 18.0))
-                      * smoothstep(0.70, 0.72, r) * (1.0 - smoothstep(0.84, 0.86, r));
-        float innerGlyphs = step(0.58, fract((revAng / 6.2831853 + 0.5) * 12.0))
-                          * smoothstep(0.36, 0.38, r) * (1.0 - smoothstep(0.56, 0.58, r));
-
-        float spokeSector = abs(fract((ang / 6.2831853 + 0.5) * 6.0) - 0.5);
-        float spokes = (1.0 - smoothstep(0.0, 0.025, spokeSector * max(r, 0.15)))
-                     * smoothstep(0.30, 0.34, r) * (1.0 - smoothstep(0.88, 0.92, r));
-
+        float spin = uTime * (0.05 + uPhaseTwo * 0.16);
+        // The Order's eye, inside a slower wheel of runes turning the other way.
+        float eye = design(${sheetCell(SIGIL.void)}, vLocal * 1.52, spin) * step(r, 0.658);
+        float wheel = design(${sheetCell(SIGIL.ward)}, vLocal, -spin * 0.6) * smoothstep(0.7, 0.74, r);
         float pulse = 0.78 + 0.22 * sin(uTime * (2.4 + uPhaseTwo * 3.8) - r * 5.0);
-        vec3 baseCol = mix(vec3(0.62, 0.47, 0.96), vec3(0.95, 0.28, 0.48), uPhaseTwo);
-        vec3 accentCol = mix(vec3(0.84, 0.74, 1.0), vec3(1.0, 0.62, 0.74), uPhaseTwo);
-
-        float mask = outerRing * 0.65 + midRing * 0.52 + innerRing * 0.48
-                   + runeArc * 0.48 + innerGlyphs * 0.34 + spokes * 0.36;
-        vec3 col = mix(baseCol, accentCol, clamp(outerRing + runeArc * 0.6, 0.0, 1.0));
-        float alpha = mask * pulse * (0.46 + uPhaseTwo * 0.22);
-        gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
+        vec3 deep = mix(vec3(0.42, 0.24, 0.92), vec3(0.95, 0.16, 0.34), uPhaseTwo);
+        vec3 pale = mix(vec3(0.84, 0.74, 1.0), vec3(1.0, 0.66, 0.74), uPhaseTwo);
+        float ink = eye + wheel * 0.8;
+        float alpha = (ink * 0.62 + (1.0 - r) * 0.07) * pulse * (0.72 + uPhaseTwo * 0.4);
+        gl_FragColor = vec4(mix(deep, pale, ink * ink), clamp(alpha, 0.0, 0.85));
       }
     `,
   });

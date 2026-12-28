@@ -12,16 +12,6 @@ function isIdentity({ offset, repeat, rotation }) {
   return offset.x === 0 && offset.y === 0 && repeat.x === 1 && repeat.y === 1 && rotation === 0;
 }
 
-// Untextured props keep their colors on the vertices and share one material.
-const paintedMaterials = new Map();
-function paintedMaterial({ roughness, side }) {
-  const key = `${roughness.toFixed(1)}|${side}`;
-  if (!paintedMaterials.has(key)) {
-    paintedMaterials.set(key, new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0.1, side }));
-  }
-  return paintedMaterials.get(key);
-}
-
 // The camera always looks down, so a face pointing at the floor is never seen.
 const UNDERSIDE = -0.7;
 
@@ -44,9 +34,14 @@ export function withoutUndersides(geometry, matrix) {
   return bake([mesh], true, new THREE.Matrix4());
 }
 
+const isTwoSided = ({ material }) => material?.side === THREE.DoubleSide;
+
+// A two-sided prop, such as a banner, gets a second skin facing the other way,
+// so everything can be drawn with the same one-sided material.
 function bake(meshes, textured, inverse) {
-  const vertexCount = meshes.reduce((sum, { geometry }) => sum + geometry.getAttribute('position').count, 0);
-  const indexCount = meshes.reduce((sum, { geometry }) => (
+  const skins = meshes.flatMap((mesh) => (isTwoSided(mesh) ? [[mesh, 1], [mesh, -1]] : [[mesh, 1]]));
+  const vertexCount = skins.reduce((sum, [{ geometry }]) => sum + geometry.getAttribute('position').count, 0);
+  const indexCount = skins.reduce((sum, [{ geometry }]) => (
     sum + (geometry.index?.count ?? geometry.getAttribute('position').count)), 0);
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
@@ -57,7 +52,7 @@ function bake(meshes, textured, inverse) {
   const normalMatrix = new THREE.Matrix3();
   let vertex = 0;
   let cursor = 0;
-  for (const { geometry, material, matrixWorld } of meshes) {
+  for (const [{ geometry, material, matrixWorld }, facing] of skins) {
     const position = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
     const uv = geometry.getAttribute('uv');
@@ -66,15 +61,17 @@ function bake(meshes, textured, inverse) {
     for (let index = 0; index < position.count; index += 1) {
       const at = vertex + index;
       point.fromBufferAttribute(position, index).applyMatrix4(matrix).toArray(positions, at * 3);
-      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().toArray(normals, at * 3);
+      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing).toArray(normals, at * 3);
       if (textured) extra.set([uv.getX(index), uv.getY(index)], at * 2);
       else material.color.toArray(extra, at * 3);
     }
     const count = geometry.index?.count ?? position.count;
     const corner = (index) => vertex + (geometry.index ? geometry.index.getX(index) : index);
     for (let index = 0; index < count; index += 3) {
-      const [a, b, c] = [corner(index), corner(index + 1), corner(index + 2)];
-      if (material?.side !== THREE.DoubleSide && isUnderside(positions, a, b, c)) continue;
+      const [a, b, c] = facing > 0
+        ? [corner(index), corner(index + 1), corner(index + 2)]
+        : [corner(index), corner(index + 2), corner(index + 1)];
+      if (isUnderside(positions, a, b, c)) continue;
       indices.set([a, b, c], cursor);
       cursor += 3;
     }
@@ -92,18 +89,20 @@ function bake(meshes, textured, inverse) {
 // `keep` holds roots that still move or can be clicked. Emptied roots stay in
 // place, because colliders refer to them. With `cell`, props are joined per
 // square of that many meters, so a large area is still only drawn where seen.
-export function mergeStatics(group, { keep = new Set(), cell = 0 } = {}) {
+// `finish` returns the material to draw a prop's own material with. Untextured
+// props all get the same one, with their colors on the vertices.
+export function mergeStatics(group, finish, { keep = new Set(), cell = 0 } = {}) {
   group.updateMatrixWorld(true);
   const buckets = new Map();
   const collect = (object) => {
     if (keep.has(object)) return;
     if (object.isMesh && isPlain(object) && object.geometry.getAttribute('normal')) {
       const { material } = object;
-      const shared = material.map ? null : paintedMaterial(material);
+      const surface = finish(material);
       const { elements } = object.matrixWorld;
       const square = cell ? `${Math.floor(elements[12] / cell)},${Math.floor(elements[14] / cell)}|` : '';
-      const key = `${square}${shared ? shared.uuid : `${material.map.uuid}|${material.side}`}`;
-      if (!buckets.has(key)) buckets.set(key, { material: shared ?? material, textured: !shared, meshes: [] });
+      const key = `${square}${surface.uuid}`;
+      if (!buckets.has(key)) buckets.set(key, { material: surface, textured: Boolean(material.map), meshes: [] });
       buckets.get(key).meshes.push(object);
     }
     object.children.forEach(collect);

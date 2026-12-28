@@ -3,20 +3,27 @@ import test from 'node:test';
 import * as THREE from 'three';
 
 import { createSpellFx } from '../src/spell-fx.js';
+import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
+import { mergeCharacter } from '../src/character-merge.js';
 import { mergeStatics } from '../src/static-merge.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const origin = { x: 0, y: 0, z: 0 };
 
 function stage() {
-  const drawn = { sprites: 0, chunks: 0 };
+  const drawn = { sprites: 0, chunks: 0, shapes: 0 };
   const count = (kind) => (spec) => {
     drawn[kind] += 1;
-    for (const [key, value] of Object.entries(spec)) assert.ok(Number.isFinite(value), `${kind} got ${key} = ${value}`);
-    assert.ok(!(spec.life <= 0), 'a sprite needs time to be seen');
+    for (const [key, value] of Object.entries(spec)) {
+      if (typeof value !== 'boolean') assert.ok(Number.isFinite(value), `${kind} got ${key} = ${value}`);
+    }
+    assert.ok(!(spec.life <= 0), 'an effect needs time to be seen');
+    if (spec.coarseness) assert.ok(Number.isInteger(spec.coarseness), 'a volume with a fraction shows a seam');
   };
-  const show = createSpellShow({ sprite: count('sprites'), chunk: count('chunks') }, { flash() {} });
+  const show = createSpellShow({
+    sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'),
+  }, { flash() {} });
   return { drawn, show };
 }
 
@@ -28,6 +35,8 @@ test('every ability of every hero has an effect of its own when it goes off', ()
     show.charge(ability.icon, origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
     show.release(ability.icon, { hero: origin, yaw: 0, target: { x: 3, y: 0, z: 0 }, ability, color: 0xffffff });
     assert.ok(drawn.sprites > 0, `${ability.name} shows nothing`);
+    // Quick basic attacks stay light; everything else draws on the ground or in the air.
+    if (ability.cooldown > 2) assert.ok(drawn.shapes > 0, `${ability.name} is only sparks`);
     if (!ability.projectile) continue;
     const before = drawn.sprites;
     show.impact(ability.projectile, origin);
@@ -46,8 +55,8 @@ test('reduced motion keeps effects but thins them out', () => {
 });
 
 test('an idle effect buffer draws nothing, and a full one replaces its oldest sprites', () => {
-  const fx = createSpellFx(new THREE.Texture());
-  const [chunks, sprites] = fx.group.children;
+  const fx = createSpellFx({ particles: new THREE.Texture(), sigils: new THREE.Texture(), noise: new THREE.Texture() });
+  const [shapes, chunks, sprites] = fx.group.children;
   assert.equal(sprites.geometry.instanceCount, 0);
   fx.sprite({ ...origin, life: 0.5 });
   fx.chunk({ ...origin, life: 0.2 });
@@ -57,6 +66,14 @@ test('an idle effect buffer draws nothing, and a full one replaces its oldest sp
   assert.deepEqual([sprites.geometry.instanceCount, chunks.geometry.instanceCount], [0, 0]);
 
   const capacity = sprites.geometry.getAttribute('aOrigin').count;
+  const [decals, volumes] = shapes.children;
+  fx.decal({ design: SIGIL.fire, life: 0.4 });
+  fx.volume({ form: FORM.sphere, life: 0.4 });
+  fx.update(0.1, origin);
+  assert.deepEqual([decals.geometry.instanceCount, volumes.geometry.instanceCount], [1, 1]);
+  fx.update(0.4, origin);
+  assert.deepEqual([decals.geometry.instanceCount, volumes.geometry.instanceCount], [0, 0]);
+
   for (let index = 0; index < capacity + 5; index += 1) fx.sprite({ ...origin, x: index, life: 1 });
   fx.update(0.1);
   assert.equal(sprites.geometry.instanceCount, capacity);
@@ -77,7 +94,12 @@ test('merging props keeps every face the camera can see and leaves moving ones a
   add(group, 8, new THREE.MeshStandardMaterial({ color: 0xff0000 }));
   add(moving, 12, new THREE.MeshStandardMaterial({ map: picture }));
   group.add(moving);
-  mergeStatics(group, { keep: new Set([moving]) });
+  const surfaces = new Map();
+  const finish = ({ map }) => {
+    if (!surfaces.has(map)) surfaces.set(map, new THREE.MeshLambertMaterial({ map, vertexColors: !map }));
+    return surfaces.get(map);
+  };
+  mergeStatics(group, finish, { keep: new Set([moving]) });
   const merged = group.children.filter(({ name }) => name === 'merged-statics');
   assert.equal(merged.length, 2, 'one per picture, one for painted props');
   assert.deepEqual(merged.map(({ geometry }) => geometry.index.count / 3).sort((a, b) => a - b), [10, 20], 'a box loses only its underside');
@@ -85,4 +107,65 @@ test('merging props keeps every face the camera can see and leaves moving ones a
   const bounds = new THREE.Box3().setFromObject(merged.find(({ material }) => material.map));
   assert.deepEqual([bounds.min.x, bounds.max.x], [-0.5, 4.5]);
   assert.deepEqual(merged.find(({ material }) => material.vertexColors).geometry.getAttribute('color').array.slice(0, 3), new Float32Array([1, 0, 0]));
+});
+
+test('a two-sided prop keeps both of its sides when it is merged', () => {
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x00ff00, side: THREE.DoubleSide })));
+  mergeStatics(group, () => new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const { index, attributes: { normal } } = group.children[0].geometry;
+  assert.equal(index.count / 3, 4);
+  assert.deepEqual([...new Set(Array.from({ length: normal.count }, (_, at) => normal.getZ(at)))].sort(), [-1, 1]);
+});
+
+test('joining a character keeps its shape in every pose, held weapons included', () => {
+  const [hip, hand] = [new THREE.Bone(), new THREE.Bone()];
+  hand.position.set(0, 1, 0);
+  hip.add(hand);
+  const skeletonRoot = new THREE.Group();
+  skeletonRoot.add(hip);
+  skeletonRoot.updateMatrixWorld(true);
+  const picture = new THREE.Texture();
+  const limb = (bone, y) => {
+    const geometry = new THREE.BoxGeometry(0.2, 0.2, 0.2).translate(0, y, 0);
+    const { count } = geometry.getAttribute('position');
+    geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Array.from({ length: count * 4 }, (_, at) => (at % 4 ? 0 : bone)), 4));
+    geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: count * 4 }, (_, at) => (at % 4 ? 0 : 1)), 4));
+    const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial({ map: picture }));
+    skeletonRoot.add(mesh);
+    mesh.bind(new THREE.Skeleton([hip, hand]), new THREE.Matrix4());
+    return mesh;
+  };
+  limb(0, 0);
+  limb(1, 1);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1, 0.1), new THREE.MeshStandardMaterial({ map: picture }));
+  blade.position.set(0.5, 0, 0);
+  hand.add(blade);
+
+  const outline = () => {
+    skeletonRoot.updateMatrixWorld(true);
+    const bounds = new THREE.Box3();
+    const point = new THREE.Vector3();
+    skeletonRoot.traverse((mesh) => {
+      if (!mesh.isMesh) return;
+      mesh.skeleton?.update();
+      for (let at = 0; at < mesh.geometry.getAttribute('position').count; at += 1) {
+        bounds.expandByPoint(mesh.getVertexPosition(at, point).applyMatrix4(mesh.matrixWorld));
+      }
+    });
+    return [...bounds.min.toArray(), ...bounds.max.toArray()].map((value) => Number(value.toFixed(4)));
+  };
+  const poses = [[0, 0], [0.7, -1.1]];
+  const pose = ([turn, reach]) => {
+    hip.rotation.z = turn;
+    hand.rotation.x = reach;
+    return outline();
+  };
+  const before = poses.map(pose);
+  pose(poses[0]);
+  mergeCharacter(skeletonRoot);
+  const drawn = [];
+  skeletonRoot.traverse((mesh) => { if (mesh.isMesh) drawn.push(mesh); });
+  assert.equal(drawn.length, 1, 'one look, one draw call');
+  assert.deepEqual(poses.map(pose), before);
 });

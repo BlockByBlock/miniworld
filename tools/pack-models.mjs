@@ -6,10 +6,12 @@
 // Every KayKit adventurer has the same skeleton and the same clips, so the
 // clips are stored once in hero_clips.glb and stripped from each character.
 // Likewise every prop in a KayKit pack uses the same picture, so one model keeps
-// it and the others name that model in `extras.mapFrom`; linkSharedMaps() in
-// src/models.js joins them again.
+// it and the others name that model in `extras.mapFrom`. Skeletons that move alike
+// share clips the same way, through `clipsFrom`. linkSharedParts() in src/models.js
+// joins everything again.
 
 import { createHash } from 'node:crypto';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +24,10 @@ const HERO_CLIPS = [
   '1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '2H_Melee_Attack_Chop', 'Block',
   'Dualwield_Melee_Attack_Chop', '2H_Ranged_Shoot', 'Spellcast_Raise', 'Spellcast_Shoot', 'Spellcasting', 'Cheer',
 ];
+const ENEMY_CLIPS = [
+  'Death_A', 'Hit_A', 'Idle', 'Idle_Combat', 'Running_A', 'Walking_A',
+  '1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop', 'Spellcast_Raise',
+];
 const BEAST_CLIPS = ['Attack', 'Attack_Headbutt', 'Death', 'Gallop', 'Idle_HitReact_Left', 'Walk', 'Idle_2', 'Idle'];
 
 const JOBS = [
@@ -29,9 +35,16 @@ const JOBS = [
   ...['knight', 'ranger', 'rogue', 'mage', 'barbarian'].map((name) => ({
     from: `chars/players/${name}.glb`, to: `chars/players/${name}.glb`, clips: [],
   })),
+  ...['mage', 'warrior', 'golem'].map((name) => ({
+    from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: ENEMY_CLIPS,
+  })),
+  // These two move exactly as the other two do.
+  ...[['minion', 'mage'], ['rogue', 'warrior']].map(([name, twin]) => ({
+    from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: [], clipsFrom: `chars/enemies/skeleton_${twin}.glb`,
+  })),
   { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
-  ...['axe_2handed', 'crossbow_2handed', 'staff', 'shield_square'].map((name) => ({
+  ...['axe_2handed', 'crossbow_2handed', 'staff', 'shield_square', 'skeleton_staff', 'skeleton_axe'].map((name) => ({
     from: `weapons/${name}.glb`, to: `weapons/${name}.glb`, clips: [],
   })),
   ...[
@@ -151,10 +164,63 @@ function compact(gltf, binary) {
   return Buffer.concat(chunks);
 }
 
-function pack({ from, to, clips, clipsOnly = false }, sourceRoot) {
+const COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+const ARRAYS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5126: Float32Array };
+
+function readAccessor(gltf, binary, id) {
+  const { bufferView, byteOffset = 0, componentType, count, type } = gltf.accessors[id];
+  const view = gltf.bufferViews[bufferView];
+  const packed = view.extensions?.[MESHOPT];
+  let bytes;
+  if (packed) {
+    bytes = new Uint8Array(packed.count * packed.byteStride);
+    const source = binary.subarray(packed.byteOffset ?? 0, (packed.byteOffset ?? 0) + packed.byteLength);
+    MeshoptDecoder.decodeGltfBuffer(bytes, packed.count, packed.byteStride, source, packed.mode, packed.filter);
+  } else {
+    bytes = new Uint8Array(binary.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength));
+  }
+  const width = COMPONENTS[type];
+  const stride = (view.byteStride ?? packed?.byteStride ?? 0) || width * ARRAYS[componentType].BYTES_PER_ELEMENT;
+  return Array.from({ length: count }, (_, at) => [...new ARRAYS[componentType](bytes.buffer.slice(
+    byteOffset + at * stride, byteOffset + at * stride + width * ARRAYS[componentType].BYTES_PER_ELEMENT,
+  ))]);
+}
+
+// Clips describe every bone three times over, even the ones that hold still, and
+// each track costs a few hundred bytes of description. Drops tracks that move no
+// skin, and those that only repeat the pose the model already stands in.
+function dropStillTracks(gltf, binary) {
+  const moving = new Set((gltf.skins ?? []).flatMap(({ joints }) => joints));
+  const parents = new Map();
+  gltf.nodes.forEach(({ children = [] }, id) => children.forEach((child) => parents.set(child, id)));
+  for (const id of [...moving]) for (let at = parents.get(id); at !== undefined; at = parents.get(at)) moving.add(at);
+  gltf.nodes.forEach(({ mesh }, id) => { if (mesh !== undefined) moving.add(id); });
+  const rest = { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+  let dropped = 0;
+  for (const animation of gltf.animations ?? []) {
+    animation.channels = animation.channels.filter(({ sampler, target }) => {
+      if (moving.size > 0 && !moving.has(target.node)) { dropped += 1; return false; }
+      const accessor = gltf.accessors[animation.samplers[sampler].output];
+      const scale = accessor.normalized ? { 5120: 127, 5122: 32767 }[accessor.componentType] : 1;
+      const pose = gltf.nodes[target.node][target.path] ?? rest[target.path];
+      const still = readAccessor(gltf, binary, animation.samplers[sampler].output)
+        .every((key) => key.every((value, axis) => Math.abs(value / scale - pose[axis]) < 5e-4));
+      if (still) dropped += 1;
+      return !still;
+    });
+    const used = [...new Set(animation.channels.map(({ sampler }) => sampler))];
+    animation.samplers = used.map((id) => animation.samplers[id]);
+    for (const channel of animation.channels) channel.sampler = used.indexOf(channel.sampler);
+  }
+  return dropped;
+}
+
+function pack({ from, to, clips, clipsOnly = false, clipsFrom }, sourceRoot) {
   const { gltf, binary } = readGlb(join(sourceRoot, from));
   gltf.animations = (gltf.animations ?? []).filter(({ name }) => clips.includes(name));
   if (gltf.animations.length === 0) delete gltf.animations;
+  if (clipsFrom) gltf.asset.extras = { ...gltf.asset.extras, clipsFrom: `/assets/models/${clipsFrom}` };
+  dropStillTracks(gltf, binary);
   if (clipsOnly) {
     for (const key of ['meshes', 'skins', 'materials', 'textures', 'images', 'samplers']) delete gltf[key];
     for (const node of gltf.nodes) {
@@ -204,6 +270,7 @@ if (!sourceRoot) {
   console.error('Usage: node tools/pack-models.mjs <path to World of ClaudeCraft public/models>');
   process.exit(1);
 }
+await MeshoptDecoder.ready;
 for (const job of JOBS) {
   const { to, bytes } = pack(job, sourceRoot);
   console.log(`${to} ${Math.round(bytes / 1024)} KB`);

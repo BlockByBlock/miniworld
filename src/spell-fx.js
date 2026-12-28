@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createRing, instanced } from './instance-ring.js';
+import { createSpellShapes } from './spell-shapes.js';
 
 // The particle engine behind every ability effect.
 //
@@ -178,64 +180,8 @@ function buildCrystalGeometry() {
   return geometry;
 }
 
-function instanced(base, names, capacity) {
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', base.getAttribute('position'));
-  if (base.getAttribute('normal')) geometry.setAttribute('normal', base.getAttribute('normal'));
-  if (base.index) geometry.setIndex(base.index);
-  const attributes = names.map(([name, size]) => {
-    const attribute = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size);
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute(name, attribute);
-    return attribute;
-  });
-  geometry.instanceCount = 0;
-  return { geometry, attributes };
-}
-
-// Hands out instances, uploads only the ones written since the last frame, and
-// draws no further than the last one still alive. It starts over from the front
-// as soon as the front is free, and replaces the oldest when the buffer is full.
-function createRing({ geometry, attributes }, capacity) {
-  const deaths = new Float64Array(capacity);
-  let next = 0;
-  let written = [];
-
-  function claim(now, death) {
-    if (next >= capacity || (next >= geometry.instanceCount && deaths[0] <= now)) next = 0;
-    const index = next;
-    next += 1;
-    deaths[index] = death;
-    geometry.instanceCount = Math.max(geometry.instanceCount, next);
-    const last = written.at(-1);
-    if (last && last.end === index) last.end = next;
-    else written.push({ start: index, end: next });
-    return index;
-  }
-
-  function flush(now) {
-    while (geometry.instanceCount > 0 && deaths[geometry.instanceCount - 1] <= now) geometry.instanceCount -= 1;
-    if (written.length === 0) return;
-    for (const attribute of attributes) {
-      attribute.clearUpdateRanges();
-      for (const { start, end } of written) attribute.addUpdateRange(start * attribute.itemSize, (end - start) * attribute.itemSize);
-      attribute.needsUpdate = true;
-    }
-    written = [];
-  }
-
-  function clear() {
-    deaths.fill(0);
-    next = 0;
-    written = [];
-    geometry.instanceCount = 0;
-  }
-
-  return { claim, clear, flush };
-}
-
-export function createSpellFx(atlas) {
-  atlas.colorSpace = THREE.NoColorSpace;
+export function createSpellFx({ particles, sigils, noise }) {
+  particles.colorSpace = THREE.NoColorSpace;
   const time = { value: 0 };
   const group = new THREE.Group();
   group.name = 'spell-fx';
@@ -246,7 +192,7 @@ export function createSpellFx(atlas) {
   ], SPRITE_CAPACITY);
   const sprites = new THREE.Mesh(spriteData.geometry, new THREE.ShaderMaterial({
     name: 'spell-sprites',
-    uniforms: { uTime: time, uAtlas: { value: atlas } },
+    uniforms: { uTime: time, uAtlas: { value: particles } },
     vertexShader: SPRITE_VERT,
     fragmentShader: SPRITE_FRAG,
     transparent: true,
@@ -269,7 +215,8 @@ export function createSpellFx(atlas) {
     fragmentShader: CHUNK_FRAG,
   }));
   chunks.frustumCulled = false;
-  group.add(chunks, sprites);
+  const shapes = createSpellShapes({ time, sigils, noise });
+  group.add(shapes.group, chunks, sprites);
 
   const spriteRing = createRing(spriteData, SPRITE_CAPACITY);
   const chunkRing = createRing(chunkData, CHUNK_CAPACITY);
@@ -313,14 +260,18 @@ export function createSpellFx(atlas) {
   function clear() {
     spriteRing.clear();
     chunkRing.clear();
+    shapes.clear();
   }
 
   return {
     group,
     sprite,
     chunk,
+    decal: shapes.decal,
+    volume: shapes.volume,
     clear,
-    update(delta) {
+    // `hero` is where effects that follow the hero go.
+    update(delta, hero) {
       time.value += delta;
       if (time.value > CLOCK_WRAP) {
         time.value = 0;
@@ -328,6 +279,7 @@ export function createSpellFx(atlas) {
       }
       spriteRing.flush(time.value);
       chunkRing.flush(time.value);
+      shapes.update(hero);
     },
   };
 }

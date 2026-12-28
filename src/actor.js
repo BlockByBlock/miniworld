@@ -6,6 +6,18 @@ import { VisibilityGroup } from './visibility-group.js';
 import { tickStatuses } from './game/world-rules.js';
 import { alignVisualToGround, assets } from './models.js';
 
+// When the blow or the spell goes off in each clip, in seconds from the clip's start.
+const CLIP_CONTACT = {
+  '1H_Melee_Attack_Chop': 0.59,
+  '1H_Melee_Attack_Slice_Diagonal': 0.41,
+  '2H_Melee_Attack_Chop': 0.83,
+  Dualwield_Melee_Attack_Chop: 0.5,
+  Spellcast_Raise: 0.47,
+  Spellcast_Shoot: 0.24,
+};
+// The part of a swing that is always fast, however long the weapon was raised.
+const DOWNSWING = 0.09;
+
 function findClip(clips, patterns) {
   const wanted = patterns.map((pattern) => pattern.toLowerCase());
   const exact = wanted.map((name) => clips.find((clip) => clip.name.toLowerCase() === name)).find(Boolean);
@@ -16,7 +28,7 @@ function findClip(clips, patterns) {
   });
 }
 
-function attachEquipment(visual, assetKey, boneName, { scale = 1, position = [0, 0, 0], rotation = [0, 0, 0] } = {}) {
+export function attachEquipment(visual, assetKey, boneName, { scale = 1, position = [0, 0, 0], rotation = [0, 0, 0] } = {}) {
   const attachmentNames = [boneName, boneName.replace(/[._]/g, '')];
   const attachmentPoint = attachmentNames.map((name) => visual.getObjectByName(name)).find(Boolean);
   const source = assets.get(assetKey);
@@ -126,6 +138,7 @@ export class Actor {
     this.actions = new Map();
     this.currentAction = null;
     this.currentClipName = '';
+    this.raisedFor = 0;
     this.attackLock = 0;
     this.attackTimer = 0;
     this.attackCooldown = 0;
@@ -193,7 +206,9 @@ export class Actor {
     return this.actions.get(clip.name);
   }
 
-  play(patterns, { once = false, force = false, speed = 1 } = {}) {
+  // With `landsIn`, a swing connects after that many seconds: a quick one skips
+  // part of its wind-up, and a slow one holds the weapon up for longer.
+  play(patterns, { once = false, force = false, speed = 1, landsIn = null } = {}) {
     const clip = findClip(this.clips, patterns);
     if (!clip) return;
     if (!force && this.currentClipName === clip.name) return;
@@ -201,6 +216,16 @@ export class Actor {
     const previous = this.currentAction;
     if (previous && previous !== next) previous.fadeOut(0.11);
     next.reset().setEffectiveTimeScale(speed).fadeIn(0.11);
+    this.raisedFor = 0;
+    const contact = CLIP_CONTACT[clip.name];
+    if (landsIn !== null && contact) {
+      if (landsIn * speed <= contact) {
+        next.time = contact - landsIn * speed;
+      } else {
+        this.raisedFor = landsIn - DOWNSWING;
+        next.setEffectiveTimeScale((contact - DOWNSWING) / this.raisedFor);
+      }
+    }
     if (once) {
       next.setLoop(THREE.LoopOnce, 1);
       next.clampWhenFinished = true;
@@ -226,6 +251,10 @@ export class Actor {
   }
 
   update(delta, animationInterval = 0) {
+    if (this.raisedFor > 0) {
+      this.raisedFor -= delta;
+      if (this.raisedFor <= 0) this.currentAction.setEffectiveTimeScale(1);
+    }
     if (animationInterval !== null) {
       this.animationAccumulator += delta;
       if (animationInterval <= 0 || this.animationAccumulator >= animationInterval) {

@@ -17,15 +17,20 @@ export const PERFORMANCE_BUDGET = Object.freeze({
   // Fixed shader pools & per-frame GPU ceilings.
   dungeonLightPoolSize: 5,
   maxBlobShadows: 64,
+  // Draw calls stay low because each one costs CPU time, which a dual-core PC
+  // has least of. Triangles are cheaper: Meta recommends 350,000 to 500,000 a
+  // frame at 72 FPS for the Quest 1, a 2019 mobile chip in the same class as the
+  // graphics targeted here. This stays under that range for our lighting.
   maxDrawCallsPerFrame: 150,
-  maxTrianglesPerFrame: 95_000,
+  maxTrianglesPerFrame: 285_000,
   maxShaderPrograms: 36,
   maxActiveDungeonLights: 5,
   maxRuntimeProgramGrowth: 0,
   maxCombatGeometryGrowth: 0,
 
-  // Bundled GLB asset ceilings (disk size, per-model geometry, textures).
-  maxTotalAssetBytes: 8 * 1024 * 1024,
+  // Bundled GLB asset ceilings (disk size, per-model geometry, textures). The
+  // total stays under the 20 MB that web game portals accept for mobile.
+  maxTotalAssetBytes: 16 * 1024 * 1024,
   maxSingleAssetBytes: 1024 * 1024,
   maxSingleModelTriangles: 10_000,
   maxEmbeddedTextures: 64,
