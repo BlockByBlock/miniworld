@@ -1,11 +1,15 @@
-// Rebuilds the bundled hero and beast models from a World of ClaudeCraft
-// checkout, keeping only what this game uses.
+// Rebuilds the bundled hero, beast, and scenery models from a World of
+// ClaudeCraft checkout, keeping only what this game uses.
 //
 //   node tools/pack-models.mjs <path to its public/models>
 //
 // Every KayKit adventurer has the same skeleton and the same clips, so the
 // clips are stored once in hero_clips.glb and stripped from each character.
+// Likewise every prop in a KayKit pack uses the same picture, so one model keeps
+// it and the others name that model in `extras.mapFrom`; linkSharedMaps() in
+// src/models.js joins them again.
 
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +33,16 @@ const JOBS = [
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
   ...['axe_2handed', 'crossbow_2handed', 'staff', 'shield_square'].map((name) => ({
     from: `weapons/${name}.glb`, to: `weapons/${name}.glb`, clips: [],
+  })),
+  ...[
+    'tree_pine_orange_large', 'tree_pine_yellow_large', 'tree_pine_yellow_medium', 'tree_dead_large',
+    'pumpkin_orange', 'pumpkin_orange_jackolantern', 'post_lantern', 'scarecrow', 'haybale',
+    'bookcase_double', 'gravestone', 'grave_a', 'shrine_candles', 'plaque_candles', 'post_skull', 'ribcage',
+    'banner_patternc_blue', 'banner_patterna_white', 'banner_shield_red', 'sword_shield',
+    'coin_stack_large', 'rocks_gold', 'keg_decorated',
+  ].map((name) => ({ from: `dungeon/${name}.glb`, to: `dungeon/${name}.glb`, clips: [] })),
+  ...['hexr_windmill', 'hexr_church'].map((name) => ({
+    from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [],
   })),
 ];
 
@@ -155,6 +169,36 @@ function pack({ from, to, clips, clipsOnly = false }, sourceRoot) {
   return { to, bytes: packed.length + JSON.stringify(gltf).length };
 }
 
+// Leaves each picture in the first bundled model that uses it.
+function shareTextures() {
+  const world = JSON.parse(readFileSync(join(OUTPUT_ROOT, '../../../src/data/world.json'), 'utf8'));
+  const owners = new Map();
+  for (const url of [...new Set(Object.values(world.assets))].sort()) {
+    const path = join(OUTPUT_ROOT, '../..', url);
+    const { gltf, binary } = readGlb(path);
+    const drop = new Set();
+    for (const material of gltf.materials ?? []) {
+      const slot = material.pbrMetallicRoughness?.baseColorTexture;
+      if (!slot || slot.extensions) continue;
+      const texture = gltf.textures[slot.index];
+      const image = texture.extensions?.KHR_texture_basisu?.source ?? texture.source;
+      const view = gltf.bufferViews[gltf.images[image].bufferView];
+      const start = view.byteOffset ?? 0;
+      const hash = createHash('md5').update(binary.subarray(start, start + view.byteLength)).digest('hex');
+      if (!owners.has(hash)) owners.set(hash, url);
+      if (owners.get(hash) === url) continue;
+      material.extras = { ...material.extras, mapFrom: owners.get(hash) };
+      delete material.pbrMetallicRoughness.baseColorTexture;
+      drop.add(image);
+    }
+    // Only a model whose every picture is shared elsewhere gets smaller.
+    if (drop.size === 0 || drop.size !== gltf.images.length) continue;
+    for (const key of ['images', 'textures', 'samplers']) delete gltf[key];
+    writeGlb(path, gltf, compact(gltf, binary));
+  }
+  console.log(`${owners.size} pictures shared by ${Object.keys(world.assets).length} models`);
+}
+
 const sourceRoot = process.argv[2];
 if (!sourceRoot) {
   console.error('Usage: node tools/pack-models.mjs <path to World of ClaudeCraft public/models>');
@@ -164,3 +208,4 @@ for (const job of JOBS) {
   const { to, bytes } = pack(job, sourceRoot);
   console.log(`${to} ${Math.round(bytes / 1024)} KB`);
 }
+shareTextures();

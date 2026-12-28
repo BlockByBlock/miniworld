@@ -42,6 +42,9 @@ the single source of truth and is enforced by
   geometries/materials, scratch vectors/colors, and floating HUD nodes upfront.
   Never call `new THREE.*Geometry`, `new THREE.*Material`, or `.dispose()` on
   every swing, cast, hit, or enemy drop.
+- **Particles go through `src/spell-fx.js`.** It draws every sprite in one call, so
+  a new effect is a few lines in `src/spell-show.js`, never a new mesh. Mind
+  overdraw: many large, overlapping sprites are what slows an integrated GPU.
 - **No mid-run shader compilation.** Keep the dungeon point-light pool fixed at
   `DUNGEON_LIGHT_POOL_SIZE = 5` (zero unused intensities instead of removing
   lights) and prewarm every custom `ShaderMaterial` inside boot-time

@@ -15,6 +15,8 @@ const RIM_MOODS = {
   west: { color: 0xd99272, boost: 1.0 },
   east: { color: 0x7ccce6, boost: 1.05 },
   north: { color: 0xa992ea, boost: 1.05 },
+  reliquary: { color: 0xffd58a, boost: 1 },
+  warden: { color: 0xd58aff, boost: 1.15 },
   wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
 };
 

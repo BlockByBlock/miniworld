@@ -82,10 +82,10 @@ export function createCryptParticles(scene, rooms, roomBranch) {
     }
   }
 
-  function addTorchEmbers(roomId, x, y, z, count = 8) {
+  function addTorchEmbers(roomId, x, y, z, color = 0xffa644, count = 8) {
     const roomIndex = roomIndexById.get(roomId);
     if (roomIndex === undefined || roomIndex >= MAX_ROOMS) return;
-    tempColor.setHex(0xffa644);
+    tempColor.setHex(color);
     for (let i = 0; i < count; i += 1) {
       origins.push(x, y, z);
       seeds.push(rand(), rand(), rand(), 0.14 + rand() * 0.26);

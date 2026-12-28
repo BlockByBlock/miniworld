@@ -70,9 +70,9 @@ export function createMinimap({
     if (state.mode === 'town') {
       const first = townMinimapPoint(townWorld.minX, townWorld.minZ);
       const second = townMinimapPoint(townWorld.maxX, townWorld.maxZ);
-      context.fillStyle = 'rgba(63, 99, 70, 0.95)';
+      context.fillStyle = 'rgba(122, 118, 62, 0.95)';
       context.fillRect(first.x, first.y, second.x - first.x, second.y - first.y);
-      context.fillStyle = 'rgba(155, 130, 96, 0.9)';
+      context.fillStyle = 'rgba(196, 160, 112, 0.9)';
       const roadStart = townMinimapPoint(-2.1, townWorld.minZ);
       const roadEnd = townMinimapPoint(2.1, townWorld.maxZ);
       context.fillRect(roadStart.x, roadStart.y, roadEnd.x - roadStart.x, roadEnd.y - roadStart.y);

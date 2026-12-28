@@ -12,9 +12,7 @@ import {
 import {
   createProjectilePool,
   createSlashArcPool,
-  createSpellVisualPool,
   createTelegraphPool,
-  createWardVisualPool,
 } from './combat-vfx.js';
 import {
   createCausticWaterMaterial,
@@ -22,21 +20,25 @@ import {
   createFloorSigils,
 } from './crypt-atmosphere.js';
 import { createWorldBuilder } from './crypt-builder.js';
+import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { createGateFxController } from './gate-fx.js';
 import { createHeroScreen } from './hero-screen.js';
 import { readHeroPrefs, writeHeroPrefs } from './hero-prefs.js';
 import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
+import { createSpellFx, createWardDome } from './spell-fx.js';
+import { createSpellShow } from './spell-show.js';
 import { createMinimap } from './minimap.js';
-import { assets } from './models.js';
+import { assets, linkSharedMaps } from './models.js';
+import { mergeStatics } from './static-merge.js';
+import { DUSK, createTownScenery } from './town-scenery.js';
 import { createTorchFx } from './torch-fx.js';
 import {
   PERFORMANCE_BUDGET,
   collectDungeonLightRecipes,
   computeAdaptiveResolution,
   createFrameCadence,
-  createSlotPool,
   detectSoftwareRenderer,
 } from './optimization-contracts.js';
 import {
@@ -304,7 +306,6 @@ const enemies = [];
 const townNpcs = [];
 const staticColliders = [];
 const townStaticColliders = [];
-const effects = [];
 const spellProjectiles = [];
 const telegraphs = [];
 const combatTextPool = createCombatTextPool(document.body);
@@ -321,6 +322,8 @@ const navigation = createNavigationContext({
   townStaticColliders,
 });
 const dungeonScene = new THREE.Scene();
+// Ability effects belong to whichever scene the hero is in.
+const combatFxRoot = new THREE.Group();
 const townScene = new THREE.Scene();
 const scene = dungeonScene;
 const {
@@ -341,9 +344,13 @@ const {
   zoneRenderGroups,
   recordZoneLight,
   recordFlameSite: (site) => {
-    torchFx?.addSite(site);
+    const { flame } = moodFor(moodKeyFor(site.zoneId));
+    torchFx?.addSite({ ...site, color: flame });
     if (site.kind === 'torch') {
-      cryptParticles?.addTorchEmbers(site.zoneId, site.x, site.y + site.sizeY * 0.85, site.z);
+      cryptParticles?.addTorchEmbers(site.zoneId, site.x, site.y + site.sizeY * 0.85, site.z, flame);
+      recordZoneLight(site.zoneId, {
+        x: site.x + site.inwardX * 0.9, z: site.z + site.inwardZ * 0.9, color: flame, intensity: 7,
+      });
     }
   },
   getWaterMaterial: () => causticWater?.material ?? null,
@@ -365,8 +372,10 @@ const updateMinimap = createMinimap({
 });
 dungeonScene.background = new THREE.Color('#090b14');
 dungeonScene.fog = new THREE.FogExp2('#090b14', 0.018);
-townScene.background = new THREE.Color('#6e8f88');
-townScene.fog = new THREE.Fog('#6e8f88', 28, 58);
+townScene.background = new THREE.Color(DUSK);
+// The same kind of fog and number of lights as the crypt, so both scenes share
+// their compiled materials.
+townScene.fog = new THREE.FogExp2(DUSK, 0.0175);
 
 const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.1, 100);
 camera.position.set(10.6, 11.5, 12.2);
@@ -469,12 +478,15 @@ let clickMovePulse = 0;
 let clickMoveMarkerDungeon = null;
 let clickMoveMarkerTown = null;
 let lastHoverCheckMs = 0;
-let moonLight = null;
+let moodLighting = null;
 let blobShadowMesh = null;
 let townBlobShadowMesh = null;
 let townWorldGroup = null;
-let wardVisualPool = null;
-let spellVisualPool = null;
+let townScenery = null;
+let spellFx = null;
+let spellShow = null;
+let wardDome = null;
+let spellAtlas = null;
 let torchFx = null;
 let frostCages = null;
 let causticWater = null;
@@ -667,6 +679,7 @@ function chooseTalent(talentId) {
   rememberHero();
   saveCheckpoint();
   playSfx('earned');
+  spellShow.earned(player.root.position, kit.hero.color);
   setToast(`${talent.name} learned. ${talent.description}`, 3200);
   updateActionUi();
   diagnostics?.publish(true);
@@ -737,6 +750,7 @@ function applySettingsEffects() {
     autoLootButton.setAttribute('aria-pressed', String(settings.autoLoot));
   }
   cryptParticles?.setVisible(!settings.reducedMotion);
+  spellShow?.setDensity(settings.reducedMotion ? 0.35 : 1);
   if (settings.reducedMotion) {
     state.cameraShake = 0;
     state.cameraFovKick = 0;
@@ -957,6 +971,7 @@ function recordZoneLight(zoneId, { x, z, color = 0xffbd74, intensity = 2.4 }) {
 
 function applyDungeonLights() {
   const recipes = collectDungeonLightRecipes(visibleZoneIds, dungeonZoneLights, DUNGEON_LIGHT_POOL_SIZE);
+  lightFlash.light = null;
   for (let index = 0; index < dungeonLightPool.length; index += 1) {
     const light = dungeonLightPool[index];
     const recipe = recipes[index];
@@ -980,10 +995,44 @@ function updateDungeonLightFlicker(elapsed) {
   for (let index = 0; index < dungeonLightPool.length; index += 1) {
     const light = dungeonLightPool[index];
     const base = light.userData.baseIntensity ?? 0;
-    if (base <= 0) continue;
+    if (base <= 0 || light === lightFlash.light) continue;
     const phase = index * 1.9;
     light.intensity = base * (0.94 + Math.sin(elapsed * 6.4 + phase) * 0.055 + Math.sin(elapsed * 11.7 + phase * 1.7) * 0.025);
   }
+}
+
+// A big spell lights the room for a moment by borrowing the light farthest from
+// it, because adding a light would recompile every material.
+const lightFlash = { light: null, life: 0, strength: 0 };
+
+function flashLight(position, color, strength) {
+  if (state.mode !== 'dungeon' || settings.reducedMotion || lightFlash.strength * lightFlash.life > strength) return;
+  endLightFlash();
+  let farthest = -1;
+  for (const light of dungeonLightPool) {
+    const distance = light.userData.baseIntensity > 0 ? light.position.distanceToSquared(position) : Infinity;
+    if (distance <= farthest) continue;
+    farthest = distance;
+    lightFlash.light = light;
+  }
+  lightFlash.life = 1;
+  lightFlash.strength = strength;
+  lightFlash.light.color.set(color);
+  lightFlash.light.position.set(position.x, Math.max(1.6, position.y + 0.8), position.z);
+}
+
+function updateLightFlash(delta) {
+  if (!lightFlash.light) return;
+  lightFlash.life -= delta * 2.4;
+  if (lightFlash.life <= 0) endLightFlash();
+  else lightFlash.light.intensity = 38 * lightFlash.strength * lightFlash.life ** 2;
+}
+
+function endLightFlash() {
+  if (!lightFlash.light) return;
+  lightFlash.light = null;
+  lightFlash.life = 0;
+  applyDungeonLights();
 }
 
 function buildDungeonLightPool() {
@@ -994,13 +1043,6 @@ function buildDungeonLightPool() {
     dungeonScene.add(light);
     dungeonLightPool.push(light);
   }
-}
-
-function buildLighting() {
-  scene.add(new THREE.HemisphereLight(0x787eb5, 0x120f19, 1.12));
-  moonLight = new THREE.DirectionalLight(0xbcc4ff, 1.55);
-  moonLight.position.set(-5, 12, 7);
-  scene.add(moonLight, moonLight.target);
 }
 
 function resetFrameSample() {
@@ -1118,6 +1160,7 @@ function buildCrypt() {
       buildRoomWalls(room);
       decorateRoom(room);
     });
+    mergeStatics(zoneRenderGroups.get(room.id), { cell: 17 });
   }
   for (const corridor of MAP.corridors) {
     buildZoneRenderGroup(corridor, () => {
@@ -1474,15 +1517,18 @@ function updateTownNpcPatrol(npc, delta) {
   return true;
 }
 
-function buildTownLighting() {
-  townScene.add(new THREE.HemisphereLight(0xd8ebd6, 0x304536, 2.4));
-  const sun = new THREE.DirectionalLight(0xffe2b0, 2.8);
-  sun.position.set(-12, 18, 10);
-  sun.target.position.set(0, 0, 0);
+// Warm lanterns against a low sun. One light per lamp, and one over the gate.
+function buildTownLighting(lamps) {
+  townScene.add(new THREE.HemisphereLight(0xffdcc0, 0x5c4a66, 1.75));
+  const sun = new THREE.DirectionalLight(0xffb877, 3.1);
+  sun.position.set(-14, 12, 9);
   townScene.add(sun, sun.target);
-  const lantern = new THREE.PointLight(0xffc66f, 3.2, 12, 2);
-  lantern.position.set(0, 3, 10.8);
-  townScene.add(lantern);
+  const spots = [...lamps, new THREE.Vector3(0, 3, 14.2)];
+  for (let index = 0; index < DUNGEON_LIGHT_POOL_SIZE; index += 1) {
+    const light = new THREE.PointLight(0xffa04a, spots[index] ? 9 : 0, 9, 1.8);
+    if (spots[index]) light.position.copy(spots[index]);
+    townScene.add(light);
+  }
 }
 
 function createTownPracticeTarget(root) {
@@ -1560,61 +1606,76 @@ function buildTown() {
   townWorldGroup.name = 'scene:town-ravenrest';
   townScene.add(townWorldGroup);
 
-  const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x587d5a, roughness: 0.94, metalness: 0.02 });
-  const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x9d8664, roughness: 0.98, metalness: 0 });
-  const roadEdgeMaterial = new THREE.MeshStandardMaterial({ color: 0x6f795d, roughness: 0.98, metalness: 0 });
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(TOWN_WORLD.maxX - TOWN_WORLD.minX, TOWN_WORLD.maxZ - TOWN_WORLD.minZ),
-    grassMaterial,
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.08, 0.5);
-  townWorldGroup.add(ground);
-  addBox({ x: 0, y: -0.015, z: 3.8, width: 4.2, height: 0.08, depth: 23, material: roadMaterial, parent: townWorldGroup });
-  addBox({ x: 0, y: -0.012, z: 3.8, width: 30, height: 0.06, depth: 3.1, material: roadMaterial, parent: townWorldGroup });
-  addBox({ x: 0, y: 0.01, z: 3.8, width: 1.15, height: 0.08, depth: 23, material: roadEdgeMaterial, parent: townWorldGroup });
-
   const townStatic = { parent: townWorldGroup, colliders: townStaticColliders };
+  const shades = [];
+  const lamps = [];
   for (const placement of WORLD_DATA.town.placements) {
     const { id, assetKey, position, ...options } = placement;
     const [x, z] = position;
     const root = createStatic(assetKey, { ...options, x, z, ...townStatic });
     if (id === 'town-target') townDummy = createTownPracticeTarget(root);
+    // Fences are too thin to shade the ground around them.
+    if (assetKey !== 'townFence') {
+      shades.push({ x, z, radius: Math.max(options.colliderWidth ?? 0, options.colliderDepth ?? 0, options.height * 0.4) * 0.62 });
+    }
+    if (assetKey === 'postLantern') {
+      // The lantern hangs from an arm in front of the post.
+      const reach = options.height * 0.27;
+      lamps.push(new THREE.Vector3(
+        x + Math.sin(options.rotationY) * reach, options.height * 0.64, z + Math.cos(options.rotationY) * reach,
+      ));
+    }
   }
+  // Seen past the fences, out of reach.
+  createStatic('crypt', { x: -25, z: 2.4, height: 5.6, rotationY: Math.PI / 2, parent: townWorldGroup });
+  createStatic('townWindmill', { x: -27, z: -13, height: 10, rotationY: 0.9, parent: townWorldGroup });
+  createStatic('townChurch', { x: -9.5, z: -22.5, height: 8.5, rotationY: 0.3, parent: townWorldGroup });
+  mergeStatics(townWorldGroup, { keep: new Set([townDummy.root]), cell: 13 });
 
+  townScenery = createTownScenery({
+    group: townWorldGroup,
+    bounds: TOWN_WORLD,
+    shades,
+    lamps,
+    smokes: [new THREE.Vector3(10.9, 3.9, 3), new THREE.Vector3(1.4, 4.9, -9.3), new THREE.Vector3(-10.9, 4.2, -7.8)],
+  });
   buildTownActors();
-  buildTownLighting();
+  buildTownLighting(lamps);
 }
 
 function isWardenPhaseTwo() {
   return enemies.some((enemy) => !enemy.dead && enemy.profileKey === 'warden' && enemy.bossPhase >= 2);
 }
 
+const ROOM_MOODS = { wardenKeep: 'warden', eastReliquary: 'reliquary' };
+const moodKeyFor = (roomId) => ROOM_MOODS[roomId] ?? ROOM_BRANCH[roomId] ?? 'hub';
+
 function syncRimMood() {
   if (state.mode === 'town') {
     setCharacterRimMood('town');
     return;
   }
-  if (state.currentRoomId === 'wardenKeep' && isWardenPhaseTwo()) {
-    setCharacterRimMood('wardenPhaseTwo');
-    return;
-  }
-  setCharacterRimMood(ROOM_BRANCH[state.currentRoomId] ?? 'hub');
+  const mood = state.currentRoomId === 'wardenKeep' && isWardenPhaseTwo() ? 'wardenPhaseTwo' : moodKeyFor(state.currentRoomId);
+  setCharacterRimMood(mood);
+  moodLighting.set(mood);
 }
 
 function buildWorld() {
   buildDungeonLightPool();
-  buildLighting();
+  moodLighting = createMoodLighting(dungeonScene);
   torchFx = createTorchFx(dungeonScene);
   frostCages = createFrostCagePool(dungeonScene);
   causticWater = createCausticWaterMaterial();
   cryptParticles = createCryptParticles(dungeonScene, MAP.rooms, ROOM_BRANCH);
   gateFx = createGateFxController();
   telegraphPool = createTelegraphPool(dungeonScene);
-  slashArcPool = createSlashArcPool(dungeonScene);
-  projectilePool = createProjectilePool(dungeonScene);
-  spellVisualPool = createSpellVisualPool(dungeonScene);
-  wardVisualPool = createWardVisualPool(dungeonScene, 0xc9a6ff);
+  spellFx = createSpellFx(spellAtlas);
+  spellShow = createSpellShow(spellFx, { flash: flashLight });
+  wardDome = createWardDome();
+  slashArcPool = createSlashArcPool(combatFxRoot);
+  projectilePool = createProjectilePool(combatFxRoot);
+  combatFxRoot.add(spellFx.group, wardDome.mesh);
+  dungeonScene.add(combatFxRoot);
   ensureSharedCombatGeometries();
   buildClickMoveMarkers();
   hitFlash = createHitFlashController();
@@ -1751,6 +1812,10 @@ function enterDungeon(checkpoint = null) {
   player.attackCooldown = 0;
   combatTextPool.clear();
   state.mode = 'dungeon';
+  for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
+  spellFx.clear();
+  dungeonScene.add(combatFxRoot);
+  combatFxRoot.position.y = 0;
   state.teleporting = false;
   for (const npc of townNpcs) npc.nameplate?.element.classList.add('is-hidden');
   townDummy?.nameplate?.element.classList.add('is-hidden');
@@ -2732,43 +2797,18 @@ function updateInterface(delta, force = false) {
 // Burst particles share one frozen geometry and draw from a pool of meshes.
 // Each particle keeps its own material so randomized lifetimes can fade
 // independently; released slots are reused, live ones never are.
-let burstGeometry = null;
 let sharedSpellRingGeometry = null;
 
 function ensureSharedCombatGeometries() {
   ensureLootAssets();
-  if (!burstGeometry) burstGeometry = new THREE.SphereGeometry(0.055, 6, 6);
   if (!sharedSpellRingGeometry) {
     sharedSpellRingGeometry = new THREE.TorusGeometry(1, 0.04, 8, 28);
     sharedSpellRingGeometry.rotateX(Math.PI / 2);
   }
 }
 
-const burstMeshPool = createSlotPool(() => {
-  ensureSharedCombatGeometries();
-  const mesh = new THREE.Mesh(burstGeometry, new THREE.MeshBasicMaterial({ transparent: true }));
-  scene.add(mesh);
-  return mesh;
-});
-
 function spawnBurst(position, color = 0xf0c071, count = 12) {
-  for (let index = 0; index < count; index += 1) {
-    const mesh = burstMeshPool.acquire();
-    mesh.visible = true;
-    mesh.material.color.set(color);
-    mesh.material.opacity = 1;
-    mesh.position.copy(position);
-    mesh.position.y += 0.55;
-    const angle = (index / count) * Math.PI * 2;
-    const speed = 0.65 + Math.random() * 0.35;
-    effects.push({
-      mesh,
-      life: 0.65 + Math.random() * 0.25,
-      vx: Math.cos(angle) * speed,
-      vy: 1.2 + Math.random() * 0.7,
-      vz: Math.sin(angle) * speed,
-    });
-  }
+  spellShow.sparkle(position, color, count);
 }
 
 function spellMaterial(color, opacity = 0.8) {
@@ -2794,19 +2834,15 @@ function spellTargetPosition(target) {
   return spellTarget.copy(target.root.position).setY(target.root.position.y + target.height * 0.56).clone();
 }
 
-// Flies a bolt from the hero's hands and calls `arrive` when it gets there. In
-// town there is nothing to fly, so a practice shot lands at once.
+// Flies a bolt from the hero's hands and calls `arrive` when it gets there.
 function spawnSpellProjectile(slot, ability, target, arrive) {
-  if (state.mode === 'town') {
-    arrive();
-    return;
-  }
   spellOrigin.set(0, 1.14, 0.66);
   player.root.localToWorld(spellOrigin);
   const destination = spellTargetPosition(target);
   const visual = projectilePool?.acquire(ability.projectile, spellOrigin) ?? null;
   if (visual) visual.root.lookAt(destination);
   spellProjectiles.push({
+    projectile: ability.projectile,
     visual,
     target,
     arrive,
@@ -2829,7 +2865,7 @@ function updateSpellProjectiles(delta) {
       projectile.visual.root.position.lerpVectors(projectile.start, destination, progress);
       projectile.visual.root.lookAt(destination);
       projectile.visual.core.rotation.z += delta * 9;
-      projectile.visual.core.scale.setScalar(0.92 + Math.sin(projectile.life * 28) * 0.12);
+      spellShow.trail(projectile.projectile, projectile.visual.root.position);
     }
     if (progress < 1) continue;
     projectilePool?.release(projectile.visual);
@@ -2839,12 +2875,56 @@ function updateSpellProjectiles(delta) {
   }
 }
 
-function updateSpellVisuals(delta) {
-  spellVisualPool?.update(delta);
+const LASTING_EFFECT_SECONDS = 0.05;
+let lastingEffectTimer = 0;
+
+// Effects that last as long as a buff or a status, topped up 20 times a second.
+function updateLastingEffects(delta) {
+  lastingEffectTimer -= delta;
+  if (lastingEffectTimer > 0) return;
+  lastingEffectTimer = LASTING_EFFECT_SECONDS;
+  const { position } = player.root;
+  const { combat: effect } = state;
+  if (effect.frenzy > 0) spellShow.raging(position);
+  if (effect.lifesteal > 0) spellShow.thirsting(position);
+  if (effect.surge > 0) spellShow.hurried(position);
+  if (effect.shelter > 0) spellShow.sheltered(position);
+  for (const { companion, root } of companionActors) {
+    if (!companion || companion.down) continue;
+    if (effect.packFrenzy > 0) spellShow.feral(root.position);
+    if (effect.shelter > 0) spellShow.sheltered(root.position);
+  }
+  const foes = state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : [];
+  for (const enemy of foes) {
+    if (enemy.dead || !enemy.root.visible) continue;
+    if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
+    if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
+    if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
+    if (enemy.pendingEnemyAttack?.kind === 'ground') spellShow.casting(enemy.root.position, enemy.pendingEnemyAttack.color);
+  }
 }
 
-function updateWardVisual(delta) {
-  wardVisualPool?.update(delta, state.playerBuffTimer, state.finished || state.failed, player.root.position);
+let mistTimer = 0;
+
+// Low mist drifting through the room the hero is in.
+function updateMist(delta) {
+  mistTimer -= delta;
+  if (mistTimer > 0 || settings.reducedMotion) return;
+  mistTimer = 0.38;
+  const room = ZONE_BY_ID.get(state.currentRoomId);
+  spellShow.mist({
+    x: THREE.MathUtils.lerp(room.minX + 1.5, room.maxX - 1.5, Math.random()),
+    z: THREE.MathUtils.lerp(room.minZ + 1.5, room.maxZ - 1.5, Math.random()),
+  }, moodLighting.mist);
+}
+
+function updateAbilityVisuals(delta) {
+  projectilePool.updateTime(state.elapsed);
+  updateSpellProjectiles(delta);
+  if (!isRunActive()) return;
+  slashArcPool.update(delta);
+  wardDome.update(delta, state.playerBuffTimer, player.root.position);
+  updateLastingEffects(delta);
 }
 
 function spawnCombatText(position, text, color = '#f3d093', height = 1.55, kind = 'callout') {
@@ -2982,24 +3062,6 @@ function updateTelegraphs(delta) {
   }
 }
 
-function updateEffects(delta) {
-  for (let index = effects.length - 1; index >= 0; index -= 1) {
-    const effect = effects[index];
-    effect.life -= delta;
-    effect.vy -= delta * 2.8;
-    effect.mesh.position.x += effect.vx * delta;
-    effect.mesh.position.y += effect.vy * delta;
-    effect.mesh.position.z += effect.vz * delta;
-    effect.mesh.material.opacity = Math.min(1, Math.max(0, effect.life));
-    if (effect.life <= 0) {
-      // Return the mesh to the pool; geometry and material stay alive.
-      effect.mesh.visible = false;
-      burstMeshPool.release(effect.mesh);
-      effects.splice(index, 1);
-    }
-  }
-}
-
 // --- Combat presentation -------------------------------------------------
 //
 // combat.js decides what happens; everything here shows it.
@@ -3037,25 +3099,21 @@ const COMBAT_EFFECTS = {
   },
 
   released({ slot, ability, target }) {
-    const { position } = player.root;
+    const { position, rotation } = player.root;
     const color = tempColor.set(ability.color).getHex();
+    spellShow.release(ability.icon, {
+      hero: position, yaw: rotation.y, target: target?.root.position ?? null, ability, color,
+    });
     if (ability.kind === 'melee') {
       const relicColor = slot === 'attack' ? equippedDefinition()?.color : null;
-      slashArcPool?.trigger(position, player.root.rotation.y, relicColor ?? ability.color);
-      if (slot === 'interrupt') addCameraFeedback(0.12, 1.1);
-      if (ability.rush && ability.splash) spellVisualPool?.spawnAoeRing(target.root.position, ability.splash.radius, color);
+      slashArcPool.trigger(position, rotation.y, relicColor ?? ability.color, ability.icon === 'axe' ? 1.45 : 1.1);
+      if (slot === 'interrupt') addCameraFeedback(ability.splash ? 0.2 : 0.12, ability.splash ? 1.7 : 1.1);
     } else if (ability.kind === 'burst') {
-      if (ability.freeze) spellVisualPool?.spawnAoeRing(position, ability.radius, color, { isFrost: true });
-      else slashArcPool?.triggerWhirlwind(position, player.root.rotation.y, ability.radius, color);
-      if (ability.freeze) spawnBurst(position, color, 22);
-      addCameraFeedback(0.14, 1.3);
+      if (!ability.freeze) slashArcPool.triggerWhirlwind(position, rotation.y, ability.radius, color);
+      addCameraFeedback(0.16, 1.4);
     } else if (ability.kind === 'blast') {
-      spellVisualPool?.spawnAoeRing(target.root.position, ability.radius, color);
-      spawnBurst(target.root.position, color, 22);
-      addCameraFeedback(0.18, 1.6);
+      addCameraFeedback(0.26, 2);
     } else if (['lifesteal', 'frenzy', 'pack'].includes(ability.kind)) {
-      spellVisualPool?.spawnAoeRing(position, 2.4, color);
-      spawnBurst(position, color, 18);
       spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
       addCameraFeedback(0.1, 1);
       if (ability.kind === 'lifesteal') playSfx('heal-impact');
@@ -3065,12 +3123,12 @@ const COMBAT_EFFECTS = {
 
   // A bolt reached its target. The hit itself follows as 'enemy-hit'.
   landed({ ability, target }) {
-    showImpact(ability.projectile, target.root.position, ability.color);
+    showImpact(ability.projectile, target.root.position);
   },
 
   warded({ seconds }) {
-    wardVisualPool?.activate(player.root.position);
-    showImpact('ward', player.root.position, '#c9a6ff');
+    wardDome.activate();
+    playSfx('ward-impact');
     spawnCombatText(player.root.position, 'WARD', '#d8b5f0', player.height + 0.2);
     if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
   },
@@ -3078,6 +3136,11 @@ const COMBAT_EFFECTS = {
   'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered }) {
     runTracker.recordPlayerDamageDealt(amount);
     const color = source === 'burn' ? '#ff8c42' : (ability ?? definition).color;
+    const { position } = enemy.root;
+    if (source === 'burn') spellShow.burned(position);
+    else if (source === 'companion') spellShow.bitten(position, color);
+    else if (!ability.projectile) spellShow.struck(position, color, { heavy: slot !== 'attack' || ability.arcDegrees > 0 });
+    if (source === 'hero' && state.combat.lifesteal > 0) spellShow.drained(position, player.root.position);
     spawnCombatText(enemy.root.position, `${amount}`, color, enemy.height + 0.2, 'damage');
     if (enemy.isPracticeDummy) {
       practiceMeter.recordHit(state.elapsed, amount, ability?.name ?? definition?.name ?? 'Burn');
@@ -3086,8 +3149,8 @@ const COMBAT_EFFECTS = {
       updateTargetUi();
       return;
     }
-    spawnBurst(enemy.root.position, tempColor.set(color).getHex(), source === 'hero' ? 10 : 5);
     if (shattered) {
+      spellShow.shattered(position);
       playSfx('shatter');
       spawnCombatText(enemy.root.position, 'SHATTER!', '#b6ecff', enemy.height + 0.72);
     }
@@ -3114,6 +3177,7 @@ const COMBAT_EFFECTS = {
       castLabel: attack.label,
     });
     playSfx('interrupt');
+    spellShow.interrupted(enemy.root.position);
     spawnCombatText(enemy.root.position, 'INTERRUPTED!', '#ffe38a', enemy.height + 0.9, 'boss');
     setToast(`Interrupted ${enemy.name}'s ${attack.label.toLowerCase()}!`, 1400);
   },
@@ -3123,6 +3187,7 @@ const COMBAT_EFFECTS = {
     enemy.deathBurstTriggered = false;
     enemy.play(['death'], { once: true, force: true });
     runTracker.recordEnemyDefeated();
+    spellShow.fell(enemy.root.position, { boss: enemy.profileKey === 'warden' });
     if (enemy.profileKey === 'warden') syncRimMood();
     spawnLootDrop(enemy);
     setToast(`${enemy.name} falls.`);
@@ -3136,6 +3201,7 @@ const COMBAT_EFFECTS = {
     if (!signatureEarned) return;
     const { name } = kit.abilities.signature;
     playSfx('earned');
+    spellShow.earned(player.root.position, kit.abilities.signature.color);
     spawnCombatText(player.root.position, `${name.toUpperCase()} EARNED`, kit.abilities.signature.color, player.height + 0.8, 'boss');
     setToast(`You earned ${name}. Press 6 to use it.`, 3600);
   },
@@ -3145,7 +3211,7 @@ const COMBAT_EFFECTS = {
       t: runTracker.getDuration(state.elapsed), source, amount, hpAfter: state.playerHp, countsForDeed,
     });
     if (countsForDeed) {
-      showImpact('heal', player.root.position, '#8ed9a8');
+      playSfx('heal-impact');
       setToast(amount > 0 ? `Vitality restored by ${amount}.` : 'Your beasts are restored.');
     }
     if (amount > 0) spawnCombatText(player.root.position, `+${amount}`, '#9fe1bb', player.height + 0.2, 'heal');
@@ -3163,6 +3229,7 @@ const COMBAT_EFFECTS = {
       isBossTelegraph,
     });
     if (absorbed) {
+      wardDome.hit();
       setToast(`${source}'s hit is absorbed.`, 900);
       spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
       return;
@@ -3173,6 +3240,7 @@ const COMBAT_EFFECTS = {
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
     updateHealthUi();
+    spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
     playSfx('hurt');
     addCameraFeedback(0.22, 1.8);
@@ -3184,7 +3252,7 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-up'({ companion }) {
-    if (state.loaded) spawnBurst(companion.actor.root.position, tempColor.set(companion.definition.color).getHex(), 14);
+    if (state.loaded) spellShow.arrived(companion.actor.root.position, 0x63e6a4);
   },
 
   'companion-hit'({ companion, amount }) {
@@ -3212,11 +3280,10 @@ const COMBAT_EFFECTS = {
   },
 };
 
-function showImpact(style, position, color) {
-  spellVisualPool?.spawnImpact(style, position, color);
-  spawnBurst(position, tempColor.set(color).getHex(), style === 'frost' ? 18 : 14);
-  playSfx(style === 'silence' ? 'arrow-impact' : `${style}-impact`);
-  addCameraFeedback(style === 'frost' ? 0.1 : 0.06, 0.8);
+function showImpact(projectile, position) {
+  spellShow.impact(projectile, position);
+  playSfx(projectile === 'silence' ? 'arrow-impact' : `${projectile}-impact`);
+  addCameraFeedback(projectile === 'frost' ? 0.1 : 0.06, 0.8);
 }
 
 // --- Companions ----------------------------------------------------------
@@ -3240,6 +3307,12 @@ function buildCompanionActors() {
       });
       actor.kind = kind;
       actor.companion = null;
+      // Dark coats vanish against the crypt floor without a little light of their own.
+      actor.visual.traverse(({ material }) => {
+        if (!material) return;
+        material.emissive.set(HEROES.companions[kind].color);
+        material.emissiveIntensity = 0.16;
+      });
       actor.root.visible = false;
       companionActors.push(actor);
     }
@@ -3368,9 +3441,9 @@ function useAction(slot, target = selectedTarget) {
   player.currentCastDuration = windup;
   player.attackTarget = needsTarget(ability) ? target : null;
   player.pendingAction = slot;
+  spellShow.charge(ability.icon, player.root.position, player.root.rotation.y, windup, needsTarget(ability) ? target.root.position : null);
   if (isSpell(ability)) {
     const style = ability.projectile ?? (slot === 'heal' ? 'heal' : slot === 'guard' ? 'ward' : 'fire');
-    spellVisualPool?.spawnCharge(style, windup, ability.color, player.root);
     playSfx(`cast-${style}`);
   }
   combat.begin(slot);
@@ -3577,7 +3650,10 @@ function startGroundAttack(enemy, profile, victim, { wardenSlam = false, phaseTw
     : wardenSlam
       ? WARDEN_GROUND_CASTS.slam.duration
       : profile.windup;
-  const attack = { kind: 'ground', label, position, radius, damage, castDuration, castRemaining: castDuration };
+  const color = soulCollapse ? 0x9a5ec1 : wardenSlam ? 0xc44743 : profile.kind === 'support' ? 0x9a69cf : 0xd57a62;
+  const attack = {
+    kind: 'ground', label, color, position, radius, damage, castDuration, castRemaining: castDuration,
+  };
   enemy.pendingEnemyAttack = attack;
   enemy.attackLock = castDuration + 0.3;
   enemy.attackCooldown = profile.attackCooldown;
@@ -3587,7 +3663,7 @@ function startGroundAttack(enemy, profile, victim, { wardenSlam = false, phaseTw
     position,
     radius,
     duration: castDuration,
-    color: soulCollapse ? 0x9a5ec1 : wardenSlam ? 0xc44743 : profile.kind === 'support' ? 0x9a69cf : 0xd57a62,
+    color,
     enemy,
     attack,
     onResolve: () => {
@@ -3606,8 +3682,8 @@ function startGroundAttack(enemy, profile, victim, { wardenSlam = false, phaseTw
         });
         spawnCombatText(player.root.position, 'DODGED', '#a9d8ef', player.height + 0.2);
       }
+      spellShow.erupted(position, radius, soulCollapse ? 0xb978da : wardenSlam ? 0xff6a4a : 0xb07bd3, { boss: wardenSlam });
       if (!isRunActive()) return;
-      spawnBurst(position, soulCollapse ? 0xb978da : wardenSlam ? 0xe06252 : 0xb07bd3, soulCollapse ? 22 : wardenSlam ? 28 : 16);
       if (soulCollapse) playSfx('warden-collapse');
     },
   });
@@ -3628,7 +3704,7 @@ function healWeakestAlly(enemy, profile) {
   enemy.attackLock = 0.75;
   enemy.face(target.root.position);
   enemy.play(['1h_melee_attack', 'melee_attack', 'attack'], { once: true, force: true });
-  spawnBurst(target.root.position, 0x9ad3ac, 14);
+  spellShow.mended(target.root.position);
   spawnCombatText(target.root.position, `+${restored}`, '#9fe1bb', target.height + 0.2, 'heal');
   setToast(`${enemy.name} restores ${target.name}.`, 1000);
   return true;
@@ -3649,14 +3725,8 @@ function startWardenPhaseTwo(enemy) {
   phaseVisual.add(innerRing);
   enemy.root.add(phaseVisual);
 
-  scene.background.set('#110a15');
-  scene.fog.color.set('#140a18');
-  if (moonLight) {
-    moonLight.color.set(0xe5a1bb);
-    moonLight.intensity = 1.75;
-  }
   syncRimMood();
-  spawnBurst(enemy.root.position, 0xc45f83, 30);
+  spellShow.erupted(enemy.root.position, 5, 0xe05a90, { boss: true });
   spawnCombatText(enemy.root.position, 'PHASE II', '#ef9ab2', enemy.height + 0.6, 'boss');
   addCameraFeedback(0.25, 1.8);
   playSfx('warden-phase');
@@ -3687,7 +3757,7 @@ function spawnWardenAdds(livingThrallIds) {
     add.wardenThrallId = id;
     add.awake = !restoring;
     enemies.push(add);
-    if (!restoring) spawnBurst(add.root.position, 0x9a73bd, 18);
+    if (!restoring) spellShow.arrived(add.root.position, 0xa86ce0);
   }
   if (!restoring) setToast('The Crypt Warden calls two thralls from the dust!', 2600);
 }
@@ -3837,9 +3907,10 @@ function updateCamera(delta) {
     camera.fov = nextFov;
     camera.updateProjectionMatrix();
   }
-  if (moonLight && state.mode === 'dungeon') {
-    moonLight.position.set(player.root.position.x - 5, 12, player.root.position.z + 7);
-    moonLight.target.position.set(player.root.position.x, 0, player.root.position.z);
+  if (state.mode === 'dungeon') {
+    const { moon } = moodLighting;
+    moon.position.set(player.root.position.x - 5, 12, player.root.position.z + 7);
+    moon.target.position.set(player.root.position.x, 0, player.root.position.z);
   }
 }
 
@@ -3951,17 +4022,12 @@ function finishRun(success) {
   for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
   for (const projectile of spellProjectiles.splice(0)) projectilePool?.release(projectile.visual);
   for (const telegraph of telegraphs.splice(0)) telegraphPool?.release(telegraph.slot);
-  wardVisualPool?.clear();
-  spellVisualPool?.clear();
+  wardDome.mesh.visible = false;
   frostCages?.clear();
   projectilePool?.clear();
   telegraphPool?.clear();
   slashArcPool?.clear();
   hitFlash?.clear();
-  for (const effect of effects.splice(0)) {
-    effect.mesh.visible = false;
-    burstMeshPool.release(effect.mesh);
-  }
   combatTextPool.clear();
   castBar.classList.add('is-hidden');
   const stats = runTracker.getStats(state.elapsed);
@@ -4058,6 +4124,7 @@ function toggleMuted() {
 }
 
 async function loadAssets() {
+  spellAtlas = await new THREE.TextureLoader().loadAsync('/assets/vfx/particles.webp');
   const entries = Object.entries(ASSETS);
   let loadedCount = 0;
   let failed = false;
@@ -4073,6 +4140,7 @@ async function loadAssets() {
     // After one model fails, start() shows the error; later loads keep it.
     if (!failed) setLoading(0.08 + (loadedCount / entries.length) * 0.82, `Raising the crypt (${loadedCount}/${entries.length})`);
   }));
+  linkSharedMaps(ASSETS);
   setLoading(0.96, 'Lighting the last room');
 }
 
@@ -4270,17 +4338,12 @@ function animate() {
       if (isRunActive()) {
         updateCompanions(delta);
         combat.tickBurns(delta);
-        updateEffects(delta);
-        projectilePool?.updateTime(state.elapsed);
-        updateSpellProjectiles(delta);
-        updateSpellVisuals(delta);
-        slashArcPool?.update(delta);
+        updateAbilityVisuals(delta);
         hitFlash?.update(delta);
         player.weaponSparks?.update(state.elapsed);
         frostCages?.update(delta, state.elapsed, enemies, (position) => {
           spawnBurst(position, 0xbfefff, 14);
         });
-        updateWardVisual(delta);
         updateLootDrops(delta);
         updateAutoLoot();
         updateTelegraphs(delta);
@@ -4291,6 +4354,8 @@ function animate() {
       updateTownDummy(delta);
       updateCompanions(delta);
       combat.tickBurns(delta);
+      updateAbilityVisuals(delta);
+      if (!settings.reducedMotion) townScenery.update(delta, spellFx, player.root.position);
       updateCombatTexts(delta);
     }
   }
@@ -4300,6 +4365,8 @@ function animate() {
     if (state.mode === 'dungeon') {
       const wardenPhaseTwo = isWardenPhaseTwo();
       updateDungeonLightFlicker(state.elapsed);
+      moodLighting.update(delta);
+      updateMist(delta);
       torchFx?.update(state.elapsed, visibleZoneIds, camera.quaternion);
       gateFx?.update(delta, state.elapsed, state.gates, gateLockKind);
       causticWater?.update(state.elapsed);
@@ -4325,6 +4392,11 @@ function animate() {
     updateMinimap(delta);
     updateInterface(delta);
     updateTargetMarker(delta);
+  }
+  // Outside the run check, so the last blow finishes its effect behind the end screen.
+  if (state.loaded && !state.paused && !state.heroScreenOpen) {
+    updateLightFlash(delta);
+    spellFx.update(delta);
   }
   const profile = window.__cryptProfile;
   if (profile?.active) {
@@ -4499,29 +4571,23 @@ async function start() {
     telegraphPool?.setPrewarmVisible(true);
     slashArcPool?.setPrewarmVisible(true);
     projectilePool?.setPrewarmVisible(true);
-    spellVisualPool?.setPrewarmVisible(true);
-    wardVisualPool?.setPrewarmVisible(true);
+    wardDome.mesh.position.set(0, -100, 0);
+    wardDome.mesh.visible = true;
     hostileReticle?.setPrewarmVisible(true);
     gateFx?.setPrewarmVisible(state.gates, true);
     if (clickMoveMarkerDungeon) {
       clickMoveMarkerDungeon.position.set(0, -100, 0);
       clickMoveMarkerDungeon.visible = true;
     }
-    const prewarmBurst = burstMeshPool.acquire();
-    prewarmBurst.position.set(0, -100, 0);
-    prewarmBurst.visible = true;
     cryptParticles?.update(0, new Set(['entrance', 'hub']), false);
     await renderer.compileAsync(scene, camera);
-    uploadPooledGeometries(prewarmBurst.material);
-    prewarmBurst.visible = false;
-    burstMeshPool.release(prewarmBurst);
+    uploadPooledGeometries(clickMoveMarkerDungeon.material);
     if (clickMoveMarkerDungeon) clickMoveMarkerDungeon.visible = false;
     frostCages?.setPrewarmVisible(false);
     telegraphPool?.setPrewarmVisible(false);
     slashArcPool?.setPrewarmVisible(false);
     projectilePool?.setPrewarmVisible(false);
-    spellVisualPool?.setPrewarmVisible(false);
-    wardVisualPool?.setPrewarmVisible(false);
+    wardDome.mesh.visible = false;
     hostileReticle?.setPrewarmVisible(false);
     gateFx?.setPrewarmVisible(state.gates, false);
     const prevHandVisible = player.handWeapon?.visible ?? false;
@@ -4536,6 +4602,9 @@ async function start() {
     if (clickMoveMarkerTown) clickMoveMarkerTown.visible = false;
     if (player.weaponSparks) player.weaponSparks.object.visible = prevSparksVisible;
     if (player.handWeapon) player.handWeapon.visible = prevHandVisible;
+    townScene.add(combatFxRoot);
+    // Village ground is level with everyone's feet; crypt tiles stand higher.
+    combatFxRoot.position.y = -0.16;
     state.loaded = true;
     applySettingsEffects();
     updateModeUi();

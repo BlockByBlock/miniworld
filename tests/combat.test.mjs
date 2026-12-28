@@ -204,6 +204,16 @@ test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return'
   assert.equal(state.companions.length, 2, 'calling again adds no second bull');
 });
 
+test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
+  const hitsToFall = (difficulty) => {
+    const { combat, state } = arena({ heroId: 'beastmaster' }, [], { difficulty });
+    let hits = 0;
+    for (; isActive(state.companions[0]); hits += 1) combat.hurt(state.companions[0], 4);
+    return hits;
+  };
+  assert.equal(hitsToFall('heroic'), hitsToFall('standard'));
+});
+
 test('Stampede wolves leave when their time is up and never come back', () => {
   const { combat, state, use } = arena({ heroId: 'beastmaster', talentId: 'stampede' }, [foe(0, 5)]);
   use('signature');

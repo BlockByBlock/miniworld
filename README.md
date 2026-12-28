@@ -18,6 +18,11 @@ destination rendered. Chests, tombs, and columns block movement.
 An adaptive quality controller lowers or restores render resolution using
 averaged frame time; the renderer uses a single instanced blob-shadow pass for
 lightweight, consistent shadows.
+Ravenrest is an autumn village at dusk, with lantern light, falling leaves, and a
+forest past the fences. Each wing of the crypt has its own light: embers in the
+west, deep water in the east, gold in the Reliquary, violet in the north, and
+magenta around the Warden. Every ability has its own effect, and big ones light up
+the room.
 The western and eastern seals open the northern route. Clear Catacomb Crossing
 and the Silent Archive to claim the key to the Warden's Keep. At half health,
 the Warden enters a second phase, accelerates, changes the crypt lighting, and
@@ -111,7 +116,8 @@ The game rules are split from the 3D presentation:
 - `src/game/combat.js` — the shared combat engine: what each ability does, damage, healing, status effects, and companions being hurt or called. It changes plain state and reports events; the client turns those into effects and sound, and the headless core records them.
 - `src/game/companions.js` — how a companion follows, picks targets, and returns after falling, and which victim an enemy goes for. New companions are data plus, if needed, a role here.
 - `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`, `setDifficulty`, `setHero`, `chooseTalent`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); the warden fight itself is fought through semantic `useAction` calls.
-- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `crypt-builder.js` (static models, walls, floors, and room dressing), `minimap.js`, `models.js` (the loaded glTF registry), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and a talent), `hero-prefs.js` (the remembered hero), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+- `src/spell-fx.js` and `src/spell-show.js` — how abilities look. The first is a particle engine that draws every sprite in one call; the second scripts each ability's effect with it.
+- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `crypt-builder.js` (static models, walls, floors, and room dressing), `crypt-moods.js` (the light in each wing), `town-scenery.js` (the village's ground, forest, and lanterns), `static-merge.js` (joins still props into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and a talent), `hero-prefs.js` (the remembered hero), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`.
 The headless model omits furniture collisions and simplifies combat timing,

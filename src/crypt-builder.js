@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { withoutUndersides } from './static-merge.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { brickWallCornerRotation, brickWallDimensions } from './crypt-wall-geometry.js';
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
@@ -19,6 +20,7 @@ export function createWorldBuilder({
   const tempSize = new THREE.Vector3();
   const tempCenter = new THREE.Vector3();
   let activeWorldGroup = null;
+  let floorTileGeometry = null;
 
   function addWorldObject(object, parent = null) {
     (parent ?? activeWorldGroup ?? scene).add(object);
@@ -170,15 +172,13 @@ export function createWorldBuilder({
     template.updateMatrixWorld(true);
 
     const translation = new THREE.Matrix4();
-    const instanceMatrix = new THREE.Matrix4();
     template.traverse((child) => {
       if (!child.isMesh) return;
-      const tiles = new THREE.InstancedMesh(child.geometry, child.material, placements.length);
+      floorTileGeometry ??= withoutUndersides(child.geometry, child.matrixWorld);
+      const tiles = new THREE.InstancedMesh(floorTileGeometry, child.material, placements.length);
       tiles.name = 'instanced-floor-tiles';
       placements.forEach(({ x, z }, index) => {
-        translation.makeTranslation(x, 0, z);
-        instanceMatrix.multiplyMatrices(translation, child.matrixWorld);
-        tiles.setMatrixAt(index, instanceMatrix);
+        tiles.setMatrixAt(index, translation.makeTranslation(x, 0, z));
       });
       tiles.instanceMatrix.needsUpdate = true;
       tiles.computeBoundingSphere();
@@ -470,14 +470,15 @@ export function createWorldBuilder({
       addWorldObject(sheet);
     },
     bookcases: () => {
-      for (const z of [-21, -25, -29]) {
-        addDecoration('bookcase', -10.4, z, {
+      // The camera sees the east shelves only from behind, so those are bare.
+      for (const [z, shelf] of [[-21, 'bookcase'], [-25, 'bookcaseEmpty'], [-29, 'bookcase']]) {
+        addDecoration(shelf, -10.4, z, {
           height: 2.35,
           rotationY: Math.PI / 2,
           colliderWidth: 0.75,
           colliderDepth: 1.65,
         });
-        addDecoration('bookcase', 10.4, z, {
+        addDecoration('bookcaseEmpty', 10.4, z, {
           height: 2.35,
           rotationY: -Math.PI / 2,
           colliderWidth: 0.75,

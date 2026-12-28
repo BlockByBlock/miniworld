@@ -147,6 +147,7 @@ export function createTorchFx(scene) {
     rotationY = 0,
     inwardX = 0,
     inwardZ = 0,
+    color = 0xff7f1d,
   }) {
     if (!zoneId) return;
     const baseIndex = sites.length;
@@ -162,7 +163,7 @@ export function createTorchFx(scene) {
           radius: 0.64,
           height: 0.76,
           phase: flamePhase(x, z, baseIndex),
-          color: new THREE.Color(0xff7f1d),
+          color: new THREE.Color(color),
         }],
         halo: {
           x,
@@ -170,14 +171,14 @@ export function createTorchFx(scene) {
           z,
           size: 1.9,
           phase: flamePhase(x, z, baseIndex + 7),
-          color: new THREE.Color(0xff9c38),
+          color: new THREE.Color(color),
         },
         floor: {
           x: x + inwardX * 1.65,
           z: z + inwardZ * 1.65,
           diameter: 5.4,
           phase: flamePhase(x, z, baseIndex + 13),
-          color: new THREE.Color(0xff9a3a),
+          color: new THREE.Color(color),
         },
       });
       return;

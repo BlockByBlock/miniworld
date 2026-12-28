@@ -10,7 +10,7 @@ import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 11);
   assert.equal(WORLD_DATA.corridors.length, 10);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 64);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 88);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -25,7 +25,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
   assert.equal(WORLD_DATA.chests.length, 7);
-  assert.equal(WORLD_DATA.town.placements.length, 23);
+  assert.equal(WORLD_DATA.town.placements.length, 56);
   assert.equal(WORLD_DATA.town.npcs.length, 3);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');

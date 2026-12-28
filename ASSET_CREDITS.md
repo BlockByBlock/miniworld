@@ -13,11 +13,13 @@ name and branding are not used by this preview.
 | `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/wolf.glb`, `bull.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
+| `public/assets/models/dungeon/tree_*.glb`, `pumpkin_*.glb`, `post_*.glb`, `scarecrow.glb`, `haybale.glb`, `grave*.glb`, `shrine_candles.glb`, `plaque_candles.glb`, `ribcage.glb` | KayKit Halloween Bits | Kay Lousberg | CC0 1.0 |
+| `public/assets/vfx/particles.webp` | Particle Pack, tinted in the game; the shockwave ring was drawn for this game | Kenney | CC0 1.0 |
 | `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/dungeon/*` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |
-| `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_coins.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |
-| `public/assets/models/biome/hex_home_a.glb`, `hex_home_b.glb`, `hex_tavern.glb`, `hex_market.glb`, `hex_blacksmith.glb`, `hex_well.glb`, `hexr_archeryrange.glb`, `hex_target.glb`, `hex_tile_grass.glb`, `hex_tile_road.glb` | KayKit Medieval Hexagon Pack | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |
+| `public/assets/models/biome/hex_home_a.glb`, `hex_home_b.glb`, `hex_tavern.glb`, `hex_market.glb`, `hex_blacksmith.glb`, `hex_well.glb`, `hexr_archeryrange.glb`, `hex_target.glb`, `hex_tile_grass.glb`, `hex_tile_road.glb`, `hexr_windmill.glb`, `hexr_church.glb` | KayKit Medieval Hexagon Pack | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/biome/kcas_barrel.glb`, `kcas_bench.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/props/cart.glb`, `fence.glb`, `market_stand_1.glb`, `market_stand_2.glb`, `well.glb` | Quaternius Medieval Village Pack | Quaternius | CC0 1.0 |
 
@@ -26,10 +28,14 @@ The models were copied from World of ClaudeCraft at commit
 records the underlying packs as CC0 1.0 and permits redistribution, including
 commercial redistribution.
 
-The hero, beast, shield, axe, crossbow, and staff models were copied at commit
+The hero, beast, shield, axe, crossbow, staff, village, and newer crypt models and
+the particle sprites were copied at commit
 `39fc13e39d1c7c80b600890769d1c9adb95be76e` on 2026-12-28 with
 `tools/pack-models.mjs`, which stores the heroes' shared animation clips once in
-`hero_clips.glb` and drops the clips this game does not use.
+`hero_clips.glb`, drops the clips this game does not use, and keeps each picture
+that several props share in only one of them. `tools/pack-particles.py` builds the
+particle texture. The source repository's own effect models are marked for use in
+that project only, so none of them are bundled here.
 
 ## Runtime dependencies
 

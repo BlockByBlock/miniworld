@@ -341,6 +341,10 @@ export function createCombat({
 
   function addCompanion(kind, options) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
+    // Tougher where enemies hit harder, so beasts hold as long on every difficulty.
+    const { enemyDamageMult } = difficultyMultipliers(getState().difficulty, difficulties);
+    companion.maxHp = Math.round(companion.maxHp * enemyDamageMult);
+    companion.hp = companion.maxHp;
     getState().companions.push(companion);
     placeCompanion(companion);
     emit('companion-up', { companion });
