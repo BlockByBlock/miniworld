@@ -13,6 +13,7 @@ name and branding are not used by this preview.
 | `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/wolf.glb`, `bull.glb`, `stag.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
+| `public/assets/models/chars/enemies/demon.glb`, `demonalt.glb`, `frog.glb`, `ghost.glb`, `glubevolved.glb`, `spider.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
 | `public/assets/models/dungeon/arch_gate.glb`, `bone_*.glb`, `coffin_decorated.glb`, `crypt.glb`, `grave*.glb`, `haybale.glb`, `plaque_candles.glb`, `post_*.glb`, `pumpkin_*.glb`, `ribcage.glb`, `scarecrow.glb`, `shrine_candles.glb`, `skull*.glb`, `tree_*.glb` | KayKit Halloween Bits | Kay Lousberg | CC0 1.0 |
 | `public/assets/vfx/particles.webp` | Particle Pack, tinted in the game; the shockwave ring was drawn for this game | Kenney | CC0 1.0 |
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` | Forgotten Crypt | Original to this repository |
