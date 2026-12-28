@@ -19,11 +19,27 @@ const SECTION_SHAPES = {
   enemySpawns: 'array',
   chests: 'array',
   player: 'object',
+  difficulties: 'object',
+  skillTree: 'object',
 };
 const TOP_LEVEL_KEYS = new Set(['version', ...Object.keys(SECTION_SHAPES)]);
 const BRANCHES = new Set(['west', 'east', 'north']);
 const CHEST_KINDS = new Set(['cache', 'seal', 'archive', 'final']);
 const PROFILE_KINDS = new Set(['melee', 'pulse', 'support', 'warden']);
+const SKILL_SHAPES = new Set(['active', 'passive', 'choice', 'keystone']);
+const SIGNATURE_TARGET_MODES = new Set(['selfAoe', 'targetAoe']);
+const PROC_TRIGGERS = new Set(['castNth', 'kill', 'killBurning', 'wardAbsorb', 'interrupt', 'healCast', 'shatter', 'lethalHit']);
+const PROC_RESPONSES = new Set([
+  'empowerNext',
+  'speedAndHeal',
+  'reflectAndShave',
+  'healAndShave',
+  'refundAndHeal',
+  'renewalEcho',
+  'shaveAndEmpower',
+  'cheatDeath',
+]);
+const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
 const OPENING_DIRECTIONS = new Set(['north', 'south', 'east', 'west']);
@@ -327,6 +343,373 @@ function validateActorRecord(path, record, assets, errors) {
   validatePositiveNumber(`${path}.height`, record.height, errors);
 }
 
+function validateDifficulties(difficulties, errors) {
+  if (!isRecord(difficulties)) return;
+  for (const id of REQUIRED_DIFFICULTY_IDS) {
+    if (!hasOwn(difficulties, id)) errors.add('difficulties', `missing required difficulty ${id}`);
+  }
+  for (const [id, def] of Object.entries(difficulties)) {
+    const path = `difficulties.${id}`;
+    if (!isRecord(def)) {
+      errors.add(path, 'expected an object');
+      continue;
+    }
+    for (const field of ['name', 'description']) {
+      if (typeof def[field] !== 'string' || def[field].length === 0) errors.add(`${path}.${field}`, 'expected a non-empty string');
+    }
+    validatePositiveNumber(`${path}.enemyHpMult`, def.enemyHpMult, errors);
+    validatePositiveNumber(`${path}.enemyDamageMult`, def.enemyDamageMult, errors);
+  }
+}
+
+function validateActionList(path, list, actions, errors) {
+  if (!Array.isArray(list) || list.length === 0) {
+    errors.add(path, 'expected a non-empty action array');
+    return;
+  }
+  for (const [index, actionId] of list.entries()) {
+    if (typeof actionId !== 'string' || !hasOwn(actions, actionId)) {
+      errors.add(`${path}[${index}]`, `unknown action ${actionId}`);
+    }
+  }
+}
+
+function validateSkillEffect(path, effect, actions, errors) {
+  if (!isRecord(effect)) {
+    errors.add(path, 'expected an effect object');
+    return;
+  }
+  if (effect.stats !== undefined) {
+    if (!isRecord(effect.stats)) {
+      errors.add(`${path}.stats`, 'expected an object');
+    } else {
+      for (const [key, value] of Object.entries(effect.stats)) {
+        if (!isFiniteNumber(value)) errors.add(`${path}.stats.${key}`, 'expected a finite number');
+      }
+    }
+  }
+  if (effect.abilities !== undefined) {
+    if (!isRecord(effect.abilities)) {
+      errors.add(`${path}.abilities`, 'expected an object');
+    } else {
+      for (const [actionId, mod] of Object.entries(effect.abilities)) {
+        if (!hasOwn(actions, actionId)) errors.add(`${path}.abilities.${actionId}`, `unknown action ${actionId}`);
+        if (!isRecord(mod)) {
+          errors.add(`${path}.abilities.${actionId}`, 'expected an object');
+          continue;
+        }
+        for (const [key, value] of Object.entries(mod)) {
+          if (typeof value !== 'boolean' && !isFiniteNumber(value)) {
+            errors.add(`${path}.abilities.${actionId}.${key}`, 'expected a finite number or boolean');
+          }
+        }
+      }
+    }
+  }
+  if (effect.procs !== undefined) {
+    if (!Array.isArray(effect.procs)) {
+      errors.add(`${path}.procs`, 'expected an array');
+    } else {
+      for (const [index, proc] of effect.procs.entries()) {
+        const procPath = `${path}.procs[${index}]`;
+        if (!isRecord(proc)) {
+          errors.add(procPath, 'expected an object');
+          continue;
+        }
+        for (const field of ['id', 'name']) {
+          if (typeof proc[field] !== 'string' || proc[field].length === 0) errors.add(`${procPath}.${field}`, 'expected a non-empty string');
+        }
+        if (!isRecord(proc.trigger) || !PROC_TRIGGERS.has(proc.trigger.on)) {
+          errors.add(`${procPath}.trigger.on`, 'unknown proc trigger');
+        } else {
+          if (proc.trigger.on === 'castNth') {
+            if (!Number.isInteger(proc.trigger.n) || proc.trigger.n < 2) errors.add(`${procPath}.trigger.n`, 'expected integer >= 2');
+            validateActionList(`${procPath}.trigger.actions`, proc.trigger.actions, actions, errors);
+          }
+          if (proc.trigger.icd !== undefined) validatePositiveNumber(`${procPath}.trigger.icd`, proc.trigger.icd, errors);
+        }
+        if (!isRecord(proc.response) || !PROC_RESPONSES.has(proc.response.kind)) {
+          errors.add(`${procPath}.response.kind`, 'unknown proc response');
+        } else {
+          if (proc.response.actions !== undefined) validateActionList(`${procPath}.response.actions`, proc.response.actions, actions, errors);
+          if (proc.response.shaveActions !== undefined) validateActionList(`${procPath}.response.shaveActions`, proc.response.shaveActions, actions, errors);
+          if (proc.response.empowerActions !== undefined) validateActionList(`${procPath}.response.empowerActions`, proc.response.empowerActions, actions, errors);
+        }
+      }
+    }
+  }
+}
+
+function validateSkillTree(skillTree, actions, errors) {
+  if (!isRecord(skillTree)) return;
+  if (skillTree.version !== 1) errors.add('skillTree.version', 'must equal 1');
+  if (!isRecord(skillTree.classes) || Object.keys(skillTree.classes).length === 0) {
+    errors.add('skillTree.classes', 'expected a non-empty object');
+    return;
+  }
+  if (typeof skillTree.defaultClass !== 'string' || !hasOwn(skillTree.classes, skillTree.defaultClass)) {
+    errors.add('skillTree.defaultClass', `unknown class ${skillTree.defaultClass}`);
+  }
+  for (const [classId, cls] of Object.entries(skillTree.classes)) {
+    const cPath = `skillTree.classes.${classId}`;
+    if (!isRecord(cls)) {
+      errors.add(cPath, 'expected an object');
+      continue;
+    }
+    if (typeof cls.name !== 'string' || cls.name.length === 0) errors.add(`${cPath}.name`, 'expected a non-empty string');
+    if (!Number.isInteger(cls.pointBudget) || cls.pointBudget < 1) errors.add(`${cPath}.pointBudget`, 'expected a positive integer');
+    if (!Array.isArray(cls.tierGates) || cls.tierGates.length === 0) {
+      errors.add(`${cPath}.tierGates`, 'expected a non-empty array');
+    } else {
+      let prev = -1;
+      for (const [index, gate] of cls.tierGates.entries()) {
+        if (!Number.isInteger(gate) || gate < 0 || gate < prev) {
+          errors.add(`${cPath}.tierGates[${index}]`, 'expected non-decreasing non-negative integers');
+        }
+        prev = gate;
+      }
+    }
+
+    const oaths = isRecord(cls.oaths) ? cls.oaths : null;
+    if (!oaths || Object.keys(oaths).length === 0) {
+      errors.add(`${cPath}.oaths`, 'expected a non-empty object');
+    } else {
+      for (const [oathId, oath] of Object.entries(oaths)) {
+        const oPath = `${cPath}.oaths.${oathId}`;
+        if (!isRecord(oath)) {
+          errors.add(oPath, 'expected an object');
+          continue;
+        }
+        if (oath.id !== oathId) errors.add(`${oPath}.id`, `must match key ${oathId}`);
+        for (const field of ['name', 'title', 'description', 'icon']) {
+          if (typeof oath[field] !== 'string' || oath[field].length === 0) errors.add(`${oPath}.${field}`, 'expected a non-empty string');
+        }
+        if (typeof oath.color !== 'string' || !COLOR_PATTERN.test(oath.color)) errors.add(`${oPath}.color`, 'expected a #rrggbb color');
+        if (!isRecord(oath.mastery)) {
+          errors.add(`${oPath}.mastery`, 'expected an object');
+        } else {
+          for (const field of ['name', 'description']) {
+            if (typeof oath.mastery[field] !== 'string' || oath.mastery[field].length === 0) {
+              errors.add(`${oPath}.mastery.${field}`, 'expected a non-empty string');
+            }
+          }
+          validateSkillEffect(`${oPath}.mastery.effect`, oath.mastery.effect, actions, errors);
+        }
+        if (!isRecord(oath.signature)) {
+          errors.add(`${oPath}.signature`, 'expected an object');
+        } else {
+          const sig = oath.signature;
+          for (const field of ['id', 'name', 'description', 'icon']) {
+            if (typeof sig[field] !== 'string' || sig[field].length === 0) errors.add(`${oPath}.signature.${field}`, 'expected a non-empty string');
+          }
+          for (const field of ['cooldown', 'range', 'radius', 'damage', 'wardenDamage']) {
+            validatePositiveNumber(`${oPath}.signature.${field}`, sig[field], errors);
+          }
+          if (sig.castTime !== undefined) validatePositiveNumber(`${oPath}.signature.castTime`, sig.castTime, errors);
+          if (!SIGNATURE_TARGET_MODES.has(sig.targetMode)) errors.add(`${oPath}.signature.targetMode`, 'must be selfAoe or targetAoe');
+          if (typeof sig.spellColor !== 'string' || !COLOR_PATTERN.test(sig.spellColor)) {
+            errors.add(`${oPath}.signature.spellColor`, 'expected a #rrggbb color');
+          }
+        }
+      }
+    }
+
+    const branches = Array.isArray(cls.branches) ? cls.branches : [];
+    if (branches.length === 0) errors.add(`${cPath}.branches`, 'expected a non-empty array');
+    validateUniqueIds(`${cPath}.branches`, branches, errors);
+    const branchById = new Map();
+    for (const [index, branch] of branches.entries()) {
+      const bPath = `${cPath}.branches[${index}]`;
+      if (!isRecord(branch)) continue;
+      if (typeof branch.id === 'string') branchById.set(branch.id, branch);
+      for (const field of ['name', 'subtitle']) {
+        if (typeof branch[field] !== 'string' || branch[field].length === 0) errors.add(`${bPath}.${field}`, 'expected a non-empty string');
+      }
+      if (typeof branch.color !== 'string' || !COLOR_PATTERN.test(branch.color)) errors.add(`${bPath}.color`, 'expected a #rrggbb color');
+      if (branch.oathId !== null && (typeof branch.oathId !== 'string' || !oaths || !hasOwn(oaths, branch.oathId))) {
+        errors.add(`${bPath}.oathId`, `unknown oath ${branch.oathId}`);
+      }
+      if (!Number.isInteger(branch.tiers) || branch.tiers < 1) errors.add(`${bPath}.tiers`, 'expected a positive integer');
+    }
+
+    const nodes = Array.isArray(cls.nodes) ? cls.nodes : [];
+    if (nodes.length === 0) errors.add(`${cPath}.nodes`, 'expected a non-empty array');
+    validateUniqueIds(`${cPath}.nodes`, nodes, errors);
+    const nodeById = new Map();
+    for (const node of nodes) {
+      if (isRecord(node) && typeof node.id === 'string') nodeById.set(node.id, node);
+    }
+
+    for (const [index, node] of nodes.entries()) {
+      const nPath = `${cPath}.nodes[${index}]`;
+      if (!isRecord(node)) continue;
+      const branch = typeof node.branch === 'string' ? branchById.get(node.branch) : null;
+      if (!branch) errors.add(`${nPath}.branch`, `unknown branch ${node.branch}`);
+      if (!Number.isInteger(node.tier) || node.tier < 1 || (branch && node.tier > branch.tiers)) {
+        errors.add(`${nPath}.tier`, 'expected tier within branch bounds');
+      }
+      if (!isFiniteNumber(node.col) || node.col < 0) errors.add(`${nPath}.col`, 'expected a non-negative finite number');
+      if (!Number.isInteger(node.pointsGate) || node.pointsGate < 0) errors.add(`${nPath}.pointsGate`, 'expected a non-negative integer');
+      if (typeof node.oathOnly !== 'boolean') errors.add(`${nPath}.oathOnly`, 'expected a boolean');
+      if (node.oathOnly && branch && branch.oathId === null) errors.add(`${nPath}.oathOnly`, 'core branch nodes cannot be oathOnly');
+      if (!SKILL_SHAPES.has(node.shape)) errors.add(`${nPath}.shape`, 'must be active, passive, choice, or keystone');
+      if (!Number.isInteger(node.maxRank) || node.maxRank < 1) errors.add(`${nPath}.maxRank`, 'expected a positive integer');
+      if ((node.shape === 'choice' || node.shape === 'keystone') && node.maxRank !== 1) {
+        errors.add(`${nPath}.maxRank`, `${node.shape} nodes must have maxRank 1`);
+      }
+      for (const field of ['name', 'icon']) {
+        if (typeof node[field] !== 'string' || node[field].length === 0) errors.add(`${nPath}.${field}`, 'expected a non-empty string');
+      }
+      if (node.requiresMode !== undefined && !['all', 'any'].includes(node.requiresMode)) {
+        errors.add(`${nPath}.requiresMode`, 'must be all or any');
+      }
+      if (!Array.isArray(node.requires)) {
+        errors.add(`${nPath}.requires`, 'expected an array');
+      } else {
+        const seenReq = new Set();
+        for (const [reqIndex, reqId] of node.requires.entries()) {
+          if (typeof reqId !== 'string' || !nodeById.has(reqId)) {
+            errors.add(`${nPath}.requires[${reqIndex}]`, `unknown prerequisite node ${reqId}`);
+          } else if (reqId === node.id) {
+            errors.add(`${nPath}.requires[${reqIndex}]`, 'node cannot require itself');
+          } else if (seenReq.has(reqId)) {
+            errors.add(`${nPath}.requires[${reqIndex}]`, `duplicate prerequisite ${reqId}`);
+          }
+          seenReq.add(reqId);
+        }
+      }
+      if (node.shape === 'choice') {
+        if (!Array.isArray(node.options) || node.options.length < 2) {
+          errors.add(`${nPath}.options`, 'choice nodes require at least two options');
+        } else {
+          validateUniqueIds(`${nPath}.options`, node.options, errors);
+          for (const [optIndex, opt] of node.options.entries()) {
+            const optPath = `${nPath}.options[${optIndex}]`;
+            if (!isRecord(opt)) continue;
+            for (const field of ['name', 'description', 'icon']) {
+              if (typeof opt[field] !== 'string' || opt[field].length === 0) errors.add(`${optPath}.${field}`, 'expected a non-empty string');
+            }
+            validateSkillEffect(`${optPath}.effect`, opt.effect, actions, errors);
+          }
+        }
+      } else {
+        if (!Array.isArray(node.rankDescriptions) || node.rankDescriptions.length !== node.maxRank) {
+          errors.add(`${nPath}.rankDescriptions`, 'must match maxRank length');
+        } else {
+          for (const [rIndex, desc] of node.rankDescriptions.entries()) {
+            if (typeof desc !== 'string' || desc.length === 0) errors.add(`${nPath}.rankDescriptions[${rIndex}]`, 'expected a non-empty string');
+          }
+        }
+        if (!Array.isArray(node.rankEffects) || node.rankEffects.length !== node.maxRank) {
+          errors.add(`${nPath}.rankEffects`, 'must match maxRank length');
+        } else {
+          for (const [rIndex, eff] of node.rankEffects.entries()) {
+            validateSkillEffect(`${nPath}.rankEffects[${rIndex}]`, eff, actions, errors);
+          }
+        }
+      }
+    }
+
+    // Strict DAG cycle detection across node prerequisites.
+    const visitState = new Map();
+    const hasCycle = (nodeId) => {
+      const current = visitState.get(nodeId) ?? 0;
+      if (current === 1) return true;
+      if (current === 2) return false;
+      visitState.set(nodeId, 1);
+      const node = nodeById.get(nodeId);
+      for (const reqId of node?.requires ?? []) {
+        if (nodeById.has(reqId) && hasCycle(reqId)) return true;
+      }
+      visitState.set(nodeId, 2);
+      return false;
+    };
+    for (const nodeId of nodeById.keys()) {
+      if (hasCycle(nodeId)) {
+        errors.add(`${cPath}.nodes`, `prerequisite cycle involving ${nodeId}`);
+        break;
+      }
+    }
+
+    // Validate presets against point budget, oaths, tier gates, and prerequisites.
+    const presets = isRecord(cls.presets) ? cls.presets : null;
+    if (!presets || Object.keys(presets).length === 0) {
+      errors.add(`${cPath}.presets`, 'expected a non-empty object');
+    } else {
+      if (typeof cls.defaultPreset !== 'string' || !hasOwn(presets, cls.defaultPreset)) {
+        errors.add(`${cPath}.defaultPreset`, `unknown preset ${cls.defaultPreset}`);
+      }
+      for (const [presetId, preset] of Object.entries(presets)) {
+        const pPath = `${cPath}.presets.${presetId}`;
+        if (!isRecord(preset)) {
+          errors.add(pPath, 'expected an object');
+          continue;
+        }
+        for (const field of ['name', 'description']) {
+          if (typeof preset[field] !== 'string' || preset[field].length === 0) errors.add(`${pPath}.${field}`, 'expected a non-empty string');
+        }
+        if (typeof preset.oath !== 'string' || !oaths || !hasOwn(oaths, preset.oath)) {
+          errors.add(`${pPath}.oath`, `unknown oath ${preset.oath}`);
+        }
+        if (!isRecord(preset.ranks)) {
+          errors.add(`${pPath}.ranks`, 'expected an object');
+          continue;
+        }
+        const choices = isRecord(preset.choices) ? preset.choices : {};
+        let spent = 0;
+        const pointsByBranch = new Map();
+        const pointsByBranchTier = new Map();
+        for (const [nodeId, rank] of Object.entries(preset.ranks)) {
+          const node = nodeById.get(nodeId);
+          if (!node) {
+            errors.add(`${pPath}.ranks.${nodeId}`, `unknown node ${nodeId}`);
+            continue;
+          }
+          if (!Number.isInteger(rank) || rank < 1 || rank > node.maxRank) {
+            errors.add(`${pPath}.ranks.${nodeId}`, `rank must be between 1 and ${node.maxRank}`);
+            continue;
+          }
+          if (node.oathOnly && branchById.get(node.branch)?.oathId !== preset.oath) {
+            errors.add(`${pPath}.ranks.${nodeId}`, `requires oath ${branchById.get(node.branch)?.oathId}`);
+          }
+          if (node.shape === 'choice') {
+            const picked = choices[nodeId];
+            if (!node.options?.some((opt) => opt.id === picked)) {
+              errors.add(`${pPath}.choices.${nodeId}`, `invalid choice option ${picked}`);
+            }
+          }
+          spent += rank;
+          pointsByBranch.set(node.branch, (pointsByBranch.get(node.branch) ?? 0) + rank);
+          const tierMap = pointsByBranchTier.get(node.branch) ?? new Map();
+          tierMap.set(node.tier, (tierMap.get(node.tier) ?? 0) + rank);
+          pointsByBranchTier.set(node.branch, tierMap);
+        }
+        if (spent > cls.pointBudget) {
+          errors.add(`${pPath}.ranks`, `preset spends ${spent} points, exceeding budget ${cls.pointBudget}`);
+        }
+        for (const [nodeId, rank] of Object.entries(preset.ranks)) {
+          const node = nodeById.get(nodeId);
+          if (!node || !Number.isInteger(rank) || rank < 1) continue;
+          let priorBranchPts = 0;
+          const tierMap = pointsByBranchTier.get(node.branch);
+          for (const [tier, pts] of tierMap?.entries() ?? []) {
+            if (tier < node.tier) priorBranchPts += pts;
+          }
+          if (priorBranchPts < node.pointsGate) {
+            errors.add(`${pPath}.ranks.${nodeId}`, `needs ${node.pointsGate} earlier branch points, has ${priorBranchPts}`);
+          }
+          if (node.requires.length > 0) {
+            const satisfied = node.requiresMode === 'any'
+              ? node.requires.some((reqId) => (preset.ranks[reqId] ?? 0) >= 1)
+              : node.requires.every((reqId) => (preset.ranks[reqId] ?? 0) >= 1);
+            if (!satisfied) errors.add(`${pPath}.ranks.${nodeId}`, `unmet prerequisite for ${nodeId}`);
+          }
+        }
+      }
+    }
+  }
+}
+
 function validateWorldDataInternal(raw, options, errors) {
   if (!isRecord(raw)) {
     errors.add('world', 'expected an object');
@@ -365,6 +748,8 @@ function validateWorldDataInternal(raw, options, errors) {
   validateActions(actions, errors);
   validateItems(items, actions, errors);
   validateEnemyProfiles(profiles, errors);
+  validateDifficulties(raw.difficulties, errors);
+  validateSkillTree(raw.skillTree, actions, errors);
   validateBounds('world', raw.world, errors);
   if (isRecord(raw.town)) validateBounds('town.bounds', town.bounds, errors);
   if (!Array.isArray(placements)) errors.add('town.placements', 'expected an array');

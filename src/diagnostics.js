@@ -56,6 +56,9 @@ export function installDiagnostics(game) {
         ? { x: game.player.root.position.x, y: game.player.root.position.y, z: game.player.root.position.z }
         : null,
       playerHp: state.playerHp,
+      playerMaxHp: state.playerMaxHp,
+      difficulty: state.difficulty,
+      skills: game.getSkillState?.() ?? null,
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
       chests: state.chests.map((chest) => ({
@@ -75,6 +78,10 @@ export function installDiagnostics(game) {
         roomId: enemy.roomId,
         dead: enemy.dead,
         hp: enemy.hp,
+        maxHp: enemy.maxHp,
+        awake: enemy.awake,
+        frozen: enemy.frozenTimer > 0,
+        burning: enemy.burnTimer > 0,
         x: enemy.root.position.x,
         z: enemy.root.position.z,
       })),
@@ -519,6 +526,16 @@ export function installDiagnostics(game) {
     useAction: (action) => game.useAction?.(action),
     damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
     createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
+    openSkillTree: () => game.setSkillTreeOpen?.(true),
+    closeSkillTree: () => game.setSkillTreeOpen?.(false),
+    applySkillBuild: (allocation) => game.applySkillBuild?.(allocation),
+    setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
+    getSkillState: () => game.getSkillState?.() ?? null,
+    talkToNpcByRole: (role) => {
+      const npc = townNpcs.find((candidate) => candidate.role === role);
+      if (npc) talkToTownNpc(npc);
+      return Boolean(npc);
+    },
     enterDungeon,
     placeAt,
     clearRoom() {

@@ -37,6 +37,9 @@ function createAbilityClips(clips) {
     cloneAbilityClip(clips, 'Cast_Frost', ['spellcast_raise'], 4.3),
     cloneAbilityClip(clips, 'Cast_Arcane', ['spellcasting'], 1.85),
     cloneAbilityClip(clips, 'Cast_Heal', ['spellcast_raise'], 4.8),
+    cloneAbilityClip(clips, 'Attack_Whirlwind', ['1h_melee_attack_slice_horizontal', '1h_melee_attack_slice_diagonal', '1h_melee_attack'], 1.35),
+    cloneAbilityClip(clips, 'Cast_Pyroclasm', ['spellcast_shoot'], 2.1),
+    cloneAbilityClip(clips, 'Cast_GlacialNova', ['spellcast_raise'], 3.4),
   ].filter(Boolean);
 }
 
@@ -161,12 +164,19 @@ export class Actor {
     this.pendingEnemyAttack = null;
     this.animationAccumulator = 0;
     this.frozenTimer = 0;
+    this.burnTimer = 0;
+    this.burnDps = 0;
+    this.burnTickAccum = 0;
+    this.burnCarry = 0;
+    this.slowTimer = 0;
+    this.slowPct = 0;
     this.hitFlashTimer = 0;
     this.specialCooldown = profileKey === 'warden' ? 3.5 : 0;
     this.bossPhase = profileKey === 'warden' ? 1 : 0;
     this.deathTimer = 0;
     this.deathBurstTriggered = false;
     this.height = height;
+    this.baseMaxHp = maxHp;
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.speed = speed;
@@ -257,6 +267,8 @@ export class Actor {
     this.attackCooldown = Math.max(0, this.attackCooldown - delta);
     this.attackLock = Math.max(0, this.attackLock - delta);
     this.frozenTimer = Math.max(0, this.frozenTimer - delta);
+    this.slowTimer = Math.max(0, this.slowTimer - delta);
+    if (this.slowTimer <= 0) this.slowPct = 0;
     this.specialCooldown = Math.max(0, this.specialCooldown - delta);
   }
 }

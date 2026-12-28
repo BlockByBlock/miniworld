@@ -111,7 +111,7 @@ test('a resumed delve keeps its time and stats, and one without saved stats clai
 
   const storage = createMemoryStorage();
   const { record } = recordDeedProgress(storage, { cleared: true, clearSeconds: null });
-  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1 });
+  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1, clearedOaths: [] });
 });
 
 test('practice meter computes sliding DPS and resets cleanly', () => {
@@ -129,44 +129,70 @@ test('practice meter computes sliding DPS and resets cleanly', () => {
   assert.deepEqual(meter.summary(7), { dps: 0, hits: 0, lastHit: null });
 });
 
-test('persists delve deeds safely, deduplicates IDs, and tracks best clear time', () => {
+test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and Oathmaster progress', () => {
   const storage = createMemoryStorage();
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0 });
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedOaths: [] });
 
   const first = recordDeedProgress(storage, {
     earnedIds: ['untouched', 'speedrun', 'invalid_id', 'untouched'],
     clearSeconds: 245.67,
+    oathId: 'vanguard',
   });
   assert.deepEqual(first.newlyUnlocked, ['untouched', 'speedrun']);
-  assert.deepEqual(first.record, { unlocked: ['untouched', 'speedrun'], bestClearSeconds: 245.7, clears: 1 });
+  assert.deepEqual(first.record, {
+    unlocked: ['untouched', 'speedrun'],
+    bestClearSeconds: 245.7,
+    clears: 1,
+    clearedOaths: ['vanguard'],
+  });
 
   const second = recordDeedProgress(storage, {
     earnedIds: ['speedrun', 'no_heal'],
     clearSeconds: 198.24,
+    oathId: 'pyromancy',
   });
   assert.deepEqual(second.newlyUnlocked, ['no_heal']);
-  assert.deepEqual(second.record, { unlocked: ['untouched', 'speedrun', 'no_heal'], bestClearSeconds: 198.2, clears: 2 });
+  assert.deepEqual(second.record, {
+    unlocked: ['untouched', 'speedrun', 'no_heal'],
+    bestClearSeconds: 198.2,
+    clears: 2,
+    clearedOaths: ['vanguard', 'pyromancy'],
+  });
 
-  // Slower clear does not overwrite best time.
-  const third = recordDeedProgress(storage, { earnedIds: [], clearSeconds: 310 });
+  // Third clear with Rimeguard unlocks Oathmaster automatically.
+  const third = recordDeedProgress(storage, { earnedIds: [], clearSeconds: 310, oathId: 'rimeguard' });
   assert.equal(third.record.bestClearSeconds, 198.2);
   assert.equal(third.record.clears, 3);
+  assert.deepEqual(third.newlyUnlocked, ['oathmaster']);
+  assert.equal(third.record.unlocked.includes('oathmaster'), true);
+  assert.deepEqual(third.record.clearedOaths, ['vanguard', 'pyromancy', 'rimeguard']);
+
+  // Heroic victory evaluates heroic_clear deed cleanly.
+  const tracker = createRunTracker();
+  tracker.reset(0);
+  const standardDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'standard' });
+  const heroicDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'heroic' });
+  assert.equal(standardDeeds.includes('heroic_clear'), false);
+  assert.equal(heroicDeeds.includes('heroic_clear'), true);
 
   storage.setItem(DEEDS_KEY, '{corrupt');
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0 });
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedOaths: [] });
   assert.deepEqual(normalizeDeedRecord({ unlocked: ['no_heal'], clears: -2, bestClearSeconds: -1 }), {
     unlocked: ['no_heal'],
     bestClearSeconds: null,
     clears: 0,
+    clearedOaths: [],
   });
-  assert.equal(DEED_DEFS.length, 4);
+  assert.equal(DEED_DEFS.length, 6);
 });
 
-test('builds Encounter Journal directly from WORLD_DATA', () => {
+test('builds Encounter Journal directly from WORLD_DATA including Knight Oaths', () => {
   const journal = buildEncounterJournal(WORLD_DATA);
+  assert.equal(journal.oaths.length, 3);
+  assert.ok(journal.oaths.some((entry) => entry.name === 'Vanguard' && entry.signature === 'Whirlwind Cleave'));
   assert.equal(journal.guardians.length, 5);
   assert.equal(journal.relics.length, Object.keys(WORLD_DATA.items).length);
   assert.ok(journal.guardians.some((entry) => entry.name === 'The Crypt Warden'));
   assert.ok(journal.relics.some((entry) => entry.name === 'Rimebound Rune'));
-  assert.ok(journal.tips.length >= 3);
+  assert.ok(journal.tips.length >= 4);
 });

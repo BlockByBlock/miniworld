@@ -197,7 +197,7 @@ const SLASH_FRAG = /* glsl */ `
   }
 `;
 
-export function createSlashArcPool(scene, capacity = 3) {
+export function createSlashArcPool(scene, capacity = 5) {
   const sharedGeometry = buildSlashArcGeometry();
   const slots = [];
   let swingParity = 1;
@@ -225,8 +225,12 @@ export function createSlashArcPool(scene, capacity = 3) {
     slots.push({ mesh, uniforms, life: 0, duration: 0.24, active: false });
   }
 
+  function acquireSlot() {
+    return slots.find((candidate) => !candidate.active) ?? slots[0];
+  }
+
   function trigger(origin, facingY, colorHex = 0xf4ddb0) {
-    const slot = slots.find((candidate) => !candidate.active) ?? slots[0];
+    const slot = acquireSlot();
     swingParity *= -1;
     slot.active = true;
     slot.life = 0;
@@ -237,6 +241,23 @@ export function createSlashArcPool(scene, capacity = 3) {
     slot.mesh.rotation.set(0.18 * swingParity, facingY, 0.22 * swingParity);
     slot.mesh.scale.set(swingParity, 1, 1);
     slot.mesh.visible = true;
+  }
+
+  function triggerWhirlwind(origin, facingY, radius = 3.6, colorHex = 0xe59866) {
+    const scale = Math.max(1, radius / 1.95);
+    for (let index = 0; index < 2; index += 1) {
+      const slot = acquireSlot();
+      const dir = index === 0 ? 1 : -1;
+      slot.active = true;
+      slot.life = 0;
+      slot.duration = 0.34;
+      slot.uniforms.uAge.value = 0;
+      slot.uniforms.uColor.value.set(colorHex ?? 0xe59866);
+      slot.mesh.position.set(origin.x, origin.y + 1.04 + index * 0.08, origin.z);
+      slot.mesh.rotation.set(0.05 * dir, facingY + index * Math.PI, 0.06 * dir);
+      slot.mesh.scale.set(scale * dir, 1, scale);
+      slot.mesh.visible = true;
+    }
   }
 
   function update(delta) {
@@ -270,6 +291,7 @@ export function createSlashArcPool(scene, capacity = 3) {
 
   return {
     trigger,
+    triggerWhirlwind,
     update,
     clear,
     setPrewarmVisible,
@@ -588,7 +610,7 @@ function makeAdditiveBasicMaterial(color, opacity) {
 
 // Pre-allocated charge & impact spell pools so casting never creates or
 // disposes geometries/materials mid-fight (zero GC & ANGLE upload hitches).
-export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacity = 4 } = {}) {
+export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacity = 6 } = {}) {
   const ringGeometry = new THREE.TorusGeometry(0.42, 0.036, 8, 28);
   ringGeometry.rotateX(Math.PI / 2);
   const accentRingGeometry = new THREE.TorusGeometry(0.28, 0.022, 6, 24);
@@ -669,6 +691,8 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
       colorMaterials: [ringMat, flashMat],
       life: 0,
       maxLife: 0.46,
+      startScale: 0.55,
+      endScale: 2.35,
       active: false,
     });
   }
@@ -725,6 +749,8 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
     slot.active = true;
     slot.life = 0.46;
     slot.maxLife = 0.46;
+    slot.startScale = 0.55;
+    slot.endScale = 2.35;
     const isFreeze = action === 'freeze';
     slot.ring.scale.setScalar(isFreeze ? 1.0 : 0.82);
     slot.flash.scale.setScalar(isFreeze ? 0.78 : 0.9);
@@ -732,7 +758,26 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
     for (const material of slot.colorMaterials) material.color.set(color);
     slot.root.position.set(position.x, position.y + 0.045, position.z);
     slot.root.rotation.y = 0;
-    slot.root.scale.setScalar(0.55);
+    slot.root.scale.setScalar(slot.startScale);
+    setSlotOpacity(slot.materials, 1);
+    slot.root.visible = true;
+  }
+
+  function spawnAoeRing(position, radius, color, { isFrost = false } = {}) {
+    const slot = impactSlots.find((candidate) => !candidate.active) ?? impactSlots[0];
+    const targetScale = Math.max(1.2, radius / 0.42);
+    slot.active = true;
+    slot.life = 0.52;
+    slot.maxLife = 0.52;
+    slot.startScale = targetScale * 0.24;
+    slot.endScale = targetScale;
+    slot.ring.scale.setScalar(1);
+    slot.flash.scale.setScalar(0.55);
+    slot.shards.visible = isFrost;
+    for (const material of slot.colorMaterials) material.color.set(color);
+    slot.root.position.set(position.x, position.y + 0.06, position.z);
+    slot.root.rotation.y = 0;
+    slot.root.scale.setScalar(slot.startScale);
     setSlotOpacity(slot.materials, 1);
     slot.root.visible = true;
   }
@@ -763,7 +808,7 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
       }
       const progress = THREE.MathUtils.clamp(1 - slot.life / slot.maxLife, 0, 1);
       slot.root.rotation.y += delta * 1.6;
-      slot.root.scale.setScalar(0.55 + progress * 1.8);
+      slot.root.scale.setScalar(slot.startScale + progress * (slot.endScale - slot.startScale));
       setSlotOpacity(slot.materials, Math.max(0, 1 - progress));
     }
   }
@@ -798,6 +843,7 @@ export function createSpellVisualPool(scene, { chargeCapacity = 2, impactCapacit
   return {
     spawnCharge,
     spawnImpact,
+    spawnAoeRing,
     update,
     clear,
     setPrewarmVisible,

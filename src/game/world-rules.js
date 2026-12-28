@@ -25,8 +25,10 @@ export function isInterruptibleAttack(attack) {
 
 // Seconds a projectile spell spends in the air. Interrupting a cast takes
 // Frostbolt's cast time plus this, so enemy windups have to leave room for both.
-export function spellFlightSeconds(action, distance) {
-  return Math.min(0.58, Math.max(0.22, distance / (action === 'fire' ? 18 : 15)));
+export function spellFlightSeconds(action, distance, speedPct = 0) {
+  const baseSpeed = action === 'fire' ? 18 : 15;
+  const speed = baseSpeed * Math.max(0.5, 1 + speedPct);
+  return Math.min(0.58, Math.max(0.18, distance / speed));
 }
 
 // Boss interruptible ground casts; durations leave >= 0.4 s of human reaction
@@ -145,7 +147,7 @@ export function isArchiveGuardian(enemy, roomBranch) {
 
 // Mutates plain progression state exactly as openChest() does; returns a
 // summary so callers can layer presentation (text/audio/effects) on top.
-export function applyChestRewards(stateLike, chest, actionKeys) {
+export function applyChestRewards(stateLike, chest, actionKeys, skillMods = null) {
   stateLike.openedChests += 1;
   const summary = { kind: chest.kind ?? 'cache', healed: 0, cooldownRefresh: 0 };
   if (chest.kind === 'seal') {
@@ -154,7 +156,7 @@ export function applyChestRewards(stateLike, chest, actionKeys) {
   } else if (chest.kind === 'archive') {
     stateLike.archiveKey = true;
   } else if (chest.kind !== 'final') {
-    summary.healed = 12;
+    summary.healed = 12 + (skillMods?.stats?.cacheHealFlat ?? 0);
     summary.cooldownRefresh = 1.5;
   }
   if (summary.healed > 0) {
@@ -204,18 +206,173 @@ export function computeZoneNeighbors(zones) {
   }));
 }
 
-export function playerDamage(baseDamage, { buffed = false, itemMultiplier = 1 } = {}) {
-  return Math.round(baseDamage * (buffed ? 1.4 : 1) * itemMultiplier);
+// --- Shared Skill, Relic, Combat & Difficulty Math -----------------------
+
+export function difficultyMultipliers(difficultyId, difficulties) {
+  const def = difficulties?.[difficultyId] ?? difficulties?.standard;
+  return {
+    id: difficulties?.[difficultyId] ? difficultyId : 'standard',
+    name: def?.name ?? 'Standard',
+    enemyHpMult: def?.enemyHpMult ?? 1,
+    enemyDamageMult: def?.enemyDamageMult ?? 1,
+  };
+}
+
+export function effectiveRelicDamageMultiplier(equippedItem, action, skillMods = null) {
+  const base = equippedItem?.damage?.[action] ?? 1;
+  if (base === 1) return 1;
+  const relicScale = 1 + (skillMods?.stats?.relicPowerPct ?? 0);
+  return 1 + (base - 1) * relicScale;
+}
+
+export function effectiveRelicCooldownMultiplier(equippedItem, action, skillMods = null) {
+  const base = equippedItem?.cooldown?.[action] ?? 1;
+  if (base === 1) return 1;
+  const relicScale = 1 + (skillMods?.stats?.relicPowerPct ?? 0);
+  return Math.max(0.35, 1 - (1 - base) * relicScale);
+}
+
+export function effectiveActionCooldown(baseCooldown, action, equippedItem = null, skillMods = null) {
+  const am = skillMods?.abilities?.[action];
+  const cdPct = Math.max(0.35, 1 + (am?.cooldownPct ?? 0));
+  const relicCd = effectiveRelicCooldownMultiplier(equippedItem, action, skillMods);
+  const flat = am?.cooldownFlat ?? 0;
+  return Math.max(0.3, baseCooldown * cdPct * relicCd + flat);
+}
+
+export function effectiveCastTime(baseCastTime, action, skillMods = null) {
+  if (!Number.isFinite(baseCastTime) || baseCastTime <= 0) return 0;
+  const am = skillMods?.abilities?.[action];
+  return Math.max(0.12, baseCastTime * Math.max(0.35, 1 + (am?.castTimePct ?? 0)));
+}
+
+export function effectiveActionRange(baseRange, action, skillMods = null) {
+  const am = skillMods?.abilities?.[action];
+  return Math.max(0, baseRange + (am?.rangeFlat ?? 0));
+}
+
+export function effectiveMaxHp(baseMaxHp, skillMods = null) {
+  return Math.max(1, Math.round(baseMaxHp + (skillMods?.stats?.maxHpFlat ?? 0)));
+}
+
+export function effectiveMoveSpeed(baseSpeed, { buffed = false, skillMods = null, procSpeedPct = 0 } = {}) {
+  const passiveSpeed = 1 + (skillMods?.stats?.moveSpeedPct ?? 0) + (procSpeedPct ?? 0);
+  return baseSpeed * passiveSpeed * (buffed ? 1.25 : 1);
+}
+
+export function effectiveHealAmount(maxHp, skillMods = null) {
+  const fraction = HEAL_FRACTION + (skillMods?.abilities?.heal?.healFractionBonus ?? 0);
+  return Math.round(maxHp * fraction);
+}
+
+export function effectiveConsumableHeal(skillMods = null) {
+  return Math.round(CONSUMABLE_HEAL * (1 + (skillMods?.stats?.consumableHealPct ?? 0)));
+}
+
+export function effectiveWardDuration(skillMods = null) {
+  return 8 + (skillMods?.abilities?.buff?.wardDurationFlat ?? 0);
+}
+
+export function effectiveFreezeDuration(action, targetProfileKey, skillMods = null, signatureDef = null) {
+  const warden = targetProfileKey === 'warden';
+  const am = skillMods?.abilities?.[action];
+  const base = action === 'signature'
+    ? (warden ? (signatureDef?.wardenFreezeDuration ?? 2.5) : (signatureDef?.freezeDuration ?? 3.5))
+    : (warden ? 3.5 : 6);
+  const bonus = warden ? (am?.freezeWardenDurationFlat ?? 0) : (am?.freezeDurationFlat ?? 0);
+  return base + bonus;
+}
+
+export function effectiveIncomingDamage(rawDamage, { difficulty = 'standard', difficulties = null, skillMods = null } = {}) {
+  const { enemyDamageMult } = difficultyMultipliers(difficulty, difficulties);
+  const reduction = Math.min(0.6, Math.max(0, skillMods?.stats?.damageTakenReductionPct ?? 0));
+  return Math.max(1, Math.round(rawDamage * enemyDamageMult * (1 - reduction)));
+}
+
+// A target counts as isolated when no other living enemy is this close to it.
+export const ISOLATED_RADIUS = 4.5;
+
+const BURN_TICK_SECONDS = 0.5;
+const BURN_EPSILON = 1e-6;
+
+export function igniteTarget(target, burnDamage, burnDuration) {
+  if (!target || target.dead || !(burnDamage > 0) || !(burnDuration > 0)) return;
+  target.burnTimer = burnDuration;
+  target.burnDps = burnDamage / burnDuration;
+  target.burnTickAccum = 0;
+  target.burnCarry = 0;
+}
+
+export function clearBurn(target) {
+  target.burnTimer = 0;
+  target.burnDps = 0;
+  target.burnTickAccum = 0;
+  target.burnCarry = 0;
+}
+
+// Advances a burn and returns the whole damage due this step (0 between ticks).
+// Fractions carry over to the next tick, so a full burn deals exactly the
+// damage its description promises.
+export function advanceBurn(target, delta) {
+  if (target.dead || !(target.burnTimer > 0) || !(target.burnDps > 0)) return 0;
+  const elapsed = Math.min(delta, target.burnTimer);
+  target.burnTimer -= elapsed;
+  target.burnTickAccum += elapsed;
+  const ended = target.burnTimer <= BURN_EPSILON;
+  const due = ended
+    ? target.burnTickAccum
+    : Math.floor((target.burnTickAccum + BURN_EPSILON) / BURN_TICK_SECONDS) * BURN_TICK_SECONDS;
+  target.burnTickAccum = Math.max(0, target.burnTickAccum - due);
+  target.burnCarry += due * target.burnDps;
+  const damage = Math.floor(target.burnCarry + BURN_EPSILON);
+  target.burnCarry -= damage;
+  if (ended) clearBurn(target);
+  return damage;
+}
+
+export function canModifySkillsInState({ mode, currentRoomId, enemies }) {
+  if (mode !== 'dungeon') return { ok: true, reason: '' };
+  const awakeInRoom = enemies.some((enemy) => !enemy.dead && enemy.roomId === currentRoomId && enemy.awake);
+  if (awakeInRoom) {
+    return { ok: false, reason: 'Cannot change skills while guardians are engaged in this chamber.' };
+  }
+  return { ok: true, reason: '' };
+}
+
+export function playerDamage(baseDamage, {
+  buffed = false,
+  itemMultiplier = 1,
+  action = null,
+  skillMods = null,
+  targetState = null,
+  empowerDmgPct = 0,
+} = {}) {
+  const am = action ? skillMods?.abilities?.[action] : null;
+  const wardMult = buffed ? (1.4 + (skillMods?.abilities?.buff?.wardDamageMultBonus ?? 0)) : 1;
+  let bonusPct = (am?.dmgPct ?? 0) + (empowerDmgPct ?? 0);
+  if (buffed) bonusPct += am?.whileWardDmgPct ?? 0;
+  if (targetState?.frozen) bonusPct += am?.vsFrozenDmgPct ?? 0;
+  if (targetState?.burning) bonusPct += am?.vsBurningDmgPct ?? 0;
+  if (targetState?.isolated) bonusPct += am?.vsIsolatedDmgPct ?? 0;
+  if (
+    targetState?.hpRatio !== undefined
+    && am?.executeThreshold > 0
+    && targetState.hpRatio < am.executeThreshold
+  ) {
+    bonusPct += am.executeDmgPct ?? 0;
+  }
+  return Math.round(baseDamage * (1 + bonusPct) * wardMult * itemMultiplier);
 }
 
 // Base damage per action/target mirroring applyPlayerAction() and the spell
 // impact rules. `warden` targets take reduced damage.
-export function attackDamage(action, targetProfileKey) {
+export function attackDamage(action, targetProfileKey, signatureDef = null) {
   const warden = targetProfileKey === 'warden';
   switch (action) {
     case 'sword': return warden ? 16 : 22;
     case 'fire': return warden ? 24 : 34;
     case 'freeze': return warden ? 7 : 10;
+    case 'signature': return signatureDef ? (warden ? signatureDef.wardenDamage : signatureDef.damage) : 0;
     default: return 0;
   }
 }

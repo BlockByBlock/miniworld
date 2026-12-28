@@ -72,9 +72,10 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const journalText = await page.locator('#journal-content').textContent();
     assert.match(journalText, /The Crypt Warden/);
     assert.match(journalText, /Rimebound Rune/);
+    assert.match(journalText, /Vanguard/);
 
     await page.locator('[data-pause-tab="deeds"]').click();
-    assert.equal(await page.locator('#deeds-list .deed-item').count(), 4);
+    assert.equal(await page.locator('#deeds-list .deed-item').count(), 6);
 
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#pause-screen').isHidden(), true);
@@ -159,7 +160,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     // 7. Death Recap & End-of-Run Breakdown on defeat.
     await page.evaluate(() => {
       window.__cryptTest.damagePlayer(20, 'Dustbound Ringer', { attackLabel: 'DEATH PULSE', isBossTelegraph: false });
-      window.__cryptTest.damagePlayer(100, 'Crypt Warden', { attackLabel: 'WARDEN SLAM', isBossTelegraph: true });
+      window.__cryptTest.damagePlayer(150, 'Crypt Warden', { attackLabel: 'WARDEN SLAM', isBossTelegraph: true });
     });
     await game.frames(2);
     assert.equal(await page.locator('#end-screen').isVisible(), true);

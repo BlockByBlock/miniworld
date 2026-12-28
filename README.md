@@ -44,37 +44,48 @@ npm run dev
 ```
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
-Target in Ravenrest Village to test abilities and live DPS first), then use
+Target in Ravenrest Village to test abilities and live DPS first), press `K` to
+open the **Skill Tree & Oaths** modal (30 nodes across Shared Core and three
+Knight Oaths — **Vanguard**, **Pyromancy**, and **Rimeguard** — with 15 talent
+points, saved loadouts, Base64 build sharing, and an optional **Heroic Crypt**
+toggle for `+75%` foe HP and `+50%` foe damage before descending), then use
 camera-relative `WASD` — or right-click / `Shift`+click the floor — to move
 through the hub and three branches, drag with the mouse to orbit the view, and
-scroll to zoom. Click an enemy to select it, then press `1`–`5` or click the
-matching action-bar slot for `Sword`, `Fire`, `Frostbolt`, `Heal`, or `Ward`.
+scroll to zoom. Click an enemy to select it, then press `1`–`6` or click the
+matching action-bar slot for `Sword`, `Fire`, `Frostbolt`, `Heal`, `Ward`, or
+your active Oath Signature (`Whirlwind Cleave`, `Pyroclasm`, or `Glacial Nova`).
 Press `Space` to use `Sword` on the selected target, and press `Esc` or click
-empty ground to clear the target. Casting `Frostbolt` (`3`) during a glowing
-enemy ground cast interrupts it. Press `E` to open gates and reliquaries or
-collect drops manually (walk-over auto-loot is enabled by default, leaves relics
-you already carry on the floor, and can be toggled in Pause settings). Gates
-remain sealed until the current room is clear. Entering the revealed room closes
-the gate and hides the chamber behind. Blob shadows are always enabled while
-render resolution adapts to frame time. Click a backpack item to consume or
-equip it. Once all guardians are defeated and the Warden's spoils are claimed,
-return through the southern entrance to finish. Room caches provide small
-recovery and cooldown relief.
+empty ground to clear the target. Casting `Frostbolt` (`3`) or `Glacial Nova`
+(`6`) during a glowing enemy ground cast interrupts it. Press `E` to open gates
+and reliquaries or collect drops manually (walk-over auto-loot is enabled by
+default, leaves relics you already carry on the floor, and can be toggled in
+Pause settings). Gates remain sealed until the current room is clear. Entering
+the revealed room closes the gate and hides the chamber behind. Blob shadows are
+always enabled while render resolution adapts to frame time. Click a backpack
+item to consume or equip it. Once all guardians are defeated and the Warden's
+spoils are claimed, return through the southern entrance to finish. Room caches
+provide small recovery and cooldown relief.
 
-Press `P` or the pause button to pause; `P` or `Esc` resumes, and `M` toggles
-sound. The pause screen includes **Settings** (frame-rate cap `Auto / 60 / 30`,
+Press `P` or the pause button to pause; `P` or `Esc` resumes, `K` opens or
+closes the Skill Tree (freely editable in Ravenrest Village and any cleared
+crypt chamber), and `M` toggles sound. The pause screen includes **Settings**
+(Heroic Crypt difficulty toggle in town, frame-rate cap `Auto / 60 / 30`,
 Reduced Motion, walk-over auto-loot, audio, and GPU/scale status), an
-**Encounter Journal**, and **Delve Deeds** persisted in `localStorage`. Defeat
+**Encounter Journal** (including Knight Oaths), and **Delve Deeds** (including
+`Heroic Cryptwalker` and `Oathmaster`) persisted in `localStorage`. Defeat
 and victory screens show a run breakdown (plus a Death Recap on defeat). The
 browser saves a checkpoint in `localStorage` when you enter a chamber, open a
-reliquary, or leave the page, and reloading resumes the delve from it. A
-checkpoint keeps your vitality, backpack, objectives, cleared enemies, dropped
-loot, gate placement, and run time and stats; enemies still alive return to
-their posts. After a defeat, **Retry from checkpoint** resumes the last
-checkpoint with full vitality, and the failed attempt still counts toward the
-run's time and deeds. **New game** on the pause or end screen discards it, and
-victory clears it. Pages opened with `?e2e` never read or write the checkpoint
-or preferences.
+reliquary, apply a skill build, or leave the page, and reloading resumes the
+delve from it. A checkpoint keeps your vitality, active Oath & skill build,
+difficulty, backpack, objectives, cleared enemies, dropped loot, gate placement,
+and run time and stats; enemies still alive return to their posts. After a
+defeat, **Retry from checkpoint** resumes the last checkpoint with full
+vitality, and the failed attempt still counts toward the run's time and deeds.
+**New game** on the pause or end screen discards it, and victory clears it.
+The last skill build you applied is remembered separately, so every new run
+starts with it.
+Pages opened with `?e2e` never read or write checkpoints, skill builds, or
+preferences.
 
 ## Build
 
@@ -86,9 +97,10 @@ Stable world content lives in [src/data/world.json](./src/data/world.json) and i
 
 The game rules are split from the 3D presentation:
 
-- `src/game/world-rules.js` — pure, shared gameplay decisions (gate/chest gating, chest rewards, loot table, damage math, win condition). Both the rendered game and the headless core import these, so there is one definition of each rule.
-- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); the warden fight itself is fought through semantic `useAction` calls.
-- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `crypt-builder.js` (static models, walls, floors, and room dressing), `minimap.js`, `models.js` (the loaded glTF registry), `save-game.js` (checkpoint validation and storage), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+- `src/game/world-rules.js` — pure, shared gameplay decisions (gate/chest gating, chest rewards, loot table, difficulty and skill-modified damage/cooldown/vitality math, respec lock, win condition). Both the rendered game and the headless core import these, so there is one definition of each rule.
+- `src/game/skill-tree.js` — pure Skill Tree DAG validation, dormant-not-destroyed refunding, Oath switching, precomputed flat modifiers, deterministic zero-RNG proc engine, and versioned Base64 build string codec.
+- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`, `setDifficulty`, `applySkillBuild`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); the warden fight itself is fought through semantic `useAction` calls.
+- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `crypt-builder.js` (static models, walls, floors, and room dressing), `minimap.js`, `models.js` (the loaded glTF registry), `save-game.js` (checkpoint validation and storage), `skill-tree-view.js` & `skill-tree-ui.js` (4-column SVG talent tree modal), `skill-loadouts.js` (named loadout persistence), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`.
 The headless model omits furniture collisions and simplifies combat timing,

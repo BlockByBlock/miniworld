@@ -114,6 +114,42 @@ const SFX_RECIPES = {
     { noise: { duration: 0.06, gain: 0.028, frequency: 920 } },
     { tone: { frequency: 170, endFrequency: 95, duration: 0.09, gain: 0.02, type: 'triangle' } },
   ],
+  'skill-allocate': [
+    { tone: { frequency: 440, endFrequency: 660, duration: 0.09, gain: 0.022, type: 'triangle' } },
+  ],
+  'skill-keystone': [
+    { tone: { frequency: 330, endFrequency: 660, duration: 0.22, gain: 0.028, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 990, duration: 0.26, gain: 0.02, type: 'sine' } },
+  ],
+  'skill-respec': [
+    { tone: { frequency: 520, endFrequency: 240, duration: 0.16, gain: 0.02, type: 'sine' } },
+  ],
+  whirlwind: [
+    { noise: { duration: 0.22, gain: 0.04, frequency: 1600 } },
+    { tone: { frequency: 240, endFrequency: 110, duration: 0.24, gain: 0.026, type: 'sawtooth' } },
+  ],
+  pyroclasm: [
+    { noise: { duration: 0.28, gain: 0.042, frequency: 980 } },
+    { tone: { frequency: 145, endFrequency: 56, duration: 0.34, gain: 0.032, type: 'sawtooth' } },
+    { tone: { frequency: 310, endFrequency: 140, duration: 0.24, gain: 0.02, type: 'triangle' } },
+  ],
+  'glacial-nova': [
+    { noise: { duration: 0.16, gain: 0.03, frequency: 2600 } },
+    { tone: { frequency: 1120, endFrequency: 260, duration: 0.32, gain: 0.028, type: 'sine' } },
+    { tone: { frequency: 740, endFrequency: 420, duration: 0.26, gain: 0.018, type: 'triangle' } },
+  ],
+  shatter: [
+    { noise: { duration: 0.12, gain: 0.036, frequency: 3200 } },
+    { tone: { frequency: 1380, endFrequency: 540, duration: 0.16, gain: 0.026, type: 'triangle' } },
+  ],
+  'proc-empower': [
+    { tone: { frequency: 540, endFrequency: 880, duration: 0.14, gain: 0.018, type: 'sine' } },
+  ],
+  'cheat-death': [
+    { tone: { frequency: 220, endFrequency: 660, duration: 0.34, gain: 0.032, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 990, duration: 0.32, gain: 0.022, type: 'sine' } },
+    { noise: { duration: 0.18, gain: 0.028, frequency: 2200 } },
+  ],
 };
 
 export function playSfx(name) {

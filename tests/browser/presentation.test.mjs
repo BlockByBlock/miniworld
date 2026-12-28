@@ -81,6 +81,9 @@ test('the village and the crypt both render within budget, with every message re
     assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
     await page.keyboard.press('5');
     await page.waitForFunction(() => /buff active/i.test(document.querySelector('#toast').textContent));
+    // Also exercise Key 6 Oath Signature (Whirlwind Cleave) to guarantee pooled signature VFX add zero shaders/geometries.
+    await page.keyboard.press('6');
+    await page.waitForTimeout(200);
     const afterResolve = await sampleMetrics();
     const combatVerdict = evaluateFrameBudget({
       ...afterResolve,
