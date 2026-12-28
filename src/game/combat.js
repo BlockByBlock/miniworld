@@ -468,13 +468,11 @@ export function createCombat({
   function countAttack(target) {
     const every = getKit().passives.packStrikeEvery;
     if (!every) return;
-    const { combat, companions } = getState();
+    const { combat } = getState();
     combat.attackCount += 1;
     if (combat.attackCount < every) return;
     combat.attackCount = 0;
-    for (const companion of companions) {
-      if (isActive(companion) && !target.dead) companionStrike(companion, target, 'second-bite');
-    }
+    for (const companion of beasts()) if (!target.dead) companionStrike(companion, target, 'second-bite');
   }
 
   // The share a banner adds while the hero stands near it.

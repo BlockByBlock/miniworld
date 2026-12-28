@@ -688,3 +688,31 @@ test('Beastmaster, Hunt: farther, raining, through, and marked', () => {
   assert.equal(lost(marked), Math.round(damageOf('beastmaster', 'attack') * 1.4));
   assert.ok(mark.events.some(({ type }) => type === 'marked'));
 });
+
+// Skills change each other's abilities and beasts, so what works alone can break
+// together: a stag that only heals once joined in a bite and dealt NaN damage.
+for (const [heroId, hero] of Object.entries(heroes.roster)) {
+  for (const { id: signatureId } of hero.signatures) {
+    test(`everything the ${hero.name} can learn works together with ${signatureId}`, () => {
+      const learned = hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id));
+      const enemies = [
+        foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
+        foe(0, 5, { hp: 9000, maxHp: 9000, profileKey: 'warden' }),
+      ];
+      const { combat, events, state, use } = arena({ heroId, signatureId, learned }, enemies, { playerHp: 60 });
+      const used = new Set();
+      for (let step = 0; step < 900; step += 1) {
+        const target = enemies.find(({ dead }) => !dead);
+        const slot = ABILITY_SLOTS[step % ABILITY_SLOTS.length];
+        if (use(slot, target) === 'used') used.add(slot);
+        if (step % 50 === 0) combat.hurt('hero', 20, { attacker: target });
+        pass(combat, 0.05);
+        combat.updateCompanions(0.05, enemies.filter(({ dead }) => !dead));
+        for (const { hp } of [...enemies, ...state.companions]) assert.ok(Number.isFinite(hp), `after ${slot} someone has ${hp} health`);
+        assert.ok(Number.isFinite(state.playerHp));
+      }
+      assert.deepEqual([...used].sort(), [...ABILITY_SLOTS].sort());
+      for (const { type, amount } of events) assert.ok(amount === undefined || Number.isFinite(amount), `${type} of ${amount}`);
+    });
+  }
+}
