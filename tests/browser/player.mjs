@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
-import { reachOf } from '../../src/game/delve-route.js';
+import { nextSkill, worthUsing } from '../../src/game/delve-route.js';
 import { resolveKit } from '../../src/game/heroes.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
@@ -40,7 +40,7 @@ export async function openGame(page, url) {
       ...window.__cryptTest.snapshot(),
       target: target.classList.contains('is-hidden') ? null : document.querySelector('#target-name').textContent,
       toast: document.querySelector('#toast').textContent,
-      ready: [...document.querySelectorAll('[data-ability]')]
+      ready: [...document.querySelectorAll('[data-ability]:not(.is-hidden)')]
         .filter((slot) => slot.querySelector('strong').textContent === 'READY')
         .map((slot) => slot.dataset.ability),
       draftSlot: [...document.querySelectorAll('[data-inventory-slot]')]
@@ -143,12 +143,21 @@ export async function openGame(page, url) {
     }
   }
 
-  // Picks a talent on the screen that opens after the first seal.
-  async function pickTalent(talentId) {
-    assert.equal((await view()).hero.screenOpen, true, 'the talent screen did not open');
-    await page.locator(`[data-talent="${talentId}"]`).click();
-    await frames(2);
-    assert.equal((await view()).hero.talentId, talentId);
+  // Opens the skill trees, spends every point the way nextSkill() would, and
+  // goes back to the game.
+  async function spendPoints(branches) {
+    const next = async () => {
+      const { hero } = await view();
+      return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
+    };
+    if (await next() === null) return;
+    await page.keyboard.press('k');
+    for (let skillId = await next(); skillId; skillId = await next()) {
+      await page.locator(`[data-skill="${skillId}"]`).click();
+      assert.ok((await view()).hero.learned.includes(skillId), `could not learn ${skillId}`);
+    }
+    await page.keyboard.press('Escape');
+    await frames(1);
   }
 
   async function chooseHero(heroId, { path = null } = {}) {
@@ -180,10 +189,13 @@ export async function openGame(page, url) {
       else await hold([]);
 
       const ready = (slot) => state.ready.includes(slot);
-      const reaches = (slot) => ready(slot) && distance < reachOf(abilities[slot]);
+      const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], { distance, health });
       if (ready('heal') && health < 0.6) await page.keyboard.press('4');
       else if (reaches('guard') && health < 0.85) await page.keyboard.press('5');
       else if (reaches('signature')) await page.keyboard.press('6');
+      else if (reaches('key3')) await page.keyboard.press('3');
+      else if (reaches('key7')) await page.keyboard.press('7');
+      else if (reaches('key8')) await page.keyboard.press('8');
       else if (reaches('interrupt')) await page.keyboard.press('2');
       else if (reaches('attack')) await page.keyboard.press('1');
       await frames(2);
@@ -192,6 +204,6 @@ export async function openGame(page, url) {
   }
 
   return {
-    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, pickTalent, fight,
+    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, fight,
   };
 }

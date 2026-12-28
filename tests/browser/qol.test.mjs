@@ -163,7 +163,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.equal(sawInterruptible, true, 'expected Dustbound Ringer to show interruptible cast highlight');
     // A person needs about 0.3 s to notice the prompt and press the key.
     await game.frames(6);
-    await page.keyboard.press('3');
+    await page.keyboard.press('2');
     await game.frames(20);
     const statsAfterInterrupt = await page.evaluate(() => window.__cryptTest.getRunStats());
     assert.ok(statsAfterInterrupt.castsInterrupted >= 1, `expected interrupt count >= 1, got ${JSON.stringify(statsAfterInterrupt)}`);

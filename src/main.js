@@ -28,6 +28,7 @@ import { createHeroScreen } from './hero-screen.js';
 import { readHeroPrefs, writeHeroPrefs } from './hero-prefs.js';
 import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
+import { createSkillProps } from './skill-props.js';
 import { createSpellShow } from './spell-show.js';
 import { createBladeTrail } from './blade-trail.js';
 import { createGhostPack } from './ghost-pack.js';
@@ -79,10 +80,14 @@ import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings
 import { WORLD_DATA } from './world-data.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './game/combat.js';
 import { COMPANION_PADDING, chooseVictim, isActive, leftBehind } from './game/companions.js';
+import { pointAlong } from './game/lines.js';
+import {
+  experienceFrom, learnBlock, pointsSpent, progressFrom, withoutSkill,
+} from './game/skill-tree.js';
 import {
   ABILITY_SLOTS,
+  SLOT_KEYS,
   hasClearedRoom,
-  isTalentOffered,
   needsTarget,
   normalizeHeroChoice,
   resolveKit,
@@ -119,6 +124,7 @@ import {
   resolveRoomEntry,
   runObjectivesComplete as evaluateObjectivesComplete,
   shouldAutoLoot,
+  SLOWED_PACE,
   tickStatuses,
   visibleZoneIdsFor,
   zoneContains,
@@ -170,6 +176,9 @@ const objective = $('#objective');
 const objectiveDetail = $('#objective-detail');
 const healthValue = $('#health-value');
 const healthFill = $('#health-fill');
+const levelLine = $('#level-line');
+const levelValue = $('#level-value');
+const levelFill = $('#level-fill');
 const threatValue = $('#threat-value');
 const targetCard = $('#target-card');
 const targetName = $('#target-name');
@@ -250,10 +259,11 @@ const state = {
   failed: false,
   paused: false,
   heroScreenOpen: false,
-  playerHp: kit.hero.maxHp,
-  playerMaxHp: kit.hero.maxHp,
+  playerHp: kit.maxHp,
+  playerMaxHp: kit.maxHp,
   playerBuffTimer: 0,
   ...initialChoice,
+  level: 1,
   // Earned by clearing a room; in town every ability can be practised.
   signatureUnlocked: true,
   companions: [],
@@ -494,6 +504,7 @@ const heroWalker = createWalker((x, z) => isWalkable(x, z, DUNGEON_ACTOR_PADDING
 
 let player;
 let toastTimeout;
+const waitingToasts = [];
 let trailTimeout = null;
 let pointerPress = null;
 let selectedTarget = null;
@@ -534,6 +545,7 @@ let gateFx = null;
 let telegraphPool = null;
 let bladeTrail = null;
 let ghostPack = null;
+let skillProps = null;
 let projectilePool = null;
 let hitFlash = null;
 let hostileReticle = null;
@@ -553,7 +565,17 @@ function setToast(message, duration = 2200) {
   toast.textContent = message;
   toast.classList.add('is-visible');
   window.clearTimeout(toastTimeout);
-  toastTimeout = window.setTimeout(() => toast.classList.remove('is-visible'), duration);
+  toastTimeout = window.setTimeout(() => {
+    toast.classList.remove('is-visible');
+    const [next] = waitingToasts.splice(0, 1);
+    if (next) setToast(...next);
+  }, duration);
+}
+
+// For news that can wait: it follows whatever is being shown.
+function queueToast(message, duration) {
+  if (toast.classList.contains('is-visible')) waitingToasts[0] = [message, duration];
+  else setToast(message, duration);
 }
 
 function addCameraFeedback(shake = 0.08, fovKick = 0.8) {
@@ -626,19 +648,30 @@ function toggleDifficulty() {
 
 // --- Hero ----------------------------------------------------------------
 
+// How far the hero has come in this run. In town it has not started yet.
+function heroProgress() {
+  return progressFrom(HEROES.levels, state.mode === 'dungeon' ? experienceFrom(enemies, { ...WORLD_DATA, difficulty: state.difficulty }) : 0);
+}
+
+const pointsLeft = () => heroProgress().points - pointsSpent(kit.hero, state.learned);
+
 function syncHeroPresentation() {
   for (const slot of abilitySlots) {
     const ability = kit.abilities[slot.dataset.ability];
+    // The bar grows as the hero learns new skills.
+    slot.classList.toggle('is-hidden', !ability);
+    if (!ability) continue;
     slot.style.setProperty('--ability-color', ability.color);
     slot.querySelector('.ability-icon').innerHTML = ABILITY_ICONS[ability.icon];
     slot.querySelector('small').textContent = ability.short ?? ability.name;
     slot.title = `${ability.name}: ${ability.description}`;
   }
-  const offered = isTalentOffered(state);
+  const left = pointsLeft();
   heroButtonLabel.textContent = kit.hero.name;
-  heroBadge.classList.toggle('is-hidden', !offered);
-  heroButton.setAttribute('aria-label', offered
-    ? 'Choose a talent. Press K.'
+  heroBadge.classList.toggle('is-hidden', left === 0);
+  heroBadge.textContent = left;
+  heroButton.setAttribute('aria-label', left > 0
+    ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${state.mode === 'town' ? 'Choose a hero' : 'Hero details'} (${kit.hero.name}). Press K.`);
   syncDifficultyUi();
 }
@@ -669,11 +702,11 @@ function showHeroActor() {
   player.play(['idle'], { force: true });
 }
 
-// Applies a hero, key 6 ability, and talent to the running game.
+// Applies a hero, key 6 ability, and skills to the running game.
 function applyHeroChoice(choice) {
   Object.assign(state, normalizeHeroChoice(HEROES, choice));
   kit = resolveKit(HEROES, state);
-  state.playerMaxHp = kit.hero.maxHp;
+  state.playerMaxHp = kit.maxHp;
   state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
   showHeroActor();
   syncHeroPresentation();
@@ -682,7 +715,7 @@ function applyHeroChoice(choice) {
 function rememberHero() {
   heroPrefs.heroId = state.heroId;
   heroPrefs.signatures[state.heroId] = state.signatureId;
-  if (state.talentId) heroPrefs.talents[state.heroId] = state.talentId;
+  if (state.learned.length > 0) heroPrefs.learned[state.heroId] = [...state.learned];
   writeHeroPrefs(saveStorage, heroPrefs);
 }
 
@@ -711,31 +744,49 @@ function setHero(heroId, { signatureId = heroPrefs.signatures[heroId] } = {}) {
   return { ok: true, heroId };
 }
 
-function chooseTalent(talentId) {
-  if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-  if (!isTalentOffered(state)) return { ok: false, reason: 'not-offered' };
-  const talent = kit.hero.talents.find(({ id }) => id === talentId);
-  if (!talent) return { ok: false, reason: 'unknown-talent' };
-  state.talentId = talentId;
+// Skills learned since the hero screen opened. These can still be taken back.
+let undecided = new Set();
+
+function changeSkills(learned) {
+  state.learned = learned;
   kit = resolveKit(HEROES, state);
+  combat.kitChanged();
   syncHeroPresentation();
-  rememberHero();
   saveCheckpoint();
-  playSfx('earned');
-  spellShow.earned(player.root.position, kit.hero.color);
-  setToast(`${talent.name} learned. ${talent.description}`, 3200);
+  updateHealthUi();
+  updateProgressUi();
   updateActionUi();
   diagnostics?.publish(true);
-  return { ok: true, talentId };
+}
+
+function learnSkill(skillId) {
+  if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+  const reason = learnBlock(kit.hero, { learned: state.learned, points: heroProgress().points }, skillId);
+  if (reason) return { ok: false, reason };
+  undecided.add(skillId);
+  changeSkills([...state.learned, skillId]);
+  playSfx('earned');
+  spellShow.earned(player.root.position, kit.hero.color);
+  return { ok: true, skillId };
+}
+
+function takeBackSkill(skillId) {
+  if (!undecided.has(skillId)) return { ok: false, reason: 'settled' };
+  const learned = withoutSkill(kit.hero, state.learned, skillId);
+  undecided = new Set([...undecided].filter((id) => learned.includes(id)));
+  changeSkills(learned);
+  playSfx('drop');
+  return { ok: true, skillId };
 }
 
 function getHeroState() {
   return {
     id: state.heroId,
     signatureId: state.signatureId,
-    talentId: state.talentId,
+    learned: [...state.learned],
     signatureUnlocked: state.signatureUnlocked,
-    talentOffered: isTalentOffered(state),
+    ...heroProgress(),
+    pointsLeft: pointsLeft(),
     screenOpen: state.heroScreenOpen,
     effects: { ...state.combat },
   };
@@ -748,24 +799,30 @@ function setHeroScreenOpen(open) {
   clearInputState();
   controls.enabled = !open && !state.paused && !renderingPaused;
   heroScreenRoot.classList.toggle('is-hidden', !open);
+  undecided = new Set();
   if (open) {
     castBar.classList.add('is-hidden');
+    // Whatever it said about points is on this screen as well.
+    toast.classList.remove('is-visible');
+    waitingToasts.length = 0;
     heroScreen ??= createHeroScreen({
       root: heroScreenRoot,
       heroes: HEROES,
       getContext: () => ({
         kit,
-        choice: { heroId: state.heroId, signatureId: state.signatureId, talentId: state.talentId },
+        choice: { heroId: state.heroId, signatureId: state.signatureId, learned: state.learned },
         canChooseHero: state.mode === 'town' && !state.teleporting,
         signatureUnlocked: state.mode === 'town' || state.signatureUnlocked,
-        talentOffered: isTalentOffered(state),
-        lastTalentId: heroPrefs.talents[state.heroId] ?? null,
+        progress: heroProgress(),
+        pointsLeft: pointsLeft(),
+        undecided,
+        // What the player learned with this hero the last time.
+        lastRun: heroPrefs.learned,
         difficulty: state.difficulty,
       }),
       onChooseHero: setHero,
-      onChooseTalent(talentId) {
-        if (chooseTalent(talentId).ok) setHeroScreenOpen(false);
-      },
+      onLearn: learnSkill,
+      onTakeBack: takeBackSkill,
       onToggleDifficulty: toggleDifficulty,
       onClose: () => setHeroScreenOpen(false),
     });
@@ -927,7 +984,8 @@ function renderRunSummary(stats) {
   const diffDef = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
   const cells = [
     ['Hero', kit.hero.name],
-    ['Talent', kit.talent?.name ?? 'None'],
+    ['Level', String(heroProgress().level)],
+    ['Skills learned', String(state.learned.length)],
     ['Difficulty', diffDef.name],
     ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
     ['Damage Dealt', String(stats.damageDealt)],
@@ -1785,6 +1843,14 @@ function buildWorld() {
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
   projectilePool = createProjectilePool(combatFxRoot);
+  skillProps = createSkillProps({
+    parent: combatFxRoot,
+    bannerModel: applyFinish(assets.get('bannerShield').scene.clone(true), {
+      ...cryptFinish, like: (material) => cryptFinish.glowing(material, 0x4a2016),
+    }),
+    axeModel: assets.get('axe').scene.clone(true),
+    pole: cryptFinish.like({}),
+  });
   combatFxRoot.add(spellFx.group, wardDome.mesh, bladeTrail.mesh, ghostPack.group);
   dungeonScene.add(combatFxRoot);
   ensureSharedCombatGeometries();
@@ -1955,8 +2021,10 @@ function enterDungeon(checkpoint = null) {
     state.signatureUnlocked = false;
     applyDifficultyToEnemies();
   }
+  state.level = heroProgress().level;
   combat.resetCompanions(checkpoint?.companions);
   syncHeroPresentation();
+  updateProgressUi();
   syncClosedGatesToRoom(state.currentRoomId);
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
@@ -1995,7 +2063,7 @@ function saveCheckpoint() {
     difficulty: state.difficulty,
     heroId: state.heroId,
     signatureId: state.signatureId,
-    talentId: state.talentId,
+    learned: [...state.learned],
     companions: state.companions.filter(({ remaining }) => remaining === null).map(({ kind }) => kind),
     inventory: [...state.inventory],
     equippedSlot: state.equippedSlot,
@@ -2346,7 +2414,9 @@ function updateHealthUi() {
     ['shelter', 'Shared Healing', ''],
     ['surge', 'Surge', 'is-speed'],
     ['packFrenzy', 'Pack Frenzy', 'is-speed'],
+    ['wall', 'Shield Wall', ''],
   ];
+  if (effect.empowered > 0) chips.push(`<span class="status-chip is-danger">WAR CRY ×${effect.empowered}</span>`);
   for (const [timer, label, className] of timed) {
     if (effect[timer] > 0) chips.push(`<span class="status-chip ${className}">${label.toUpperCase()} ${effect[timer].toFixed(1)}s</span>`);
   }
@@ -2355,6 +2425,13 @@ function updateHealthUi() {
     chips.push(`<span class="status-chip is-companion${down ? ' is-danger' : ''}">${definition.name.toUpperCase()} ${down ? 'DOWN' : `${Math.ceil((hp / maxHp) * 100)}%`}</span>`);
   }
   playerStatus.innerHTML = chips.join('');
+}
+
+function updateProgressUi() {
+  const { level, share } = heroProgress();
+  levelLine.classList.toggle('is-hidden', state.mode === 'town');
+  levelValue.textContent = `LEVEL ${level}`;
+  levelFill.style.transform = `scaleX(${share.toFixed(3)})`;
 }
 
 function updateTargetUi() {
@@ -2400,6 +2477,7 @@ function updateTargetUi() {
   }
   if (target.frozenTimer > 0) statuses.push(`<span class="status-chip is-frozen">FROZEN ${target.frozenTimer.toFixed(1)}s</span>`);
   if (target.stunTimer > 0) statuses.push(`<span class="status-chip">STUNNED ${target.stunTimer.toFixed(1)}s</span>`);
+  if (target.slowTimer > 0) statuses.push(`<span class="status-chip is-frozen">SLOWED ${target.slowTimer.toFixed(1)}s</span>`);
   if (target.burnTimer > 0) statuses.push(`<span class="status-chip is-burning">BURN ${target.burnTimer.toFixed(1)}s</span>`);
   if (target.pendingEnemyAttack?.label) {
     if (isInterruptibleAttack(target.pendingEnemyAttack)) {
@@ -2424,6 +2502,7 @@ function updateActionUi() {
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
     const ability = kit.abilities[action];
+    if (!ability) continue;
     const remaining = state.actionCooldowns[action];
     const cdFill = remaining > 0
       ? THREE.MathUtils.clamp((remaining / combat.cooldownFor(action)) * 100, 0, 100)
@@ -3055,12 +3134,15 @@ function updateLastingEffects(delta) {
     if (!companion || companion.down) continue;
     if (effect.packFrenzy > 0) spellShow.feral(root.position);
     if (effect.shelter > 0) spellShow.sheltered(root.position);
+    if (companion.definition.role === 'decoy') spellShow.shimmering(root.position);
   }
+  for (const zone of effect.zones) spellShow.linger(kit.abilities[zone.slot].icon, zone, kit.abilities[zone.slot]);
   const foes = state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : [];
   for (const enemy of foes) {
     if (enemy.dead || !enemy.root.visible) continue;
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
+    if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
     if (enemy.pendingEnemyAttack?.kind === 'ground') spellShow.casting(enemy.root.position, enemy.pendingEnemyAttack.color);
   }
@@ -3118,6 +3200,8 @@ function stopHeroAction() {
   for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
   bladeTrail.clear();
   ghostPack.clear();
+  skillProps.clear();
+  player.glide = null;
   stopWhirl();
   endLightFlash();
 }
@@ -3135,6 +3219,7 @@ function updateAbilityVisuals(delta) {
   if (!isRunActive()) return;
   updateWhirl(delta);
   ghostPack.update(delta, spellShow.haunted);
+  skillProps.update(delta);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
   wardDome.update(delta, state.playerBuffTimer, player.root.position);
   updateLastingEffects(delta);
@@ -3290,6 +3375,7 @@ const combat = createCombat({
   getState: () => state,
   getKit: () => kit,
   getRelic: equippedDefinition,
+  getLevel: () => heroProgress().level,
   difficulties: WORLD_DATA.difficulties,
   listEnemies: () => (state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : []),
   canReach: (enemy) => (state.mode === 'dungeon' ? isEnemyAccessible(enemy) : enemy === townDummy),
@@ -3307,6 +3393,16 @@ const combat = createCombat({
     act: animateCompanion,
   },
   placeCompanion,
+  field: {
+    moveHero,
+    pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
+    putCompanion(companion, x, z) {
+      companion.actor.root.position.set(x, 0, z);
+      // A pouncing beast lands beside its prey, not inside it.
+      if (companion.definition.role !== 'decoy') moveActorWithinMap(companion.actor, 0.9, 0.5, COMPANION_PADDING);
+    },
+    heading: () => (steeredByHand() ? Math.atan2(movementDirection.x, movementDirection.z) : null),
+  },
   emit: (type, payload) => COMBAT_EFFECTS[type]?.(payload),
 });
 
@@ -3334,7 +3430,99 @@ const COMBAT_EFFECTS = {
       if (ability.kind === 'lifesteal') playSfx('heal-impact');
       if (ability.kind === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
     }
+    if (ability.kind === 'wall') spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
     if (ability.sound) playSfx(ability.sound);
+  },
+
+  lines({ ability, lines }) {
+    spellShow.lines(ability.icon, { lines, ability });
+    if (ability.returnsAfter) skillProps.throwAxe(lines[0], ability.returnsAfter, player.handWeapon);
+    addCameraFeedback(0.2, 1.7);
+  },
+
+  'line-back'({ line }) {
+    spellShow.lineBack(line, AXE_RETURN_SECONDS);
+    skillProps.throwAxe(line, AXE_RETURN_SECONDS, player.handWeapon);
+    playSfx('thrown-axe');
+  },
+
+  zone({ zone, ability }) {
+    spellShow.zone(ability.icon, zone, ability);
+    if (ability.icon === 'warBanner') skillProps.plantBanner(zone, ability.seconds);
+    if (ability.impact) {
+      playSfx('meteor');
+      addCameraFeedback(0.3, 2.2);
+    }
+    // The whirlwind keeps its Knight spinning.
+    if (zone.follow && !settings.reducedMotion) whirlSeconds = ability.spin.seconds;
+  },
+
+  'meteor-falling'({ x, z, seconds }) {
+    spellShow.meteorFalling({ x, y: 0, z }, seconds);
+  },
+
+  'meteor-landed'({ x, z, radius }) {
+    spellShow.meteorLanded({ x, y: 0, z }, radius);
+    playSfx('meteor');
+    addCameraFeedback(0.14, 1);
+  },
+
+  aftershock({ x, z, radius }) {
+    spellShow.aftershock({ x, y: 0, z }, radius);
+    playSfx('earthsplitter');
+    addCameraFeedback(0.24, 1.8);
+  },
+
+  'icy-death'({ enemy, radius }) {
+    spellShow.iceBurst(enemy.root.position, radius);
+    playSfx('shatter');
+    addCameraFeedback(0.14, 1.2);
+  },
+
+  'ward-burst'({ radius }) {
+    spellShow.wardBurst(player.root.position, radius);
+    playSfx('ward-burst');
+    addCameraFeedback(0.2, 1.6);
+  },
+
+  riposte({ enemy }) {
+    spellShow.riposted(player.root.position, enemy.root.position);
+    playSfx('bash');
+  },
+
+  'last-stand'() {
+    const saving = state.combat.frenzy > 0 ? 'UNDYING!' : 'LAST STAND!';
+    spellShow.stoodFast(player.root.position);
+    spawnCombatText(player.root.position, saving, '#ffe08a', player.height + 0.8, 'boss');
+    playSfx('shield-wall');
+  },
+
+  pierced({ from, turn, ability }) {
+    spellShow.pierced(from, turn, ability.pierce.length);
+  },
+
+  marked({ enemy }) {
+    spellShow.marked(enemy.root.position);
+  },
+
+  mended({ companion, patient }) {
+    spellShow.soothed(companion.actor.root.position, positionOf(patient));
+    if (patient !== 'hero') spawnCombatText(positionOf(patient), 'HEALED', '#9fe1bb', patient.actor.height + 0.2, 'heal');
+  },
+
+  'level-up'({ level, gained }) {
+    const left = pointsLeft();
+    spellShow.leveledUp(player.root.position, kit.hero.color);
+    playSfx('level-up');
+    spawnCombatText(player.root.position, `LEVEL ${level}`, '#ffe08a', player.height + 1.5, 'boss');
+    queueToast(`Level ${level}. ${left === 1 ? 'You have a skill point' : `You have ${left} skill points`} to spend: press K.`, 3800);
+    if (gained > 0) syncHeroPresentation();
+    updateProgressUi();
+    updateHealthUi();
+  },
+
+  'companion-changed'({ companion }) {
+    fitCompanionActor(companion);
   },
 
   // A bolt reached its target. The hit itself follows as 'enemy-hit'.
@@ -3350,12 +3538,13 @@ const COMBAT_EFFECTS = {
     if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
   },
 
-  'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered }) {
+  'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered, tick }) {
     runTracker.recordPlayerDamageDealt(amount);
     const color = source === 'burn' ? '#ff8c42' : (ability ?? definition).color;
     const { position } = enemy.root;
     if (source === 'burn') spellShow.burned(position);
     else if (source === 'companion') spellShow.bitten(position, color);
+    else if (tick) spellShow.sparkle(position, color, 2);
     else if (!ability.projectile) spellShow.struck(position, color, { heavy: slot !== 'attack' || ability.arcDegrees > 0 });
     if (source === 'hero' && state.combat.lifesteal > 0) spellShow.drained(position, player.root.position);
     spawnCombatText(enemy.root.position, `${amount}`, color, enemy.height + 0.2, 'damage');
@@ -3372,8 +3561,9 @@ const COMBAT_EFFECTS = {
       spawnCombatText(enemy.root.position, 'SHATTER!', '#b6ecff', enemy.height + 0.72);
     }
     if (source === 'companion') playSfx('bite');
-    // Only the hero's own hits stagger, or a pack would keep a foe from acting.
-    if (source !== 'hero') return;
+    // Only the hero's own blows stagger, or a pack or a fire would keep a foe
+    // from acting.
+    if (source !== 'hero' || tick) return;
     // Quick blows stagger briefly, so hammering key 1 cannot hold a foe still.
     const quick = slot === 'attack';
     enemy.attackLock = Math.max(enemy.attackLock, quick ? combat.cooldownFor('attack') * 0.3 : 0.28);
@@ -3514,27 +3704,34 @@ function showImpact(projectile, position) {
 // summoning one never compiles a shader or uploads a model during a fight.
 function buildCompanionActors() {
   const visitors = {};
-  for (const hero of Object.values(HEROES.roster)) {
-    for (const { effect } of hero.talents) {
-      const beasts = effect.abilities?.signature?.extraBeasts;
-      if (beasts) visitors[beasts.kind] = Math.max(visitors[beasts.kind] ?? 0, beasts.count);
-    }
-  }
   const used = new Set(Object.values(HEROES.roster).flatMap((hero) => hero.companions ?? []));
+  for (const { effect } of Object.values(HEROES.roster).flatMap((hero) => hero.tree).flatMap((branch) => branch.skills)) {
+    const beasts = effect.abilities?.signature?.extraBeasts;
+    if (beasts) visitors[beasts.kind] = Math.max(visitors[beasts.kind] ?? 0, beasts.count);
+    for (const kind of effect.companions ?? []) used.add(kind);
+  }
   for (const kind of used) {
-    const { assetKey, name, height } = HEROES.companions[kind];
+    const {
+      assetKey, name, height, role, color,
+    } = HEROES.companions[kind];
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
         assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
       });
       actor.kind = kind;
+      actor.builtHeight = height;
       actor.companion = null;
-      // Dark coats vanish against the crypt floor without a little light of their own.
-      actor.visual.traverse(({ material }) => {
-        if (!material) return;
-        material.emissive.set(HEROES.companions[kind].color);
-        material.emissiveIntensity = 0.03;
+      const isImage = role === 'decoy';
+      actor.visual.traverse((part) => {
+        if (!part.material) return;
+        // The hero wears the same clothes, so their mirror image needs its own.
+        if (isImage) part.material = part.material.clone();
+        part.material.emissive.set(color);
+        // An image glows, so nobody takes it for the hero. Dark coats vanish
+        // against the crypt floor without a little light of their own.
+        part.material.emissiveIntensity = isImage ? 0.2 : 0.03;
       });
+      if (isImage) installCharacterRimGlow(actor.visual);
       actor.root.visible = false;
       companionActors.push(actor);
     }
@@ -3549,11 +3746,20 @@ function placeCompanionBesideHero(companion) {
   moveActorWithinMap(companion.actor, side * 1.1, 0.7, COMPANION_PADDING);
 }
 
+// Follows what the hero has learned: a wolf may have grown.
+function fitCompanionActor(companion) {
+  companion.definition = kit.companions[companion.kind];
+  const { actor, definition } = companion;
+  actor.root.scale.setScalar(definition.height / actor.builtHeight);
+  actor.height = definition.height;
+  actor.nameplate?.element.querySelector('.enemy-nameplate-name').replaceChildren(definition.name);
+}
+
 function placeCompanion(companion) {
-  companion.definition = HEROES.companions[companion.kind];
   companion.actor ??= companionActors.find((actor) => actor.kind === companion.kind && !actor.companion);
   const { actor } = companion;
   actor.companion = companion;
+  fitCompanionActor(companion);
   actor.attackLock = 0;
   actor.deathTimer = 0;
   actor.root.position.y = 0;
@@ -3627,7 +3833,10 @@ const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
 function useAction(slot, target = aimFor(slot)) {
   if (!canPlay()) return;
   const ability = kit.abilities[slot];
-  if (!ability) return;
+  if (!ability) {
+    setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
+    return;
+  }
   const inTown = state.mode === 'town';
   if (inTown) {
     if (state.teleporting) return;
@@ -3644,6 +3853,9 @@ function useAction(slot, target = aimFor(slot)) {
   switch (combat.blockReason(slot, target)) {
     case 'locked':
       setToast(`Clear a room to earn ${ability.name}.`, 1500);
+      return;
+    case 'no-beasts':
+      setToast('Your beasts are all down.', 1200);
       return;
     case 'invalid-target':
       if (target && target !== player) clearSelectedTarget({ silent: true });
@@ -3686,6 +3898,7 @@ function useAction(slot, target = aimFor(slot)) {
   if (slot !== 'heal') {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
+    skillProps.holdAxe(true);
     if (ability.kind === 'burst') state.combatStarted = true;
   }
   // Sword blows fall from the left and from above in turn.
@@ -3727,6 +3940,9 @@ function applyPlayerAction() {
 }
 
 const RUSH_STEP = 0.3;
+const DASH_SECONDS = 0.18;
+// About as long as the axe took to fly out.
+const AXE_RETURN_SECONDS = 0.45;
 
 // Carries the hero to the target during a rush, so the blow lands on arrival.
 function updateRush(delta) {
@@ -3744,9 +3960,9 @@ function updateRush(delta) {
   }
 }
 
-function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph = false } = {}) {
+function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph = false, attacker = null } = {}) {
   if (state.finished || state.failed) return;
-  combat.hurt('hero', amount, { source, label: attackLabel, isBossTelegraph });
+  combat.hurt('hero', amount, { source, label: attackLabel, isBossTelegraph, attacker });
 }
 
 // One step toward a point, around whatever stands in the way. Returns false once
@@ -3801,9 +4017,63 @@ function updateHeldAttack() {
   if (reason === null || (reason === 'out-of-range' && !steeredByHand())) useAction('attack', target);
 }
 
+// In short steps, because collisions only look at where a step ends.
+function walkInSteps(actor, dx, dz, padding = DUNGEON_ACTOR_PADDING) {
+  const steps = Math.ceil(Math.hypot(dx, dz) / RUSH_STEP);
+  for (let step = 0; step < steps; step += 1) moveActorWithinMap(actor, dx / steps, dz / steps, padding);
+}
+
+// The farthest spot along this direction where the hero can stand, in the same
+// room, so nothing between here and there can be a wall.
+function clearSpot(from, turn, reach) {
+  const room = ZONE_BY_ID.get(state.currentRoomId);
+  if (!zoneContains(room, from.x, from.z)) return null;
+  for (let distance = reach; distance > 0.5; distance -= 0.4) {
+    const spot = pointAlong(from, turn, distance);
+    if (isWalkable(spot.x, spot.z, DUNGEON_ACTOR_PADDING) && zoneContains(room, spot.x, spot.z)) return { ...spot, distance };
+  }
+  return null;
+}
+
+// Moves the hero for a skill, over any furniture in the way. A dash slides there
+// over a moment, and a blink is there at once.
+function moveHero(x, z, { how }) {
+  const { position } = player.root;
+  const from = { x: position.x, y: 0, z: position.z };
+  const turn = Math.atan2(x - from.x, z - from.z);
+  const reach = Math.hypot(x - from.x, z - from.z);
+  if (how === 'dash') {
+    const spot = clearSpot(from, turn, reach);
+    if (spot) player.glide = { dx: spot.x - from.x, dz: spot.z - from.z, left: DASH_SECONDS };
+    return;
+  }
+  // Straight on if there is room, or else to the side with the most.
+  let best = null;
+  for (const bend of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+    const spot = clearSpot(from, turn + bend, reach);
+    if (spot && spot.distance > (best?.distance ?? 0) + 0.4) best = spot;
+    if (best?.distance > reach * 0.8) break;
+  }
+  if (best) position.set(best.x, 0, best.z);
+  spellShow.blinked(from, { x: position.x, y: 0, z: position.z });
+}
+
+function updateGlide(delta) {
+  const { glide } = player;
+  const share = Math.min(1, delta / DASH_SECONDS);
+  player.root.position.x += glide.dx * share;
+  player.root.position.z += glide.dz * share;
+  glide.left -= delta;
+  if (glide.left <= 1e-6) player.glide = null;
+}
+
 function updatePlayer(delta) {
   if (diagnostics?.autoWalk(delta)) return;
   if (player.dead) return;
+  if (player.glide) {
+    updateGlide(Math.min(delta, player.glide.left));
+    return;
+  }
   state.footstepTimer = Math.max(0, state.footstepTimer - delta);
   if (player.attackTimer > 0) {
     // First, so the last frame of a rush still covers its share of the ground.
@@ -3879,7 +4149,8 @@ function updateWeaponState(delta) {
 function moveEnemy(enemy, direction, speed, delta) {
   if (direction.lengthSq() <= 0.001) return;
   direction.normalize();
-  moveActorWithinMap(enemy, direction.x * speed * delta, direction.z * speed * delta, DUNGEON_ACTOR_PADDING);
+  const pace = speed * (enemy.slowTimer > 0 ? SLOWED_PACE : 1) * delta;
+  moveActorWithinMap(enemy, direction.x * pace, direction.z * pace, DUNGEON_ACTOR_PADDING);
   enemy.faceDirection(direction);
   enemy.play(['running', 'walking']);
 }
@@ -4061,7 +4332,7 @@ function updatePendingMelee(enemy, delta) {
     if (positionOf(victim).distanceTo(enemy.root.position) > attack.range) {
       if (victim === 'hero') spawnCombatText(player.root.position, 'MISSED', '#a9d8ef', player.height + 0.2);
     } else if (victim === 'hero') {
-      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label });
+      damagePlayer(attack.damage, enemy.name, { attackLabel: attack.label, attacker: enemy });
     } else if (isActive(victim)) {
       combat.hurt(victim, attack.damage);
     }
@@ -4099,7 +4370,7 @@ function updateEnemy(enemy, delta) {
   const profile = ENEMY_PROFILES[enemy.profileKey] ?? ENEMY_PROFILES.guard;
   const victim = chooseVictim(
     enemy.root.position,
-    ['hero', ...state.companions.filter(isActive)],
+    combat.victimsFor(enemy),
     positionOf,
     enemy.victim,
   );
@@ -4227,7 +4498,6 @@ function openChest(chest) {
   updateProgression();
   updateQuestUi();
   saveCheckpoint();
-  if (isTalentOffered(state)) setHeroScreenOpen(true);
 }
 
 function showChestOpened(chest) {
@@ -4278,6 +4548,7 @@ function finishRun(success) {
   if (state.heroScreenOpen) setHeroScreenOpen(false);
   state.finished = success;
   state.failed = !success;
+  rememberHero();
   // Victory ends the delve; defeat keeps the last checkpoint and retries it
   // with full vitality so a low-health save cannot trap the player. The failed
   // attempt still counts toward the delve's time and deeds.
@@ -4290,7 +4561,6 @@ function finishRun(success) {
       difficulty: state.difficulty,
       heroId: state.heroId,
       signatureId: state.signatureId,
-      talentId: state.talentId,
       runStats: runTracker.snapshot(state.elapsed),
     });
   }
@@ -4355,6 +4625,8 @@ function resetRun() {
 }
 
 function startNewGame() {
+  // The next run marks what was learned in this one.
+  rememberHero();
   clearCheckpoint(saveStorage);
   // Stop the pagehide save from writing this run back during the reload.
   saveStorage = null;
@@ -4894,6 +5166,7 @@ async function start() {
     telegraphPool?.setPrewarmVisible(true);
     bladeTrail.setPrewarmVisible(true);
     ghostPack.setPrewarmVisible(true);
+    skillProps.setPrewarmVisible(true);
     projectilePool?.setPrewarmVisible(true);
     wardDome.mesh.position.set(0, -100, 0);
     wardDome.mesh.visible = true;
@@ -4914,6 +5187,7 @@ async function start() {
     telegraphPool?.setPrewarmVisible(false);
     bladeTrail.setPrewarmVisible(false);
     ghostPack.setPrewarmVisible(false);
+    skillProps.setPrewarmVisible(false);
     projectilePool?.setPrewarmVisible(false);
     wardDome.mesh.visible = false;
     hostileReticle?.setPrewarmVisible(false);
@@ -5002,7 +5276,8 @@ const diagnostics = E2E_ENABLED ? installDiagnostics({
   getHeroState,
   setHeroScreenOpen,
   setHero,
-  chooseTalent,
+  learnSkill,
+  takeBackSkill,
   setDifficulty,
   selectTownDummy: () => selectTarget(townDummy),
   selectEnemyByName: (name) => {

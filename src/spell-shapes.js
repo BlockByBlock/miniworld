@@ -4,18 +4,19 @@ import { createRing, instanced } from './instance-ring.js';
 // The large shapes behind the abilities: sigils drawn on the ground, and
 // volumes of fire, ice, and wind. Each kind is a single draw call.
 
-const DECAL_CAPACITY = 40;
-const VOLUME_CAPACITY = 28;
+const DECAL_CAPACITY = 96;
+const VOLUME_CAPACITY = 44;
 
 // Designs of public/assets/vfx/sigils.webp, row by row (tools/paint-magic.py).
 export const SIGIL = Object.freeze({
   fire: 0, frost: 1, ward: 2, life: 3,
   blood: 4, pack: 5, glory: 6, cracks: 7,
   rime: 8, void: 9, hush: 10, scorch: 11,
+  shield: 12, thorns: 13, arrows: 14, mirror: 15,
 });
 
 // Where a design sits in the sheet, as a GLSL vector for other shaders.
-export const sheetCell = (design) => `vec2(${(design % 4).toFixed(1)}, ${(2 - Math.floor(design / 4)).toFixed(1)})`;
+export const sheetCell = (design) => `vec2(${(design % 4).toFixed(1)}, ${(3 - Math.floor(design / 4)).toFixed(1)})`;
 
 // How a decal appears: drawn around like a clock hand, spreading from the
 // middle, or all at once.
@@ -63,7 +64,7 @@ const DECAL_VERT = /* glsl */ `
       world += vec3(lying.x, 0.0, -lying.y);
     }
     gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
-    vUv = (vec2(mod(aLook.x, 4.0), 2.0 - floor(aLook.x / 4.0)) + position.xy + 0.5) / vec2(4.0, 3.0);
+    vUv = (vec2(mod(aLook.x, 4.0), 3.0 - floor(aLook.x / 4.0)) + position.xy + 0.5) / 4.0;
     vColor = vec4(aColor.rgb, aColor.a * smoothstep(0.0, 0.05, t));
     vCore = aCore.rgb;
     // Holds its shape, then burns away at the very end.

@@ -45,7 +45,7 @@ test('round-trips a checkpoint and clears it', () => {
   writeCheckpoint(storage, withStats);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: 1 });
   const withHeroAndHeroic = {
-    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', signatureId: 'callThePack', talentId: 'stampede', companions: ['wolf', 'bull'],
+    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', signatureId: 'callThePack', learned: ['second_bite'], companions: ['wolf', 'bull'],
   };
   writeCheckpoint(storage, withHeroAndHeroic);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: 1 });
@@ -85,31 +85,38 @@ test('a run saved with an Oath resumes as the matching hero', () => {
   const heroFor = (extra) => {
     const storage = memoryStorage();
     writeCheckpoint(storage, { ...checkpoint, ...extra });
-    const { heroId, signatureId, talentId } = heroChoiceFromCheckpoint(readCheckpoint(storage, WORLD_DATA), WORLD_DATA);
-    return [heroId, signatureId, talentId];
+    const { heroId, signatureId, learned } = heroChoiceFromCheckpoint(readCheckpoint(storage, WORLD_DATA), WORLD_DATA);
+    return [heroId, signatureId, learned];
   };
   const oath = (id) => ({ skillAllocation: { classId: 'knight', oath: id, ranks: { van_edge: 2 }, choices: {} } });
-  assert.deepEqual(heroFor(oath('vanguard')), ['knight', 'whirlwind', null]);
-  assert.deepEqual(heroFor(oath('pyromancy')), ['mage', 'pyroclasm', null]);
-  assert.deepEqual(heroFor(oath('rimeguard')), ['mage', 'glacialNova', null]);
-  assert.deepEqual(heroFor({}), ['knight', 'whirlwind', null], 'a save from before Oaths');
+  assert.deepEqual(heroFor(oath('vanguard')), ['knight', 'whirlwind', []]);
+  assert.deepEqual(heroFor(oath('pyromancy')), ['mage', 'pyroclasm', []]);
+  assert.deepEqual(heroFor(oath('rimeguard')), ['mage', 'glacialNova', []]);
+  assert.deepEqual(heroFor({}), ['knight', 'whirlwind', []], 'a save from before Oaths');
   // Something removed later costs the choice, never the run.
-  assert.deepEqual(heroFor({ heroId: 'mage', signatureId: 'gone', talentId: 'gone' }), ['mage', 'pyroclasm', null]);
+  assert.deepEqual(heroFor({ heroId: 'mage', signatureId: 'gone', talentId: 'gone' }), ['mage', 'pyroclasm', []]);
+
+  // A talent from before the trees brings along what now comes before it, and
+  // no save holds more skills than its defeated enemies pay for.
+  const deadEnemies = WORLD_DATA.enemySpawns.slice(0, 12).map(({ id }) => id);
+  assert.deepEqual(heroFor({ heroId: 'mage', talentId: 'ember_splash', deadEnemies }), ['mage', 'pyroclasm', ['firestarter', 'flame_wall', 'ember_splash']]);
+  const greedy = ['cleaving_edge', 'iron_skin', 'executioners_march', 'shield_wall', 'war_banner'];
+  assert.deepEqual(heroFor({ heroId: 'knight', learned: greedy, deadEnemies: deadEnemies.slice(0, 4) }), ['knight', 'whirlwind', ['cleaving_edge', 'iron_skin']]);
 });
 
-test('remembers the last hero with their own key 6 spell and talent, and clears retired builds', () => {
+test('remembers the last hero with their own key 6 spell and skills, and clears retired builds', () => {
   const { heroes } = WORLD_DATA;
   const storage = memoryStorage();
   storage.setItem('forgotten-crypt:builds', '[]');
-  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, talents: {} });
+  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, learned: {} });
   assert.equal(storage.getItem('forgotten-crypt:builds'), null);
 
-  const prefs = { heroId: 'mage', signatures: { mage: 'glacialNova' }, talents: { mage: 'shatter', knight: 'cleaving_edge' } };
+  const prefs = { heroId: 'mage', signatures: { mage: 'glacialNova' }, learned: { mage: ['shatter', 'blizzard'], knight: ['cleaving_edge'] } };
   writeHeroPrefs(storage, prefs);
   assert.deepEqual(readHeroPrefs(storage, heroes), prefs);
 
-  storage.setItem(HERO_PREFS_KEY, JSON.stringify({ heroId: 'toString', signatures: { mage: 'gone' }, talents: 4 }));
-  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, talents: {} });
+  storage.setItem(HERO_PREFS_KEY, JSON.stringify({ heroId: 'toString', signatures: { mage: 'gone' }, learned: 4 }));
+  assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', signatures: {}, learned: {} });
   storage.setItem(HERO_PREFS_KEY, '{not json');
   assert.equal(readHeroPrefs(storage, heroes).heroId, 'knight');
   assert.equal(readHeroPrefs(null, heroes).heroId, 'knight');

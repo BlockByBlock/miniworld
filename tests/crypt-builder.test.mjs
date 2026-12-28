@@ -100,3 +100,10 @@ test('furniture leaves every chest and guardian reachable from the entrance', ()
     assert.ok(reach(x, z) <= WORLD_DATA.heroes.roster.knight.abilities.attack.range, `${id} cannot be reached on foot`);
   }
 });
+
+test('a hero pressed against a chest still finds the way', () => {
+  // Beside the Drowned Gallery cache, where the closest cells all count as blocked.
+  const path = findPath(createWalkable(0.8), { x: 46.02, z: 8.95 }, { x: 47, z: 3.3 });
+  const { x, z } = path.at(-1);
+  assert.ok(Math.hypot(x - 47, z - 3.3) < 0.5, `the way ends at (${x}, ${z})`);
+});

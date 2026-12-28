@@ -26,13 +26,13 @@ describe('the whole delve', { concurrency: 2 }, () => {
           openGate: ({ corridorId }) => game.openGate(corridorId),
           moveTo: (target) => game.walkTo(target),
           clearRoom: () => (FIGHT_EVERY_ROOM ? game.fight() : page.evaluate(() => window.__cryptTest.clearRoom())),
-          interact: async ({ chestId }) => {
-            await game.openChest(chestId);
-            if ((await game.view()).hero.talentOffered) await game.pickTalent(hero.talents[0].id);
-          },
+          interact: ({ chestId }) => game.openChest(chestId),
           kill: () => game.fight(),
         };
-        for (const step of DELVE_STEPS) await play[step.type](step);
+        for (const step of DELVE_STEPS) {
+          await play[step.type](step);
+          await game.spendPoints();
+        }
 
         const result = await game.view();
         assert.equal(result.finished, true);

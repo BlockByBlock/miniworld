@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { SKILL_ICONS } from './skill-icons.js';
 
 // Vector icons named by world.json, so the action bar needs no image requests and
 // looks the same on every system.
 export const ABILITY_ICONS = {
+  ...SKILL_ICONS,
   sword: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M19.5 3.5L13.2 5.4L6.4 12.2L11.8 17.6L18.6 10.8L20.5 4.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M18.2 5.8L9.6 14.4" stroke="#fff7e2" stroke-width="1.3" stroke-linecap="round"/>

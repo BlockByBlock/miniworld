@@ -214,6 +214,7 @@ export function difficultyMultipliers(difficultyId, difficulties) {
     name: def?.name ?? 'Standard',
     enemyHpMult: def?.enemyHpMult ?? 1,
     enemyDamageMult: def?.enemyDamageMult ?? 1,
+    xpMult: def?.xpMult ?? 1,
   };
 }
 
@@ -262,7 +263,11 @@ export function advanceBurn(target, delta) {
 export function tickStatuses(enemy, delta) {
   enemy.frozenTimer = Math.max(0, enemy.frozenTimer - delta);
   enemy.stunTimer = Math.max(0, enemy.stunTimer - delta);
+  enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - delta);
 }
+
+// How fast a slowed enemy walks.
+export const SLOWED_PACE = 0.45;
 
 export function isDisabled(enemy) {
   return enemy.frozenTimer > 0 || enemy.stunTimer > 0;

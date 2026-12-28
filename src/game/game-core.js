@@ -18,14 +18,14 @@ import {
   stepActorWithinMap,
 } from '../movement-contracts.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
-import { COMPANION_PADDING, chooseVictim, isActive, leftBehind } from './companions.js';
+import { COMPANION_PADDING, chooseVictim, companionMaxHp, leftBehind } from './companions.js';
 import {
   ABILITY_SLOTS,
-  isTalentOffered,
   needsTarget,
   normalizeHeroChoice,
   resolveKit,
 } from './heroes.js';
+import { experienceFrom, learnBlock, pointsSpent, progressFrom } from './skill-tree.js';
 import {
   CONSUMABLE_HEAL,
   DUNGEON_ENTRANCE,
@@ -112,6 +112,7 @@ export function createGameCore({
         burnTickAccum: 0,
         burnCarry: 0,
         stunTimer: 0,
+        slowTimer: 0,
         // The headless core never fills this in; combat.js looks at it when an
         // ability interrupts.
         pendingEnemyAttack: null,
@@ -123,7 +124,7 @@ export function createGameCore({
 
   function makeState() {
     const choice = normalizeHeroChoice(heroes);
-    const { maxHp } = heroes.roster[choice.heroId];
+    const { maxHp } = resolveKit(heroes, choice);
     return {
       mode: 'town',
       difficulty: 'standard',
@@ -134,6 +135,7 @@ export function createGameCore({
       playerMaxHp: maxHp,
       playerBuffTimer: 0,
       ...choice,
+      level: 1,
       signatureUnlocked: false,
       companions: [],
       combat: createCombatState(),
@@ -221,12 +223,20 @@ export function createGameCore({
     return itemId ? worldData.items[itemId] : null;
   }
 
+  const progress = (run = state) => progressFrom(heroes.levels, experienceFrom(run.enemies, { ...worldData, difficulty: run.difficulty }));
+
   const heroPoint = () => ({ x: state.playerX, z: state.playerZ });
 
   function moveWithin(point, dx, dz, padding) {
     const before = { x: point.x, z: point.z };
     stepActorWithinMap(point, dx, dz, navigation.modeBounds(), isTraversable, padding);
     return Math.hypot(point.x - before.x, point.z - before.z);
+  }
+
+  // In short steps, because collisions only look at where a step ends.
+  function walkInSteps(point, dx, dz) {
+    const steps = Math.ceil(Math.hypot(dx, dz) / 0.3);
+    for (let step = 0; step < steps; step += 1) moveWithin(point, dx / steps, dz / steps, DUNGEON_ACTOR_PADDING);
   }
 
   function placeCompanion(companion) {
@@ -238,6 +248,8 @@ export function createGameCore({
     'enemy-hit': ({ enemy, amount, slot, source, label }) => ['enemy-damaged', {
       target: enemy.id, action: slot ?? label ?? source, damage: amount, hp: enemy.hp,
     }],
+    'level-up': ({ level }) => ['level-up', { level }],
+    'last-stand': () => ['last-stand', {}],
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
@@ -255,6 +267,7 @@ export function createGameCore({
     getState: () => state,
     getKit: () => kit,
     getRelic: equippedDefinition,
+    getLevel: () => progress().level,
     difficulties: worldData.difficulties,
     listEnemies: () => state.enemies,
     canReach: enemyAccessible,
@@ -267,6 +280,17 @@ export function createGameCore({
       act() {},
     },
     placeCompanion,
+    field: {
+      moveHero(x, z) {
+        const point = heroPoint();
+        walkInSteps(point, x - point.x, z - point.z);
+        state.playerX = point.x;
+        state.playerZ = point.z;
+      },
+      pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
+      putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
+      heading: () => null,
+    },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
       if (Object.hasOwn(eventNames, type)) record(...eventNames[type](payload));
@@ -509,6 +533,7 @@ export function createGameCore({
     if (state.mode !== 'dungeon') return { ok: false, reason: 'not-in-dungeon' };
     if (!ABILITY_SLOTS.includes(slot)) return { ok: false, reason: 'unknown-action' };
     const ability = combat.abilityFor(slot);
+    if (!ability) return { ok: false, reason: 'not-learned' };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
     const chosen = targetId === null ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
     const target = needsTarget(ability) ? chosen : null;
@@ -535,20 +560,21 @@ export function createGameCore({
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
     Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
     kit = resolveKit(heroes, state);
-    state.playerMaxHp = kit.hero.maxHp;
-    state.playerHp = kit.hero.maxHp;
+    state.playerMaxHp = kit.maxHp;
+    state.playerHp = kit.maxHp;
     record('hero-chosen', { heroId, signatureId: state.signatureId });
     return { ok: true, heroId };
   }
 
-  function chooseTalent(talentId) {
+  function learnSkill(skillId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (!isTalentOffered(state)) return { ok: false, reason: 'not-offered' };
-    if (!kit.hero.talents.some((talent) => talent.id === talentId)) return { ok: false, reason: 'unknown-talent' };
-    state.talentId = talentId;
+    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, skillId);
+    if (reason) return { ok: false, reason };
+    state.learned = [...state.learned, skillId];
     kit = resolveKit(heroes, state);
-    record('talent-chosen', { talentId });
-    return { ok: true, talentId };
+    combat.kitChanged();
+    record('skill-learned', { skillId });
+    return { ok: true, skillId };
   }
 
   function setDifficulty(difficultyId) {
@@ -714,7 +740,7 @@ export function createGameCore({
       const profile = worldData.enemyProfiles[enemy.profileKey];
       const victim = chooseVictim(
         enemy,
-        ['hero', ...state.companions.filter(isActive)],
+        combat.victimsFor(enemy),
         (entity) => (entity === 'hero' ? heroPoint() : entity),
       );
       const point = victim === 'hero' ? heroPoint() : victim;
@@ -728,7 +754,7 @@ export function createGameCore({
       enemy.attackTimer -= delta;
       if (enemy.attackTimer > STEP_EPSILON) continue;
       enemy.attackTimer += profile.attackCooldown;
-      combat.hurt(victim, profile.damage, { from: enemy.id });
+      combat.hurt(victim, profile.damage, { from: enemy.id, attacker: enemy });
       if (state.failed) return;
     }
   }
@@ -801,22 +827,24 @@ export function createGameCore({
       companions: [],
       heroId: '',
       signatureId: '',
-      talentId: null,
+      learned: [],
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
     }
     const choice = normalizeHeroChoice(heroes, restored);
-    if (['heroId', 'signatureId', 'talentId'].some((key) => choice[key] !== restored[key])) {
+    if (['heroId', 'signatureId', 'learned'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
+      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points) {
       throw new TypeError('Invalid checkpoint hero');
     }
     const restoredKit = resolveKit(heroes, restored);
+    const { enemyHpMult, enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     for (const companion of restored.companions) {
       validateCheckpointShape(companion, {
         uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
       }, 'companions');
       const { kind, hp, maxHp, remaining, cooldown, windup, stuck } = companion;
-      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== restoredKit.companions[kind].maxHp
+      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind, enemyDamageMult)
         || hp < 0 || hp > maxHp || cooldown < 0 || windup < 0 || stuck < 0
         || !(remaining === null || (Number.isFinite(remaining) && remaining > 0))) {
         throw new TypeError('Invalid checkpoint companion');
@@ -829,7 +857,6 @@ export function createGameCore({
     const log = history ?? [];
     validateCheckpointShape(log, [], 'events');
     for (const event of log) validateCheckpointShape(event, { t: 0, type: '' }, 'event');
-    const { enemyHpMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     const equipped = restored.equippedSlot;
     const openGates = restored.gates.filter((gate) => gate.open);
     if (
@@ -841,7 +868,7 @@ export function createGameCore({
       || !roomIds.has(restored.currentRoomId) || (restored.currentZoneId !== null && !zoneById.has(restored.currentZoneId))
       || Array.from(restored.discoveredRooms).some((id) => !roomIds.has(id))
       || Array.from(restored.visibleZoneIds).some((id) => !zoneById.has(id))
-      || restored.playerMaxHp !== restoredKit.hero.maxHp || restored.playerHp < 0 || restored.playerHp > restored.playerMaxHp
+      || restored.playerMaxHp !== restoredKit.maxHp || restored.playerHp < 0 || restored.playerHp > restored.playerMaxHp
       || restored.pendingTime < 0 || restored.pendingTime >= SIM_STEP_SECONDS
       || ABILITY_SLOTS.some((slot) => restored.actionCooldowns[slot] < 0)
       || restored.enemies.length !== initial.enemies.length || restored.enemies.some((enemy, index) => {
@@ -877,6 +904,7 @@ export function createGameCore({
     }
     if (restored.mode === 'dungeon') restored.trailTimer = 0;
     state = restored;
+    state.level = progress().level;
     kit = restoredKit;
     events = log;
     return { ok: true };
@@ -913,9 +941,10 @@ export function createGameCore({
       hero: {
         id: state.heroId,
         signatureId: state.signatureId,
-        talentId: state.talentId,
+        learned: [...state.learned],
         signatureUnlocked: state.signatureUnlocked,
-        talentOffered: isTalentOffered(state),
+        ...progress(),
+        pointsLeft: progress().points - pointsSpent(kit.hero, state.learned),
       },
       companions: state.companions.map(({ uid, kind, hp, maxHp, down, x, z }) => ({ uid, kind, hp, maxHp, down, x, z })),
       effects: { ...state.combat },
@@ -980,7 +1009,7 @@ export function createGameCore({
     consume,
     setDifficulty,
     setHero,
-    chooseTalent,
+    learnSkill,
     // test affordance mirroring __cryptTest.clearRoom
     clearRoom(roomId) {
       if (state.finished || state.failed) return { ok: false, reason: 'run-over' };

@@ -10,7 +10,7 @@ import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 11);
   assert.equal(WORLD_DATA.corridors.length, 10);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 87);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 88);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -19,7 +19,7 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 5);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
   assert.equal(Object.keys(WORLD_DATA.items).length, 5);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 5);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
@@ -41,7 +41,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'key3', 'heal', 'guard', 'signature', 'key7', 'key8']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -51,7 +51,7 @@ test('exposes the runtime content contracts', () => {
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
   assert.equal(WORLD_DATA.enemySpawns.length, 36);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
   assert.equal(WORLD_DATA.enemySpawns.filter(({ name }) => name === 'Crypt Warden').length, 1);
@@ -207,16 +207,23 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.mage.assetKey = 'wizard'; }, /unknown asset wizard/],
     [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
-    [({ roster }) => { roster.knight.talents.pop(); }, /exactly three talents/],
-    [({ roster }) => { roster.knight.talents[0].effect = {}; }, /does nothing/],
+    [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
+    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 skills each/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].effect = {}; }, /does nothing/],
+    [({ roster }) => { roster.knight.tree[0].skills[3].cost = 1.5; }, /whole number of points/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[1].effect.abilities.key3.width; }, /blade_rush.*width.*required/],
+    [({ roster }) => { roster.mage.tree[2].skills[1].effect.companions = []; }, /unknown companion image/],
+    [({ roster }) => { roster.mage.tree[2].skills[3].effect.companionStats = { wolf: { height: 2 } }; }, /does not have/],
+    [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.talents[2].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[0].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].effect.passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],
     [({ roster }) => { roster.mage.abilities.gaurd = {}; }, /gaurd.*unknown ability slot/],
-    [({ roster }) => { roster.mage.talents[0].efect = {}; }, /efect.*unknown field/],
+    [({ roster }) => { roster.mage.tree[0].skills[0].efect = {}; }, /efect.*unknown field/],
     [({ companions }) => { companions.wolf.role = 'mascot'; }, /companions\.wolf\.role/],
   ];
   for (const [damage, message] of mistakes) {
@@ -263,14 +270,17 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures]) {
+    const skills = hero.tree.flatMap((branch) => branch.skills);
+    const learned = skills.flatMap(({ effect }) => Object.values(effect.abilities ?? {})).filter(({ kind }) => kind);
+    assert.equal(learned.length, 3);
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures, ...learned]) {
       assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
       assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }
-    for (const { name, icon } of hero.talents) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
+    for (const { name, icon } of skills) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
   }
   for (const { name, assetKey, clips } of Object.values(companions)) {
-    const available = clipsIn(assetKey);
+    const available = assetKey === 'mage' ? heroClips : clipsIn(assetKey);
     for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
   }
 });

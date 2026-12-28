@@ -29,7 +29,7 @@ const TELEGRAPH_FRAG = /* glsl */ `
     // The Order's eye, turning slowly and lighting up as the blow comes near.
     float turn = uTime * 0.35;
     vec2 at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * vLocal;
-    float mark = texture2D(uSheet, (${sheetCell(SIGIL.void)} + at * 0.48 + 0.5) / vec2(4.0, 3.0)).r;
+    float mark = texture2D(uSheet, (${sheetCell(SIGIL.void)} + at * 0.48 + 0.5) / 4.0).r;
 
     float edge = 1.0 - r;
     float rimSoft = 1.0 - smoothstep(0.0, 0.22, edge);

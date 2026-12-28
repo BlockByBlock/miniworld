@@ -81,3 +81,43 @@ test('dying and retrying from a checkpoint keeps the time and stats of the whole
     assert.equal(afterRetry.complete, true);
   });
 });
+
+test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const load = async () => {
+      await page.waitForFunction(() => window.__gameReady === true);
+      await page.locator('#loading').waitFor({ state: 'hidden' });
+    };
+    const learned = () => page.locator('.skill.is-learned').evaluateAll((skills) => skills.map(({ dataset }) => dataset.skill));
+    // Every guardian is dead, so there are points for almost everything.
+    await seedCheckpoint(page, origin, { ...save, position: { x: 2.6, z: -43 }, playerHp: 1, heroId: 'berserker', learned: ['blood_price'] });
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price']);
+    await page.locator('[data-skill="war_cry"]').click();
+    await page.locator('[data-skill="finish_them"]').click();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.equal(await page.locator('.skill-undo').count(), 0, 'a reload settles what was learned');
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('d', { delay: 100 });
+    await page.locator('#end-screen').waitFor({ state: 'visible' });
+    await page.locator('#restart-button').click();
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    await page.keyboard.press('Escape');
+
+    // A new game starts fresh and remembers what was learned.
+    await page.keyboard.press('p');
+    await page.locator('#pause-new-game-button').click();
+    await load();
+    await page.keyboard.press('k');
+    assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('.skill .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill').dataset.skill)), ['blood_price', 'war_cry', 'finish_them']);
+  });
+});

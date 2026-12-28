@@ -1,10 +1,19 @@
 // Hero definitions turned into a ready-to-use kit. No THREE, no DOM.
 //
-// A kit is the chosen hero with their chosen key 6 ability and talent merged
-// in, so combat code reads one flat set of abilities and never asks which
-// talent is active.
+// A kit is the chosen hero with their chosen key 6 ability and everything they
+// have learned merged in, so combat code reads one flat set of abilities and
+// never asks which skills are active.
 
-export const ABILITY_SLOTS = Object.freeze(['attack', 'interrupt', 'heal', 'guard', 'signature']);
+import { learnedFromTalent, normalizeLearned } from './skill-tree.js';
+
+// In the order of the action bar. The numbered ones are empty until the hero
+// learns the skill that goes there.
+export const ABILITY_SLOTS = Object.freeze([
+  'attack', 'interrupt', 'key3', 'heal', 'guard', 'signature', 'key7', 'key8',
+]);
+export const SLOT_KEYS = Object.freeze({
+  attack: 1, interrupt: 2, key3: 3, heal: 4, guard: 5, signature: 6, key7: 7, key8: 8,
+});
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -20,8 +29,8 @@ export function heroById(heroes, heroId) {
 }
 
 // Fills in anything missing or unknown, so an old or edited save always yields
-// a playable choice.
-export function normalizeHeroChoice(heroes, { heroId, signatureId, talentId } = {}) {
+// a playable choice. `talentId` is how a run was saved before the skill trees.
+export function normalizeHeroChoice(heroes, { heroId, signatureId, learned, talentId } = {}) {
   const id = heroById(heroes, heroId) ? heroId : heroes.default;
   const hero = heroes.roster[id];
   return {
@@ -29,27 +38,34 @@ export function normalizeHeroChoice(heroes, { heroId, signatureId, talentId } = 
     signatureId: hero.signatures.some((signature) => signature.id === signatureId)
       ? signatureId
       : hero.signatures[0].id,
-    talentId: hero.talents.some((talent) => talent.id === talentId) ? talentId : null,
+    learned: normalizeLearned(hero, learned ?? learnedFromTalent(hero, talentId)),
   };
 }
 
 export function resolveKit(heroes, choice) {
-  const { heroId, signatureId, talentId } = normalizeHeroChoice(heroes, choice);
+  const { heroId, signatureId, learned } = normalizeHeroChoice(heroes, choice);
   const hero = heroes.roster[heroId];
-  const signature = hero.signatures.find(({ id }) => id === signatureId);
-  const talent = hero.talents.find(({ id }) => id === talentId) ?? null;
-  const base = {
-    abilities: { ...hero.abilities, heal: heroes.heal, signature },
+  let sheet = {
+    abilities: { ...hero.abilities, heal: heroes.heal, signature: hero.signatures.find(({ id }) => id === signatureId) },
     passives: hero.passives ?? {},
+    companionStats: {},
   };
-  const { abilities, passives } = merge(base, talent?.effect ?? {});
+  const beasts = [...hero.companions ?? []];
+  for (const { effect, id } of hero.tree.flatMap(({ skills }) => skills)) {
+    if (!learned.includes(id)) continue;
+    const { companions = [], ...changes } = effect;
+    beasts.push(...companions);
+    sheet = merge(sheet, changes);
+  }
+  const { abilities, passives, companionStats } = sheet;
   return {
     heroId,
     hero,
-    talent,
+    learned,
     abilities,
     passives,
-    companions: Object.fromEntries((hero.companions ?? []).map((kind) => [kind, heroes.companions[kind]])),
+    maxHp: Math.round(hero.maxHp * (1 + (passives.maxHpPct ?? 0))),
+    companions: Object.fromEntries(beasts.map((kind) => [kind, merge(heroes.companions[kind], companionStats[kind] ?? {})])),
   };
 }
 
@@ -66,11 +82,7 @@ export function hasClearedRoom(enemies) {
     && !enemies.some((other) => !other.dead && other.roomId === enemy.roomId));
 }
 
-// A talent is offered at the first seal and kept for the rest of the run.
-export function isTalentOffered({ seals, talentId }) {
-  return !talentId && (seals.west || seals.east);
-}
-
 export function needsTarget(ability) {
-  return ability.kind === 'melee' || ability.kind === 'bolt' || ability.kind === 'blast';
+  return ['melee', 'bolt', 'blast', 'line', 'pounce'].includes(ability.kind)
+    || (ability.kind === 'zone' && ability.at === 'target');
 }

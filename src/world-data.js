@@ -295,7 +295,7 @@ function validateEnemyProfiles(profiles, errors) {
       continue;
     }
     if (!PROFILE_KINDS.has(profile.kind)) errors.add(`${path}.kind`, 'must be melee, pulse, support, or warden');
-    for (const field of ['damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash']) {
+    for (const field of ['xp', 'damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash']) {
       validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     }
     for (const field of ['chaseMult', 'radius', 'heal', 'slamCooldown']) {
@@ -341,6 +341,7 @@ function validateDifficulties(difficulties, errors) {
     }
     validatePositiveNumber(`${path}.enemyHpMult`, def.enemyHpMult, errors);
     validatePositiveNumber(`${path}.enemyDamageMult`, def.enemyDamageMult, errors);
+    if (def.xpMult !== undefined) validatePositiveNumber(`${path}.xpMult`, def.xpMult, errors);
   }
 }
 

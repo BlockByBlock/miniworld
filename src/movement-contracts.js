@@ -76,6 +76,10 @@ export function findWalkPath(walkable, from, to, cellSize = 0.25) {
   const key = ({ x, z }) => `${x},${z}`;
   const distance = ({ x, z }) => Math.hypot(x - to.x, z - to.z);
   const start = cell(from);
+  // Someone close to furniture can stand in a cell that counts as blocked, and
+  // so can the cells around it. They may still step out from there.
+  const isWayOut = (point, next) => !walkable(point.x, point.z)
+    && Math.hypot(next.x - from.x, next.z - from.z) <= cellSize * 2.5;
   const cameFrom = new Map([[key(start), null]]);
   const queue = [start];
   let closest = start;
@@ -84,7 +88,7 @@ export function findWalkPath(walkable, from, to, cellSize = 0.25) {
     if (distance(point) <= cellSize) break;
     for (const [dx, dz] of [[cellSize, 0], [-cellSize, 0], [0, cellSize], [0, -cellSize]]) {
       const next = { x: point.x + dx, z: point.z + dz };
-      if (cameFrom.has(key(next)) || !walkable(next.x, next.z)) continue;
+      if (cameFrom.has(key(next)) || (!walkable(next.x, next.z) && !isWayOut(point, next))) continue;
       cameFrom.set(key(next), point);
       queue.push(next);
     }

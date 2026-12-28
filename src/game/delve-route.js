@@ -7,6 +7,7 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import { resolveKit } from './heroes.js';
+import { learnBlock } from './skill-tree.js';
 
 const WARDEN_ID = 'crypt-warden';
 const FIGHT_LOOP_GUARD = 4000;
@@ -85,6 +86,31 @@ export const DELVE_STEPS = [
 // casts on themselves is worth it as soon as a foe is near.
 export const reachOf = (ability) => ability.range || 9;
 
+// Whether a player would use this now: with foes near, or hurt, for an escape.
+export function worthUsing(ability, { distance, health }) {
+  if (!ability || distance > reachOf(ability)) return false;
+  return ability.kind !== 'blink' || health < 0.5;
+}
+
+// The next skill to learn, filling the branches in the given order, or null when
+// everything is learned or the points have to be saved up for it.
+export function nextSkill(hero, { learned, points }, branches = [0, 1, 2]) {
+  for (const index of branches) {
+    const next = hero.tree[index].skills.find(({ id }) => !learned.includes(id));
+    if (next) return learnBlock(hero, { learned, points }, next.id) === null ? next.id : null;
+  }
+  return null;
+}
+
+export function spendPoints(core, branches) {
+  for (;;) {
+    const { hero } = core.describe();
+    const skillId = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
+    if (!skillId) return;
+    core.learnSkill(skillId);
+  }
+}
+
 // Fights through real useAction() calls until every listed enemy is dead: heal
 // when low, guard when pressed, then whatever hits. Returns false on defeat.
 export function fight(core, targetIds) {
@@ -98,12 +124,14 @@ export function fight(core, targetIds) {
       .sort((first, second) => distanceTo(first) - distanceTo(second));
     if (foes.length === 0) return true;
     const kit = resolveKit(WORLD_DATA.heroes, {
-      heroId: view.hero.id, signatureId: view.hero.signatureId, talentId: view.hero.talentId,
+      heroId: view.hero.id, signatureId: view.hero.signatureId, learned: view.hero.learned,
     });
     const health = player.hp / player.maxHp;
     const distance = distanceTo(foes[0]);
     const slot = [
-      health < 0.5 && 'heal', health < 0.8 && 'guard', distance <= reachOf(kit.abilities.signature) && 'signature', 'interrupt', 'attack',
+      health < 0.5 && 'heal', health < 0.8 && 'guard',
+      ...['signature', 'key3', 'key7', 'key8'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
+      'interrupt', 'attack',
     ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
     if (slot) {
       core.tick(Math.max(0.1, kit.abilities[slot].recovery));

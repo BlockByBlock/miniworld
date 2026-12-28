@@ -355,6 +355,10 @@ test('equip rejects consumables; consume drinks them', () => {
   assert.equal(core.interact().kind, 'loot');
   const slot = core.describe().player.inventory.indexOf('healingDraft');
   assert.ok(slot >= 0);
+  // The levels gained above healed the hero, so hurt them again.
+  const hurt = core.saveCheckpoint();
+  hurt.state.playerHp -= 10;
+  core.loadCheckpoint(hurt);
 
   // Production drinks drafts; equipping one must be rejected.
   assert.equal(core.equip(slot).reason, 'not-equipment');
@@ -482,7 +486,7 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.describe().difficulty, 'heroic');
 });
 
-test('a hero is chosen in town, earns key 6 from a cleared room, and picks one talent at the first seal', () => {
+test('a hero is chosen in town, earns key 6 from a cleared room, and learns skills with what the kills are worth', () => {
   const core = freshCore();
   assert.equal(core.describe().hero.id, 'knight');
   assert.equal(core.setHero('nobody').ok, false);
@@ -493,7 +497,7 @@ test('a hero is chosen in town, earns key 6 from a cleared room, and picks one t
   enterDungeon(core);
   assert.equal(core.setHero('knight').ok, false, 'the hero is locked for the run');
   assert.equal(core.useAction('signature').reason, 'locked');
-  assert.equal(core.chooseTalent('firestarter').ok, false, 'no talent before a seal');
+  assert.equal(core.learnSkill('firestarter').reason, 'no-points');
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
   core.openGate('west-corridor');
@@ -502,13 +506,18 @@ test('a hero is chosen in town, earns key 6 from a cleared room, and picks one t
   assert.equal(core.describe().hero.signatureUnlocked, true);
   assert.equal(core.useAction('signature').ok, true);
 
-  const checkpoint = core.saveCheckpoint();
-  checkpoint.state.seals.west = true;
-  core.loadCheckpoint(checkpoint);
-  assert.equal(core.describe().hero.talentOffered, true);
-  assert.equal(core.chooseTalent('cleaving_edge').ok, false, "another hero's talent");
-  assert.equal(core.chooseTalent('shatter').ok, true);
-  assert.equal(core.chooseTalent('firestarter').ok, false, 'one talent per run');
+  const { level, pointsLeft } = core.describe().hero;
+  assert.deepEqual([level, pointsLeft], [3, 2]);
+  assert.equal(core.learnSkill('cleaving_edge').reason, 'unknown-skill', "another hero's skill");
+  assert.equal(core.learnSkill('blizzard').reason, 'needs-previous');
+  assert.equal(core.useAction('key7').reason, 'not-learned');
+  assert.equal(core.learnSkill('shatter').ok, true);
+  assert.equal(core.learnSkill('blizzard').ok, true);
+  assert.equal(core.learnSkill('cold_snap').reason, 'no-points');
+
+  const stolen = core.saveCheckpoint();
+  stolen.state.learned.push('cold_snap');
+  assert.throws(() => core.loadCheckpoint(stolen), /Invalid checkpoint hero/, 'more skills than points');
 
   const restored = createGameCore();
   restored.startNewGame();

@@ -9,8 +9,8 @@ import { createSpellShapes } from './spell-shapes.js';
 // emitted; the vertex shader moves it from there, so nothing is allocated or
 // recalculated per frame. When a buffer is full the oldest particle is replaced.
 
-const SPRITE_CAPACITY = 700;
-const CHUNK_CAPACITY = 64;
+const SPRITE_CAPACITY = 1000;
+const CHUNK_CAPACITY = 220;
 // A clock of a few thousand seconds would cost float precision on the GPU.
 const CLOCK_WRAP = 1000;
 

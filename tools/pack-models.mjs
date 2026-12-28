@@ -44,6 +44,7 @@ const JOBS = [
   })),
   { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
+  { from: 'creatures/stag.glb', to: 'chars/beasts/stag.glb', clips: BEAST_CLIPS },
   ...['axe_2handed', 'crossbow_2handed', 'staff', 'shield_square', 'skeleton_staff', 'skeleton_axe'].map((name) => ({
     from: `weapons/${name}.glb`, to: `weapons/${name}.glb`, clips: [],
   })),

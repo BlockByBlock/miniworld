@@ -360,7 +360,7 @@ export function buildEncounterJournal(worldData) {
     })),
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
-      'You start with your main attack and interrupt. Clear a room to earn key 6, and claim a seal to choose a talent.',
+      'You start with your main attack and interrupt. Clear a room to earn key 6, and spend the skill points you gain for kills with K.',
       'Key 2 cancels glowing enemy ground casts.',
       'Enemies attack whoever is closest. A Beastmaster who loses their beasts is next in line.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',

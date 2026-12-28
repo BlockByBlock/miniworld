@@ -204,6 +204,45 @@ h1 {
   margin-top: 7px;
 }
 
+/* One line, so the panels below never have to make room. */
+#player-status {
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+
+#player-status .status-chip {
+  flex: none;
+}
+
+.level-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+  color: #ffe08a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.level-track {
+  height: 4px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.level-track span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9973f, #ffe08a);
+  transform-origin: left;
+  transition: transform 260ms ease;
+}
+
 .status-chip {
   padding: 2px 6px;
   border: 1px solid rgba(189, 164, 231, 0.32);
@@ -1625,12 +1664,6 @@ kbd {
   background: #efbd85;
 }
 
-.hero-close.is-quiet {
-  border-color: rgba(235, 217, 179, 0.28);
-  background: transparent;
-  color: #f3e4c7;
-}
-
 .hero-roster {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1683,39 +1716,34 @@ kbd {
   line-height: 1.35;
 }
 
-.hero-details {
+.hero-details.has-beasts {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
   gap: 28px;
 }
 
-.hero-ability,
-.hero-talent-list li.has-icon {
+.hero-ability {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
   gap: 12px;
 }
 
 .hero-abilities,
-.hero-talent-list {
+.hero-beasts {
   display: grid;
-  gap: 10px;
+  gap: 12px 24px;
 }
 
-.hero-shell .hero-talent-list + h3 {
-  margin-top: 18px;
+.hero-abilities {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
 }
 
 .hero-shell .hero-note {
   color: #d9b98a;
 }
 
-.hero-note + .hero-talent-list {
-  margin-top: 10px;
-}
-
 .hero-ability strong,
-.hero-talent-list strong {
+.hero-beasts strong {
   color: #f8eedd;
   font-size: 14px;
 }
@@ -1765,54 +1793,232 @@ kbd {
   background: color-mix(in srgb, var(--ability-color) 22%, transparent);
 }
 
-.hero-talents {
+.hero-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+  color: #cbc6d3;
+  font-size: 13px;
+}
+
+.hero-level > span:first-child {
+  color: #fff6e6;
+  font-weight: 650;
+}
+
+.hero-level-track {
+  width: 170px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-level-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9973f, #ffe08a);
+}
+
+.hero-points {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffe08a;
+  color: #221709;
+}
+
+.hero-points.is-empty {
+  background: rgba(255, 255, 255, 0.08);
+  color: #b9b5c4;
+}
+
+.hero-points.is-refusal {
+  background: rgba(186, 66, 56, 0.32);
+  color: #ffd4c9;
+}
+
+.hero-tree {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
-.hero-talent {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 8px;
-  padding: 22px 16px;
-  border: 2px solid rgba(235, 217, 179, 0.2);
+.hero-details + .hero-tree-section,
+.hero-tree-section + .hero-details {
+  margin-top: 22px;
+}
+
+.hero-note + .hero-tree {
+  margin-top: 12px;
+}
+
+.hero-branch {
+  padding: 12px 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--hero-color) 26%, transparent);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--hero-color) 10%, #12141f);
-  color: #cbc6d3;
-  font-size: 14px;
-  line-height: 1.4;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hero-color) 12%, #12141f), #10121c 65%);
 }
 
-.hero-talent:hover,
-.hero-talent.is-last {
-  border-color: var(--hero-color);
-}
-
-.hero-talent:hover {
-  background: color-mix(in srgb, var(--hero-color) 22%, #12141f);
-}
-
-.hero-talent strong {
+.hero-branch h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 2px 8px;
   color: #fff6e6;
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 650;
 }
 
-.hero-talent .hero-icon {
-  width: 48px;
-  height: 48px;
-}
-
-.hero-talent .hero-icon svg {
-  width: 42px;
-  height: 42px;
-}
-
-.hero-talent em {
-  color: #ffe2a8;
+.hero-branch h4 span {
+  color: #b9b5c4;
   font-size: 13px;
+  font-weight: 500;
+}
+
+.hero-branch ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-branch li {
+  position: relative;
+}
+
+/* The line that ties a skill to the one after it. */
+.hero-branch li:not(:last-child)::before {
+  position: absolute;
+  top: 54px;
+  bottom: -18px;
+  left: 31px;
+  width: 3px;
+  background: rgba(235, 217, 179, 0.18);
+  content: '';
+}
+
+.hero-branch li.is-linked:not(:last-child)::before {
+  background: var(--hero-color);
+  box-shadow: 0 0 8px var(--hero-color);
+}
+
+.skill {
+  position: relative;
+  display: grid;
+  width: 100%;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  padding: 9px 9px 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #c4bfce;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+button.skill:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.skill .hero-icon {
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgba(235, 217, 179, 0.24);
+  border-radius: 11px;
+  background: #171a28;
+}
+
+.skill .hero-icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.skill-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.skill-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+}
+
+.skill-name strong {
+  color: #f8eedd;
+  font-size: 14px;
+}
+
+.skill-name kbd,
+.skill-name em {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 6px;
+  border: 1px solid rgba(235, 217, 179, 0.3);
+  border-radius: 4px;
+  background: transparent;
+  color: #e6d9bd;
+  font-family: inherit;
+  font-size: 12px;
   font-style: normal;
+  line-height: 17px;
+}
+
+.skill-name em {
+  border-color: transparent;
+  background: rgba(255, 224, 138, 0.14);
+  color: #ffe08a;
+}
+
+.skill-name em.is-last {
+  background: rgba(150, 200, 255, 0.14);
+  color: #a9d4ff;
+}
+
+.skill-undo {
+  color: #ffe08a;
+}
+
+.skill.is-learned .hero-icon {
+  border-color: var(--hero-color);
+  background: color-mix(in srgb, var(--ability-color, var(--hero-color)) 34%, #171a28);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hero-color) 55%, transparent);
+  color: #fffaf0;
+}
+
+.skill.is-ready {
+  border-color: rgba(255, 224, 138, 0.55);
+  background: rgba(255, 224, 138, 0.07);
+}
+
+button.skill.is-ready:hover {
+  background: rgba(255, 224, 138, 0.16);
+}
+
+.skill.is-ready .hero-icon {
+  border-color: #ffe08a;
+}
+
+.skill.is-waiting .hero-icon {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+
+.skill.is-waiting .skill-name strong {
+  color: #b4afbf;
+}
+
+.skill.is-waiting .skill-text {
+  color: #9d98a9;
 }
 
 .is-hidden {
@@ -1856,13 +2062,13 @@ kbd {
   }
 
   .quest-card {
-    top: 150px;
+    top: 165px;
     left: 13px;
     width: min(285px, calc(100vw - 26px));
   }
 
   .target-card {
-    top: 150px;
+    top: 165px;
     right: 13px;
     width: 150px;
   }
@@ -1938,7 +2144,7 @@ kbd {
   }
 
   .dialogue-card {
-    bottom: 300px;
+    bottom: 282px;
     left: 13px;
     width: min(285px, calc(100vw - 26px));
   }
@@ -1962,13 +2168,15 @@ kbd {
     height: 110px;
   }
 
-  .hero-details,
-  .hero-talents {
+  .hero-details.has-beasts,
+  .hero-tree {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .hero-talent {
-    padding: 14px;
+@media (max-width: 440px) {
+  .ability-slot {
+    width: 41px;
   }
 }
 

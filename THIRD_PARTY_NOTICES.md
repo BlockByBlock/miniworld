@@ -19,7 +19,7 @@ are distributed under the Apache License 2.0 by Binomial LLC as part of the
 ## 3D models and particle sprites
 
 The bundled models by Kay Lousberg (KayKit) and Quaternius, including the hero,
-skeleton, weapon, wolf, and bull models and the portraits rendered from them, and the
+skeleton, weapon, wolf, bull, and stag models and the portraits rendered from them, and the
 particle sprites by [Kenney](https://kenney.nl) are dedicated
 to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). CC0 asks for no

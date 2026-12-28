@@ -19,6 +19,7 @@
         <div class="health-block" aria-label="Player health">
           <div class="health-label"><span>VITALITY</span><strong id="health-value">100 / 100</strong></div>
           <div class="health-track"><span id="health-fill"></span></div>
+          <div id="level-line" class="level-line is-hidden"><strong id="level-value">LEVEL 1</strong><div class="level-track"><span id="level-fill"></span></div></div>
           <div id="player-status" class="status-row" aria-live="polite"></div>
         </div>
         <div class="threat-block">
@@ -92,6 +93,9 @@
         <button class="ability-slot" data-ability="interrupt" data-key="2" type="button" aria-label="Shield Bash. Press 2.">
           <kbd>2</kbd><span class="ability-icon" aria-hidden="true"></span><small>Shield Bash</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
+        <button class="ability-slot is-hidden" data-ability="key3" data-key="3" type="button" aria-label="Press 3.">
+          <kbd>3</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
         <button class="ability-slot" data-ability="heal" data-key="4" type="button" aria-label="Heal. Press 4.">
           <kbd>4</kbd><span class="ability-icon" aria-hidden="true"></span><small>Heal</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
@@ -100,6 +104,12 @@
         </button>
         <button class="ability-slot" data-ability="signature" data-key="6" type="button" aria-label="Whirlwind Cleave. Press 6.">
           <kbd>6</kbd><span class="ability-icon" aria-hidden="true"></span><small>Whirlwind Cleave</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
+        <button class="ability-slot is-hidden" data-ability="key7" data-key="7" type="button" aria-label="Press 7.">
+          <kbd>7</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
+        <button class="ability-slot is-hidden" data-ability="key8" data-key="8" type="button" aria-label="Press 8.">
+          <kbd>8</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
       </div>
 
@@ -140,7 +150,7 @@
         <div class="help-line"><kbd>WASD</kbd><span>Move</span></div>
         <div class="help-line"><kbd>R-CLICK</kbd><span>Walk</span></div>
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
-        <div class="help-line"><kbd>1–6</kbd><span>Cast</span></div>
+        <div class="help-line"><kbd>1–8</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
         <div class="help-line"><kbd>K</kbd><span>Hero</span></div>
       </aside>

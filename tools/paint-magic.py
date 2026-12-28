@@ -5,7 +5,7 @@
 
 Everything here is drawn by this script, so the output needs no credit.
 
-public/assets/vfx/sigils.webp  twelve ground designs, in the order of SIGIL in
+public/assets/vfx/sigils.webp  sixteen ground designs, in the order of SIGIL in
                                src/spell-shapes.js
 public/assets/vfx/noise.webp   seamless noise: clouds in red, distance to the
                                nearest crack in green, fine grain in blue
@@ -273,6 +273,77 @@ def scorch():
     return Image.fromarray((np.clip(mark, 0, 1) * 255).astype(np.uint8))
 
 
+def plane(points):
+    """Turns x and y, with y up, into the angle and radius the pen uses."""
+    return [(math.atan2(x, y), math.hypot(x, y)) for x, y in points]
+
+
+def shield():
+    pen = Pen(13)
+    def outline(scale):
+        top = [(-0.62, 0.62), (-0.3, 0.68), (0, 0.8), (0.3, 0.68), (0.62, 0.62)]
+        right = [(0.62 * math.cos(t) ** 0.7, 0.62 - 1.5 * t / (math.pi / 2)) for t in np.linspace(0.05, math.pi / 2 - 0.001, 16)]
+        return [(x * scale, (y + 0.06) * scale) for x, y in [*top, *right, *[(-x, y) for x, y in reversed(right)]]]
+    pen.fill(plane(outline(1.12)), 70); pen.polar(plane(outline(1.12)), 0.03, closed=True)
+    pen.polar(plane(outline(0.94)), 0.012, 220, closed=True)
+    # A sun over a cross.
+    pen.polar(plane([(0, 0.7), (0, -0.74)]), 0.045); pen.polar(plane([(-0.52, 0.2), (0.52, 0.2)]), 0.045)
+    sun = []
+    for i in range(16):
+        a, r = math.tau * i / 16, 0.3 if i % 2 == 0 else 0.17
+        sun.append((math.sin(a) * r, 0.2 + math.cos(a) * r))
+    pen.draw.polygon([pen.at(a, r) for a, r in plane(sun)], fill=255)
+    for x, y in ((-0.34, 0.48), (0.34, 0.48), (-0.27, -0.2), (0.27, -0.2)):
+        cx, cy = pen.at(*plane([(x, y)])[0]); r = 0.035 * HALF
+        pen.draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=230)
+    return pen.done()
+
+
+def thorns():
+    pen = Pen(14)
+    for wave, radius, width in ((0, 0.8, 0.034), (math.pi, 0.8, 0.028), (1.4, 0.44, 0.024)):
+        lobes = 6 if radius > 0.5 else 5
+        vine = [(math.tau * i / 240, radius + 0.075 * math.sin(lobes * math.tau * i / 240 + wave)) for i in range(241)]
+        pen.polar(vine, width)
+        for i in range(0, 240, 12 if radius > 0.5 else 24):
+            a, r = vine[i]
+            out = 1 if (i // 12) % 2 == 0 else -1
+            pen.fill([(a - 0.045, r), (a + 0.075 * out, r + out * 0.15), (a + 0.045, r)])
+    for i in range(5):  # Leaves around the middle.
+        a = math.tau * i / 5
+        pen.fill([(a, 0.08), (a - 0.3, 0.2), (a, 0.35), (a + 0.3, 0.2)], 170)
+        pen.polar([(a, 0.08), (a, 0.33)], 0.012)
+    return pen.done()
+
+
+def arrows():
+    pen = Pen(15)
+    pen.ring(0.96, 0.02); pen.ring(0.88, 0.008, 200); pen.ring(0.34, 0.014)
+    pen.ticks(48, 0.88, 0.93, 0.008, 190)
+    for i in range(12):  # Arrows pointing at the middle.
+        a = math.tau * i / 12
+        far, near = (0.84, 0.42) if i % 2 == 0 else (0.8, 0.56)
+        pen.polar([(a, far), (a, near)], 0.014)
+        pen.fill([(a - 0.045 / near * 0.8, near + 0.09), (a, near - 0.02), (a + 0.045 / near * 0.8, near + 0.09)])
+        for back in (0, 0.045, 0.09):
+            pen.polar([(a - 0.05, far - back + 0.03), (a, far - back - 0.02), (a + 0.05, far - back + 0.03)], 0.01, 220)
+    pen.star(4, 1, 0.33, 0.012, 230); pen.dots(1, 0, 0.05)
+    return pen.done()
+
+
+def mirror():
+    pen = Pen(16)
+    pen.ring(0.96, 0.014); pen.ring(0.86, 0.022); pen.runes(16, 0.91, 0.032, 0.008, 200)
+    for i in range(8):  # Panes of a broken mirror.
+        a, b = math.tau * i / 8, math.tau * (i + 1) / 8
+        inner = 0.22 + 0.1 * (i % 2)
+        pane = [(a + 0.03, inner), (a + 0.03, 0.8), (b - 0.03, 0.8), (b - 0.03, inner)]
+        pen.fill(pane, 46 if i % 2 else 96); pen.polar(pane, 0.011, closed=True)
+        pen.polar([(a + 0.16, 0.74), (a + 0.5, 0.46)], 0.009, 235)
+    pen.star(8, 3, 0.24, 0.012); pen.dots(1, 0, 0.055)
+    return pen.done()
+
+
 def value_noise(size, cells, seed):
     """Smooth noise that repeats without a seam."""
     grid = np.random.default_rng(seed).random((cells, cells))
@@ -322,8 +393,9 @@ def save_noise():
 
 
 def save_sigils():
-    designs = [fire(), frost(), ward(), life(), blood(), pack(), glory(), cracks(), rime(), void(), hush(), scorch()]
-    atlas = Image.new('L', (TILE * 4, TILE * 3))
+    designs = [fire(), frost(), ward(), life(), blood(), pack(), glory(), cracks(), rime(), void(), hush(), scorch(),
+               shield(), thorns(), arrows(), mirror()]
+    atlas = Image.new('L', (TILE * 4, TILE * 4))
     for index, design in enumerate(designs):
         atlas.paste(design, ((index % 4) * TILE, (index // 4) * TILE))
     atlas.convert('RGB').save(OUTPUT / 'sigils.webp', quality=72, method=6)

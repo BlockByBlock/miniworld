@@ -8,7 +8,7 @@ import { openGame } from './player.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
-test('a hero is chosen in town, earns key 6, and picks a talent after the first seal', { timeout: 120_000 }, async () => {
+test('a hero is chosen in town, earns key 6, and spends skill points', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e`);
 
@@ -45,28 +45,59 @@ test('a hero is chosen in town, earns key 6, and picks a talent after the first 
       window.__cryptTest.clearRoom();
     });
     await game.frames(2);
+    // The news of a new level waits until this has been read.
     assert.match((await game.view()).toast, /you earned whirlwind cleave/i);
+    await game.frames(100);
+    assert.match((await game.view()).toast, /level 3\. you have 2 skill points/i);
     assert.ok((await game.view()).ready.includes('signature'));
 
+    // Four kills make two levels, and the hero button counts the points.
+    const { level, pointsLeft } = (await game.view()).hero;
+    assert.deepEqual([level, pointsLeft], [3, 2]);
+    assert.equal(await page.locator('#hero-badge').textContent(), '2');
+    assert.equal(await page.locator('#level-value').textContent(), 'LEVEL 3');
+
+    const learned = async () => (await game.view()).hero.learned;
+    const points = page.locator('.hero-points');
+    await page.keyboard.press('3');
+    await game.frames(2);
+    assert.match((await game.view()).toast, /nothing on key 3 yet/i);
+    await page.keyboard.press('k');
+    // A skill needs the one before it, and says so.
+    await page.locator('[data-skill="blade_rush"]').click({ force: true });
+    assert.equal(await points.textContent(), 'Learn Cleaving Edge first.');
+    assert.deepEqual(await learned(), []);
+    await page.locator('[data-skill="cleaving_edge"]').click();
+    await page.locator('[data-skill="blade_rush"]').click();
+    await page.locator('[data-skill="iron_skin"]').click({ force: true });
+    assert.equal(await points.textContent(), 'Iron Skin costs 1 point.');
+    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush']);
+    // Taking back the first one takes the one that needs it along.
+    await page.locator('[data-skill="cleaving_edge"]').click();
+    assert.deepEqual(await learned(), []);
+    await page.locator('[data-skill="cleaving_edge"]').click();
+    await page.locator('[data-skill="blade_rush"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#hero-badge').isVisible(), false);
+    // The new ability is on the bar, and what is settled stays.
+    assert.ok((await game.view()).ready.includes('key3'));
+    await page.keyboard.press('k');
+    await page.locator('[data-skill="blade_rush"]').click({ force: true });
+    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush']);
+    await page.keyboard.press('Escape');
+
+    // Blade Rush carries the Knight past the enemy it is aimed at.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('west-deep-corridor');
-      window.__cryptTest.placeAt(-47, 9);
-      window.__cryptTest.clearRoom();
-      window.__cryptTest.openGateById('west-drop');
-      window.__cryptTest.placeAt(-47, -13);
-      window.__cryptTest.clearRoom();
+      window.__cryptTest.placeAt(-44, 9);
     });
-    await game.pressUntil('e', ({ hero }) => hero.screenOpen, 'open the talent screen');
-    assert.equal(await page.locator('[data-talent]').count(), 3);
-
-    // Deciding later keeps the offer open and marks the hero button.
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('#hero-badge').isVisible(), true);
-    await page.keyboard.press('k');
-    await game.pickTalent('crushing_blow');
-    const { hero } = await game.view();
-    assert.deepEqual([hero.screenOpen, hero.talentOffered], [false, false]);
-    assert.equal(await page.locator('#hero-badge').isVisible(), false);
+    await game.frames(2);
+    const { position: from, enemies: before } = await game.view();
+    await game.pressUntil('3', ({ ready }) => !ready.includes('key3'), 'rush');
+    await game.frames(14);
+    const { position: to, enemies: after } = await game.view();
+    assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 3, 'the Knight did not rush');
+    assert.ok(after.some(({ hp }, index) => hp < before[index].hp), 'the rush hit nobody');
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
@@ -152,19 +183,12 @@ test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 6
     await game.chooseHero('mage');
     await page.evaluate(() => {
       window.__cryptTest.enterDungeon();
-      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-deep-corridor', -47, 9], ['west-drop', -47, -13]]) {
+      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 26, 9]]) {
         window.__cryptTest.openGateById(corridor);
         window.__cryptTest.placeAt(x, z);
-        window.__cryptTest.clearRoom();
+        if (x < 0) window.__cryptTest.clearRoom();
       }
-    });
-    await game.pressUntil('e', ({ hero }) => hero.screenOpen, 'open the talent screen');
-    await game.pickTalent('firestarter');
-    await page.evaluate(() => {
-      for (const [corridor, x, z] of [['west-drop', -47, 9], ['west-deep-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 26, 9]]) {
-        window.__cryptTest.openGateById(corridor);
-        window.__cryptTest.placeAt(x, z);
-      }
+      window.__cryptTest.learnSkill('firestarter');
     });
     await game.frames(2);
     await page.evaluate(() => window.__cryptTest.selectEnemyByName('Sunken Watch'));

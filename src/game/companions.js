@@ -8,7 +8,8 @@
 
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector']);
+// A healer never fights, and a decoy only stands there to be attacked.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
 // 'summon': comes back when called again or when the room is cleared.
 // 'seal': stays down until the next seal is claimed.
 export const COMPANION_RETURNS = Object.freeze(['summon', 'seal']);
@@ -39,6 +40,11 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
     stuck: 0,
     following: false,
   };
+}
+
+// Tougher where enemies hit harder, so a beast holds as long on every difficulty.
+export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) {
+  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.beastHpPct ?? 0)));
 }
 
 export function isActive(companion) {
@@ -113,6 +119,8 @@ export function chooseCompanionTarget(role, { self, hero, focus, foes, positionO
 // host.warp(companion)               puts it beside the hero
 // host.act(companion, name, target)  reports 'idle' | 'walk' | 'run' | 'attack'
 // host.strike(companion, target)     lands a hit
+// host.someoneHurt()                 whether a healer has anyone to heal
+// host.mend(companion)               heals whoever needs it most
 export function stepCompanions({
   companions, definitions, delta, heroPosition, focus, foes, frenzied, host,
 }) {
@@ -126,7 +134,12 @@ export function stepCompanions({
     const self = host.positionOf(companion);
     const haste = frenzied ? 2 : 1;
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
-    const target = engaged.length > 0
+    if (definition.role === 'decoy') {
+      host.act(companion, 'idle', null);
+      continue;
+    }
+    const heals = definition.role === 'healer';
+    const target = engaged.length > 0 && !heals
       ? chooseCompanionTarget(definition.role, {
         self, hero: heroPosition, focus, foes: engaged, positionOf: host.positionOf,
       })
@@ -138,9 +151,17 @@ export function stepCompanions({
       companion.windup -= delta * haste;
       if (companion.windup > 0) continue;
       companion.windup = 0;
+      if (heals) host.mend(companion);
       if (target && distanceBetween(self, host.positionOf(target)) <= definition.attackRange + 0.6) {
         host.strike(companion, target);
       }
+      continue;
+    }
+
+    if (heals && companion.cooldown <= 0 && host.someoneHurt()) {
+      companion.cooldown = definition.attackCooldown;
+      companion.windup = definition.windup;
+      host.act(companion, 'attack', null);
       continue;
     }
 

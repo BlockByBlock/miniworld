@@ -125,6 +125,10 @@ export function createStoneFinish(shade, { noise, vein = new THREE.Color(0, 0, 0
         new THREE.MeshLambertMaterial(map ? { map } : { vertexColors: true }), shade.uniforms,
       ));
     },
+    // For something that has to stand out in the dark. It shares the shader.
+    glowing: ({ map }, color) => remember(`glowing|${map.uuid}|${color}`, () => receiveShade(
+      new THREE.MeshLambertMaterial({ map, emissive: color }), shade.uniforms,
+    )),
     plain: (color) => remember(`plain|${color}`, () => receiveShade(new THREE.MeshLambertMaterial({ color }), shade.uniforms)),
     floor: ({ map }) => remember(`floor|${map.uuid}`, () => receiveShade(
       new THREE.MeshLambertMaterial({ map }), { ...shade.uniforms, ...veins }, { SHADE_FLOOR: '' },

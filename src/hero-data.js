@@ -1,15 +1,16 @@
 // Checks the `heroes` section of world.json. Every hero is resolved with every
-// key 6 ability and talent, so a typo in a talent fails here instead of
-// quietly doing nothing in a fight.
+// skill of the tree, so a typo in one fails here instead of quietly doing
+// nothing in a fight.
 
 import { COMPANION_RETURNS, COMPANION_ROLES } from './game/companions.js';
-import { ABILITY_SLOTS, resolveKit } from './game/heroes.js';
+import { ABILITY_SLOTS, needsTarget, resolveKit } from './game/heroes.js';
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string' && value.length > 0;
 const isColor = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const isPositive = (value) => typeof value === 'number' && Number.isFinite(value) && value > 0;
 const isFlag = (value) => typeof value === 'boolean';
+const isCount = (value) => Number.isInteger(value) && value > 0;
 const isVector = (value) => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const shape = (fields) => (value) => isRecord(value)
   && Object.keys(value).every((key) => key in fields)
@@ -53,7 +54,26 @@ const ABILITY_FIELDS = {
   stun: statusEffect,
   burn: shape({ damage: isPositive, seconds: isPositive }),
   cleave: shape({ count: isPositive, pct: isPositive, radius: isPositive }),
-  splash: shape({ pct: isPositive, radius: isPositive }),
+  splash: shape({ pct: isPositive, radius: isPositive, statuses: optional(isFlag) }),
+  pierce: shape({ length: isPositive, width: isPositive, pct: isPositive }),
+  aftershock: shape({ after: isPositive, pct: isPositive, radius: isPositive }),
+  spin: shape({ seconds: isPositive, every: isPositive, pct: isPositive }),
+  meteors: shape({ count: isCount, pct: isPositive, radius: isPositive, every: isPositive }),
+  empower: shape({ hits: isCount, pct: isPositive }),
+  impact: shape({ damage: isPositive, wardenDamage: isPositive, stun: statusEffect }),
+  snare: shape({ count: isCount, seconds: isPositive, warden: isPositive }),
+  fan: shape({ count: isCount, degrees: isPositive }),
+  image: shape({ kind: isText, seconds: isPositive }),
+  at: (value) => ['hero', 'target'].includes(value),
+  every: isPositive,
+  length: isPositive,
+  width: isPositive,
+  distance: isPositive,
+  dash: isFlag,
+  returnsAfter: isPositive,
+  slowSeconds: isPositive,
+  empowerPct: isPositive,
+  beastPct: isPositive,
   execute: shape({ below: isPositive, pct: isPositive }),
   vsFrozenPct: isPositive,
   vsIsolatedPct: isPositive,
@@ -78,8 +98,25 @@ const KIND_NEEDS = {
   lifesteal: ['seconds', 'lifestealPct'],
   frenzy: ['seconds', 'attackTimeMult'],
   pack: ['seconds'],
+  line: ['damage', 'wardenDamage', 'length', 'width'],
+  zone: ['seconds', 'every', 'radius', 'at'],
+  wall: ['seconds', 'damageTakenMult', 'radius'],
+  blink: ['distance', 'image'],
+  pounce: ['beastPct'],
 };
 const PASSIVE_FIELDS = {
+  maxHpPct: isPositive,
+  cooldownPct: isPositive,
+  riposte: isPositive,
+  lastStandSeconds: isPositive,
+  icyDeath: shape({ damage: isPositive, radius: isPositive }),
+  wardBurst: shape({ damage: isPositive, radius: isPositive, push: isPositive }),
+  echoEvery: isCount,
+  frenzyPerKill: isPositive,
+  undyingFrenzy: isFlag,
+  readyOnKill: (value) => Array.isArray(value) && value.length > 0 && value.every((slot) => ABILITY_SLOTS.includes(slot)),
+  beastHpPct: isPositive,
+  markPct: isPositive,
   lowHealthPowerPct: isPositive,
   packStrikeEvery: isPositive,
   killSurge: shape({ heal: isPositive, speedPct: isPositive, seconds: isPositive }),
@@ -99,7 +136,8 @@ const COMPANION_FIELDS = {
   attackRange: isPositive,
   attackCooldown: isPositive,
   windup: isPositive,
-  from: (value) => ['start', 'signature'].includes(value),
+  healPct: isPositive,
+  from: (value) => ['start', 'signature', 'skill'].includes(value),
   returns: (value) => COMPANION_RETURNS.includes(value),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
@@ -112,7 +150,13 @@ const HERO_FIELDS = {
   height: isPositive,
   maxHp: isPositive,
 };
-const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'signatures', 'talents'];
+// What a companion needs beyond the common fields, by what it does.
+const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
+const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'], decoy: [] };
+const OWN_NEEDS = [...FIGHTER_NEEDS, 'healPct'];
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'signatures', 'tree'];
+const BRANCHES = 3;
+const BRANCH_SKILLS = 4;
 const WEAPON = shape({
   assetKey: isText,
   stow: optional(shape({ position: isVector, rotation: isVector })),
@@ -142,14 +186,41 @@ function checkAbility(path, ability, errors) {
     return;
   }
   checkFields(path, ability, ABILITY_FIELDS, [...ABILITY_BASICS, ...KIND_NEEDS[ability.kind]], errors);
-  if (['melee', 'bolt', 'blast'].includes(ability.kind) && !(ability.range > 0)) {
+  if (needsTarget(ability) && !(ability.range > 0)) {
     errors.add(`${path}.range`, 'an ability with a target needs a range');
+  }
+}
+
+function checkCompanion(path, companion, errors) {
+  const common = Object.keys(COMPANION_FIELDS).filter((field) => !OWN_NEEDS.includes(field));
+  checkFields(path, companion, COMPANION_FIELDS, [...common, ...ROLE_NEEDS[companion?.role] ?? []], errors);
+}
+
+// A skill's effect as a checked list of names, before it is merged into a kit.
+function checkSkill(path, skill, companions, errors) {
+  checkNames(path, skill, ['id', 'name', 'icon', 'cost', 'description', 'effect'], 'unknown field', errors);
+  for (const field of ['name', 'icon', 'description']) {
+    if (!isText(skill[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
+  }
+  if (skill.cost !== undefined && !isCount(skill.cost)) errors.add(`${path}.cost`, 'expected a whole number of points');
+  const { abilities = {}, passives = {}, companionStats = {}, companions: joining = [] } = skill.effect ?? {};
+  checkNames(`${path}.effect`, skill.effect ?? {}, ['abilities', 'passives', 'companionStats', 'companions'], 'unknown effect', errors);
+  checkNames(`${path}.effect.abilities`, abilities, ABILITY_SLOTS, 'unknown ability slot', errors);
+  for (const kind of [...joining, ...Object.keys(companionStats)]) {
+    if (!Object.hasOwn(companions, kind)) errors.add(`${path}.effect`, `unknown companion ${kind}`);
+  }
+  if ([abilities, passives, companionStats, joining].every((part) => Object.keys(part).length === 0)) {
+    errors.add(`${path}.effect`, 'does nothing');
   }
 }
 
 export function validateHeroes(heroes, assets, errors, { assetPaths } = {}) {
   if (!isRecord(heroes)) return;
-  checkNames('heroes', heroes, ['default', 'heal', 'roster', 'companions'], 'unknown field', errors);
+  checkNames('heroes', heroes, ['default', 'levels', 'heal', 'roster', 'companions'], 'unknown field', errors);
+  if (!Array.isArray(heroes.levels) || heroes.levels.length === 0
+    || heroes.levels.some((needed, index) => !(needed > (heroes.levels[index - 1] ?? 0)))) {
+    errors.add('heroes.levels', 'expected rising positive numbers');
+  }
   const { roster, companions, heal } = heroes;
   if (!isRecord(roster) || Object.keys(roster).length === 0) {
     errors.add('heroes.roster', 'expected a non-empty object');
@@ -166,7 +237,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths } = {}) {
   }
   for (const [kind, companion] of Object.entries(companions)) {
     const path = `heroes.companions.${kind}`;
-    checkFields(path, companion, COMPANION_FIELDS, Object.keys(COMPANION_FIELDS), errors);
+    checkCompanion(path, companion, errors);
     checkAsset(`${path}.assetKey`, companion?.assetKey);
   }
   checkAbility('heroes.heal', heal, errors);
@@ -191,41 +262,53 @@ export function validateHeroes(heroes, assets, errors, { assetPaths } = {}) {
       if (!Object.hasOwn(companions, kind)) errors.add(`${path}.companions`, `unknown companion ${kind}`);
     }
     if (!isRecord(hero.abilities) || !Array.isArray(hero.signatures) || hero.signatures.length === 0
-      || !Array.isArray(hero.talents) || hero.talents.length !== 3) {
-      errors.add(path, 'needs abilities, at least one signature, and exactly three talents');
+      || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
+      || hero.tree.some((branch) => !isText(branch?.name) || !Array.isArray(branch.skills) || branch.skills.length !== BRANCH_SKILLS)) {
+      errors.add(path, `needs abilities, at least one signature, and a tree of ${BRANCHES} named branches with ${BRANCH_SKILLS} skills each`);
       continue;
     }
-    const ids = [...hero.signatures, ...hero.talents].map((entry) => entry?.id);
+    const skills = hero.tree.flatMap((branch) => branch.skills);
+    const ids = [...hero.signatures, ...skills].map((entry) => entry?.id);
     if (ids.some((id) => !isText(id)) || new Set(ids).size !== ids.length) {
-      errors.add(path, 'signature and talent ids must be unique non-empty strings');
+      errors.add(path, 'signature and skill ids must be unique non-empty strings');
       continue;
     }
-    // The heal is everyone's, and key 6 comes from the signatures.
+    // The heal is everyone's, key 6 comes from the signatures, and the other
+    // numbered slots from the tree.
     checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard'], 'unknown ability slot', errors);
-    for (const talent of hero.talents) {
-      const talentPath = `${path}.talents.${talent.id}`;
-      for (const field of ['name', 'icon', 'description']) {
-        if (!isText(talent[field])) errors.add(`${talentPath}.${field}`, 'expected a non-empty string');
-      }
-      checkNames(talentPath, talent, ['id', 'name', 'icon', 'description', 'effect'], 'unknown field', errors);
-      checkNames(`${talentPath}.effect`, talent.effect ?? {}, ['abilities', 'passives'], 'unknown effect', errors);
-      checkNames(`${talentPath}.effect.abilities`, talent.effect?.abilities ?? {}, ABILITY_SLOTS, 'unknown ability slot', errors);
-      if (Object.keys(talent.effect?.abilities ?? {}).length + Object.keys(talent.effect?.passives ?? {}).length === 0) {
-        errors.add(`${talentPath}.effect`, 'does nothing');
-      }
+    for (const branch of hero.tree) {
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'skills'], 'unknown field', errors);
+      for (const skill of branch.skills) checkSkill(`${path}.tree.${skill.id}`, skill, companions, errors);
     }
+    if (skills.some(({ effect }) => Object.keys(effect?.companionStats ?? {}).some((kind) => !hero.companions?.includes(kind)))) {
+      errors.add(`${path}.tree`, 'changes a companion this hero does not have');
+      continue;
+    }
+    // Each branch as deep as it goes, and all of them together.
+    const builds = [
+      [],
+      ...hero.tree.flatMap((branch) => branch.skills.map((_, depth) => branch.skills.slice(0, depth + 1).map(({ id }) => id))),
+      ids.slice(hero.signatures.length),
+    ];
     for (const signature of hero.signatures) {
-      for (const talentId of [null, ...hero.talents.map(({ id }) => id)]) {
-        const kit = resolveKit(heroes, { heroId, signatureId: signature.id, talentId });
-        const kitPath = `${path}${talentId ? `.talents.${talentId}` : ''}`;
-        for (const slot of ABILITY_SLOTS) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
+      for (const learned of builds) {
+        const kit = resolveKit(heroes, { heroId, signatureId: signature.id, learned });
+        const kitPath = `${path}${learned.length > 0 ? `.tree.${learned.at(-1)}` : ''}`;
+        for (const slot of ABILITY_SLOTS) {
+          const open = ['key3', 'key7', 'key8'].includes(slot) && kit.abilities[slot] === undefined;
+          if (!open) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
+        }
         checkFields(`${kitPath}.passives`, kit.passives, PASSIVE_FIELDS, [], errors);
+        for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
         if (kit.abilities.interrupt?.interrupts !== true) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
-        const beasts = kit.abilities.signature?.extraBeasts;
-        if (beasts && !Object.hasOwn(kit.companions, beasts.kind)) {
-          errors.add(`${kitPath}.signature.extraBeasts.kind`, `unknown companion ${beasts.kind}`);
+        const called = [kit.abilities.signature?.extraBeasts?.kind, kit.abilities.key8?.image?.kind].filter(Boolean);
+        for (const kind of called) {
+          if (!Object.hasOwn(kit.companions, kind)) errors.add(`${kitPath}.companions`, `unknown companion ${kind}`);
         }
       }
+    }
+    for (const slot of ['key3', 'key7', 'key8']) {
+      if (skills.filter(({ effect }) => effect?.abilities?.[slot]?.kind).length !== 1) errors.add(`${path}.tree`, `needs exactly one new skill for ${slot}`);
     }
   }
 }

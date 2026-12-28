@@ -14,6 +14,7 @@
     "barbarian": "/assets/models/chars/players/barbarian.glb",
     "wolf": "/assets/models/chars/beasts/wolf.glb",
     "bull": "/assets/models/chars/beasts/bull.glb",
+    "stag": "/assets/models/chars/beasts/stag.glb",
     "skeletonWarrior": "/assets/models/chars/enemies/skeleton_warrior.glb",
     "skeletonGolem": "/assets/models/chars/enemies/skeleton_golem.glb",
     "skeletonMage": "/assets/models/chars/enemies/skeleton_mage.glb",
@@ -91,10 +92,13 @@
   },
   "actions": {
     "attack": { "name": "Attack", "keys": ["Digit1", "Numpad1"] },
-    "interrupt": { "name": "Interrupt", "keys": ["Digit2", "Numpad2", "Digit3", "Numpad3"] },
+    "interrupt": { "name": "Interrupt", "keys": ["Digit2", "Numpad2"] },
+    "key3": { "name": "Skill", "keys": ["Digit3", "Numpad3"] },
     "heal": { "name": "Heal", "keys": ["Digit4", "Numpad4"] },
     "guard": { "name": "Guard", "keys": ["Digit5", "Numpad5"] },
-    "signature": { "name": "Signature", "keys": ["Digit6", "Numpad6"] }
+    "signature": { "name": "Signature", "keys": ["Digit6", "Numpad6"] },
+    "key7": { "name": "Skill", "keys": ["Digit7", "Numpad7"] },
+    "key8": { "name": "Skill", "keys": ["Digit8", "Numpad8"] }
   },
   "items": {
     "healingDraft": {
@@ -120,8 +124,9 @@
       "rarity": "rare",
       "glyph": "✹",
       "color": "#d68b65",
-      "description": "Key 6 damage +25%.",
-      "damage": { "signature": 1.25 }
+      "description": "Key 6 is ready 20% sooner and hits 25% harder.",
+      "damage": { "signature": 1.25 },
+      "cooldown": { "signature": 0.8 }
     },
     "frostRune": {
       "name": "Rimebound Rune",
@@ -139,12 +144,13 @@
       "glyph": "◆",
       "color": "#c49ae6",
       "description": "All damage +12%.",
-      "damage": { "attack": 1.12, "interrupt": 1.12, "signature": 1.12 }
+      "damage": { "attack": 1.12, "interrupt": 1.12, "key3": 1.12, "signature": 1.12, "key7": 1.12, "key8": 1.12 }
     }
   },
   "enemyProfiles": {
     "guard": {
       "kind": "melee",
+      "xp": 10,
       "damage": 2,
       "desiredRange": 1.72,
       "attackRange": 2.25,
@@ -154,6 +160,7 @@
     },
     "rusher": {
       "kind": "melee",
+      "xp": 8,
       "damage": 3,
       "desiredRange": 1.6,
       "attackRange": 2.2,
@@ -164,6 +171,7 @@
     },
     "pulser": {
       "kind": "pulse",
+      "xp": 12,
       "damage": 5,
       "desiredRange": 5.4,
       "attackRange": 7.2,
@@ -174,6 +182,7 @@
     },
     "support": {
       "kind": "support",
+      "xp": 11,
       "damage": 3,
       "desiredRange": 5.8,
       "attackRange": 7.5,
@@ -185,6 +194,7 @@
     },
     "warden": {
       "kind": "warden",
+      "xp": 10,
       "damage": 5,
       "desiredRange": 1.9,
       "attackRange": 2.5,
@@ -394,13 +404,15 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +75% health and +50% damage. For players who know their hero.",
+      "description": "Enemies gain +75% health and +50% damage, and give +50% experience.",
       "enemyHpMult": 1.75,
-      "enemyDamageMult": 1.5
+      "enemyDamageMult": 1.5,
+      "xpMult": 1.5
     }
   },
   "heroes": {
     "default": "knight",
+    "levels": [16, 38, 64, 94, 128, 164, 202, 242, 284, 328, 372, 418, 466, 516],
     "heal": {
       "name": "Heal",
       "kind": "heal",
@@ -457,21 +469,81 @@
             "windup": 0.14, "recovery": 0.46, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.35, "sound": "whirlwind"
           }
         ],
-        "talents": [
+        "tree": [
           {
-            "id": "cleaving_edge", "name": "Cleaving Edge", "icon": "cleave",
-            "description": "Sword also hits two nearby enemies for 70% damage.",
-            "effect": { "abilities": { "attack": { "cleave": { "count": 2, "pct": 0.7, "radius": 2.8 } } } }
+            "name": "Blade",
+            "skills": [
+              {
+                "id": "cleaving_edge", "name": "Cleaving Edge", "icon": "cleave",
+                "description": "Sword also hits two nearby enemies for 70% damage.",
+                "effect": { "abilities": { "attack": { "cleave": { "count": 2, "pct": 0.7, "radius": 2.8 } } } }
+              },
+              {
+                "id": "blade_rush", "name": "Blade Rush", "icon": "bladeRush",
+                "description": "Dash through a line of enemies and cut every one of them.",
+                "effect": { "abilities": { "key3": { "name": "Blade Rush", "kind": "line", "icon": "bladeRush", "color": "#ffd9a0", "description": "Dash through a line of enemies and cut every one of them.", "damage": 34, "wardenDamage": 25, "cooldown": 8, "range": 7, "length": 8.5, "width": 2.6, "dash": true, "windup": 0.16, "recovery": 0.46, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.2, "sound": "blade-rush" } } }
+              },
+              {
+                "id": "crushing_blow", "name": "Crushing Blow", "icon": "execute",
+                "description": "Sword deals 35% more damage to enemies with no allies nearby.",
+                "effect": { "abilities": { "attack": { "vsIsolatedPct": 0.35 } } }
+              },
+              {
+                "id": "endless_whirlwind", "name": "Endless Whirlwind", "icon": "endlessWhirl", "cost": 2,
+                "description": "Whirlwind Cleave keeps spinning for 3 seconds while you walk.",
+                "effect": { "abilities": { "signature": { "spin": { "seconds": 3, "every": 0.5, "pct": 0.4 } } } }
+              }
+            ]
           },
           {
-            "id": "crushing_blow", "name": "Crushing Blow", "icon": "execute",
-            "description": "Sword deals 35% more damage to enemies with no allies nearby.",
-            "effect": { "abilities": { "attack": { "vsIsolatedPct": 0.35 } } }
+            "name": "Shield",
+            "skills": [
+              {
+                "id": "iron_skin", "name": "Iron Skin", "icon": "ironSkin",
+                "description": "You have 20% more vitality.",
+                "effect": { "passives": { "maxHpPct": 0.2 } }
+              },
+              {
+                "id": "shield_wall", "name": "Shield Wall", "icon": "shieldWall",
+                "description": "For 4 seconds nearby enemies must attack you, but you take 60% less damage and hit 40% harder.",
+                "effect": { "abilities": { "key7": { "name": "Shield Wall", "kind": "wall", "icon": "shieldWall", "color": "#ffe08a", "description": "For 4 seconds nearby enemies must attack you, but you take 60% less damage and hit 40% harder.", "seconds": 4, "damageTakenMult": 0.4, "damagePct": 0.4, "radius": 8, "cooldown": 14, "range": 0, "windup": 0.16, "recovery": 0.4, "clip": "Block", "clipSpeed": 1.6, "sound": "shield-wall" } } }
+              },
+              {
+                "id": "riposte", "name": "Riposte", "icon": "riposte",
+                "description": "While Ward or Shield Wall holds, whoever strikes you is struck back.",
+                "effect": { "passives": { "riposte": 32 } }
+              },
+              {
+                "id": "last_stand", "name": "Last Stand", "icon": "lastStand", "cost": 2,
+                "description": "Once per room, a blow that would kill you leaves you at 1 vitality behind a short Ward.",
+                "effect": { "passives": { "lastStandSeconds": 3 } }
+              }
+            ]
           },
           {
-            "id": "executioners_march", "name": "Executioner's March", "icon": "march",
-            "description": "Each kill restores 12 vitality and makes you 25% faster for 4 seconds.",
-            "effect": { "passives": { "killSurge": { "heal": 12, "speedPct": 0.25, "seconds": 4 } } }
+            "name": "Banner",
+            "skills": [
+              {
+                "id": "executioners_march", "name": "Executioner's March", "icon": "march",
+                "description": "Each kill restores 12 vitality and makes you 25% faster for 4 seconds.",
+                "effect": { "passives": { "killSurge": { "heal": 12, "speedPct": 0.25, "seconds": 4 } } }
+              },
+              {
+                "id": "war_banner", "name": "War Banner", "icon": "warBanner",
+                "description": "Plant a banner. Near it you hit 30% harder and slowly heal, for 8 seconds.",
+                "effect": { "abilities": { "key8": { "name": "War Banner", "kind": "zone", "at": "hero", "icon": "warBanner", "color": "#ff9a6a", "description": "Plant a banner. Near it you hit 30% harder and slowly heal, for 8 seconds.", "seconds": 8, "radius": 4.2, "every": 0.5, "healPct": 0.015, "empowerPct": 0.3, "cooldown": 18, "range": 0, "windup": 0.24, "recovery": 0.5, "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "war-banner" } } }
+              },
+              {
+                "id": "quick_bash", "name": "Quick Bash", "icon": "quickBash",
+                "description": "Shield Bash is ready 3 seconds sooner.",
+                "effect": { "abilities": { "interrupt": { "cooldown": 4 } } }
+              },
+              {
+                "id": "hammer_of_dawn", "name": "Hammer of Dawn", "icon": "hammerOfDawn", "cost": 2,
+                "description": "The banner lands with a pillar of light that hurts and stuns everyone around it.",
+                "effect": { "abilities": { "key8": { "impact": { "damage": 50, "wardenDamage": 36, "stun": { "seconds": 2, "warden": 1 } } } } }
+              }
+            ]
           }
         ]
       },
@@ -521,21 +593,81 @@
             "windup": 0.14, "recovery": 0.52, "clip": "Spellcast_Raise", "clipSpeed": 3.4, "sound": "glacial-nova"
           }
         ],
-        "talents": [
+        "tree": [
           {
-            "id": "firestarter", "name": "Firestarter", "icon": "stride",
-            "description": "Cast Fire and your key 6 spell while moving, and Fire hits 15% harder.",
-            "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } }
+            "name": "Fire",
+            "skills": [
+              {
+                "id": "firestarter", "name": "Firestarter", "icon": "stride",
+                "description": "Cast Fire and your key 6 spell while moving, and Fire hits 15% harder.",
+                "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } }
+              },
+              {
+                "id": "flame_wall", "name": "Flame Wall", "icon": "flameWall",
+                "description": "Draw a burning wall. Whoever stands in it catches fire, for 6 seconds.",
+                "effect": { "abilities": { "key3": { "name": "Flame Wall", "kind": "zone", "at": "target", "icon": "flameWall", "color": "#ff7a2a", "description": "Draw a burning wall. Whoever stands in it catches fire, for 6 seconds.", "damage": 7, "wardenDamage": 5, "seconds": 6, "radius": 1.3, "length": 7, "every": 0.5, "burn": { "damage": 15, "seconds": 3 }, "cooldown": 12, "range": 8.5, "windup": 0.3, "recovery": 0.56, "clip": "Spellcast_Shoot", "clipSpeed": 2.4, "sound": "flame-wall" } } }
+              },
+              {
+                "id": "ember_splash", "name": "Ember Splash", "icon": "splash",
+                "description": "Fire also hits enemies near the target for 60% damage.",
+                "effect": { "abilities": { "attack": { "splash": { "pct": 0.6, "radius": 3 } } } }
+              },
+              {
+                "id": "meteor_shower", "name": "Meteor Shower", "icon": "meteorShower", "cost": 2,
+                "description": "Your key 6 spell is followed by five small meteors.",
+                "effect": { "abilities": { "signature": { "meteors": { "count": 5, "pct": 0.45, "radius": 2.2, "every": 0.35 } } } }
+              }
+            ]
           },
           {
-            "id": "ember_splash", "name": "Ember Splash", "icon": "splash",
-            "description": "Fire also hits enemies near the target for 60% damage.",
-            "effect": { "abilities": { "attack": { "splash": { "pct": 0.6, "radius": 3 } } } }
+            "name": "Frost",
+            "skills": [
+              {
+                "id": "shatter", "name": "Shatter", "icon": "shatter",
+                "description": "Fire and your key 6 spell deal 50% more damage to frozen enemies.",
+                "effect": { "abilities": { "attack": { "vsFrozenPct": 0.5 }, "signature": { "vsFrozenPct": 0.5 } } }
+              },
+              {
+                "id": "blizzard", "name": "Blizzard", "icon": "blizzard",
+                "description": "A snowstorm slows and hurts everyone inside it for 5 seconds.",
+                "effect": { "abilities": { "key7": { "name": "Blizzard", "kind": "zone", "at": "target", "icon": "blizzard", "color": "#9fdcff", "description": "A snowstorm slows and hurts everyone inside it for 5 seconds.", "damage": 7, "wardenDamage": 5, "seconds": 5, "radius": 3.8, "every": 0.5, "slowSeconds": 0.8, "cooldown": 14, "range": 9, "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 4.3, "sound": "blizzard" } } }
+              },
+              {
+                "id": "cold_snap", "name": "Cold Snap", "icon": "coldSnap",
+                "description": "Frostbolt also freezes the enemies next to its target.",
+                "effect": { "abilities": { "interrupt": { "splash": { "pct": 0.6, "radius": 2.8, "statuses": true } } } }
+              },
+              {
+                "id": "icy_death", "name": "Icy Death", "icon": "icyDeath", "cost": 2,
+                "description": "A frozen enemy bursts when it dies and hurts everyone close by.",
+                "effect": { "passives": { "icyDeath": { "damage": 45, "radius": 3.6 } } }
+              }
+            ]
           },
           {
-            "id": "shatter", "name": "Shatter", "icon": "shatter",
-            "description": "Fire and your key 6 spell deal 50% more damage to frozen enemies.",
-            "effect": { "abilities": { "attack": { "vsFrozenPct": 0.5 }, "signature": { "vsFrozenPct": 0.5 } } }
+            "name": "Arcane",
+            "skills": [
+              {
+                "id": "clear_mind", "name": "Clear Mind", "icon": "clearMind",
+                "description": "All your abilities are ready 20% sooner.",
+                "effect": { "passives": { "cooldownPct": 0.2 } }
+              },
+              {
+                "id": "blink", "name": "Blink", "icon": "blink",
+                "description": "Jump 6 metres away and leave a mirror image that enemies attack.",
+                "effect": { "abilities": { "key8": { "name": "Blink", "kind": "blink", "icon": "blink", "color": "#c9a6ff", "description": "Jump 6 metres away and leave a mirror image that enemies attack.", "distance": 6, "image": { "kind": "image", "seconds": 5 }, "cooldown": 11, "range": 0, "windup": 0.08, "recovery": 0.26, "clip": "Spellcasting", "clipSpeed": 2.4, "sound": "blink" } }, "companions": ["image"] }
+              },
+              {
+                "id": "unstable_ward", "name": "Unstable Ward", "icon": "unstableWard",
+                "description": "When Ward ends, it bursts and throws enemies back.",
+                "effect": { "passives": { "wardBurst": { "damage": 40, "radius": 4.5, "push": 3 } } }
+              },
+              {
+                "id": "echo", "name": "Echo", "icon": "echo", "cost": 2,
+                "description": "Every fourth spell is cast a second time by itself.",
+                "effect": { "passives": { "echoEvery": 4 } }
+              }
+            ]
           }
         ]
       },
@@ -578,21 +710,81 @@
             "windup": 0.2, "recovery": 0.4, "clip": "Cheer", "clipSpeed": 2.4, "sound": "frenzy"
           }
         ],
-        "talents": [
+        "tree": [
           {
-            "id": "finish_them", "name": "Finish Them", "icon": "execute",
-            "description": "Axe Swing deals 70% more damage to enemies below 35% health.",
-            "effect": { "abilities": { "attack": { "execute": { "below": 0.35, "pct": 0.7 } } } }
+            "name": "Rage",
+            "skills": [
+              {
+                "id": "blood_price", "name": "Blood Price", "icon": "surge",
+                "description": "Missing health makes you up to 80% stronger instead of 40%.",
+                "effect": { "passives": { "lowHealthPowerPct": 0.8 } }
+              },
+              {
+                "id": "war_cry", "name": "War Cry", "icon": "warCry",
+                "description": "A roar makes nearby enemies cower for 2 seconds, and your next five swings hit 40% harder.",
+                "effect": { "abilities": { "key3": { "name": "War Cry", "kind": "burst", "icon": "warCry", "color": "#ff8a5c", "description": "A roar makes nearby enemies cower for 2 seconds, and your next five swings hit 40% harder.", "damage": 8, "wardenDamage": 6, "cooldown": 13, "range": 5.5, "radius": 5.5, "interrupts": true, "stun": { "seconds": 2, "warden": 0.8 }, "empower": { "hits": 5, "pct": 0.4 }, "windup": 0.2, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2.4, "sound": "war-cry" } } }
+              },
+              {
+                "id": "red_mist", "name": "Red Mist", "icon": "redMist",
+                "description": "Each kill makes Blood Frenzy last 3 seconds longer.",
+                "effect": { "passives": { "frenzyPerKill": 3 } }
+              },
+              {
+                "id": "undying_rage", "name": "Undying Rage", "icon": "undyingRage", "cost": 2,
+                "description": "You cannot die while Blood Frenzy lasts.",
+                "effect": { "passives": { "undyingFrenzy": true } }
+              }
+            ]
           },
           {
-            "id": "blood_price", "name": "Blood Price", "icon": "surge",
-            "description": "Missing health makes you up to 80% stronger instead of 40%.",
-            "effect": { "passives": { "lowHealthPowerPct": 0.8 } }
+            "name": "Axe",
+            "skills": [
+              {
+                "id": "finish_them", "name": "Finish Them", "icon": "execute",
+                "description": "Axe Swing deals 70% more damage to enemies below 35% health.",
+                "effect": { "abilities": { "attack": { "execute": { "below": 0.35, "pct": 0.7 } } } }
+              },
+              {
+                "id": "thrown_axe", "name": "Thrown Axe", "icon": "thrownAxe",
+                "description": "The axe flies out and comes back, and hits everyone on its way both times.",
+                "effect": { "abilities": { "key7": { "name": "Thrown Axe", "kind": "line", "icon": "thrownAxe", "color": "#ffb46a", "description": "The axe flies out and comes back, and hits everyone on its way both times.", "damage": 26, "wardenDamage": 19, "cooldown": 9, "range": 8.5, "length": 9.5, "width": 2.2, "returnsAfter": 0.55, "windup": 0.22, "recovery": 0.5, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "thrown-axe" } } }
+              },
+              {
+                "id": "full_circle", "name": "Full Circle", "icon": "fullCircle",
+                "description": "Axe Swing hits all around you, not only in front.",
+                "effect": { "abilities": { "attack": { "arcDegrees": 360 } } }
+              },
+              {
+                "id": "no_rest", "name": "No Rest", "icon": "noRest", "cost": 2,
+                "description": "A kill makes Thrown Axe and Skullcrack ready at once.",
+                "effect": { "passives": { "readyOnKill": ["interrupt", "key7"] } }
+              }
+            ]
           },
           {
-            "id": "vaulting_leap", "name": "Vaulting Leap", "icon": "leap",
-            "description": "Skullcrack reaches 8.5m and slams everyone where you land.",
-            "effect": { "abilities": { "interrupt": { "range": 8.5, "splash": { "pct": 1, "radius": 3 } } } }
+            "name": "Earth",
+            "skills": [
+              {
+                "id": "vaulting_leap", "name": "Vaulting Leap", "icon": "leap",
+                "description": "Skullcrack reaches 8.5m and slams everyone where you land.",
+                "effect": { "abilities": { "interrupt": { "range": 8.5, "splash": { "pct": 1, "radius": 3 } } } }
+              },
+              {
+                "id": "earthsplitter", "name": "Earthsplitter", "icon": "earthsplitter",
+                "description": "A crack races along the floor, hurting and slowing everyone above it.",
+                "effect": { "abilities": { "key8": { "name": "Earthsplitter", "kind": "line", "icon": "earthsplitter", "color": "#ff8f4a", "description": "A crack races along the floor, hurting and slowing everyone above it.", "damage": 40, "wardenDamage": 29, "cooldown": 11, "range": 9, "length": 10.5, "width": 2.4, "slowSeconds": 3, "windup": 0.3, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "earthsplitter" } } }
+              },
+              {
+                "id": "aftershock", "name": "Aftershock", "icon": "aftershock",
+                "description": "Where Skullcrack lands, the ground strikes again a second later.",
+                "effect": { "abilities": { "interrupt": { "aftershock": { "after": 1, "pct": 1.4, "radius": 3.2 } } } }
+              },
+              {
+                "id": "three_fissures", "name": "Three Fissures", "icon": "threeFissures", "cost": 2,
+                "description": "Earthsplitter runs in three directions and leaves the cracks burning.",
+                "effect": { "abilities": { "key8": { "fan": { "count": 3, "degrees": 28 }, "burn": { "damage": 24, "seconds": 4 } } } }
+              }
+            ]
           }
         ]
       },
@@ -635,21 +827,81 @@
             "windup": 0.3, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2, "sound": "howl"
           }
         ],
-        "talents": [
+        "tree": [
           {
-            "id": "second_bite", "name": "Second Bite", "icon": "bite",
-            "description": "Every sixth Crossbow Shot, your beasts strike that enemy too.",
-            "effect": { "passives": { "packStrikeEvery": 6 } }
+            "name": "Pack",
+            "skills": [
+              {
+                "id": "second_bite", "name": "Second Bite", "icon": "bite",
+                "description": "Every sixth Crossbow Shot, your beasts strike that enemy too.",
+                "effect": { "passives": { "packStrikeEvery": 6 } }
+              },
+              {
+                "id": "go_for_the_throat", "name": "Go for the Throat", "icon": "throat",
+                "description": "All your beasts leap at your target at once.",
+                "effect": { "abilities": { "key3": { "name": "Go for the Throat", "short": "Throat", "kind": "pounce", "icon": "throat", "color": "#8fe0b0", "description": "All your beasts leap at your target at once.", "beastPct": 2, "cooldown": 10, "range": 11, "windup": 0.2, "recovery": 0.42, "clip": "Cheer", "clipSpeed": 2.4, "sound": "throat" } } }
+              },
+              {
+                "id": "stampede", "name": "Stampede", "icon": "pack",
+                "description": "Call the Pack also brings two more wolves for 6 seconds.",
+                "effect": { "abilities": { "signature": { "extraBeasts": { "kind": "wolf", "count": 2, "seconds": 6 } } } }
+              },
+              {
+                "id": "alpha", "name": "Alpha", "icon": "alpha", "cost": 2,
+                "description": "Your wolf grows: 60% tougher, 25% stronger, and hard to miss.",
+                "effect": { "companionStats": { "wolf": { "name": "Alpha", "height": 1.6, "maxHp": 77, "damage": 10, "wardenDamage": 10 } } }
+              }
+            ]
           },
           {
-            "id": "shared_healing", "name": "Shared Healing", "icon": "heal",
-            "description": "Heal also restores your beasts, and you all take 30% less damage for 4 seconds.",
-            "effect": { "passives": { "sharedHealing": { "damageTakenMult": 0.7, "seconds": 4 } } }
+            "name": "Forest",
+            "skills": [
+              {
+                "id": "shared_healing", "name": "Shared Healing", "icon": "heal",
+                "description": "Heal also restores your beasts, and you all take 30% less damage for 4 seconds.",
+                "effect": { "passives": { "sharedHealing": { "damageTakenMult": 0.7, "seconds": 4 } } }
+              },
+              {
+                "id": "thorn_snare", "name": "Thorn Snare", "icon": "thornSnare",
+                "description": "Thorns burst from the floor and hold up to three enemies for 4 seconds.",
+                "effect": { "abilities": { "key7": { "name": "Thorn Snare", "kind": "zone", "at": "target", "icon": "thornSnare", "color": "#7fd08a", "description": "Thorns burst from the floor and hold up to three enemies for 4 seconds.", "damage": 5, "wardenDamage": 4, "seconds": 5, "radius": 2.3, "every": 0.5, "snare": { "count": 3, "seconds": 4, "warden": 1.5 }, "cooldown": 13, "range": 9, "windup": 0.24, "recovery": 0.5, "clip": "Spellcast_Raise", "clipSpeed": 4.3, "sound": "thorn-snare" } } }
+              },
+              {
+                "id": "thick_hide", "name": "Thick Hide", "icon": "thickHide",
+                "description": "Your beasts have 40% more health.",
+                "effect": { "passives": { "beastHpPct": 0.4 } }
+              },
+              {
+                "id": "forest_guardian", "name": "Forest Guardian", "icon": "stag", "cost": 2,
+                "description": "A stag joins the pack and heals whoever is hurt.",
+                "effect": { "companions": ["stag"] }
+              }
+            ]
           },
           {
-            "id": "stampede", "name": "Stampede", "icon": "pack",
-            "description": "Call the Pack also brings two more wolves for 8 seconds.",
-            "effect": { "abilities": { "signature": { "extraBeasts": { "kind": "wolf", "count": 2, "seconds": 8 } } } }
+            "name": "Hunt",
+            "skills": [
+              {
+                "id": "long_shot", "name": "Long Shot", "icon": "longShot",
+                "description": "Crossbow Shot reaches 2m farther and hits 15% harder.",
+                "effect": { "abilities": { "attack": { "range": 10.5, "damagePct": 0.15 } } }
+              },
+              {
+                "id": "volley", "name": "Volley", "icon": "volley",
+                "description": "Bolts rain on one spot for 3 seconds.",
+                "effect": { "abilities": { "key8": { "name": "Volley", "kind": "zone", "at": "target", "icon": "volley", "color": "#f0e2c4", "description": "Bolts rain on one spot for 3 seconds.", "damage": 9, "wardenDamage": 7, "seconds": 3, "radius": 2.9, "every": 0.3, "cooldown": 12, "range": 10, "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.4, "sound": "volley" } } }
+              },
+              {
+                "id": "piercing_bolt", "name": "Piercing Bolt", "icon": "piercingBolt",
+                "description": "Your shots go through and hit the enemies behind.",
+                "effect": { "abilities": { "attack": { "pierce": { "length": 5, "width": 2, "pct": 0.75 } } } }
+              },
+              {
+                "id": "hunters_mark", "name": "Hunter's Mark", "icon": "huntersMark", "cost": 2,
+                "description": "Your target takes 25% more damage from you and your beasts.",
+                "effect": { "passives": { "markPct": 0.25 } }
+              }
+            ]
           }
         ]
       }
@@ -690,6 +942,37 @@
         "from": "signature",
         "returns": "summon",
         "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "stag": {
+        "name": "Stag",
+        "role": "healer",
+        "description": "Stays close and heals whoever is hurt.",
+        "assetKey": "stag",
+        "height": 1.95,
+        "color": "#d8c79a",
+        "maxHp": 60,
+        "healPct": 0.08,
+        "speed": 4.6,
+        "attackCooldown": 3,
+        "windup": 0.4,
+        "from": "start",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "image": {
+        "name": "Mirror Image",
+        "role": "decoy",
+        "description": "Stands in for you while enemies attack it.",
+        "assetKey": "mage",
+        "height": 1.95,
+        "color": "#b79aff",
+        "maxHp": 60,
+        "speed": 1,
+        "attackCooldown": 1,
+        "windup": 0.1,
+        "from": "skill",
+        "returns": "summon",
+        "clips": { "idle": "Spellcasting", "walk": "Spellcasting", "run": "Spellcasting", "attack": "Spellcasting", "hit": "Hit_A", "death": "Death_A" }
       }
     }
   }

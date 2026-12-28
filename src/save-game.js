@@ -3,6 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { heroChoiceFromOath, normalizeHeroChoice } from './game/heroes.js';
+import { experienceFrom, pointsSpent, progressFrom, withoutSkill } from './game/skill-tree.js';
 import { WARDEN_THRALL_SPAWNS, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
@@ -26,11 +27,21 @@ const thrallIds = new Set(WARDEN_THRALL_SPAWNS.map(({ id }) => id));
 // the closest hero, and anything unknown falls back to a playable choice, so a
 // change to the heroes never costs a player their run.
 export function heroChoiceFromCheckpoint(checkpoint, world) {
-  const { heroId, signatureId, talentId, skillAllocation } = checkpoint;
-  return normalizeHeroChoice(
+  const { heroId, signatureId, learned, talentId, skillAllocation, deadEnemies, difficulty } = checkpoint;
+  const choice = normalizeHeroChoice(
     world.heroes,
-    heroId === undefined && skillAllocation ? heroChoiceFromOath(skillAllocation.oath) : { heroId, signatureId, talentId },
+    heroId === undefined && skillAllocation
+      ? heroChoiceFromOath(skillAllocation.oath)
+      : { heroId, signatureId, learned, talentId },
   );
+  // No more than the defeated enemies pay for, should the tree have changed.
+  const hero = world.heroes.roster[choice.heroId];
+  const enemies = world.enemySpawns.map(({ id, profileKey }) => ({ profileKey, dead: deadEnemies.includes(id) }));
+  const { points } = progressFrom(world.heroes.levels, experienceFrom(enemies, { ...world, difficulty }));
+  while (pointsSpent(hero, choice.learned) > points) {
+    choice.learned = withoutSkill(hero, choice.learned, choice.learned.at(-1));
+  }
+  return choice;
 }
 
 export function isValidCheckpoint(value, world) {

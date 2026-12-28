@@ -371,8 +371,9 @@ export function installDiagnostics(game) {
       interactChestAt('ashen-cache', -47, 10);
       openFastGate('west-drop');
       interactChestAt('west-seal', -47, -13);
-      const talentOffered = state.heroScreenOpen;
-      window.__cryptTest.chooseTalent(WORLD_DATA.heroes.roster[state.heroId].talents[0].id);
+      const [firstSkill, secondSkill] = WORLD_DATA.heroes.roster[state.heroId].tree[0].skills;
+      const tooEarly = game.learnSkill(secondSkill.id).reason;
+      const learned = game.learnSkill(firstSkill.id).ok;
 
       openFastGate('west-drop');
       placeAt(-47, 9);
@@ -419,7 +420,7 @@ export function installDiagnostics(game) {
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
         requiredChests: requiredChestIds.every((id) => snapshot.chests.find((chest) => chest.id === id)?.opened),
-        talentPicked: talentOffered && state.talentId !== null,
+        skillLearned: tooEarly === 'needs-previous' && learned && state.learned.includes(firstSkill.id),
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,
@@ -543,11 +544,7 @@ export function installDiagnostics(game) {
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),
     setHero: (heroId, options) => game.setHero(heroId, options),
-    chooseTalent(talentId) {
-      const result = game.chooseTalent(talentId);
-      if (result.ok) game.setHeroScreenOpen(false);
-      return result;
-    },
+    learnSkill: (skillId) => game.learnSkill(skillId),
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
     talkToNpcByRole: (role) => {
       const npc = townNpcs.find((candidate) => candidate.role === role);

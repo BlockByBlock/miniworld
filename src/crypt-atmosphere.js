@@ -425,7 +425,7 @@ export function createFloorSigils(zoneRenderGroups, rooms, sigils) {
         if (max(abs(at.x), abs(at.y)) > 1.0) return 0.0;
         float c = cos(turn);
         float s = sin(turn);
-        return texture2D(uSheet, (cell + mat2(c, s, -s, c) * at * 0.485 + 0.5) / vec2(4.0, 3.0)).r;
+        return texture2D(uSheet, (cell + mat2(c, s, -s, c) * at * 0.485 + 0.5) / 4.0).r;
       }
 
       void main() {
