@@ -284,7 +284,10 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
       const { name, rarity, description } = WORLD_DATA.items[itemId];
       await pointAt(itemId);
       assert.equal(await label.isVisible(), true, itemId);
-      assert.deepEqual(await label.locator('> *').allTextContents(), [name, rarity, description]);
+      assert.equal(await label.locator('.drop-label-name').textContent(), name);
+      assert.equal(await label.locator('.drop-label-rarity').textContent(), rarity);
+      assert.equal(await label.locator('.drop-label-text').textContent(), description);
+      assert.equal(await label.locator('.drop-label-icon svg').count(), 1, `${itemId} icon`);
     }
     assert.equal(await page.locator('#scene').getAttribute('data-hover'), 'interact');
 
