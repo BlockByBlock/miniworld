@@ -21,12 +21,12 @@ export function createMinimap({
   roomBranch,
   state,
   townNpcs,
-  enemies = [],
-  companions = [],
-  lootDrops = [],
-  visibleZoneIds = null,
-  isDisguised = () => false,
-  getTownDummy = () => null,
+  enemies,
+  companions,
+  lootDrops,
+  visibleZoneIds,
+  isDisguised,
+  getTownDummy,
   getPlayer,
 }) {
   const context = canvas.getContext('2d');
@@ -188,7 +188,7 @@ export function createMinimap({
 
     for (const enemy of enemies) {
       if (enemy.dead || enemy.dormant || !inView(enemy.roomId)) continue;
-      if (visibleZoneIds && !visibleZoneIds.has(enemy.roomId)) continue;
+      if (!visibleZoneIds.has(enemy.roomId)) continue;
       // It would be a poor disguise.
       if (isDisguised(enemy)) continue;
       const point = minimapPoint(enemy.root.position.x, enemy.root.position.z);

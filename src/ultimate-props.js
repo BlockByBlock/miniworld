@@ -222,6 +222,8 @@ export function createUltimateProps(noise) {
     group.add(mesh);
     return [kind, { mesh, uniforms, most, act: null }];
   }));
+  // Listed once, because `update` runs on every frame.
+  const all = Object.values(props);
 
   function put(prop, delta) {
     const { mesh, uniforms, act } = prop;
@@ -272,16 +274,16 @@ export function createUltimateProps(noise) {
     },
     update(delta) {
       time.value += delta;
-      for (const prop of Object.values(props)) if (prop.act) put(prop, delta);
+      for (const prop of all) if (prop.act) put(prop, delta);
     },
     clear() {
-      for (const prop of Object.values(props)) {
+      for (const prop of all) {
         prop.act = null;
         prop.mesh.visible = false;
       }
     },
     setPrewarmVisible(visible) {
-      for (const { mesh } of Object.values(props)) {
+      for (const { mesh } of all) {
         mesh.count = 1;
         mesh.setMatrixAt(0, place.matrix.makeTranslation(0, visible ? -100 : 0, 0));
         mesh.instanceMatrix.needsUpdate = true;

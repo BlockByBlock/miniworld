@@ -116,8 +116,11 @@ h1 {
 
 .health-track,
 .target-track,
-.loading-track {
-  height: 6px;
+.loading-track,
+.level-track,
+.cast-bar-track,
+.enemy-nameplate-track,
+.enemy-cast-track {
   overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
@@ -125,13 +128,33 @@ h1 {
 
 .health-track span,
 .target-track span,
-.loading-track span {
+.loading-track span,
+.level-track span,
+.cast-bar-track span,
+.enemy-nameplate-track span,
+.enemy-cast-track span {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
+}
+
+.health-track,
+.target-track,
+.loading-track {
+  height: 6px;
+}
+
+.health-track span,
+.target-track span,
+.loading-track span {
   background: linear-gradient(90deg, #e1a26a, #eacb8a);
-  transition: width 180ms ease, background 180ms ease;
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+
+.health-track .is-low {
+  background: linear-gradient(90deg, #ad5e63, #d8866b);
 }
 
 .threat-block {
@@ -228,16 +251,9 @@ h1 {
 .level-track {
   height: 4px;
   flex: 1;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
 }
 
 .level-track span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
   background: linear-gradient(90deg, #c9973f, #ffe08a);
   transform-origin: left;
   transition: transform 260ms ease;
@@ -510,16 +526,9 @@ kbd {
 
 .cast-bar-track {
   height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
 }
 
 .cast-bar-track span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
   background: linear-gradient(90deg, color-mix(in srgb, var(--cast-color) 72%, #fff), var(--cast-color));
   transform-origin: left center;
   transform: scaleX(0);
@@ -555,7 +564,6 @@ kbd {
   background: linear-gradient(145deg, rgba(36, 32, 50, 0.94), rgba(11, 14, 25, 0.96));
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.06), 0 7px 18px rgba(0, 0, 0, 0.25);
   color: var(--ability-color);
-  cursor: pointer;
   transition: border-color 140ms ease, background 140ms ease, filter 140ms ease, transform 140ms ease;
 }
 
@@ -838,7 +846,6 @@ kbd {
   font-size: 12px;
   line-height: 1;
   opacity: 0;
-  cursor: pointer;
 }
 
 .backpack-cell:hover .backpack-drop,
@@ -982,6 +989,7 @@ kbd {
 .enemy-nameplate-shield span {
   display: block;
   height: 100%;
+  transform-origin: left;
   background: linear-gradient(90deg, #5b9ce8, #c4e2ff);
 }
 
@@ -1105,17 +1113,11 @@ kbd {
 .enemy-nameplate-track,
 .enemy-cast-track {
   height: 4px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
 }
 
 .enemy-nameplate-track span,
 .enemy-cast-track span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
+  transform-origin: left;
 }
 
 .enemy-nameplate-track span {
@@ -1168,10 +1170,7 @@ kbd {
   font-size: 18px;
 }
 
-.combat-text.is-player-hit {
-  font-size: 17px;
-}
-
+.combat-text.is-player-hit,
 .combat-text.is-heal {
   font-size: 17px;
 }
@@ -1517,8 +1516,6 @@ kbd {
 
 .pause-card {
   width: min(520px, calc(100vw - 36px));
-  max-height: calc(100vh - 36px);
-  overflow-y: auto;
 }
 
 .pause-tabs {
@@ -1829,7 +1826,6 @@ kbd {
   min-width: 19px;
   min-height: 18px;
   padding: 0 4px;
-  font-size: 9px;
 }
 
 .hero-badge {
@@ -1895,7 +1891,6 @@ kbd {
 }
 
 .hero-shell h2 {
-  margin: 0;
   color: #fff6e6;
   font-size: 24px;
   font-weight: 650;
@@ -2515,10 +2510,6 @@ button.skill-version[aria-disabled='true'] {
   }
 }
 
-.is-calm .ultimate-card.is-mine {
-  animation: none;
-}
-
 .ultimate-card.is-dark {
   border-color: rgba(235, 217, 179, 0.14);
   background: #0f111a;
@@ -2579,7 +2570,6 @@ button.skill-version[aria-disabled='true'] {
 .ultimate-go {
   min-height: 44px;
   margin: 0 18px 18px;
-  border: 0;
   border-radius: 9px;
   background: var(--ability-color);
   color: #17120f;
@@ -2739,10 +2729,8 @@ button.skill.is-ready:hover {
 
   .ability-strip {
     bottom: 14px;
-    left: 50%;
     gap: 3px;
     padding: 5px;
-    transform: translateX(-50%);
   }
 
   .backpack-card {
@@ -2777,7 +2765,6 @@ button.skill.is-ready:hover {
   .ability-slot .ability-icon {
     width: 21px;
     height: 21px;
-    grid-row: auto;
   }
 
   .ability-slot small {

@@ -1,7 +1,7 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, createStrokes, random,
+  TAU, ahead, alongLine, at, createStrokes, random, spotIn,
 } from './spell-strokes.js';
 
 // What the twelve ultimates look like, keyed by an ability's `look`. The room goes
@@ -54,11 +54,6 @@ export function createUltimateShow({
   let now = null;
   let sinceTick = 0;
 
-  const spotIn = ({ x, z }, radius, inner = 0) => {
-    const angle = random(0, TAU);
-    const distance = inner + Math.sqrt(Math.random()) * (radius - inner);
-    return { x: x + Math.sin(angle) * distance, y: 0, z: z + Math.cos(angle) * distance };
-  };
   // Within the walls.
   const inside = ({ x, z }) => {
     const { minX, maxX, minZ, maxZ } = now.room;

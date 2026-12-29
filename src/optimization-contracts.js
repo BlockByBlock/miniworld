@@ -285,11 +285,3 @@ export async function waitForProfileTarget({
   }
   throw new Error(`Profile route could not reach (${x}, ${z}).`);
 }
-
-export function createSlotPool(createSlot) {
-  const free = [];
-  return {
-    acquire: () => free.pop() ?? createSlot(),
-    release: (slot) => { free.push(slot); },
-  };
-}

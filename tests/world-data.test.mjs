@@ -9,6 +9,16 @@ import { ultimatePicture } from '../src/game/heroes.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
+// Makes each mistake in a fresh copy of the data, which must then be refused with
+// the message beside it. `part` picks what the mistakes are about.
+function refuses(mistakes, part = (copy) => copy) {
+  for (const [spoil, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(part(copy));
+    assert.throws(() => validateWorldData(copy), message);
+  }
+}
+
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
@@ -160,11 +170,7 @@ test('rejects gates, stairs, and bells that would trap a player', () => {
     [(copy) => { copy.encounters.westGate[0].foes[0][1] = 40; }, /encounters\.westGate/],
     [(copy) => { copy.encounters.nowhere = copy.encounters.westGate; }, /encounters\.nowhere/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes);
 });
 
 test('rejects enemies that would break or quietly do nothing in a fight', () => {
@@ -191,11 +197,7 @@ test('rejects enemies that would break or quietly do nothing in a fight', () => 
     [(profiles) => { profiles.warden.blow = 7; }, /warden\.blow/],
     [(profiles) => { profiles.guard.loot = 'crown'; }, /unknown item crown/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy.enemyProfiles);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes, ({ enemyProfiles }) => enemyProfiles);
 });
 
 test('a champion waits behind a sign, and nothing else does', () => {
@@ -235,11 +237,7 @@ test('the shore stands on its own: no way in from the crypt, and no room that no
     [(copy) => { room(copy, 'shoreRoad').bounds.minX = -60; }, /shore journey starts and ends inside shoreRoad/],
     [(copy) => { copy.chests.find(({ id }) => id === 'captain-chest').roomId = 'shoreHold'; }, /captain-chest/],
   ];
-  for (const [spoil, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    spoil(copy);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes);
 });
 
 test('rejects malformed town placements', () => {
@@ -263,11 +261,7 @@ test('somebody in the village can always move the story on', () => {
     [(copy) => { villager(copy, 'Wren').chapter = 'encore'; }, /town\.npcs\[3\]\.chapter/],
     [(copy) => { villager(copy, 'Wren').tint = 'blue'; }, /town\.npcs\[3\]\.tint/],
   ];
-  for (const [spoil, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    spoil(copy);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes);
 });
 
 test('rejects notes and strangers that nobody could read or meet', () => {
@@ -292,11 +286,7 @@ test('rejects notes and strangers that nobody could read or meet', () => {
     [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
     [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
   ];
-  for (const [spoil, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    spoil(copy);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes);
 });
 
 test('rejects reserved progression chest mismatches', () => {
@@ -394,11 +384,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.mage.tree[0].skills[0].efect = {}; }, /efect.*unknown field/],
     [({ companions }) => { companions.wolf.role = 'mascot'; }, /companions\.wolf\.role/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy.heroes);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes, ({ heroes }) => heroes);
 });
 
 test('rejects impossible difficulties', () => {

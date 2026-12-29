@@ -1,5 +1,8 @@
 # Forgotten Crypt state-machine audit
 
+This is a past review and is not kept up to date. It predates the heroes, the
+shore, and the village, so check the code before relying on anything here.
+
 Forgotten Crypt runs as a single-player Three.js game and as a synchronous headless simulation driven by semantic commands. Both use the same world data and share several gameplay decisions. The browser advances on animation frames, input events and wall-clock timers. The headless core advances through `tick()` and through steps inside `moveTo()`.
 
 Reviewed commit `b8e9a4089412c90304c4d719346dd00ef7f6ffe8`. The issue writeups and their source links preserve the findings from that baseline. The transition tables below reflect the follow-up fixes.

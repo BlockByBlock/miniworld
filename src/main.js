@@ -4,12 +4,14 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Actor, attachEquipment } from './actor.js';
+import { createBlobShadows } from './blob-shadows.js';
 import {
   createHitFlashController,
   createHostileReticle,
   installCharacterRimGlow,
   setCharacterRimMood,
 } from './character-fx.js';
+import { WHIRL_SECONDS, createCombatShow, lookOf } from './combat-show.js';
 import {
   createProjectilePool,
   createTelegraphPool,
@@ -19,21 +21,32 @@ import {
   createCryptParticles,
   createFloorSigils,
 } from './crypt-atmosphere.js';
+import { createClickMarkers } from './click-marker.js';
 import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
+import { DUNGEON_LIGHT_POOL_SIZE, createDungeonLights } from './dungeon-lights.js';
 import { createForest } from './forest.js';
 import { createSeaMaterial, createShore } from './shore.js';
 import { createOverrun } from './overrun.js';
+import {
+  setHtml, setLabel, setShare, setText, setVariable,
+} from './dom.js';
 import { createJob, runAll } from './in-steps.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { actFoe, dressFoe, moveFoeBody } from './foe-bodies.js';
 import { createFoeShow } from './foe-show.js';
 import { createGateFxController } from './gate-fx.js';
+import { createGates } from './gates.js';
 import { createLandmarks } from './landmarks.js';
+import { createLootModels } from './loot-models.js';
+import { createNameplates } from './nameplates.js';
 import { createHeroScreen } from './hero-screen.js';
 import { readHeroPrefs, writeHeroPrefs } from './hero-prefs.js';
 import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
+import {
+  showDeeds, showEarnedDeeds, showJournal, showRecap, showSummary,
+} from './run-panels.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
 import { createSkillProps } from './skill-props.js';
 import { createSpellShow } from './spell-show.js';
@@ -54,9 +67,9 @@ import { createChestLid } from './chest-lid.js';
 import { createCryptScenery } from './crypt-scenery.js';
 import { DUSK, EFFECT_DROP, TOWN_GROUND, createTownScenery, forestSpots } from './town-scenery.js';
 import { createTorchFx } from './torch-fx.js';
+import { createPracticeTarget, createVillageFolk, dye } from './village-folk.js';
 import {
   PERFORMANCE_BUDGET,
-  collectDungeonLightRecipes,
   computeAdaptiveResolution,
   createFrameSampler,
   createSceneryWatch,
@@ -73,9 +86,6 @@ import {
 } from './movement-contracts.js';
 import { initAudio, isMuted, playSfx, setMuted } from './audio.js';
 import {
-  DEED_DEFS,
-  DEED_HERO_IDS,
-  buildEncounterJournal,
   createPracticeMeter,
   createRunTracker,
   formatDuration,
@@ -100,7 +110,7 @@ import { COMPANION_PADDING, leftBehind } from './game/companions.js';
 import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './game/foes.js';
 import { pointAlong } from './game/lines.js';
-import { clearStatuses, exposureOf, tickStatuses } from './game/statuses.js';
+import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
   ULTIMATE_LEVEL, ULTIMATE_POINTS, canLearnMore, couldOpenAnother, findSkill, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
   progressFrom, progressOf, skillLevel, ultimateBlock, withoutSkill,
@@ -134,9 +144,6 @@ import {
   findRoomAt,
   findZoneAt,
   gateCrossing,
-  gateOpeningWidth,
-  gateTravelsAlongZ,
-  gateWallPosition,
   giftBonus,
   hasBranchSeals,
   isInVillage,
@@ -151,7 +158,6 @@ import {
   projectileFlightSeconds,
   resolveRoomEntry,
   shouldAutoLoot,
-  staysAtPost,
   storyRole,
   storyStep,
   visibleZoneIdsFor,
@@ -174,10 +180,6 @@ const endScreen = $('#end-screen');
 const endEyebrow = $('#end-eyebrow');
 const endTitle = $('#end-title');
 const endCopy = $('#end-copy');
-const runSummary = $('#run-summary');
-const deedsEarned = $('#deeds-earned');
-const deathRecap = $('#death-recap');
-const deathRecapList = $('#death-recap-list');
 const restartButton = $('#restart-button');
 const endNewGameButton = $('#end-new-game-button');
 const heroButton = $('#hero-button');
@@ -193,9 +195,6 @@ const fpsCapButton = $('#fps-cap-button');
 const reducedMotionButton = $('#reduced-motion-button');
 const autoLootButton = $('#auto-loot-button');
 const gpuStatusLine = $('#gpu-status-line');
-const journalContent = $('#journal-content');
-const deedsRecordLine = $('#deeds-record-line');
-const deedsList = $('#deeds-list');
 const resumeButton = $('#resume-button');
 const soundButton = $('#sound-button');
 const pauseNewGameButton = $('#pause-new-game-button');
@@ -218,6 +217,7 @@ const playerStatus = $('#player-status');
 const interaction = $('#interaction');
 const toast = $('#toast');
 const abilitySlots = [...document.querySelectorAll('[data-ability]')];
+const slotParts = new Map(abilitySlots.map((slot) => [slot, { count: slot.querySelector('.cd-count'), state: slot.querySelector('strong') }]));
 const castBar = $('#player-cast-bar');
 const castBarLabel = $('#cast-bar-label');
 const castBarTime = $('#cast-bar-time');
@@ -247,7 +247,6 @@ const MAX_RENDER_PIXEL_RATIO = PERFORMANCE_BUDGET.maxPixelRatio;
 const MAX_RENDER_PIXELS = PERFORMANCE_BUDGET.maxRenderPixels;
 const MIN_RESOLUTION_SCALE = PERFORMANCE_BUDGET.minResolutionScale;
 const RESOLUTION_CHANGE_COOLDOWN = PERFORMANCE_BUDGET.resolutionChangeCooldown;
-const MAX_BLOB_SHADOWS = PERFORMANCE_BUDGET.maxBlobShadows;
 const DISTANT_ANIMATION_INTERVAL = 0.1;
 const FULL_ANIMATION_DISTANCE_SQ = 30 ** 2;
 const ENEMY_RENDER_DISTANCE_SQ = 34 ** 2;
@@ -388,8 +387,6 @@ const keys = new Set();
 // The enemies of this journey. Of one that is over, only what still counts is kept.
 const enemies = [];
 const behind = { foes: [], openedChests: [] };
-const townNpcs = [];
-const townAnimals = [];
 const staticColliders = [];
 const townStaticColliders = [];
 const spellProjectiles = [];
@@ -411,6 +408,8 @@ const dungeonScene = new THREE.Scene();
 const combatFxRoot = new THREE.Group();
 const townScene = new THREE.Scene();
 const scene = dungeonScene;
+const clickMarkers = createClickMarkers({ town: townScene, dungeon: dungeonScene });
+const dungeonLights = createDungeonLights(dungeonScene, { visibleZoneIds, isCalm: () => settings.reducedMotion });
 const {
   addBox,
   addBrickWall,
@@ -427,13 +426,13 @@ const {
   scene,
   staticColliders,
   zoneRenderGroups,
-  recordZoneLight,
+  recordZoneLight: dungeonLights.record,
   recordFlameSite: (site) => {
     const { flame } = moodFor(moodKeyFor(site.zoneId));
     torchFx?.addSite({ ...site, color: flame });
     if (site.kind === 'torch') {
       cryptParticles?.addTorchEmbers(site.zoneId, site.x, site.y + site.sizeY * 0.85, site.z, flame);
-      recordZoneLight(site.zoneId, {
+      dungeonLights.record(site.zoneId, {
         x: site.x + site.inwardX * 0.9, z: site.z + site.inwardZ * 0.9, color: flame, intensity: 7,
       });
     }
@@ -441,6 +440,16 @@ const {
   getWaterMaterial: () => causticWater?.material ?? null,
   finishFloor: (material) => finishes.crypt.floor(material),
 });
+
+const villageFolk = createVillageFolk({
+  colliders: townStaticColliders,
+  state,
+  hero: () => player,
+  spawnPerson: (person) => spawnPerson(person, townScene),
+  spawnActor: (animal) => spawnActor({ ...animal, sceneRoot: townScene }),
+  move: moveActorWithinMap,
+});
+const townNpcs = villageFolk.people;
 
 const updateMinimap = createMinimap({
   canvas: minimap,
@@ -548,7 +557,6 @@ const tempVector = new THREE.Vector3();
 const tempColor = new THREE.Color();
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
-const projectedAnchor = new THREE.Vector3();
 const spellOrigin = new THREE.Vector3();
 const movementDirection = new THREE.Vector3();
 const cameraForward = new THREE.Vector3();
@@ -564,6 +572,9 @@ const dropLabel = createDropLabel({
   camera,
   canSee: (drop) => !drop.collected && visibleZoneIds.has(drop.zoneId),
 });
+// Asking the window for its size makes the browser lay out the page first.
+const viewport = { width: window.innerWidth, height: window.innerHeight };
+const nameplates = createNameplates({ camera, viewport });
 const heroWalker = createWalker((x, z) => isWalkable(x, z, DUNGEON_ACTOR_PADDING));
 
 let player;
@@ -583,13 +594,9 @@ let townDummy = null;
 let clickMoveActive = false;
 // The chest that was clicked, while the hero walks up to it.
 let chestAhead = null;
-let clickMovePulse = 0;
-let clickMoveMarkerDungeon = null;
-let clickMoveMarkerTown = null;
 let lastHoverCheckMs = 0;
 let moodLighting = null;
-let blobShadowMesh = null;
-let townBlobShadowMesh = null;
+let blobShadows = null;
 let townWorldGroup = null;
 let townScenery = null;
 let spellFx = null;
@@ -627,18 +634,14 @@ let ghostPack = null;
 let skillProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
+let combatShow = null;
 let projectilePool = null;
 let hitFlash = null;
 let hostileReticle = null;
 let dialogueTimeout;
 
-const blobShadowPosition = new THREE.Vector3();
-const blobShadowScale = new THREE.Vector3();
-const blobShadowRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-const blobShadowMatrix = new THREE.Matrix4();
-
 function setLoading(progress, label) {
-  loadingFill.style.width = `${Math.round(progress * 100)}%`;
+  setShare(loadingFill, progress);
   loadingLabel.textContent = label;
 }
 
@@ -766,7 +769,7 @@ function syncHeroPresentation() {
     slot.querySelector('small').textContent = ability.short ?? ability.name;
     slot.title = `${ability.name}: ${ability.description}`;
     if (ability === NO_ULTIMATE_YET) {
-      slot.querySelector('strong').textContent = open.length > 0 ? 'UNLOCK' : `${ULTIMATE_POINTS} POINTS`;
+      slotParts.get(slot).state.textContent = open.length > 0 ? 'UNLOCK' : `${ULTIMATE_POINTS} POINTS`;
       slot.classList.toggle('is-charged', open.length > 0);
     }
     const skill = kit.hero.tree.flatMap(({ skills }) => skills).find((entry) => newSlotOf(entry) === slot.dataset.ability);
@@ -842,7 +845,7 @@ function setHero(heroId) {
   // Before the heroes swap, because some of it belongs to the one leaving.
   stopHeroAction();
   spellFx.clear();
-  calmTownDummy();
+  clearStatuses(townDummy);
   applyHeroChoice({ heroId });
   state.playerHp = state.playerMaxHp;
   combat.clearEffects();
@@ -1024,12 +1027,9 @@ function applySettingsEffects() {
   if (settings.reducedMotion) {
     state.cameraShake = 0;
     state.cameraFovKick = 0;
-    endLightFlash();
+    dungeonLights.apply();
     ghostPack?.clear();
     if (player) stopWhirl();
-    for (const light of dungeonLightPool) {
-      light.intensity = light.userData.baseIntensity ?? 0;
-    }
   }
   updateGpuStatusLine();
   syncGpuNotice();
@@ -1058,169 +1058,8 @@ function setPauseTab(tabName) {
   }
 }
 
-function renderEncounterJournal() {
-  if (!journalContent) return;
-  const journal = buildEncounterJournal(WORLD_DATA);
-  const fragment = document.createDocumentFragment();
-  const addGroup = (title, items) => {
-    const heading = document.createElement('h3');
-    heading.className = 'journal-group-title';
-    heading.textContent = title;
-    fragment.append(heading);
-    for (const item of items) {
-      const card = document.createElement('article');
-      card.className = 'journal-entry';
-      const head = document.createElement('div');
-      head.className = 'journal-entry-head';
-      const strong = document.createElement('strong');
-      strong.textContent = item.title;
-      if (item.color) strong.style.color = item.color;
-      head.append(strong);
-      if (item.meta) {
-        const small = document.createElement('small');
-        small.textContent = item.meta;
-        head.append(small);
-      }
-      const copy = document.createElement('p');
-      copy.textContent = item.body;
-      card.append(head, copy);
-      fragment.append(card);
-    }
-  };
-  addGroup('Heroes', journal.heroes.map((entry) => ({
-    title: entry.name,
-    meta: `Key ${SLOT_KEYS.signature} · ${entry.signature}`,
-    color: entry.color,
-    body: entry.detail,
-  })));
-  addGroup('Guardians', journal.guardians.map((entry) => ({
-    title: entry.name,
-    meta: entry.role,
-    body: entry.detail,
-  })));
-  addGroup('Relics & Drafts', journal.relics.map((entry) => ({
-    title: entry.name,
-    meta: entry.rarity,
-    color: entry.color,
-    body: entry.description,
-  })));
-  addGroup('Field Notes', journal.tips.map((tip, index) => ({
-    title: `Tactic ${index + 1}`,
-    meta: 'Crypt',
-    body: tip,
-  })));
-  journalContent.replaceChildren(fragment);
-}
-
-function renderDeedsPanel() {
-  if (!deedsList || !deedsRecordLine) return;
-  const record = saveStorage ? readDeeds(saveStorage) : sessionDeedRecord;
-  sessionDeedRecord = record;
-  const unlockedSet = new Set(record.unlocked);
-  const deeds = DEED_DEFS.filter(({ id, retired }) => !retired || unlockedSet.has(id));
-  deedsRecordLine.textContent = record.clears > 0
-    ? `Clears: ${record.clears} · Best: ${formatDuration(record.bestJourneySeconds ?? 0)} · Deeds: ${record.unlocked.length}/${deeds.length}`
-    : `No clears recorded yet · Deeds: ${record.unlocked.length}/${deeds.length}`;
-  const fragment = document.createDocumentFragment();
-  for (const deed of deeds) {
-    const unlocked = unlockedSet.has(deed.id);
-    const item = document.createElement('li');
-    item.className = `deed-item${unlocked ? ' is-unlocked' : ''}`;
-    const info = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = deed.name;
-    const desc = document.createElement('span');
-    desc.textContent = deed.description;
-    info.append(name, desc);
-    const badge = document.createElement('em');
-    badge.className = 'deed-badge';
-    if (unlocked) {
-      badge.textContent = 'Earned';
-    } else if (deed.id === 'all_heroes') {
-      badge.textContent = `${record.clearedHeroes.length}/${DEED_HERO_IDS.length}`;
-    } else {
-      badge.textContent = 'Locked';
-    }
-    item.append(info, badge);
-    fragment.append(item);
-  }
-  deedsList.replaceChildren(fragment);
-}
-
-function renderRunSummary(stats) {
-  if (!runSummary) return;
-  const diffDef = difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties);
-  const cells = [
-    ['Hero', kit.hero.name],
-    ['Level', String(heroProgress().level)],
-    ['Skills learned', `${skillsLearned()} (${state.learned.length} levels)`],
-    ['Difficulty', diffDef.name],
-    ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
-    ['Damage Dealt', String(stats.damageDealt)],
-    ['Interrupts', String(stats.castsInterrupted)],
-    ['Attacks Dodged', String(stats.attacksDodged)],
-  ];
-  const fragment = document.createDocumentFragment();
-  for (const [label, value] of cells) {
-    const card = document.createElement('div');
-    card.className = 'run-stat';
-    const caption = document.createElement('span');
-    caption.textContent = label;
-    const metric = document.createElement('strong');
-    metric.textContent = value;
-    card.append(caption, metric);
-    fragment.append(card);
-  }
-  runSummary.replaceChildren(fragment);
-  runSummary.classList.remove('is-hidden');
-}
-
-function renderDeathRecap(entries) {
-  if (!deathRecap || !deathRecapList) return;
-  if (!entries.length) {
-    deathRecap.classList.add('is-hidden');
-    deathRecapList.replaceChildren();
-    return;
-  }
-  const fragment = document.createDocumentFragment();
-  for (const entry of entries) {
-    const row = document.createElement('li');
-    row.className = `is-${entry.kind}`;
-    const left = document.createElement('span');
-    left.textContent = `${formatDuration(entry.t)} · ${entry.source} (${entry.attack})`;
-    const right = document.createElement('strong');
-    if (entry.kind === 'hit') right.textContent = `-${entry.amount} → ${entry.hpAfter} HP`;
-    else if (entry.kind === 'absorbed') right.textContent = `WARDED (${entry.amount})`;
-    else if (entry.kind === 'heal') right.textContent = `+${entry.amount} → ${entry.hpAfter} HP`;
-    else if (entry.kind === 'interrupt') right.textContent = 'INTERRUPTED';
-    else right.textContent = 'DODGED';
-    row.append(left, right);
-    fragment.append(row);
-  }
-  deathRecapList.replaceChildren(fragment);
-  deathRecap.classList.remove('is-hidden');
-}
-
-function renderEarnedDeedChips(earnedIds, newlyUnlocked) {
-  if (!deedsEarned) return;
-  if (!earnedIds.length) {
-    deedsEarned.classList.add('is-hidden');
-    deedsEarned.replaceChildren();
-    return;
-  }
-  const fresh = new Set(newlyUnlocked);
-  const byId = new Map(DEED_DEFS.map((deed) => [deed.id, deed]));
-  const fragment = document.createDocumentFragment();
-  for (const id of earnedIds) {
-    const deed = byId.get(id);
-    if (!deed) continue;
-    const chip = document.createElement('span');
-    chip.className = 'deeds-earned-chip';
-    chip.textContent = fresh.has(id) ? `★ ${deed.name} (New)` : `★ ${deed.name}`;
-    fragment.append(chip);
-  }
-  deedsEarned.replaceChildren(fragment);
-  deedsEarned.classList.remove('is-hidden');
+function flashRoom(position, color, strength) {
+  if (state.mode === 'dungeon') dungeonLights.flash(position, color, strength);
 }
 
 function cancelApproach() {
@@ -1231,117 +1070,7 @@ function cancelApproach() {
 function clearClickMove() {
   clickMoveActive = false;
   chestAhead = null;
-  if (clickMoveMarkerDungeon) clickMoveMarkerDungeon.visible = false;
-  if (clickMoveMarkerTown) clickMoveMarkerTown.visible = false;
-}
-
-// Point-light pool: the dungeon uses a fixed set of always-visible lights whose
-// positions/colors/intensities are re-applied per zone view. Keeping the visible
-// light count constant avoids shader program recompilation hitches when rooms
-// toggle visibility.
-const DUNGEON_LIGHT_POOL_SIZE = PERFORMANCE_BUDGET.dungeonLightPoolSize;
-
-let dungeonLightPool = [];
-const dungeonZoneLights = new Map();
-
-function recordZoneLight(zoneId, { x, z, color = 0xffbd74, intensity = 2.4 }) {
-  if (!dungeonZoneLights.has(zoneId)) dungeonZoneLights.set(zoneId, []);
-  dungeonZoneLights.get(zoneId).push({ x, z, color, intensity });
-}
-
-function applyDungeonLights() {
-  const recipes = collectDungeonLightRecipes(visibleZoneIds, dungeonZoneLights, DUNGEON_LIGHT_POOL_SIZE);
-  lightFlash.light = null;
-  for (let index = 0; index < dungeonLightPool.length; index += 1) {
-    const light = dungeonLightPool[index];
-    const recipe = recipes[index];
-    if (!recipe) {
-      // Lights stay in the scene and "on" at all times; unused slots drop to
-      // zero intensity so the shader's light count never changes.
-      light.position.set(0, -50, 0);
-      light.intensity = 0;
-      light.userData.baseIntensity = 0;
-      continue;
-    }
-    light.color.set(recipe.color);
-    light.intensity = recipe.intensity * 1.25;
-    light.userData.baseIntensity = recipe.intensity * 1.25;
-    light.position.set(recipe.x, 2.2, recipe.z);
-  }
-}
-
-// An ultimate dims every lamp in the room, gives them all its own color, and hangs
-// one of them over the hero.
-function lightForUltimate({ lamp, power }, elapsed) {
-  dungeonLightPool.forEach((light, index) => {
-    if (light === lightFlash.light) return;
-    light.color.set(lamp);
-    if (index > 0) {
-      light.intensity = (light.userData.baseIntensity ?? 0) * 0.4;
-      return;
-    }
-    light.position.set(player.root.position.x, 4.2, player.root.position.z);
-    light.intensity = power * (settings.reducedMotion ? 1 : 0.9 + Math.sin(elapsed * 9) * 0.1);
-  });
-}
-
-function updateDungeonLightFlicker(elapsed) {
-  if (ultimateShow?.light) {
-    lightForUltimate(ultimateShow.light, elapsed);
-    return;
-  }
-  if (settings.reducedMotion) return;
-  for (let index = 0; index < dungeonLightPool.length; index += 1) {
-    const light = dungeonLightPool[index];
-    const base = light.userData.baseIntensity ?? 0;
-    if (base <= 0 || light === lightFlash.light) continue;
-    const phase = index * 1.9;
-    light.intensity = base * (0.94 + Math.sin(elapsed * 6.4 + phase) * 0.055 + Math.sin(elapsed * 11.7 + phase * 1.7) * 0.025);
-  }
-}
-
-// A big spell lights the room for a moment by borrowing the light farthest from
-// it, because adding a light would recompile every material.
-const lightFlash = { light: null, life: 0, strength: 0 };
-
-function flashLight(position, color, strength) {
-  if (state.mode !== 'dungeon' || settings.reducedMotion || lightFlash.strength * lightFlash.life > strength) return;
-  endLightFlash();
-  let farthest = -1;
-  for (const light of dungeonLightPool) {
-    const distance = light.userData.baseIntensity > 0 ? light.position.distanceToSquared(position) : Infinity;
-    if (distance <= farthest) continue;
-    farthest = distance;
-    lightFlash.light = light;
-  }
-  lightFlash.life = 1;
-  lightFlash.strength = strength;
-  lightFlash.light.color.set(color);
-  lightFlash.light.position.set(position.x, Math.max(1.6, position.y + 0.8), position.z);
-}
-
-function updateLightFlash(delta) {
-  if (!lightFlash.light) return;
-  lightFlash.life -= delta * 2.4;
-  if (lightFlash.life <= 0) endLightFlash();
-  else lightFlash.light.intensity = 38 * lightFlash.strength * lightFlash.life ** 2;
-}
-
-function endLightFlash() {
-  if (!lightFlash.light) return;
-  lightFlash.light = null;
-  lightFlash.life = 0;
-  applyDungeonLights();
-}
-
-function buildDungeonLightPool() {
-  for (let index = 0; index < DUNGEON_LIGHT_POOL_SIZE; index += 1) {
-    const light = new THREE.PointLight(0xffbd74, 0, 13, 1.65);
-    light.position.set(0, -50, 0);
-    light.userData.baseIntensity = 0;
-    dungeonScene.add(light);
-    dungeonLightPool.push(light);
-  }
+  clickMarkers.hide();
 }
 
 function applyAdaptiveResolutionScale(nextScale) {
@@ -1377,61 +1106,6 @@ function updateAdaptiveQuality(frameDelta) {
   });
   state.fastFrameSamples = decision.fastSamples;
   if (decision.changed) applyAdaptiveResolutionScale(decision.nextScale);
-}
-
-function buildBlobShadows() {
-  const geometry = new THREE.CircleGeometry(1, 20);
-  const material = new THREE.MeshBasicMaterial({
-    color: 0x05050a,
-    transparent: true,
-    opacity: 0.32,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-  });
-  blobShadowMesh = new THREE.InstancedMesh(geometry, material, MAX_BLOB_SHADOWS);
-  blobShadowMesh.name = 'blob-shadows';
-  blobShadowMesh.count = 0;
-  blobShadowMesh.visible = true;
-  blobShadowMesh.frustumCulled = false;
-  blobShadowMesh.renderOrder = 1;
-  blobShadowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(blobShadowMesh);
-
-  townBlobShadowMesh = new THREE.InstancedMesh(geometry, material.clone(), 10);
-  townBlobShadowMesh.name = 'town-blob-shadows';
-  townBlobShadowMesh.count = 0;
-  townBlobShadowMesh.visible = true;
-  townBlobShadowMesh.frustumCulled = false;
-  townBlobShadowMesh.renderOrder = 1;
-  townBlobShadowMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  townScene.add(townBlobShadowMesh);
-
-  // White changes nothing, but with a color they share the shader of the torches.
-  const white = new THREE.Color(0xffffff);
-  for (const mesh of [blobShadowMesh, townBlobShadowMesh]) {
-    for (let index = 0; index < mesh.instanceMatrix.count; index += 1) mesh.setColorAt(index, white);
-  }
-}
-
-function updateBlobShadows() {
-  const shadowMesh = state.mode === 'town' ? townBlobShadowMesh : blobShadowMesh;
-  if (!shadowMesh?.visible) return;
-  const beasts = companionActors.filter((actor) => actor.companion);
-  const actors = state.mode === 'town' ? [player, ...townNpcs, ...townAnimals, ...beasts] : [player, ...enemies, ...tales.people, ...beasts];
-  let count = 0;
-  for (const actor of actors) {
-    if (!actor || actor.dead || actor.companion?.down || !actor.root.visible || count >= shadowMesh.instanceMatrix.count) continue;
-    const radius = actor.type === 'enemy' ? Math.max(0.5, actor.height * 0.33) : actor.type === 'player' ? 0.62 : 0.56;
-    const { shiftX = 0, shiftZ = 0 } = actor.body ?? {};
-    blobShadowPosition.set(actor.root.position.x + shiftX, 0.035, actor.root.position.z + shiftZ);
-    blobShadowScale.set(radius, radius, 1);
-    blobShadowMatrix.compose(blobShadowPosition, blobShadowRotation, blobShadowScale);
-    shadowMesh.setMatrixAt(count, blobShadowMatrix);
-    count += 1;
-  }
-  shadowMesh.count = count;
-  shadowMesh.instanceMatrix.needsUpdate = true;
 }
 
 const finishFor = (zoneId) => finishes[regionOf(zoneId)];
@@ -1528,208 +1202,23 @@ function buildChests(journey) {
   });
 }
 
-function moveGateAssemblyToRoom(gate, roomId) {
-  gate.wallRoomId = roomId;
-  const nextPosition = gate.wallPositions.get(roomId);
-  const offsetX = nextPosition.x - gate.position.x;
-  const offsetZ = nextPosition.z - gate.position.z;
-  if (Math.abs(offsetX) + Math.abs(offsetZ) < 0.001) return;
-  shiftStaticObject(gate.root, offsetX, offsetZ);
-  gate.position.set(nextPosition.x, 0, nextPosition.z);
-}
-
-function setGateWallFrameVisible(gate, roomId, visible) {
-  gate.wallFrames.get(roomId)?.forEach((root) => {
-    root.visible = visible;
-  });
-}
-
-function mountGateFrameOnRoom(gate, roomId, hiddenRoomId) {
-  moveGateAssemblyToRoom(gate, roomId);
-  setGateWallFrameVisible(gate, roomId, true);
-  setGateWallFrameVisible(gate, hiddenRoomId, false);
-}
-
-function syncClosedGatesToRoom(roomId) {
-  for (const gate of state.gates) {
-    if (gate.open || !gate.roomIds.includes(roomId) || gate.wallRoomId === roomId) continue;
-    const otherRoomId = gate.roomIds.find((id) => id !== roomId);
-    mountGateFrameOnRoom(gate, roomId, otherRoomId);
-  }
-}
-
-function buildGateWallFrame({ corridor, position, travelsAlongZ, openingWidth }) {
-  const { x, z } = position;
-  const wallThickness = 0.5;
-  const parent = zoneRenderGroups.get(corridor.id);
-  const wallRoots = [];
-  const addWall = sceneries[regionOf(corridor.id)]?.addHedge ?? addBrickWall;
-
-  if (travelsAlongZ) {
-    const wallSections = [
-      [corridor.minX, x - openingWidth / 2],
-      [x + openingWidth / 2, corridor.maxX],
-    ];
-    for (const [startX, endX] of wallSections) {
-      const sideWidth = endX - startX;
-      wallRoots.push(addWall({
-        x: (startX + endX) / 2,
-        z,
-        width: sideWidth,
-        depth: wallThickness,
-        colliderWidth: sideWidth,
-        colliderDepth: wallThickness,
-        parent,
-      }));
-    }
-  } else {
-    const wallSections = [
-      [corridor.minZ, z - openingWidth / 2],
-      [z + openingWidth / 2, corridor.maxZ],
-    ];
-    for (const [startZ, endZ] of wallSections) {
-      const sideWidth = endZ - startZ;
-      wallRoots.push(addWall({
-        x,
-        z: (startZ + endZ) / 2,
-        width: sideWidth,
-        depth: wallThickness,
-        rotationY: Math.PI / 2,
-        colliderWidth: sideWidth,
-        colliderDepth: wallThickness,
-        parent,
-      }));
-    }
-  }
-
-  return wallRoots;
-}
-
-function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, openingWidth }) {
-  const corridorX = (corridor.minX + corridor.maxX) / 2;
-  const corridorZ = (corridor.minZ + corridor.maxZ) / 2;
-  const wallThickness = 0.5;
-  const parent = zoneRenderGroups.get(corridor.id);
-  const wallRoots = [];
-  const addWall = sceneries[regionOf(corridor.id)]?.addHedge ?? addBrickWall;
-
-  if (travelsAlongZ) {
-    const minZ = Math.min(...endpointPositions.map(({ z }) => z));
-    const maxZ = Math.max(...endpointPositions.map(({ z }) => z));
-    const wallDepth = maxZ - minZ + wallThickness;
-    const wallSections = [
-      [corridor.minX, corridorX - openingWidth / 2],
-      [corridorX + openingWidth / 2, corridor.maxX],
-    ];
-    for (const [startX, endX] of wallSections) {
-      const sideWidth = endX - startX;
-      wallRoots.push(addWall({
-        x: (startX + endX) / 2,
-        z: (minZ + maxZ) / 2,
-        width: sideWidth,
-        depth: wallDepth,
-        colliderWidth: sideWidth,
-        colliderDepth: wallDepth,
-        parent,
-      }));
-    }
-  } else {
-    const minX = Math.min(...endpointPositions.map(({ x }) => x));
-    const maxX = Math.max(...endpointPositions.map(({ x }) => x));
-    const wallWidth = maxX - minX + wallThickness;
-    const wallSections = [
-      [corridor.minZ, corridorZ - openingWidth / 2],
-      [corridorZ + openingWidth / 2, corridor.maxZ],
-    ];
-    for (const [startZ, endZ] of wallSections) {
-      const sideWidth = endZ - startZ;
-      wallRoots.push(addWall({
-        x: (minX + maxX) / 2,
-        z: (startZ + endZ) / 2,
-        width: wallWidth,
-        depth: sideWidth,
-        colliderWidth: wallWidth,
-        colliderDepth: sideWidth,
-        parent,
-      }));
-    }
-  }
-
-  return wallRoots;
-}
+const gateFrames = createGates({
+  roomsOf: ({ id }) => ZONE_NEIGHBORS.get(id).filter((neighbor) => ROOM_IDS.has(neighbor)).map((roomId) => ZONE_BY_ID.get(roomId)),
+  zoneRenderGroups,
+  shiftStaticObject,
+  addBrickWall,
+  createGateStatic,
+  sceneryOf: (zoneId) => sceneries[regionOf(zoneId)],
+  attachBarrier: (root, size) => gateFx.attachBarrier(root, size),
+});
 
 function* buildGates(journey) {
   const gates = [];
   for (const corridor of MAP.corridors.filter(isOnJourney(journey))) {
-    gates.push(buildGate(corridor));
+    gates.push(gateFrames.build(corridor));
     yield;
   }
   state.gates = gates;
-}
-
-function buildGate(corridor) {
-  const roomIds = (ZONE_NEIGHBORS.get(corridor.id) ?? []).filter((id) => ROOM_IDS.has(id));
-  if (roomIds.length !== 2) {
-    throw new Error(`Corridor ${corridor.id} must connect exactly two rooms.`);
-  }
-  const [firstRoom, secondRoom] = roomIds.map((id) => ZONE_BY_ID.get(id));
-  const travelsAlongZ = gateTravelsAlongZ(firstRoom, secondRoom);
-  const wallPositions = new Map([
-    [firstRoom.id, gateWallPosition(corridor, firstRoom, secondRoom, travelsAlongZ)],
-    [secondRoom.id, gateWallPosition(corridor, secondRoom, firstRoom, travelsAlongZ)],
-  ]);
-  // MAP room order follows progression, so mount the gate on the wall of the
-  // first connected room until the player opens it.
-  const { x, z } = wallPositions.get(firstRoom.id);
-  const openingWidth = gateOpeningWidth(corridor, travelsAlongZ);
-  const parent = zoneRenderGroups.get(corridor.id);
-  // Bridge the two room wall planes along the corridor so the side walls do
-  // not leave a visible strip of corridor tiles between the sections.
-  buildGateCorridorWalls({
-    corridor,
-    endpointPositions: [...wallPositions.values()],
-    travelsAlongZ,
-    openingWidth,
-  });
-  const wallFrames = new Map([...wallPositions].map(([roomId, position]) => [roomId, buildGateWallFrame({
-    corridor,
-    position,
-    travelsAlongZ,
-    openingWidth,
-  })]));
-  wallFrames.get(roomIds[1]).forEach((root) => {
-    root.visible = false;
-  });
-
-  const root = (sceneries[regionOf(corridor.id)]?.createBrambleGate ?? createGateStatic)({
-    x,
-    z,
-    travelsAlongZ,
-    span: openingWidth,
-    height: 3.2,
-    parent,
-  });
-  return {
-    id: `${corridor.id}-gate`,
-    corridorId: corridor.id,
-    corridor,
-    roomIds,
-    travelsAlongZ,
-    position: new THREE.Vector3(x, 0, z),
-    wallRoomId: firstRoom.id,
-    wallPositions,
-    root,
-    blocker: root.userData.gateBlocker ?? null,
-    doors: root.userData.gateDoors ?? null,
-    brambles: root.userData.gateBrambles ?? null,
-    barrier: gateFx.attachBarrier(root, { span: openingWidth, height: 3.2 }),
-    wallFrames,
-    open: false,
-    openProgress: 0,
-    swingSign: 1,
-    fromRoomId: null,
-    toRoomId: null,
-  };
 }
 
 const foesOn = (journey) => planRun(WORLD_DATA, state.seed).filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey);
@@ -1762,114 +1251,6 @@ function spawnPerson({ position: [x, z], tint, ...person }, sceneRoot) {
   return actor;
 }
 
-// Other colors than the model came with, for this one alone.
-function dye(actor, color) {
-  actor.visual.traverse((part) => {
-    if (!part.isMesh) return;
-    part.material = part.material.clone();
-    part.material.color.copy(color);
-  });
-  installCharacterRimGlow(actor.visual);
-}
-
-function buildTownActors() {
-  for (const npcData of WORLD_DATA.town.npcs) {
-    const { position: [x, z], patrol, chapter } = npcData;
-    const npc = spawnPerson(npcData, townScene);
-    npc.post = { x, z };
-    npc.chapter = chapter;
-    townNpcs.push(npc);
-    if (patrol) {
-      configureTownPatrol(npc, patrol.waypoints.map(([waypointX, waypointZ]) => ({ x: waypointX, z: waypointZ })), {
-        speed: patrol.speed,
-        pause: patrol.pause,
-      });
-    }
-  }
-  townNpcs.forEach((npc) => {
-    npc.awake = true;
-    npc.play(['idle', 'idle_combat'], { force: true });
-  });
-  showVillagers();
-}
-
-// Some of them come and go with the story.
-function showVillagers() {
-  for (const npc of townNpcs) npc.root.visible = isInVillage(npc, state);
-}
-
-// The farm animals borrow the Beastmaster's models in other colors.
-const TOWN_ANIMALS = [
-  { assetKey: 'wolf', x: -6.6, z: 5.2, height: 1, rotationY: 0.7, clip: 'Idle_2', color: [2.6, 1.7, 1] },
-  { assetKey: 'bull', x: 12.4, z: -1.2, height: 1.7, rotationY: 1.9, clip: 'Idle', color: [2.6, 2.2, 1.8] },
-];
-
-function buildTownAnimals() {
-  for (const { assetKey, x, z, height, rotationY, clip, color } of TOWN_ANIMALS) {
-    const animal = spawnActor({ assetKey, type: 'animal', name: '', x, z, height, sceneRoot: townScene });
-    animal.root.rotation.y = rotationY;
-    dye(animal, tempColor.setRGB(...color));
-    animal.play([clip], { force: true });
-    townAnimals.push(animal);
-    const reach = height * 0.42;
-    townStaticColliders.push({ root: animal.root, minX: x - reach, maxX: x + reach, minZ: z - reach, maxZ: z + reach });
-  }
-}
-
-function configureTownPatrol(actor, waypoints, { speed = 1.1, pause = 0.6 } = {}) {
-  actor.townPatrol = {
-    waypoints: waypoints.map(({ x, z }) => new THREE.Vector3(x, 0, z)),
-    targetIndex: 0,
-    speed,
-    pause,
-    pauseTimer: 0,
-  };
-}
-
-function updateTownNpcPatrol(npc, delta) {
-  const patrol = npc.townPatrol;
-  if (!patrol || patrol.waypoints.length < 2) return false;
-
-  const target = patrol.waypoints[patrol.targetIndex];
-  if (patrol.pauseTimer > 0) {
-    patrol.pauseTimer = Math.max(0, patrol.pauseTimer - delta);
-    tempVector.subVectors(target, npc.root.position);
-    tempVector.y = 0;
-    npc.faceDirection(tempVector);
-    npc.play(['idle_combat', 'idle']);
-    return true;
-  }
-
-  tempVector.subVectors(target, npc.root.position);
-  tempVector.y = 0;
-  const distance = tempVector.length();
-  if (distance <= 0.14) {
-    npc.root.position.set(target.x, 0, target.z);
-    patrol.targetIndex = (patrol.targetIndex + 1) % patrol.waypoints.length;
-    patrol.pauseTimer = patrol.pause;
-    tempVector.subVectors(patrol.waypoints[patrol.targetIndex], npc.root.position);
-    tempVector.y = 0;
-    npc.faceDirection(tempVector);
-    npc.play(['idle_combat', 'idle']);
-    return true;
-  }
-
-  tempVector.multiplyScalar(1 / distance);
-  const previousX = npc.root.position.x;
-  const previousZ = npc.root.position.z;
-  const step = Math.min(distance, patrol.speed * delta);
-  moveActorWithinMap(npc, tempVector.x * step, tempVector.z * step, 0.55);
-  if (Math.abs(npc.root.position.x - previousX) + Math.abs(npc.root.position.z - previousZ) < 0.0001) {
-    patrol.targetIndex = (patrol.targetIndex + 1) % patrol.waypoints.length;
-    patrol.pauseTimer = patrol.pause;
-    npc.play(['idle_combat', 'idle']);
-    return true;
-  }
-  npc.faceDirection(tempVector);
-  npc.play(['running', 'walking', 'idle_combat']);
-  return true;
-}
-
 // Warm lanterns against a low sun. One light per lamp, and one over the gate.
 function buildTownLighting(lamps) {
   townScene.add(new THREE.HemisphereLight(0xffdcc0, 0x5c4a66, 1.75));
@@ -1884,80 +1265,6 @@ function buildTownLighting(lamps) {
   }
 }
 
-function createTownPracticeTarget(root) {
-  const element = document.createElement('div');
-  element.className = 'town-nameplate is-hidden';
-  const name = document.createElement('span');
-  name.className = 'town-nameplate-name';
-  name.textContent = 'Archery Target';
-  const role = document.createElement('small');
-  role.className = 'town-nameplate-role';
-  role.textContent = 'Practice · Click';
-  element.append(name, role);
-  document.body.append(element);
-  // Drawn like the heroes' weapons, which need both sides.
-  root.traverse(({ material }) => {
-    if (material) material.side = THREE.DoubleSide;
-  });
-  const dummy = {
-    type: 'dummy',
-    isPracticeDummy: true,
-    name: 'Archery Target',
-    role: 'Practice',
-    profileKey: 'guard',
-    dead: false,
-    hp: 1000,
-    maxHp: 1000,
-    height: 1.7,
-    root,
-    baseRotationZ: root.rotation.z,
-    recoil: 0,
-    awake: true,
-    pendingEnemyAttack: null,
-    ...clearStatuses({}),
-    nameplate: { element },
-  };
-  root.userData.actor = dummy;
-  return dummy;
-}
-
-function calmTownDummy() {
-  if (!townDummy) return;
-  clearStatuses(townDummy);
-}
-
-function updateTownDummy(delta) {
-  if (!townDummy) return;
-  if (townDummy.recoil > 0) {
-    townDummy.recoil = Math.max(0, townDummy.recoil - delta * 1.45);
-    townDummy.root.rotation.z = townDummy.baseRotationZ
-      + Math.sin(townDummy.recoil * 38) * townDummy.recoil * 0.24;
-    if (townDummy.recoil === 0) townDummy.root.rotation.z = townDummy.baseRotationZ;
-  }
-  tickStatuses(townDummy, delta);
-}
-
-function buildClickMoveMarkers() {
-  ensureSharedCombatGeometries();
-  const material = new THREE.MeshBasicMaterial({
-    color: 0xe8cc8e,
-    transparent: true,
-    opacity: 0.78,
-    depthWrite: false,
-  });
-  clickMoveMarkerDungeon = new THREE.Mesh(sharedSpellRingGeometry, material);
-  clickMoveMarkerDungeon.name = 'click-move-marker-dungeon';
-  clickMoveMarkerDungeon.visible = false;
-  clickMoveMarkerDungeon.renderOrder = 2;
-  dungeonScene.add(clickMoveMarkerDungeon);
-
-  clickMoveMarkerTown = new THREE.Mesh(sharedSpellRingGeometry, material);
-  clickMoveMarkerTown.name = 'click-move-marker-town';
-  clickMoveMarkerTown.visible = false;
-  clickMoveMarkerTown.renderOrder = 2;
-  townScene.add(clickMoveMarkerTown);
-}
-
 function buildTown() {
   townWorldGroup = new THREE.Group();
   townWorldGroup.name = 'scene:town-ravenrest';
@@ -1969,7 +1276,7 @@ function buildTown() {
     const { id, assetKey, position, ...options } = placement;
     const [x, z] = position;
     const root = createStatic(assetKey, { ...options, x, z, ...townStatic });
-    if (id === 'town-target') townDummy = createTownPracticeTarget(root);
+    if (id === 'town-target') townDummy = createPracticeTarget(root);
     if (assetKey === 'postLantern') {
       // The lantern hangs from an arm in front of the post.
       const reach = options.height * 0.27;
@@ -1996,8 +1303,7 @@ function buildTown() {
     noise: noiseTexture,
     smokes: [new THREE.Vector3(10.9, 3.9, 3), new THREE.Vector3(1.4, 4.9, -9.3), new THREE.Vector3(-10.9, 4.2, -7.8)],
   });
-  buildTownActors();
-  buildTownAnimals();
+  villageFolk.settle(WORLD_DATA.town.npcs);
   buildTownLighting(lamps);
 }
 
@@ -2086,7 +1392,6 @@ const mutters = createMutters({
 // Ravenrest, the heroes, and everything they can show in front of the practice
 // target. Enough to start playing.
 function buildVillage() {
-  buildDungeonLightPool();
   moodLighting = createMoodLighting(dungeonScene, MOON_DIRECTION);
   buildFinishes();
   torchFx = createTorchFx(dungeonScene);
@@ -2096,7 +1401,7 @@ function buildVillage() {
   gateFx = createGateFxController();
   telegraphPool = createTelegraphPool(dungeonScene, spellTextures.sigils);
   spellFx = createSpellFx(spellTextures);
-  spellShow = createSpellShow(spellFx, { flash: flashLight });
+  spellShow = createSpellShow(spellFx, { flash: flashRoom });
   foeShow = createFoeShow({
     marks: telegraphPool,
     show: spellShow,
@@ -2124,24 +1429,36 @@ function buildVillage() {
   ultimateProps = createUltimateProps(noiseTexture);
   ultimateShow = createUltimateShow({
     fx: spellFx, props: ultimateProps, wolves: ghostPack, show: spellShow,
-    flash: flashLight, shake: addCameraFeedback, playSfx, isReducedMotion: () => settings.reducedMotion,
+    flash: flashRoom, shake: addCameraFeedback, playSfx, isReducedMotion: () => settings.reducedMotion,
+  });
+  combatShow = createCombatShow({
+    show: spellShow,
+    props: skillProps,
+    text: spawnCombatText,
+    playSfx,
+    shake: addCameraFeedback,
+    spin: spinHero,
+    hero: () => player,
+    kit: () => kit,
+    spotOf: positionOf,
   });
   combatFxRoot.add(spellFx.group, wardDome.mesh, bladeTrail.mesh, ghostPack.group, ultimateProps.group);
   dungeonScene.add(combatFxRoot);
-  ensureSharedCombatGeometries();
-  buildClickMoveMarkers();
   hitFlash = createHitFlashController();
   hostileReticle = createHostileReticle(dungeonScene);
   runAll(buildCompanionActors({ early: true }));
   buildHeroActors();
   showHeroActor();
   buildTown();
-  buildBlobShadows();
+  blobShadows = {
+    dungeon: createBlobShadows(dungeonScene, { name: 'blob-shadows', most: PERFORMANCE_BUDGET.maxBlobShadows, crowds: [enemies, tales.people] }),
+    town: createBlobShadows(townScene, { name: 'town-blob-shadows', most: 10, crowds: [townNpcs, villageFolk.animals] }),
+  };
   syncHeroPresentation();
   aimCameraAtHero();
   combat.resetCompanions();
-  renderEncounterJournal();
-  renderDeedsPanel();
+  showJournal(WORLD_DATA);
+  showDeeds(sessionDeedRecord);
   syncRimMood();
   updateHealthUi();
   updateQuestUi();
@@ -2285,7 +1602,6 @@ function chestById(id) {
 const isOpened = (chestId) => behind.openedChests.includes(chestId) || chestById(chestId)?.opened === true;
 
 // Adapters from THREE positions to the shared world-rules geometry.
-const roomAtPosition = (position, inset = 0) => findRoomAt(MAP.rooms, position.x, position.z, inset);
 const zoneAtPosition = (position) => findZoneAt(MAP.zones, position.x, position.z);
 
 function updateZoneVisibility(roomId, force = false) {
@@ -2310,7 +1626,7 @@ function updateZoneVisibility(roomId, force = false) {
   for (const enemy of enemies) {
     if (enemy.roomId !== state.currentRoomId) enemy.pendingEnemyAttack = null;
   }
-  applyDungeonLights();
+  dungeonLights.apply();
   const profile = window.__cryptProfile;
   if (profile?.active) profile.zones.push({ t: performance.now(), visible: [...visibleZoneIds] });
 }
@@ -2416,7 +1732,7 @@ function enterDungeon(checkpoint = null) {
   practiceMeter.reset();
   frameSampler.reset();
   stopHeroAction();
-  calmTownDummy();
+  clearStatuses(townDummy);
   const isNewRun = !checkpoint && state.chapter === 'crypt';
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
   else if (isNewRun) runTracker.reset(state.elapsed);
@@ -2427,8 +1743,7 @@ function enterDungeon(checkpoint = null) {
   dungeonScene.add(combatFxRoot);
   combatFxRoot.position.y = 0;
   state.teleporting = false;
-  for (const { nameplate } of townNpcs) nameplate.element.classList.add('is-hidden');
-  townDummy?.nameplate?.element.classList.add('is-hidden');
+  for (const actor of [...townNpcs, townDummy]) nameplates.hide(actor);
   window.clearTimeout(dialogueTimeout);
   dialogueCard.classList.add('is-hidden');
   // A resumed run is already underway, so the HUD shows its real objective;
@@ -2456,7 +1771,7 @@ function enterDungeon(checkpoint = null) {
   combat.resetCompanions(checkpoint?.companions);
   syncHeroPresentation();
   updateProgressUi();
-  syncClosedGatesToRoom(state.currentRoomId);
+  gateFrames.mountAll(state.gates, state.currentRoomId);
   foes.enterRoom();
   foeShow.clear();
   checkpointPosition = { x: entry.x, z: entry.z };
@@ -2498,9 +1813,9 @@ function clearCombatView() {
   stopHeroAction();
   for (const enemy of enemies) {
     enemy.pendingEnemyAttack = null;
-    enemy.nameplate?.element.classList.add('is-hidden');
+    nameplates.hide(enemy);
   }
-  for (const { nameplate } of [...companionActors, ...tales.people]) nameplate.element.classList.add('is-hidden');
+  for (const actor of [...companionActors, ...tales.people]) nameplates.hide(actor);
   for (const label of [bossBar, gateSign]) label.classList.add('is-hidden');
   stopHovering();
   bossShown = null;
@@ -2564,11 +1879,7 @@ function standInVillage() {
   player.root.position.set(HOMECOMING.x, 0, HOMECOMING.z);
   player.root.rotation.y = 0;
   player.setWeaponSheathed(true);
-  for (const npc of townNpcs) {
-    npc.root.position.set(npc.post.x, 0, npc.post.z);
-    if (npc.townPatrol) npc.townPatrol.targetIndex = 0;
-  }
-  showVillagers();
+  villageFolk.gather();
   // A night's rest heals everything.
   growToLevel(Infinity);
   combat.resetCompanions();
@@ -2682,12 +1993,12 @@ function applyJourneyProgress(checkpoint) {
   for (const saved of checkpoint.gates) {
     const gate = findGate(saved.corridorId);
     if (!gate?.roomIds.includes(saved.wallRoomId)) continue;
-    moveGateAssemblyToRoom(gate, saved.wallRoomId);
+    gateFrames.moveTo(gate, saved.wallRoomId);
     gate.open = false;
     gate.root.visible = true;
     if (gate.blocker) gate.blocker.visible = true;
     gateFx?.setClosedImmediate(gate);
-    for (const roomId of gate.roomIds) setGateWallFrameVisible(gate, roomId, saved.visibleFrames.includes(roomId));
+    for (const roomId of gate.roomIds) gateFrames.showFrame(gate, roomId, saved.visibleFrames.includes(roomId));
   }
   updateHealthUi();
   updateQuestUi();
@@ -2834,18 +2145,18 @@ function updateProgression() {
   const traversedGate = transition.traversedGate;
   if (traversedGate) {
     diagnostics?.onGateTraversal();
-    moveGateAssemblyToRoom(traversedGate, transition.roomId);
+    gateFrames.moveTo(traversedGate, transition.roomId);
     traversedGate.open = false;
     traversedGate.root.visible = true;
     if (traversedGate.blocker) traversedGate.blocker.visible = true;
     gateFx?.setClosedImmediate(traversedGate);
-    setGateWallFrameVisible(traversedGate, state.currentRoomId, true);
-    setGateWallFrameVisible(traversedGate, transition.roomId, true);
+    gateFrames.showFrame(traversedGate, state.currentRoomId, true);
+    gateFrames.showFrame(traversedGate, transition.roomId, true);
     traversedGate.fromRoomId = null;
     traversedGate.toRoomId = null;
   }
   state.currentRoomId = transition.roomId;
-  syncClosedGatesToRoom(transition.roomId);
+  gateFrames.mountAll(state.gates, transition.roomId);
   state.discoveredRooms.add(transition.roomId);
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
@@ -2908,13 +2219,15 @@ function isTargetableDummy(target) {
   return Boolean(target && target === townDummy && state.mode === 'town' && target.root.visible);
 }
 
+// From the camera through a spot in the window.
+function aimRay(clientX, clientY) {
+  pointerNdc.set((clientX / viewport.width) * 2 - 1, -(clientY / viewport.height) * 2 + 1);
+  raycaster.setFromCamera(pointerNdc, camera);
+}
+
 function pickActor(clientX, clientY) {
   if (!player) return null;
-  pointerNdc.set(
-    (clientX / window.innerWidth) * 2 - 1,
-    -(clientY / window.innerHeight) * 2 + 1,
-  );
-  raycaster.setFromCamera(pointerNdc, camera);
+  aimRay(clientX, clientY);
   const actorRoots = state.mode === 'town'
     ? (townDummy?.root.visible ? [townDummy.root] : [])
     : [player.root, ...enemies.filter(isTargetableEnemy).map((enemy) => enemy.root)];
@@ -2997,11 +2310,9 @@ function updateTargetMarker(delta = 0) {
 
 function updateHealthUi() {
   const ratio = Math.max(0, state.playerHp / state.playerMaxHp);
-  healthValue.textContent = `${Math.ceil(state.playerHp)} / ${state.playerMaxHp}`;
-  healthFill.style.width = `${ratio * 100}%`;
-  healthFill.style.background = ratio < 0.3
-    ? 'linear-gradient(90deg, #ad5e63, #d8866b)'
-    : 'linear-gradient(90deg, #e1a26a, #eacb8a)';
+  setText(healthValue, `${Math.ceil(state.playerHp)} / ${state.playerMaxHp}`);
+  setShare(healthFill, ratio);
+  healthFill.classList.toggle('is-low', ratio < 0.3);
   const chips = [];
   if (state.difficulty === 'heroic') {
     chips.push('<span class="status-chip is-danger">HEROIC</span>');
@@ -3037,14 +2348,14 @@ function updateHealthUi() {
     if (remaining !== null || !definition) continue;
     chips.push(`<span class="status-chip is-companion${down ? ' is-danger' : ''}">${definition.name.toUpperCase()} ${down ? 'DOWN' : `${Math.ceil((hp / maxHp) * 100)}%`}</span>`);
   }
-  playerStatus.innerHTML = chips.join('');
+  setHtml(playerStatus, chips.join(''));
 }
 
 function updateProgressUi() {
   const { level, share } = heroProgress();
   levelLine.classList.toggle('is-hidden', !isRunUnderWay(state));
   levelValue.textContent = `LEVEL ${level}`;
-  levelFill.style.transform = `scaleX(${share.toFixed(3)})`;
+  setShare(levelFill, share);
 }
 
 const STATUS_CHIPS = [
@@ -3074,8 +2385,8 @@ function updateTargetUi() {
       return;
     }
     targetCard.classList.remove('is-hidden');
-    targetName.textContent = selectedTarget.name;
-    targetFill.style.width = '100%';
+    setText(targetName, selectedTarget.name);
+    setShare(targetFill, 1);
     const summary = practiceMeter.summary(state.elapsed);
     const chips = [`<span class="status-chip">PRACTICE · ${summary.dps} DPS</span>`];
     if (summary.lastHit) {
@@ -3084,7 +2395,7 @@ function updateTargetUi() {
       chips.push('<span class="status-chip">PRESS 1, 2, 6</span>');
     }
     chips.push(...statusChips(selectedTarget));
-    targetStatus.innerHTML = chips.join('');
+    setHtml(targetStatus, chips.join(''));
     return;
   }
   if (!state.started) {
@@ -3097,8 +2408,8 @@ function updateTargetUi() {
     return;
   }
   targetCard.classList.remove('is-hidden');
-  targetName.textContent = target.name;
-  targetFill.style.width = `${Math.max(0, target.hp / target.maxHp) * 100}%`;
+  setText(targetName, target.name);
+  setShare(targetFill, target.hp / target.maxHp);
   const statuses = [];
   if (target.phase > 0) statuses.push(`<span class="status-chip is-danger">PHASE ${'I'.repeat(target.phase + 1)}</span>`);
   if (target.shield > 0) statuses.push('<span class="status-chip is-interruptible">SHIELD · BREAK IT WITH [2]</span>');
@@ -3110,7 +2421,7 @@ function updateTargetUi() {
       statuses.push(`<span class="status-chip is-danger">${target.pendingEnemyAttack.label}</span>`);
     }
   }
-  targetStatus.innerHTML = statuses.join('');
+  setHtml(targetStatus, statuses.join(''));
 }
 
 const ACTION_HINTS = {
@@ -3128,9 +2439,9 @@ function updateUltimateSlot(slot, ability) {
   const isFull = charge >= 1;
   slot.classList.toggle('is-charged', isFull && !ultimate);
   slot.classList.toggle('is-under-way', Boolean(ultimate));
-  slot.style.setProperty('--charge', (ultimate ? 0 : charge).toFixed(3));
-  slot.querySelector('strong').textContent = ultimate ? 'NOW' : isFull ? 'READY' : `${percent}%`;
-  slot.setAttribute('aria-label', `${ability.name}. ${isFull ? `Press ${SLOT_KEYS.ultimate}.` : `${percent}% full. Fighting fills it.`}`);
+  setVariable(slot, '--charge', (ultimate ? 0 : charge).toFixed(3));
+  setText(slotParts.get(slot).state, ultimate ? 'NOW' : isFull ? 'READY' : `${percent}%`);
+  setLabel(slot, `${ability.name}. ${isFull ? `Press ${SLOT_KEYS.ultimate}.` : `${percent}% full. Fighting fills it.`}`);
 }
 
 function updateActionUi() {
@@ -3158,11 +2469,12 @@ function updateActionUi() {
     slot.classList.toggle('is-empowered', (action === 'attack' && state.combat.frenzy > 0)
       || state.combat.primed.includes(action)
       || (action === 'guard' && state.combat.lifesteal > 0));
-    slot.style.setProperty('--cd-fill', `${cdFill.toFixed(1)}%`);
-    slot.querySelector('.cd-count').textContent = remaining > 0 ? remaining.toFixed(1) : '';
-    slot.querySelector('strong').textContent = locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : charges ? `READY ×${charges}` : 'READY';
+    setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
+    const { count, state: label } = slotParts.get(slot);
+    setText(count, remaining > 0 ? remaining.toFixed(1) : '');
+    setText(label, locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : charges ? `READY ×${charges}` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
-    slot.setAttribute('aria-label', `${ability.name}. Press ${slot.dataset.key}.${hint}`);
+    setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }
 }
 
@@ -3176,10 +2488,10 @@ function updateCastBar() {
   const remaining = Math.max(0, player.attackTimer);
   const progress = THREE.MathUtils.clamp(1 - remaining / total, 0, 1);
   castBar.classList.remove('is-hidden');
-  castBar.style.setProperty('--cast-color', ability.color);
-  castBarLabel.textContent = ability.name.toUpperCase();
-  castBarTime.textContent = `${remaining.toFixed(1)}s`;
-  castBarFill.style.transform = `scaleX(${progress.toFixed(3)})`;
+  setVariable(castBar, '--cast-color', ability.color);
+  setText(castBarLabel, ability.name.toUpperCase());
+  setText(castBarTime, `${remaining.toFixed(1)}s`);
+  setShare(castBarFill, progress);
 }
 
 function equippedDefinition() {
@@ -3273,57 +2585,7 @@ function useInventorySlot(index) {
   updateInventoryUi();
 }
 
-let lootGeometries = null;
-const lootMaterialsByItemId = new Map();
-
-function ensureLootAssets() {
-  if (!lootGeometries) {
-    const ring = new THREE.TorusGeometry(0.34, 0.025, 8, 28);
-    ring.rotateX(Math.PI / 2);
-    lootGeometries = {
-      equipmentCore: new THREE.OctahedronGeometry(0.25, 0),
-      consumableCore: new THREE.DodecahedronGeometry(0.21, 0),
-      ring,
-    };
-  }
-  return lootGeometries;
-}
-
-function lootMaterialsFor(itemId) {
-  let cached = lootMaterialsByItemId.get(itemId);
-  if (cached) return cached;
-  const item = ITEM_DEFS[itemId];
-  const color = new THREE.Color(item.color);
-  cached = {
-    core: new THREE.MeshStandardMaterial({
-      color,
-      emissive: color,
-      emissiveIntensity: 1.15,
-      roughness: 0.35,
-      metalness: item.kind === 'equipment' ? 0.65 : 0.18,
-      // These two let it share the frost cages' shader.
-      flatShading: true,
-      transparent: true,
-    }),
-    ring: new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.68 }),
-  };
-  lootMaterialsByItemId.set(itemId, cached);
-  return cached;
-}
-
-function createLootModel(itemId) {
-  const geometries = ensureLootAssets();
-  const materials = lootMaterialsFor(itemId);
-  const root = new THREE.Group();
-  root.add(
-    new THREE.Mesh(
-      ITEM_DEFS[itemId].kind === 'equipment' ? geometries.equipmentCore : geometries.consumableCore,
-      materials.core,
-    ),
-    new THREE.Mesh(geometries.ring, materials.ring),
-  );
-  return root;
-}
+const createLootModel = createLootModels(ITEM_DEFS);
 
 function createLootVisual(itemId, position) {
   const zoneId = zoneAtPosition(position)?.id ?? state.currentRoomId;
@@ -3493,7 +2755,7 @@ const gateLockKind = (gate) => GATE_LOCK_KIND_BY_CODE[gateVerdict(gate, false).c
 // Gates that the rules have just closed.
 function showClosed(closed) {
   for (const { gate, fromRoomId, toRoomId } of closed) {
-    mountGateFrameOnRoom(gate, fromRoomId, toRoomId);
+    gateFrames.mountOn(gate, fromRoomId, toRoomId);
     gate.root.visible = true;
     if (gate.blocker) gate.blocker.visible = true;
     gateFx?.setClosedImmediate(gate);
@@ -3508,10 +2770,10 @@ function openGate(gate) {
     return;
   }
   showClosed(applyGateOpen(state.gates, gate, state.currentRoomId));
-  setGateWallFrameVisible(gate, gate.fromRoomId, true);
-  setGateWallFrameVisible(gate, gate.toRoomId, true);
+  gateFrames.showFrame(gate, gate.fromRoomId, true);
+  gateFrames.showFrame(gate, gate.toRoomId, true);
   // Keep archway visible at the opening side so the iron leaves swing into the corridor.
-  moveGateAssemblyToRoom(gate, gate.fromRoomId);
+  gateFrames.moveTo(gate, gate.fromRoomId);
   gate.root.visible = true;
   if (gate.blocker) gate.blocker.visible = false;
   const swingAxis = gate.travelsAlongZ ? 'z' : 'x';
@@ -3696,14 +2958,10 @@ function currentObjective() {
 
 function updateQuestUi() {
   const { title, detail } = currentObjective();
-  objective.textContent = title;
-  objectiveDetail.textContent = detail;
-  if (state.mode === 'town') {
-    threatValue.textContent = 'SAFE';
-    return;
-  }
-  const threats = livingIn(state.currentRoomId);
-  threatValue.textContent = threats > 0 ? `${threats} HERE` : 'CLEAR';
+  setText(objective, title);
+  setText(objectiveDetail, detail);
+  const threats = state.mode === 'town' ? 0 : livingIn(state.currentRoomId);
+  setText(threatValue, state.mode === 'town' ? 'SAFE' : threats > 0 ? `${threats} HERE` : 'CLEAR');
 }
 
 const isNear = ({ roomId, position: [x, z] }, reach) => roomId === state.currentRoomId
@@ -3738,68 +2996,53 @@ function interactionCandidate() {
 // Whether E was pressed once at the bell. The second press rings it.
 let bellAsked = false;
 
-function updateInteractionUi() {
-  if (!isRunActive()) {
-    interaction.classList.add('is-hidden');
-    return;
-  }
+// What key E would do here, or why it would not.
+function interactionHint() {
+  const press = (what) => `Press <kbd>E</kbd> ${what}`;
   if (state.mode === 'town') {
-    const nearbyNpc = npcInReach();
-    if (state.teleporting) {
-      interaction.classList.remove('is-hidden');
-      interaction.textContent = state.chapter === 'shore' ? 'Elin is opening the coast road…' : 'The hunter is opening the crypt path…';
-    } else if (nearbyNpc) {
-      interaction.classList.remove('is-hidden');
-      interaction.innerHTML = `Press <kbd>E</kbd> to speak with ${nearbyNpc.name}`;
-    } else {
-      interaction.classList.add('is-hidden');
-    }
-    return;
+    if (state.teleporting) return state.chapter === 'shore' ? 'Elin is opening the coast road…' : 'The hunter is opening the crypt path…';
+    const npc = npcInReach();
+    return npc && press(`to speak with ${npc.name}`);
   }
-  const candidate = interactionCandidate();
-  if (candidate?.kind !== 'bell') bellAsked = false;
-  if (!candidate) {
-    interaction.classList.add('is-hidden');
-    return;
-  }
-  interaction.classList.remove('is-hidden');
-  if (candidate.kind === 'loot') {
-    if (state.inventory.includes(null)) {
-      interaction.innerHTML = `Press <kbd>E</kbd> to collect ${ITEM_DEFS[candidate.item.itemId].name.toLowerCase()}`;
-    } else {
-      interaction.textContent = 'Backpack full. Press × on an item to drop it.';
+  const { kind, item } = interactionCandidate() ?? {};
+  if (kind !== 'bell') bellAsked = false;
+  switch (kind) {
+    case undefined:
+      return null;
+    case 'loot':
+      return state.inventory.includes(null)
+        ? press(`to collect ${ITEM_DEFS[item.itemId].name.toLowerCase()}`)
+        : 'Backpack full. Press × on an item to drop it.';
+    case 'chest':
+      return press(item.id === 'crown-rest' ? 'to put the crown back' : `to open ${item.name.toLowerCase()}`);
+    case 'passage':
+      return passageBlockReason(item) ?? press(`to take ${item.name}`);
+    case 'bell':
+      if (bellBlock(state)) return null;
+      return press(bellAsked
+        ? `again to take back every point in ${skillsLearned()} ${skillsLearned() === 1 ? 'skill' : 'skills'}`
+        : 'to ring the bell and learn your skills anew');
+    case 'tale': {
+      const { kind: tale, name, told, lines } = item;
+      return press(tale === 'person' ? `to speak with ${name}` : told > 0 && told < lines.length ? 'to turn it over' : `to read the ${name.toLowerCase()}`);
     }
-  } else if (candidate.kind === 'chest') {
-    interaction.innerHTML = `Press <kbd>E</kbd> to ${candidate.item.id === 'crown-rest' ? 'put the crown back' : `open ${candidate.item.name.toLowerCase()}`}`;
-  } else if (candidate.kind === 'passage') {
-    const reason = passageBlockReason(candidate.item);
-    if (reason) interaction.textContent = reason;
-    else interaction.innerHTML = `Press <kbd>E</kbd> to take ${candidate.item.name}`;
-  } else if (candidate.kind === 'bell') {
-    const reason = bellBlock(state);
-    interaction.classList.toggle('is-hidden', reason !== null);
-    if (reason) interaction.textContent = reason;
-    else if (bellAsked) interaction.innerHTML = `Press <kbd>E</kbd> again to take back every point in ${skillsLearned()} ${skillsLearned() === 1 ? 'skill' : 'skills'}`;
-    else interaction.innerHTML = 'Press <kbd>E</kbd> to ring the bell and learn your skills anew';
-  } else if (candidate.kind === 'tale') {
-    const { kind, name, told, lines } = candidate.item;
-    const what = kind === 'person' ? `speak with ${name}` : told > 0 && told < lines.length ? 'turn it over' : `read the ${name.toLowerCase()}`;
-    interaction.innerHTML = `Press <kbd>E</kbd> to ${what}`;
-  } else {
-    const verdict = gateOpenVerdict(candidate.item);
-    if (!verdict.ok) {
-      interaction.classList.toggle('is-hidden', !verdict.message);
-      interaction.textContent = verdict.message;
-      return;
+    default: {
+      const verdict = gateOpenVerdict(item);
+      if (!verdict.ok) return verdict.message;
+      const destinationId = item.roomIds.find((id) => id !== state.currentRoomId);
+      const { sign } = item.corridor;
+      const way = press(`to open the way to ${(ZONE_BY_ID.get(destinationId)?.label ?? 'the next chamber').toLowerCase()}`);
+      return sign && livingIn(destinationId) > 0
+        ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sign.detail} Worth a skill point, and you may skip it.</span>`
+        : way;
     }
-    const destinationId = candidate.item.roomIds.find((id) => id !== state.currentRoomId);
-    const destination = ZONE_BY_ID.get(destinationId);
-    const { sign } = candidate.item.corridor;
-    const way = `Press <kbd>E</kbd> to open the way to ${(destination?.label ?? 'the next chamber').toLowerCase()}`;
-    interaction.innerHTML = sign && livingIn(destinationId) > 0
-      ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sign.detail} Worth a skill point, and you may skip it.</span>`
-      : way;
   }
+}
+
+function updateInteractionUi() {
+  const hint = isRunActive() ? interactionHint() : null;
+  interaction.classList.toggle('is-hidden', !hint);
+  if (hint) setHtml(interaction, hint);
 }
 
 function updateInterface(delta, force = false) {
@@ -3814,19 +3057,6 @@ function updateInterface(delta, force = false) {
   diagnostics?.publish();
 }
 
-// Burst particles share one frozen geometry and draw from a pool of meshes.
-// Each particle keeps its own material so randomized lifetimes can fade
-// independently; released slots are reused, live ones never are.
-let sharedSpellRingGeometry = null;
-
-function ensureSharedCombatGeometries() {
-  ensureLootAssets();
-  if (!sharedSpellRingGeometry) {
-    sharedSpellRingGeometry = new THREE.TorusGeometry(1, 0.04, 8, 28);
-    sharedSpellRingGeometry.rotateX(Math.PI / 2);
-  }
-}
-
 function spawnBurst(position, color = 0xf0c071, count = 12) {
   spellShow.sparkle(position, color, count);
 }
@@ -3837,7 +3067,6 @@ function spellTargetPosition(target, position) {
 
 const TRAIL_SECONDS = 0.022;
 const LAUNCH_SOUNDS = { silence: 'arrow-launch', shield: 'thrown-axe', axe: 'thrown-axe' };
-const IMPACT_SOUNDS = { silence: 'arrow-impact', shield: 'bash', axe: 'axe' };
 
 // Flies a bolt from the hands of whoever casts it, and calls `arrive` when it gets there.
 function spawnSpellProjectile(slot, ability, target, arrive, { from = 'hero' } = {}) {
@@ -3891,8 +3120,6 @@ function updateSpellProjectiles(delta) {
   }
 }
 
-// What an ability looks like: a version of a skill may have a look of its own.
-const lookOf = (ability) => ability.look ?? ability.icon;
 // The numbers behind a zone, which can be one part of an ability. See lasting.js.
 const rulesOfZone = ({ part }, ability) => (part ? { radius: ability.radius, ...ability[part] } : ability);
 
@@ -3973,9 +3200,13 @@ function updateMist(delta) {
   }, moodLighting.mist);
 }
 
-// Two full turns while the whirlwind lasts. Only the model turns, not the hero.
-const WHIRL_SECONDS = 0.5;
+// Only the model turns, not the hero.
 let whirlSeconds = 0;
+
+function spinHero(seconds) {
+  if (seconds === 0) stopWhirl();
+  else if (!settings.reducedMotion) whirlSeconds = seconds;
+}
 
 function stopWhirl() {
   whirlSeconds = 0;
@@ -3998,7 +3229,7 @@ function stopHeroAction() {
   skillProps.clear();
   player.glide = null;
   stopWhirl();
-  endLightFlash();
+  dungeonLights.endFlash();
 }
 
 function updateWhirl(delta) {
@@ -4027,7 +3258,7 @@ function spawnCombatText(position, text, color = '#f3d093', height = 1.55, kind 
 }
 
 function updateCombatTexts(delta) {
-  combatTextPool.update(delta, camera);
+  combatTextPool.update(delta, camera, viewport);
 }
 
 let bossShown = null;
@@ -4053,12 +3284,12 @@ function updateBossBar() {
     }
   }
   if (!boss) return;
-  bossFill.style.transform = `scaleX(${(boss.hp / boss.maxHp).toFixed(3)})`;
-  bossShield.style.transform = `scaleX(${boss.maxShield > 0 ? (boss.shield / boss.maxShield).toFixed(3) : 0})`;
+  setShare(bossFill, boss.hp / boss.maxHp);
+  setShare(bossShield, boss.maxShield > 0 ? boss.shield / boss.maxShield : 0);
   const attack = boss.pendingEnemyAttack;
   const note = attack?.shapes ? (isInterruptibleAttack(attack) ? `${attack.label} · break it with 2` : attack.label)
     : boss.shield > 0 ? 'Shielded · break it with 2' : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
-  if (bossNote.textContent !== note) bossNote.textContent = note;
+  setText(bossNote, note);
   bossBar.classList.toggle('is-casting', Boolean(attack?.shapes));
 }
 
@@ -4067,134 +3298,36 @@ const isDisguised = (enemy) => ENEMY_PROFILES[enemy.profileKey].disguised === tr
 
 // The gate to a champion says what waits behind it, before anyone opens it.
 function updateGateSign() {
-  let shown = null;
-  if (state.mode === 'dungeon') {
-    for (const gate of state.gates) {
-      const { sign, connects } = gate.corridor;
-      if (!sign || gate.open || state.currentRoomId !== connects[0] || livingIn(connects[1]) === 0) continue;
-      if (player.root.position.distanceTo(gate.position) < 9) shown = gate;
-    }
-  }
-  if (shown) {
-    projectedAnchor.copy(shown.position).setY(3.7).project(camera);
-    // Someone who turned the camera away sees no sign.
-    if (Math.abs(projectedAnchor.z) > 1 || Math.abs(projectedAnchor.x) > 1 || Math.abs(projectedAnchor.y) > 1) shown = null;
-  }
-  if (shown) {
-    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    gateSign.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    if (gateSignName.textContent !== shown.corridor.sign.name) gateSignName.textContent = shown.corridor.sign.name;
-  }
-  gateSign.classList.toggle('is-hidden', shown === null);
+  const near = state.mode === 'dungeon' && state.gates.find(({ open, position, corridor: { sign, connects } }) => (
+    sign && !open && state.currentRoomId === connects[0] && livingIn(connects[1]) > 0 && player.root.position.distanceTo(position) < 9));
+  // Someone who turned the camera away sees no sign.
+  if (!near) gateSign.classList.add('is-hidden');
+  else if (nameplates.sign(gateSign, near.position)) setText(gateSignName, near.corridor.sign.name);
 }
 
-function updateEnemyNameplates() {
-  for (const enemy of enemies) {
-    const nameplate = enemy.nameplate;
-    if (!nameplate) continue;
-    const distance = player.root.position.distanceTo(enemy.root.position);
-    // Whoever is still asleep behind an open gate has no name yet.
-    // A boss has the bar at the top of the screen.
-    if (enemy.dead || !enemy.root.visible || !isEnemyAccessible(enemy) || isDisguised(enemy) || enemy === bossShown || distance > 11) {
-      nameplate.element.classList.add('is-hidden');
-      continue;
-    }
-    projectedAnchor.copy(enemy.root.position);
-    projectedAnchor.y += enemy.height + 0.48;
-    projectedAnchor.project(camera);
-    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1
-      && x > -70 && x < window.innerWidth + 70
-      && y > 20 && y < window.innerHeight + 40;
-    nameplate.element.classList.toggle('is-hidden', !visible);
-    if (!visible) continue;
-    nameplate.element.classList.toggle('is-alerted', enemy.awake && state.combatStarted);
-    nameplate.element.classList.toggle('is-selected', selectedTarget === enemy);
-    nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    nameplate.healthFill.style.width = `${Math.max(0, enemy.hp / enemy.maxHp) * 100}%`;
-    nameplate.shield.classList.toggle('is-hidden', enemy.shield <= 0);
-    if (enemy.shield > 0) nameplate.shieldFill.style.width = `${(enemy.shield / enemy.maxShield) * 100}%`;
-    const attack = enemy.pendingEnemyAttack;
-    if (!attack?.label) {
-      nameplate.cast.classList.add('is-hidden');
-      nameplate.cast.classList.remove('is-interruptible');
-      continue;
-    }
-    const interruptible = isInterruptibleAttack(attack);
-    const progress = THREE.MathUtils.clamp(1 - attack.remaining / attack.duration, 0, 1);
-    nameplate.cast.classList.remove('is-hidden');
-    nameplate.cast.classList.toggle('is-interruptible', interruptible);
-    nameplate.castLabel.textContent = interruptible ? `${attack.label} · [2]` : attack.label;
-    nameplate.castFill.style.width = `${progress * 100}%`;
-  }
-}
-
-function updateCompanionNameplates() {
-  for (const { nameplate, companion, root, height } of companionActors) {
-    if (!companion || companion.down || !root.visible || state.mode !== 'dungeon') {
-      nameplate.element.classList.add('is-hidden');
-      continue;
-    }
-    projectedAnchor.copy(root.position);
-    projectedAnchor.y += height + 0.35;
-    projectedAnchor.project(camera);
-    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    const visible = Math.abs(projectedAnchor.z) <= 1
-      && x > -70 && x < window.innerWidth + 70
-      && y > 20 && y < window.innerHeight + 40;
-    nameplate.element.classList.toggle('is-hidden', !visible);
-    if (!visible) continue;
-    nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    nameplate.healthFill.style.width = `${(companion.hp / companion.maxHp) * 100}%`;
-  }
-}
-
-function updatePersonNameplate({ nameplate: { element }, root, height }, isWanted) {
-  if (!root.visible || player.root.position.distanceTo(root.position) > 15) {
-    element.classList.add('is-hidden');
+function updateNameplates() {
+  const isNear = ({ root }, reach) => root.visible && player.root.position.distanceTo(root.position) <= reach;
+  const namePerson = (person, isWanted, reach = 15) => {
+    if (isNear(person, reach)) nameplates.person(person, isWanted);
+    else nameplates.hide(person);
+  };
+  if (state.mode === 'town') {
+    const wanted = storyRole(state);
+    for (const npc of townNpcs) namePerson(npc, npc.role === wanted);
+    namePerson(townDummy, selectedTarget === townDummy, 16);
     return;
   }
-  projectedAnchor.copy(root.position);
-  projectedAnchor.y += height + 0.42;
-  projectedAnchor.project(camera);
-  const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-  const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-  const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1
-    && x > -70 && x < window.innerWidth + 70
-    && y > 20 && y < window.innerHeight + 40;
-  element.classList.toggle('is-hidden', !visible);
-  if (!visible) return;
-  element.classList.toggle('is-hunter', isWanted);
-  element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-}
-
-function updateTownNpcNameplates() {
-  const wanted = storyRole(state);
-  for (const npc of townNpcs) updatePersonNameplate(npc, npc.role === wanted);
-  if (townDummy?.nameplate) {
-    const nameplate = townDummy.nameplate;
-    const distance = player.root.position.distanceTo(townDummy.root.position);
-    if (state.mode !== 'town' || !townDummy.root.visible || distance > 16) {
-      nameplate.element.classList.add('is-hidden');
-      return;
-    }
-    projectedAnchor.copy(townDummy.root.position);
-    projectedAnchor.y += townDummy.height + 0.42;
-    projectedAnchor.project(camera);
-    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1
-      && x > -70 && x < window.innerWidth + 70
-      && y > 20 && y < window.innerHeight + 40;
-    nameplate.element.classList.toggle('is-hidden', !visible);
-    if (visible) {
-      nameplate.element.classList.toggle('is-hunter', selectedTarget === townDummy);
-      nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
-    }
+  for (const enemy of enemies) {
+    // Whoever is still asleep behind an open gate has no name yet.
+    // A boss has the bar at the top of the screen.
+    if (enemy.dead || enemy === bossShown || !isNear(enemy, 11) || !isEnemyAccessible(enemy) || isDisguised(enemy)) nameplates.hide(enemy);
+    else nameplates.enemy(enemy, { isAlerted: enemy.awake && state.combatStarted, isSelected: selectedTarget === enemy });
   }
+  for (const beast of companionActors) {
+    if (!beast.companion || beast.companion.down || !beast.root.visible) nameplates.hide(beast);
+    else nameplates.companion(beast);
+  }
+  for (const person of tales.people) namePerson(person, true);
 }
 
 // --- Combat presentation -------------------------------------------------
@@ -4238,13 +3371,12 @@ const combat = createCombat({
     },
     heading: () => (steeredByHand() ? Math.atan2(movementDirection.x, movementDirection.z) : null),
   },
-  emit: (type, payload) => COMBAT_EFFECTS[type]?.(payload),
+  emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),
 });
 
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
 const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a', poison: '#9be04a' };
-const STATUS_COLORS = { frozen: '#bfe7fa', stunned: '#ffe08a', afraid: '#d8a8ff', pinned: '#f0e2c4' };
 
 const COMBAT_EFFECTS = {
   missed({ ability }) {
@@ -4269,7 +3401,7 @@ const COMBAT_EFFECTS = {
     if (ability.kind === 'melee') {
       if (slot === 'interrupt') addCameraFeedback(ability.splash ? 0.2 : 0.12, ability.splash ? 1.7 : 1.1);
     } else if (ability.kind === 'burst') {
-      if (ability.icon === 'whirlwind' && !settings.reducedMotion) whirlSeconds = WHIRL_SECONDS;
+      if (ability.icon === 'whirlwind') spinHero(WHIRL_SECONDS);
       addCameraFeedback(0.16, 1.4);
     } else if (ability.kind === 'blast') {
       addCameraFeedback(0.26, 2);
@@ -4280,68 +3412,6 @@ const COMBAT_EFFECTS = {
       if (ability.kind === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
     }
     if (ability.kind === 'wall') spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
-  },
-
-  lines({ ability, lines }) {
-    spellShow.lines(lookOf(ability), { lines, ability });
-    if (ability.returnsAfter) skillProps.throwAxe(lines[0], ability.returnsAfter, player.handWeapon);
-    addCameraFeedback(0.2, 1.7);
-  },
-
-  'line-back'({ line }) {
-    spellShow.lineBack(line, AXE_RETURN_SECONDS);
-    skillProps.throwAxe(line, AXE_RETURN_SECONDS, player.handWeapon);
-    playSfx('thrown-axe');
-  },
-
-  zone({ zone, ability, rules }) {
-    spellShow.zone(zone.part ?? lookOf(ability), zone, rules);
-    if (ability.icon === 'warBanner') skillProps.plantBanner(zone, ability.seconds, zone.follow === 'hero' ? player.root.position : null);
-    if (lookOf(ability) === 'orbitingAxe') skillProps.orbitAxe(player.root.position, ability, player.handWeapon);
-    // The whirlwind keeps its Knight spinning.
-    if (zone.part === 'spin' && !settings.reducedMotion) whirlSeconds = rules.seconds;
-  },
-
-  // The skill behind it is gone, or its time is up.
-  'zone-over'({ zone }) {
-    const ability = kit.abilities[zone.slot];
-    if (zone.part === 'spin') stopWhirl();
-    if (!ability || lookOf(ability) === 'orbitingAxe') skillProps.catchAxe();
-  },
-
-  impact({ x, z, radius }) {
-    spellShow.hammerFell({ x, y: 0, z }, radius);
-    playSfx('meteor');
-    addCameraFeedback(0.3, 2.2);
-  },
-
-  // A zone ends with a blow of its own.
-  finale({ zone, ability, radius }) {
-    spellShow.finale(lookOf(ability), { x: zone.x, y: 0, z: zone.z }, radius, { turn: zone.turn, length: ability.length });
-    playSfx(ability.icon === 'gravityWell' ? 'collapse' : 'meteor');
-    addCameraFeedback(0.28, 2);
-  },
-
-  blades({ lines }) {
-    for (const line of lines) spellShow.blade(line);
-    playSfx('sword');
-  },
-
-  bounced({ ability, path }) {
-    spellShow.bounced(path.map((enemy) => enemy.root.position), ability.color);
-  },
-
-  flourish({ ability }) {
-    spellShow.flourish(player.root.position, ability.flourish.radius, ability.color);
-    if (!settings.reducedMotion) whirlSeconds = WHIRL_SECONDS * 0.7;
-    playSfx('whirlwind');
-    addCameraFeedback(0.18, 1.5);
-  },
-
-  flurry({ target, index }) {
-    spellShow.slashed(target.root.position, index);
-    playSfx('sword');
-    addCameraFeedback(0.1, 0.8);
   },
 
   'ultimate-ready'() {
@@ -4368,81 +3438,15 @@ const COMBAT_EFFECTS = {
     ultimateShow.sweep({ turn, enemies: enemies.map(({ root }) => root.position) });
   },
 
-  // A blow while time stands still waits until it goes on.
-  'enemy-held'({ enemy, amount }) {
-    spellShow.struck(enemy.root.position, '#c9a2ff');
-    spawnCombatText(enemy.root.position, `(${Math.round(amount)})`, '#c9a2ff', enemy.height + 0.3, 'damage');
-  },
-
   'ultimate-over'() {
     ultimateShow.over();
     moodLighting.cast(null);
-    applyDungeonLights();
-  },
-
-  shockwave({ line, ability }) {
-    spellShow.wave(line, ability.wave.width);
-    playSfx('lance');
-    addCameraFeedback(0.16, 1.3);
-  },
-
-  spikes({ x, z, radius }) {
-    spellShow.rockSpikes({ x, y: 0, z }, radius);
-    playSfx('spikes');
-    addCameraFeedback(0.2, 1.6);
-  },
-
-  lodged({ target, seconds }) {
-    skillProps.stickAxe(target.root, seconds, player.handWeapon);
-  },
-
-  stomp({ radius }) {
-    spellShow.stomped(player.root.position, radius);
-    addCameraFeedback(0.14, 1);
-  },
-
-  shell({ seconds }) {
-    spellShow.iceShell(player.root.position, seconds);
-    playSfx('grasp');
-  },
-
-  nova() {
-    spellShow.release('glacialNova', { hero: player.root.position, yaw: 0, target: null, ability: kit.abilities.signature, color: 0x8fdcff });
-    playSfx('glacial-nova');
-    addCameraFeedback(0.24, 1.8);
-  },
-
-  payback({ radius }) {
-    spellShow.wardBurst(player.root.position, radius, true);
-    playSfx('ward-burst');
-    addCameraFeedback(0.28, 2);
+    dungeonLights.apply();
   },
 
   growth({ seconds }) {
     spellShow.grown(player.root.position, seconds);
     for (const { companion, root } of companionActors) if (companion && !companion.down) spellShow.arrived(root.position, 0x9be86a);
-  },
-
-  pounce({ target }) {
-    spellShow.marked(target.root.position);
-  },
-
-  'chain-reaction'({ enemy, radius }) {
-    spellShow.meteorLanded(enemy.root.position, radius);
-    playSfx('fire-impact');
-    addCameraFeedback(0.16, 1.2);
-  },
-
-  'light-burst'({ radius }) {
-    spellShow.lightBurst(player.root.position, radius);
-    playSfx('ward-burst');
-    addCameraFeedback(0.24, 1.8);
-  },
-
-  'image-burst'({ x, z, radius }) {
-    spellShow.wardBurst({ x, y: 0, z }, radius);
-    playSfx('ward-burst');
-    addCameraFeedback(0.18, 1.4);
   },
 
   ready({ slot }) {
@@ -4453,57 +3457,11 @@ const COMBAT_EFFECTS = {
     button?.classList.add('is-ready-again');
   },
 
-  'meteor-falling'({ ability, x, z, seconds }) {
-    spellShow.meteorFalling({ x, y: 0, z }, seconds, ability.meteors.radius);
-  },
-
-  'meteor-landed'({ x, z, radius }) {
-    spellShow.meteorLanded({ x, y: 0, z }, radius);
-    playSfx('meteor');
-    addCameraFeedback(0.14, 1);
-  },
-
-  aftershock({ x, z, radius }) {
-    spellShow.aftershock({ x, y: 0, z }, radius);
-    playSfx('earthsplitter');
-    addCameraFeedback(0.24, 1.8);
-  },
-
-  'icy-death'({ enemy, radius }) {
-    spellShow.iceBurst(enemy.root.position, radius);
-    playSfx('shatter');
-    addCameraFeedback(0.14, 1.2);
-  },
-
-  'ward-burst'({ radius }) {
-    spellShow.wardBurst(player.root.position, radius);
-    playSfx('ward-burst');
-    addCameraFeedback(0.2, 1.6);
-  },
-
-  riposte({ enemy }) {
-    spellShow.riposted(player.root.position, enemy.root.position);
-    playSfx('bash');
-  },
-
   'last-stand'() {
     const saving = state.combat.ultimate ? 'YOU CANNOT DIE!' : state.combat.frenzy > 0 ? 'UNDYING!' : 'LAST STAND!';
     spellShow.stoodFast(player.root.position);
     spawnCombatText(player.root.position, saving, '#ffe08a', player.height + 0.8, 'boss');
     playSfx('shield-wall');
-  },
-
-  pierced({ lines }) {
-    for (const line of lines) spellShow.pierced(line);
-  },
-
-  marked({ enemy }) {
-    spellShow.marked(enemy.root.position);
-  },
-
-  mended({ companion, patient }) {
-    spellShow.soothed(companion.actor.root.position, positionOf(patient));
-    if (patient !== 'hero') spawnCombatText(positionOf(patient), 'HEALED', '#9fe1bb', patient.actor.height + 0.2, 'heal');
   },
 
   'level-up'({ level }) {
@@ -4519,11 +3477,6 @@ const COMBAT_EFFECTS = {
 
   'companion-changed'({ companion }) {
     fitCompanionActor(companion);
-  },
-
-  // A bolt reached its target. The hit itself follows as 'enemy-hit'.
-  landed({ ability, target }) {
-    showImpact(ability.projectile, target.root.position);
   },
 
   warded({ seconds }) {
@@ -4586,10 +3539,6 @@ const COMBAT_EFFECTS = {
   snared({ seconds }) {
     spawnCombatText(player.root.position, 'WEBBED', '#e4e8ff', player.height + 0.5);
     setToast(`Webbed: you walk slowly for ${seconds} seconds. A dash or a blink still works.`, 1800);
-  },
-
-  'enemy-status'({ enemy, status }) {
-    spawnCombatText(enemy.root.position, status.toUpperCase(), STATUS_COLORS[status], enemy.height + 0.55);
   },
 
   interrupted({ enemy, attack }) {
@@ -4710,12 +3659,6 @@ const COMBAT_EFFECTS = {
     releaseCompanionActor(companion);
   },
 };
-
-function showImpact(projectile, position) {
-  spellShow.impact(projectile, position);
-  playSfx(IMPACT_SOUNDS[projectile] ?? `${projectile}-impact`);
-  addCameraFeedback(projectile === 'frost' ? 0.1 : ['shield', 'axe'].includes(projectile) ? 0.16 : 0.06, 0.8);
-}
 
 // --- Companions ----------------------------------------------------------
 
@@ -4997,8 +3940,6 @@ function applyPlayerAction() {
 
 const RUSH_STEP = 0.3;
 const DASH_SECONDS = 0.18;
-// About as long as the axe took to fly out.
-const AXE_RETURN_SECONDS = 0.45;
 
 // Carries the hero to the target during a rush, so the blow lands on arrival.
 function updateRush(delta) {
@@ -5188,9 +4129,7 @@ function updatePlayer(delta) {
         player.play(['idle']);
         if (chest && player.root.position.distanceTo(chest.position) <= INTERACT_RADII.chest) clickChest(chest);
       } else {
-        clickMovePulse += delta;
-        const marker = state.mode === 'town' ? clickMoveMarkerTown : clickMoveMarkerDungeon;
-        if (marker?.visible) marker.scale.setScalar(0.36 + Math.sin(clickMovePulse * 7) * 0.05);
+        clickMarkers.pulse(state.mode, delta);
       }
     } else if (player.attackLock <= 0) {
       player.play(['idle']);
@@ -5454,7 +4393,7 @@ function takePassage(passage) {
   state.currentRoomId = roomId;
   state.currentZoneId = roomId;
   state.discoveredRooms.add(roomId);
-  syncClosedGatesToRoom(roomId);
+  gateFrames.mountAll(state.gates, roomId);
   updateZoneVisibility(roomId, true);
   foes.enterRoom();
   foeShow.clear();
@@ -5555,7 +4494,16 @@ function finishRun(success) {
   controls.enabled = false;
   clearCombatView();
   const stats = runTracker.getStats(state.elapsed);
-  renderRunSummary(stats);
+  showSummary([
+    ['Hero', kit.hero.name],
+    ['Level', heroProgress().level],
+    ['Skills learned', `${skillsLearned()} (${state.learned.length} levels)`],
+    ['Difficulty', difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name],
+    ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
+    ['Damage Dealt', stats.damageDealt],
+    ['Interrupts', stats.castsInterrupted],
+    ['Attacks Dodged', stats.attacksDodged],
+  ]);
   if (success) {
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
     endTitle.textContent = 'The crown is back.';
@@ -5570,9 +4518,9 @@ function finishRun(success) {
     });
     sessionDeedRecord = record;
     const displayEarned = [...new Set([...earnedIds, ...newlyUnlocked])];
-    renderEarnedDeedChips(displayEarned, newlyUnlocked);
-    renderDeathRecap([]);
-    renderDeedsPanel();
+    showEarnedDeeds(displayEarned, newlyUnlocked);
+    showRecap([]);
+    showDeeds(sessionDeedRecord);
   } else {
     endEyebrow.textContent = DEFEATS[state.chapter].title.toUpperCase();
     endTitle.textContent = DEFEATS[state.chapter].last;
@@ -5580,8 +4528,8 @@ function finishRun(success) {
       ? 'Retry from the last chamber you entered with full vitality, or start a new delve.'
       : 'Try again and keep the dead at sword’s reach.';
     restartButton.textContent = checkpoint ? 'Retry from checkpoint' : 'Try again';
-    renderEarnedDeedChips([], []);
-    renderDeathRecap(runTracker.getDeathRecap());
+    showEarnedDeeds([], []);
+    showRecap(runTracker.getDeathRecap());
   }
   endNewGameButton.classList.toggle('is-hidden', success || !checkpoint);
   endScreen.classList.remove('is-hidden');
@@ -5619,7 +4567,9 @@ function setPaused(paused) {
     castBar.classList.add('is-hidden');
     setPauseTab('settings');
     applySettingsEffects();
-    renderDeedsPanel();
+    // Another tab may have earned something since.
+    if (saveStorage) sessionDeedRecord = readDeeds(saveStorage);
+    showDeeds(sessionDeedRecord);
   }
   // Keep keyboard focus and clicks inside the modal pause screen.
   for (const element of app.children) {
@@ -5784,11 +4734,7 @@ function stopHovering() {
 
 function issueClickMove(clientX, clientY) {
   if (!canPlay() || !player || player.dead || state.teleporting) return;
-  pointerNdc.set(
-    (clientX / window.innerWidth) * 2 - 1,
-    -(clientY / window.innerHeight) * 2 + 1,
-  );
-  raycaster.setFromCamera(pointerNdc, camera);
+  aimRay(clientX, clientY);
   if (!raycaster.ray.intersectPlane(groundPlane, groundClickHit)) return;
   const bounds = navigation.modeBounds();
   const targetX = THREE.MathUtils.clamp(groundClickHit.x, bounds.minX + 0.6, bounds.maxX - 0.6);
@@ -5802,19 +4748,11 @@ function startWalk(targetX, targetZ) {
   chestAhead = null;
   clickMoveTarget.set(targetX, 0, targetZ);
   clickMoveActive = true;
-  clickMovePulse = 0;
   if (state.mode === 'dungeon') {
     state.started = true;
     state.combatStarted = true;
   }
-  const marker = state.mode === 'town' ? clickMoveMarkerTown : clickMoveMarkerDungeon;
-  const other = state.mode === 'town' ? clickMoveMarkerDungeon : clickMoveMarkerTown;
-  if (other) other.visible = false;
-  if (marker) {
-    marker.position.set(targetX, 0.06, targetZ);
-    marker.scale.setScalar(0.38);
-    marker.visible = true;
-  }
+  clickMarkers.show(state.mode, clickMoveTarget);
 }
 
 function updateHoverCursor(clientX, clientY) {
@@ -5822,11 +4760,7 @@ function updateHoverCursor(clientX, clientY) {
     stopHovering();
     return;
   }
-  pointerNdc.set(
-    (clientX / window.innerWidth) * 2 - 1,
-    -(clientY / window.innerHeight) * 2 + 1,
-  );
-  raycaster.setFromCamera(pointerNdc, camera);
+  aimRay(clientX, clientY);
   hoverRootsScratch.length = 0;
   if (state.mode === 'town') {
     if (townDummy?.root.visible) hoverRootsScratch.push(townDummy.root);
@@ -5865,22 +4799,6 @@ function updateHoverCursor(clientX, clientY) {
     canvas.dataset.hover = 'interact';
   } else {
     delete canvas.dataset.hover;
-  }
-}
-
-// Well within reach, or they would stop just too far away to talk.
-const POLITE_DISTANCE = INTERACT_RADII.npc - 0.3;
-
-function updateTownActors(delta) {
-  for (const animal of townAnimals) animal.update(delta);
-  for (const npc of townNpcs) {
-    npc.update(delta);
-    // Whoever the hero walks up to stops and turns to them.
-    const met = player.root.position.distanceTo(npc.root.position) < POLITE_DISTANCE;
-    if (met || staysAtPost(npc.role, state) || !updateTownNpcPatrol(npc, delta)) {
-      npc.face(player.root.position);
-      npc.play(['idle', 'idle_combat']);
-    }
   }
 }
 
@@ -5929,8 +4847,8 @@ function animate() {
         updateCombatTexts(delta);
       }
     } else {
-      updateTownActors(delta);
-      updateTownDummy(delta);
+      villageFolk.update(delta);
+      townDummy.update(delta);
       updateCompanions(delta);
       combat.tickWounds(delta);
       updateAbilityVisuals(delta);
@@ -5943,11 +4861,11 @@ function animate() {
   }
   if (isRunActive()) celebrate(delta);
   if (isRunActive()) {
-    updateBlobShadows();
+    blobShadows[state.mode].update(player, companionActors);
     updateCamera(delta);
     if (state.mode === 'dungeon') {
       const wardenPhaseTwo = isWardenPhaseTwo();
-      updateDungeonLightFlicker(state.elapsed);
+      dungeonLights.flicker(state.elapsed, ultimateShow.light, player.root.position);
       moodLighting.update(delta);
       const region = regionOf(state.currentRoomId);
       if (region === 'crypt') {
@@ -5974,12 +4892,8 @@ function animate() {
     state.overlayTimer -= delta;
     if (state.overlayTimer <= 0) {
       state.overlayTimer = 1 / 30;
-      if (state.mode === 'dungeon') {
-        updateEnemyNameplates();
-        updateCompanionNameplates();
-        for (const person of tales.people) updatePersonNameplate(person, true);
-        dropLabel.update();
-      } else updateTownNpcNameplates();
+      updateNameplates();
+      if (state.mode === 'dungeon') dropLabel.update();
       updateGateSign();
       updateBossBar();
     }
@@ -5989,7 +4903,7 @@ function animate() {
   }
   // Outside the run check, so the last blow finishes its effect behind the end screen.
   if (state.loaded && !state.paused && !state.heroScreenOpen) {
-    updateLightFlash(delta);
+    dungeonLights.updateFlash(delta);
     spellFx.update(delta, player.root.position);
   }
   const profile = window.__cryptProfile;
@@ -6000,13 +4914,15 @@ function animate() {
       calls: info.render.calls,
       tris: info.render.triangles,
       programs: info.programs?.length ?? 0,
-      lights: dungeonLightPool.filter((light) => light.intensity > 0).length,
+      lights: dungeonLights.countLit(),
     });
   }
   renderer.render(state.mode === 'town' ? townScene : dungeonScene, camera);
 }
 
 window.addEventListener('resize', () => {
+  viewport.width = window.innerWidth;
+  viewport.height = window.innerHeight;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer?.setSize(window.innerWidth, window.innerHeight);
@@ -6182,10 +5098,10 @@ async function prepareVillageGraphics() {
   for (const [object] of shown) object.visible = true;
   townScene.add(combatFxRoot);
   parkHeroEffects(true);
-  parkMarker(clickMoveMarkerTown, true);
+  parkMarker(clickMarkers.meshes.town, true);
   await renderer.compileAsync(townScene, camera);
   drawParked(townScene);
-  parkMarker(clickMoveMarkerTown, false);
+  parkMarker(clickMarkers.meshes.town, false);
   parkHeroEffects(false);
   for (const [object, visible] of shown) object.visible = visible;
   // Village ground is level with everyone's feet; crypt tiles stand higher.
@@ -6234,10 +5150,10 @@ function* prepareJourneyGraphics() {
   drawStep();
   yield;
   parkFoeEffects(true);
-  parkMarker(clickMoveMarkerDungeon, true);
+  parkMarker(clickMarkers.meshes.dungeon, true);
   cryptParticles.update(0, new Set([JOURNEYS[building.journey].entrance.roomId]), false);
   drawStep();
-  parkMarker(clickMoveMarkerDungeon, false);
+  parkMarker(clickMarkers.meshes.dungeon, false);
   parkFoeEffects(false);
   yield;
 
@@ -6349,7 +5265,7 @@ function getRenderMetrics() {
     programs: info.programs?.length ?? 0,
     geometries: info.memory.geometries,
     textures: info.memory.textures,
-    activeLights: dungeonLightPool.filter((light) => light.intensity > 0).length,
+    activeLights: dungeonLights.countLit(),
     resolutionScale: state.resolutionScale,
     pixelRatio: renderer.getPixelRatio(),
     shadowMapEnabled: renderer.shadowMap.enabled,

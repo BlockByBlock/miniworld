@@ -3,6 +3,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { installCharacterRimGlow } from './character-fx.js';
 import { measureBlade } from './blade-trail.js';
 import { createRelicBladeSparks } from './combat-vfx.js';
+import { element } from './dom.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { clearStatuses, tickStatuses } from './game/statuses.js';
 import { alignVisualToGround, assets } from './models.js';
@@ -32,7 +33,7 @@ const CLIP_CONTACT = {
 
 // How to play a clip so that its blow lands after `landsIn` seconds: where to
 // start, and for how long to play the wind-up at another speed first.
-export function timeStrike(clipName, landsIn, speed = 1) {
+function timeStrike(clipName, landsIn, speed = 1) {
   const contact = CLIP_CONTACT[clipName];
   if (!contact || landsIn === null) return { start: 0, leadSeconds: 0, leadSpeed: speed };
   if (landsIn * speed <= contact.at) return { start: contact.at - landsIn * speed, leadSeconds: 0, leadSpeed: speed };
@@ -71,46 +72,28 @@ export function attachEquipment(visual, assetKey, boneName, { scale = 1, positio
   return equipment;
 }
 
-function createHealthNameplate(actor) {
-  const element = document.createElement('div');
-  element.className = `enemy-nameplate is-hidden${actor.type === 'companion' ? ' is-companion' : ''}`;
-  const name = document.createElement('span');
-  name.className = 'enemy-nameplate-name';
-  name.textContent = actor.name;
-  const healthTrack = document.createElement('div');
-  healthTrack.className = 'enemy-nameplate-track';
-  const healthFillElement = document.createElement('span');
-  healthTrack.append(healthFillElement);
-  const shield = document.createElement('div');
-  shield.className = 'enemy-nameplate-shield is-hidden';
-  const shieldFill = document.createElement('span');
-  shield.append(shieldFill);
-  const cast = document.createElement('div');
-  cast.className = 'enemy-cast is-hidden';
-  const castLabel = document.createElement('span');
-  castLabel.className = 'enemy-cast-label';
-  const castTrack = document.createElement('div');
-  castTrack.className = 'enemy-cast-track';
-  const castFill = document.createElement('span');
-  castTrack.append(castFill);
-  cast.append(castLabel, castTrack);
-  element.append(name, shield, healthTrack, cast);
-  document.body.append(element);
-  return { element, healthFill: healthFillElement, shield, shieldFill, cast, castLabel, castFill };
+function createHealthNameplate({ name, type }) {
+  const healthFill = element('span');
+  const shieldFill = element('span');
+  const shield = element('div', 'enemy-nameplate-shield is-hidden', null, shieldFill);
+  const castLabel = element('span', 'enemy-cast-label');
+  const castFill = element('span');
+  const cast = element('div', 'enemy-cast is-hidden', null, castLabel, element('div', 'enemy-cast-track', null, castFill));
+  const plate = element(
+    'div', `enemy-nameplate is-hidden${type === 'companion' ? ' is-companion' : ''}`, null,
+    element('span', 'enemy-nameplate-name', name), shield, element('div', 'enemy-nameplate-track', null, healthFill), cast,
+  );
+  document.body.append(plate);
+  return { element: plate, healthFill, shield, shieldFill, cast, castLabel, castFill };
 }
 
-function createTownNameplate(actor) {
-  const element = document.createElement('div');
-  element.className = 'town-nameplate is-hidden';
-  const name = document.createElement('span');
-  name.className = 'town-nameplate-name';
-  name.textContent = actor.name;
-  const role = document.createElement('small');
-  role.className = 'town-nameplate-role';
-  role.textContent = actor.role;
-  element.append(name, role);
-  document.body.append(element);
-  return { element };
+export function createTownNameplate({ name, role }) {
+  const plate = element(
+    'div', 'town-nameplate is-hidden', null,
+    element('span', 'town-nameplate-name', name), element('small', 'town-nameplate-role', role),
+  );
+  document.body.append(plate);
+  return { element: plate };
 }
 
 export class Actor {

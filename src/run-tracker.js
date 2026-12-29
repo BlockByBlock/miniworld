@@ -68,7 +68,7 @@ export function formatDuration(seconds) {
 }
 
 // Saved with each checkpoint so a resumed delve keeps its whole history.
-export const RUN_STAT_KEYS = Object.freeze([
+const RUN_STAT_KEYS = Object.freeze([
   'damageDealt',
   'damageTaken',
   'damageAbsorbed',

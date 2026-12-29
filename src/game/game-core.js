@@ -265,6 +265,13 @@ export function createGameCore({
     for (let step = 0; step < steps; step += 1) moveWithin(point, dx / steps, dz / steps, DUNGEON_ACTOR_PADDING);
   }
 
+  // For whoever walls do not stop: where they end up is still inside their room.
+  function keepInRoom(foe, x, z) {
+    const room = zoneById.get(foe.roomId);
+    foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
+    foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
+  }
+
   function placeCompanion(companion) {
     companion.x = state.playerX;
     companion.z = state.playerZ;
@@ -358,16 +365,10 @@ export function createGameCore({
     host: {
       move(foe, dx, dz, { ghost = false } = {}) {
         if (!ghost) return moveWithin(foe, dx, dz, DUNGEON_ACTOR_PADDING);
-        const room = zoneById.get(foe.roomId);
-        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, foe.x + dx));
-        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, foe.z + dz));
+        keepInRoom(foe, foe.x + dx, foe.z + dz);
         return Math.hypot(dx, dz);
       },
-      place(foe, x, z) {
-        const room = zoneById.get(foe.roomId);
-        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
-        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
-      },
+      place: keepInRoom,
       face() {},
       act() {},
     },

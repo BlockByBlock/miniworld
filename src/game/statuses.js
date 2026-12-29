@@ -7,10 +7,19 @@ const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'fearTimer', 'rootTimer', 'exposeTimer', 'pinWait'];
 
-const clearWound = (target, wound) => Object.assign(target, {
-  [`${wound}Timer`]: 0, [`${wound}Dps`]: 0, [`${wound}TickAccum`]: 0, [`${wound}Carry`]: 0,
-});
-export const clearWounds = (target) => WOUNDS.forEach((wound) => clearWound(target, wound));
+// Where each wound is kept on an enemy. Made once, because every enemy is asked
+// about every wound in every frame.
+const FIELDS = Object.fromEntries(WOUNDS.map((kind) => [kind, {
+  timer: `${kind}Timer`, dps: `${kind}Dps`, accum: `${kind}TickAccum`, carry: `${kind}Carry`,
+}]));
+
+function clearWound(target, kind) {
+  const { timer, dps, accum, carry } = FIELDS[kind];
+  target[timer] = 0;
+  target[dps] = 0;
+  target[accum] = 0;
+  target[carry] = 0;
+}
 
 // Everything a hit can leave behind, with nothing of it there yet.
 export function clearStatuses(target) {
@@ -20,7 +29,7 @@ export function clearStatuses(target) {
   target.chill = 0;
   // Blows that wait for time to go on.
   target.held = 0;
-  clearWounds(target);
+  for (const kind of WOUNDS) clearWound(target, kind);
   return target;
 }
 
@@ -28,8 +37,7 @@ export function clearStatuses(target) {
 // left of both over its whole time.
 export function wound(target, kind, { damage, seconds, adds = false }) {
   if (!target || target.dead || !(damage > 0) || !(seconds > 0)) return;
-  const timer = `${kind}Timer`;
-  const dps = `${kind}Dps`;
+  const { timer, dps } = FIELDS[kind];
   const left = adds ? target[timer] * target[dps] : 0;
   // Fresh wounds start a new tick; one that is renewed keeps its rhythm.
   if (!(target[timer] > 0)) clearWound(target, kind);
@@ -41,7 +49,7 @@ export function wound(target, kind, { damage, seconds, adds = false }) {
 // Fractions carry over to the next tick, so a full wound deals exactly the
 // damage its description promises.
 export function advanceWound(target, kind, delta) {
-  const [timer, dps, accum, carry] = ['Timer', 'Dps', 'TickAccum', 'Carry'].map((field) => kind + field);
+  const { timer, dps, accum, carry } = FIELDS[kind];
   if (target.dead || !(target[timer] > 0) || !(target[dps] > 0)) return 0;
   const elapsed = Math.min(delta, target[timer]);
   target[timer] -= elapsed;

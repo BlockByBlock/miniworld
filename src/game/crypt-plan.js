@@ -5,7 +5,7 @@
 import { difficultyMultipliers } from './world-rules.js';
 
 // Enemies in the second wing have had time to wake up.
-export const SECOND_WING = Object.freeze({ hp: 1.3, might: 1.25 });
+const SECOND_WING = Object.freeze({ hp: 1.3, might: 1.25 });
 
 // Scrambles the seed with the room's place in the list, so rooms do not all
 // change together.

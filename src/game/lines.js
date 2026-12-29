@@ -1,6 +1,12 @@
 // Straight lines on the floor. Directions are turns around the y axis, where 0
 // points along +z, the way every actor's rotation works.
 
+// A line or a shape on the floor catches whoever stands on its edge.
+export const BODY_RADIUS = 0.45;
+
+export const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.z - second.z);
+export const turnToward = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
+
 export function pointAlong({ x, z }, turn, distance) {
   return { x: x + Math.sin(turn) * distance, z: z + Math.cos(turn) * distance };
 }

@@ -16,7 +16,7 @@ export function createSpellShow(fx, { flash }) {
   const { sprite, chunk, decal, volume } = fx;
   const strokes = createStrokes(fx);
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather,
+    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, shards,
   } = strokes;
   const { CHARGES: SKILL_CHARGES, RELEASES: SKILL_RELEASES, ...skillEffects } = createSkillShow(fx, strokes, { flash });
 
@@ -295,10 +295,7 @@ export function createSpellShow(fx, { flash }) {
       burst(position, 1.2, 0xeafaff, 0x3a94e8, { life: 0.4, rim: 1, thickness: 0.8, alpha: 0.9 });
       sigil(position, 1.5, SIGIL.rime, 0x8fd8ff, { reveal: REVEAL.spread, appear: 0.18, life: 2.8, turn: random(0, TAU), grow: 1, additive: 0.55, core: 0xffffff });
       spikes(position, 6, 0.75, { height: 0.75, width: 0.2, life: 0.8 });
-      times(9, () => chunk({
-        ...position, vx: random(-3.4, 3.4), vy: random(1, 4.5), vz: random(-3.4, 3.4), life: random(0.5, 0.85), width: 0.11, height: 0.32,
-        gravity: 11, spin: random(6, 14), leanX: random(-1, 1), leanZ: random(-1, 1), color: 0xaee8ff,
-      }));
+      shards(position, 9, { out: 3.4, up: [1, 4.5], life: [0.5, 0.85], width: 0.11, height: 0.32, gravity: 11, spin: [6, 14], color: 0xaee8ff });
       smoke(position, 5, 0xc4e8ff, { size: 1.1, alpha: 0.34, life: 0.9 });
       motes(position, 8, 0xe2f7ff, { tile: TILE.star, size: 0.22, rise: 0.8 });
       flash(position, 0x7fd4ff, 0.8);
@@ -382,10 +379,7 @@ export function createSpellShow(fx, { flash }) {
       const body = at(position, 0.9);
       flare(body, 3.4, 0xe0f7ff, { life: 0.26 });
       ring(position, 1.8, 0x9be4ff);
-      times(14, () => chunk({
-        ...body, vx: random(-5, 5), vy: random(1.5, 6), vz: random(-5, 5), life: random(0.6, 1), width: 0.14, height: 0.42,
-        gravity: 13, spin: random(6, 16), leanX: random(-1, 1), leanZ: random(-1, 1), color: 0xb8ecff,
-      }));
+      shards(body, 14, { out: 5, up: [1.5, 6], life: [0.6, 1], width: 0.14, height: 0.42, gravity: 13, spin: [6, 16], color: 0xb8ecff });
       flash(body, 0x9be4ff, 0.8);
     },
     interrupted(position) {

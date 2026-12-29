@@ -27,6 +27,13 @@ function enterDungeon(core) {
   assert.equal(core.describe().mode, 'dungeon');
 }
 
+// Through the first gate, into the Bell Hub.
+function enterHub(core) {
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 12.5);
+}
+
 // Into the first room of the western wing, with everyone in it still standing.
 function enterBurialHall(core, x = -26) {
   enterDungeon(core);
@@ -212,9 +219,7 @@ test('the way out of the Archive needs its key', () => {
 
 test('the north gate requires both seals and can be reached through interact', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   assert.equal(core.moveTo(4.3, -14).reason, 'unreachable');
   assert.equal(core.describe().room, 'hub');
   const start = core.saveCheckpoint();
@@ -340,15 +345,12 @@ test('seal chests stay warded until their whole wing is cleared, champions aside
 
 test('checkpoints restore an identical mid-run state', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   core.openGate('west-corridor');
   core.moveTo(-26, 9);
   const checkpoint = core.saveCheckpoint();
 
-  const restored = createGameCore();
-  restored.startNewGame();
+  const restored = freshCore();
   const before = restored.saveCheckpoint();
   assert.throws(() => restored.loadCheckpoint({ state: checkpoint.state, events: [() => {}] }));
   assert.deepEqual(restored.saveCheckpoint(), before);
@@ -595,9 +597,7 @@ test('notes can be read again and again, and nobody tells a tale in the middle o
 
 test('a blocked move stops in a living room and a defeated run rejects a room-clear retry', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   core.openGate('west-corridor');
   core.moveTo(-26, 9); // walk into westGate without clearing it
   assert.equal(core.moveTo(0, 9).reason, 'unreachable');
@@ -618,9 +618,7 @@ test('a blocked move stops in a living room and a defeated run rejects a room-cl
 
 test('equip rejects consumables; consume drinks them', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   core.openGate('west-corridor');
   core.moveTo(-26, 9); // westGate: guardians alive
   assert.ok(core.tick(3)); // soak hits so there is vitality to restore
@@ -671,9 +669,7 @@ test('victory requires objectives complete AND standing at the exit', () => {
 
 test('subdividing a combat tick preserves hits and vitality', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   core.openGate('west-corridor');
   core.moveTo(-26, 9);
   const start = core.saveCheckpoint();
@@ -711,9 +707,7 @@ test('waiting the advertised relic cooldown makes the action ready', () => {
 
 test('invalid command arguments leave the headless run unchanged', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   core.openGate('west-corridor');
   core.moveTo(-23, 9);
   const before = core.saveCheckpoint();
@@ -808,8 +802,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   stolen.state.learned.push('shatter');
   assert.throws(() => core.loadCheckpoint(stolen), /Invalid checkpoint hero/, 'more skills than points');
 
-  const restored = createGameCore();
-  restored.startNewGame();
+  const restored = freshCore();
   restored.loadCheckpoint(core.saveCheckpoint());
   assert.deepEqual(restored.describe(), core.describe());
 });
@@ -830,8 +823,7 @@ test('an ultimate unlocks once, with its bar full, and survives a checkpoint', (
   assert.equal(core.useAction('ultimate').reason, 'nobody-here');
 
   const saved = core.saveCheckpoint();
-  const restored = createGameCore();
-  restored.startNewGame();
+  const restored = freshCore();
   restored.loadCheckpoint(saved);
   assert.equal(restored.describe().hero.ultimateId, 'skyFalls');
   for (const [stolen, change] of [['angel', {}], ['skyFalls', { enemies: saved.state.enemies.map((enemy) => ({ ...enemy, dead: false, hp: enemy.maxHp })), learned: [] }]]) {
@@ -862,9 +854,7 @@ test('a dropped item makes room, stays where it is, and can be taken back', () =
 
 test('an ability used without a target goes for the closest enemy', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
+  enterHub(core);
   assert.equal(core.useAction('attack').reason, 'invalid-target');
   core.openGate('west-corridor');
   core.moveTo(-24, 9);

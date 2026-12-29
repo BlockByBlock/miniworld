@@ -6,9 +6,9 @@ import {
 
 // What enemies, traps, and bosses look like when they strike. Which of these is
 // shown, and when, is decided in foe-show.js.
-export function createFoeEffects({ chunk, decal, volume }, strokes, { flash }) {
+export function createFoeEffects({ decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, fissure, shockwave, burst, streak,
+    times, ring, floorGlow, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, fissure, shockwave, burst, streak, shards,
   } = strokes;
 
   return {
@@ -125,10 +125,7 @@ export function createFoeEffects({ chunk, decal, volume }, strokes, { flash }) {
       sparks(at(position, 1.1), 5, 0xa8d4ff, { speed: 4, lift: 2, yaw: turn, spread: 1.6 });
     },
     shieldBroken(position, height) {
-      times(16, () => chunk({
-        ...at(position, height * 0.55), vx: random(-6, 6), vy: random(1, 6), vz: random(-6, 6), life: random(0.5, 0.9), width: 0.18, height: 0.4,
-        gravity: 11, spin: random(6, 14), leanX: random(-1, 1), leanZ: random(-1, 1), glow: 1, color: 0x8ac4ff,
-      }));
+      shards(at(position, height * 0.55), 16, { out: 6, up: [1, 6], life: [0.5, 0.9], width: 0.18, height: 0.4, gravity: 11, spin: [6, 14], color: 0x8ac4ff });
       shockwave(position, 2.2, 0xe0f0ff, 0x3a80e0, { height: 1.2 });
       ring(position, 2.2, 0x8ac4ff);
       flash(at(position, 1), 0x6ab0ff, 1.1);

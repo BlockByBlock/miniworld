@@ -1,7 +1,7 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, random, turnOf,
+  TAU, ahead, alongLine, at, random, spotIn, turnOf,
 } from './spell-strokes.js';
 
 // What a skill looks like once it has turned into one of its two versions, keyed
@@ -10,26 +10,10 @@ import {
 
 const ground = ({ x, z }) => ({ x, y: 0, z });
 
-function spotIn({ x, z }, radius, inner = 0) {
-  const angle = random(0, TAU);
-  const distance = inner + Math.sqrt(Math.random()) * (radius - inner);
-  return { x: x + Math.sin(angle) * distance, y: 0, z: z + Math.cos(angle) * distance };
-}
-
 export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, sigil, underfoot, fissure, shockwave, burst, gather, streak,
+    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, sigil, underfoot, fissure, shockwave, burst, gather, streak, fallingArrow,
   } = strokes;
-
-  // One arrow or bolt dropping out of the sky at a slant.
-  function fallingArrow({ x, z }, { seconds = 0.26, size = 1, color = 0xfff0d0, fade = 0xffd080, delay = 0 } = {}) {
-    const lean = { x: -0.9 * size, z: -1.1 * size };
-    sprite({
-      tile: TILE.streak, facing: FACING.travel, x: x + lean.x * 1.6, y: 7.2, z: z + lean.z * 1.6, vx: (-lean.x * 1.6) / seconds, vy: -7 / seconds, vz: (-lean.z * 1.6) / seconds,
-      delay, life: seconds, size: 0.22 * size, end: 0.2 * size, stretch: 7, color, fade,
-    });
-    chunk({ x, y: 0.12, z, delay: delay + seconds, life: random(0.8, 1.3), width: 0.07 * size, height: 0.85 * size, leanX: lean.x, leanZ: lean.z, lean: 0.24, glow: 0.35, color: 0xe8d2a4 });
-  }
 
   const CHARGES = {
     gravityWell: (hero, hand, windup, target) => {

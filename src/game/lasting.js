@@ -6,11 +6,12 @@
 // the middle of them. Neither holds an ability, only its slot, because a skill
 // can change while its effect is still going on.
 
-import { distanceToLine, lineToward, pointAlong } from './lines.js';
+import { nearestTo } from './companions.js';
+import {
+  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, pointAlong, turnToward,
+} from './lines.js';
 
 const EPSILON = 1e-9;
-// A line or a shape on the floor catches whoever stands on its edge.
-export const BODY_RADIUS = 0.45;
 const METEOR_FALL_SECONDS = 0.45;
 // How fast a zone goes after its target, and where a pull lets go.
 const CHASE_SPEED = 5.5;
@@ -41,6 +42,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   function tickPending(delta) {
     const { combat } = getState();
+    if (combat.pending.length === 0) return;
     for (const event of combat.pending) event.in -= delta;
     const due = combat.pending.filter((event) => event.in <= EPSILON);
     combat.pending = combat.pending.filter((event) => event.in > EPSILON);
@@ -48,9 +50,16 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   const byId = (id) => fight.living().find((enemy) => enemy.id === id) ?? null;
-  const nearestTo = (point, enemies = fight.living()) => enemies
-    .map((enemy) => ({ enemy, distance: Math.hypot(positionOf(enemy).x - point.x, positionOf(enemy).z - point.z) }))
-    .sort((first, second) => first.distance - second.distance)[0]?.enemy ?? null;
+  const closestTo = (point) => nearestTo(point, fight.living(), positionOf);
+
+  // The line from where something lies back to the hero, and whoever is on it.
+  function comeBack(cast, { x, z }, options) {
+    const { slot, ability } = cast;
+    const hero = positionOf('hero');
+    const line = { x0: x, z0: z, x1: hero.x, z1: hero.z };
+    emit('line-back', { slot, ability, line });
+    for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy, options);
+  }
 
   function happen(event) {
     const { slot, power, from } = event;
@@ -58,41 +67,33 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     if (!ability) return;
     const cast = { slot, ability, power, from, echo: false };
     const here = { x: event.x, z: event.z };
-    const heroAt = () => positionOf('hero');
     switch (event.type) {
-      case 'return': {
-        // It comes back to wherever the hero is now.
-        const line = { x0: event.line.x1, z0: event.line.z1, x1: heroAt().x, z1: heroAt().z };
-        emit('line-back', { slot, ability, line });
-        for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy);
+      // It comes back to wherever the hero is now.
+      case 'return':
+        comeBack(cast, { x: event.line.x1, z: event.line.z1 });
         break;
-      }
       case 'lodge': {
         const target = byId(event.targetId);
-        const { x, z } = target ? positionOf(target) : here;
-        const line = { x0: x, z0: z, x1: heroAt().x, z1: heroAt().z };
-        emit('line-back', { slot, ability, line });
-        for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy, { statuses: false });
+        comeBack(cast, target ? positionOf(target) : here, { statuses: false });
         break;
       }
       case 'chase': {
-        const target = byId(event.targetId) ?? nearestTo(here);
+        const target = byId(event.targetId) ?? closestTo(here);
         if (!target) break;
-        const aim = positionOf(target);
-        const line = lineToward(here, Math.atan2(aim.x - here.x, aim.z - here.z), ability.chase.length);
+        const line = lineToward(here, turnToward(here, positionOf(target)), ability.chase.length);
         emit('lines', { slot, ability, lines: [line], chasing: true });
         for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy);
         if (event.left > 1) later('chase', cast, ability.chase.every, { left: event.left - 1, targetId: target.id, x: line.x1, z: line.z1 });
         break;
       }
+      // Both are a blow that falls on a spot, named like the part of the ability.
       case 'spikes':
-        emit('spikes', { slot, ability, ...here, radius: ability.spikes.radius });
-        fight.strikeAt(cast, here, ability.spikes);
+      case 'aftershock': {
+        const blow = ability[event.type];
+        emit(event.type, { slot, ability, ...here, radius: blow.radius });
+        fight.strikeAt(cast, here, blow);
         break;
-      case 'aftershock':
-        emit('aftershock', { slot, ability, ...here, radius: ability.aftershock.radius });
-        fight.strikeAt(cast, here, ability.aftershock);
-        break;
+      }
       case 'flurry': {
         const target = byId(event.targetId);
         if (!target) break;
@@ -101,7 +102,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
         break;
       }
       case 'hunt': {
-        const target = nearestTo(here);
+        const target = closestTo(here);
         if (target) fight.pounce(cast, target, event.left);
         break;
       }
@@ -189,7 +190,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       const start = pointAlong(zone, zone.turn + Math.PI / 2, -length / 2);
       return distanceToLine(point, lineToward(start, zone.turn + Math.PI / 2, length)) <= radius + BODY_RADIUS;
     }
-    return Math.hypot(point.x - zone.x, point.z - zone.z) <= radius;
+    return distanceBetween(point, zone) <= radius;
   }
 
   const castOf = ({ slot, power, from }) => ({ slot, power, from, ability: fight.abilityFor(slot), echo: false });
@@ -208,8 +209,10 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
     if (rules.chill) {
       for (const enemy of near) {
-        if (!inside.includes(enemy) || enemy.frozenTimer > 0) enemy.chill = 0;
-        else enemy.chill += zone.every;
+        if (enemy.frozenTimer > 0) enemy.chill = 0;
+        else if (inside.includes(enemy)) enemy.chill += zone.every;
+        // Another storm may still have them.
+        else if (!zonesNow().some((other) => rulesOf(other)?.chill && isInside(enemy, other, rulesOf(other)))) enemy.chill = 0;
         if (enemy.chill < rules.chill.after - EPSILON) continue;
         enemy.chill = 0;
         fight.freeze(enemy, rules.chill);
@@ -236,7 +239,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       if (caster) Object.assign(zone, { x: positionOf(caster).x, z: positionOf(caster).z });
     }
     if (zone.follow === 'target') {
-      const target = byId(zone.targetId) ?? nearestTo(zone);
+      const target = byId(zone.targetId) ?? closestTo(zone);
       if (!target) return;
       zone.targetId = target.id;
       const { x, z } = positionOf(target);
@@ -277,6 +280,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   function tickZones(delta) {
+    if (zonesNow().length === 0) return;
     for (const zone of [...zonesNow()]) {
       const rules = rulesOf(zone);
       if (!rules) continue;
@@ -338,6 +342,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   return {
-    dropLodged, empowerment, forget, land, later, leaveBehind, placeZone, rulesOf, shelter, tickPending, tickZones,
+    dropLodged, empowerment, forget, land, later, leaveBehind, placeZone, shelter, tickPending, tickZones,
   };
 }

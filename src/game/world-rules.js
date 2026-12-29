@@ -30,7 +30,7 @@ export const JOURNEYS = Object.freeze({
   },
 });
 export const CHAPTERS = Object.freeze(['crypt', 'shore', 'ravenrest', 'home']);
-export const EXIT_RADIUS = 2.4;
+const EXIT_RADIUS = 2.4;
 // Where someone who comes home stands in the village.
 export const HOMECOMING = Object.freeze({ x: -3, z: 6 });
 
@@ -290,18 +290,21 @@ export function shouldAutoLoot({ itemId, kind, inventory, discarded = false }) {
 
 // --- World geometry -------------------------------------------------------
 
+// Whether two zones run into each other: overlapping on both axes, or touching
+// along more than a corner.
+export function zonesTouch(first, second) {
+  const overlapX = Math.min(first.maxX, second.maxX) - Math.max(first.minX, second.minX);
+  const overlapZ = Math.min(first.maxZ, second.maxZ) - Math.max(first.minZ, second.minZ);
+  return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
+}
+
 // Geometric zone adjacency used at build time by the rendered game and on
 // every run by the headless core. Zones are neighbors when their bounds
 // overlap on both axes past a small epsilon.
 export function computeZoneNeighbors(zones) {
   return new Map(zones.map((zone) => {
     const neighbors = zones
-      .filter((candidate) => candidate !== zone)
-      .filter((candidate) => {
-        const overlapX = Math.min(zone.maxX, candidate.maxX) - Math.max(zone.minX, candidate.minX);
-        const overlapZ = Math.min(zone.maxZ, candidate.maxZ) - Math.max(zone.minZ, candidate.minZ);
-        return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
-      })
+      .filter((candidate) => candidate !== zone && zonesTouch(zone, candidate))
       .map((candidate) => candidate.id);
     return [zone.id, neighbors];
   }));

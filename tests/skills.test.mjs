@@ -196,6 +196,15 @@ test('Mage, Frost: a storm that freezes, or stays with the hero', () => {
   white.pass(white.kit.abilities.skill2.chill.after);
   assert.ok(target.frozenTimer > 0 || white.events.some(({ status }) => status === 'frozen'), 'whoever stays freezes');
 
+  const [here, there] = [tank(-6, 6), tank(6, 6)];
+  const both = arena(upTo('mage', 'blizzard.whiteout'), [here, there]);
+  for (const target of [here, there]) {
+    both.state.actionCooldowns.skill2 = 0;
+    both.use('skill2', target);
+  }
+  both.pass(both.kit.abilities.skill2.chill.after + 0.6);
+  assert.ok([here, there].every(({ frozenTimer }) => frozenTimer > 0), 'a second storm elsewhere does not warm anyone up');
+
   const close = tank(0, 2);
   const eye = arena(upTo('mage', 'blizzard.eye_of_the_storm'), [close]);
   eye.use('skill2');

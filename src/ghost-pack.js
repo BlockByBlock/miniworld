@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { alignVisualToGround, assets } from './models.js';
+import { VisibilityGroup } from './visibility-group.js';
 
 // Wolves made of light. Three leap out from behind the hero when the pack is
 // called, race ahead, and come apart. For the Wild Hunt all of them pour through
@@ -71,7 +72,8 @@ export function createGhostPack(noise) {
   const { scene, animations } = assets.get('wolf');
   const gallop = animations.find(({ name }) => name === 'Gallop');
   const wolves = Array.from({ length: WOLVES }, () => {
-    const root = new THREE.Group();
+    // Ten wolves have hundreds of bones, which nobody has to place while they are away.
+    const root = new VisibilityGroup();
     const visual = SkeletonUtils.clone(scene);
     alignVisualToGround(visual, 1.5);
     const material = createMaterial(noise);

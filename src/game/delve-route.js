@@ -67,14 +67,14 @@ export const CRYPT_STEPS = [
 ];
 
 // Vale reads the chart, and Elin opens the coast road.
-export const VILLAGE_STOP_STEPS = [
+const VILLAGE_STOP_STEPS = [
   move(0.5, 7), move(5, 5), { type: 'talkTo', role: 'Artificer' },
   move(0.5, 7), move(-3, 6), move(-5.2, 4.6), { type: 'talkTo', role: 'Town guard' },
   { type: 'tick', delta: 1.0, leadsTo: 'dungeon' },
 ];
 
 // From cove to cove along the shore, around to the wreck, and home over the cliffs.
-export const SHORE_STEPS = [
+const SHORE_STEPS = [
   move(20, -220), gate('coast-dunes'), move(9, -220), clear('shoreDunes'), move(-12, -221),
   gate('coast-flats'), move(-23, -221), clear('shoreFlats'), move(-33, -230),
   gate('coast-pools'), move(-33, -241), clear('shorePools'),
@@ -93,7 +93,7 @@ export const SHORE_STEPS = [
 
 // Up the road into the overrun village: Rowan in the archery yard, Elin at the
 // market, Vale in the forge, and then the Warden in the square.
-export const RAVENREST_STEPS = [
+const RAVENREST_STEPS = [
   move(0, -350), gate('raven-gate'), move(0, -360), clear('ravenGate'), move(10.5, -367),
   gate('raven-yard'), move(21, -367), clear('ravenYard'), move(20, -367), gate('raven-yard'), move(10, -367), move(0, -375.5),
   gate('raven-street'), move(0, -386), clear('ravenStreet'), move(-11.5, -395),
@@ -114,7 +114,7 @@ export const DELVE_STEPS = [
 // hero has to reach it, a wall only helps in the thick of it, and anything else as
 // soon as a foe is near.
 const WALL_REACH = 3.5;
-export const reachOf = ({ kind, range, damage, radius }) => range || (kind === 'wall' ? WALL_REACH : damage && radius) || 9;
+const reachOf = ({ kind, range, damage, radius }) => range || (kind === 'wall' ? WALL_REACH : damage && radius) || 9;
 
 // Whether a player would use this now: with foes near, or hurt, for an escape.
 export function worthUsing(ability, { distance, health }) {

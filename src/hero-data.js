@@ -35,7 +35,6 @@ const statusEffect = shape({ seconds: isPositive, warden: optional(isPositive) }
 const wound = (more = {}) => shape({ damage: isPositive, seconds: isPositive, ...more });
 // A blow of its own, with what else it takes.
 const blow = (more) => shape({ damage: isPositive, wardenDamage: isPositive, ...more });
-const isWhole = (value) => Number.isInteger(value) && value > 0;
 // What an ultimate takes from an ordinary enemy, a big one, and a boss.
 const threeSizes = shape({ foe: isPositive, tough: isPositive, boss: isPositive });
 const zonePart = (more) => blow({ seconds: isPositive, every: isPositive, ...more });
@@ -136,10 +135,10 @@ const ABILITY_FIELDS = {
   // An ultimate: when its first blow falls, how many there are, and what else.
   share: threeSizes,
   first: isPositive,
-  count: isWhole,
+  count: isCount,
   grows: isFlag,
   front: isFlag,
-  freezeEvery: isWhole,
+  freezeEvery: isCount,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.

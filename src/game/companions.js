@@ -6,6 +6,7 @@
 // positions and movement, which lets the rendered game and the headless core
 // run the same behaviour.
 
+import { distanceBetween } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
 // A healer fights only with a blow of its own, a decoy just stands there to be
@@ -24,8 +25,6 @@ const STUCK_SECONDS = 1.2;
 // at the same distance do not make it dither.
 const VICTIM_SWITCH_MARGIN = 0.75;
 export const COMPANION_PADDING = 0.5;
-
-const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.z - second.z);
 
 export function createCompanion(kind, definition, { uid = kind, seconds = null } = {}) {
   return {
@@ -104,7 +103,8 @@ export function chooseVictim(from, victims, positionOf, current = null) {
   return nearest;
 }
 
-function nearestTo(point, foes, positionOf) {
+// The first of them, where two are equally close.
+export function nearestTo(point, foes, positionOf) {
   let nearest = null;
   let nearestDistance = Infinity;
   for (const foe of foes) {
@@ -117,7 +117,7 @@ function nearestTo(point, foes, positionOf) {
   return nearest;
 }
 
-export function chooseCompanionTarget(role, { self, hero, focus, foes, positionOf }) {
+function chooseCompanionTarget(role, { self, hero, focus, foes, positionOf }) {
   if (role === 'protector') return nearestTo(hero, foes, positionOf);
   return foes.includes(focus) ? focus : nearestTo(self, foes, positionOf);
 }
@@ -139,7 +139,7 @@ export function stepCompanions({
   for (const companion of companions) {
     if (companion.down) continue;
     // Another companion may have just killed one of them.
-    const engaged = near.filter((foe) => !foe.dead);
+    const engaged = near.some((foe) => foe.dead) ? near.filter((foe) => !foe.dead) : near;
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
     const haste = frenzied ? 2 : 1;

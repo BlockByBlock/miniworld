@@ -46,10 +46,8 @@ export function timelineOf({
   return blows;
 }
 
-export function secondsOf(ability) {
-  const { first, form } = ability;
-  return Math.max(timelineOf(ability).at(-1)?.at ?? 0, form ? first + form.seconds : 0) + TAIL_SECONDS;
-}
+const endOf = ({ first, form }, blows) => Math.max(blows.at(-1)?.at ?? 0, form ? first + form.seconds : 0) + TAIL_SECONDS;
+export const secondsOf = (ability) => endOf(ability, timelineOf(ability));
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, damageEnemy,
 //        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady }
@@ -206,7 +204,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
       now().next += 1;
       blow(blows[now().next - 1]);
     }
-    if (now() && time >= secondsOf(ability)) end();
+    if (now() && time >= endOf(ability, blows)) end();
   }
 
   function end() {

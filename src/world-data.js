@@ -12,6 +12,7 @@ import {
   journeyOf,
   storyRole,
   zoneContains,
+  zonesTouch,
 } from './game/world-rules.js';
 import { validateHeroes } from './hero-data.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
@@ -215,13 +216,7 @@ function validateCorridors(corridors, roomsById, errors) {
     if (!boundsValid || firstId === secondId || connectedRooms.some((room) => room === null)) continue;
     const geometricNeighbors = [...roomsById.values()]
       .filter((room) => isRecord(room.bounds) && BOUND_KEYS.every((key) => isFiniteNumber(room.bounds[key])))
-      .filter((room) => {
-        const overlapX = Math.min(corridor.bounds.maxX, room.bounds.maxX)
-          - Math.max(corridor.bounds.minX, room.bounds.minX);
-        const overlapZ = Math.min(corridor.bounds.maxZ, room.bounds.maxZ)
-          - Math.max(corridor.bounds.minZ, room.bounds.minZ);
-        return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
-      })
+      .filter((room) => zonesTouch(corridor.bounds, room.bounds))
       .map((room) => room.id)
       .sort();
     const declaredNeighbors = [...new Set(corridor.connects)].sort();

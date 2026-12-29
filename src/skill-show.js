@@ -2,7 +2,7 @@ import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import { createVersionShow } from './version-show.js';
 import {
-  TAU, ahead, alongLine, at, random, turnOf,
+  TAU, ahead, alongLine, at, random, spotIn, turnOf,
 } from './spell-strokes.js';
 
 // What the skills from the hero trees look like, keyed like the other effects by
@@ -10,7 +10,7 @@ import {
 
 export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak,
+    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak, fallingArrow, shards,
   } = strokes;
 
   const versions = createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash });
@@ -174,11 +174,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     const offset = (share - 0.5) * ability.length;
     return { x: zone.x + Math.sin(across) * offset, y: 0, z: zone.z + Math.cos(across) * offset };
   };
-  const inCircle = ({ x, z }, radius) => {
-    const angle = random(0, TAU);
-    const distance = Math.sqrt(Math.random()) * radius;
-    return { x: x + Math.sin(angle) * distance, y: 0, z: z + Math.cos(angle) * distance };
-  };
   const ZONES = {
     ...versions.ZONES,
     flameWall: {
@@ -220,7 +215,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       },
       linger(zone, ability) {
         times(3, () => {
-          const { x, z } = inCircle(zone, ability.radius);
+          const { x, z } = spotIn(zone, ability.radius);
           const turn = Math.atan2(x - zone.x, z - zone.z);
           sprite({
             tile: TILE.star, x, y: random(2, 3.6), z, vx: Math.cos(turn) * 3.4, vy: random(-3.4, -2), vz: -Math.sin(turn) * 3.4, life: random(0.7, 1.1),
@@ -228,11 +223,11 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
           });
         });
         if (Math.random() < 0.25) {
-          const spot = inCircle(zone, ability.radius * 0.9);
+          const spot = spotIn(zone, ability.radius * 0.9);
           chunk({ x: spot.x, y: 4.2, z: spot.z, vy: -9, life: 0.45, width: 0.13, height: 0.6, leanX: 0.2, leanZ: 1, lean: 0.2, color: 0xbfeeff });
           spikes(spot, 2, 0.2, { height: 0.6, width: 0.14, life: 0.6, delay: 0.4 });
         }
-        if (Math.random() < 0.2) smoke(at(inCircle(zone, ability.radius), 0.2), 1, 0xc4e8ff, { size: 1.6, alpha: 0.2, rise: 0.3 });
+        if (Math.random() < 0.2) smoke(at(spotIn(zone, ability.radius), 0.2), 1, 0xc4e8ff, { size: 1.6, alpha: 0.2, rise: 0.3 });
       },
     },
     volley: {
@@ -243,15 +238,9 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       },
       linger(zone, ability) {
         times(3, () => {
-          const { x, z } = inCircle(zone, ability.radius);
+          const { x, z } = spotIn(zone, ability.radius);
           const seconds = 0.26;
-          const lean = { x: -0.9, z: -1.1 };
-          sprite({
-            tile: TILE.streak, facing: FACING.travel, x: x + lean.x * 1.6, y: 7.2, z: z + lean.z * 1.6, vx: (-lean.x * 1.6) / seconds, vy: -7 / seconds, vz: (-lean.z * 1.6) / seconds,
-            life: seconds, size: 0.22, end: 0.2, stretch: 7, color: 0xfff0d0, fade: 0xffd080,
-          });
-          // The arrow stays in the floor for a moment.
-          chunk({ x, y: 0.12, z, delay: seconds, life: random(0.8, 1.3), width: 0.07, height: 0.85, leanX: lean.x, leanZ: lean.z, lean: 0.24, glow: 0.35, color: 0xe8d2a4 });
+          fallingArrow({ x, z }, { seconds });
           sparks({ x, y: 0.2, z }, 1, 0xffe0a0, { speed: 2.4, lift: 2.4, life: 0.3, size: 0.07, delay: seconds });
           if (Math.random() < 0.3) smoke({ x, y: 0.1, z }, 1, 0x9d96b4, { size: 0.6, alpha: 0.26, delay: seconds, push: 0.6 });
         });
@@ -271,7 +260,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
         flash(at({ x: zone.x, y: 0, z: zone.z }, 1), 0x86e060, 1.1);
       },
       linger(zone, ability) {
-        if (Math.random() < 0.35) motes(at(inCircle(zone, ability.radius), 0.2), 1, 0xb6ff8a, { radius: 0.2, rise: 1, tile: TILE.flame, size: 0.16, spin: 3 });
+        if (Math.random() < 0.35) motes(at(spotIn(zone, ability.radius), 0.2), 1, 0xb6ff8a, { radius: 0.2, rise: 1, tile: TILE.flame, size: 0.16, spin: 3 });
       },
     },
     warBanner: {
@@ -286,7 +275,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
         flash(at(spot, 1.6), 0xffa860, 1.3);
       },
       linger(zone, ability) {
-        if (Math.random() < 0.6) motes(at(inCircle(zone, ability.radius), 0.2), 1, 0xffd090, { radius: 0.2, rise: 1.6, life: 1.4, tile: TILE.star, size: 0.2, spin: 2 });
+        if (Math.random() < 0.6) motes(at(spotIn(zone, ability.radius), 0.2), 1, 0xffd090, { radius: 0.2, rise: 1.6, life: 1.4, tile: TILE.star, size: 0.2, spin: 2 });
       },
     },
   };
@@ -336,20 +325,14 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       burst(at(position, 0.9), radius * 0.7, 0xffffff, 0x3a94e8, { life: 0.4, rim: 1, thickness: 0.8, alpha: 0.8 });
       shockwave(position, radius * 1.1, 0xd8f4ff, 0x2f86e0, { height: 1, life: 0.45 });
       spikes(position, 11, radius * 0.55, { height: 1.1, width: 0.28, life: 0.9 });
-      times(22, () => chunk({
-        ...at(position, 0.9), vx: random(-7, 7), vy: random(2, 8), vz: random(-7, 7), life: random(0.6, 1.1), width: 0.16, height: 0.5,
-        gravity: 13, spin: random(6, 16), leanX: random(-1, 1), leanZ: random(-1, 1), color: 0xb8ecff,
-      }));
+      shards(at(position, 0.9), 22, { out: 7, up: [2, 8], life: [0.6, 1.1], width: 0.16, height: 0.5, gravity: 13, spin: [6, 16], color: 0xb8ecff });
       ring(position, radius, 0x9be4ff);
       flash(at(position, 1), 0x9be4ff, 1.4);
     },
     wardBurst(position, radius) {
       volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: radius * 1.05, height: 0.7, life: 0.5, coarseness: 3, thickness: 0.8, rim: 1, color: 0xf0e4ff, deep: 0x7a40f0, alpha: 0.85 });
       shockwave(position, radius, 0xe4d0ff, 0x6a30e0, { height: 1.4 });
-      times(18, () => chunk({
-        ...at(position, 1), vx: random(-8, 8), vy: random(1, 6), vz: random(-8, 8), life: random(0.5, 0.9), width: 0.2, height: 0.42,
-        gravity: 9, spin: random(6, 14), leanX: random(-1, 1), leanZ: random(-1, 1), glow: 1, color: 0xc9a6ff,
-      }));
+      shards(at(position, 1), 18, { out: 8, up: [1, 6], life: [0.5, 0.9], width: 0.2, height: 0.42, gravity: 9, spin: [6, 14], color: 0xc9a6ff });
       for (const delay of [0, 0.12]) ring(position, radius, 0xb890ff, { delay });
       flash(at(position, 1), 0xa87cff, 1.7);
     },

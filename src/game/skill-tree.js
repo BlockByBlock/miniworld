@@ -20,15 +20,20 @@ const branchOf = (hero, skillId) => hero.tree.find(({ skills }) => skills.some((
 
 const skillIdOf = (entry) => String(entry).split('.')[0];
 const versionIdOf = (entry) => String(entry).split('.')[1] ?? null;
+// Without cutting the entry apart, because everything here asks it again and again.
+const isOf = (entry, skillId) => entry === skillId || (entry[skillId.length] === '.' && entry.startsWith(skillId));
 export const entryFor = (skillId, version = null) => (version ? `${skillId}.${version.id}` : skillId);
 
-export const findSkill = (hero, entry) => skillsOf(hero).find(({ id }) => id === skillIdOf(entry)) ?? null;
-export const skillLevel = (learned, skillId) => learned.filter((entry) => skillIdOf(entry) === skillId).length;
+export function findSkill(hero, entry) {
+  const skillId = skillIdOf(entry);
+  return skillsOf(hero).find(({ id }) => id === skillId) ?? null;
+}
+export const skillLevel = (learned, skillId) => learned.reduce((level, entry) => (isOf(entry, skillId) ? level + 1 : level), 0);
 export const isMastered = (learned, { id }) => skillLevel(learned, id) === SKILL_LEVELS;
 
 // The version of a skill the hero has chosen, or null before that.
 export function versionOf(learned, skill) {
-  const entry = learned.find((candidate) => skillIdOf(candidate) === skill.id && versionIdOf(candidate));
+  const entry = learned.find((candidate) => isOf(candidate, skill.id) && versionIdOf(candidate));
   return entry ? skill.versions.find(({ id }) => id === versionIdOf(entry)) ?? null : null;
 }
 
@@ -103,7 +108,8 @@ export function learnBlock(hero, { learned, points }, entry) {
     if (closedBy(hero, learned, skill)) return 'closed';
   }
   if (next === VERSION_LEVEL && !versionId) return 'needs-version';
-  return pointsLeft(hero, learned, points) < nextCost(learned, skill) ? 'no-points' : null;
+  // Nobody has to count points that never run out.
+  return points !== Infinity && pointsLeft(hero, learned, points) < nextCost(learned, skill) ? 'no-points' : null;
 }
 
 // What can be asked for next: the skill itself, or each of its two versions.
@@ -120,7 +126,7 @@ export const canLearnMore = (hero, progress) => skillsOf(hero)
 export function normalizeLearned(hero, learned) {
   const kept = [];
   for (const entry of Array.isArray(learned) ? learned : []) {
-    if (learnBlock(hero, { learned: kept, points: Infinity }, entry) === null) kept.push(entry);
+    if (typeof entry === 'string' && learnBlock(hero, { learned: kept, points: Infinity }, entry) === null) kept.push(entry);
   }
   return kept;
 }

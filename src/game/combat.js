@@ -10,8 +10,10 @@
 import {
   companionMaxHp, createCompanion, getUp, isActive, isFighter, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
-import { BODY_RADIUS, createLasting } from './lasting.js';
-import { distanceToLine, lineToward } from './lines.js';
+import { createLasting } from './lasting.js';
+import {
+  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
+} from './lines.js';
 import { needsTarget } from './heroes.js';
 import {
   WOUNDS, advanceWound, clearStatuses, exposureOf, wound,
@@ -139,11 +141,7 @@ export function createCombat({
 
   const abilityFor = (slot) => getKit().abilities[slot];
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
-  const distanceTo = (enemy, from = 'hero') => {
-    const a = positionOf(from);
-    const b = positionOf(enemy);
-    return Math.hypot(a.x - b.x, a.z - b.z);
-  };
+  const distanceTo = (enemy, from = 'hero') => distanceBetween(positionOf(from), positionOf(enemy));
   const heroSpot = () => {
     const { x, z } = positionOf('hero');
     return { x, z };
@@ -310,7 +308,8 @@ export function createCombat({
   function chargesLeft(slot) {
     const { charges = 1 } = abilityFor(slot) ?? {};
     if (charges < 2) return null;
-    return charges - Math.ceil((getState().combat.recharge[slot] ?? 0) / cooldownFor(slot) - 1e-9);
+    // What makes the cooldown shorter may have come after the charges were spent.
+    return Math.max(0, charges - Math.ceil((getState().combat.recharge[slot] ?? 0) / cooldownFor(slot) - 1e-9));
   }
 
   function sooner(slot, seconds) {
@@ -460,38 +459,26 @@ export function createCombat({
   // --- shapes ----------------------------------------------------------------------
 
   // The direction to a target from whoever casts.
-  function facing(target, from = 'hero') {
-    if (!target) return 0;
-    const start = positionOf(from);
-    const to = positionOf(target);
-    return Math.atan2(to.x - start.x, to.z - start.z);
-  }
+  const facing = (target, from = 'hero') => (target ? turnToward(positionOf(from), positionOf(target)) : 0);
 
   function enemiesNear(center, radius, exclude = null) {
     return living()
-      .filter((enemy) => enemy !== exclude)
-      .map((enemy) => ({ enemy, distance: distanceTo(enemy, center) }))
-      .filter(({ distance }) => distance <= radius)
-      .sort((first, second) => first.distance - second.distance)
-      .map(({ enemy }) => enemy);
+      .filter((enemy) => enemy !== exclude && distanceTo(enemy, center) <= radius)
+      .sort((first, second) => distanceTo(first, center) - distanceTo(second, center));
   }
 
   function enemiesAlong(line, width) {
     return living().filter((enemy) => distanceToLine(positionOf(enemy), line) <= width / 2 + BODY_RADIUS);
   }
 
-  const enemiesAt = ({ x, z }, radius) => living().filter((enemy) => {
-    const point = positionOf(enemy);
-    return Math.hypot(point.x - x, point.z - z) <= radius;
-  });
+  const enemiesAt = (point, radius) => living().filter((enemy) => distanceBetween(positionOf(enemy), point) <= radius);
 
   function enemiesInArc(target, { arcDegrees }, reach) {
     const hero = positionOf('hero');
     const aim = facing(target);
     const half = (arcDegrees / 2) * (Math.PI / 180);
     return enemiesNear('hero', reach, target).filter((enemy) => {
-      const point = positionOf(enemy);
-      const turn = Math.atan2(point.x - hero.x, point.z - hero.z) - aim;
+      const turn = turnToward(hero, positionOf(enemy)) - aim;
       return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) <= half;
     });
   }
@@ -1329,13 +1316,19 @@ export function createCombat({
     }
   }
 
-  // Everyone a healer looks after, as who they are and how much health is left.
+  // A healer looks after the hero and every companion that is more than a picture.
+  const isNursed = (companion) => isActive(companion) && !['decoy', 'double'].includes(getKit().companions[companion.kind].role);
+  function someoneHurt() {
+    const { companions, playerHp, playerMaxHp } = getState();
+    return playerHp < playerMaxHp || companions.some((companion) => isNursed(companion) && companion.hp < companion.maxHp);
+  }
+
+  // Everyone who is hurt, the worst off first.
   function patients() {
     const { companions, playerHp, playerMaxHp } = getState();
     return [
       { who: 'hero', hp: playerHp, maxHp: playerMaxHp },
-      ...companions.filter((companion) => isActive(companion) && !['decoy', 'double'].includes(getKit().companions[companion.kind].role))
-        .map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
+      ...companions.filter(isNursed).map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
     ].filter(({ hp, maxHp }) => hp < maxHp).sort((first, second) => first.hp / first.maxHp - second.hp / second.maxHp);
   }
 
@@ -1362,6 +1355,7 @@ export function createCombat({
     emit('companion-left', { companion });
   }
 
+  let host = null;
   function updateCompanions(delta, foes) {
     const { companions, combat } = getState();
     if (companions.length === 0) return;
@@ -1380,6 +1374,9 @@ export function createCombat({
         emit('companion-up', { companion });
       }
     }
+    host ??= {
+      ...companionHost, positionOf, strike: companionStrike, mend, someoneHurt,
+    };
     stepCompanions({
       companions,
       definitions: getKit().companions,
@@ -1388,7 +1385,7 @@ export function createCombat({
       focus,
       foes,
       frenzied: combat.packFrenzy > 0,
-      host: { ...companionHost, positionOf, strike: companionStrike, mend, someoneHurt: () => patients().length > 0 },
+      host,
     });
   }
 
@@ -1399,10 +1396,11 @@ export function createCombat({
   function tick(delta) {
     const state = getState();
     const { actionCooldowns, combat } = state;
-    const before = { wall: combat.wall, frenzy: combat.frenzy };
+    const { wall, frenzy } = combat;
     const pace = delta * haste();
-    for (const slot of Object.keys(actionCooldowns)) actionCooldowns[slot] = countDown(actionCooldowns[slot], pace);
-    for (const slot of Object.keys(combat.recharge)) combat.recharge[slot] = countDown(combat.recharge[slot], pace);
+    // for...in, because this runs every frame and Object.keys() makes an array.
+    for (const slot in actionCooldowns) actionCooldowns[slot] = countDown(actionCooldowns[slot], pace);
+    for (const slot in combat.recharge) combat.recharge[slot] = countDown(combat.recharge[slot], pace);
     const warded = state.playerBuffTimer > 0;
     state.playerBuffTimer = countDown(state.playerBuffTimer, delta);
     for (const timer of TIMERS) combat[timer] = countDown(combat[timer], delta);
@@ -1412,8 +1410,8 @@ export function createCombat({
     regenerate(delta);
     if (combat.wall > 0 && abilityFor('skill2').pull) drawIn(abilityFor('skill2').pull * delta, abilityFor('skill2').radius);
     if (warded && state.playerBuffTimer === 0) burstWard();
-    if (before.wall > 0 && combat.wall === 0) payBack();
-    if (before.frenzy > 0 && combat.frenzy === 0) calmDown();
+    if (wall > 0 && combat.wall === 0) payBack();
+    if (frenzy > 0 && combat.frenzy === 0) calmDown();
     lasting.tickPending(delta);
     lasting.tickZones(delta);
     ultimate.tick(delta);
@@ -1421,10 +1419,13 @@ export function createCombat({
 
   function standStill(delta) {
     const { combat } = getState();
-    const { x, z } = heroSpot();
-    const moved = !stoodAt || Math.hypot(x - stoodAt.x, z - stoodAt.z) > delta * 0.5;
+    const here = positionOf('hero');
+    const moved = !stoodAt || distanceBetween(here, stoodAt) > delta * 0.5;
     combat.still = moved ? 0 : combat.still + delta;
-    stoodAt = { x, z };
+    // A copy, because the rendered game hands out the hero's own position.
+    stoodAt ??= {};
+    stoodAt.x = here.x;
+    stoodAt.z = here.z;
   }
 
   function regenerate(delta) {
@@ -1526,7 +1527,6 @@ export function createCombat({
     revive,
     roomCleared,
     snare,
-    syncLevel,
     tick,
     tickWounds,
     updateCompanions,

@@ -6,7 +6,9 @@
 // reports what happened through `emit`; the callers move bodies and draw things.
 
 import { isActive, chooseVictim } from './companions.js';
-import { distanceToLine, lineToward, lineWithin, pointAlong } from './lines.js';
+import {
+  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, lineWithin, pointAlong, turnToward,
+} from './lines.js';
 import {
   SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
 } from './statuses.js';
@@ -15,7 +17,6 @@ export const MOVE_TYPES = Object.freeze([
   'circle', 'line', 'ring', 'burst', 'leap', 'charge', 'blink', 'summon', 'heal', 'shield',
 ]);
 
-const BODY_RADIUS = 0.45;
 // Ogres and their like, which even an ultimate does not fell at once.
 const TOUGH_HP = 300;
 // Enemies notice the hero one by one, and all of them after a while.
@@ -85,8 +86,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   let sinceEntry = 0;
   let traps = [];
 
-  const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.z - second.z);
-  const living = () => listFoes().filter((foe) => foe.roomId === roomId && !foe.dead && !foe.dormant);
+  const isHere = (foe) => foe.roomId === roomId && !foe.dead && !foe.dormant;
+  const living = () => listFoes().filter(isHere);
   const profileOf = (foe) => profiles[foe.profileKey];
 
   // --- attacks ---------------------------------------------------------------
@@ -94,7 +95,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   function shapesFor(foe, move, victim) {
     const self = positionOf(foe);
     const aim = positionOf(victim);
-    const turn = Math.atan2(aim.x - self.x, aim.z - self.z);
+    const turn = turnToward(self, aim);
     const count = move.count ?? 1;
     switch (move.type) {
       case 'circle': case 'leap': {
@@ -290,7 +291,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       const aim = positionOf(prey);
       const from = positionOf(foe);
       if (distanceBetween(from, aim) < 3) return false;
-      const turn = Math.atan2(aim.x - from.x, aim.z - from.z);
+      const turn = turnToward(from, aim);
       const left = { x: from.x, z: from.z };
       const spot = pointAlong(aim, turn, 1.3);
       host.place(foe, spot.x, spot.z);
@@ -321,7 +322,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function notice(foe, distance) {
-    const seesFriend = () => living().some((other) => other.awake && other !== foe
+    // Not living(), which would make a new list for every sleeper in every step.
+    const seesFriend = () => listFoes().some((other) => isHere(other) && other.awake && other !== foe
       && distanceBetween(positionOf(other), positionOf(foe)) < PACK_SIGHT);
     const sight = profileOf(foe).sight ?? SIGHT;
     // Something in disguise waits for its prey to come close.
@@ -465,9 +467,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function callWaves() {
+    // Most steps have no later wave to think about, and then this makes no lists.
+    if (!listFoes().some((foe) => foe.roomId === roomId && foe.dormant && isGuardian(foe))) return;
     const guardians = listFoes().filter((foe) => foe.roomId === roomId && isGuardian(foe));
     const waiting = guardians.filter(({ dormant }) => dormant);
-    if (waiting.length === 0 || guardians.length - waiting.length > WAVE_LEFT) return;
+    if (guardians.length - waiting.length > WAVE_LEFT) return;
     const next = Math.min(...waiting.map(({ wave }) => wave));
     const arriving = waiting.filter(({ wave }) => wave === next);
     for (const foe of arriving) {

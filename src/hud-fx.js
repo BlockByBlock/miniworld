@@ -167,9 +167,7 @@ export function createCombatTextPool(container = document.body, capacity = 20) {
     el.className = `combat-text is-${kind}`;
   }
 
-  function update(delta, camera) {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+  function update(delta, camera, { width, height }) {
     for (const slot of slots) {
       if (!slot.active) continue;
       slot.life -= delta;
