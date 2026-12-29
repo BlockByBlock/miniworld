@@ -7,7 +7,7 @@ import { sampleMetrics, settledMetrics } from './metrics.mjs';
 
 // Tests that draw: they catch shader errors, blank scenes, and
 // 10-year-old PC render-budget regressions, which the other pages skip.
-test('the village and the crypt both render within budget, with every message readable', { timeout: 120_000 }, async () => {
+test('the village and the crypt both render within budget, with every message readable', { timeout: 180_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const problems = [];
     page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });

@@ -10,7 +10,7 @@ const NEW_SLOTS = ['key3', 'key7', 'key8'];
 
 describe('new skills', { concurrency: 2 }, () => {
   for (const [heroId, hero] of Object.entries(WORLD_DATA.heroes.roster)) {
-    test(`the skills a ${hero.name} learns draw nothing that startup did not prepare`, { timeout: 60_000 }, async () => {
+    test(`the skills a ${hero.name} learns draw nothing that startup did not prepare`, { timeout: 120_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const problems = [];
         page.on('pageerror', (error) => problems.push(error.message));

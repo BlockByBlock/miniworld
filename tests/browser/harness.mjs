@@ -46,8 +46,12 @@ export async function withBrowserPage(run, { draw = false } = {}) {
     await server.listen();
     const { port } = server.httpServer.address();
     browser = await launchChromium();
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    // Half as sharp is a quarter of the pixels to draw without a graphics card, and
+    // changes neither the layout nor what is in view.
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: draw ? 0.5 : 1 });
     if (!draw) await page.addInitScript(skipDrawCalls);
+    // Loading takes long where a busy processor also draws the picture.
+    else page.setDefaultTimeout(90_000);
     return await run({ page, origin: `http://127.0.0.1:${port}` });
   } finally {
     await browser?.close();

@@ -5266,7 +5266,11 @@ const fullViewport = new THREE.Vector4();
 function drawParked(place) {
   renderer.getViewport(fullViewport);
   renderer.setViewport(0, 0, 32, 32);
+  // Clearing would not stay in the corner by itself.
+  renderer.setScissor(0, 0, 32, 32);
+  renderer.setScissorTest(true);
   renderer.render(place, warmupCamera);
+  renderer.setScissorTest(false);
   renderer.setViewport(fullViewport);
 }
 
