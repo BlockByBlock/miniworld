@@ -348,7 +348,7 @@ const ENEMY_NOTES = {
   drake: ['Boss · The Old Stones', 'Never stand in front of it for long. It changes twice.'],
   crab: ['Shore · Swarm', 'Quick for its size, and never alone. Hit many at once.'],
   pincer: ['Shore · Shield', 'Its shell takes every blow until key 2 cracks it.'],
-  deckhand: ['Shore · Swarm', 'The bell keeps raising more of them. Leave none beside a bosun.'],
+  deckhand: ['Shore · Swarm', 'The captain rings and more of them come. Leave none beside a bosun.'],
   bosun: ['Shore · Fighter', 'Throws a chain along a line. Sidestep, then close in.'],
   gunner: ['Shore · Shooter', 'Rolls kegs at whoever is farthest away. Reach it first.'],
   siren: ['Shore · Healer', 'Mends the crew and holds you in place. Defeat it first.'],
@@ -359,7 +359,7 @@ const ENEMY_NOTES = {
   lanternWidow: ['Champion · Widow\'s Reef', 'When the lighthouse turns, stand close to her; only the middle is dark.'],
   motherGall: ['Boss · Wreckers\' Camp', 'At half health she whistles for the camp. Save key 6 for that.'],
   fathom: ['Boss · The Old Harbor', 'Watch the spouts, and lead it over them. Near the end it hardens: key 2.'],
-  captain: ['Boss · The Wreck', 'He rings for more crew twice. Stand close when the other bell tolls.'],
+  captain: ['Boss · The Wreck', 'He rings for more crew twice. Stand close when the ship\'s bell tolls.'],
 };
 
 export function buildEncounterJournal(worldData) {
@@ -391,7 +391,7 @@ export function buildEncounterJournal(worldData) {
       'Traps hurt enemies far more than they hurt you. Lead them over.',
       'The bell in the hub gives all your skills back, once per run.',
       'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
-      'The road home from the forest is not the end. Tinker Vale can read charts, and Guard Elin keeps the coast road.',
+      'The road home from the forest is not the end. Show Tinker Vale what you took, and Guard Elin keeps the coast road.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
       'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',

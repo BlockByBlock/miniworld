@@ -1,12 +1,15 @@
 import worldJson from './data/world.json' with { type: 'json' };
 import { MOVE_TYPES } from './game/foes.js';
 import {
+  CHAPTERS,
   GATE_NEED_IDS,
   JOURNEYS,
   gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
+  isInVillage,
   journeyOf,
+  storyRole,
   zoneContains,
 } from './game/world-rules.js';
 import { validateHeroes } from './hero-data.js';
@@ -26,6 +29,7 @@ const SECTION_SHAPES = {
   chests: 'array',
   passages: 'array',
   bell: 'object',
+  tales: 'array',
   player: 'object',
   difficulties: 'object',
   heroes: 'object',
@@ -39,7 +43,8 @@ const PASSAGE_NEEDS = new Set(['warden-spoils']);
 const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
-const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
+const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops', 'mutters'];
+const TALE_KINDS = new Set(['note', 'person']);
 const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
@@ -377,7 +382,9 @@ function validateEnemyProfiles(profiles, assets, items, errors) {
     for (const flag of PROFILE_FLAGS) {
       if (profile[flag] !== undefined && typeof profile[flag] !== 'boolean') errors.add(`${path}.${flag}`, 'expected true or false');
     }
-    if (profile.blow !== undefined && !isText(profile.blow)) errors.add(`${path}.blow`, 'expected a non-empty string');
+    for (const field of ['blow', 'greeting']) {
+      if (profile[field] !== undefined && !isText(profile[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
+    }
     const phases = profile.phases ?? [];
     for (const [index, move] of (profile.moves ?? []).entries()) validateMove(`${path}.moves[${index}]`, move, phases.length, profiles, errors);
     for (const [index, phase] of phases.entries()) {
@@ -450,12 +457,14 @@ function validateTraps(rooms, errors) {
   }
 }
 
+function isInRoom(roomsById, roomId, position) {
+  const bounds = roomsById.get(roomId)?.bounds;
+  return isRecord(bounds) && Array.isArray(position) && position.length === 2 && position.every(isFiniteNumber)
+    && zoneContains(bounds, position[0], position[1]);
+}
+
 function validatePassages(passages, bell, roomsById, errors) {
-  const inRoom = (roomId, position) => {
-    const bounds = roomsById.get(roomId)?.bounds;
-    return isRecord(bounds) && Array.isArray(position) && position.length === 2 && position.every(isFiniteNumber)
-      && zoneContains(bounds, position[0], position[1]);
-  };
+  const inRoom = (roomId, position) => isInRoom(roomsById, roomId, position);
   for (const [index, passage] of passages.entries()) {
     const path = `passages[${index}]`;
     if (!isRecord(passage)) continue;
@@ -467,6 +476,31 @@ function validatePassages(passages, bell, roomsById, errors) {
   // The crypt has one way out, and it opens after the Warden.
   if (!passages.some((passage) => passage?.needs === 'warden-spoils')) errors.add('passages', 'nothing opens with the Warden\'s spoils');
   if (!inRoom(bell.roomId, bell.position)) errors.add('bell', 'must hang inside its room');
+}
+
+// What there is to read, and who there is to talk to, between the fights.
+function validateTales(tales, roomsById, assets, errors) {
+  for (const [index, tale] of tales.entries()) {
+    const path = `tales[${index}]`;
+    if (!isRecord(tale)) {
+      errors.add(path, 'expected an object');
+      continue;
+    }
+    if (!TALE_KINDS.has(tale.kind)) errors.add(`${path}.kind`, `must be one of ${[...TALE_KINDS].join(', ')}`);
+    if (!isText(tale.name)) errors.add(`${path}.name`, 'expected a non-empty string');
+    if (!isInRoom(roomsById, tale.roomId, tale.position)) errors.add(`${path}.position`, 'must lie inside its room');
+    if (tale.from !== undefined && !isInRoom(roomsById, tale.roomId, tale.from)) errors.add(`${path}.from`, 'must lie inside its room');
+    if (!Array.isArray(tale.lines) || tale.lines.length === 0 || !tale.lines.every(isText)) errors.add(`${path}.lines`, 'expected one or more texts');
+    if (tale.kind !== 'person') continue;
+    if (!hasOwn(assets, tale.assetKey)) errors.add(`${path}.assetKey`, `unknown asset ${tale.assetKey}`);
+    if (!isText(tale.role)) errors.add(`${path}.role`, 'expected a non-empty string');
+    validatePositiveNumber(`${path}.height`, tale.height, errors);
+    validateTint(path, tale, errors);
+  }
+}
+
+function validateTint(path, { tint }, errors) {
+  if (tint !== undefined && !COLOR_PATTERN.test(tint)) errors.add(`${path}.tint`, 'expected a #rrggbb color');
 }
 
 // Both journeys start and end somewhere, and nobody wanders from one into the
@@ -567,6 +601,7 @@ function validateWorldDataInternal(raw, options, errors) {
   const encounters = isRecord(raw.encounters) ? raw.encounters : {};
   const passages = Array.isArray(raw.passages) ? raw.passages : [];
   const chests = Array.isArray(raw.chests) ? raw.chests : [];
+  const tales = Array.isArray(raw.tales) ? raw.tales : [];
   const town = isRecord(raw.town) ? raw.town : null;
   const placements = town?.placements;
   const npcs = town?.npcs;
@@ -575,6 +610,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateUniqueIds('corridors', corridors, errors);
   validateUniqueIds('passages', passages, errors);
   validateUniqueIds('chests', chests, errors);
+  validateUniqueIds('tales', tales, errors);
 
   validateActions(actions, errors);
   validateItems(items, actions, errors);
@@ -592,6 +628,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateEncounters(encounters, roomsById, profiles, errors);
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
+  validateTales(tales, roomsById, assets, errors);
   validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
@@ -628,6 +665,8 @@ function validateWorldDataInternal(raw, options, errors) {
       if (!isRecord(npc)) continue;
       if (typeof npc.name !== 'string' || npc.name.length === 0) errors.add(`${path}.name`, 'expected a non-empty string');
       if (npc.role !== undefined && typeof npc.role !== 'string') errors.add(`${path}.role`, 'expected a string');
+      if (npc.chapter !== undefined && !CHAPTERS.includes(npc.chapter)) errors.add(`${path}.chapter`, `must be one of ${CHAPTERS.join(', ')}`);
+      validateTint(path, npc, errors);
       if (npc.patrol !== undefined) {
         if (!isRecord(npc.patrol)) {
           errors.add(`${path}.patrol`, 'expected an object');
@@ -639,6 +678,12 @@ function validateWorldDataInternal(raw, options, errors) {
         }
       }
     }
+  }
+
+  // The run stops for good where nobody can move the story on.
+  for (const story of [{ chapter: 'crypt' }, { chapter: 'shore', chartRead: false }, { chapter: 'shore', chartRead: true }, { chapter: 'home', chartRead: true }]) {
+    const role = storyRole(story);
+    if (Array.isArray(npcs) && !npcs.some((npc) => npc?.role === role && isInVillage(npc, story))) errors.add('town.npcs', `nobody is the ${role} in chapter ${story.chapter}`);
   }
 
   if (isRecord(raw.player)) {

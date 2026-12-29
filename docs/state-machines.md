@@ -114,7 +114,7 @@ P1 covers bypassing required progression or losing a run due to an invalid trans
 | 10 | Canceled ground casts dispose of their warning before it can resolve. |
 | 11 | A failed WebGL startup displays a loading error. |
 
-Since then the run has two journeys with a stop in the village between them. `chapter` is `crypt`, `shore`, or `home`, and `isRunUnderWay` replaces `mode` wherever the question is whether the run has begun. The exit row below now leads to the village, and only telling Rowan in chapter `home` sets `finished`.
+Since then the run has two journeys with a stop in the village between them. `chapter` is `crypt`, `shore`, or `home`, and `isRunUnderWay` replaces `mode` wherever the question is whether the run has begun. The exit row below now leads to the village, and only speaking with Wren in chapter `home` sets `finished`.
 
 The PR review added a crossing check for sideways movement along the destination wall. It also checked both directions of every gate in the browser checkpoint, excluded culled actors from targeting, and canceled pending attacks when their room was hidden.
 
@@ -135,7 +135,7 @@ The PR review added a crossing check for sideways movement along the destination
 | Renderer paused | WebGL context restored | Resume frames and controls when the run permits them. Complete an overdue town trail |
 | Town ready | Talk to anyone the story does not need now | Town ready with transient dialogue |
 | Town ready, chapter `shore`, chart not read | Talk to Tinker Vale | `chartRead = true`. Browser writes a checkpoint |
-| Town ready, chapter `home` | Talk to Rowan | `finished = true`. Browser shows the win card. Headless records success |
+| Town ready, chapter `home` | Talk to Wren | `finished = true`. Browser shows the win card. Headless records success |
 | Town ready | Interact with Rowan in chapter `crypt`, or with Guard Elin in chapter `shore` once the chart is read | Trail pending for about 0.9 s. Browser schedules a timeout. Headless arms a timer |
 | Trail pending | Repeat the interaction | Original deadline stays in place. Headless returns `trail-pending` |
 | Trail pending | Timer expires | Entrance of the chapter's journey. In chapter `crypt`, also reset entry and discovery state. If the journey is still being built, the browser finishes it behind the loading card first. Browser reparents the player and resets the camera |

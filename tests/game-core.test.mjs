@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
-import { whoAnswers } from '../src/game/world-rules.js';
+import { isTaleOpen, whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -460,12 +460,41 @@ test('back in the village, Vale reads the chart before Elin opens the coast road
   visit('Artificer');
   assert.equal(core.describe().chartRead, true);
   visit('Hunter');
-  assert.equal(core.describe().mode, 'town', 'Rowan waits for the end of the story');
+  assert.equal(core.describe().mode, 'town', 'Rowan cannot open the road');
   visit('Town guard');
   const { mode, chapter, room, discoveredRooms } = core.describe();
   assert.deepEqual([mode, chapter, room], ['dungeon', 'shore', 'shoreLanding']);
   assert.ok(discoveredRooms.includes('wardenKeep') && discoveredRooms.includes('shoreLanding'));
   assert.doesNotThrow(() => core.loadCheckpoint(core.saveCheckpoint()));
+});
+
+test('Wren is only in the village at the end, and only they can finish the run', () => {
+  const early = freshCore();
+  early.moveTo(-3, 10);
+  assert.equal(early.talkTo('Lost hero').reason, 'no-such-npc');
+  const core = freshCore();
+  let home;
+  runDelve(core, { onStep: () => { if (core.describe().chapter === 'home') home ??= core.saveCheckpoint(); } });
+  core.loadCheckpoint(home);
+  for (const [x, z] of [[0.5, 7], [0.8, 9.6]]) assert.equal(core.moveTo(x, z).ok, true);
+  assert.equal(core.talkTo('Hunter').ok, true);
+  assert.equal(core.describe().finished, false, 'telling Rowan puts nothing back');
+  assert.equal(core.moveTo(-3, 10).ok, true);
+  assert.equal(core.interact().npc, 'Wren');
+  assert.equal(core.describe().finished, true);
+});
+
+test('notes can be read again and again, and nobody tells a tale in the middle of a fight', () => {
+  const core = freshCore();
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 14);
+  const [note] = WORLD_DATA.tales.filter(({ roomId }) => roomId === 'hub');
+  assert.equal(core.interact().ok, false, 'out of reach');
+  core.moveTo(...note.position);
+  for (const time of ['once', 'twice']) assert.deepEqual([core.interact().taleId, core.describe().lastInteraction], [note.id, { kind: 'tale', id: note.id }], time);
+  const there = { currentRoomId: 'hub', living: 0 };
+  assert.deepEqual([isTaleOpen(note, there), isTaleOpen(note, { ...there, living: 1 }), isTaleOpen(note, { ...there, currentRoomId: 'westGate' })], [true, false, false]);
 });
 
 test('a blocked move stops in a living room and a defeated run rejects a room-clear retry', () => {

@@ -155,10 +155,10 @@ export function createCombatTextPool(container = document.body, capacity = 20) {
 
     slot.active = true;
     slot.position.set(position.x, position.y + height, position.z);
-    slot.maxLife = kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
+    slot.maxLife = kind === 'mutter' ? 2.8 : kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
     slot.life = slot.maxLife;
     slot.driftX = spread;
-    slot.riseSpeed = kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
+    slot.riseSpeed = kind === 'mutter' ? 0.16 : kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
     slot.baseScale = kind === 'boss' ? 1.24 : kind === 'damage' ? 1.08 : 0.96;
 
     const el = slot.element;

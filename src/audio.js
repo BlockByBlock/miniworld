@@ -281,8 +281,8 @@ const SFX_RECIPES = {
     { noise: { duration: 0.5, gain: 0.03, frequency: 420 } },
     { tone: { frequency: 147, endFrequency: 294, duration: 0.7, gain: 0.02, type: 'sine' } },
   ],
-  // The other bell, a little off, and from far away.
-  toll: [
+  // The captain's bell, from far away.
+  'ships-bell': [
     { tone: { frequency: 147, endFrequency: 143, duration: 3, gain: 0.034, type: 'sine' } },
     { tone: { frequency: 349, endFrequency: 341, duration: 2, gain: 0.014, type: 'sine' } },
   ],

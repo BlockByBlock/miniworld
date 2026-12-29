@@ -15,7 +15,7 @@ const VILLAGE_SCENES = {
   // Back from the forest, with a chart nobody can read yet.
   'village-chart': ({ chapter, chartRead }) => chapter === 'shore' && !chartRead,
   'village-road': ({ chapter, chartRead }) => chapter === 'shore' && chartRead,
-  // Back from the shore, with only Rowan left to talk to.
+  // Back from the shore, with only Wren left to talk to.
   'village-end': ({ chapter }) => chapter === 'home',
 };
 

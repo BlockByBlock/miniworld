@@ -1,7 +1,7 @@
 // Canvas minimap for the village, the crypt, the forest, and the shore; returns the
 // per-frame updater.
 
-import { storyRole } from './game/world-rules.js';
+import { isInVillage, storyRole } from './game/world-rules.js';
 
 const ROOM_FILLS = {
   hub: 'rgba(62, 61, 81, 0.92)',
@@ -126,6 +126,7 @@ export function createMinimap({
       }
       const wanted = storyRole(state);
       for (const npc of townNpcs) {
+        if (!isInVillage(npc, state)) continue;
         const point = townMinimapPoint(npc.root.position.x, npc.root.position.z);
         context.fillStyle = npc.role === wanted ? '#e7c16f' : '#b8a0e8';
         context.beginPath();

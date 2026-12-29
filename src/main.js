@@ -36,9 +36,11 @@ import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
 import { createSkillProps } from './skill-props.js';
 import { createSpellShow } from './spell-show.js';
+import { createMutters, createTales } from './tales.js';
 import { createBladeTrail } from './blade-trail.js';
 import { createGhostPack } from './ghost-pack.js';
 import { mergeCharacter } from './character-merge.js';
+import { createDropLabel } from './drop-label.js';
 import { createMinimap } from './minimap.js';
 import { assets, linkSharedParts } from './models.js';
 import { mergeInSteps, mergeStatics } from './static-merge.js';
@@ -127,6 +129,7 @@ import {
   gateTravelsAlongZ,
   gateWallPosition,
   hasBranchSeals,
+  isInVillage,
   isInterruptibleAttack,
   isJourneyOver,
   isRunUnderWay,
@@ -431,6 +434,7 @@ const {
   getWaterMaterial: () => causticWater?.material ?? null,
   finishFloor: (material) => finishes.crypt.floor(material),
 });
+
 const updateMinimap = createMinimap({
   canvas: minimap,
   regionOf,
@@ -547,6 +551,12 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const groundClickHit = new THREE.Vector3();
 const clickMoveTarget = new THREE.Vector3();
 const hoverRootsScratch = [];
+const dropLabel = createDropLabel({
+  drops: lootDrops,
+  items: ITEM_DEFS,
+  camera,
+  canSee: (drop) => !drop.collected && visibleZoneIds.has(drop.zoneId),
+});
 const heroWalker = createWalker((x, z) => isWalkable(x, z, DUNGEON_ACTOR_PADDING));
 
 let player;
@@ -1285,7 +1295,7 @@ function updateBlobShadows() {
   const shadowMesh = state.mode === 'town' ? townBlobShadowMesh : blobShadowMesh;
   if (!shadowMesh?.visible) return;
   const beasts = companionActors.filter((actor) => actor.companion);
-  const actors = state.mode === 'town' ? [player, ...townNpcs, ...townAnimals, ...beasts] : [player, ...enemies, ...beasts];
+  const actors = state.mode === 'town' ? [player, ...townNpcs, ...townAnimals, ...beasts] : [player, ...enemies, ...tales.people, ...beasts];
   let count = 0;
   for (const actor of actors) {
     if (!actor || actor.dead || actor.companion?.down || !actor.root.visible || count >= shadowMesh.instanceMatrix.count) continue;
@@ -1622,18 +1632,28 @@ function buildFoe(spawn) {
   return foe;
 }
 
+function spawnPerson({ position: [x, z], tint, ...person }, sceneRoot) {
+  const actor = spawnActor({ ...person, type: 'npc', x, z, sceneRoot });
+  if (tint) dye(actor, new THREE.Color(tint));
+  return actor;
+}
+
+// Other colors than the model came with, for this one alone.
+function dye(actor, color) {
+  actor.visual.traverse((part) => {
+    if (!part.isMesh) return;
+    part.material = part.material.clone();
+    part.material.color.copy(color);
+  });
+  installCharacterRimGlow(actor.visual);
+}
+
 function buildTownActors() {
   for (const npcData of WORLD_DATA.town.npcs) {
-    const { position, patrol, ...actorData } = npcData;
-    const [x, z] = position;
-    const npc = spawnActor({
-      ...actorData,
-      type: 'npc',
-      x,
-      z,
-      sceneRoot: townScene,
-    });
+    const { position: [x, z], patrol, chapter } = npcData;
+    const npc = spawnPerson(npcData, townScene);
     npc.post = { x, z };
+    npc.chapter = chapter;
     townNpcs.push(npc);
     if (patrol) {
       configureTownPatrol(npc, patrol.waypoints.map(([waypointX, waypointZ]) => ({ x: waypointX, z: waypointZ })), {
@@ -1646,6 +1666,12 @@ function buildTownActors() {
     npc.awake = true;
     npc.play(['idle', 'idle_combat'], { force: true });
   });
+  showVillagers();
+}
+
+// Some of them come and go with the story.
+function showVillagers() {
+  for (const npc of townNpcs) npc.root.visible = isInVillage(npc, state);
 }
 
 // The farm animals borrow the Beastmaster's models in other colors.
@@ -1658,12 +1684,7 @@ function buildTownAnimals() {
   for (const { assetKey, x, z, height, rotationY, clip, color } of TOWN_ANIMALS) {
     const animal = spawnActor({ assetKey, type: 'animal', name: '', x, z, height, sceneRoot: townScene });
     animal.root.rotation.y = rotationY;
-    animal.visual.traverse((part) => {
-      if (!part.isMesh) return;
-      part.material = part.material.clone();
-      part.material.color.setRGB(...color);
-    });
-    installCharacterRimGlow(animal.visual);
+    dye(animal, tempColor.setRGB(...color));
     animal.play([clip], { force: true });
     townAnimals.push(animal);
     const reach = height * 0.42;
@@ -1915,6 +1936,27 @@ function applyFinish(root, finish) {
   return root;
 }
 
+const tales = createTales({
+  spawnPerson: (person) => spawnPerson(person, dungeonScene),
+  groupOf: (roomId) => zoneRenderGroups.get(roomId),
+  finishFor,
+  livingIn: (roomId) => livingIn(roomId),
+  currentRoomId: () => state.currentRoomId,
+  hero: () => player,
+  glint: (spot) => spellShow.glinted(spot),
+  say({ name, kind }, line) {
+    showDialogue(name, line, 3000 + line.length * 55);
+    if (kind === 'note') playSfx('pickup');
+  },
+});
+
+const mutters = createMutters({
+  foes: enemies,
+  canSpeak: (enemy) => ENEMY_PROFILES[enemy.profileKey].mutters && enemy.awake && !enemy.dead && enemy.frozenTimer <= 0 && isEnemyAccessible(enemy),
+  isCrownTaken: () => isOpened('warden-spoils'),
+  speak: (enemy, words, isLoud) => spawnCombatText(enemy.root.position, words, isLoud ? '#e8a8a0' : '#bcc8dc', enemy.height + 0.5, 'mutter'),
+});
+
 // Ravenrest, the heroes, and everything they can show in front of the practice
 // target. Enough to start playing.
 function buildVillage() {
@@ -2032,6 +2074,8 @@ function* buildJourney(journey) {
   cryptParticles.setVisible(!settings.reducedMotion);
   yield;
   buildChests(journey);
+  yield;
+  tales.build(WORLD_DATA.tales.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey));
   for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
   if (!areAllCompanionsBuilt) yield* buildCompanionActors({ early: false });
@@ -2060,8 +2104,9 @@ function startBuilding(journey) {
 function leaveJourney(journey) {
   behind.foes.push(...enemies.map(({ id, profileKey, roomId, calledBy, champion, dead }) => ({ id, profileKey, roomId, calledBy, champion, dead })));
   behind.openedChests.push(...state.chests.filter(({ opened }) => opened).map(({ id }) => id));
-  const roots = enemies.map(({ root }) => root);
-  for (const { nameplate } of enemies) nameplate.element.remove();
+  const roots = [...enemies, ...tales.people].map(({ root }) => root);
+  for (const { nameplate } of [...enemies, ...tales.people]) nameplate.element.remove();
+  tales.clear();
   for (const { root } of lootDrops) root.removeFromParent();
   for (const list of [enemies, lootDrops, staticColliders]) list.length = 0;
   state.chests = [];
@@ -2175,7 +2220,7 @@ function updateModeUi() {
   }
 }
 
-const npcInReach = () => whoAnswers(townNpcs, (npc) => player.root.position.distanceTo(npc.root.position), storyRole(state));
+const npcInReach = () => whoAnswers(townNpcs.filter((npc) => isInVillage(npc, state)), (npc) => player.root.position.distanceTo(npc.root.position), storyRole(state));
 
 // Nothing else happens meanwhile, so all the time goes into what comes next.
 async function hurryJourney() {
@@ -2234,7 +2279,7 @@ function enterDungeon(checkpoint = null) {
   dungeonScene.add(combatFxRoot);
   combatFxRoot.position.y = 0;
   state.teleporting = false;
-  for (const npc of townNpcs) npc.nameplate?.element.classList.add('is-hidden');
+  for (const { nameplate } of townNpcs) nameplate.element.classList.add('is-hidden');
   townDummy?.nameplate?.element.classList.add('is-hidden');
   window.clearTimeout(dialogueTimeout);
   dialogueCard.classList.add('is-hidden');
@@ -2278,13 +2323,11 @@ function enterDungeon(checkpoint = null) {
   if (checkpoint) {
     setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
   } else if (state.chapter === 'shore') {
-    showDialogue('Guard Elin', `Follow the bell, ${kit.hero.name}. Whoever rings it has been under water a long time.`, 3600);
+    showDialogue('Guard Elin', `Wren swore they would come back, ${kit.hero.name}. Find out why they never did.`, 5000);
     setToast('The coast road leads down to Saltgrave Shore.', 2600);
     tollShoreBell();
   } else {
-    showDialogue('Ranger Rowan', state.difficulty === 'heroic'
-      ? `A brave choice, ${kit.hero.name}. The dead hit harder below.`
-      : `Good hunting, ${kit.hero.name}. Keep the old dead from reaching Ravenrest.`, 3000);
+    showDialogue('Ranger Rowan', `Wren went down there and never came back, ${kit.hero.name}, and the dead have walked ever since. End the Warden, and it stops.`, 7000);
     setToast(state.difficulty === 'heroic'
       ? 'Entered the Heroic Crypt (+75% foe HP, +50% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
@@ -2292,11 +2335,11 @@ function enterDungeon(checkpoint = null) {
   saveCheckpoint();
 }
 
-// The other bell answers whenever the hero comes to where its crew waits.
+// The captain rings for the crew whenever the hero comes to where they wait.
 function tollShoreBell() {
   if (regionOf(state.currentRoomId) !== 'shore' || isOpened('captain-chest')) return;
   sceneries.shore.toll();
-  playSfx('toll');
+  playSfx('ships-bell');
 }
 
 // Everything a fight leaves behind on the screen.
@@ -2307,8 +2350,9 @@ function clearCombatView() {
     enemy.pendingEnemyAttack = null;
     enemy.nameplate?.element.classList.add('is-hidden');
   }
-  for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
+  for (const { nameplate } of [...companionActors, ...tales.people]) nameplate.element.classList.add('is-hidden');
   for (const label of [bossBar, gateSign]) label.classList.add('is-hidden');
+  stopHovering();
   bossShown = null;
   wardDome.mesh.visible = false;
   frostCages?.clear();
@@ -2331,8 +2375,8 @@ function comeHome() {
   standInVillage();
   playSfx('earned');
   setToast(state.chapter === 'home'
-    ? 'Ravenrest! No bell rings here now. Tell Rowan.'
-    : 'Ravenrest! The crypt is silent. But out at sea, a second bell answers.', 5200);
+    ? 'Ravenrest! You have both halves of the crown, and Wren is waiting by the gate.'
+    : 'Ravenrest! The Warden is dead. So why are the dead still walking?', 5200);
   saveCheckpoint();
 }
 
@@ -2361,6 +2405,7 @@ function standInVillage() {
     npc.root.position.set(npc.post.x, 0, npc.post.z);
     if (npc.townPatrol) npc.townPatrol.targetIndex = 0;
   }
+  showVillagers();
   // A night's rest heals everything.
   state.playerHp = state.playerMaxHp;
   combat.resetCompanions();
@@ -2489,15 +2534,16 @@ function applyJourneyProgress(checkpoint) {
 // them right now.
 const SMALL_TALK = {
   Hunter: {
-    shore: 'One bell is quiet, and another answers. I can follow any trail in the forest, but none across the water.',
+    shore: 'The Warden is dead, and still they walk. We have had this the wrong way around, and I am the one who sent you down there.',
+    home: 'I told you to end the Warden, and I was wrong. Go with Wren, and put it right.',
   },
   'Town guard': {
-    shore: 'The coast road stays shut until someone can say where that bell is. Vale reads old charts.',
-    home: 'I heard it stop from up here. Rowan will want to hear it from you.',
+    shore: 'They came as far as the well last night. I will open the coast road as soon as somebody can say where to go. Vale reads old charts.',
+    home: 'So that is Wren. Thinner than I remember. Go on, both of you. I will hold the gate.',
   },
   Artificer: {
-    shore: 'Past the harbor, across the pier, then west along the wrecks. Elin has the key to the coast road.',
-    home: 'Two bells from one mold, and both quiet at last. Go and tell Rowan.',
+    shore: 'Past the wreckers\' camp, through the palms, and down to the harbor. Elin has the key to the coast road.',
+    home: 'One clean break, so the halves will hold. Put it back where it was, and do not drop it.',
   },
 };
 
@@ -2517,8 +2563,8 @@ function readChart(npc) {
   state.chartRead = true;
   showDialogue(
     npc.name,
-    'A ship lost with a bell aboard, cast beside our own. They were made to answer each other, and hers rings from the wreck on Saltgrave Shore. Ask Elin to open the coast road.',
-    9000,
+    'This is half of the Warden\'s crown. Whole, it kept the dead asleep. The chart is Wren\'s, so Wren has the other half. The cross is the Old Harbor. Ask Elin to open the coast road.',
+    10000,
   );
   playSfx('earned');
   updateQuestUi();
@@ -2536,13 +2582,13 @@ function talkToTownNpc(npc) {
     return;
   }
   if (step === 'finish') {
-    showDialogue(npc.name, `Listen to that, ${kit.hero.name}. Nothing at all. Sleep well. Tonight, everyone will.`, 5200);
+    showDialogue(npc.name, `You carry your half, ${kit.hero.name}, and I carry mine. All the way down, and all the way back up.`, 5200);
     finishRun(true);
     return;
   }
   if (step === 'leave') {
-    if (state.chapter === 'shore') setOut(npc, 'Then we know where to go. The coast road is open. Mind the tide.', 'The gate to the coast road swings open…');
-    else setOut(npc, 'The old bell has started ringing below the hill. Follow my mark into the crypt.', 'The hunter opens a trail beneath Ravenrest…');
+    if (state.chapter === 'shore') setOut(npc, 'The Old Harbor, then. Find Wren, and hurry.', 'The gate to the coast road swings open…');
+    else setOut(npc, 'It is the Warden who wakes them. Follow my mark into the crypt.', 'The hunter opens a trail beneath Ravenrest…');
     return;
   }
   const words = SMALL_TALK[npc.role]?.[state.chapter];
@@ -2553,7 +2599,7 @@ function talkToTownNpc(npc) {
   if (npc.role === 'Town guard') {
     showDialogue(
       npc.name,
-      'Knight, Mage, Berserker, or Beastmaster: choose who goes below before you see Rowan. You can try each of them on the Archery Target.',
+      'Wren was the best of us, and nobody has seen them since they went below. Choose who follows: Knight, Mage, Berserker, or Beastmaster. You can try each of them on the Archery Target.',
       6000,
       [{
         id: 'open-heroes',
@@ -2641,6 +2687,7 @@ function updateProgression() {
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
   foes.enterRoom();
+  mutters.enterRoom();
   foeShow.clear();
   syncRimMood();
   if (state.started) {
@@ -3223,7 +3270,7 @@ const GATE_LOCK_KIND_BY_CODE = {
   'west-seal': 'seals',
   'east-seal': 'seals',
   'archive-key': 'archive',
-  'sea-bell': 'seals',
+  'both-halves': 'seals',
   'other-side': 'shut',
 };
 
@@ -3277,8 +3324,8 @@ const foundSoFar = () => `${state.openedChests} of ${WORLD_DATA.chests.length} c
 const OUTCOMES = [
   {
     when: () => state.finished,
-    title: 'Both bells are silent',
-    detail: () => 'Ravenrest sleeps without the bell tonight.',
+    title: 'The crown is back',
+    detail: () => 'Both halves lie in the keep again, and the dead lie down.',
   },
   {
     when: () => state.failed,
@@ -3332,7 +3379,7 @@ const CRYPT_LADDER = [
     when: () => livingIn('forestStones') > 0,
     title: 'Find the road through the Gloamwood',
     detail: () => (livingIn('forestGlade') + livingIn('forestCamp') > 0
-      ? 'The road home runs past the raiders\' camp. Their grave goods all bear a ship\'s mark.'
+      ? 'The road home runs past the raiders\' camp. Somebody rested by the stairs here, long before you.'
       : 'Gloamwing nests among the old stones. There is no way around it.'),
   },
   {
@@ -3345,23 +3392,23 @@ const CRYPT_LADDER = [
 const SHORE_LADDER = [
   {
     when: () => livingIn('shoreCamp') > 0,
-    title: 'Follow the bell',
-    detail: () => 'The coves lead west along the dunes, then back past the wreckers\' camp. Mother Gall sells what the dead bring up.',
+    title: 'Follow Wren\'s chart',
+    detail: () => 'The coves lead west along the dunes, then back past the wreckers\' camp. Mother Gall lets nobody through for free.',
   },
   {
     when: () => livingIn('shoreHarbor') > 0,
     title: 'Reach the Old Harbor',
-    detail: () => 'One ship still lies at the docks. Whatever sank the others waits there too.',
+    detail: () => 'The cross on the chart is here. One ship still lies at the docks, and so does whatever sank the others.',
   },
   {
     when: () => livingIn('shoreWreck') > 0,
-    title: 'Silence the drowned bell',
-    detail: () => 'Cross the pier, then follow the wrecks west. Every toll calls up more of Captain Morrow\'s crew.',
+    title: 'Win back the other half',
+    detail: () => 'Captain Pell has Wren\'s half of the crown. Cross the pier, then follow the wrecks west. His bell calls up the crew.',
   },
   {
     when: () => !isOpened('captain-chest'),
     title: 'Open the captain\'s chest',
-    detail: () => 'The bell rings on until someone takes the rope out of it.',
+    detail: () => 'The other half of the crown is inside.',
   },
   {
     when: () => true,
@@ -3374,17 +3421,17 @@ const VILLAGE_LADDER = [
   {
     when: () => state.chapter === 'crypt',
     title: 'Find the hunter',
-    detail: () => 'Speak with Ranger Rowan at the archery yard to enter the Forgotten Crypt.',
+    detail: () => 'The dead are walking. Speak with Ranger Rowan at the archery yard to enter the Forgotten Crypt.',
   },
   {
     when: () => state.chapter === 'home',
-    title: 'Tell Rowan it is over',
-    detail: () => 'Ranger Rowan waits by the archery yard. Both bells are silent.',
+    title: 'Put it back',
+    detail: () => 'Wren waits by the arch gate. Take both halves of the crown down to the keep together.',
   },
   {
     when: () => !state.chartRead,
-    title: 'Show Vale the torn chart',
-    detail: () => 'It lay among the Warden\'s spoils. Tinker Vale, by the forge, can read old charts.',
+    title: 'Show Vale what you took',
+    detail: () => 'Half a crown and a torn sea chart lay in the Warden\'s chest. Tinker Vale, by the forge, may know what they are.',
   },
   {
     when: () => true,
@@ -3435,6 +3482,8 @@ function interactionCandidate() {
   const passage = nearbyPassage();
   if (passage && (!loot || !passageBlockReason(passage))) return { kind: 'passage', item: passage };
   if (isNear(WORLD_DATA.bell, INTERACT_RADII.bell) && (!loot || !bellBlock(state))) return { kind: 'bell', item: WORLD_DATA.bell };
+  const tale = tales.nearest(player.root.position);
+  if (tale) return { kind: 'tale', item: tale };
   return loot ? { kind: 'loot', item: loot } : null;
 }
 
@@ -3484,6 +3533,10 @@ function updateInteractionUi() {
     if (reason) interaction.textContent = reason;
     else if (bellAsked) interaction.innerHTML = `Press <kbd>E</kbd> again to give back all ${state.learned.length} skills. It works once.`;
     else interaction.innerHTML = 'Press <kbd>E</kbd> to ring the bell and learn your skills anew';
+  } else if (candidate.kind === 'tale') {
+    const { kind, name, told, lines } = candidate.item;
+    const what = kind === 'person' ? `speak with ${name}` : told > 0 && told < lines.length ? 'turn it over' : `read the ${name.toLowerCase()}`;
+    interaction.innerHTML = `Press <kbd>E</kbd> to ${what}`;
   } else {
     const verdict = gateOpenVerdict(candidate.item);
     if (!verdict.ok) {
@@ -3718,8 +3771,9 @@ function updateBossBar() {
     if (boss) {
       playSfx('growl');
       bossName.textContent = boss.name;
+      const { greeting, phases = [] } = ENEMY_PROFILES[boss.profileKey];
+      if (greeting) showDialogue(boss.name, greeting, 5000);
       // A stripe where each phase begins.
-      const phases = ENEMY_PROFILES[boss.profileKey].phases ?? [];
       bossBar.querySelectorAll('i').forEach((mark, index) => {
         mark.classList.toggle('is-hidden', !phases[index]);
         if (phases[index]) mark.style.left = `${phases[index].below * 100}%`;
@@ -3826,28 +3880,28 @@ function updateCompanionNameplates() {
   }
 }
 
-function updateTownNpcNameplates() {
-  for (const npc of townNpcs) {
-    const nameplate = npc.nameplate;
-    if (!nameplate) continue;
-    const distance = player.root.position.distanceTo(npc.root.position);
-    if (state.mode !== 'town' || !npc.root.visible || distance > 15) {
-      nameplate.element.classList.add('is-hidden');
-      continue;
-    }
-    projectedAnchor.copy(npc.root.position);
-    projectedAnchor.y += npc.height + 0.42;
-    projectedAnchor.project(camera);
-    const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1
-      && x > -70 && x < window.innerWidth + 70
-      && y > 20 && y < window.innerHeight + 40;
-    nameplate.element.classList.toggle('is-hidden', !visible);
-    if (!visible) continue;
-    nameplate.element.classList.toggle('is-hunter', npc.role === storyRole(state));
-    nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+function updatePersonNameplate({ nameplate: { element }, root, height }, isWanted) {
+  if (!root.visible || player.root.position.distanceTo(root.position) > 15) {
+    element.classList.add('is-hidden');
+    return;
   }
+  projectedAnchor.copy(root.position);
+  projectedAnchor.y += height + 0.42;
+  projectedAnchor.project(camera);
+  const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
+  const visible = projectedAnchor.z >= -1 && projectedAnchor.z <= 1
+    && x > -70 && x < window.innerWidth + 70
+    && y > 20 && y < window.innerHeight + 40;
+  element.classList.toggle('is-hidden', !visible);
+  if (!visible) return;
+  element.classList.toggle('is-hunter', isWanted);
+  element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+}
+
+function updateTownNpcNameplates() {
+  const wanted = storyRole(state);
+  for (const npc of townNpcs) updatePersonNameplate(npc, npc.role === wanted);
   if (townDummy?.nameplate) {
     const nameplate = townDummy.nameplate;
     const distance = player.root.position.distanceTo(townDummy.root.position);
@@ -4829,12 +4883,12 @@ function openChest(chest) {
     spawnCombatText(chest.position, 'ARCHIVE KEY', '#c9b2f0', 1.8);
     setToast('The Archive key hums toward the eastern door.', 2400);
   } else if (chest.kind === 'final') {
-    spawnCombatText(chest.position, chest.id === 'captain-chest' ? 'THE BELL FALLS SILENT' : 'WARDEN’S SPOILS', '#f2cf7c', 1.8);
+    spawnCombatText(chest.position, chest.id === 'captain-chest' ? 'THE OTHER HALF' : 'HALF A CROWN', '#f2cf7c', 1.8);
     if (chest.id === 'captain-chest') {
       sceneries.shore.silence();
-      setToast('Captain Morrow’s bell falls still. For the first time in weeks, only the sea is loud.', 3600);
+      setToast('Both halves of the crown are yours, and the captain’s bell falls still. Take them home.', 3600);
     } else {
-      setToast('The Warden’s spoils are yours, and a torn sea chart with them. Night air drifts down the stairs.', 3600);
+      setToast('You take half a broken crown, and a torn sea chart. Night air drifts down the stairs.', 3600);
       landmarks.openStairs();
     }
   } else {
@@ -4944,6 +4998,7 @@ function interact() {
   if (candidate.kind === 'loot') collectLootDrop(candidate.item);
   else if (candidate.kind === 'chest') openChest(candidate.item);
   else if (candidate.kind === 'gate') openGate(candidate.item);
+  else if (candidate.kind === 'tale') tales.tell(candidate.item);
   const done = (candidate.kind === 'passage' && takePassage(candidate.item)) || (candidate.kind === 'bell' && ringBell());
 
   const resolved = {
@@ -4952,6 +5007,7 @@ function interact() {
     gate: () => (candidate.item.open ? { kind: 'gate', id: candidate.item.corridorId } : null),
     passage: () => (done ? { kind: 'passage', id: candidate.item.id } : null),
     bell: () => (done ? { kind: 'bell', id: 'bell' } : null),
+    tale: () => ({ kind: 'tale', id: candidate.item.id }),
   }[candidate.kind]();
   if (resolved) {
     state.interactionCount += 1;
@@ -4987,8 +5043,8 @@ function finishRun(success) {
   renderRunSummary(stats);
   if (success) {
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
-    endTitle.textContent = 'Both bells are silent.';
-    endCopy.textContent = `Ravenrest sleeps without the bell tonight. Crypt, forest, and shore crossed as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
+    endTitle.textContent = 'The crown is back.';
+    endCopy.textContent = `You and Wren set both halves down where the Warden fell, and every one of the dead lay down at once. Crypt, forest, and shore crossed as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
     restartButton.textContent = 'Run it again';
     const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed, { difficulty: state.difficulty, champions: heroProgress().champions });
     const { record, newlyUnlocked } = recordDeedProgress(saveStorage, {
@@ -5203,7 +5259,12 @@ function clearInputState() {
   pointerPress = null;
   cancelApproach();
   clearClickMove();
+  stopHovering();
+}
+
+function stopHovering() {
   delete canvas.dataset.hover;
+  dropLabel.stopPointing();
 }
 
 function issueClickMove(clientX, clientY) {
@@ -5238,7 +5299,7 @@ function issueClickMove(clientX, clientY) {
 
 function updateHoverCursor(clientX, clientY) {
   if (!canPlay() || !player || pointerPress) {
-    delete canvas.dataset.hover;
+    stopHovering();
     return;
   }
   pointerNdc.set(
@@ -5266,12 +5327,16 @@ function updateHoverCursor(clientX, clientY) {
     canvas.dataset.hover = 'enemy';
     return;
   }
+  if (dropLabel.dropUnder(raycaster.ray)) {
+    canvas.dataset.hover = 'interact';
+    return;
+  }
   hoverRootsScratch.length = 0;
+  for (const { root } of tales.people) {
+    if (root.visible) hoverRootsScratch.push(root);
+  }
   for (const chest of state.chests) {
     if (!chest.opened && visibleZoneIds.has(chest.roomId)) hoverRootsScratch.push(chest.root);
-  }
-  for (const drop of lootDrops) {
-    if (!drop.collected && visibleZoneIds.has(drop.zoneId)) hoverRootsScratch.push(drop.root);
   }
   for (const gate of state.gates) {
     if (!gate.open && gate.roomIds.includes(state.currentRoomId)) hoverRootsScratch.push(gate.root);
@@ -5334,6 +5399,8 @@ function animate() {
         updateLootDrops(delta);
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
+        tales.update(delta);
+        if (state.combatStarted) mutters.update(delta);
         updateCombatTexts(delta);
       }
     } else {
@@ -5383,6 +5450,8 @@ function animate() {
       if (state.mode === 'dungeon') {
         updateEnemyNameplates();
         updateCompanionNameplates();
+        for (const person of tales.people) updatePersonNameplate(person, true);
+        dropLabel.update();
       } else updateTownNpcNameplates();
       updateGateSign();
       updateBossBar();
@@ -5457,14 +5526,13 @@ canvas.addEventListener('pointerup', (event) => {
   }
 });
 canvas.addEventListener('pointermove', (event) => {
+  if (canPlay() && !pointerPress) dropLabel.pointAt(event.clientX, event.clientY);
   const now = performance.now();
   if (now - lastHoverCheckMs < 75) return;
   lastHoverCheckMs = now;
   updateHoverCursor(event.clientX, event.clientY);
 });
-canvas.addEventListener('pointerleave', () => {
-  delete canvas.dataset.hover;
-});
+canvas.addEventListener('pointerleave', stopHovering);
 function cancelPointerPress(event) {
   const press = pointerPress;
   if (press?.id !== event.pointerId) return;

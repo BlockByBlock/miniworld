@@ -358,7 +358,7 @@ export function* createShore({
   const ship = createStatic('sailingShip', { x: SHIP.x, y: SEA_LEVEL - 0.75, z: SHIP.z, height: SHIP.height, rotationY: SHIP.turn, parent: group });
   ship.traverse((part) => { if (part.isMesh) part.material = finish.like(part.material); });
 
-  // The other bell's ship, on her side in the surf, with half of her under water.
+  // The captain's ship, on her side in the surf, with half of her under water.
   const lost = createStatic('sailingShip', { x: WRECK.x, y: -2.7, z: WRECK.z, height: WRECK.height, rotationY: WRECK.turn, parent: wreck });
   lost.rotation.order = 'YXZ';
   lost.rotation.z = 0.5;

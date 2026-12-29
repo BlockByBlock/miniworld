@@ -516,6 +516,12 @@ export function installDiagnostics(game) {
     woundBoss: (share) => game.woundBoss(share),
     // Answers nothing: a test would get a copy of the whole scene, which takes seconds.
     createLootAtPlayer(itemId = 'healingDraft') { createLootVisual(itemId, game.player.root.position); },
+    // Where on the screen an item lies, for tests that point the mouse at it.
+    whereIsLoot(itemId) {
+      const drop = lootDrops.find((candidate) => candidate.itemId === itemId && !candidate.collected);
+      const { x, y } = drop.root.getWorldPosition(new THREE.Vector3()).project(camera);
+      return { x: (x * 0.5 + 0.5) * window.innerWidth, y: (-y * 0.5 + 0.5) * window.innerHeight };
+    },
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),
     setHero: (heroId, options) => game.setHero(heroId, options),

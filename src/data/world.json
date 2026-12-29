@@ -4,6 +4,7 @@
     "knight": "/assets/models/chars/players/knight.glb",
     "ranger": "/assets/models/chars/players/ranger.glb",
     "rogue": "/assets/models/chars/players/rogue.glb",
+    "wren": "/assets/models/chars/players/rogue_hooded.glb",
     "sword": "/assets/models/weapons/sword_1handed.glb",
     "shield": "/assets/models/weapons/shield_square.glb",
     "staff": "/assets/models/weapons/staff.glb",
@@ -270,32 +271,32 @@
   },
   "enemyProfiles": {
     "husk": {
-      "stands": "close", "name": "Crypt Husk", "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+      "stands": "close", "name": "Crypt Husk", "mutters": true, "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
     },
     "guard": {
-      "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+      "stands": "close", "name": "Burial Guard", "mutters": true, "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
     "bulwark": {
-      "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "loot": "ossuaryEdge", "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
+      "stands": "close", "name": "Shieldbearer", "mutters": true, "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "loot": "ossuaryEdge", "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
     },
     "rusher": {
-      "stands": "close", "name": "Bone Reaver", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
+      "stands": "close", "name": "Bone Reaver", "mutters": true, "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
     },
     "pulser": {
-      "stands": "far", "name": "Grave Ringer", "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "loot": "frostRune", "desiredRange": 5.4, "attackRange": 7.2,
+      "stands": "far", "name": "Grave Ringer", "mutters": true, "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "loot": "frostRune", "desiredRange": 5.4, "attackRange": 7.2,
       "moves": [
         {"type": "circle", "label": "DEATH PULSE", "color": "#d57a62", "radius": 1.8, "damage": 6, "windup": 1.4, "cooldown": 3.6, "first": 1.2, "range": 7.2}
       ]
     },
     "support": {
-      "stands": "far", "name": "Dust Acolyte", "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "loot": "emberCharm", "desiredRange": 5.8, "attackRange": 7.5,
+      "stands": "far", "name": "Dust Acolyte", "mutters": true, "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "loot": "emberCharm", "desiredRange": 5.8, "attackRange": 7.5,
       "moves": [
         {"type": "heal", "heal": 14, "cooldown": 4.4, "first": 3},
         {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 3, "windup": 1.4, "cooldown": 4.2, "first": 1.6, "range": 7.5}
       ]
     },
     "caller": {
-      "stands": "far", "name": "Bone Caller", "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "loot": "emberCharm", "desiredRange": 6.4, "attackRange": 8,
+      "stands": "far", "name": "Bone Caller", "mutters": true, "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "loot": "emberCharm", "desiredRange": 6.4, "attackRange": 8,
       "moves": [
         {"type": "summon", "label": "RAISE THE DEAD", "color": "#7fd05a", "calls": "husk", "count": 2, "windup": 2.1, "cooldown": 10, "first": 2.2},
         {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 4, "windup": 1.45, "cooldown": 4, "first": 1, "range": 8}
@@ -326,7 +327,7 @@
       ]
     },
     "wraith": {
-      "stands": "close", "name": "Pale Wraith", "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "loot": "frostRune", "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
+      "stands": "close", "name": "Pale Wraith", "mutters": true, "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "loot": "frostRune", "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
       "moves": [
         {"type": "blink", "label": "COLD GRASP", "color": "#9a69cf", "radius": 1.5, "damage": 6, "windup": 0.8, "cooldown": 5.6, "first": 2.4, "interruptible": false, "act": "strike"}
       ]
@@ -401,9 +402,9 @@
       ]
     },
     "warden": {
-      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "loot": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
+      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "greeting": "“You came back. Did you bring it?”", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "loot": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
       "phases": [
-        {"below": 0.55, "label": "The Crypt Warden tears open the dark. Keep moving.", "haste": 0.2}
+        {"below": 0.55, "label": "“Then you will not have the rest.” The Warden tears open the dark.", "haste": 0.2}
       ],
       "moves": [
         {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 3.9, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3.5, "range": 5.5, "act": "slam"},
@@ -437,22 +438,22 @@
       ]
     },
     "deckhand": {
-      "stands": "close", "name": "Drowned Deckhand", "assetKey": "skeletonMinion", "height": 1.42, "maxHp": 60, "speed": 1.4, "chaseMult": 1.5, "xp": 5, "damage": 2, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+      "stands": "close", "name": "Drowned Deckhand", "mutters": true, "assetKey": "skeletonMinion", "height": 1.42, "maxHp": 60, "speed": 1.4, "chaseMult": 1.5, "xp": 5, "damage": 2, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
     },
     "bosun": {
-      "stands": "close", "name": "Drowned Bosun", "assetKey": "skeletonWarrior", "height": 1.95, "maxHp": 215, "speed": 1.1, "xp": 12, "loot": "healingDraft", "damage": 3, "desiredRange": 1.75, "attackRange": 2.3, "attackCooldown": 1.9, "windup": 0.32,
+      "stands": "close", "name": "Drowned Bosun", "mutters": true, "assetKey": "skeletonWarrior", "height": 1.95, "maxHp": 215, "speed": 1.1, "xp": 12, "loot": "healingDraft", "damage": 3, "desiredRange": 1.75, "attackRange": 2.3, "attackCooldown": 1.9, "windup": 0.32,
       "moves": [
         {"type": "line", "label": "ANCHOR CHAIN", "color": "#c8ccd8", "length": 6.5, "width": 1.4, "damage": 7, "windup": 1.0, "cooldown": 6, "first": 2.4, "range": 6.5, "minRange": 2.2, "interruptible": false, "act": "strike"}
       ]
     },
     "gunner": {
-      "stands": "far", "name": "Drowned Gunner", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 165, "speed": 1.05, "xp": 11, "loot": "healingDraft", "desiredRange": 6.4, "attackRange": 9,
+      "stands": "far", "name": "Drowned Gunner", "mutters": true, "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 165, "speed": 1.05, "xp": 11, "loot": "healingDraft", "desiredRange": 6.4, "attackRange": 9,
       "moves": [
         {"type": "circle", "label": "POWDER KEG", "hunts": true, "color": "#ffb03c", "radius": 2, "damage": 7, "windup": 1.45, "cooldown": 4, "first": 1.2, "range": 9, "act": "cast"}
       ]
     },
     "siren": {
-      "stands": "far", "name": "Tide Singer", "assetKey": "wraith", "height": 1.6, "maxHp": 170, "speed": 1.0, "xp": 11, "loot": "healingDraft", "floats": 0.35, "desiredRange": 6, "attackRange": 8.5,
+      "stands": "far", "name": "Tide Singer", "mutters": true, "assetKey": "wraith", "height": 1.6, "maxHp": 170, "speed": 1.0, "xp": 11, "loot": "healingDraft", "floats": 0.35, "desiredRange": 6, "attackRange": 8.5,
       "moves": [
         {"type": "heal", "heal": 20, "cooldown": 4.8, "first": 3},
         {"type": "circle", "label": "UNDERTOW", "color": "#3cc6d8", "radius": 1.8, "damage": 4, "snare": 1.6, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
@@ -522,13 +523,13 @@
       ]
     },
     "captain": {
-      "stands": "close", "name": "Captain Morrow", "title": "who rings the other bell", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
+      "stands": "close", "name": "Captain Pell", "title": "who keeps what the sea gives", "greeting": "“It came down to me through the water. It is mine.”", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
       "phases": [
-        {"below": 0.7, "label": "Captain Morrow rings for the crew. All hands!", "haste": 0.1},
-        {"below": 0.35, "label": "The drowned bell will not stop ringing!", "haste": 0.25}
+        {"below": 0.7, "label": "Captain Pell rings for the crew. All hands!", "haste": 0.1},
+        {"below": 0.35, "label": "Captain Pell would rather go down with it!", "haste": 0.25}
       ],
       "moves": [
-        {"type": "ring", "label": "THE OTHER BELL", "color": "#58e0c8", "inner": 3, "radius": 9.5, "damage": 13, "windup": 1.5, "cooldown": 11, "first": 4, "act": "slam"},
+        {"type": "ring", "label": "SHIP'S BELL", "color": "#58e0c8", "inner": 3, "radius": 9.5, "damage": 13, "windup": 1.5, "cooldown": 11, "first": 4, "act": "slam"},
         {"type": "line", "label": "BROADSIDE", "color": "#ffb03c", "count": 3, "degrees": 24, "length": 14, "width": 1.6, "damage": 13, "windup": 1.45, "cooldown": 7, "first": 2, "act": "cast"},
         {"type": "charge", "label": "BOARDING RUSH", "color": "#c8ccd8", "length": 13, "width": 2.1, "damage": 14, "dazed": 2.4, "windup": 1.05, "cooldown": 8.5, "first": 6, "minRange": 2.6, "interruptible": false, "act": "strike"},
         {"type": "summon", "label": "ALL HANDS", "color": "#58e0c8", "calls": "deckhand", "count": 4, "windup": 1.6, "cooldown": 20, "first": 0.8, "phase": 1},
@@ -652,6 +653,16 @@
           "speed": 0.9,
           "pause": 0.8
         }
+      },
+      {
+        "id": "wren",
+        "assetKey": "wren",
+        "name": "Wren",
+        "role": "Lost hero",
+        "chapter": "home",
+        "position": [-2.6, 11.4],
+        "height": 1.75,
+        "tint": "#a9c4ee"
       }
     ]
   },
@@ -698,7 +709,7 @@
     {"id": "shoreReef", "label": "The Widow's Reef", "branch": "shore", "bounds": {"minX": 86, "maxX": 106, "minZ": -305, "maxZ": -285}, "openings": {"west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.35, "might": 1.4},
     {"id": "shoreHold", "label": "The Broken Hold", "branch": "shore", "bounds": {"minX": 24, "maxX": 46, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.7, "might": 1.6},
     {"id": "shoreAnchors", "label": "Field of Anchors", "branch": "shore", "bounds": {"minX": -6, "maxX": 18, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.75, "might": 1.65},
-    {"id": "shoreWreck", "label": "The Drowned Bell", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "region": "shore", "mood": "wreck", "strength": 1.35, "might": 1.4},
+    {"id": "shoreWreck", "label": "The Captain's Wreck", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "region": "shore", "mood": "wreck", "strength": 1.35, "might": 1.4},
     {"id": "shoreRoad", "label": "The Cliff Path Home", "branch": "shore", "bounds": {"minX": -74, "maxX": -52, "minZ": -304, "maxZ": -288}, "openings": {"east": [[-300, -292]]}, "region": "shore", "mood": "dawn"}
   ],
   "corridors": [
@@ -738,7 +749,7 @@
     {"id": "coast-hold", "connects": ["shoreGraveyard", "shoreHold"], "bounds": {"minX": 46, "maxX": 52, "minZ": -299, "maxZ": -291}},
     {"id": "coast-anchors", "connects": ["shoreHold", "shoreAnchors"], "bounds": {"minX": 18, "maxX": 24, "minZ": -299, "maxZ": -291}},
     {"id": "coast-wreck", "connects": ["shoreAnchors", "shoreWreck"], "bounds": {"minX": -12, "maxX": -6, "minZ": -299, "maxZ": -291}},
-    {"id": "coast-road", "connects": ["shoreWreck", "shoreRoad"], "bounds": {"minX": -52, "maxX": -46, "minZ": -300, "maxZ": -292}, "needs": "sea-bell"}
+    {"id": "coast-road", "connects": ["shoreWreck", "shoreRoad"], "bounds": {"minX": -52, "maxX": -46, "minZ": -300, "maxZ": -292}, "needs": "both-halves"}
   ],
   "encounters": {
     "westGate": [
@@ -873,8 +884,8 @@
       { "name": "All that is left of them", "foes": [["wraith", -2, -4], ["wraith", -2, 4], ["bosun", 1, 0], ["gunner", -8, 0], ["crab", 2, -5], ["siren", -9, -5, 2]] }
     ],
     "shoreWreck": [
-      { "name": "Captain Morrow and the mates", "foes": [["captain", -2, -3], ["bosun", 4, 2], ["gunner", -9, -7]] },
-      { "name": "Captain Morrow and the choir", "foes": [["captain", -2, -3], ["siren", -10, -6], ["deckhand", 4, -1], ["deckhand", 4, 4]] }
+      { "name": "Captain Pell and the mates", "foes": [["captain", -2, -3], ["bosun", 4, 2], ["gunner", -9, -7]] },
+      { "name": "Captain Pell and the choir", "foes": [["captain", -2, -3], ["siren", -10, -6], ["deckhand", 4, -1], ["deckhand", 4, 4]] }
     ]
   },
   "chests": [
@@ -895,13 +906,34 @@
     {"id": "powder-cache", "name": "Powder store cache", "position": [72.4, -214.6], "roomId": "shorePowder", "kind": "cache", "branch": null},
     {"id": "harbor-cache", "name": "Harbormaster's strongbox", "position": [54, -261.4], "roomId": "shoreHarbor", "kind": "cache", "branch": null},
     {"id": "reef-cache", "name": "Reef cache", "position": [103.4, -302], "roomId": "shoreReef", "kind": "cache", "branch": null},
-    {"id": "captain-chest", "name": "Captain Morrow's sea chest", "position": [-37, -306.4], "roomId": "shoreWreck", "kind": "final", "branch": null}
+    {"id": "captain-chest", "name": "Captain Pell's sea chest", "position": [-37, -306.4], "roomId": "shoreWreck", "kind": "final", "branch": null}
   ],
   "passages": [
     {"id": "keep-stairs", "name": "the stairs up to the forest", "roomId": "wardenKeep", "position": [0, -67.2], "to": {"roomId": "forestEdge", "position": [0, -105.4]}, "needs": "warden-spoils"},
     {"id": "forest-stairs", "name": "the stairs down to the crypt", "roomId": "forestEdge", "position": [0, -103.2], "to": {"roomId": "wardenKeep", "position": [0, -65.6]}}
   ],
   "bell": { "roomId": "hub", "position": [0, 6] },
+  "tales": [
+    {
+      "id": "torn-note", "kind": "note", "name": "Torn note", "roomId": "hub", "position": [-3.3, 11.6],
+      "lines": ["The top half is torn away. What is left says: “…kill the Warden.” It is signed: Wren."]
+    },
+    {
+      "id": "torn-strip", "kind": "note", "name": "Torn strip", "roomId": "forestEdge", "position": [-1.9, -109.6],
+      "lines": [
+        "“Whoever comes after me: whatever you do, do not…” The bottom half is torn away.",
+        "On the back: “The crown is what keeps them asleep. I only took half of it.” You are carrying the other half."
+      ]
+    },
+    {
+      "id": "wren-harbor", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.75, "tint": "#a9c4ee",
+      "roomId": "shoreHarbor", "from": [60.1, -263.2], "position": [61.2, -259.6],
+      "lines": [
+        "I am Wren. I went down for glory, and I took half of the Warden's crown. The dead got up behind me, so I ran, and I threw it off this pier.",
+        "Captain Pell found it down there, and now his whole crew is up. Win it back from him. I will be at the gate in Ravenrest, and this time I will not run."
+      ]
+    }
+  ],
   "player": {
     "name": "Cryptwalker",
     "x": -1.2,

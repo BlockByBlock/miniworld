@@ -259,3 +259,52 @@ test('a full backpack can be emptied, and what was dropped stays on the floor un
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
+
+test('pointing at an item on the floor says what it is', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    const label = page.locator('.drop-label');
+    const pointAt = async (itemId) => {
+      const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIsLoot(id), itemId);
+      await page.mouse.move(x, y);
+      await game.frames(3);
+    };
+    // Items that were dropped stay on the floor until somebody presses E.
+    for (const [itemId, spot] of [['ossuaryEdge', { x: 3, z: 12 }], ['healingDraft', { x: 3, z: 15 }]]) {
+      await game.walkTo(spot);
+      await page.evaluate((id) => window.__cryptTest.createLootAtPlayer(id), itemId);
+      await game.frames(12);
+      await page.locator('[data-inventory-slot="0"]').click({ button: 'right' });
+    }
+    await game.walkTo({ x: 0, z: 13.5 });
+    await game.frames(20);
+    assert.equal(await label.isVisible(), false);
+
+    for (const itemId of ['ossuaryEdge', 'healingDraft']) {
+      const { name, rarity, description } = WORLD_DATA.items[itemId];
+      await pointAt(itemId);
+      assert.equal(await label.isVisible(), true, itemId);
+      assert.deepEqual(await label.locator('> *').allTextContents(), [name, rarity, description]);
+    }
+    assert.equal(await page.locator('#scene').getAttribute('data-hover'), 'interact');
+
+    // The mouse rests, but the hero and the view move on.
+    await page.keyboard.down('w');
+    await game.frames(16);
+    await page.keyboard.up('w');
+    assert.equal(await label.isVisible(), false, 'nothing is under the mouse any more');
+
+    await pointAt('healingDraft');
+    assert.equal(await label.isVisible(), true);
+    await page.keyboard.press('p');
+    assert.equal(await label.isVisible(), false, 'the pause screen covers the floor');
+    await page.keyboard.press('p');
+
+    await game.walkTo({ x: 3, z: 15 });
+    await pointAt('healingDraft');
+    assert.equal(await label.isVisible(), true);
+    await game.pressUntil('e', ({ draftSlot }) => draftSlot >= 0, 'pick up the draft');
+    assert.equal(await label.isVisible(), false, 'nothing is left to describe');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});

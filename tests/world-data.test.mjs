@@ -11,7 +11,7 @@ import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 37);
   assert.equal(WORLD_DATA.corridors.length, 37);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 134);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 135);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -26,7 +26,8 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 31);
   assert.equal(WORLD_DATA.chests.length, 18);
   assert.equal(WORLD_DATA.town.placements.length, 56);
-  assert.equal(WORLD_DATA.town.npcs.length, 3);
+  assert.equal(WORLD_DATA.town.npcs.length, 4);
+  assert.equal(WORLD_DATA.tales.length, 3);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
@@ -70,6 +71,7 @@ test('exposes the runtime content contracts', () => {
     'Ranger Rowan',
     'Guard Elin',
     'Tinker Vale',
+    'Wren',
   ]);
 });
 
@@ -222,7 +224,7 @@ test('the shore stands on its own: no way in from the crypt, and no room that no
   const mistakes = [
     [(copy) => { copy.passages[0].to = { roomId: 'shoreLanding', position: [28, -219] }; }, /passages\[0\]\.to: must not join the shore/],
     [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'coast-hold')), 1); }, /no way leads to shoreHold/],
-    [(copy) => { delete corridor(copy, 'coast-road').needs; }, /needs.*sea-bell|sea-bell/],
+    [(copy) => { delete corridor(copy, 'coast-road').needs; }, /no gate needs both-halves/],
     [(copy) => { room(copy, 'shoreDunes').region = 'forest'; }, /rooms\[\d+\]\.region/],
     [(copy) => { room(copy, 'shoreRoad').bounds.minX = -60; }, /shore journey starts and ends inside shoreRoad/],
     [(copy) => { copy.chests.find(({ id }) => id === 'captain-chest').roomId = 'shoreHold'; }, /captain-chest/],
@@ -244,6 +246,45 @@ test('rejects malformed town NPCs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   delete copy.town.npcs;
   assert.throws(() => validateWorldData(copy), /town\.npcs.*array/i);
+});
+
+test('somebody in the village can always move the story on', () => {
+  const villager = (copy, name) => copy.town.npcs.find((npc) => npc.name === name);
+  const mistakes = [
+    [(copy) => { villager(copy, 'Wren').chapter = 'shore'; }, /nobody is the Lost hero in chapter home/],
+    [(copy) => { villager(copy, 'Guard Elin').chapter = 'crypt'; }, /nobody is the Town guard in chapter shore/],
+    [(copy) => { villager(copy, 'Ranger Rowan').role = 'Baker'; }, /nobody is the Hunter in chapter crypt/],
+    [(copy) => { villager(copy, 'Wren').chapter = 'encore'; }, /town\.npcs\[3\]\.chapter/],
+    [(copy) => { villager(copy, 'Wren').tint = 'blue'; }, /town\.npcs\[3\]\.tint/],
+  ];
+  for (const [spoil, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(copy);
+    assert.throws(() => validateWorldData(copy), message);
+  }
+});
+
+test('rejects notes and strangers that nobody could read or meet', () => {
+  const mistakes = [
+    [(copy) => { delete copy.tales; }, /tales: is required/],
+    [(copy) => { copy.tales[0].position = [99, 0]; }, /tales\[0\]\.position/],
+    [(copy) => { copy.tales[0].roomId = 'attic'; }, /tales\[0\]\.position/],
+    [(copy) => { copy.tales[0].lines = []; }, /tales\[0\]\.lines/],
+    [(copy) => { copy.tales[0].lines = ['']; }, /tales\[0\]\.lines/],
+    [(copy) => { copy.tales[0].kind = 'song'; }, /tales\[0\]\.kind/],
+    [(copy) => { copy.tales[1].id = copy.tales[0].id; }, /tales.*duplicate/i],
+    [(copy) => { copy.tales[1] = null; }, /tales\[1\]/],
+    [(copy) => { copy.tales[2].assetKey = 'nobody'; }, /tales\[2\]\.assetKey/],
+    [(copy) => { copy.tales[2].from = [0, 0]; }, /tales\[2\]\.from/],
+    [(copy) => { delete copy.tales[2].height; }, /tales\[2\]\.height/],
+    [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
+    [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
+  ];
+  for (const [spoil, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(copy);
+    assert.throws(() => validateWorldData(copy), message);
+  }
 });
 
 test('rejects reserved progression chest mismatches', () => {

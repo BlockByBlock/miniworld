@@ -1079,6 +1079,14 @@ kbd {
   letter-spacing: 0.08em;
 }
 
+/* What the dead say. */
+.combat-text.is-mutter {
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
 .combat-text.is-boss {
   font-size: 20px;
   letter-spacing: 0.1em;
@@ -1128,6 +1136,47 @@ kbd {
   font-size: 7px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.drop-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--item-color, #d3b777) 55%, transparent);
+  border-radius: 8px;
+  background: rgba(8, 10, 17, 0.92);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.drop-label > * {
+  display: block;
+}
+
+.drop-label-name {
+  color: var(--item-color, #f1e6d2);
+  font-size: 13px;
+}
+
+.drop-label-rarity {
+  margin: 1px 0 3px;
+  color: #a7a0b0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.drop-label-text {
+  color: #e2dacb;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .toast {

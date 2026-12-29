@@ -91,8 +91,8 @@ export const SHORE_STEPS = [
   gate('coast-road'), move(-55, -296), move(-69, -296),
 ];
 
-// Rowan is waiting to hear how it went.
-const HOMECOMING_STEPS = [move(0.8, 9.6), { type: 'talkTo', role: 'Hunter' }];
+// Wren is waiting, with the other hand to carry the crown.
+const HOMECOMING_STEPS = [move(-3, 10), { type: 'talkTo', role: 'Lost hero' }];
 
 export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...HOMECOMING_STEPS];
 

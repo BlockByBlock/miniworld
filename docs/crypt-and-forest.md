@@ -28,7 +28,7 @@ What stands where, why, and how to add to it. All of it is data in
                                      │
                               Wreckers' Camp ─ Lantern Palms ─ Old Harbor ─ Powder Store ★
                                                                    │ the pier
- Cliff Path ◀─ Drowned Bell ─ Field of Anchors ─ Broken Hold ─ Ships' Graveyard ─ Widow's Reef ★
+ Cliff Path ◀─ Captain's Wreck ─ Field of Anchors ─ Broken Hold ─ Ships' Graveyard ─ Widow's Reef ★
 ```
 
 - ★ marks a champion. Those rooms are optional, their gates carry a sign, and each
@@ -44,18 +44,32 @@ What stands where, why, and how to add to it. All of it is data in
 
 ## The story
 
-Ravenrest once cast two bells from one mold. One hangs in the crypt and keeps the dead
-asleep. The other went down with the ship that carried it, and its drowned captain has
-begun to ring it. The crypt bell answers.
+The Crypt Warden's crown keeps the dead asleep. Wren, the last hero of Ravenrest, broke
+half of it off for glory, and the dead got up. Wren ran, threw their half off the harbor
+pier, and a drowned captain found it. In Ravenrest everybody blames the Warden, so the
+player kills the Warden and takes the other half, as in any game. From the first room
+on, the dead have been asking for one thing: "Put it back."
+
+Nothing may give this away before the forest. On a second run, the first room and the
+Warden's greeting mean something else.
 
 | Chapter (`state.chapter`) | What the player learns | What moves it on |
 | --- | --- | --- |
-| `crypt` | The bell below the hill rings, and nobody pulls the rope. Seawater stands in the east wing, far from any shore. The Warden kept a torn sea chart. | Reaching the end of the road home |
-| `shore` | A second bell answers from the sea. Vale reads the chart (`chartRead`), and Elin opens the coast road. Every toll calls up more of the crew. | The captain's chest, then the cliff path home |
-| `home` | Both bells are silent. | Telling Rowan, which wins the run |
+| `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The Warden asks whether the hero brought it. The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
+| `shore` | The Warden is dead, and the dead still walk. Vale knows the crown and reads Wren's chart (`chartRead`), and Elin opens the coast road. Wren comes out in the harbor and says what they did. | The captain's chest with the other half, then the cliff path home |
+| `home` | Wren waits by the gate. | Speaking with Wren, which puts the crown back and wins the run |
+
+This ending stands in for a longer one: the dead overrun Ravenrest while the hero is at
+the shore, and the Warden, risen, is the last fight.
 
 `storyRole` and `storyStep` in the shared rules decide who in the village matters next
-and what talking to them does. What people say is in `src/main.js`.
+and what talking to them does. What people in the village say is in `src/main.js`, and a
+villager with a `chapter` is only there while it lasts.
+
+`tales` in `world.json` holds the notes and Wren in the harbor, with their words. Nobody
+has to find them: Vale and the objectives say what matters. An enemy with `mutters` is
+one of the dead, and a boss with a `greeting` says it when the fight begins.
+`src/tales.js` shows all of that.
 
 ## Who lives there
 
@@ -67,7 +81,7 @@ and what talking to them does. What people say is in `src/main.js`.
 | North | Wraiths that appear behind you, spiders, callers who raise the dead | The Crypt Warden | Broodmother |
 | Forest | Thornstalkers, spiders, tribal shamans, ogres | Gloamwing | |
 | Shore, up to the pier | Crabs, shellbacks behind their shields, toads, spitters, wreckers and their brutes | Mother Gall, Old Fathom | Old Barnacle, Blackpowder Bram |
-| Shore, past the pier | The drowned crew: deckhands, bosuns, gunners, and the tide singers who mend them; wraiths | Captain Morrow | The Lantern Widow |
+| Shore, past the pier | The drowned crew: deckhands, bosuns, gunners, and the tide singers who mend them; wraiths | Captain Pell | The Lantern Widow |
 
 ## Levels
 
@@ -86,6 +100,9 @@ adds one more, and fifteen fill the tree.
   model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
+- **A note, or somebody to meet.** Add it to `tales`: a room, a position, and one text
+  for every press of E. A person needs a model, a height, and a role, and comes out of
+  hiding at `from` once the room is clear.
 - **A trap.** Add it to its room's `traps`. It warns first, and hurts enemies more
   than it hurts the hero.
 - **Furniture.** `src/game/room-decorations.js`. Run `node --test

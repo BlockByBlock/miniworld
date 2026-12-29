@@ -31,9 +31,13 @@ export const journeyOf = (roomBranch, roomId) => (roomBranch[roomId] === 'shore'
 
 // Who in the village the story needs next.
 export function storyRole({ chapter, chartRead }) {
-  if (chapter !== 'shore') return 'Hunter';
+  if (chapter === 'home') return 'Lost hero';
+  if (chapter === 'crypt') return 'Hunter';
   return chartRead ? 'Town guard' : 'Artificer';
 }
+
+// Most villagers are always there. One with a `chapter` only is while it lasts.
+export const isInVillage = (npc, { chapter }) => npc.chapter === undefined || npc.chapter === chapter;
 
 // What speaking with someone in the village does to the story, or null when it is
 // only talk: 'leave' for the next journey, 'read-chart', or 'finish' the run.
@@ -47,6 +51,10 @@ export function storyStep(role, { chapter, chartRead }) {
 // what matters, the guard stands by it, so nobody has to run after them.
 export const staysAtPost = (role, { chapter }) => role === 'Town guard' && chapter === 'shore';
 
+// A note or somebody in a room, for whoever wants to know more. Nobody reads or
+// talks in the middle of a fight.
+export const isTaleOpen = (tale, { currentRoomId, living }) => tale.roomId === currentRoomId && living === 0;
+
 // The hero and the difficulty are settled once the first journey has begun.
 export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
 
@@ -55,7 +63,7 @@ export const CONSUMABLE_HEAL = 30;
 export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
-export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
+export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6, tale: 2.3 };
 
 // Who answers in the village: the closest one in reach. But whoever the hero is
 // looking for comes first, so nobody walking past gets in between.
@@ -89,9 +97,9 @@ const GATE_NEEDS = {
   'west-seal': { met: ({ seals }) => seals.west, message: 'Take the western seal before you go.' },
   'east-seal': { met: ({ seals }) => seals.east, message: 'Take the eastern seal before you go.' },
   'archive-key': { met: ({ archiveKey }) => archiveKey, message: 'The Archive key opens this gate.' },
-  'sea-bell': {
+  'both-halves': {
     met: ({ isOpened }) => isOpened('captain-chest'),
-    message: 'The drowned bell still rings. Open the captain\'s chest first.',
+    message: 'The other half of the crown is still here. Open the captain\'s chest first.',
   },
 };
 export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));

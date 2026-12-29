@@ -550,6 +550,11 @@ export function createSpellShow(fx, { flash }) {
       smoke(at(position, 0.1), 2, dark, { radius: 1.3, size: 1.8, rise: 0.4, push: 0.8, alpha: 0.4, life: 1.6 });
       motes(at(position, 0.2), enraged ? 5 : 3, light, { radius: 1.4, rise: 1.7, life: 1.4, size: 0.12 });
     },
+    // Something small on the floor that is worth a look.
+    glinted({ x, z }) {
+      flare({ x, y: 0.3, z }, 0.85, 0xffe9b0, { life: 0.75, spin: 1.4, alpha: 0.9 });
+      motes({ x, y: 0.15, z }, 2, 0xffd890, { radius: 0.35, rise: 0.8, life: 1.2, size: 0.09 });
+    },
     // Stars circling a stunned head.
     dazed(position, height, elapsed) {
       const angle = elapsed * 5.5 + (Math.random() < 0.5 ? Math.PI : 0);

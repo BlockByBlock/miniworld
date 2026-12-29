@@ -157,8 +157,8 @@ test('whoever comes home finds the village waiting after a reload, with the stor
     const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
     const visits = [
       // A few steps before the end of each road. The key leads slantwise over the map.
-      { from: 'forestRoad', position: { x: -5.5, z: -173.2 }, chapter: 'shore', next: 'Show Vale the torn chart' },
-      { from: 'shoreRoad', position: { x: -63.5, z: -297.2 }, chapter: 'home', next: 'Tell Rowan it is over' },
+      { from: 'forestRoad', position: { x: -5.5, z: -173.2 }, chapter: 'shore', next: 'Show Vale what you took' },
+      { from: 'shoreRoad', position: { x: -63.5, z: -297.2 }, chapter: 'home', next: 'Put it back' },
     ];
     for (const { from, position, chapter, next } of visits) {
       await seedCheckpoint(page, origin, { ...sceneSave(from), position });

@@ -48,8 +48,10 @@ import {
   gateCrossing,
   gateTravelsAlongZ,
   gateWallPosition,
+  isInVillage,
   isJourneyOver,
   isRunUnderWay,
+  isTaleOpen,
   journeyComplete,
   journeyOf,
   lootFor,
@@ -465,13 +467,16 @@ export function createGameCore({
     return { ok: true };
   }
 
+  const villagers = () => worldData.town.npcs.filter((npc) => isInVillage(npc, state));
+
   function talkTo(role) {
     if (state.mode !== 'town' || state.finished || state.failed) {
       return { ok: false, reason: 'not-in-town' };
     }
     if (state.trailTimer > 0) return { ok: false, reason: 'trail-pending' };
-    const npc = worldData.town.npcs.find((candidate) => candidate.role === role)
-      ?? worldData.town.npcs.find((candidate) => candidate.name === role);
+    const present = villagers();
+    const npc = present.find((candidate) => candidate.role === role)
+      ?? present.find((candidate) => candidate.name === role);
     if (!npc) return { ok: false, reason: 'no-such-npc' };
     const [x, z] = npc.position;
     const distance = Math.hypot(state.playerX - x, state.playerZ - z);
@@ -773,7 +778,7 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z), storyRole(state));
+      const npc = whoAnswers(villagers(), ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z), storyRole(state));
       return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
@@ -815,6 +820,20 @@ export function createGameCore({
         usable: (passage) => !passageBlockReason(passage),
         act: takePassage,
         lastInteraction: ({ id }) => ({ kind: 'passage', id }),
+      },
+      {
+        kind: 'tale',
+        radius: INTERACT_RADII.tale,
+        items: worldData.tales.filter((tale) => isTaleOpen(tale, {
+          currentRoomId: state.currentRoomId, living: livingEnemiesInRoom(state.currentRoomId).length,
+        })),
+        position: ({ position: [x, z] }) => ({ x, z }),
+        usable: () => true,
+        act: ({ id }) => {
+          record('tale-told', { id });
+          return { ok: true, taleId: id };
+        },
+        lastInteraction: ({ id }) => ({ kind: 'tale', id }),
       },
     ];
     for (const { kind, radius, items, position, usable, act, lastInteraction } of targets) {

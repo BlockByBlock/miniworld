@@ -2,9 +2,10 @@
 
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
 Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
-defeat its Warden, and walk home through the forest. Then a second bell answers from
-the sea, and the coast road leads down to Saltgrave Shore. A run takes about 20
-minutes, and it ends in the village, once both bells are silent.
+defeat its Warden, and walk home through the forest. But the dead still walk, and they
+all say the same thing, so the coast road leads on to Saltgrave Shore and to the last
+hero who went below. A run takes about 20 minutes, and it ends in the village, once
+there is something to put back.
 
 - **Four heroes** play the same run differently: the Knight, Mage, Berserker, and
   Beastmaster each have their own model, weapon, abilities, and skill tree.
@@ -12,11 +13,11 @@ minutes, and it ends in the village, once both bells are silent.
   you leave for last grows stronger. Each ends with a boss, a seal, and a gate
   back to the hub, and both seals open the north and the Warden's Keep.
 - **The Gloamwood** starts at the top of the Warden's stairs. Its last fight waits
-  among the old stones, and its road leads to Ravenrest, where Tinker Vale can read
-  the torn chart from the Warden's spoils.
+  among the old stones, and its road leads to Ravenrest, where Tinker Vale knows what
+  the hero took from the Warden.
 - **Saltgrave Shore** is as long as the crypt: from cove to cove, through the wreckers'
-  camp and the Old Harbor, and across the pier to the wreck where Captain Morrow rings
-  the other bell.
+  camp and the Old Harbor, and across the pier to the wreck where Captain Pell keeps
+  what the sea gave him.
 - **Every run is different.** Rooms stay where they are, and each draws its fight
   from a few hand-made groups.
 - **Champions** guard six side rooms that nobody has to enter. A sign over the
@@ -86,7 +87,8 @@ and reliquaries or collect drops manually (walk-over auto-loot is enabled by
 default, leaves relics you already carry on the floor, and can be toggled in
 Pause settings). Gates remain sealed until the current room is clear. Entering
 the revealed room closes the gate and hides the chamber behind. Click a backpack
-item to consume or equip it, and press its × or right-click it to drop it. Room caches
+item to consume or equip it, and press its × or right-click it to drop it. Point the
+mouse at an item on the floor to see what it is and what it does. Room caches
 provide small recovery and cooldown relief. The Warden's spoils open the stairs to the
 forest. In the village, all wounds heal, and skill points can wait to be spent.
 
@@ -130,7 +132,7 @@ The game rules are split from the 3D presentation:
 - `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`, `setDifficulty`, `setHero`, `learnSkill`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
 - `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for learned skills, `foe-effects.js` for enemies, and `skill-props.js` moves the Knight's banner and the thrown axe. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
 - `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
-- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `meadow.js` (ground and grass, for the forest, the shore, and the village), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and spending skill points), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `tales.js` (Wren, their notes, and what the dead mutter), `drop-label.js` (what an item on the floor is, under the mouse), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `meadow.js` (ground and grass, for the forest, the shore, and the village), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and spending skill points), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`; `node tools/crypt-headless.mjs --seed 7` plays another crypt.
 The headless model omits furniture collisions and wind-ups; enemies follow the same

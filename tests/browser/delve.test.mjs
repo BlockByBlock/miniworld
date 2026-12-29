@@ -58,7 +58,7 @@ describe('the whole delve', { concurrency: 2 }, () => {
         assert.equal(result.finished, true);
         assert.equal(result.objectives.complete, true);
         assert.equal(result.mode, 'town');
-        assert.equal(await page.locator('#end-title').textContent(), 'Both bells are silent.');
+        assert.equal(await page.locator('#end-title').textContent(), 'The crown is back.');
         assert.deepEqual(result.windowRuntimeErrors, []);
       });
     });
