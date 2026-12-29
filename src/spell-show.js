@@ -307,6 +307,19 @@ export function createSpellShow(fx, { flash }) {
       flare(position, 1.4, 0xffe9bd, { life: 0.16 });
       sparks(position, 9, 0xffdfa0, { speed: 4.8, life: 0.35 });
     },
+    shield(position) {
+      flare(position, 2.8, 0xffe09a, { tile: TILE.burst, life: 0.26 });
+      decal({ design: SIGIL.shield, ...position, upright: true, turn: Math.PI / 4, reveal: REVEAL.whole, life: 0.35, size: 0.9, end: 2.2, color: 0xffb93a, core: 0xfff6d0 });
+      ring(position, 1.6, 0xffc060, { life: 0.35 });
+      sparks(position, 16, 0xffcf60, { speed: 6.5, lift: 4 });
+      flash(position, 0xffc860, 0.9);
+    },
+    axe(position) {
+      flare(position, 2.8, 0xffb070, { tile: TILE.burst, life: 0.26 });
+      sprite({ tile: TILE.crescent, ...position, life: 0.24, size: 1.4, end: 2.8, turn: random(0, TAU), color: 0xffe0c0, fade: 0xff4a2c });
+      sparks(position, 18, 0xff8a50, { speed: 6.5, lift: 4, fade: 0xb01810 });
+      flash(position, 0xff8a3a, 0.9);
+    },
     silence(position) {
       // The voice is caught and pulled into nothing.
       volume({ x: position.x, z: position.z, y: 0.15, radius: 1.7, end: 0.5, height: 2.4, top: 0.5, twist: 4, spin: -12, rise: 0.4, coarseness: 3, thickness: 0.48, life: 0.65, color: 0xc0fff0, deep: 0x107a68, alpha: 0.8, additive: 0.7 });
@@ -341,6 +354,8 @@ export function createSpellShow(fx, { flash }) {
       } else if (projectile === 'frost') {
         sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.3, end: 0.7, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
         sprite({ tile: TILE.star, x: x + random(-0.15, 0.15), y: y + random(-0.15, 0.15), z: z + random(-0.15, 0.15), vy: -0.5, life: 0.5, size: 0.24, end: 0.05, spin: 6, color: 0xd8f5ff });
+      } else if (projectile === 'shield' || projectile === 'axe') {
+        sprite({ tile: TILE.swirl, x, y, z, life: 0.2, size: 1.1, end: 0.6, turn: random(0, TAU), spin: -20, color: projectile === 'axe' ? 0xff9a5a : 0xffd070, alpha: 0.6 });
       } else if (projectile === 'silence') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.3, size: 0.55, end: 0.15, turn: random(0, TAU), spin: -18, color: 0x62e8c0 });
       } else if (Math.random() < 0.5) {
@@ -401,13 +416,13 @@ export function createSpellShow(fx, { flash }) {
       flash(at(position, 1.4), 0xd98aff, 2.6);
     },
     // Blood drawn from a struck enemy back to the Berserker.
-    drained(from, hero) {
+    drained(from, hero, color = 0xff4a55, fade = 0xb00820) {
       times(7, () => {
         const seconds = random(0.35, 0.6);
         const start = { x: from.x + random(-0.3, 0.3), y: random(0.7, 1.5), z: from.z + random(-0.3, 0.3) };
         sprite({
           tile: TILE.streak, facing: FACING.travel, ...start, vx: (hero.x - start.x) / seconds, vy: (1.1 - start.y) / seconds + seconds * 3, vz: (hero.z - start.z) / seconds,
-          gravity: 6, life: seconds, size: 0.17, end: 0.1, stretch: 3.4, color: 0xff4a55, fade: 0xb00820,
+          gravity: 6, life: seconds, size: 0.17, end: 0.1, stretch: 3.4, color, fade,
         });
       });
     },
@@ -516,9 +531,9 @@ export function createSpellShow(fx, { flash }) {
       motes(at(position, 0.6), 1, 0xffd9a0, { radius: 0.4, rise: 0.6, life: 0.5 });
     },
     // Light streaming off the spectral wolves.
-    haunted({ x, y, z }) {
-      sprite({ tile: TILE.smoke, x: x + random(-0.2, 0.2), y: y + random(0.4, 0.9), z: z + random(-0.2, 0.2), life: 0.5, size: 0.7, end: 1.1, turn: random(0, TAU), color: 0x5cf0b0, fade: 0x0f7a50, alpha: 0.35, additive: 0.9 });
-      if (Math.random() < 0.5) sprite({ tile: TILE.star, x, y: y + random(0.3, 1.1), z, vy: 0.6, life: 0.6, size: 0.22, end: 0.05, spin: 4, color: 0xc8ffe4 });
+    haunted({ x, y, z }, [deep, light]) {
+      sprite({ tile: TILE.smoke, x: x + random(-0.2, 0.2), y: y + random(0.4, 0.9), z: z + random(-0.2, 0.2), life: 0.5, size: 0.7, end: 1.1, turn: random(0, TAU), color: light, fade: deep, alpha: 0.26, additive: 0.9 });
+      if (Math.random() < 0.5) sprite({ tile: TILE.star, x, y: y + random(0.3, 1.1), z, vy: 0.6, life: 0.6, size: 0.22, end: 0.05, spin: 4, color: light });
     },
     mist({ x, z }, color) {
       sprite({

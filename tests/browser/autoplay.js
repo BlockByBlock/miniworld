@@ -82,11 +82,17 @@ export function view(options) {
   };
 }
 
+function middleOf(roomId) {
+  const { minX, maxX, minZ, maxZ } = WORLD_DATA.map.rooms.find(({ id }) => id === roomId);
+  return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+}
+
 // Walks from point to point, and says what stopped it, or null.
 export async function follow(path) {
   let state = game.whereabouts();
   const { mode } = state;
   let problem = null;
+  let aside = 0;
   for (let budget = 200 + path.length * 6; path.length > 0; budget -= 1) {
     const [next] = path;
     if (Math.hypot(next.x - state.position.x, next.z - state.position.z) < 0.3) {
@@ -97,9 +103,14 @@ export async function follow(path) {
       problem = 'got stuck';
       break;
     }
-    steer(state.position, next);
+    const before = state.position;
+    steer(before, aside > 0 ? middleOf(state.roomId) : next);
     await frames();
     state = game.whereabouts();
+    // The plan knows no closed gates. Whoever snags on one takes a few steps back
+    // into the room, as a person would. Furniture in the way still stops them.
+    const isSnagged = mode === 'dungeon' && Math.hypot(state.position.x - before.x, state.position.z - before.z) < 0.01;
+    aside = isSnagged && aside <= 0 ? 4 : aside - 1;
     if (state.failed) problem = 'died';
     // Whoever came home is somewhere else now.
     if (state.failed || state.finished || state.mode !== mode) break;
@@ -157,9 +168,9 @@ export async function fight(dodges) {
     const next = [
       ready('heal') && health < 0.6 && 'heal',
       reaches('guard') && health < 0.85 && 'guard',
-      ...['signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
     ].find(Boolean);
-    if (next) press(String(SLOT_KEYS[next]));
+    if (next) press(String(SLOT_KEYS[next]).toLowerCase());
     await frames(2);
   }
   return 'the fight did not end';

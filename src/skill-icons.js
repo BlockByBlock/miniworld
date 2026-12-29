@@ -48,4 +48,19 @@ export const SKILL_ICONS = {
   volley: icon(shape('M5 21L3.500 16H6.500Z') + shape('M12 21L10.500 16H13.500Z') + shape('M19 21L17.500 16H20.500Z'), '<path d="M5 15V6M12 15V3M19 15V6"/>'),
   piercingBolt: icon('<circle cx="9" cy="12" r="4"/><circle cx="17" cy="12" r="3"/>', '<path d="M1.500 12H22M22 12L19.500 9.500M22 12L19.500 14.500"/>'),
   huntersMark: icon('<circle cx="12" cy="12" r="7"/>', '<path d="M12 2V7M12 17V22M2 12H7M17 12H22"/><circle cx="12" cy="12" r="1.200"/>'),
+  gravityWell: icon('<circle cx="12" cy="12" r="2.800"/>' + open('M12 3A9 9 0 0 1 21 12M12 21A9 9 0 0 1 3 12'), '<path d="M19 5L15.500 8.500M5 19L8.500 15.500M6.500 5.500A8 8 0 0 0 7 13M17.500 18.500A8 8 0 0 0 17 11"/>'),
+  // The ultimates
+  swordStorm: icon(shape('M12 2L13.500 5V12H10.500V5Z') + shape('M21 18L17.500 18.500L12 14.500L13.500 12Z') + shape('M3 18L6.500 18.500L12 14.500L10.500 12Z'), '<path d="M4 9A9 9 0 0 1 8 4M20 9A9 9 0 0 0 16 4M9 21H15"/>'),
+  angel: icon(shape('M11 8C7 3 3 3 2 4C2 10 5 14 11 15Z') + shape('M13 8C17 3 21 3 22 4C22 10 19 14 13 15Z') + open('M12 9V21'), '<path d="M9 3.500A3 1.300 0 0 1 15 3.500A3 1.300 0 0 1 9 3.500M9 18H15"/>'),
+  heavenHammer: icon(shape('M4 12H20V20H4Z') + open('M12 12V2'), '<path d="M8 16H16M2 8L5 10M22 8L19 10M8 6L9.500 8M16 6L14.500 8"/>'),
+  // Three of them, before one has been picked.
+  chooseOne: icon('<path d="M12 2L15 8L12 14L9 8Z"/>', '<path d="M5.500 11L8 16L5.500 21L3 16ZM18.500 11L21 16L18.500 21L16 16Z"/>'),
+  skyFalls: icon('<circle cx="10" cy="15" r="6"/>', '<path d="M13 10L20 2M16 13L22 7M8 9L12 3M7.500 15A2.500 2.500 0 0 1 10 12.500"/>'),
+  timeStop: icon('<circle cx="12" cy="12" r="9"/>', '<path d="M12 6V12M9.500 15.500V18.500M14.500 15.500V18.500M12 3V4M21 12H20M3 12H4"/>'),
+  bloodMoon: icon('<circle cx="12" cy="11" r="8"/>', '<path d="M12 5A6 6 0 0 1 18 11M9 9H9.010M13 13H13.010M9 19.500V22M15 19.500V21.500"/>'),
+  giantsAxe: icon(shape('M10.500 5.500C7.500 6 5.500 5 4 3C2 6.500 2 10.500 4 14C5.500 12 7.500 11 10.500 11.500Z') + shape('M13.500 5.500C16.500 6 18.500 5 20 3C22 6.500 22 10.500 20 14C18.500 12 16.500 11 13.500 11.500Z') + open('M12 2V19'), '<path d="M3 21L8 19L12 22L16 19L21 21"/>'),
+  worldBreaker: icon(shape('M3 13L9 11L11 15L8 21H3Z') + shape('M21 13L15 11L13 15L16 21H21Z'), '<path d="M12 12V3M9 8L8 4M15 8L16 4M12 20V17"/>'),
+  wildHunt: icon(shape('M4 12L6 7L9 9H13L15 7L16 12C16 16 13 19 10 20C7 19 4 16 4 12Z'), '<path d="M17 5L22 3M18 9H22.500M17.500 13L22 15M7.500 13H7.510M12.500 13H12.510"/>'),
+  forestWrath: icon(open('M12 21C12 15 11 11 6 8M12 21C12 13 14 9 19 6M12 21C9 18 6 17 3 17M12 21C15 18 18 17 21 17') + '<circle cx="12" cy="5" r="2.500"/>', '<path d="M6 8L6.500 11M19 6L18 9M3 17L5 14.500M21 17L19 14.500"/>'),
+  perfectShot: icon(shape('M2 12L16 9.500V14.500Z') + shape('M16 6L23 12L16 18Z'), '<path d="M3 7H11M3 17H11M6 4H9M6 20H9"/>'),
 };

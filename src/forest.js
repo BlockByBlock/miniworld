@@ -365,6 +365,7 @@ export function* createForest({
     // `lights` are the scene's own, so the ground turns with the hour like
     // everything else.
     update(delta, elapsed, lights, { sprite }, hero, isCalm) {
+      meadow.flatten(lights.hush);
       light.sky.copy(lights.fill.color).multiplyScalar(lights.fill.intensity * 0.86);
       light.sun.copy(lights.moon.color).multiplyScalar(lights.moon.intensity * 0.42);
       if (isCalm) return;

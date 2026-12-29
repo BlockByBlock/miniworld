@@ -7,8 +7,9 @@ import { playAll } from './support/crypt-player.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
-const builds = Object.entries(roster).flatMap(([heroId, hero]) => hero.signatures.flatMap(({ id }) => (
-  [[0, 1, 2], [1, 2, 0], [2, 0, 1]].map((branches) => ({ heroId, signatureId: id, branches, label: `${heroId}/${id}/${hero.tree[branches[0]].name}` })))));
+// Each branch first, with either version of every skill.
+const builds = Object.entries(roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => (
+  [0, 1].map((version) => ({ heroId, plan: { branches, version }, label: `${heroId}/${hero.tree[branches[0]].name}/${version + 1}` })))));
 
 for (const difficulty of ['standard', 'heroic']) {
   test(`every hero can win on ${difficulty} with any branch first, and none is far faster`, async () => {
@@ -30,7 +31,7 @@ for (const difficulty of ['standard', 'heroic']) {
 }
 
 test('each champion falls to every hero, and the first seal comes with a few skills learned', async () => {
-  const runs = Object.entries(roster).map(([heroId, { signatures: [{ id }] }]) => ({ heroId, signatureId: id, difficulty: 'standard', seed: 3 }));
+  const runs = Object.keys(roster).map((heroId) => ({ heroId, difficulty: 'standard', seed: 3 }));
   (await playAll(runs)).forEach(({ problem, standing, learnedAt }, index) => {
     const { heroId } = runs[index];
     assert.equal(problem, undefined, `${heroId}: ${problem}`);

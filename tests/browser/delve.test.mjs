@@ -51,7 +51,7 @@ describe('the whole delve', { concurrency: 2 }, () => {
           if (step.champion && !FIGHT_EVERY_ROOM) continue;
           await play[step.type](step);
           // Only fights earn points.
-          if (step.type === 'clearRoom' || step.type === 'fight') await game.spendPoints([heroIndex % 3, (heroIndex + 1) % 3, (heroIndex + 2) % 3]);
+          if (step.type === 'clearRoom' || step.type === 'fight') await game.spendPoints({ branches: [0, 1, 2].map((offset) => (heroIndex + offset) % 3), version: heroIndex % 2 });
         }
 
         const result = await game.view();

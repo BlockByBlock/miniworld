@@ -10,7 +10,7 @@ import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { isMastered, learnBlock, skillLevel } from './skill-tree.js';
+import { learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -110,9 +110,11 @@ export const DELVE_STEPS = [
   ...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...RAVENREST_STEPS, ...HOMECOMING_STEPS,
 ];
 
-// How far away a foe can be for this ability to be worth using. One the hero
-// casts on themselves is worth it as soon as a foe is near.
-export const reachOf = (ability) => ability.range || 9;
+// How far away a foe can be for this ability to be worth using. What surrounds the
+// hero has to reach it, a wall only helps in the thick of it, and anything else as
+// soon as a foe is near.
+const WALL_REACH = 3.5;
+export const reachOf = ({ kind, range, damage, radius }) => range || (kind === 'wall' ? WALL_REACH : damage && radius) || 9;
 
 // Whether a player would use this now: with foes near, or hurt, for an escape.
 export function worthUsing(ability, { distance, health }) {
@@ -122,26 +124,38 @@ export function worthUsing(ability, { distance, health }) {
 
 // The next skill to learn or to raise, filling the branches in the given order, or
 // null when everything is learned or the points have to be saved up for it. Within
-// a branch, all skills but the last one rise together.
-export function nextSkill(hero, { learned, points }, branches = [0, 1, 2]) {
+// a branch, whatever is open rises together. `version` says which of the two each
+// skill becomes.
+export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
   for (const index of branches) {
-    const open = hero.tree[index].skills.filter((skill) => !isMastered(learned, skill));
-    if (open.length === 0) continue;
-    const others = open.filter((skill) => skill !== hero.tree[index].skills.at(-1));
-    const [{ id }] = (others.length > 0 ? others : open)
-      .sort((first, second) => skillLevel(learned, first.id) - skillLevel(learned, second.id));
-    return learnBlock(hero, { learned, points }, id) === null ? id : null;
+    const open = hero.tree[index].skills
+      .map((skill) => {
+        const entries = nextEntries(learned, skill);
+        return { entry: entries[version] ?? entries[0], level: skillLevel(learned, skill.id) };
+      })
+      .filter(({ entry }) => learnBlock(hero, { learned, points: Infinity }, entry) === null)
+      .sort((first, second) => first.level - second.level);
+    if (open.length > 0) return learnBlock(hero, { learned, points }, open[0].entry) === null ? open[0].entry : null;
   }
   return null;
 }
 
-export function spendPoints(core, branches) {
+// The ultimate of the first branch that has one open, or null when none has yet.
+export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
+  const open = openUltimates(hero, progress);
+  return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
+}
+
+export function spendPoints(core, plan) {
   for (;;) {
     const { hero } = core.describe();
-    const skillId = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
-    if (!skillId) return;
-    core.learnSkill(skillId);
+    const entry = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+    if (!entry) break;
+    core.learnSkill(entry);
   }
+  const { hero } = core.describe();
+  const ultimateId = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+  if (ultimateId) core.unlockUltimate(ultimateId);
 }
 
 // Where to step to leave every mark on the floor, or null when the hero stands
@@ -185,8 +199,8 @@ export function createDodger(dodges) {
 export function fight(core, roomId, { dodges = 2 } = {}) {
   const dodge = createDodger(dodges);
   // Nobody learns anything in the middle of a fight.
-  const { id: heroId, signatureId, learned } = core.describe().hero;
-  const kit = resolveKit(WORLD_DATA.heroes, { heroId, signatureId, learned });
+  const { id: heroId, ...grown } = core.describe().hero;
+  const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     const view = core.describe();
@@ -214,7 +228,7 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const distance = distanceTo(foes[0]);
     const slot = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
-      ...['signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
       'interrupt', 'attack',
     ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
     if (slot) {
@@ -263,7 +277,7 @@ function gatherRelics(core, roomId) {
 // step for logging; failures throw with the step description. `until(view)` ends
 // the delve early, and then no boss is fought either, because someone only wants to
 // be there (see scenes.js).
-export function runDelve(core, { onStep, champions = false, branches, everyRoom = false, until = null } = {}) {
+export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -291,7 +305,7 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom) gatherDrafts(core, step.roomId);
         if (until) gatherRelics(core, step.roomId);
-        spendPoints(core, branches);
+        spendPoints(core, plan);
         break;
       case 'interact': {
         let outcome = expect(core.interact(), step.id);

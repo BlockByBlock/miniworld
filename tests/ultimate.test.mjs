@@ -1,0 +1,230 @@
+// The ultimate: who unlocks one, the bar that fills, what refuses it, and what it
+// does to a room.
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+
+import { ultimateText } from '../src/game/heroes.js';
+import {
+  ULTIMATE_LEVEL, ULTIMATE_POINTS, couldOpenAnother, openUltimates, pathTo, pointsIn, ultimateBlock, withoutSkill,
+} from '../src/game/skill-tree.js';
+import { POSE_SECONDS, SAFE_SECONDS, secondsOf, timelineOf } from '../src/game/ultimate.js';
+import {
+  arena, foe, heroes, lost,
+} from './support/arena.mjs';
+
+const EVERY = Object.entries(heroes.roster).flatMap(([heroId, hero]) => hero.tree.map(({ ultimate }) => ({ heroId, ultimate })));
+const having = (heroId, ultimateId) => ({ heroId, learned: [], ultimateId });
+
+// A room with ordinary enemies, a tough one, and a boss, and the bar full.
+function room(heroId, ultimateId, fields = {}) {
+  const enemies = {
+    front: foe(0, 6), back: foe(1, -12), tough: foe(4, 8, { hp: 1e4, maxHp: 1e4, tough: true }), boss: foe(-4, 9, { hp: 1e5, maxHp: 1e5, boss: true, tough: true }),
+  };
+  const fight = arena(having(heroId, ultimateId), Object.values(enemies), fields);
+  fight.state.combat.charge = 1;
+  return { ...fight, enemies, ability: fight.kit.abilities.ultimate };
+}
+// Swings all the while, which is what the ones that change the hero are about.
+function play(fight, seconds) {
+  for (let step = 0; step < seconds * 20; step += 1) {
+    const target = fight.combat.pickTarget('attack');
+    if (target && fight.state.actionCooldowns.attack <= 0 && fight.combat.form()) fight.use('attack', target);
+    fight.pass(0.05);
+  }
+}
+
+test('there are twelve ultimates, no two alike, and a hero starts without one', () => {
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 12);
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 12);
+  for (const { heroId, ultimate } of EVERY) {
+    assert.equal(arena({ heroId, learned: [] }, []).kit.abilities.ultimate, undefined);
+    assert.equal(arena(having(heroId, ultimate.id), []).kit.abilities.ultimate.name, ultimate.name);
+    assert.doesNotMatch(ultimateText(heroes, ultimate, 1), /[{}]|NaN|undefined/);
+  }
+  assert.equal(arena(having('knight', 'bloodMoon'), []).kit.abilities.ultimate, undefined, 'nobody can have the one of another hero');
+});
+
+test('one of the three unlocks at level 13, in a branch with 8 points, and it stays', () => {
+  const { knight } = heroes.roster;
+  const [blade, shield] = knight.tree;
+  // Its first skill at the fourth level, and two levels of the second one.
+  const learned = [...pathTo(knight, blade.skills[0].id, 4), ...Array(2).fill(blade.skills[1].id)];
+  const at = (progress, id = blade.ultimate.id) => ultimateBlock(knight, { learned, level: 13, ultimateId: null, ...progress }, id);
+  assert.deepEqual([ULTIMATE_LEVEL, ULTIMATE_POINTS, pointsIn(blade, learned)], [13, 8, 8]);
+  assert.deepEqual([at({}), at({}, 'bloodMoon'), at({}, shield.ultimate.id), at({ level: 12 })], [null, 'unknown-ultimate', 'needs-points', 'needs-level']);
+  assert.equal(at({ learned: learned.slice(0, -1) }), 'needs-points');
+  assert.deepEqual([at({ ultimateId: blade.ultimate.id }), at({ ultimateId: shield.ultimate.id })], ['already-unlocked', 'already-unlocked']);
+  // Taking levels back does not lead to a second one.
+  const { kit } = arena({ heroId: 'knight', learned: withoutSkill(knight, learned, blade.skills[0].id), ultimateId: blade.ultimate.id }, []);
+  assert.equal(kit.abilities.ultimate.id, blade.ultimate.id);
+});
+
+test('two branches can be open at once, and points that nobody has spent yet may open another', () => {
+  const { knight } = heroes.roster;
+  const [blade, shield, banner] = knight.tree;
+  const eight = ({ skills }) => [...pathTo(knight, skills[0].id, 4), ...Array(2).fill(skills[1].id)];
+  const points = (ULTIMATE_LEVEL - 1) * heroes.pointsPerLevel;
+  const progress = (learned) => ({ learned, level: ULTIMATE_LEVEL, points, ultimateId: null });
+  assert.deepEqual(openUltimates(knight, progress([])), []);
+  assert.deepEqual(openUltimates(knight, progress([...eight(blade), ...eight(shield)])), [blade.ultimate.id, shield.ultimate.id]);
+  const all = [blade, shield, banner].flatMap(eight);
+  assert.equal(openUltimates(knight, progress(all)).length, 3, 'the points of that level are enough for all three');
+  assert.deepEqual([couldOpenAnother(knight, progress(eight(blade))), couldOpenAnother(knight, progress(all))], [true, false]);
+  assert.equal(couldOpenAnother(knight, { ...progress(eight(blade)), points: 15 }), false, 'seven are one too few');
+});
+
+test('for show it hits nobody, costs nothing, and stops when somebody comes', () => {
+  for (const { heroId, ultimate } of EVERY) {
+    const far = foe(0, 5, { roomId: 'elsewhere' });
+    const fight = arena(having(heroId, ultimate.id), [far], {}, { canReach: ({ roomId }) => roomId === 'room' });
+    // The wolf would bite, whoever is in reach.
+    fight.state.companions.length = 0;
+    fight.state.combat.charge = 1;
+    fight.combat.rehearse(0);
+    assert.equal(fight.use('ultimate'), 'under-way');
+    fight.pass(1.6);
+    assert.ok(fight.state.combat.ultimate, `${ultimate.id} is under way`);
+    play(fight, 9);
+    assert.deepEqual([fight.state.combat.ultimate, fight.state.combat.charge, lost(far)], [null, 1, 0], ultimate.id);
+    assert.ok(fight.count('ultimate-blow') >= 1 && fight.count('ultimate-over') === 1, ultimate.id);
+    fight.combat.rehearse(0);
+    fight.pass(0.2);
+    far.roomId = 'room';
+    fight.pass(0.05);
+    assert.deepEqual([fight.state.combat.ultimate, lost(far)], [null, 0], ultimate.id);
+  }
+});
+
+test('fighting fills the bar, about once per room, and nothing else does', () => {
+  const pack = Array.from({ length: 6 }, (_, index) => foe(index - 3, 2, { hp: 1 }));
+  const { combat, count, state, use } = arena(having('knight', 'angel'), [...pack, foe(0, 9)]);
+  assert.deepEqual([state.combat.charge, use('ultimate')], [0, 'not-charged']);
+  use('heal');
+  use('guard');
+  assert.equal(state.combat.charge, 0);
+  combat.tick(30);
+  assert.equal(state.combat.charge, 0, 'waiting does not help');
+  combat.hurt('hero', state.playerMaxHp / 4);
+  assert.ok(Math.abs(state.combat.charge - heroes.charge.hurt / 4) < 0.01, 'being hurt does');
+  const before = state.combat.charge;
+  pack[3].hp = pack[3].maxHp;
+  for (let blow = 0; !pack[3].dead && blow < 40; blow += 1) {
+    state.actionCooldowns.attack = 0;
+    use('attack', pack[3]);
+  }
+  assert.ok(Math.abs(state.combat.charge - before - heroes.charge.foe) < 0.01, 'a whole enemy is worth a fixed share');
+  state.combat.charge = 0.99;
+  const tough = foe(0, 2, { hp: 1e5, maxHp: 1e5, boss: true });
+  const last = arena(having('knight', 'angel'), [tough]);
+  last.state.combat.charge = 0.999;
+  for (let blow = 0; blow < 200; blow += 1) {
+    last.state.actionCooldowns.attack = 0;
+    last.use('attack', tough);
+  }
+  assert.deepEqual([last.state.combat.charge, last.count('ultimate-ready')], [1, 1], 'it says so once');
+  assert.equal(count('ultimate-ready'), 0);
+});
+
+test('an ultimate refuses when nobody is there, or while one is under way, and never needs a target', () => {
+  const alone = arena(having('knight', 'angel'), []);
+  alone.state.combat.charge = 1;
+  assert.deepEqual([alone.use('ultimate'), alone.state.combat.charge], ['nobody-here', 1], 'the bar stays full');
+  const { state, use } = room('knight', 'angel');
+  assert.equal(use('ultimate'), 'used');
+  assert.equal(state.combat.charge, 0);
+  state.combat.charge = 1;
+  assert.equal(use('ultimate'), 'under-way');
+});
+
+for (const { heroId, ultimate } of EVERY) {
+  const { id, name } = ultimate;
+  test(`${name} empties a room, and takes what it says from whoever is too big`, () => {
+    const fight = room(heroId, id);
+    const { ability, enemies, state } = fight;
+    assert.equal(fight.use('ultimate'), 'used');
+    assert.deepEqual([lost(enemies.front), lost(enemies.tough)], [0, 0], 'first the pose');
+    const { x } = fight.hero;
+    play(fight, secondsOf(ability) + 0.1);
+    assert.equal(state.combat.ultimate, null, 'over');
+    assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
+    assert.deepEqual([enemies.front.dead, enemies.back.dead], [true, true], 'the ordinary ones');
+    // Wounds, and a hero who keeps swinging, take a little more.
+    for (const kind of ['tough', 'boss']) {
+      const share = lost(enemies[kind]) / enemies[kind].maxHp;
+      assert.ok(share >= ability.share[kind] * 0.9 && share <= ability.share[kind] * 1.25, `a ${kind} one lost ${share} instead of ${ability.share[kind]}`);
+    }
+  });
+
+  test(`${name} fells whoever is ordinary before its last act`, () => {
+    const blows = timelineOf(ultimate);
+    const whole = blows.reduce((sum, { pct }) => sum + pct, 0) + (ultimate.form ? 1 - ultimate.again.pct : 0);
+    assert.ok(Math.abs(whole - 1) < 1e-9, `all of it together is ${whole}`);
+    assert.equal(blows.at(-1).part, ultimate.stop ? 'finale' : 'again');
+    assert.ok(ultimate.share.foe * (1 - (ultimate.again?.pct ?? 0)) >= 1);
+  });
+}
+
+test('nothing touches the hero until the first great blow, and the world holds its breath', () => {
+  const fight = room('mage', 'skyFalls');
+  fight.use('ultimate');
+  assert.ok(fight.combat.foePace() < 0.2, 'nearly still');
+  fight.combat.hurt('hero', 50);
+  fight.pass(POSE_SECONDS + 0.1);
+  assert.equal(fight.combat.foePace(), 1);
+  fight.combat.hurt('hero', 50);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp);
+  fight.pass(SAFE_SECONDS - POSE_SECONDS);
+  fight.combat.hurt('hero', 50);
+  assert.ok(fight.state.playerHp < fight.state.playerMaxHp);
+});
+
+test('Time Stop: nobody moves, nothing waits, and all of it lands at once', () => {
+  const target = foe(0, 5, { hp: 1e6, maxHp: 1e6, boss: true });
+  const fight = arena(having('mage', 'timeStop'), [target]);
+  fight.state.combat.charge = 1;
+  fight.state.actionCooldowns.signature = 9;
+  fight.use('ultimate');
+  fight.pass(0.7);
+  assert.equal(fight.combat.foePace(), 0);
+  let spells = 0;
+  for (let cast = 0; cast < 10; cast += 1) {
+    for (const slot of ['signature', 'attack']) if (fight.use(slot, target) === 'used') spells += 1;
+    fight.pass(0.05);
+  }
+  assert.ok(spells >= 18, `${spells} spells, though key 5 was cooling down`);
+  assert.equal(lost(target), 0);
+  const { held } = target;
+  assert.ok(held > 0);
+  fight.pass(secondsOf(fight.kit.abilities.ultimate));
+  const { share, stop } = fight.kit.abilities.ultimate;
+  assert.ok(lost(target) >= held * (1 + stop.pct) + 1e6 * share.boss * 0.99);
+  assert.equal(target.held, 0);
+});
+
+test('some ultimates heal, and two of them do not let the hero die', () => {
+  for (const [heroId, id] of [['knight', 'heavenHammer'], ['berserker', 'bloodMoon'], ['beastmaster', 'forestWrath']]) {
+    const fight = room(heroId, id, { playerHp: 10 });
+    fight.use('ultimate');
+    play(fight, 5);
+    assert.ok(fight.state.playerHp > 20, `${id}: ${fight.state.playerHp}`);
+  }
+  for (const [heroId, id] of [['knight', 'angel'], ['berserker', 'bloodMoon']]) {
+    const fight = room(heroId, id);
+    fight.use('ultimate');
+    fight.pass(3);
+    fight.combat.hurt('hero', 9999);
+    fight.combat.hurt('hero', 9999);
+    assert.deepEqual([fight.state.playerHp >= 1, fight.count('hero-down')], [true, 0], id);
+  }
+});
+
+test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {
+  const fight = room('knight', 'swordStorm');
+  fight.use('ultimate');
+  fight.pass(1.2);
+  fight.learn('cleaving_edge');
+  fight.pass(0.1);
+  assert.ok(fight.state.combat.ultimate);
+  fight.combat.leaveBehind();
+  assert.equal(fight.state.combat.ultimate, null);
+});

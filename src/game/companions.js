@@ -8,8 +8,9 @@
 
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer never fights, and a decoy only stands there to be attacked.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
+// A healer fights only with a blow of its own, a decoy just stands there to be
+// attacked, and a double follows the hero and does what combat.js says.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy', 'double']);
 // 'summon': comes back when called again or when the room is cleared.
 // 'seal': stays down until the next seal is claimed.
 export const COMPANION_RETURNS = Object.freeze(['summon', 'seal']);
@@ -35,7 +36,12 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
     down: false,
     // Seconds left for a beast that only visits, or null for one that stays.
     remaining: seconds,
+    // How long it has been down, for one that gets up again by itself.
+    downFor: 0,
     cooldown: 0,
+    // A healer's next turn, and whether the wind-up under way is one.
+    mendWait: 0,
+    mending: false,
     windup: 0,
     stuck: 0,
     following: false,
@@ -47,19 +53,23 @@ export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) 
   return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.beastHpPct ?? 0)));
 }
 
-export function isActive(companion) {
-  return !companion.down;
+export const isActive = (companion) => !companion.down;
+// One that was called for a while, or until it falls, on top of the hero's own.
+export const isGuest = ({ uid, kind }) => uid !== kind;
+export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy' && role !== 'double';
+
+export function getUp(companion, share = 1) {
+  Object.assign(companion, {
+    down: false, downFor: 0, windup: 0, stuck: 0, hp: Math.max(1, Math.round(companion.maxHp * share)),
+  });
 }
 
 export function reviveCompanions(companions, definitions, returns) {
   const revived = [];
   for (const companion of companions) {
-    if (companion.remaining !== null || definitions[companion.kind].returns !== returns) continue;
+    if (isGuest(companion) || definitions[companion.kind].returns !== returns) continue;
     if (companion.down) revived.push(companion);
-    companion.down = false;
-    companion.hp = companion.maxHp;
-    companion.windup = 0;
-    companion.stuck = 0;
+    getUp(companion);
   }
   return revived;
 }
@@ -139,7 +149,8 @@ export function stepCompanions({
       continue;
     }
     const heals = definition.role === 'healer';
-    const target = engaged.length > 0 && !heals
+    companion.mendWait = Math.max(0, companion.mendWait - delta * haste);
+    const target = engaged.length > 0 && isFighter(definition)
       ? chooseCompanionTarget(definition.role, {
         self, hero: heroPosition, focus, foes: engaged, positionOf: host.positionOf,
       })
@@ -151,15 +162,16 @@ export function stepCompanions({
       companion.windup -= delta * haste;
       if (companion.windup > 0) continue;
       companion.windup = 0;
-      if (heals) host.mend(companion);
-      if (target && distanceBetween(self, host.positionOf(target)) <= definition.attackRange + 0.6) {
+      if (companion.mending) host.mend(companion);
+      else if (target && distanceBetween(self, host.positionOf(target)) <= definition.attackRange + 0.6) {
         host.strike(companion, target);
       }
       continue;
     }
 
-    if (heals && companion.cooldown <= 0 && host.someoneHurt()) {
-      companion.cooldown = definition.attackCooldown;
+    companion.mending = heals && companion.mendWait <= 0 && host.someoneHurt();
+    if (companion.mending) {
+      companion.mendWait = definition.attackCooldown;
       companion.windup = definition.windup;
       host.act(companion, 'attack', null);
       continue;

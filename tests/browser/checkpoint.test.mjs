@@ -10,7 +10,6 @@ import { withBrowserPage } from './harness.mjs';
 const save = {
   version: CHECKPOINT_VERSION,
   seed: 1,
-  bellRung: false,
   difficulty: 'standard',
   roomId: 'wardenKeep',
   position: { x: -5, z: -65.8 },
@@ -101,8 +100,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await load();
     await page.keyboard.press('k');
     assert.deepEqual(await learned(), ['blood_price']);
-    await page.locator('[data-skill="war_cry"]').click();
-    await page.locator('[data-skill="finish_them"]').click();
+    for (const id of ['blood_price', 'war_cry', 'finish_them']) await page.locator(`[data-skill="${id}"]`).click();
     await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
@@ -128,12 +126,12 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
   });
 });
 
-test('a resumed run finds the same crypt, the open stairs, and the silent bell', { timeout: 60_000 }, async () => {
+test('a resumed run finds the same crypt and the open stairs', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const { deadEnemies } = save;
     const keep = planRun(WORLD_DATA, 1).filter(({ roomId, calledBy }) => roomId === 'wardenKeep' && !calledBy).map(({ id }) => id);
     await seedCheckpoint(page, origin, {
-      ...save, position: { x: 0, z: -65.6 }, deadEnemies: [...deadEnemies, ...keep], openedChests: [...save.openedChests, 'warden-spoils'], bellRung: true,
+      ...save, position: { x: 0, z: -65.6 }, deadEnemies: [...deadEnemies, ...keep], openedChests: [...save.openedChests, 'warden-spoils'],
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__gameReady === true);
@@ -143,7 +141,7 @@ test('a resumed run finds the same crypt, the open stairs, and the silent bell',
     await page.keyboard.press('e');
     await page.waitForFunction(() => document.querySelector('#area-name').textContent === 'The Gloamwood');
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
-    assert.deepEqual([stored.roomId, stored.seed, stored.bellRung], ['forestEdge', 1, true]);
+    assert.deepEqual([stored.roomId, stored.seed], ['forestEdge', 1]);
   });
 });
 

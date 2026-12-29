@@ -292,6 +292,37 @@ const SFX_RECIPES = {
     { tone: { frequency: 784, endFrequency: 776, duration: 1.1, gain: 0.012, type: 'triangle' } },
     { noise: { duration: 0.06, gain: 0.03, frequency: 2400 } },
   ],
+  // The world holds its breath, and then something enormous lands.
+  ultimate: [
+    { tone: { frequency: 52, endFrequency: 210, duration: 1.1, gain: 0.06, type: 'sawtooth' } },
+    { tone: { frequency: 220, endFrequency: 880, duration: 1.2, gain: 0.026, type: 'sine' } },
+    { noise: { duration: 0.35, gain: 0.03, frequency: 700 } },
+  ],
+  'ultimate-hit': [
+    { tone: { frequency: 96, endFrequency: 24, duration: 1.4, gain: 0.12, type: 'sine' } },
+    { tone: { frequency: 150, endFrequency: 40, duration: 0.6, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.35, gain: 0.1, frequency: 1400 } },
+  ],
+  'ultimate-ready': [
+    { tone: { frequency: 523, endFrequency: 523, duration: 0.25, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 784, endFrequency: 1175, duration: 0.6, gain: 0.024, type: 'sine' } },
+  ],
+  'time-tick': [
+    { tone: { frequency: 1300, endFrequency: 900, duration: 0.05, gain: 0.03, type: 'square' } },
+    { tone: { frequency: 220, endFrequency: 180, duration: 0.18, gain: 0.02, type: 'triangle' } },
+  ],
+  horn: [
+    { tone: { frequency: 146, endFrequency: 196, duration: 1.3, gain: 0.05, type: 'sawtooth' } },
+    { tone: { frequency: 293, endFrequency: 392, duration: 1.3, gain: 0.02, type: 'triangle' } },
+  ],
+  'gravity-well': [
+    { tone: { frequency: 300, endFrequency: 46, duration: 0.9, gain: 0.034, type: 'sine' } },
+    { noise: { duration: 0.8, gain: 0.018, frequency: 420 } },
+  ],
+  collapse: [
+    { tone: { frequency: 70, endFrequency: 34, duration: 0.55, gain: 0.05, type: 'sine' } },
+    { noise: { duration: 0.35, gain: 0.04, frequency: 900 } },
+  ],
   'level-up': [
     { tone: { frequency: 392, endFrequency: 392, duration: 0.2, gain: 0.024, type: 'triangle' } },
     { tone: { frequency: 523, endFrequency: 784, duration: 0.4, gain: 0.026, type: 'triangle' } },

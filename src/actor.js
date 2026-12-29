@@ -4,7 +4,7 @@ import { installCharacterRimGlow } from './character-fx.js';
 import { measureBlade } from './blade-trail.js';
 import { createRelicBladeSparks } from './combat-vfx.js';
 import { VisibilityGroup } from './visibility-group.js';
-import { tickStatuses } from './game/world-rules.js';
+import { clearStatuses, tickStatuses } from './game/statuses.js';
 import { alignVisualToGround, assets } from './models.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -179,12 +179,7 @@ export class Actor {
     this.pendingAction = null;
     this.pendingEnemyAttack = null;
     this.animationAccumulator = 0;
-    this.frozenTimer = 0;
-    this.burnTimer = 0;
-    this.burnDps = 0;
-    this.burnTickAccum = 0;
-    this.burnCarry = 0;
-    this.stunTimer = 0;
+    clearStatuses(this);
     this.victim = null;
     this.hitFlashTimer = 0;
     this.deathTimer = 0;

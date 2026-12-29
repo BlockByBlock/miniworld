@@ -273,6 +273,11 @@ h1 {
   color: #ffbe94;
 }
 
+.status-chip.is-poisoned {
+  border-color: rgba(155, 224, 74, 0.5);
+  color: #c6f08a;
+}
+
 .status-chip.is-companion {
   border-color: rgba(116, 200, 160, 0.45);
   color: #bfeed6;
@@ -592,6 +597,82 @@ kbd {
 
 .ability-slot[data-level='3']::after {
   content: '•••';
+}
+
+.ability-slot[data-level='4']::after {
+  content: '••••';
+}
+
+.ability-slot[data-level='5']::after {
+  content: '•••••';
+}
+
+/* The ultimate, and the bar that fights fill for it. */
+.ability-slot[data-ability='ultimate'] {
+  --charge: 0;
+  width: 78px;
+  margin-left: 6px;
+  border-color: color-mix(in srgb, var(--ability-color) 55%, transparent);
+}
+
+.ability-slot[data-ability='ultimate'] .ability-icon {
+  width: 32px;
+  height: 32px;
+  opacity: calc(0.4 + var(--charge) * 0.6);
+}
+
+.ability-slot .charge-track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(5, 7, 14, 0.8);
+}
+
+.ability-slot .charge-track b {
+  display: block;
+  height: 100%;
+  background: var(--ability-color);
+  transform: scaleX(var(--charge));
+  transform-origin: left;
+  transition: transform 160ms linear;
+}
+
+.ability-slot.is-charged,
+.ability-slot.is-under-way {
+  border-color: var(--ability-color);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ability-color) 34%, #14121f), #0b0e19);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--ability-color) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--ability-color) 40%, transparent);
+}
+
+.ability-slot.is-charged {
+  animation: charged 1.1s ease-in-out infinite alternate;
+}
+
+.ability-slot.is-charged strong {
+  color: #fff6d8;
+  font-size: 9px;
+}
+
+@keyframes charged {
+  to {
+    filter: brightness(1.35);
+    transform: translateY(-4px);
+  }
+}
+
+/* An ability that did not have to wait after all. */
+.ability-slot.is-ready-again {
+  animation: ready-again 420ms ease-out;
+}
+
+@keyframes ready-again {
+  from {
+    filter: brightness(2.2);
+    transform: translateY(-5px);
+  }
 }
 
 .ability-slot .ability-icon {
@@ -1106,6 +1187,13 @@ kbd {
   font-style: italic;
   font-weight: 600;
   letter-spacing: 0.06em;
+}
+
+.combat-text.is-ultimate {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-shadow: 0 3px 12px #000, 0 0 26px currentcolor;
 }
 
 .combat-text.is-boss {
@@ -1851,8 +1939,7 @@ kbd {
 }
 
 .hero-difficulty,
-.hero-close,
-.hero-path {
+.hero-close {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid rgba(235, 217, 179, 0.28);
@@ -1863,8 +1950,7 @@ kbd {
   font-weight: 600;
 }
 
-.hero-difficulty:hover,
-.hero-path:hover {
+.hero-difficulty:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -2019,25 +2105,6 @@ kbd {
 .hero-icon svg {
   width: 28px;
   height: 28px;
-}
-
-.hero-paths {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.hero-path {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 6px;
-}
-
-.hero-path.is-chosen {
-  border-color: var(--ability-color);
-  background: color-mix(in srgb, var(--ability-color) 22%, transparent);
 }
 
 .hero-level {
@@ -2264,6 +2331,278 @@ button.skill:hover {
   font-weight: 650;
 }
 
+.skill-name b {
+  color: #ffe08a;
+  font-weight: 650;
+}
+
+.skill-name em.is-hurdle {
+  background: rgba(255, 255, 255, 0.07);
+  color: #bdb7ca;
+}
+
+/* The two things a skill can become at level 3. */
+.skill-versions {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  margin: 0 0 4px 65px;
+  color: #aaa4b6;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.skill-versions > em {
+  color: #d8c48a;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.skill-version {
+  display: block;
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid rgba(235, 217, 179, 0.16);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.skill-version strong {
+  margin-right: 5px;
+  color: #f0e4cc;
+}
+
+.skill-versions.is-time {
+  gap: 7px;
+  margin-top: 4px;
+  color: #d3cddc;
+  font-size: 13px;
+}
+
+button.skill-version {
+  padding: 8px 11px;
+  border-color: #ffe08a;
+  background: rgba(255, 224, 138, 0.1);
+  font-size: 13px;
+}
+
+button.skill-version strong {
+  color: #ffe6a6;
+  font-size: 14px;
+}
+
+button.skill-version:hover {
+  background: rgba(255, 224, 138, 0.22);
+}
+
+button.skill-version[aria-disabled='true'] {
+  border-color: rgba(235, 217, 179, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* The ultimate at the end of a branch. */
+.skill-ultimate {
+  border-color: color-mix(in srgb, var(--ability-color) 40%, transparent);
+  background: color-mix(in srgb, var(--ability-color) 9%, transparent);
+}
+
+.skill-ultimate .hero-icon {
+  border-color: color-mix(in srgb, var(--ability-color) 60%, transparent);
+  color: var(--ability-color);
+}
+
+.skill-ultimate.is-ready {
+  border-color: var(--ability-color);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--ability-color) 40%, transparent);
+}
+
+.skill.is-closed {
+  opacity: 0.55;
+}
+
+/* The moment an ultimate is unlocked: one card lit, and two in the dark. */
+.hero-shell.is-unlocking {
+  width: min(1140px, 100%);
+  padding-bottom: 28px;
+}
+
+.ultimate-header {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  background: transparent;
+}
+
+.hero-shell .ultimate-header h2 {
+  color: #ffe9bd;
+  font-size: 38px;
+  font-weight: 750;
+  line-height: 1.1;
+  text-shadow: 0 0 34px rgba(255, 205, 110, 0.55);
+}
+
+.hero-shell .ultimate-header p {
+  font-size: 15px;
+}
+
+.ultimate-header .hero-close {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+}
+
+.ultimate-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.ultimate-cards.has-one {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 0.62fr);
+}
+
+/* Whichever it is stands in the middle. */
+.has-one .ultimate-card {
+  order: 3;
+}
+
+.has-one .ultimate-card.is-mine {
+  order: 2;
+}
+
+.has-one .ultimate-card.is-dark:first-of-type,
+.has-one .ultimate-card.is-mine:first-of-type + .is-dark {
+  order: 1;
+}
+
+.ultimate-card {
+  display: grid;
+  border: 1px solid var(--ability-color);
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ability-color) 26%, #12141f), #0f111b 80%);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--ability-color) 32%, transparent);
+  overflow: hidden;
+}
+
+.ultimate-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.ultimate-card.is-mine {
+  border-width: 2px;
+  box-shadow: 0 0 70px color-mix(in srgb, var(--ability-color) 55%, transparent);
+  animation: unlocked 620ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes unlocked {
+  from {
+    filter: brightness(2.6);
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.is-calm .ultimate-card.is-mine {
+  animation: none;
+}
+
+.ultimate-card.is-dark {
+  border-color: rgba(235, 217, 179, 0.14);
+  background: #0f111a;
+  box-shadow: none;
+}
+
+.ultimate-card.is-dark img {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.ultimate-copy {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 14px 18px 16px;
+  color: #d5d0de;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ultimate-copy em {
+  color: var(--ability-color);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.ultimate-copy strong {
+  color: #fff6e6;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.is-mine .ultimate-copy {
+  padding: 18px 24px;
+  font-size: 15px;
+}
+
+.is-mine .ultimate-copy strong {
+  font-size: 30px;
+}
+
+.is-dark .ultimate-copy {
+  color: #a19cad;
+  font-size: 13px;
+}
+
+.is-dark .ultimate-copy em {
+  color: #a19cad;
+}
+
+.is-dark .ultimate-copy strong {
+  color: #c4bfce;
+  font-size: 18px;
+}
+
+.ultimate-go {
+  min-height: 44px;
+  margin: 0 18px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ability-color);
+  color: #17120f;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.is-mine .ultimate-go {
+  min-height: 50px;
+  margin: 0 24px 24px;
+  font-size: 16px;
+}
+
+.ultimate-go:hover {
+  filter: brightness(1.15);
+}
+
+.hero-shell .ultimate-hurdle {
+  margin: 0 18px 16px;
+  color: #ffb9a8;
+  font-size: 13px;
+}
+
 .skill-undo {
   margin: 2px 0 4px 65px;
   padding: 3px 9px;
@@ -2480,6 +2819,7 @@ button.skill.is-ready:hover {
   }
 
   .hero-details.has-beasts,
+  .ultimate-cards,
   .hero-tree {
     grid-template-columns: minmax(0, 1fr);
   }

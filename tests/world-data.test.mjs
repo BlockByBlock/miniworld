@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
 import { clipsFor } from '../src/foe-bodies.js';
+import { ultimatePicture } from '../src/game/heroes.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
@@ -20,7 +21,7 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
   assert.equal(Object.keys(WORLD_DATA.items).length, 13);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
@@ -42,7 +43,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -60,7 +61,7 @@ test('exposes the runtime content contracts', () => {
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image', 'mate', 'double']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -356,21 +357,35 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
     [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
-    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 skills each/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].levels[1].effect = {}; }, /cleaving_edge\.levels\[1\].*does nothing/],
-    [({ roster }) => { roster.knight.tree[0].skills[3].levels[0].cost = 1.5; }, /whole number of points/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].levels.pop(); }, /every skill needs 3 levels/],
-    [({ roster }) => { const { levels } = roster.knight.tree[0].skills[0]; levels[2].description = levels[1].description; }, /says the same as the level before/],
+    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 or 5 skills and an ultimate each/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].levels[1] = {}; }, /cleaving_edge\.levels\[1\].*does nothing/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
+    [({ roster }) => { const [first, second] = roster.knight.tree[0].skills[0].versions; second.id = first.id; }, /versions.*need different ids/],
+    [({ roster }) => { roster.knight.tree[0].skills[1].id = 'blade.rush'; }, /without a dot/],
+    [({ roster }) => { roster.knight.tree[0].skills[1].needs = 5; }, /needs.*level its first skill has to reach/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[3].needs; }, /needs.*level its first skill has to reach/],
+    [({ roster }) => { roster.knight.tree[2].skills[3].improves = 'riposte'; }, /improves.*earlier skill of the same branch/],
+    // Words that promise what the ability does not have, or leave out what changed.
+    [({ roster }) => { roster.knight.tree[0].skills[0].text = 'Hits {attack.cleeve.count} more.'; }, /has a number it cannot find/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].versions[1].text = 'It hurts.'; }, /says the same at level 4/],
     [(heroes) => { heroes.pointsPerLevel = 0; }, /pointsPerLevel.*whole number/],
     // Whoever can have everything has nothing to choose.
-    [(heroes) => { heroes.pointsPerLevel = 3; }, /last skill of every branch/],
-    [({ roster }) => { delete roster.knight.tree[0].skills[1].levels[0].effect.abilities.skill1.width; }, /blade_rush.*width.*required/],
-    [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].effect.companions = []; }, /does not have/],
-    [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].effect.companionStats = { wolf: { height: 2 } }; }, /does not have/],
+    [(heroes) => { heroes.pointsPerLevel = 9; }, /could learn everything/],
+    [(heroes) => { delete heroes.growth.damage; }, /heroes\.growth/],
+    [(heroes) => { heroes.charge.boss = 0; }, /heroes\.charge/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[1].levels[0].abilities.skill1.width; }, /blade_rush.*width.*required/],
+    [({ roster }) => { delete roster.knight.tree[0].ultimate; }, /an ultimate each/],
+    [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
+    [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
+    [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
+    [({ roster }) => { delete roster.mage.tree[2].skills.find(({ id }) => id === 'blink').levels[0].companions; }, /does not have/],
+    [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
+    [({ roster }) => { delete roster.mage.tree[0].skills[1].claims; }, /has to claim it/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.tree[1].skills[0].levels[2].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
-    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].effect.passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[0].levels[1].abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
@@ -415,22 +430,33 @@ test('every enemy has all the clips its body plays', () => {
   }
 });
 
+test('no two skills, versions, or ultimates of a hero share a name', () => {
+  for (const { name, tree } of Object.values(WORLD_DATA.heroes.roster)) {
+    const names = tree.flatMap(({ skills, ultimate }) => [ultimate, ...skills, ...skills.flatMap(({ versions }) => versions)]).map((part) => part.name);
+    assert.deepEqual(names.filter((other, index) => names.indexOf(other) !== index), [], name);
+  }
+});
+
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
   const { heal, roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
     const skills = hero.tree.flatMap((branch) => branch.skills);
-    const learned = skills.flatMap(({ levels }) => levels).flatMap(({ effect }) => Object.values(effect.abilities ?? {})).filter(({ kind }) => kind);
-    assert.equal(learned.length, 3);
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures, ...learned]) {
-      assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
-      assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
+    const levels = skills.flatMap((skill) => [skill, ...skill.versions]).flatMap((part) => part.levels);
+    // A level names a clip or an icon only where it changes one.
+    const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
+    assert.ok(learned.length >= 3);
+    const ultimates = hero.tree.map(({ ultimate }) => ultimate);
+    for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...learned, ...ultimates]) {
+      if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
+      if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }
     for (const { name, icon } of skills) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
   }
   for (const { name, assetKey, clips } of Object.values(companions)) {
-    const available = assetKey === 'mage' ? heroClips : clipsIn(assetKey);
+    const available = Object.values(roster).some((hero) => hero.assetKey === assetKey) ? heroClips : clipsIn(assetKey);
     for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
   }
 });

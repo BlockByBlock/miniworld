@@ -41,34 +41,55 @@ export function createMoodLighting(scene, moonDirection) {
   // The glow in the floor's cracks, and the light in the dusty air.
   const vein = new THREE.Color(MOODS.hub.vein);
   const beam = new THREE.Color(MOODS.hub.beam);
+  // For what has its colors painted on, like the rock of the cavern: white leaves
+  // them alone.
+  const around = new THREE.Color(0xffffff);
   let target = MOODS.hub;
+  // The light of an ultimate, which goes before the light of the room.
+  let spell = null;
+  // How far it has the place in its grip. Above 1 it takes a while to let go, so
+  // that the camera is back before the grass is.
+  let hush = 0;
+  const HUSH_MOST = 2;
   const color = new THREE.Color();
 
   return {
     vein,
     beam,
+    around,
     fill,
     moon,
+    // From 0 to 1.
+    get hush() {
+      return Math.min(1, hush);
+    },
     get mist() {
       return target.mist;
     },
     set(key) {
       target = moodFor(key);
     },
+    // `light` has the fields of a mood that the scene itself is lit with, or is null.
+    cast(light) {
+      spell = light;
+    },
     // For arriving somewhere at once.
     settle() {
       this.update(1e3);
     },
     update(delta) {
-      const step = 1 - Math.exp(-delta * 2.2);
-      fill.color.lerp(color.set(target.sky), step);
-      fill.groundColor.lerp(color.set(target.ground), step);
-      fill.intensity += (target.fill - fill.intensity) * step;
-      moon.color.lerp(color.set(target.moon), step);
-      moon.intensity += (target.key - moon.intensity) * step;
+      const light = spell ?? target;
+      hush = Math.min(HUSH_MOST, Math.max(0, hush + (spell ? delta * 4 : -delta)));
+      const step = 1 - Math.exp(-delta * (spell ? 7 : 2.2));
+      fill.color.lerp(color.set(light.sky), step);
+      fill.groundColor.lerp(color.set(light.ground), step);
+      fill.intensity += (light.fill - fill.intensity) * step;
+      moon.color.lerp(color.set(light.moon), step);
+      moon.intensity += (light.key - moon.intensity) * step;
       vein.lerp(color.set(target.vein), step);
       beam.lerp(color.set(target.beam), step);
-      scene.fog.color.lerp(color.set(target.fog), step);
+      around.lerp(color.set(spell?.sky ?? 0xffffff).multiplyScalar(spell ? 0.3 : 1), step);
+      scene.fog.color.lerp(color.set(light.fog), step);
       scene.background.lerp(color, step);
     },
   };

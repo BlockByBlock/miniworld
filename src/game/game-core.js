@@ -27,7 +27,9 @@ import {
   normalizeHeroChoice,
   resolveKit,
 } from './heroes.js';
-import { learnBlock, pointsLeft, pointsSpent, progressOf } from './skill-tree.js';
+import {
+  ULTIMATE_LEVEL, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
+} from './skill-tree.js';
 import {
   CONSUMABLE_HEAL,
   CHAPTERS,
@@ -39,6 +41,7 @@ import {
   applyGateOpen,
   closeOpenGates,
   bellBlock,
+  canThinkAgain,
   computeZoneNeighbors,
   difficultyMultipliers,
   evaluateChestBlock,
@@ -162,7 +165,6 @@ export function createGameCore({
       combat: createCombatState(),
       actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
       archiveKey: false,
-      bellRung: false,
       discoveredRooms: ['entrance'],
       currentRoomId: 'entrance',
       currentZoneId: null,
@@ -303,6 +305,7 @@ export function createGameCore({
   const combat = createCombat({
     getState: () => state,
     getKit: () => kit,
+    renewKit: () => { kit = resolveKit(heroes, state); },
     getRelic: equippedDefinition,
     getLevel: () => progress().level,
     giftOf: (effect) => giftBonus(effect, { chapter: state.chapter, tales: worldData.tales, livingIn: countLivingIn }),
@@ -522,7 +525,14 @@ export function createGameCore({
         checkJourney();
         return { ok: true, steps: stepIndex, position: point };
       }
-      const speed = worldData.player.speed * 1.15 * combat.moveSpeedMult();
+      const pace = combat.moveSpeedMult();
+      // Nobody walks inside a block of ice. It melts.
+      if (pace === 0) {
+        tick(SIM_STEP_SECONDS);
+        if (state.failed) return { ok: false, reason: 'run-over', position: position() };
+        continue;
+      }
+      const speed = worldData.player.speed * 1.15 * pace;
       const step = Math.min(distance, speed * SIM_STEP_SECONDS);
       stepActorWithinMap(point, (dx / distance) * step, (dz / distance) * step,
         navigation.modeBounds(), isTraversable, DUNGEON_ACTOR_PADDING);
@@ -657,30 +667,57 @@ export function createGameCore({
     return { ok: true, action: slot };
   }
 
-  function setHero(heroId, { signatureId = null } = {}) {
+  function setHero(heroId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (isRunUnderWay(state) || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
-    Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
+    Object.assign(state, normalizeHeroChoice(heroes, { heroId }));
     kit = resolveKit(heroes, state);
     state.playerMaxHp = kit.maxHp;
     state.playerHp = kit.maxHp;
-    record('hero-chosen', { heroId, signatureId: state.signatureId });
+    record('hero-chosen', { heroId });
     return { ok: true, heroId };
   }
 
-  function learnSkill(skillId) {
+  // Learns the next level of a skill. The third one names a version of it, such as
+  // 'firestarter.smoulder'.
+  function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, skillId);
+    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);
     if (reason) return { ok: false, reason };
-    state.learned = [...state.learned, skillId];
+    state.learned = [...state.learned, entry];
     kit = resolveKit(heroes, state);
     combat.kitChanged();
-    record('skill-learned', { skillId });
+    record('skill-learned', { skillId: entry });
+    return { ok: true, skillId: entry };
+  }
+
+  // The one ultimate of a run. It costs no points, and stays.
+  function unlockUltimate(ultimateId) {
+    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+    const reason = ultimateBlock(kit.hero, { ...state, level: progress().level }, ultimateId);
+    if (reason) return { ok: false, reason };
+    state.ultimateId = ultimateId;
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    combat.fillCharge();
+    record('ultimate-unlocked', { ultimateId });
+    return { ok: true, ultimateId };
+  }
+
+  // Gives one level back, and whatever needed it.
+  function takeBackSkill(skillId) {
+    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+    if (!canThinkAgain(state)) return { ok: false, reason: 'settled' };
+    if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
+    state.learned = withoutSkill(kit.hero, state.learned, skillId);
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    record('skill-taken-back', { skillId });
     return { ok: true, skillId };
   }
 
-  // Takes every skill back, once per run, so the points can be spent again.
+  // Takes every skill back, so the points can be spent again.
   function ringBell() {
     const { roomId, position: [x, z] } = worldData.bell;
     if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
@@ -689,7 +726,6 @@ export function createGameCore({
     }
     const reason = bellBlock(state);
     if (reason) return { ok: false, reason };
-    state.bellRung = true;
     state.learned = [];
     kit = resolveKit(heroes, state);
     combat.kitChanged();
@@ -880,9 +916,9 @@ export function createGameCore({
       return;
     }
     if (state.mode === 'dungeon' && !state.finished && !state.failed) {
-      foes.step(delta);
+      foes.step(delta * combat.foePace());
       if (state.failed) return;
-      combat.tickBurns(delta);
+      combat.tickWounds(delta);
       combat.updateCompanions(delta, state.enemies.filter((enemy) => !enemy.dead && enemy.awake && enemyAccessible(enemy)));
     }
   }
@@ -949,18 +985,19 @@ export function createGameCore({
       visibleZoneIds: [],
       companions: [],
       heroId: '',
-      signatureId: '',
       learned: [],
+      ultimateId: null,
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
     }
     const choice = normalizeHeroChoice(heroes, restored);
-    if (['heroId', 'signatureId', 'learned'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
-      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points) {
+    if (['heroId', 'learned', 'ultimateId'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
+      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points
+      || (restored.ultimateId && progress(restored).level < ULTIMATE_LEVEL)) {
       throw new TypeError('Invalid checkpoint hero');
     }
-    const restoredKit = resolveKit(heroes, restored);
+    const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
     const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
@@ -1080,8 +1117,8 @@ export function createGameCore({
       },
       hero: {
         id: state.heroId,
-        signatureId: state.signatureId,
         learned: [...state.learned],
+        ultimateId: state.ultimateId,
         signatureUnlocked: state.signatureUnlocked,
         ...progress(),
         pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),
@@ -1105,7 +1142,6 @@ export function createGameCore({
       })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
-      bellRung: state.bellRung,
       openedChests: state.openedChests,
       threats: structuredClone(foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label }))),
       enemies: state.enemies.map((enemy) => ({
@@ -1159,6 +1195,8 @@ export function createGameCore({
     setDifficulty,
     setHero,
     learnSkill,
+    takeBackSkill,
+    unlockUltimate,
     ringBell,
     canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom

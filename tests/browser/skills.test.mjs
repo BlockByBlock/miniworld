@@ -1,13 +1,13 @@
 import { strict as assert } from 'node:assert';
 import test, { describe } from 'node:test';
+import { newSlotOf } from '../../src/game/heroes.js';
 import { pathTo } from '../../src/game/skill-tree.js';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
 
-// The second skill of every branch at its highest level, which puts every new
-// ability on the bar, as big as it gets.
+// The skill of every branch that puts a new ability on the bar.
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
 
 describe('new skills', { concurrency: 2 }, () => {
@@ -21,15 +21,15 @@ describe('new skills', { concurrency: 2 }, () => {
         const learned = await page.evaluate(([id, skills]) => {
           window.__cryptTest.setHero(id);
           window.__cryptTest.enterDungeon();
-          // Both wings are worth more than twelve points.
+          // Both wings are worth more points than this takes.
           for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8], [26, 9], [50, 9], [53, -9]]) {
             window.__cryptTest.placeAt(x, z);
             window.__cryptTest.clearRoom();
           }
           window.__cryptTest.placeAt(28, -6);
           return skills.map((skillId) => window.__cryptTest.learnSkill(skillId).ok);
-        }, [heroId, hero.tree.flatMap(({ skills }) => pathTo(hero, skills[1].id, 3))]);
-        assert.deepEqual(learned, Array(12).fill(true));
+        }, [heroId, hero.tree.flatMap(({ skills }) => pathTo(hero, skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))).id, 2))]);
+        assert.ok(learned.every(Boolean), `learned ${learned}`);
         await game.frames(40);
         const metrics = () => page.evaluate(() => window.__cryptTest.renderMetrics());
         const before = await metrics();

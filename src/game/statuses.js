@@ -1,0 +1,71 @@
+// What a hit leaves on an enemy: ice, daze, fear, wounds that go on hurting. No
+// THREE, no DOM. Everything is a plain number on the enemy, so it can be saved.
+
+// Wounds that take health for a while.
+export const WOUNDS = Object.freeze(['burn', 'bleed', 'poison']);
+const WOUND_TICK_SECONDS = 0.5;
+const EPSILON = 1e-6;
+const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'fearTimer', 'rootTimer', 'exposeTimer', 'pinWait'];
+
+const clearWound = (target, wound) => Object.assign(target, {
+  [`${wound}Timer`]: 0, [`${wound}Dps`]: 0, [`${wound}TickAccum`]: 0, [`${wound}Carry`]: 0,
+});
+export const clearWounds = (target) => WOUNDS.forEach((wound) => clearWound(target, wound));
+
+// Everything a hit can leave behind, with nothing of it there yet.
+export function clearStatuses(target) {
+  for (const timer of TIMERS) target[timer] = 0;
+  // How much more an exposed enemy takes, and how long one has stood in a storm.
+  target.exposePct = 0;
+  target.chill = 0;
+  // Blows that wait for time to go on.
+  target.held = 0;
+  clearWounds(target);
+  return target;
+}
+
+// A new wound takes over from the old one. One that adds to it spreads what was
+// left of both over its whole time.
+export function wound(target, kind, { damage, seconds, adds = false }) {
+  if (!target || target.dead || !(damage > 0) || !(seconds > 0)) return;
+  const timer = `${kind}Timer`;
+  const dps = `${kind}Dps`;
+  const left = adds ? target[timer] * target[dps] : 0;
+  // Fresh wounds start a new tick; one that is renewed keeps its rhythm.
+  if (!(target[timer] > 0)) clearWound(target, kind);
+  target[timer] = seconds;
+  target[dps] = (damage + left) / seconds;
+}
+
+// Advances a wound and returns the whole damage due this step (0 between ticks).
+// Fractions carry over to the next tick, so a full wound deals exactly the
+// damage its description promises.
+export function advanceWound(target, kind, delta) {
+  const [timer, dps, accum, carry] = ['Timer', 'Dps', 'TickAccum', 'Carry'].map((field) => kind + field);
+  if (target.dead || !(target[timer] > 0) || !(target[dps] > 0)) return 0;
+  const elapsed = Math.min(delta, target[timer]);
+  target[timer] -= elapsed;
+  target[accum] += elapsed;
+  const ended = target[timer] <= EPSILON;
+  const due = ended
+    ? target[accum]
+    : Math.floor((target[accum] + EPSILON) / WOUND_TICK_SECONDS) * WOUND_TICK_SECONDS;
+  target[accum] = Math.max(0, target[accum] - due);
+  target[carry] += due * target[dps];
+  const damage = Math.floor(target[carry] + EPSILON);
+  target[carry] -= damage;
+  if (ended) clearWound(target, kind);
+  return damage;
+}
+
+// Counts down the effects that keep an enemy from acting normally.
+export function tickStatuses(enemy, delta) {
+  for (const timer of TIMERS) if (enemy[timer] > 0) enemy[timer] = Math.max(0, enemy[timer] - delta);
+}
+
+// How fast a slowed enemy walks.
+export const SLOWED_PACE = 0.45;
+
+export const isDisabled = (enemy) => enemy.frozenTimer > 0 || enemy.stunTimer > 0;
+// How much more an enemy takes from everyone right now.
+export const exposureOf = (enemy) => (enemy.exposeTimer > 0 ? enemy.exposePct : 0);

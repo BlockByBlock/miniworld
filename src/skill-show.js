@@ -1,5 +1,6 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
+import { createVersionShow } from './version-show.js';
 import {
   TAU, ahead, alongLine, at, random, turnOf,
 } from './spell-strokes.js';
@@ -11,6 +12,8 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
   const {
     times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak,
   } = strokes;
+
+  const versions = createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash });
 
   // A small meteor's rock, fire, and tail, on its way down.
   function fall({ x, z }, seconds) {
@@ -177,6 +180,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     return { x: x + Math.sin(angle) * distance, y: 0, z: z + Math.cos(angle) * distance };
   };
   const ZONES = {
+    ...versions.ZONES,
     flameWall: {
       begin(zone, ability) {
         // Close enough together to leave no gap, however long the wall is.
@@ -280,42 +284,18 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
         rocks(spot, 8, { speed: 3, lift: 4, size: 0.14 });
         smoke(at(spot, 0.1), 6, 0x9d96b4, { size: 1.2, push: 2.4, alpha: 0.3 });
         flash(at(spot, 1.6), 0xffa860, 1.3);
-        if (!ability.impact) return;
-        // The hammer: a column of dawn that breaks the floor.
-        pillar(spot, 0xffc860, { height: 12, width: 2.6, life: 1, alpha: 0.42 });
-        volume({ x: spot.x, z: spot.z, radius: 1.5, end: 1.1, height: 9, top: 1.5, twist: 1.5, spin: 3, rise: -2.6, coarseness: 3, thickness: 0.6, life: 0.8, color: 0xffe09a, deep: 0xd86a10, alpha: 0.6, additive: 0.6 });
-        burst(at(spot, 0.4), 2.3, 0xffd890, 0xd86a10, { life: 0.4, additive: 0.45, alpha: 0.7, thickness: 0.5 });
-        shockwave(spot, radius * 1.2, 0xffe8b0, 0xe0801c, { height: 1.4, life: 0.5 });
-        fissure(spot, radius * 0.8, { hot: 0xfff0c0, color: 0xffa030, life: 3 });
-        sparks(at(spot, 0.6), 36, 0xffe0a0, { speed: 9, lift: 8, life: 0.8 });
-        flash(at(spot, 1.6), 0xffd890, 1.6);
       },
       linger(zone, ability) {
         if (Math.random() < 0.6) motes(at(inCircle(zone, ability.radius), 0.2), 1, 0xffd090, { radius: 0.2, rise: 1.6, life: 1.4, tile: TILE.star, size: 0.2, spin: 2 });
       },
     },
-    // The whirlwind that keeps going around the Knight.
-    whirlwind: {
-      begin(zone, ability) {
-        const wind = { y: 0.15, follow: true, life: ability.spin.seconds, coarseness: 4, rise: 0.6 };
-        volume({ ...wind, radius: ability.radius * 0.6, end: ability.radius * 0.95, height: 1.7, top: 1.2, twist: 2.2, spin: 13, thickness: 0.46, color: 0xffe6c4, deep: 0xc8763a, alpha: 0.5, additive: 0.7 });
-        volume({ ...wind, radius: ability.radius * 0.3, end: ability.radius * 0.55, height: 2.5, top: 1.5, twist: 3.2, spin: 17, thickness: 0.4, color: 0xfff4e0, deep: 0xe59866, alpha: 0.42, additive: 0.8 });
-      },
-      linger(zone, ability) {
-        const spot = inCircle(zone, ability.radius * 0.9);
-        const turn = Math.atan2(spot.x - zone.x, spot.z - zone.z);
-        sprite({
-          tile: TILE.streak, facing: FACING.travel, x: spot.x, y: random(0.4, 1.8), z: spot.z, vx: Math.cos(turn) * 9, vy: 0.4, vz: -Math.sin(turn) * 9,
-          life: 0.3, size: 0.13, end: 0.04, stretch: 6, color: 0xfff0d0, fade: 0xe59866,
-        });
-        if (Math.random() < 0.2) smoke(at(spot, 0.1), 1, 0x9a93a6, { size: 0.9, alpha: 0.26, push: 1.6 });
-      },
-    },
   };
 
+  const { CHARGES: VERSION_CHARGES, RELEASES: VERSION_RELEASES, ZONES: _, ...versionEffects } = versions;
   return {
-    CHARGES,
-    RELEASES,
+    ...versionEffects,
+    CHARGES: { ...CHARGES, ...VERSION_CHARGES },
+    RELEASES: { ...RELEASES, ...VERSION_RELEASES },
     lines(look, context) {
       LINES[look]?.(context);
     },
@@ -400,10 +380,9 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       for (const delay of [0, 0.15, 0.3]) ring(position, 3.4, 0xffd070, { delay });
       flash(at(position, 1.2), 0xffd890, 2);
     },
-    pierced(from, turn, length) {
-      const to = ahead({ ...from, y: 0 }, turn, length, 0);
-      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xffe6b0, { y: 1.1, life: 0.2, width: 0.34 });
-      sparks(at({ ...from, y: 0 }, 1.1), 5, 0xffe0a0, { speed: 6, lift: 1, yaw: turn, spread: 0.5, life: 0.3 });
+    pierced(line) {
+      streak(line, 0xffe6b0, { y: 1.1, life: 0.2, width: 0.34 });
+      sparks(at({ x: line.x0, y: 0, z: line.z0 }, 1.1), 5, 0xffe0a0, { speed: 6, lift: 1, yaw: turnOf(line), spread: 0.5, life: 0.3 });
     },
     marked(position) {
       sigil(position, 1.15, SIGIL.arrows, 0xff5a4a, { appear: 0.18, life: 1.8, spin: 0.8, grow: 1, core: 0xffe0d0 });

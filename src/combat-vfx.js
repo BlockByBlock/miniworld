@@ -316,9 +316,11 @@ const PROJECTILE_PALETTES = {
   frost: { core: 0xe8f9ff, shell: 0x62cbff, trail: 0x5cc4ff, trailCore: 0xecfbff },
   arrow: { core: 0xfff1cf, shell: 0xd8b98a, trail: 0xcaa873, trailCore: 0xfff6df },
   silence: { core: 0xe4fff4, shell: 0x5fd6b0, trail: 0x58c9a5, trailCore: 0xe9fff7 },
+  shield: { core: 0xffd98a, shell: 0xffb040, trail: 0xffb040, trailCore: 0xfff2c8 },
+  axe: { core: 0xffb478, shell: 0xff7a34, trail: 0xff7a34, trailCore: 0xffe0b0 },
 };
 
-export function createProjectilePool(scene, capacity = 4) {
+export function createProjectilePool(scene, capacity = 8) {
   const shapes = {
     fire: new THREE.IcosahedronGeometry(0.2, 1),
     frost: new THREE.OctahedronGeometry(0.17, 0).scale(1, 1, 3),
@@ -326,6 +328,9 @@ export function createProjectilePool(scene, capacity = 4) {
     arrow: new THREE.ConeGeometry(0.045, 0.75, 5).rotateX(Math.PI / 2),
   };
   shapes.silence = shapes.arrow;
+  // They spin like a wheel along their flight.
+  shapes.shield = new THREE.CylinderGeometry(0.42, 0.42, 0.1, 12);
+  shapes.axe = new THREE.CylinderGeometry(0.46, 0.46, 0.05, 3);
   const trailGeometry = buildProjectileTrailGeometry();
   const sharedTime = { value: 0 };
   const slots = [];

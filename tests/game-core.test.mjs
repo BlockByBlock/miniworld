@@ -3,6 +3,8 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
+import { growthAt, resolveKit } from '../src/game/heroes.js';
+import { ULTIMATE_LEVEL, progressOf } from '../src/game/skill-tree.js';
 import { isTaleOpen, whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
@@ -299,23 +301,25 @@ test('a checkpoint that is refused leaves the run as it was', () => {
   assert.equal(core.saveCheckpoint().state.seed, 1);
 });
 
-test('the bell takes every skill back once, and the points stay', () => {
+test('the bell takes every skill back, as often as anyone likes, and the points stay', () => {
   const core = freshCore();
   enterBurialHall(core);
   assert.equal(core.ringBell().ok, false, 'the bell hangs in the hub');
   core.clearRoom('westGate');
-  assert.equal(core.learnSkill('iron_skin').ok, true);
-  assert.equal(core.learnSkill('shield_wall').ok, true);
+  for (const skillId of ['iron_skin', 'iron_skin', 'shield_wall']) assert.equal(core.learnSkill(skillId).ok, true);
+  assert.equal(core.takeBackSkill('iron_skin').reason, 'settled', 'a choice stands on the way');
   const { points } = core.describe().hero;
   core.openGate('west-corridor');
   core.moveTo(-3, 8);
   core.moveTo(0, 4.4);
   assert.equal(core.ringBell().ok, true);
-  const { hero, player, bellRung } = core.describe();
-  assert.deepEqual([hero.learned, hero.points, hero.pointsLeft, bellRung], [[], points, points, true]);
-  assert.equal(player.maxHp, WORLD_DATA.heroes.roster.knight.maxHp, 'Iron Skin is gone');
+  const { hero, player } = core.describe();
+  assert.deepEqual([hero.learned, hero.points, hero.pointsLeft], [[], points, points]);
+  const { maxHp } = WORLD_DATA.heroes.roster.knight;
+  assert.equal(player.maxHp, Math.round(maxHp * growthAt(WORLD_DATA.heroes, hero.level).vitality), 'Iron Skin is gone');
+  assert.match(core.ringBell().reason, /no skills to give back/);
   assert.equal(core.learnSkill('cleaving_edge').ok, true);
-  assert.match(core.ringBell().reason, /already rung/);
+  assert.equal(core.ringBell().ok, true, 'again');
 });
 
 test('seal chests stay warded until their whole wing is cleared, champions aside', () => {
@@ -397,6 +401,11 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   const setOut = (journey, change = () => {}) => {
     const checkpoint = structuredClone(roadsHome[journey]);
     change(checkpoint.state);
+    // How many have fallen says how strong the hero is.
+    const { state } = checkpoint;
+    const { level } = progressOf(state.enemies, WORLD_DATA, state.difficulty);
+    state.playerMaxHp = resolveKit(WORLD_DATA.heroes, { ...state, level }).maxHp;
+    state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
     core.loadCheckpoint(checkpoint);
     for (const [x, z] of wayHome[journey].steps) assert.equal(core.moveTo(x, z).ok, true);
     assert.equal(core.describe().chapter, journey);
@@ -409,6 +418,15 @@ test('full delve: New Game to victory via the shared delve route', async () => {
     const { player } = core.describe();
     assert.equal(player.hp, player.maxHp, 'a rest heals everything');
   }
+
+  // The stop in the village is for thinking again.
+  setOut('crypt', (state) => { state.combat.charge = 0.7; });
+  const { hero, effects } = core.describe();
+  assert.equal(effects.charge, 0.7, 'what a hero gathered stays with them');
+  const [first] = hero.learned;
+  assert.equal(core.takeBackSkill(first).ok, true);
+  assert.ok(core.describe().hero.pointsLeft > hero.pointsLeft && core.describe().hero.learned.length < hero.learned.length);
+  assert.equal(core.takeBackSkill('nonsense').reason, 'not-learned');
 
   // How strong the living are depends on the seals.
   const allDead = (state) => { for (const enemy of state.enemies) enemy.dead = true; };
@@ -756,8 +774,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   const core = freshCore();
   assert.equal(core.describe().hero.id, 'knight');
   assert.equal(core.setHero('nobody').ok, false);
-  assert.equal(core.setHero('mage', { signatureId: 'glacialNova' }).ok, true);
-  assert.equal(core.describe().hero.signatureId, 'glacialNova');
+  assert.equal(core.setHero('mage').ok, true);
   assert.equal(core.describe().player.maxHp, WORLD_DATA.heroes.roster.mage.maxHp);
 
   enterDungeon(core);
@@ -770,28 +787,58 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   core.moveTo(-26, 9);
   core.clearRoom('westGate');
   assert.equal(core.describe().hero.signatureUnlocked, true);
-  assert.equal(core.useAction('signature').ok, true);
+  assert.equal(core.useAction('signature').reason, 'invalid-target', 'ready, but nobody is left');
 
   const { level, pointsLeft } = core.describe().hero;
   assert.deepEqual([level, pointsLeft], [3, 4]);
+  assert.equal(core.describe().player.maxHp, Math.round(WORLD_DATA.heroes.roster.mage.maxHp * growthAt(WORLD_DATA.heroes, level).vitality));
   assert.equal(core.learnSkill('cleaving_edge').reason, 'unknown-skill', "another hero's skill");
-  assert.equal(core.learnSkill('blizzard').reason, 'needs-previous');
+  assert.equal(core.learnSkill('blizzard').reason, 'needs-root');
   assert.equal(core.useAction('skill2').reason, 'not-learned');
+  assert.equal(core.useAction('ultimate').reason, 'not-learned');
   assert.equal(core.learnSkill('shatter').ok, true);
+  assert.equal(core.learnSkill('shatter').ok, true, 'and its second level');
   assert.equal(core.learnSkill('blizzard').ok, true);
-  assert.equal(core.learnSkill('blizzard').ok, true, 'and its second level');
-  assert.equal(core.learnSkill('icy_death').reason, 'needs-previous');
-  assert.equal(core.learnSkill('shatter').ok, true);
-  assert.equal(core.learnSkill('cold_snap').reason, 'no-points');
+  assert.equal(core.learnSkill('shatter').reason, 'needs-version');
+  assert.equal(core.learnSkill('shatter.deep_freeze').reason, 'no-points');
+  assert.equal(core.learnSkill('icy_death').reason, 'needs-root');
+  assert.equal(core.learnSkill('blizzard').ok, true);
 
   const stolen = core.saveCheckpoint();
-  stolen.state.learned.push('cold_snap');
+  stolen.state.learned.push('shatter');
   assert.throws(() => core.loadCheckpoint(stolen), /Invalid checkpoint hero/, 'more skills than points');
 
   const restored = createGameCore();
   restored.startNewGame();
   restored.loadCheckpoint(core.saveCheckpoint());
   assert.deepEqual(restored.describe(), core.describe());
+});
+
+test('an ultimate unlocks once, with its bar full, and survives a checkpoint', () => {
+  const core = freshCore();
+  core.startNewGame();
+  core.setHero('mage');
+  const ready = ({ hero }) => hero.level >= ULTIMATE_LEVEL;
+  // Learns skills on the way, but leaves the ultimate alone.
+  runDelve({ ...core, unlockUltimate: () => {} }, { until: ready });
+  assert.deepEqual([core.describe().hero.ultimateId, core.useAction('ultimate').reason], [null, 'not-learned']);
+  assert.equal(core.unlockUltimate('angel').reason, 'unknown-ultimate');
+  assert.equal(core.unlockUltimate('timeStop').reason, 'needs-points');
+  assert.equal(core.unlockUltimate('skyFalls').ok, true);
+  assert.deepEqual([core.describe().hero.ultimateId, core.describe().effects.charge], ['skyFalls', 1]);
+  assert.equal(core.unlockUltimate('skyFalls').reason, 'already-unlocked');
+  assert.equal(core.useAction('ultimate').reason, 'nobody-here');
+
+  const saved = core.saveCheckpoint();
+  const restored = createGameCore();
+  restored.startNewGame();
+  restored.loadCheckpoint(saved);
+  assert.equal(restored.describe().hero.ultimateId, 'skyFalls');
+  for (const [stolen, change] of [['angel', {}], ['skyFalls', { enemies: saved.state.enemies.map((enemy) => ({ ...enemy, dead: false, hp: enemy.maxHp })), learned: [] }]]) {
+    const copy = structuredClone(saved);
+    Object.assign(copy.state, change, { ultimateId: stolen });
+    assert.throws(() => restored.loadCheckpoint(copy), TypeError, stolen);
+  }
 });
 
 test('a dropped item makes room, stays where it is, and can be taken back', () => {

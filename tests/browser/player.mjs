@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
-import { nextSkill } from '../../src/game/delve-route.js';
+import { nextSkill, nextUltimate } from '../../src/game/delve-route.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
 
@@ -95,28 +95,48 @@ export async function openGame(page, url) {
     }
   }
 
-  // Opens the skill trees, spends every point the way nextSkill() would, and
-  // goes back to the game.
-  async function spendPoints(branches) {
+  // Opens the skill trees, spends every point the way nextSkill() would, goes back
+  // to the game, and unlocks an ultimate when it is time. A `plan` is what
+  // nextSkill() takes: which branches come first, and which version of each skill.
+  async function spendPoints(plan) {
     const next = async () => {
       const { hero } = await view();
-      return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
+      return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
     };
-    if (await next() === null) return;
-    await page.keyboard.press('k');
-    for (let skillId = await next(); skillId; skillId = await next()) {
-      const { length } = (await view()).hero.learned;
-      await page.locator(`[data-skill="${skillId}"]`).click();
-      assert.equal((await view()).hero.learned.slice(length).join(), skillId, `could not learn ${skillId}`);
+    if ((await view()).hero.screenOpen) await unlockUltimate(plan);
+    if (await next() !== null) {
+      await page.keyboard.press('k');
+      for (let entry = await next(); entry; entry = await next()) {
+        const { length } = (await view()).hero.learned;
+        // One of the two versions of a skill has a button of its own.
+        await page.locator(`[data-${entry.includes('.') ? 'version' : 'skill'}="${entry}"]`).click();
+        assert.equal((await view()).hero.learned.slice(length).join(), entry, `could not learn ${entry}`);
+      }
+      await page.keyboard.press('Escape');
+      await frames(1);
     }
-    await page.keyboard.press('Escape');
-    await frames(1);
+    await unlockUltimate(plan);
   }
 
-  async function chooseHero(heroId, { path = null } = {}) {
+  // The screen comes by itself, or with key R. It asks when more than one is open.
+  async function unlockUltimate(plan) {
+    const { hero } = await view();
+    const wanted = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+    if (!hero.screenOpen) {
+      if (!wanted) return;
+      await page.keyboard.press('r');
+    }
+    const unlock = page.locator(`[data-unlock="${wanted}"]`);
+    if (await unlock.count() > 0) await unlock.click();
+    await page.locator('.is-mine .ultimate-go').click();
+    assert.ok((await view()).hero.ultimateId, 'no ultimate was unlocked');
+    // It goes off once, for show.
+    await frames(40);
+  }
+
+  async function chooseHero(heroId) {
     await page.keyboard.press('k');
     await page.locator(`[data-hero="${heroId}"]`).click();
-    if (path) await page.locator(`[data-signature="${path}"]`).click();
     await page.keyboard.press('Escape');
     await frames(2);
     assert.equal((await view()).hero.id, heroId);
@@ -135,6 +155,6 @@ export async function openGame(page, url) {
   }
 
   return {
-    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, fight, select, takePassage,
+    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, unlockUltimate, fight, select, takePassage,
   };
 }

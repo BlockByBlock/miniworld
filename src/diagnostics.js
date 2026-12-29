@@ -73,9 +73,10 @@ export function installDiagnostics(game) {
         x: companion.actor.root.position.x,
         z: companion.actor.root.position.z,
       })),
+      charge: state.combat.charge,
+      ultimate: state.combat.ultimate && { ...state.combat.ultimate },
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
-      bellRung: state.bellRung,
       seed: state.seed,
       chests: state.chests.map((chest) => ({
         id: chest.id,
@@ -372,7 +373,7 @@ export function installDiagnostics(game) {
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
         requiredChests: requiredChestIds.every((id) => isOpened(id)),
-        skillLearned: tooEarly === 'needs-previous' && learned && state.learned.includes(firstSkill.id),
+        skillLearned: tooEarly === 'needs-root' && learned && state.learned.includes(firstSkill.id),
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,
@@ -514,6 +515,8 @@ export function installDiagnostics(game) {
     damagePlayer(amount, sourceName, options) { game.damagePlayer?.(amount, sourceName, options); },
     damageBeasts: (amount) => game.damageBeasts(amount),
     woundBoss: (share) => game.woundBoss(share),
+    // As if the hero had fought long enough for their ultimate.
+    fillCharge() { state.combat.charge = 1; },
     // Answers nothing: a test would get a copy of the whole scene, which takes seconds.
     createLootAtPlayer(itemId = 'healingDraft') { createLootVisual(itemId, game.player.root.position); },
     // Where on the screen an item or a chest is, for tests that point the mouse at it.
@@ -524,8 +527,9 @@ export function installDiagnostics(game) {
     },
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),
-    setHero: (heroId, options) => game.setHero(heroId, options),
+    setHero: (heroId) => game.setHero(heroId),
     learnSkill: (skillId) => game.learnSkill(skillId),
+    unlockUltimate: (ultimateId) => game.unlockUltimate(ultimateId),
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
     talkToNpcByRole: (role) => {
       const npc = townNpcs.find((candidate) => candidate.role === role);

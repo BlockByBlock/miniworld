@@ -7,13 +7,17 @@
 
 import { isActive, chooseVictim } from './companions.js';
 import { distanceToLine, lineToward, lineWithin, pointAlong } from './lines.js';
-import { SLOWED_PACE, isDisabled, tickStatuses } from './world-rules.js';
+import {
+  SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
+} from './statuses.js';
 
 export const MOVE_TYPES = Object.freeze([
   'circle', 'line', 'ring', 'burst', 'leap', 'charge', 'blink', 'summon', 'heal', 'shield',
 ]);
 
 const BODY_RADIUS = 0.45;
+// Ogres and their like, which even an ultimate does not fell at once.
+const TOUGH_HP = 300;
 // Enemies notice the hero one by one, and all of them after a while.
 const SIGHT = 7.5;
 const PACK_SIGHT = 4.5;
@@ -22,6 +26,9 @@ const PATIENCE = 5;
 const WAVE_LEFT = 1;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
+const FLEEING_PACE = 1.2;
+// Moves that carry whoever makes them across the room.
+const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
 const CHARGE_BLOCKED = 0.62;
 
@@ -43,6 +50,7 @@ export function createFoeState(spawn, profile) {
     calledBy: spawn.calledBy ?? null,
     boss: profile.boss === true,
     champion: profile.champion === true,
+    tough: profile.maxHp >= TOUGH_HP,
     dead: false,
     awake: false,
     // Something in disguise shows its teeth once.
@@ -57,13 +65,7 @@ export function createFoeState(spawn, profile) {
     attackLock: 0,
     moveTimers: (profile.moves ?? []).map((move) => move.first ?? move.cooldown * 0.5),
     moveCount: 0,
-    frozenTimer: 0,
-    stunTimer: 0,
-    slowTimer: 0,
-    burnTimer: 0,
-    burnDps: 0,
-    burnTickAccum: 0,
-    burnCarry: 0,
+    ...clearStatuses({}),
     pendingEnemyAttack: null,
     victim: null,
   };
@@ -230,9 +232,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function wake(foe) {
-    Object.assign(foe, {
-      dead: false, dormant: false, hp: foe.maxHp, attackCooldown: 0.8, attackLock: 0.6,
-      pendingEnemyAttack: null, frozenTimer: 0, stunTimer: 0, slowTimer: 0, burnTimer: 0,
+    Object.assign(clearStatuses(foe), {
+      dead: false, dormant: false, hp: foe.maxHp, attackCooldown: 0.8, attackLock: 0.6, pendingEnemyAttack: null,
     });
   }
 
@@ -257,6 +258,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   // Starts a move if it makes sense now. Returns whether it did.
   function tryMove(foe, move, victim, distance) {
     if ((move.phase ?? 0) > foe.phase) return false;
+    // Nobody leaps with a bolt through their foot.
+    if (foe.rootTimer > 0 && CROSSINGS.has(move.type)) return false;
     if (move.type === 'heal') {
       const ally = weakestAlly(foe);
       if (!ally) return false;
@@ -305,6 +308,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   // --- one enemy -------------------------------------------------------------
 
   function walk(foe, aim, sign, delta, speed) {
+    if (foe.rootTimer > 0) {
+      host.act(foe, 'idle');
+      return;
+    }
     const self = positionOf(foe);
     const distance = distanceBetween(self, aim) || 1;
     const step = speed * (foe.slowTimer > 0 ? SLOWED_PACE : 1) * delta * sign;
@@ -367,6 +374,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     if (isDisabled(foe) && !isUnstoppable) {
       foe.pendingEnemyAttack = null;
       host.act(foe, 'idle');
+      return;
+    }
+    if (foe.fearTimer > 0 && !isUnstoppable) {
+      foe.pendingEnemyAttack = null;
+      walk(foe, positionOf('hero'), -1, delta, profile.speed * FLEEING_PACE);
       return;
     }
     if (attack) {

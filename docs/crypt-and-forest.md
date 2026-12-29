@@ -105,18 +105,31 @@ one of the dead, and a boss with a `greeting` says it when the fight begins.
 ## Levels and skills
 
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
-level 15, and every level gives two points (`pointsPerLevel`): 8 by the first seal, 14 by
-the second, 22 back in the village, 26 after the shore, and 28 at the end. Each of the six
-champions adds one more, so nobody ever has more than 34.
+level 30, and every level gives two points (`pointsPerLevel`): 10 by the first seal, 18 by
+the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
+champions adds one more.
 
-A skill has three `levels` in `world.json`. Each has a description and an effect, and the
-effect of a further level only names what changes. The first three skills of a branch cost
-a point per level, and the last one needs all of them at level 3. Then it costs 3, 2, and
-2. Opening one last skill takes 12 points, and all three would take 36. The game refuses
-data in which somebody could afford that, because then there would be nothing to choose.
+Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with. A
+room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
+they deal. Both rise along the way.
 
-`learned` is a list of skill ids in the order they were learned. One that is in it twice
-is at level 2.
+A skill has five levels. The first two are in `levels`, and the other three in each of its
+two `versions`: at level 3 the hero picks one. Every level only names what it changes about
+the one before. The words of a skill are one `text`, whose `{blanks}` are filled with the
+numbers of the level on show, so words and numbers cannot disagree. A skill `needs` a level of the first
+one in its branch, and only that. Two skills that want the same key are `rivals` through
+`claims`: whoever has Pyroclasm cannot learn Glacial Nova.
+
+`learned` is a list in the order things were learned, such as `['shatter', 'shatter',
+'shatter.deep_freeze']`: one entry per level, and the third says which version it is.
+
+Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
+in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
+With one open it unlocks by itself once the room is quiet; with more, the player says which.
+Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
+much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
+its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
+like in `src/ultimate-show.js`.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
 the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first,
@@ -132,6 +145,10 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
+- **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
+  knows which numbers an ability may have, and refuses the rest. An ability that should look
+  different names a `look`, which is drawn in `src/skill-show.js` or `src/version-show.js`; a
+  test uses every one of them and fails if there is nothing to see.
 - **A note, or somebody to meet.** Add it to `tales`: a room, a position, and one text
   for every press of E. A person needs a model, a height, and a role, and comes out of
   hiding at `from` once the room is clear.

@@ -149,6 +149,7 @@ function* createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: t
       attribute vec4 aBlossom; // rgb, 1 for a flower
       attribute float aHead;
       uniform vec4 uShadeArea;
+      uniform float uFlat;
       varying vec3 vColor;
       #include <common>
       #include <fog_pars_vertex>
@@ -161,7 +162,7 @@ function* createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: t
         float s = sin(aRoot.w);
         vec3 at = position * mix(1.0, aBlossom.w, aHead);
         at.xz = mat2(c, s, -s, c) * at.xz;
-        at *= vec3(size * 1.25, size, size * 1.25);
+        at *= vec3(size * 1.25, size * (1.0 - uFlat), size * 1.25);
         float gust = texture2D(uNoise, aRoot.xy * 0.016 - vec2(uTime * 0.035, uTime * 0.02)).r - 0.38;
         float bend = position.y * position.y * size * (gust * 0.95 + sin(uTime * 2.6 + aRoot.x * 1.7 + aRoot.y) * 0.07);
         at.xz += vec2(0.82, 0.4) * bend;
@@ -240,6 +241,7 @@ export function* createMeadow({ shade, noise, area, light, palette, field }) {
     uLeaves: colors(palette.leaves),
     uEarth: colors(palette.earth),
     uStone: colors(palette.stone),
+    uFlat: { value: 0 },
   };
   const ground = createGround(uniforms, area);
   yield;
@@ -249,6 +251,11 @@ export function* createMeadow({ shade, noise, area, light, palette, field }) {
     grass,
     sway(elapsed) {
       time.value = elapsed;
+    },
+    // From 0 to 1, when none of it stands and none of it is drawn.
+    flatten(amount) {
+      uniforms.uFlat.value = amount;
+      for (const field of grass.children) field.visible = amount < 1;
     },
   };
 }

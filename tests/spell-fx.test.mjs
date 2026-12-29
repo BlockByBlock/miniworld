@@ -7,7 +7,10 @@ import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
 import { mergeCharacter } from '../src/character-merge.js';
 import { mergeStatics } from '../src/static-merge.js';
-import { WORLD_DATA } from '../src/world-data.js';
+import { createUltimateShow } from '../src/ultimate-show.js';
+import {
+  arena, foe, heroes, upTo,
+} from './support/arena.mjs';
 
 const origin = { x: 0, y: 0, z: 0 };
 
@@ -21,34 +24,104 @@ function stage() {
     assert.ok(!(spec.life <= 0), 'an effect needs time to be seen');
     if (spec.coarseness) assert.ok(Number.isInteger(spec.coarseness), 'a volume with a fraction shows a seam');
   };
-  const show = createSpellShow({
+  const fx = {
     sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'),
-  }, { flash() {} });
-  return { drawn, show };
+  };
+  return { drawn, fx, show: createSpellShow(fx, { flash() {} }) };
 }
 
-test('every ability of every hero has an effect of its own when it goes off', () => {
-  const { heal, roster } = WORLD_DATA.heroes;
-  const abilities = Object.values(roster).flatMap((hero) => [...Object.values(hero.abilities), ...hero.signatures]);
-  for (const ability of [heal, ...abilities]) {
-    const { drawn, show } = stage();
-    show.charge(ability.icon, origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
-    show.release(ability.icon, { hero: origin, yaw: 0, target: { x: 3, y: 0, z: 0 }, ability, color: 0xffffff });
-    assert.ok(drawn.sprites > 0, `${ability.name} shows nothing`);
-    // Quick basic attacks stay light; everything else draws on the ground or in the air.
-    if (ability.cooldown > 2) assert.ok(drawn.shapes > 0, `${ability.name} is only sparks`);
-    if (!ability.projectile) continue;
-    const before = drawn.sprites;
-    show.impact(ability.projectile, origin);
-    assert.ok(drawn.sprites > before, `${ability.name} lands without a mark`);
+// Every way to learn every skill, and nothing at all.
+const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
+  { name: heroId, choice: { heroId, learned: [] } },
+  ...tree.flatMap(({ skills }) => skills).flatMap(({ id, versions }) => [
+    { name: id, choice: upTo(heroId, id, 2) },
+    ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 5) })),
+  ]),
+]);
+const lookOf = (ability) => ability.look ?? ability.icon;
+
+test('every ability has an effect of its own when it goes off, whatever version it is', () => {
+  for (const { name, choice } of WAYS) {
+    for (const slot of ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3']) {
+      const enemies = [foe(0, 3, { hp: 9e4, maxHp: 9e4 }), foe(1.5, 4, { hp: 9e4, maxHp: 9e4 })];
+      const fight = arena(choice, enemies);
+      const ability = fight.kit.abilities[slot];
+      if (!ability) continue;
+      const label = `${ability.name} of ${name}`;
+      const { drawn, show } = stage();
+      show.charge(lookOf(ability), origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
+      fight.state.playerHp = 1;
+      assert.equal(fight.use(slot, enemies[0]), 'used', label);
+      // Whoever moves the hero draws this one.
+      if (ability.kind === 'blink') show.blinked(origin, { x: 0, y: 0, z: 6 });
+      const zones = [];
+      for (const { type, ...details } of fight.events) {
+        if (type === 'released') show.release(lookOf(ability), { hero: origin, yaw: 0, target: { x: 0, y: 0, z: 3 }, ability, color: 0xffffff });
+        if (type === 'lines') show.lines(lookOf(ability), details);
+        if (type === 'zone') {
+          show.zone(details.zone.part ?? lookOf(ability), details.zone, details.rules);
+          zones.push(details);
+        }
+      }
+      for (const { zone, rules } of zones) show.linger(zone.part ?? lookOf(ability), zone, rules);
+      assert.ok(drawn.sprites > 0, `${label} shows nothing`);
+      // Quick basic attacks stay light; everything else draws on the ground or in the air.
+      if (ability.cooldown > 2) assert.ok(drawn.shapes > 0, `${label} is only sparks`);
+      if (!ability.projectile) continue;
+      const flying = drawn.sprites;
+      show.impact(ability.projectile, origin);
+      assert.ok(drawn.sprites > flying, `${label} lands without a mark`);
+    }
+  }
+});
+
+test('every ultimate fills the room from its first moment to its last, and leaves with it', () => {
+  for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
+    for (const { ultimate } of tree) {
+      const { drawn, fx, show } = stage();
+      const ultimateShow = createUltimateShow({
+        fx, show, props: { start() {}, end() {}, update() {}, clear() {} }, wolves: { pour() {}, lead() {} },
+        flash() {}, shake() {}, playSfx() {}, isReducedMotion: () => false,
+      });
+      const enemies = [foe(0, 5, { hp: 9e4, maxHp: 9e4, tough: true })];
+      const fight = arena({ heroId, learned: [], ultimateId: ultimate.id }, enemies);
+      const body = { position: { x: 0, y: 0, z: 0 }, scale: { y: 1 } };
+      fight.state.combat.charge = 1;
+      assert.equal(fight.use('ultimate', enemies[0]), 'used');
+      let read = 0;
+      let blows = 0;
+      const catchUp = () => {
+        for (; read < fight.events.length; read += 1) {
+          const { type, ...details } = fight.events[read];
+          const hit = details.enemies?.map(({ x, z }) => ({ x, y: 0, z }));
+          if (type === 'ultimate') ultimateShow.begin(details, body, { minX: -9, maxX: 9, minZ: -9, maxZ: 9 }, [{ x: 0, y: 0, z: 5 }]);
+          if (type === 'ultimate-blow') {
+            const before = drawn.sprites + drawn.shapes + drawn.chunks;
+            ultimateShow.blow({ ...details, enemies: hit });
+            blows += drawn.sprites + drawn.shapes + drawn.chunks > before ? 1 : 0;
+          }
+          if (type === 'ultimate-over') ultimateShow.over();
+        }
+      };
+      catchUp();
+      assert.ok(ultimateShow.light && drawn.shapes > 0, `${ultimate.id} begins with something to see`);
+      for (let step = 0; step < 20 * 20 && fight.state.combat.ultimate; step += 1) {
+        fight.pass(0.05);
+        ultimateShow.update(0.05);
+        catchUp();
+      }
+      assert.ok(blows > 0, `${ultimate.id} strikes with something to see`);
+      assert.deepEqual([fight.state.combat.ultimate, ultimateShow.light], [null, null], `${ultimate.id} is over`);
+    }
   }
 });
 
 test('reduced motion keeps effects but thins them out', () => {
+  const pyroclasm = arena(upTo('mage', 'pyroclasm'), []).kit.abilities.signature;
   const release = (density) => {
     const { drawn, show } = stage();
     show.setDensity(density);
-    show.release('pyroclasm', { hero: origin, yaw: 0, target: origin, ability: WORLD_DATA.heroes.roster.mage.signatures[0], color: 0 });
+    show.release('pyroclasm', { hero: origin, yaw: 0, target: origin, ability: pyroclasm, color: 0 });
     return drawn.sprites;
   };
   assert.ok(release(0.35) > 0 && release(0.35) < release(1) * 0.6);

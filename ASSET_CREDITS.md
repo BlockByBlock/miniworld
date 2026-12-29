@@ -23,6 +23,7 @@ name and branding are not used by this preview.
 | `public/assets/vfx/particles.webp` | Particle Pack, tinted in the game; the shockwave ring was drawn for this game | Kenney | CC0 1.0 |
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` | Forgotten Crypt | Original to this repository |
 | `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
+| `public/assets/ultimates/*.webp` | Pictures of this game, taken in it: its own effects over the models listed here | Kay Lousberg, Quaternius, Kenney | CC0 1.0 |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb`, `public/assets/models/weapons/skeleton_staff.glb`, `skeleton_axe.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | Every other file in `public/assets/models/dungeon/`, and `public/assets/models/biome/kcas_barrel.glb`, `kcas_bench.glb` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |

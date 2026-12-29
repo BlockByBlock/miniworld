@@ -80,6 +80,10 @@ export function giftBonus(effect, { chapter, tales, livingIn }) {
   return bonus;
 }
 
+// In the village between two journeys there is time to think again: any level of any
+// skill can be given back there, one by one. Elsewhere that takes the bell.
+export const canThinkAgain = ({ mode }) => mode === 'town';
+
 // The hero and the difficulty are settled once the first journey has begun.
 export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
 
@@ -103,7 +107,7 @@ export function isInterruptibleAttack(attack) {
   return Boolean(attack?.interruptible);
 }
 
-const PROJECTILE_SPEEDS = { fire: 18, frost: 15, arrow: 24, silence: 22 };
+const PROJECTILE_SPEEDS = { fire: 18, frost: 15, arrow: 24, silence: 22, shield: 17, axe: 19 };
 
 // Seconds a bolt spends in the air. Interrupting a cast from range takes the
 // ability's wind-up plus this, so enemy windups have to leave room for both.
@@ -303,7 +307,7 @@ export function computeZoneNeighbors(zones) {
   }));
 }
 
-// --- Difficulty and status effects ---------------------------------------
+// --- Difficulty -----------------------------------------------------------
 
 export function difficultyMultipliers(difficultyId, difficulties) {
   const def = difficulties?.[difficultyId] ?? difficulties?.standard;
@@ -318,58 +322,6 @@ export function difficultyMultipliers(difficultyId, difficulties) {
 
 // A target counts as isolated when no other living enemy is this close to it.
 export const ISOLATED_RADIUS = 4.5;
-
-const BURN_TICK_SECONDS = 0.5;
-const BURN_EPSILON = 1e-6;
-
-export function igniteTarget(target, burnDamage, burnDuration) {
-  if (!target || target.dead || !(burnDamage > 0) || !(burnDuration > 0)) return;
-  target.burnTimer = burnDuration;
-  target.burnDps = burnDamage / burnDuration;
-  target.burnTickAccum = 0;
-  target.burnCarry = 0;
-}
-
-export function clearBurn(target) {
-  target.burnTimer = 0;
-  target.burnDps = 0;
-  target.burnTickAccum = 0;
-  target.burnCarry = 0;
-}
-
-// Advances a burn and returns the whole damage due this step (0 between ticks).
-// Fractions carry over to the next tick, so a full burn deals exactly the
-// damage its description promises.
-export function advanceBurn(target, delta) {
-  if (target.dead || !(target.burnTimer > 0) || !(target.burnDps > 0)) return 0;
-  const elapsed = Math.min(delta, target.burnTimer);
-  target.burnTimer -= elapsed;
-  target.burnTickAccum += elapsed;
-  const ended = target.burnTimer <= BURN_EPSILON;
-  const due = ended
-    ? target.burnTickAccum
-    : Math.floor((target.burnTickAccum + BURN_EPSILON) / BURN_TICK_SECONDS) * BURN_TICK_SECONDS;
-  target.burnTickAccum = Math.max(0, target.burnTickAccum - due);
-  target.burnCarry += due * target.burnDps;
-  const damage = Math.floor(target.burnCarry + BURN_EPSILON);
-  target.burnCarry -= damage;
-  if (ended) clearBurn(target);
-  return damage;
-}
-
-// Counts down the effects that keep an enemy from acting normally.
-export function tickStatuses(enemy, delta) {
-  enemy.frozenTimer = Math.max(0, enemy.frozenTimer - delta);
-  enemy.stunTimer = Math.max(0, enemy.stunTimer - delta);
-  enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - delta);
-}
-
-// How fast a slowed enemy walks.
-export const SLOWED_PACE = 0.45;
-
-export function isDisabled(enemy) {
-  return enemy.frozenTimer > 0 || enemy.stunTimer > 0;
-}
 
 // --- Run objectives / win condition --------------------------------------
 
@@ -405,10 +357,7 @@ export function passageBlock({ passage, living, isOpened }) {
 // --- The bell --------------------------------------------------------------
 
 // Why the bell cannot take the hero's skills back, or null when it can.
-export function bellBlock({ bellRung, learned }) {
-  if (bellRung) return 'The bell has already rung for you.';
-  return learned.length === 0 ? 'You have no skills to give back yet.' : null;
-}
+export const bellBlock = ({ learned }) => (learned.length === 0 ? 'You have no skills to give back yet.' : null);
 
 // --- Zone geometry ---------------------------------------------------------
 

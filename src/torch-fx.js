@@ -113,16 +113,18 @@ export function createTorchFx(scene) {
   floorGlows.renderOrder = 1;
 
   const initColor = new THREE.Color(0xff9230);
+  const white = new THREE.Color(0xffffff);
   const initMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
   for (const mesh of [outerFlames, innerFlames, flameHalos, floorGlows]) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < mesh.count; i += 1) {
       mesh.setMatrixAt(i, initMatrix);
-      if (mesh !== innerFlames) mesh.setColorAt(i, initColor);
+      // The inner flames stay as they are, but with a color they share a shader.
+      mesh.setColorAt(i, mesh === innerFlames ? white : initColor);
     }
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
     mesh.count = 0;
     scene.add(mesh);
   }

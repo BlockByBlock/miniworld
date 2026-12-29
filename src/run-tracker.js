@@ -372,7 +372,7 @@ export function buildEncounterJournal(worldData) {
       id,
       name: hero.name,
       color: hero.color,
-      signature: hero.signatures.map(({ name }) => name).join(' or '),
+      signature: hero.abilities.signature.name,
       detail: `${hero.tagline} Interrupts with ${hero.abilities.interrupt.name}.`,
     })),
     relics: Object.entries(items).map(([id, item]) => ({
@@ -390,7 +390,8 @@ export function buildEncounterJournal(worldData) {
       'The wing you leave for last grows stronger, so start with the one your hero likes less.',
       'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',
       'Traps hurt enemies far more than they hurt you. Lead them over.',
-      'The bell in the hub gives all your skills back, once per run.',
+      'The bell in the hub gives all your skill points back, as often as you like. An ultimate stays.',
+      'At level 13 a branch with eight points in it unlocks its ultimate on key R. Dealing and taking damage fills its bar.',
       'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
       'The road home from the forest is not the end. Show Tinker Vale what you took, and Guard Elin keeps the coast road.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
