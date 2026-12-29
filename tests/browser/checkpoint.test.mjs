@@ -147,7 +147,7 @@ test('a resumed run finds the same crypt, the open stairs, and the silent bell',
   });
 });
 
-test('whoever comes home finds the village waiting after a reload, with the story where it was', { timeout: 60_000 }, async () => {
+test('wherever a road leads, a reload finds the story where it was', { timeout: 90_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const objective = () => page.locator('#objective').textContent();
     const load = async () => {
@@ -155,21 +155,26 @@ test('whoever comes home finds the village waiting after a reload, with the stor
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
+    const square = sceneSave('ravenSquare');
+    const everyone = planRun(WORLD_DATA, square.seed).filter(({ calledBy }) => !calledBy).map(({ id }) => id);
     const visits = [
       // A few steps before the end of each road. The key leads slantwise over the map.
-      { from: 'forestRoad', position: { x: -5.5, z: -173.2 }, chapter: 'shore', next: 'Show Vale what you took' },
-      { from: 'shoreRoad', position: { x: -63.5, z: -297.2 }, chapter: 'home', next: 'Put it back' },
+      { save: sceneSave('forestRoad'), position: { x: -5.5, z: -173.2 }, first: 'Go home', chapter: 'shore', inTown: true, next: 'Show Vale what you took' },
+      // Nobody can rest in the village yet.
+      { save: sceneSave('shoreRoad'), position: { x: -63.5, z: -297.2 }, first: 'Go home', chapter: 'ravenrest', inTown: false, next: 'Get into the village' },
+      // Whoever left while the dead were lying down has seen the end of them.
+      { save: { ...square, deadEnemies: everyone, openedChests: [...square.openedChests, 'crown-rest'] }, position: { x: 0, z: -430 }, chapter: 'home', inTown: true, next: 'Talk to Wren' },
     ];
-    for (const { from, position, chapter, next } of visits) {
-      await seedCheckpoint(page, origin, { ...sceneSave(from), position });
+    for (const { save: seed, position, first, chapter, inTown, next } of visits) {
+      await seedCheckpoint(page, origin, { ...seed, position });
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
       await load();
-      assert.equal(await objective(), 'Go home');
+      if (first) assert.equal(await objective(), first);
       await page.keyboard.down('a');
-      await page.waitForFunction((title) => document.querySelector('#objective').textContent === title, next, { timeout: 8000 });
+      await page.waitForFunction((title) => document.querySelector('#objective').textContent === title, next, { timeout: 15_000 });
       await page.keyboard.up('a');
       const { deadEnemies, openedChests, ...home } = await stored();
-      assert.deepEqual([home.chapter, home.inTown, home.chartRead], [chapter, true, chapter === 'home']);
+      assert.deepEqual([home.chapter, home.inTown, home.chartRead], [chapter, inTown, chapter !== 'shore']);
       assert.ok(openedChests.includes('warden-spoils'), 'what the crypt gave stays given');
 
       await page.reload({ waitUntil: 'domcontentloaded' });

@@ -114,7 +114,7 @@ P1 covers bypassing required progression or losing a run due to an invalid trans
 | 10 | Canceled ground casts dispose of their warning before it can resolve. |
 | 11 | A failed WebGL startup displays a loading error. |
 
-Since then the run has two journeys with a stop in the village between them. `chapter` is `crypt`, `shore`, or `home`, and `isRunUnderWay` replaces `mode` wherever the question is whether the run has begun. The exit row below now leads to the village, and only speaking with Wren in chapter `home` sets `finished`.
+Since then the run has three journeys, with a stop in the village after the first. `chapter` is `crypt`, `shore`, `ravenrest`, or `home`, and `isRunUnderWay` replaces `mode` wherever the question is whether the run has begun. The exit row below now leads to the village, and only speaking with Wren in chapter `home` sets `finished`.
 
 The PR review added a crossing check for sideways movement along the destination wall. It also checked both directions of every gate in the browser checkpoint, excluded culled actors from targeting, and canceled pending attacks when their room was hidden.
 
@@ -143,7 +143,7 @@ The PR review added a crossing check for sideways movement along the destination
 | Browser run active | `P` or the pause button | Paused. Frames render, but gameplay, camera follow and gameplay input stop and held input clears |
 | Paused | `P`, `Esc` or Resume | Active. A town trail that expired while paused completes |
 | Browser dungeon active | Room entry, opened reliquary, or page hidden or unloaded | Write a checkpoint unless the run is terminal or the page uses `?e2e` |
-| Dungeon active | Shared completion predicate for this journey, and distance to its exit strictly below 2.4 | Town ready in the next chapter with full vitality. Browser takes the journey down, writes a checkpoint, and starts building the next one |
+| Dungeon active | Shared completion predicate for this journey, and distance to its exit strictly below 2.4 | Town ready in the next chapter with full vitality. Browser takes the journey down, writes a checkpoint, and starts building the next one. After the shore there is no stop: the next journey opens at once, behind the loading card |
 | Dungeon active | Unabsorbed damage reduces HP to zero | `failed = true`. Browser shows the defeat card. Headless records failure |
 | Terminal | Browser restart button or headless `startNewGame()` | Browser reloads. Defeat keeps the checkpoint at full vitality, so the reload resumes it; victory clears it. Headless replaces state and clears the event log |
 | Paused or browser defeat | New game | Clear the checkpoint, then reload into town |

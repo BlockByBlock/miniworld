@@ -22,7 +22,7 @@ const fightsIn = (roomId, heroIndex) => FIGHT_EVERY_ROOM && ordinaryRooms.indexO
 describe('the whole delve', { concurrency: 2 }, () => {
   heroIds.forEach((heroId, heroIndex) => {
     const hero = roster[heroId];
-    test(`the ${hero.name} can walk from the village through crypt, forest, and shore, and home both times`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
+    test(`the ${hero.name} can walk from the village through crypt, forest, and shore, and take the crown home`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const game = await openGame(page, `${origin}/?e2e&seed=${heroIndex + 1}`);
         await page.evaluate(() => window.__cryptTest.closeEyes());
@@ -35,10 +35,10 @@ describe('the whole delve', { concurrency: 2 }, () => {
             for (let wait = 0; wait < 60 && !(await page.locator('#interaction').textContent()).includes(name); wait += 1) await game.frames(4);
             await game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === name, `speak with ${name}`);
           },
-          // The way they open may still have to be built.
-          tick: async ({ delta }) => {
-            for (let tries = 0; tries < 200 && (await game.view()).mode === 'town'; tries += 1) await game.frames(delta * 20);
-            assert.equal((await game.view()).mode, 'dungeon');
+          // The way they open may still have to be built, and the end takes its time.
+          tick: async ({ delta, leadsTo }) => {
+            for (let tries = 0; tries < 200 && (await game.view()).mode !== leadsTo; tries += 1) await game.frames(delta * 20);
+            assert.equal((await game.view()).mode, leadsTo);
           },
           openGate: ({ corridorId }) => game.openGate(corridorId),
           moveTo: (target) => game.walkTo(target),

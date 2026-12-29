@@ -67,6 +67,7 @@ const LOOKS = {
   lanternWidow: { tint: 0xd0e4ff, glow: 0x88b4ff, power: 0.24, aura: { calm: [0xa8d0ff, 0x142c58] } },
   motherGall: { tint: 0xffc8b0, glow: 0x5a1808, power: 0.08, aura: { calm: [0xff9a4a, 0x5a1c06], enraged: [0xffc048, 0x8a2404] } },
   fathom: { tint: 0x5a94c8, glow: 0x0a3c88, power: 0.3, aura: { calm: [0x58a8ff, 0x061c4a], enraged: [0x58f0e0, 0x044a4a] } },
+  risenWarden: { tint: 0xe8d0ff, glow: 0x6a1c78, power: 0.16, aura: { calm: [0xffc050, 0x5a1a50], enraged: [0xff70b0, 0x7a0c38] } },
   captain: { tint: 0x88e8d0, glow: 0x0a7060, power: 0.24, aura: { calm: [0x58f0d0, 0x04403c], enraged: [0xb8ffe0, 0x087058] } },
 };
 

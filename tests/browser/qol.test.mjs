@@ -265,7 +265,7 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
     const label = page.locator('.drop-label');
     const pointAt = async (itemId) => {
-      const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIsLoot(id), itemId);
+      const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), itemId);
       await page.mouse.move(x, y);
       await game.frames(3);
     };
@@ -307,4 +307,40 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
     assert.equal(await label.isVisible(), false, 'nothing is left to describe');
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
+});
+
+test('a click opens a chest, from afar as well, but not in the middle of a fight', { timeout: 60_000 }, async () => {
+  const clickOn = async (page, chestId) => {
+    const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), chestId);
+    await page.mouse.click(x, y);
+  };
+  const isOpen = ({ chests }, chestId) => chests.find(({ id }) => id === chestId).opened;
+  await Promise.all([
+    withBrowserPage(async ({ page, origin }) => {
+      const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+      await game.walkTo({ x: -5, z: 14.6 });
+      await game.frames(30);
+      const { interactionCount } = await game.view();
+      await clickOn(page, 'hub-cache');
+      await game.frames(2);
+      assert.equal(isOpen(await game.view(), 'hub-cache'), false, 'the hero has to walk there first');
+      await game.frames(50);
+      const view = await game.view();
+      assert.equal(isOpen(view, 'hub-cache'), true);
+      assert.equal(view.interactionCount, interactionCount + 1);
+      assert.match(view.toast, /restores vitality/);
+      assert.deepEqual(view.windowRuntimeErrors, []);
+    }),
+    withBrowserPage(async ({ page, origin }) => {
+      const game = await openGame(page, `${origin}/?e2e&scene=westOssuary`);
+      await game.frames(20);
+      const { position } = await game.view();
+      await clickOn(page, 'ashen-cache');
+      await game.frames(4);
+      const view = await game.view();
+      assert.equal(isOpen(view, 'ashen-cache'), false);
+      assert.match(view.toast, /Clear this chamber/);
+      assert.deepEqual(view.position, position, 'nobody walks into a fight for a chest that stays shut');
+    }),
+  ]);
 });

@@ -446,7 +446,7 @@ export function createSpellShow(fx, { flash }) {
     warded(seconds) {
       underfoot(1.5, SIGIL.ward, 0x9a70ff, { appear: 0.3, life: seconds, spin: 0.35, alpha: 0.85, core: 0xffffff });
     },
-    // Key 6 earned, or a skill learned: the brightest moment outside a fight.
+    // Key 5 earned, or a skill learned: the brightest moment outside a fight.
     earned(position, color) {
       underfoot(2.7, SIGIL.glory, 0xffc040, { appear: 0.5, life: 2.4, spin: 0.5, core: 0xffffff });
       volume({ follow: true, radius: 1.5, end: 1.1, height: 6, top: 0.8, twist: 4, spin: 2.6, rise: 1.2, coarseness: 3, thickness: 0.45, life: 1.9, delay: 0.2, color: 0xfff4d0, deep: 0xd08a20, alpha: 0.7 });

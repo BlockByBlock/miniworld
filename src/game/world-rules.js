@@ -6,9 +6,10 @@
 
 // --- The story --------------------------------------------------------------
 
-// One run is two journeys out of Ravenrest: through the crypt and the forest, and
-// after a stop in the village, along the shore. `then` is the chapter that starts
-// when the hero is back.
+// One run is three journeys: out of Ravenrest through the crypt and the forest,
+// after a stop in the village along the shore, and then through the village itself,
+// because the dead got there first. `then` is the chapter that starts at the end of
+// each. A journey with `needsNoStop` begins the moment the one before it is over.
 export const JOURNEYS = Object.freeze({
   crypt: {
     entrance: { roomId: 'entrance', x: 0, z: 26.8 },
@@ -18,21 +19,29 @@ export const JOURNEYS = Object.freeze({
   shore: {
     entrance: { roomId: 'shoreLanding', x: 28, z: -219 },
     exit: { roomId: 'shoreRoad', x: -67, z: -296 },
+    then: 'ravenrest',
+  },
+  ravenrest: {
+    entrance: { roomId: 'ravenRoad', x: 0, z: -339 },
+    // The grave where the crown goes back. Nobody has to walk any farther than that.
+    exit: { roomId: 'ravenSquare', x: 0, z: -432.4, radius: 99 },
+    needsNoStop: true,
     then: 'home',
   },
 });
-export const CHAPTERS = Object.freeze(['crypt', 'shore', 'home']);
+export const CHAPTERS = Object.freeze(['crypt', 'shore', 'ravenrest', 'home']);
 export const EXIT_RADIUS = 2.4;
 // Where someone who comes home stands in the village.
 export const HOMECOMING = Object.freeze({ x: -3, z: 6 });
 
 // Which journey a room belongs to.
-export const journeyOf = (roomBranch, roomId) => (roomBranch[roomId] === 'shore' ? 'shore' : 'crypt');
+export const journeyOf = (roomBranch, roomId) => (Object.hasOwn(JOURNEYS, roomBranch[roomId] ?? '') ? roomBranch[roomId] : 'crypt');
 
-// Who in the village the story needs next.
+// Who in the village the story needs next. Nobody, while the dead are in it.
 export function storyRole({ chapter, chartRead }) {
   if (chapter === 'home') return 'Lost hero';
   if (chapter === 'crypt') return 'Hunter';
+  if (chapter === 'ravenrest') return null;
   return chartRead ? 'Town guard' : 'Artificer';
 }
 
@@ -54,6 +63,22 @@ export const staysAtPost = (role, { chapter }) => role === 'Town guard' && chapt
 // A note or somebody in a room, for whoever wants to know more. Nobody reads or
 // talks in the middle of a fight.
 export const isTaleOpen = (tale, { currentRoomId, living }) => tale.roomId === currentRoomId && living === 0;
+
+// Three villagers are hiding in Ravenrest, each in a room full of the dead. One is
+// safe as soon as that room is clear, and helps the hero from then on. A tale with
+// a `gift` in world.json is one of them.
+export const GIFT_EFFECTS = Object.freeze({
+  damagePct: 'more damage dealt', shelterPct: 'less damage taken', cooldownPct: 'less waiting for abilities',
+});
+export const isSafe = (tale, livingIn) => livingIn(tale.roomId) === 0;
+
+// How much the ones who are safe add up to, as a share of one.
+export function giftBonus(effect, { chapter, tales, livingIn }) {
+  let bonus = 0;
+  if (chapter !== 'ravenrest') return bonus;
+  for (const tale of tales) if (tale.gift?.effect === effect && isSafe(tale, livingIn)) bonus += tale.gift.amount;
+  return bonus;
+}
 
 // The hero and the difficulty are settled once the first journey has begun.
 export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
@@ -101,6 +126,10 @@ const GATE_NEEDS = {
     met: ({ isOpened }) => isOpened('captain-chest'),
     message: 'The other half of the crown is still here. Open the captain\'s chest first.',
   },
+  'everyone-safe': {
+    met: ({ missing }) => missing.length === 0,
+    message: ({ missing }) => `Somebody is still out there: ${missing.join(' and ')}.`,
+  },
 };
 export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));
 
@@ -108,10 +137,10 @@ export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
 
-// `livingIn(roomId)` counts the guardians still standing in a room, and
-// `isOpened(chestId)` says whether a chest has been opened.
+// `livingIn(roomId)` counts the guardians still standing in a room, `isOpened(chestId)`
+// says whether a chest has been opened, and `tales` are those of world.json.
 export function evaluateGateOpen({
-  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey, isOpened,
+  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey, isOpened, tales,
 }) {
   if (!gate || gate.open) return { ok: false, code: 'unavailable', message: '' };
   if (!gate.roomIds.includes(currentRoomId)) return { ok: false, code: 'wrong-room', message: '' };
@@ -132,7 +161,11 @@ export function evaluateGateOpen({
     return { ok: false, code: 'other-side', message: 'This gate opens from the other side.' };
   }
   const need = GATE_NEEDS[needs];
-  if (need && !need.met({ seals, archiveKey, isOpened })) return { ok: false, code: needs, message: need.message };
+  if (!need) return { ok: true, code: 'opened', message: '' };
+  const missing = tales.filter((tale) => tale.gift && !isSafe(tale, livingIn)).map(({ name }) => name);
+  if (!need.met({ seals, archiveKey, isOpened, missing })) {
+    return { ok: false, code: needs, message: typeof need.message === 'function' ? need.message({ missing }) : need.message };
+  }
   return { ok: true, code: 'opened', message: '' };
 }
 
@@ -187,6 +220,12 @@ export function applyGateOpen(gates, gate, currentRoomId) {
 
 // --- Chests --------------------------------------------------------------
 
+const STILL_GUARDED = {
+  'warden-spoils': 'The Warden\'s reliquary is still bound to the living dead.',
+  'captain-chest': 'The captain\'s chest is still guarded by the drowned.',
+  'crown-rest': 'The Warden will not let you near the grave.',
+};
+
 // Resolve the warding population here so callers cannot drop scope rules.
 export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   if (!chest || chest.opened) return '';
@@ -200,10 +239,7 @@ export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   }
   if (chest.kind !== 'seal'
     && guardians.some((enemy) => enemy.roomId === chest.roomId)) {
-    if (chest.kind !== 'final') return 'Clear this chamber before opening its cache.';
-    return chest.id === 'captain-chest'
-      ? 'The captain\'s chest is still guarded by the drowned.'
-      : 'The Warden\'s reliquary is still bound to the living dead.';
+    return STILL_GUARDED[chest.id] ?? 'Clear this chamber before opening its cache.';
   }
   return '';
 }
@@ -337,20 +373,24 @@ export function isDisabled(enemy) {
 
 // --- Run objectives / win condition --------------------------------------
 
+const JOURNEY_GOALS = {
+  crypt: ({ seals, archiveKey, isOpened }) => hasBranchSeals(seals) && archiveKey && isOpened('warden-spoils'),
+  shore: ({ isOpened }) => isOpened('captain-chest'),
+  // It ends when both halves of the crown are back.
+  ravenrest: ({ isOpened }) => isOpened('crown-rest'),
+};
+
 // Whether everything on a journey is done. Champions may be left alone, so only
 // the guardians on the way count.
 export function journeyComplete(journey, { seals, archiveKey, isOpened, enemies, roomBranch }) {
-  const claimed = journey === 'shore'
-    ? isOpened('captain-chest')
-    : hasBranchSeals(seals) && archiveKey && isOpened('warden-spoils');
-  return Boolean(claimed) && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion
+  return Boolean(JOURNEY_GOALS[journey]({ seals, archiveKey, isOpened })) && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion
     && journeyOf(roomBranch, enemy.roomId) === journey);
 }
 
 // Whether the hero has reached the road home with everything done.
 export function isJourneyOver(journey, { objectivesComplete, x, z }) {
   const { exit } = JOURNEYS[journey];
-  return objectivesComplete && Math.hypot(x - exit.x, z - exit.z) < EXIT_RADIUS;
+  return objectivesComplete && Math.hypot(x - exit.x, z - exit.z) < (exit.radius ?? EXIT_RADIUS);
 }
 
 // --- Stairs ----------------------------------------------------------------

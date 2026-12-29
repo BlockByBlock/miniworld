@@ -26,4 +26,8 @@ test('a scene keeps the hero, the crypt, and the difficulty it is asked for', ()
   assert.ok(save.learned.length > 6 && save.equippedSlot !== null, 'someone this far has learned and found a lot');
   assert.ok(WORLD_DATA.items[save.inventory[save.equippedSlot]].kind === 'equipment');
   assert.throws(() => sceneSave('shoreHarbour'), /no scene called shoreHarbour.*shoreHarbor/);
+  // Points go into the branch it is asked for first, down to its last skill.
+  assert.ok(sceneSave('shoreWreck', { branch: 'Shield' }).learned.includes('last_stand'));
+  assert.ok(!sceneSave('shoreWreck', { branch: 'Banner' }).learned.includes('last_stand'));
+  assert.throws(() => sceneSave('shoreWreck', { branch: 'Fire' }), /no branch called Fire.*Blade, Shield, Banner/);
 });

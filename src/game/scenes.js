@@ -15,7 +15,7 @@ const VILLAGE_SCENES = {
   // Back from the forest, with a chart nobody can read yet.
   'village-chart': ({ chapter, chartRead }) => chapter === 'shore' && !chartRead,
   'village-road': ({ chapter, chartRead }) => chapter === 'shore' && chartRead,
-  // Back from the shore, with only Wren left to talk to.
+  // The morning after, with only Wren left to talk to.
   'village-end': ({ chapter }) => chapter === 'home',
 };
 
@@ -35,20 +35,25 @@ function isScene(name, view) {
 // A saved run, ready to go on from the scene. `champions` are left alone unless
 // asked for, or unless the scene is where one waits.
 export function sceneSave(name, {
-  heroId = WORLD_DATA.heroes.default, signatureId, difficulty = 'standard', seed = 1, champions = championRooms.has(name),
+  heroId = WORLD_DATA.heroes.default, signatureId, difficulty = 'standard', seed = 1, champions = championRooms.has(name), branch,
 } = {}) {
   if (!SCENES.includes(name)) throw new Error(`There is no scene called ${name}. Choose one of: ${SCENES.join(', ')}.`);
+  // Which branch of the skill tree the hero has put their points in first.
+  const names = WORLD_DATA.heroes.roster[heroId].tree.map((entry) => entry.name);
+  const first = branch === undefined ? 0 : names.indexOf(branch);
+  if (first < 0) throw new Error(`The ${heroId} has no branch called ${branch}. Choose one of: ${names.join(', ')}.`);
   const core = createGameCore({ seed });
   core.startNewGame();
   core.setHero(heroId, { signatureId });
   core.setDifficulty(difficulty);
-  const view = runDelve(core, { champions, until: (now) => isScene(name, now) });
+  const branches = [0, 1, 2].map((step) => (first + step) % 3);
+  const view = runDelve(core, { champions, branches, until: (now) => isScene(name, now) });
   if (!isScene(name, view)) throw new Error(`The route never comes to ${name}.`);
 
   const { player, hero, chapter } = view;
   const inTown = view.mode === 'town';
   // Saves made in the village say where the hero came from.
-  const { exit } = JOURNEYS[chapter === 'home' ? 'shore' : 'crypt'];
+  const { exit } = Object.values(JOURNEYS).find(({ then }) => then === chapter) ?? JOURNEYS.crypt;
   const best = player.inventory.filter(Boolean).sort((first, second) => worthOf(second) - worthOf(first))[0];
   return {
     version: CHECKPOINT_VERSION,
@@ -79,11 +84,12 @@ export function sceneSave(name, {
   };
 }
 
-// From the page's address: scene, hero, difficulty, seed, champions.
+// From the page's address: scene, hero, branch, difficulty, seed, champions.
 export function sceneFromAddress(params) {
   const name = params.get('scene');
   return name && sceneSave(name, {
     heroId: params.get('hero') ?? undefined,
+    branch: params.get('branch') ?? undefined,
     difficulty: params.get('difficulty') ?? undefined,
     seed: Number(params.get('seed') ?? 1),
     champions: params.has('champions') || undefined,

@@ -29,6 +29,8 @@ const RIM_MOODS = {
   drowned: { color: 0x7ae0c8, boost: 1.1 },
   wreck: { color: 0x60f0d0, boost: 1.2 },
   dawn: { color: 0xf4d0b0, boost: 1 },
+  fallen: { color: 0xf0a878, boost: 1.1 },
+  risen: { color: 0xe898e0, boost: 1.2 },
   wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
 };
 

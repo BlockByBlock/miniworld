@@ -8,7 +8,7 @@ import { openGame } from './player.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
-test('a hero is chosen in town, earns key 6, and spends skill points', { timeout: 120_000 }, async () => {
+test('a hero is chosen in town, earns key 5, and spends skill points', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e`);
 
@@ -22,19 +22,19 @@ test('a hero is chosen in town, earns key 6, and spends skill points', { timeout
       assert.equal(label, hero.abilities.attack.short ?? hero.abilities.attack.name);
     }
 
-    // The Mage's fire or frost choice changes key 6.
+    // The Mage's fire or frost choice changes key 5.
     await game.chooseHero('mage', { path: 'glacialNova' });
     assert.match(await page.locator('[data-ability="signature"]').getAttribute('aria-label'), /Glacial Nova/);
     await game.chooseHero('knight');
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     await game.frames(4);
 
-    // The hero is locked during a run, and key 6 has to be earned.
+    // The hero is locked during a run, and key 5 has to be earned.
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero]').count(), 0);
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => window.__cryptTest.setHero('mage').ok), false);
-    await page.keyboard.press('6');
+    await page.keyboard.press('5');
     await game.frames(2);
     assert.match((await game.view()).toast, /clear a room to earn whirlwind cleave/i);
     await page.evaluate(() => {
@@ -48,42 +48,66 @@ test('a hero is chosen in town, earns key 6, and spends skill points', { timeout
     // The news of a new level waits until this has been read.
     assert.match((await game.view()).toast, /you earned whirlwind cleave/i);
     await game.frames(100);
-    assert.match((await game.view()).toast, /level 3\. you have 2 skill points/i);
+    assert.match((await game.view()).toast, /level 3\. you have 4 skill points/i);
     assert.ok((await game.view()).ready.includes('signature'));
 
-    // A cleared room makes two levels, and the hero button counts the points.
+    // A cleared room makes two levels of two points, and the hero button counts them.
     const { level, pointsLeft } = (await game.view()).hero;
-    assert.deepEqual([level, pointsLeft], [3, 2]);
-    assert.equal(await page.locator('#hero-badge').textContent(), '2');
+    assert.deepEqual([level, pointsLeft], [3, 4]);
+    assert.equal(await page.locator('#hero-badge').textContent(), '4');
     assert.equal(await page.locator('#level-value').textContent(), 'LEVEL 3');
 
     const learned = async () => (await game.view()).hero.learned;
     const points = page.locator('.hero-points');
-    await page.keyboard.press('3');
+    await page.keyboard.press('6');
     await game.frames(2);
-    assert.match((await game.view()).toast, /nothing on key 3 yet/i);
+    assert.match((await game.view()).toast, /nothing on key 6 yet/i);
     await page.keyboard.press('k');
     // A skill needs the one before it, and says so.
     await page.locator('[data-skill="blade_rush"]').click({ force: true });
     assert.equal(await points.textContent(), 'Learn Cleaving Edge first.');
     assert.deepEqual(await learned(), []);
     await page.locator('[data-skill="cleaving_edge"]').click();
+    const next = page.locator('[data-skill="cleaving_edge"] .skill-next');
+    assert.equal((await next.textContent()).trim(), 'Level 2 Sword also hits three nearby enemies for 85% damage.');
+    assert.deepEqual(await next.locator('b').allTextContents(), ['three', '85%'], 'what changes stands out');
     await page.locator('[data-skill="blade_rush"]').click();
+    // The last one of a branch wants the others at their highest level.
+    await page.locator('[data-skill="endless_whirlwind"]').click({ force: true });
+    assert.equal(await points.textContent(), 'Learn Crushing Blow first.');
+    // It says so where the branches are stacked and the reader scrolled down, too.
+    const wide = page.viewportSize();
+    await page.setViewportSize({ width: 760, height: 700 });
+    await page.locator('[data-skill="hammer_of_dawn"]').click({ force: true });
+    assert.equal(await points.textContent(), 'Learn Quick Bash first.');
+    assert.ok((await points.boundingBox()).y > 0, 'scrolled out of view');
+    await page.setViewportSize(wide);
+    // A second click on the same skill raises it, and one below shows by how much.
+    await page.locator('[data-skill="blade_rush"]').click();
+    await page.locator('[data-skill="blade_rush"]').click();
+    assert.equal(await page.locator('[data-skill="blade_rush"] .is-filled').count(), 3);
+    await page.locator('[data-skill="blade_rush"]').click({ force: true });
+    assert.equal(await points.textContent(), 'Blade Rush is at its highest level.');
     await page.locator('[data-skill="iron_skin"]').click({ force: true });
     assert.equal(await points.textContent(), 'Iron Skin costs 1 point.');
-    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush']);
-    // Taking back the first one takes the one that needs it along.
-    await page.locator('[data-skill="cleaving_edge"]').click();
+    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush', 'blade_rush', 'blade_rush']);
+    // Points come back one at a time, and the first skill takes the ones that need it along.
+    await page.locator('[data-undo="blade_rush"]').click();
+    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush', 'blade_rush']);
+    await page.locator('[data-undo="cleaving_edge"]').click();
     assert.deepEqual(await learned(), []);
     await page.locator('[data-skill="cleaving_edge"]').click();
     await page.locator('[data-skill="blade_rush"]').click();
+    await page.locator('[data-skill="blade_rush"]').click();
+    await page.locator('[data-skill="iron_skin"]').click();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#hero-badge').isVisible(), false);
     // The new ability is on the bar, and what is settled stays.
-    assert.ok((await game.view()).ready.includes('key3'));
+    assert.ok((await game.view()).ready.includes('skill1'));
+    assert.equal(await page.locator('[data-ability="skill1"]').getAttribute('data-level'), '2');
+    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /50 damage/);
     await page.keyboard.press('k');
-    await page.locator('[data-skill="blade_rush"]').click({ force: true });
-    assert.deepEqual(await learned(), ['cleaving_edge', 'blade_rush']);
+    assert.equal(await page.locator('.skill-undo').count(), 0);
     await page.keyboard.press('Escape');
 
     // Blade Rush carries the Knight past the enemy it is aimed at.
@@ -93,7 +117,7 @@ test('a hero is chosen in town, earns key 6, and spends skill points', { timeout
     });
     await game.frames(2);
     const { position: from, enemies: before } = await game.view();
-    await game.pressUntil('3', ({ ready }) => !ready.includes('key3'), 'rush');
+    await game.pressUntil('6', ({ ready }) => !ready.includes('skill1'), 'rush');
     await game.frames(14);
     const { position: to, enemies: after } = await game.view();
     assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 3, 'the Knight did not rush');
@@ -137,7 +161,7 @@ test('a fallen beast stays down until it is called or the room is clear', { time
     // Nobody comes back by themselves while the room is held.
     await game.frames(40);
     assert.equal((await game.view()).companions[0].down, true, 'the wolf never fell again');
-    await game.pressUntil('6', ({ companions }) => companions.length > 1, 'call the pack');
+    await game.pressUntil('5', ({ companions }) => companions.length > 1, 'call the pack');
     const called = (await game.view()).companions.map(({ kind, down }) => [kind, down]);
     assert.deepEqual(called.slice(0, 2), [['wolf', false], ['bull', false]]);
   });

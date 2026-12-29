@@ -105,8 +105,9 @@ export async function openGame(page, url) {
     if (await next() === null) return;
     await page.keyboard.press('k');
     for (let skillId = await next(); skillId; skillId = await next()) {
+      const { length } = (await view()).hero.learned;
       await page.locator(`[data-skill="${skillId}"]`).click();
-      assert.ok((await view()).hero.learned.includes(skillId), `could not learn ${skillId}`);
+      assert.equal((await view()).hero.learned.slice(length).join(), skillId, `could not learn ${skillId}`);
     }
     await page.keyboard.press('Escape');
     await frames(1);

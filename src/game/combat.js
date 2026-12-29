@@ -70,6 +70,7 @@ export function createCombatState() {
 // getKit()         resolveKit() result
 // getRelic()       equipped item definition or null
 // getLevel()       the level the experience so far is worth
+// giftOf(effect)   what the people saved in Ravenrest add, see giftBonus()
 // listEnemies()    every enemy, dead ones included
 // canReach(enemy)  whether the enemy is in a room that is open to the hero
 // positionOf(e)    { x, z } of the hero ('hero'), an enemy, or a companion
@@ -80,7 +81,7 @@ export function createCombatState() {
 //                    putCompanion(companion, x, z), heading() }, where heading() is
 //                    the turn the player steers toward, or null
 export function createCombat({
-  getState, getKit, getRelic, getLevel, difficulties, listEnemies, canReach, positionOf,
+  getState, getKit, getRelic, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach, positionOf,
   launch, companionHost, placeCompanion, field, emit,
 }) {
   // The enemy the hero last struck. Strikers go for it first.
@@ -105,7 +106,7 @@ export function createCombat({
   function cooldownFor(slot) {
     const relicMult = getRelic()?.cooldown?.[slot] ?? 1;
     const calm = 1 - (getKit().passives.cooldownPct ?? 0);
-    return Math.max(MIN_COOLDOWN, abilityFor(slot).cooldown * relicMult * calm * attackTimeMult(slot));
+    return Math.max(MIN_COOLDOWN, abilityFor(slot).cooldown * relicMult * calm * (1 - giftOf('cooldownPct')) * attackTimeMult(slot));
   }
 
   const windupFor = (slot) => abilityFor(slot).windup * attackTimeMult(slot);
@@ -494,10 +495,10 @@ export function createCombat({
   function damageFor(slot, enemy, ability) {
     const state = getState();
     const { abilities, passives } = getKit();
-    let bonus = (ability.damagePct ?? 0) + bannerPct();
-    if (state.combat.wall > 0) bonus += abilities.key7.damagePct ?? 0;
+    let bonus = (ability.damagePct ?? 0) + bannerPct() + giftOf('damagePct');
+    if (state.combat.wall > 0) bonus += abilities.skill2.damagePct ?? 0;
     if (passives.markPct && enemy === focus) bonus += passives.markPct;
-    if (slot === 'attack' && state.combat.empowered > 0) bonus += abilities.key3?.empower?.pct ?? 0;
+    if (slot === 'attack' && state.combat.empowered > 0) bonus += abilities.skill1?.empower?.pct ?? 0;
     if (ability.vsFrozenPct && enemy.frozenTimer > 0) bonus += ability.vsFrozenPct;
     if (ability.vsIsolatedPct && enemiesNear(enemy, ISOLATED_RADIUS, enemy).length === 0) bonus += ability.vsIsolatedPct;
     if (ability.execute && enemy.hp / enemy.maxHp < ability.execute.below) bonus += ability.execute.pct;
@@ -637,8 +638,8 @@ export function createCombat({
       return: 'returnsAfter', aftershock: 'aftershock', meteor: 'meteors', 'meteor-lands': 'meteors',
     };
     combat.pending = combat.pending.filter(({ type, slot }) => abilities[slot] && (!needs[type] || abilities[slot][needs[type]]));
-    if (!abilities.key7 || abilities.key7.kind !== 'wall') combat.wall = 0;
-    if (!abilities.key3?.empower) combat.empowered = 0;
+    if (!abilities.skill2 || abilities.skill2.kind !== 'wall') combat.wall = 0;
+    if (!abilities.skill1?.empower) combat.empowered = 0;
     const over = combat.zones.filter(({ slot, follow }) => !abilities[slot] || (follow && !abilities[slot].spin));
     combat.zones = combat.zones.filter((zone) => !over.includes(zone));
     for (const zone of over) emit('zone-over', { zone });
@@ -681,13 +682,13 @@ export function createCombat({
     const state = getState();
     const { enemyDamageMult } = difficultyMultipliers(state.difficulty, difficulties);
     const shelter = state.combat.shelter > 0 ? getKit().passives.sharedHealing?.damageTakenMult ?? 1 : 1;
-    return raw * enemyDamageMult * shelter;
+    return raw * enemyDamageMult * shelter * (1 - giftOf('shelterPct'));
   }
 
   // Everyone an enemy may attack. Behind a Shield Wall, only the hero.
   function victimsFor(enemy) {
     const state = getState();
-    const wall = state.combat.wall > 0 ? getKit().abilities.key7 : null;
+    const wall = state.combat.wall > 0 ? getKit().abilities.skill2 : null;
     if (wall && distanceTo(enemy) <= wall.radius) return ['hero'];
     return ['hero', ...state.companions.filter(isActive)];
   }
@@ -704,7 +705,7 @@ export function createCombat({
     if (state.playerHp <= 0) return;
     const { abilities, passives } = getKit();
     const frenzy = combat.frenzy > 0 ? abilities.signature.damageTakenMult ?? 1 : 1;
-    const wall = combat.wall > 0 ? abilities.key7.damageTakenMult : 1;
+    const wall = combat.wall > 0 ? abilities.skill2.damageTakenMult : 1;
     const amount = Math.max(1, Math.round(incomingDamage(raw) * frenzy * wall));
     const absorbed = state.playerBuffTimer > 0;
     if (!absorbed) state.playerHp = Math.max(0, state.playerHp - amount);
@@ -731,7 +732,7 @@ export function createCombat({
       return true;
     }
     if (!passives.lastStandSeconds || state.combat.lastStandRoom === state.currentRoomId) return false;
-    state.playerHp = 1;
+    state.playerHp = Math.max(1, Math.round(state.playerMaxHp * (passives.lastStandHpPct ?? 0)));
     state.combat.lastStandRoom = state.currentRoomId;
     state.playerBuffTimer = Math.max(state.playerBuffTimer, passives.lastStandSeconds);
     emit('warded', { seconds: passives.lastStandSeconds });

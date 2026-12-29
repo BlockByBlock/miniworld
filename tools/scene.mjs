@@ -3,6 +3,7 @@
 // is there. Scenes are the rooms of src/data/world.json and the stops in the village.
 //   npm run scene -- shoreHarbor
 //   npm run scene -- shoreHarbor shoreWreck --hero=mage --difficulty=heroic
+//   npm run scene -- shoreHarbor --hero=knight --branch=Banner    skills from there first
 //   npm run scene -- shoreHarbor --at=60,-262 --at=70,-250    a picture from each spot
 //   npm run scene -- shoreHarbor --bare          without anything written over it
 //   npm run scene -- shoreCamp --fight           fight the room first, for real
@@ -16,7 +17,7 @@ import { openGame } from '../tests/browser/player.mjs';
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    hero: { type: 'string' }, difficulty: { type: 'string' }, seed: { type: 'string' }, champions: { type: 'boolean' },
+    hero: { type: 'string' }, branch: { type: 'string' }, difficulty: { type: 'string' }, seed: { type: 'string' }, champions: { type: 'boolean' },
     at: { type: 'string', multiple: true }, bare: { type: 'boolean' }, frames: { type: 'string', default: '40' }, fight: { type: 'boolean' }, out: { type: 'string', default: 'dist' },
   },
 });
@@ -34,7 +35,7 @@ async function show(name) {
     page.on('pageerror', ({ message }) => problems.push(message));
     page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
     const address = new URLSearchParams({ e2e: '', scene: name });
-    for (const key of ['hero', 'difficulty', 'seed']) if (values[key]) address.set(key, values[key]);
+    for (const key of ['hero', 'branch', 'difficulty', 'seed']) if (values[key]) address.set(key, values[key]);
     if (values.champions) address.set('champions', '');
     const game = await openGame(page, `${origin}/?${address}`);
     if (values.bare) await page.addStyleTag({ content: '#app > :not(canvas), body > :not(#app) { visibility: hidden !important; }' });

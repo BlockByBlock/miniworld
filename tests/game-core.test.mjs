@@ -367,9 +367,10 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   const core = freshCore();
   const roadsHome = {};
   runDelve(core, {
-    onStep({ corridorId }) {
+    onStep({ corridorId, roomId }) {
       if (corridorId === 'trail-home') roadsHome.crypt = core.saveCheckpoint();
       if (corridorId === 'coast-road') roadsHome.shore = core.saveCheckpoint();
+      if (roomId === 'ravenSquare') roadsHome.ravenrest = core.saveCheckpoint();
     },
   });
 
@@ -389,8 +390,9 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   const completed = core.saveCheckpoint();
 
   const wayHome = {
-    crypt: { next: 'shore', steps: [[6, -172], [-5, -174.4]], last: [-11, -169.8] },
-    shore: { next: 'home', steps: [[-55, -296], [-63, -298.4]], last: [-70, -293.8] },
+    crypt: { next: ['town', 'shore'], steps: [[6, -172], [-5, -174.4]], last: [-11, -169.8] },
+    // The dead are in the village, so there is no stop in it.
+    shore: { next: ['dungeon', 'ravenrest'], steps: [[-55, -296], [-63, -298.4]], last: [-70, -293.8] },
   };
   const setOut = (journey, change = () => {}) => {
     const checkpoint = structuredClone(roadsHome[journey]);
@@ -403,15 +405,19 @@ test('full delve: New Game to victory via the shared delve route', async () => {
     return [mode, chapter, finished];
   };
   for (const [journey, { next }] of Object.entries(wayHome)) {
-    assert.deepEqual(setOut(journey), ['town', next, false], 'crossing the exit en route leads home');
+    assert.deepEqual(setOut(journey), [...next, false], 'crossing the exit en route leads on');
     const { player } = core.describe();
-    assert.equal(player.hp, player.maxHp, 'a night at home heals everything');
+    assert.equal(player.hp, player.maxHp, 'a rest heals everything');
   }
 
   // How strong the living are depends on the seals.
   const allDead = (state) => { for (const enemy of state.enemies) enemy.dead = true; };
   const reopen = (state, id) => { state.chests.find((chest) => chest.id === id).opened = false; };
-  const stir = (roomId) => (state) => Object.assign(state.enemies.find((enemy) => enemy.roomId === roomId), { dead: false, hp: 1 });
+  const stir = (roomId) => (state) => {
+    Object.assign(state.enemies.find((enemy) => enemy.roomId === roomId), { dead: false, hp: 1 });
+    // Whoever is alive has taught nothing yet.
+    state.learned = state.learned.slice(0, -2);
+  };
   for (const [journey, missing, change] of [
     ['crypt', 'the west seal', (state) => { state.seals.west = false; allDead(state); }],
     ['crypt', 'the east seal', (state) => { state.seals.east = false; allDead(state); }],
@@ -425,7 +431,9 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   for (const spoil of [
     (state) => { state.seals.east = false; allDead(state); },
     (state) => reopen(state, 'captain-chest'),
+    (state) => reopen(state, 'crown-rest'),
     (state) => { state.chapter = 'shore'; },
+    (state) => { state.chapter = 'ravenrest'; },
     (state) => { state.mode = 'dungeon'; },
     (state) => { state.chapter = 'moon'; },
   ]) {
@@ -434,6 +442,76 @@ test('full delve: New Game to victory via the shared delve route', async () => {
     assert.throws(() => core.loadCheckpoint(broken), /Invalid checkpoint (outcome|chapter)/);
   }
   assert.equal(core.describe().finished, false);
+});
+
+test('in the overrun village, everyone who is saved helps, and the crown goes back only once the Warden is down', () => {
+  const core = freshCore();
+  let arrival;
+  runDelve(core, { onStep: () => { if (core.describe().chapter === 'ravenrest') arrival ??= core.saveCheckpoint(); } });
+  core.loadCheckpoint(arrival);
+  const { mode, room, player } = core.describe();
+  assert.deepEqual([mode, room, player.hp], ['dungeon', 'ravenRoad', player.maxHp]);
+  const go = (...steps) => {
+    for (const [corridorId, x, z] of steps) {
+      assert.equal(core.openGate(corridorId).ok, true, corridorId);
+      assert.equal(core.moveTo(x, z).ok, true, corridorId);
+    }
+  };
+  // What one heal costs says how much Vale has done, and nobody else changes it.
+  const healWait = () => {
+    const { state, events } = core.saveCheckpoint();
+    const probe = createGameCore();
+    probe.loadCheckpoint({ state: { ...state, playerHp: state.playerHp - 20, actionCooldowns: { ...state.actionCooldowns, heal: 0 } }, events });
+    assert.equal(probe.useAction('heal').ok, true);
+    return probe.describe().player.cooldowns.heal;
+  };
+  core.moveTo(0, -350);
+  go(['raven-gate', 0, -360]);
+  core.clearRoom('ravenGate');
+  core.moveTo(0, -375.5);
+  go(['raven-street', 0, -386]);
+  core.clearRoom('ravenStreet');
+  const before = healWait();
+
+  core.moveTo(0, -405.5);
+  const shut = core.openGate('raven-square');
+  assert.equal(shut.ok, false);
+  assert.match(shut.reason, /still out there: Ranger Rowan and Guard Elin and Tinker Vale/);
+
+  core.moveTo(11.5, -395);
+  go(['raven-forge', 22, -395]);
+  assert.equal(healWait(), before, 'nobody is safe while the dead stand around them');
+  core.clearRoom('ravenForge');
+  assert.ok(Math.abs(healWait() / before - 0.88) < 0.02, `Vale's oil makes ${before}s ${healWait()}s`);
+  core.moveTo(...WORLD_DATA.tales.find(({ id }) => id === 'vale-forge').position);
+  assert.equal(core.interact().taleId, 'vale-forge');
+
+  core.moveTo(21, -395);
+  go(['raven-forge', 11, -395]);
+  core.moveTo(-11.5, -395);
+  go(['raven-market', -22, -395]);
+  core.clearRoom('ravenMarket');
+  core.moveTo(-21, -395);
+  go(['raven-market', -11, -395]);
+  core.moveTo(0, -405.5);
+  assert.match(core.openGate('raven-square').reason, /still out there: Ranger Rowan\.$/);
+  core.moveTo(0, -385);
+  go(['raven-street', 0, -375]);
+  core.moveTo(10.5, -367);
+  go(['raven-yard', 21, -367]);
+  core.clearRoom('ravenYard');
+  core.moveTo(20, -367);
+  go(['raven-yard', 10, -367]);
+  core.moveTo(0, -375.5);
+  go(['raven-street', 0, -386]);
+  core.moveTo(0, -405.5);
+  go(['raven-square', 0, -416]);
+  core.moveTo(-1.6, -433.6);
+  assert.match(core.interact().reason, /The Warden will not let you near the grave/);
+  core.clearRoom('ravenSquare');
+  assert.equal(core.interact().chestId, 'crown-rest');
+  core.tick(0.2);
+  assert.deepEqual([core.describe().mode, core.describe().chapter, core.describe().finished], ['town', 'home', false]);
 });
 
 test('back in the village, Vale reads the chart before Elin opens the coast road, and the hero stays the same', () => {
@@ -674,7 +752,7 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.describe().difficulty, 'heroic');
 });
 
-test('a hero is chosen in town, earns key 6 from a cleared room, and learns skills with what the kills are worth', () => {
+test('a hero is chosen in town, earns key 5 from a cleared room, and learns skills with what the kills are worth', () => {
   const core = freshCore();
   assert.equal(core.describe().hero.id, 'knight');
   assert.equal(core.setHero('nobody').ok, false);
@@ -695,12 +773,15 @@ test('a hero is chosen in town, earns key 6 from a cleared room, and learns skil
   assert.equal(core.useAction('signature').ok, true);
 
   const { level, pointsLeft } = core.describe().hero;
-  assert.deepEqual([level, pointsLeft], [3, 2]);
+  assert.deepEqual([level, pointsLeft], [3, 4]);
   assert.equal(core.learnSkill('cleaving_edge').reason, 'unknown-skill', "another hero's skill");
   assert.equal(core.learnSkill('blizzard').reason, 'needs-previous');
-  assert.equal(core.useAction('key7').reason, 'not-learned');
+  assert.equal(core.useAction('skill2').reason, 'not-learned');
   assert.equal(core.learnSkill('shatter').ok, true);
   assert.equal(core.learnSkill('blizzard').ok, true);
+  assert.equal(core.learnSkill('blizzard').ok, true, 'and its second level');
+  assert.equal(core.learnSkill('icy_death').reason, 'needs-previous');
+  assert.equal(core.learnSkill('shatter').ok, true);
   assert.equal(core.learnSkill('cold_snap').reason, 'no-points');
 
   const stolen = core.saveCheckpoint();

@@ -6,18 +6,15 @@ import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
 import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  experienceFrom, learnBlock, normalizeLearned, pointsLeft, pointsSpent, progressFrom, progressOf, withoutSkill,
+  canLearnMore, experienceFrom, learnBlock, nextCost, normalizeLearned, pathTo, pointsLeft, pointsSpent, progressFrom, progressOf, withoutSkill,
 } from '../src/game/skill-tree.js';
 import { journeyOf } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { heroes } = WORLD_DATA;
 
-// A hero who has learned one skill and everything above it.
-function upTo(heroId, skillId) {
-  const { skills } = heroes.roster[heroId].tree.find((branch) => branch.skills.some(({ id }) => id === skillId));
-  return { heroId, learned: skills.slice(0, skills.findIndex(({ id }) => id === skillId) + 1).map(({ id }) => id) };
-}
+// A hero who has learned one skill and whatever it needs.
+const upTo = (heroId, skillId, level) => ({ heroId, learned: pathTo(heroes.roster[heroId], skillId, level) });
 
 function foe(x, z, fields = {}) {
   return {
@@ -50,7 +47,7 @@ function arena(choice, enemies, fields = {}, { launch = (slot, ability, target, 
     getState: () => state,
     getKit: () => kit,
     getRelic: () => null,
-    getLevel: () => progressFrom(heroes.levels, experienceFrom(enemies, WORLD_DATA)).level,
+    getLevel: () => progressFrom(heroes, experienceFrom(enemies, WORLD_DATA)).level,
     difficulties: WORLD_DATA.difficulties,
     listEnemies: () => enemies,
     canReach,
@@ -159,7 +156,7 @@ test('an ability that hits all around knows when it would hit nobody', () => {
   assert.equal(combat.reachFor('heal'), null);
 });
 
-test('clearing the first room earns key 6 once', () => {
+test('clearing the first room earns key 5 once', () => {
   const only = foe(0, 2, { hp: 1 });
   const { events, use } = arena({ heroId: 'knight' }, [only], { signatureUnlocked: false });
   use('attack', only);
@@ -313,7 +310,7 @@ test('talents that change one hit: stronger fire, splashes, finishing blows, and
 
   const axe = damageOf('berserker', 'attack');
   assert.deepEqual(hitWith('berserker', 'finish_them', 'attack', [foe(0, 2, { hp: 90, maxHp: 300 })]), [210 + Math.round(axe * 1.7)]);
-  assert.deepEqual(hitWith('berserker', 'blood_price', 'attack', [foe(0, 2)], { playerHp: 65 }), [Math.round(axe * 1.4)], 'half of 80%');
+  assert.deepEqual(hitWith('berserker', 'blood_price', 'attack', [foe(0, 2)], { playerHp: heroes.roster.berserker.maxHp / 2 }), [Math.round(axe * 1.4)], 'half of 80%');
 
   const landing = [foe(0, 8), foe(1.5, 8), foe(6, 8)];
   const leap = arena(upTo('berserker', 'vaulting_leap'), landing);
@@ -392,7 +389,7 @@ test('beasts left in the last room are found, and fallen ones are not dragged al
 const pass = (combat, seconds) => {
   for (let step = 0; step < Math.round(seconds * 20); step += 1) combat.tick(0.05);
 };
-const flames = (heroId, skillId, slot) => resolveKit(heroes, upTo(heroId, skillId)).abilities[slot];
+const flames = (heroId, skillId, slot, level) => resolveKit(heroes, upTo(heroId, skillId, level)).abilities[slot];
 
 test('kills give experience, levels give points and vitality, and points open the tree from the top', () => {
   const { knight } = heroes.roster;
@@ -408,35 +405,81 @@ test('kills give experience, levels give points and vitality, and points open th
   const worth = (difficulty) => experienceFrom(enemies.map((enemy) => ({ ...enemy, dead: true })), { ...WORLD_DATA, difficulty });
   assert.deepEqual([worth('standard'), worth('heroic')], [30, 45], 'whoever was called up teaches nothing');
 
-  assert.deepEqual(progressFrom([10, 30], 20), { experience: 20, level: 2, points: 1, champions: 0, share: 0.5, next: 30 });
-  assert.deepEqual([progressFrom([10, 30], 99).share, progressFrom([10, 30], 99).next], [1, null]);
-  const { points, next } = progressFrom([10, 30], 20, 2);
-  assert.deepEqual([points, next], [3, 30], 'a champion is worth a point, but no level');
+  const steps = { levels: [10, 30], pointsPerLevel: 2 };
+  assert.deepEqual(progressFrom(steps, 20), { experience: 20, level: 2, points: 2, champions: 0, share: 0.5, next: 30 });
+  assert.deepEqual([progressFrom(steps, 99).share, progressFrom(steps, 99).next], [1, null]);
+  const { points, next } = progressFrom(steps, 20, 2);
+  assert.deepEqual([points, next], [4, 30], 'a champion is worth a point, but no level');
   const block = (learned, points, id) => learnBlock(knight, { learned, points }, id);
   assert.equal(block([], 1, 'cleaving_edge'), null);
   assert.equal(block([], 9, 'blade_rush'), 'needs-previous');
   assert.equal(block(['cleaving_edge'], 1, 'blade_rush'), 'no-points');
-  assert.equal(block(['iron_skin', 'shield_wall', 'riposte'], 4, 'last_stand'), 'no-points', 'the last one costs two');
-  assert.equal(block(['iron_skin'], 4, 'iron_skin'), 'already-learned');
   assert.deepEqual(normalizeLearned(knight, ['blade_rush', 'riposte', 'iron_skin', 'nonsense']), ['iron_skin']);
   assert.deepEqual(withoutSkill(knight, ['iron_skin', 'cleaving_edge', 'shield_wall'], 'iron_skin'), ['cleaving_edge']);
 });
 
-test('the way to the village pays for about twelve points, champions for three more, and the shore for the whole tree', () => {
-  const points = (difficulty, { champions, shore = false }) => progressOf(planRun(WORLD_DATA, 1).map(({ roomId, profileKey, calledBy }) => {
+test('a skill has three levels, and the last one of a branch opens once the others are at their highest', () => {
+  const { knight } = heroes.roster;
+  const block = (learned, points, id) => learnBlock(knight, { learned, points }, id);
+  assert.equal(block(['iron_skin'], 1, 'iron_skin'), 'no-points');
+  assert.equal(block(['iron_skin'], 2, 'iron_skin'), null, 'one more level of the same');
+  assert.equal(block(['iron_skin', 'iron_skin', 'iron_skin'], 9, 'iron_skin'), 'highest-level');
+  assert.deepEqual(normalizeLearned(knight, Array(5).fill('iron_skin')), Array(3).fill('iron_skin'));
+
+  const ready = pathTo(knight, 'last_stand').slice(0, -1);
+  assert.equal(ready.length, 9);
+  assert.equal(block(ready.slice(0, -1), 30, 'last_stand'), 'needs-mastery');
+  assert.equal(block(ready, 11, 'last_stand'), 'no-points', 'it costs three');
+  assert.equal(block(ready, 12, 'last_stand'), null);
+  assert.equal(pointsSpent(knight, pathTo(knight, 'last_stand', 3)), 16);
+  assert.equal(nextCost(pathTo(knight, 'last_stand', 3), knight.tree[1].skills[3]), null);
+
+  // One level at a time, and the last skill goes with the first one of them.
+  assert.deepEqual(withoutSkill(knight, ['iron_skin', 'shield_wall', 'iron_skin'], 'iron_skin'), ['iron_skin', 'shield_wall']);
+  assert.equal(withoutSkill(knight, [...ready, 'last_stand'], 'riposte').length, 8);
+  assert.equal(canLearnMore(knight, { learned: ready, points: 9 }), false);
+  assert.equal(canLearnMore(knight, { learned: ready, points: 10 }), true, 'in another branch');
+});
+
+test('every level of every skill changes what the hero can do', () => {
+  for (const [heroId, hero] of Object.entries(heroes.roster)) {
+    for (const { id, levels } of hero.tree.flatMap(({ skills }) => skills)) {
+      const kits = levels.map((_, index) => resolveKit(heroes, upTo(heroId, id, index + 1)));
+      const sheets = kits.map(({ learned, hero: _, ...sheet }) => JSON.stringify(sheet));
+      assert.equal(new Set(sheets).size, levels.length, `${id} has a level that changes nothing`);
+    }
+  }
+  assert.equal(flames('knight', 'blade_rush', 'skill1', 3).damage, 70);
+  assert.match(flames('knight', 'blade_rush', 'skill1', 3).description, /70 damage/, 'the action bar says so too');
+});
+
+test('a run pays for two of the three last skills, and never for all of them', () => {
+  const points = (difficulty, { champions, journeys }) => progressOf(planRun(WORLD_DATA, 1).map(({ roomId, profileKey, calledBy }) => {
     const champion = WORLD_DATA.enemyProfiles[profileKey].champion === true;
-    const met = shore || journeyOf(WORLD_DATA.roomBranch, roomId) === 'crypt';
+    const met = journeys.includes(journeyOf(WORLD_DATA.roomBranch, roomId));
     return { profileKey, calledBy, champion, dead: met && (champions || !champion) };
   }), WORLD_DATA, difficulty).points;
-  assert.deepEqual([points('standard', { champions: false }), points('standard', { champions: true })], [12, 15]);
-  assert.ok(points('heroic', { champions: true }) > points('standard', { champions: true }));
-  const everything = points('standard', { champions: true, shore: true });
-  assert.ok(everything >= 15, `the shore leaves the hero with ${everything} points`);
+  const crypt = ['crypt'];
+  const all = ['crypt', 'shore', 'ravenrest'];
+  assert.deepEqual([points('standard', { champions: false, journeys: crypt }), points('standard', { champions: true, journeys: crypt })], [22, 25]);
+  assert.ok(points('heroic', { champions: true, journeys: crypt }) > points('standard', { champions: true, journeys: crypt }));
+  // The last level comes among the dead in Ravenrest, not before.
+  assert.ok(points('standard', { champions: false, journeys: all }) > points('standard', { champions: false, journeys: ['crypt', 'shore'] }));
+  const most = points('heroic', { champions: true, journeys: all });
+  assert.deepEqual([points('standard', { champions: false, journeys: all }), points('standard', { champions: true, journeys: all }), most], [28, 34, 34]);
   for (const hero of Object.values(heroes.roster)) {
-    const all = hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id));
-    assert.equal(pointsLeft(hero, all, everything), 0, 'points that nothing can use are not offered');
-    assert.equal(pointsSpent(hero, hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id))), 15);
+    const [first, second, third] = hero.tree.map(({ skills }) => pointsSpent(hero, pathTo(hero, skills.at(-1).id)));
+    assert.ok(first + second <= 28, 'two of them, even without a single champion');
+    assert.ok(first + second + third > most, 'all three are out of reach');
+    assert.equal(pointsLeft(hero, [], most), most);
   }
+});
+
+test('the Berserker can take the most, and the Mage and the Beastmaster the least', () => {
+  const { knight, mage, berserker, beastmaster } = heroes.roster;
+  assert.ok(berserker.maxHp >= knight.maxHp * 1.25);
+  assert.ok(knight.maxHp >= Math.max(mage.maxHp, beastmaster.maxHp) * 1.25);
+  assert.ok(berserker.maxHp >= mage.maxHp * 2);
 });
 
 test('an interrupt breaks a cast and a swing, but not a leap', () => {
@@ -454,8 +497,8 @@ test('an interrupt breaks a cast and a swing, but not a leap', () => {
 test('Knight, Blade: a dash cuts everyone on the way, and the whirlwind goes on', () => {
   const row = [foe(0, 5), foe(0.8, 3), foe(3.5, 3), foe(0, 12)];
   const { hero, use } = arena(upTo('knight', 'blade_rush'), row);
-  use('key3', row[0]);
-  const { damage } = flames('knight', 'blade_rush', 'key3');
+  use('skill1', row[0]);
+  const { damage } = flames('knight', 'blade_rush', 'skill1');
   assert.deepEqual(row.map(lost), [damage, damage, 0, 0]);
   assert.ok(Math.abs(hero.z - 7.4) < 1e-9, 'the hero ends behind the target');
 
@@ -473,28 +516,33 @@ test('Knight, Blade: a dash cuts everyone on the way, and the whirlwind goes on'
 test('Knight, Shield: tougher, drawing every blow, striking back, and refusing to fall', () => {
   const attacker = foe(0, 2);
   const { learn, state } = arena({ heroId: 'knight' }, [attacker], { playerHp: 100 });
+  const { maxHp } = heroes.roster.knight;
+  const tough = Math.round(maxHp * 1.2);
   learn('iron_skin');
-  assert.deepEqual([state.playerHp, state.playerMaxHp], [125, 150]);
+  assert.deepEqual([state.playerHp, state.playerMaxHp], [100 + tough - maxHp, tough]);
   learn();
-  assert.deepEqual([state.playerHp, state.playerMaxHp], [100, 125], 'taking it back must not heal');
+  assert.deepEqual([state.playerHp, state.playerMaxHp], [100, maxHp], 'taking it back must not heal');
 
-  const wall = arena(upTo('knight', 'last_stand'), [attacker]);
+  const wall = arena(upTo('knight', 'riposte'), [attacker]);
   wall.state.companions.push({ kind: 'wolf', down: false });
   assert.equal(wall.combat.victimsFor(attacker).length, 2);
-  wall.use('key7');
+  wall.use('skill2');
   assert.deepEqual(wall.combat.victimsFor(attacker), ['hero']);
   assert.equal(wall.combat.victimsFor(foe(0, 20)).length, 2, 'too far away to notice');
   wall.combat.hurt('hero', 50, { attacker });
   assert.equal(wall.state.playerMaxHp - wall.state.playerHp, 20);
   assert.equal(lost(attacker), 32, 'riposte');
 
-  wall.combat.hurt('hero', 9999, { attacker });
-  assert.equal(wall.state.playerHp, 1);
-  assert.ok(wall.state.playerBuffTimer > 0);
-  pass(wall.combat, 5);
-  assert.equal(wall.events.some(({ type }) => type === 'hero-down'), false);
-  wall.combat.hurt('hero', 9999);
-  assert.equal(wall.events.some(({ type }) => type === 'hero-down'), true, 'once per room');
+  for (const [level, share] of [[1, 0], [2, 0.3], [3, 0.6]]) {
+    const stand = arena(upTo('knight', 'last_stand', level), [attacker]);
+    stand.combat.hurt('hero', 9999, { attacker });
+    assert.equal(stand.state.playerHp, Math.max(1, Math.round(stand.state.playerMaxHp * share)), `level ${level}`);
+    assert.equal(stand.state.playerBuffTimer, 2 + level);
+    pass(stand.combat, 6);
+    assert.equal(stand.events.some(({ type }) => type === 'hero-down'), false);
+    stand.combat.hurt('hero', 9999);
+    assert.equal(stand.events.some(({ type }) => type === 'hero-down'), true, 'once per room');
+  }
 });
 
 test('whoever fell does not strike back, and cannot fall twice', () => {
@@ -502,7 +550,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   const attacker = foe(0, 1.5, { hp: 1 });
   const other = foe(0, 9, { dead: true });
   const { combat, events, state, use } = arena(upTo('knight', 'riposte'), [attacker, other], { playerHp: 3 });
-  use('key7');
+  use('skill2');
   combat.hurt('hero', 999, { attacker });
   combat.hurt('hero', 999, { attacker });
   assert.equal(state.playerHp, 0);
@@ -514,13 +562,13 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
 test('nothing that a skill started outlives it', () => {
   const left = (events) => events.filter(({ type }) => type === 'zone-over').length;
   const wall = arena(upTo('knight', 'shield_wall'), [foe(0, 2)]);
-  wall.use('key7');
+  wall.use('skill2');
   wall.learn();
   assert.equal(wall.state.combat.wall, 0);
   wall.combat.hurt('hero', 10, { attacker: foe(0, 2) });
   assert.equal(wall.use('attack', foe(0, 2)), 'used');
   // A wind-up that was under way comes to nothing.
-  wall.combat.release('key7', null);
+  wall.combat.release('skill2', null);
   assert.equal(wall.state.combat.wall, 0);
 
   const spin = arena(upTo('knight', 'endless_whirlwind'), [foe(0, 1.5, { hp: 9999, maxHp: 9999 })]);
@@ -531,8 +579,8 @@ test('nothing that a skill started outlives it', () => {
 
   const dummy = () => foe(0, 5, { hp: 9999, maxHp: 9999 });
   for (const [heroId, skill, slot] of [
-    ['mage', 'meteor_shower', 'signature'], ['mage', 'flame_wall', 'key3'], ['mage', 'blizzard', 'key7'],
-    ['berserker', 'aftershock', 'key8'], ['berserker', 'thrown_axe', 'key7'], ['knight', 'war_banner', 'key8'],
+    ['mage', 'meteor_shower', 'signature'], ['mage', 'flame_wall', 'skill1'], ['mage', 'blizzard', 'skill2'],
+    ['berserker', 'aftershock', 'skill3'], ['berserker', 'thrown_axe', 'skill2'], ['knight', 'war_banner', 'skill3'],
   ]) {
     const enemy = dummy();
     const { combat, events, learn, state, use } = arena(upTo(heroId, skill), [enemy]);
@@ -552,7 +600,7 @@ test('Knight, Banner: a place to fight, and a hammer from above', () => {
   const target = foe(0, 2, { hp: 999, maxHp: 999 });
   const { combat, events, hero, state, use } = arena(upTo('knight', 'war_banner'), [target], { playerHp: 40 });
   const swing = damageOf('knight', 'attack');
-  use('key8');
+  use('skill3');
   assert.equal(lost(target), 0, 'the banner itself hurts nobody yet');
   use('attack', target);
   assert.equal(lost(target), Math.round(swing * 1.3));
@@ -567,8 +615,8 @@ test('Knight, Banner: a place to fight, and a hammer from above', () => {
 
   const around = [foe(0, 3), foe(0, 9)];
   const dawn = arena(upTo('knight', 'hammer_of_dawn'), around);
-  dawn.use('key8');
-  assert.equal(lost(around[0]), Math.round(50 * 1.3));
+  dawn.use('skill3');
+  assert.equal(lost(around[0]), Math.round(50 * 1.6), 'in the light of a banner at its highest level');
   assert.ok(around[0].stunTimer > 0);
   assert.equal(lost(around[1]), 0);
   assert.equal(dawn.combat.cooldownFor('interrupt'), 4);
@@ -579,7 +627,7 @@ test('Mage, Fire: a wall across the way, and meteors that follow', () => {
   // The wall runs from side to side in front of the hero.
   const crowd = [foe(0, 6), foe(3, 6), foe(0, 3), foe(6, 6)];
   const { combat, use } = arena(upTo('mage', 'flame_wall'), crowd);
-  use('key3', crowd[0]);
+  use('skill1', crowd[0]);
   pass(combat, 1);
   combat.tickBurns(1);
   assert.ok(lost(crowd[0]) > 0 && crowd[0].burnTimer > 0);
@@ -598,7 +646,7 @@ test('Mage, Fire: a wall across the way, and meteors that follow', () => {
 test('Mage, Frost: a storm that slows, a freeze that spreads, and ice that bursts', () => {
   const pair = [foe(0, 6), foe(1.5, 6)];
   const storm = arena(upTo('mage', 'blizzard'), pair);
-  storm.use('key7', pair[0]);
+  storm.use('skill2', pair[0]);
   pass(storm.combat, 0.6);
   assert.ok(pair.every((enemy) => lost(enemy) > 0 && enemy.slowTimer > 0));
 
@@ -632,7 +680,7 @@ test('Mage, Arcane: faster, gone in a blink, a ward that bursts, and spells that
   const near = foe(0, 2);
   const { combat, events, hero, state, use } = arena(upTo('mage', 'blink'), [near]);
   assert.ok(Math.abs(combat.cooldownFor('guard') - calm * 0.8) < 1e-9);
-  use('key8');
+  use('skill3');
   assert.ok(Math.abs(hero.z + 6) < 1e-9, 'away from the enemy');
   const [image] = state.companions;
   assert.deepEqual([image.kind, image.x, image.z], ['image', 0, 0]);
@@ -663,26 +711,31 @@ test('Mage, Arcane: faster, gone in a blink, a ward that bursts, and spells that
 
 test('Berserker, Rage: a roar, a longer frenzy, and no death within it', () => {
   const crowd = [foe(0, 3, { hp: 999, maxHp: 999 }), foe(0, 5, { hp: 999, maxHp: 999 }), foe(0, 9)];
-  const { combat, state, use } = arena(upTo('berserker', 'undying_rage'), crowd);
-  use('key3');
-  assert.deepEqual(crowd.map(({ stunTimer }) => stunTimer > 0), [true, true, false]);
-  const roar = lost(crowd[0]);
   const swing = damageOf('berserker', 'attack');
-  for (let blow = 0; blow < 6; blow += 1) {
-    use('attack', crowd[0]);
-    state.actionCooldowns.attack = 0;
+  // Each level is a longer fear and more of the stronger swings.
+  for (const [level, seconds, hits, pct] of [[1, 2, 5, 0.4], [2, 3, 7, 0.6], [3, 4, 10, 0.8]]) {
+    const near = [foe(0, 3, { hp: 999, maxHp: 999 }), foe(0, 5, { hp: 999, maxHp: 999 }), foe(0, 9)];
+    const cry = arena(upTo('berserker', 'war_cry', level), near);
+    cry.use('skill1');
+    assert.deepEqual(near.map(({ stunTimer }) => stunTimer), [seconds, seconds, 0]);
+    const roar = lost(near[0]);
+    for (let blow = 0; blow <= hits; blow += 1) {
+      cry.use('attack', near[0]);
+      cry.state.actionCooldowns.attack = 0;
+    }
+    assert.equal(lost(near[0]) - roar, hits * Math.round(swing * (1 + pct)) + swing, `${hits} strong swings, then one plain`);
   }
-  assert.equal(lost(crowd[0]) - roar, 5 * Math.round(swing * 1.4) + swing, 'five strong swings, then one plain');
+  const { combat, state, use } = arena(upTo('berserker', 'undying_rage'), crowd);
   use('signature');
   const { frenzy } = state.combat;
   crowd[1].hp = 1;
   crowd[1].z = 2;
   state.actionCooldowns.attack = 0;
   use('attack', crowd[1]);
-  assert.equal(state.combat.frenzy, frenzy + 3);
+  assert.equal(state.combat.frenzy, frenzy + 6);
   combat.hurt('hero', 9999);
   assert.equal(state.playerHp, 1);
-  pass(combat, 11);
+  pass(combat, 14);
   combat.hurt('hero', 9999);
   assert.equal(state.playerHp, 0);
 });
@@ -690,8 +743,8 @@ test('Berserker, Rage: a roar, a longer frenzy, and no death within it', () => {
 test('Berserker, Axe: out and back, all around, and ready again after a kill', () => {
   const row = [foe(0, 6), foe(0, 3), foe(4, 3)];
   const thrown = arena(upTo('berserker', 'thrown_axe'), row);
-  thrown.use('key7', row[0]);
-  const { damage } = flames('berserker', 'thrown_axe', 'key7');
+  thrown.use('skill2', row[0]);
+  const { damage } = flames('berserker', 'thrown_axe', 'skill2');
   assert.deepEqual(row.map(lost), [damage, damage, 0]);
   pass(thrown.combat, 1);
   assert.deepEqual(row.map(lost), [damage * 2, damage * 2, 0]);
@@ -701,21 +754,21 @@ test('Berserker, Axe: out and back, all around, and ready again after a kill', (
   assert.ok(lost(around[1]) > 0);
   const weak = foe(0, 2, { hp: 1 });
   const rest = arena(upTo('berserker', 'no_rest'), [weak, foe(0, 9)]);
-  rest.state.actionCooldowns.key7 = 9;
+  rest.state.actionCooldowns.skill2 = 9;
   rest.state.actionCooldowns.interrupt = 7;
   rest.use('attack', weak);
-  assert.deepEqual([rest.state.actionCooldowns.key7, rest.state.actionCooldowns.interrupt], [0, 0]);
+  assert.deepEqual([rest.state.actionCooldowns.skill2, rest.state.actionCooldowns.interrupt], [0, 0]);
 });
 
 test('Berserker, Earth: a crack that slows, a second quake, and three fires', () => {
   const row = [foe(0, 8), foe(0.5, 3), foe(5, 8)];
   const crack = arena(upTo('berserker', 'earthsplitter'), row);
-  crack.use('key8', row[0]);
+  crack.use('skill3', row[0]);
   assert.deepEqual(row.map((enemy) => lost(enemy) > 0 && enemy.slowTimer > 0), [true, true, false]);
 
   const spread = [foe(0, 8), foe(4, 7)];
   const three = arena(upTo('berserker', 'three_fissures'), spread);
-  three.use('key8', spread[0]);
+  three.use('skill3', spread[0]);
   assert.ok(spread.every((enemy) => lost(enemy) > 0 && enemy.burnTimer > 0));
 
   const landing = foe(0, 2, { hp: 999, maxHp: 999 });
@@ -732,29 +785,31 @@ test('Beastmaster, Pack: beasts that leap, and a wolf that grows', () => {
   const target = foe(0, 9, { hp: 999, maxHp: 999 });
   const { combat, learn, state, use } = arena(upTo('beastmaster', 'go_for_the_throat'), [target]);
   const [wolf] = state.companions;
-  use('key3', target);
+  use('skill1', target);
   assert.equal(lost(target), 8 * 2);
   assert.equal(wolf.z, 9);
   combat.hurt(wolf, 9999);
-  state.actionCooldowns.key3 = 0;
-  assert.equal(use('key3', target), 'no-beasts');
+  state.actionCooldowns.skill1 = 0;
+  assert.equal(use('skill1', target), 'no-beasts');
   combat.roomCleared();
   wolf.hp = 24;
-  learn('second_bite', 'go_for_the_throat', 'stampede', 'alpha');
+  learn(...upTo('beastmaster', 'alpha').learned);
   assert.deepEqual([wolf.hp, wolf.maxHp], [39, 77], 'as hurt as before, but bigger');
+  learn(...upTo('beastmaster', 'alpha', 3).learned);
+  assert.deepEqual([wolf.hp, wolf.maxHp], [73, 144], 'and bigger still');
 });
 
 test('Beastmaster, Forest: thorns that hold three, thicker hides, and a stag that heals', () => {
   const crowd = Array.from({ length: 4 }, (_, index) => foe(index * 0.4, 5));
   const snare = arena(upTo('beastmaster', 'thorn_snare'), crowd);
-  snare.use('key7', crowd[0]);
+  snare.use('skill2', crowd[0]);
   assert.equal(crowd.filter(({ stunTimer }) => stunTimer > 3).length, 3);
   pass(snare.combat, 1);
   assert.equal(crowd.filter(({ stunTimer }) => stunTimer > 0).length, 3, 'nobody else is caught later');
 
   const { combat, learn, state } = arena({ heroId: 'beastmaster' }, [], { playerHp: 50 });
-  learn('shared_healing', 'thorn_snare', 'thick_hide', 'forest_guardian');
-  assert.deepEqual(state.companions.map(({ kind, maxHp }) => [kind, maxHp]), [['wolf', 67], ['stag', 84]]);
+  learn(...upTo('beastmaster', 'forest_guardian').learned);
+  assert.deepEqual(state.companions.map(({ kind, maxHp }) => [kind, maxHp]), [['wolf', 48 * 2.5], ['stag', 60 * 2.5]]);
   for (let step = 0; step < 100; step += 1) combat.updateCompanions(0.05, []);
   assert.ok(state.playerHp >= 58, `the stag healed up to ${state.playerHp}`);
   const full = arena(upTo('beastmaster', 'forest_guardian'), []);
@@ -767,7 +822,7 @@ test('Beastmaster, Hunt: farther, raining, through, and marked', () => {
   assert.equal(arena(upTo('beastmaster', 'long_shot'), [target]).use('attack', target), 'used');
   const crowd = [foe(0, 6), foe(1, 6), foe(6, 6)];
   const rain = arena(upTo('beastmaster', 'volley'), crowd);
-  rain.use('key8', crowd[0]);
+  rain.use('skill3', crowd[0]);
   pass(rain.combat, 3.1);
   assert.equal(lost(crowd[0]), 90);
   assert.equal(lost(crowd[2]), 0);
@@ -781,7 +836,7 @@ test('Beastmaster, Hunt: farther, raining, through, and marked', () => {
   const marked = foe(0, 5);
   const mark = arena(upTo('beastmaster', 'hunters_mark'), [marked]);
   mark.use('attack', marked);
-  assert.equal(lost(marked), Math.round(damageOf('beastmaster', 'attack') * 1.4));
+  assert.equal(lost(marked), Math.round(damageOf('beastmaster', 'attack') * 1.7), 'a long shot at its highest level, and the mark');
   assert.ok(mark.events.some(({ type }) => type === 'marked'));
 });
 
@@ -790,7 +845,7 @@ test('Beastmaster, Hunt: farther, raining, through, and marked', () => {
 for (const [heroId, hero] of Object.entries(heroes.roster)) {
   for (const { id: signatureId } of hero.signatures) {
     test(`everything the ${hero.name} can learn works together with ${signatureId}`, () => {
-      const learned = hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id));
+      const learned = hero.tree.flatMap(({ skills }) => skills.flatMap(({ id, levels }) => levels.map(() => id)));
       const enemies = [
         foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
         foe(0, 5, { hp: 9000, maxHp: 9000, boss: true }),

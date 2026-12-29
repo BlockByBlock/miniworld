@@ -1,8 +1,8 @@
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
 
 // The village opens first, and the crypt is fetched and built while the hero is
-// on the way to Rowan. The shore comes last, while the hero is back in between. So
-// the models come in three parts. `npm test` checks that none is missing: neither
+// on the way to Rowan. The shore comes while the hero is back in between, and the
+// overrun village right after it. So the models come in parts. `npm test` checks that none is missing: neither
 // a model, nor the one its picture is painted on.
 
 // Seen past the fences.
@@ -36,11 +36,18 @@ export const HELD = [
 const COAST = [
   'palmA', 'palmB', 'palmC', 'seaRockA', 'seaRockB', 'seaRockC', 'dock', 'dockBroken', 'cannon', 'anchor', 'hullHouse', 'longboat', 'rowboat', 'sailingShip',
 ];
-// The skeletons of the crew are painted with its picture.
-const CREW_LENDERS = ['skeletonGolem'];
+// Beyond the fences of the overrun village, and between them.
+const HOMESTEADS = [
+  'townTavern', 'townHomeA', 'townHomeB', 'townChurch', 'townWindmill', 'townFence', 'pineOrange', 'pineYellow', 'deadTree', 'haybale', 'boneA', 'pumpkin', 'openGrave',
+  // The dead who only stand and look.
+  'skeletonMinion',
+];
+// Every skeleton is painted with its picture.
+const SKELETON_LENDERS = ['skeletonGolem'];
 
-function foesIn({ rooms, encounters, enemyProfiles }, isShore) {
-  const profiles = rooms.filter(({ region }) => (region === 'shore') === isShore)
+// Who walks where `isThere` says yes to the region.
+function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
+  const profiles = rooms.filter(({ region }) => isThere(region))
     .flatMap(({ id }) => encounters[id] ?? []).flatMap(({ foes }) => foes).map(([profileKey]) => enemyProfiles[profileKey]);
   const called = profiles.flatMap(({ moves = [] }) => moves).filter(({ calls }) => calls).map(({ calls }) => enemyProfiles[calls]);
   return new Set([...profiles, ...called].map(({ assetKey }) => assetKey));
@@ -48,18 +55,21 @@ function foesIn({ rooms, encounters, enemyProfiles }, isShore) {
 
 // Everything but what only the shore shows.
 export function cryptAssets(world) {
-  const here = foesIn(world, false);
-  const onlyThere = new Set([...COAST, ...[...foesIn(world, true)].filter((key) => !here.has(key))]);
+  const here = foesIn(world, (region) => region !== 'shore');
+  const onlyThere = new Set([...COAST, ...[...foesIn(world, (region) => region === 'shore')].filter((key) => !here.has(key))]);
   return new Set(Object.keys(world.assets).filter((key) => !onlyThere.has(key)));
 }
 
-// Everything the shore shows, for a run that goes on there: nobody has been in the
+// Everything one place shows, for a run that goes on there: nobody has been in the
 // crypt then.
-export function shoreAssets(world) {
-  const foes = foesIn(world, true);
-  const furniture = world.rooms.filter(({ region }) => region === 'shore').flatMap(({ id }) => ROOM_DECORATIONS[id] ?? [])
+function assetsOf(world, place, extra) {
+  const foes = foesIn(world, (region) => region === place);
+  const furniture = world.rooms.filter(({ region }) => region === place).flatMap(({ id }) => ROOM_DECORATIONS[id] ?? [])
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...COAST, ...CREW_LENDERS, ...foes, ...furniture, ...held, ...beasts, 'chest', 'chestGold']);
+  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, 'chest', 'chestGold']);
 }
+
+export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);
+export const ravenrestAssets = (world) => assetsOf(world, 'ravenrest', HOMESTEADS);

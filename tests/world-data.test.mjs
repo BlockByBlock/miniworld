@@ -9,8 +9,8 @@ import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
 test('loads the canonical registry and derives runtime maps', () => {
-  assert.equal(WORLD_DATA.rooms.length, 37);
-  assert.equal(WORLD_DATA.corridors.length, 37);
+  assert.equal(WORLD_DATA.rooms.length, 44);
+  assert.equal(WORLD_DATA.corridors.length, 43);
   assert.equal(Object.keys(WORLD_DATA.assets).length, 135);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
@@ -22,16 +22,16 @@ test('loads the canonical registry and derives runtime maps', () => {
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
   assert.equal(Object.keys(WORLD_DATA.items).length, 13);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 37);
-  assert.equal(Object.keys(WORLD_DATA.encounters).length, 31);
-  assert.equal(WORLD_DATA.chests.length, 18);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
+  assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
+  assert.equal(WORLD_DATA.chests.length, 20);
   assert.equal(WORLD_DATA.town.placements.length, 56);
   assert.equal(WORLD_DATA.town.npcs.length, 4);
-  assert.equal(WORLD_DATA.tales.length, 3);
+  assert.equal(WORLD_DATA.tales.length, 7);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
-  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit6');
+  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit5');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
     { ...WORLD_DATA.raw.rooms[0].bounds, id: 'entrance', label: 'Entrance Vault', branch: null, openings: { north: [[-4, 4]] } },
@@ -42,7 +42,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'key3', 'heal', 'guard', 'signature', 'key7', 'key8']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -62,10 +62,10 @@ test('exposes the runtime content contracts', () => {
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
-  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain']);
+  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
     .filter(([, groups]) => groups.some(({ foes }) => foes.some(([id]) => bosses.includes(id)))).map(([id]) => id);
-  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones', 'shoreCamp', 'shoreHarbor', 'shoreWreck']);
+  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones', 'shoreCamp', 'shoreHarbor', 'shoreWreck', 'ravenSquare']);
   assert.equal(WORLD_DATA.chests.some(({ id }) => id === 'warden-spoils'), true);
   assert.deepEqual(WORLD_DATA.town.npcs.map(({ name }) => name), [
     'Ranger Rowan',
@@ -222,10 +222,15 @@ test('the shore stands on its own: no way in from the crypt, and no room that no
   const corridor = (copy, id) => copy.corridors.find((candidate) => candidate.id === id);
   const room = (copy, id) => copy.rooms.find((candidate) => candidate.id === id);
   const mistakes = [
-    [(copy) => { copy.passages[0].to = { roomId: 'shoreLanding', position: [28, -219] }; }, /passages\[0\]\.to: must not join the shore/],
+    [(copy) => { copy.passages[0].to = { roomId: 'shoreLanding', position: [28, -219] }; }, /passages\[0\]\.to: must not join two journeys/],
     [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'coast-hold')), 1); }, /no way leads to shoreHold/],
     [(copy) => { delete corridor(copy, 'coast-road').needs; }, /no gate needs both-halves/],
     [(copy) => { room(copy, 'shoreDunes').region = 'forest'; }, /rooms\[\d+\]\.region/],
+    [(copy) => { room(copy, 'ravenYard').region = 'shore'; }, /rooms\[\d+\]\.region: a room of the ravenrest journey/],
+    [(copy) => { corridor(copy, 'raven-gate').connects[0] = 'shoreRoad'; }, /must not join two journeys/],
+    [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'raven-forge')), 1); }, /no way leads to ravenForge/],
+    [(copy) => { delete corridor(copy, 'raven-square').needs; }, /no gate needs everyone-safe/],
+    [(copy) => { copy.chests.find(({ id }) => id === 'crown-rest').roomId = 'ravenStreet'; }, /crown-rest/],
     [(copy) => { room(copy, 'shoreRoad').bounds.minX = -60; }, /shore journey starts and ends inside shoreRoad/],
     [(copy) => { copy.chests.find(({ id }) => id === 'captain-chest').roomId = 'shoreHold'; }, /captain-chest/],
   ];
@@ -265,6 +270,7 @@ test('somebody in the village can always move the story on', () => {
 });
 
 test('rejects notes and strangers that nobody could read or meet', () => {
+  const giver = (copy) => copy.tales.find(({ gift }) => gift);
   const mistakes = [
     [(copy) => { delete copy.tales; }, /tales: is required/],
     [(copy) => { copy.tales[0].position = [99, 0]; }, /tales\[0\]\.position/],
@@ -277,6 +283,11 @@ test('rejects notes and strangers that nobody could read or meet', () => {
     [(copy) => { copy.tales[2].assetKey = 'nobody'; }, /tales\[2\]\.assetKey/],
     [(copy) => { copy.tales[2].from = [0, 0]; }, /tales\[2\]\.from/],
     [(copy) => { delete copy.tales[2].height; }, /tales\[2\]\.height/],
+    [(copy) => { giver(copy).gift = 'arrows'; }, /tales\[4\]\.gift/],
+    [(copy) => { giver(copy).gift.effect = 'luck'; }, /tales\[4\]\.gift\.effect/],
+    [(copy) => { giver(copy).gift.amount = 12; }, /tales\[4\]\.gift\.amount/],
+    [(copy) => { delete giver(copy).gift.text; }, /tales\[4\]\.gift\.text/],
+    [(copy) => { delete copy.encounters.ravenYard; }, /tales\[4\]\.gift: nobody guards the room/],
     [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
     [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
   ];
@@ -346,15 +357,20 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
     [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
     [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 skills each/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].effect = {}; }, /does nothing/],
-    [({ roster }) => { roster.knight.tree[0].skills[3].cost = 1.5; }, /whole number of points/],
-    [({ roster }) => { delete roster.knight.tree[0].skills[1].effect.abilities.key3.width; }, /blade_rush.*width.*required/],
-    [({ roster }) => { roster.mage.tree[2].skills[1].effect.companions = []; }, /unknown companion image/],
-    [({ roster }) => { roster.mage.tree[2].skills[3].effect.companionStats = { wolf: { height: 2 } }; }, /does not have/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].levels[1].effect = {}; }, /cleaving_edge\.levels\[1\].*does nothing/],
+    [({ roster }) => { roster.knight.tree[0].skills[3].levels[0].cost = 1.5; }, /whole number of points/],
+    [({ roster }) => { roster.knight.tree[0].skills[0].levels.pop(); }, /every skill needs 3 levels/],
+    [({ roster }) => { const { levels } = roster.knight.tree[0].skills[0]; levels[2].description = levels[1].description; }, /says the same as the level before/],
+    [(heroes) => { heroes.pointsPerLevel = 0; }, /pointsPerLevel.*whole number/],
+    // Whoever can have everything has nothing to choose.
+    [(heroes) => { heroes.pointsPerLevel = 3; }, /last skill of every branch/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[1].levels[0].effect.abilities.skill1.width; }, /blade_rush.*width.*required/],
+    [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].effect.companions = []; }, /does not have/],
+    [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].effect.companionStats = { wolf: { height: 2 } }; }, /does not have/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.tree[1].skills[0].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
-    [({ roster }) => { roster.mage.tree[2].skills[0].effect.passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[0].levels[2].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].effect.passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
@@ -405,7 +421,7 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
     const skills = hero.tree.flatMap((branch) => branch.skills);
-    const learned = skills.flatMap(({ effect }) => Object.values(effect.abilities ?? {})).filter(({ kind }) => kind);
+    const learned = skills.flatMap(({ levels }) => levels).flatMap(({ effect }) => Object.values(effect.abilities ?? {})).filter(({ kind }) => kind);
     assert.equal(learned.length, 3);
     for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures, ...learned]) {
       assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);

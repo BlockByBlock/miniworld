@@ -3,6 +3,7 @@ import { MOVE_TYPES } from './game/foes.js';
 import {
   CHAPTERS,
   GATE_NEED_IDS,
+  GIFT_EFFECTS,
   JOURNEYS,
   gateOpeningWidth,
   gateTravelsAlongZ,
@@ -35,12 +36,12 @@ const SECTION_SHAPES = {
   heroes: 'object',
 };
 const TOP_LEVEL_KEYS = new Set(['version', ...Object.keys(SECTION_SHAPES)]);
-const BRANCHES = new Set(['west', 'east', 'north', 'forest', 'shore']);
+const BRANCHES = new Set(['west', 'east', 'north', 'forest', 'shore', 'ravenrest']);
 const CHEST_KINDS = new Set(['cache', 'seal', 'archive', 'final']);
 const STANCES = new Set(['close', 'far']);
 const PASSAGE_NEEDS = new Set(['warden-spoils']);
 // Light, particles, and the rim on characters all know these.
-const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn']);
+const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn', 'fallen', 'risen']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
 const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops', 'mutters'];
@@ -49,13 +50,14 @@ const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
 const OPENING_DIRECTIONS = new Set(['north', 'south', 'east', 'west']);
-const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad', 'shoreLanding', 'shoreWreck', 'shoreRoad'];
+const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad', 'shoreLanding', 'shoreWreck', 'shoreRoad', 'ravenRoad', 'ravenSquare'];
 const RESERVED_CHESTS = {
   'west-seal': { kind: 'seal', roomId: 'westCourt', branch: 'west' },
   'east-seal': { kind: 'seal', roomId: 'eastCourt', branch: 'east' },
   'archive-key': { kind: 'archive', roomId: 'northLibrary', branch: null },
   'warden-spoils': { kind: 'final', roomId: 'wardenKeep', branch: null },
   'captain-chest': { kind: 'final', roomId: 'shoreWreck', branch: null },
+  'crown-rest': { kind: 'final', roomId: 'ravenSquare', branch: null },
 };
 const REQUIRED_CHEST_IDS = Object.keys(RESERVED_CHESTS);
 
@@ -154,7 +156,7 @@ function validateRooms(rooms, errors) {
     const path = `rooms[${index}]`;
     validateBounds(`${path}.bounds`, room.bounds, errors);
     if (room.branch !== null && room.branch !== undefined && !BRANCHES.has(room.branch)) {
-      errors.add(`${path}.branch`, 'must be null or west, east, north, forest, or shore');
+      errors.add(`${path}.branch`, 'must be null or west, east, north, forest, shore, or ravenrest');
     }
     if (!isRecord(room.openings)) {
       errors.add(`${path}.openings`, 'expected an object');
@@ -479,7 +481,7 @@ function validatePassages(passages, bell, roomsById, errors) {
 }
 
 // What there is to read, and who there is to talk to, between the fights.
-function validateTales(tales, roomsById, assets, errors) {
+function validateTales(tales, roomsById, assets, encounters, errors) {
   for (const [index, tale] of tales.entries()) {
     const path = `tales[${index}]`;
     if (!isRecord(tale)) {
@@ -496,15 +498,27 @@ function validateTales(tales, roomsById, assets, errors) {
     if (!isText(tale.role)) errors.add(`${path}.role`, 'expected a non-empty string');
     validatePositiveNumber(`${path}.height`, tale.height, errors);
     validateTint(path, tale, errors);
+    if (tale.gift !== undefined) validateGift(`${path}.gift`, tale, encounters, errors);
   }
+}
+
+// Whoever has a gift is saved by clearing the room, so somebody has to be in it.
+function validateGift(path, { gift, roomId }, encounters, errors) {
+  if (!isRecord(gift)) {
+    errors.add(path, 'expected an object');
+    return;
+  }
+  for (const field of ['name', 'text']) if (!isText(gift[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
+  if (!hasOwn(GIFT_EFFECTS, gift.effect)) errors.add(`${path}.effect`, `must be one of ${Object.keys(GIFT_EFFECTS).join(', ')}`);
+  if (!(isFiniteNumber(gift.amount) && gift.amount > 0 && gift.amount < 1)) errors.add(`${path}.amount`, 'must be more than 0 and less than 1');
+  if (!hasOwn(encounters, roomId)) errors.add(path, 'nobody guards the room, so there is nobody to save from');
 }
 
 function validateTint(path, { tint }, errors) {
   if (tint !== undefined && !COLOR_PATTERN.test(tint)) errors.add(`${path}.tint`, 'expected a #rrggbb color');
 }
 
-// Both journeys start and end somewhere, and nobody wanders from one into the
-// other: the village lies between them.
+// Every journey starts and ends somewhere, and nobody wanders from one into another.
 function validateJourneys(rooms, corridors, passages, roomsById, errors) {
   const branches = Object.fromEntries(rooms.filter(isRecord).map(({ id, branch }) => [id, branch]));
   const ways = [
@@ -512,10 +526,13 @@ function validateJourneys(rooms, corridors, passages, roomsById, errors) {
     ...passages.map((passage, index) => [`passages[${index}].to`, [passage?.roomId, passage?.to?.roomId]]),
   ].filter(([, ends]) => Array.isArray(ends) && ends.length === 2 && ends.every((id) => roomsById.has(id)));
   for (const [path, [first, second]] of ways) {
-    if (journeyOf(branches, first) !== journeyOf(branches, second)) errors.add(path, 'must not join the shore with the crypt or the forest');
+    if (journeyOf(branches, first) !== journeyOf(branches, second)) errors.add(path, 'must not join two journeys');
   }
   for (const [index, room] of rooms.entries()) {
-    if (isRecord(room) && (room.branch === 'shore') !== (room.region === 'shore')) errors.add(`rooms[${index}].region`, 'a room on the shore has both that branch and that region');
+    if (!isRecord(room)) continue;
+    for (const place of ['shore', 'ravenrest']) {
+      if ((room.branch === place) !== (room.region === place)) errors.add(`rooms[${index}].region`, `a room of the ${place} journey has both that branch and that region`);
+    }
   }
   for (const [name, { entrance, exit }] of Object.entries(JOURNEYS)) {
     for (const { roomId, x, z } of [entrance, exit]) {
@@ -628,7 +645,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateEncounters(encounters, roomsById, profiles, errors);
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
-  validateTales(tales, roomsById, assets, errors);
+  validateTales(tales, roomsById, assets, encounters, errors);
   validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
@@ -642,7 +659,7 @@ function validateWorldDataInternal(raw, options, errors) {
     validatePosition(`${path}.position`, chest.position, errors);
     if (typeof chest.roomId !== 'string' || !chestRoomIds.has(chest.roomId)) errors.add(`${path}.roomId`, `unknown room ${chest.roomId}`);
     if (!CHEST_KINDS.has(chest.kind)) errors.add(`${path}.kind`, 'must be cache, seal, archive, or final');
-    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, forest, or shore');
+    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, forest, shore, or ravenrest');
     if (chest.kind === 'seal' && !['west', 'east'].includes(chest.branch)) errors.add(`${path}.branch`, 'seal chests require a west or east branch');
     if (chest.kind !== 'seal' && chest.branch !== null && chest.branch !== undefined) errors.add(`${path}.branch`, 'only seal chests may have a branch');
   }
@@ -714,7 +731,11 @@ function validateWorldDataInternal(raw, options, errors) {
   if (assetPaths !== undefined && !(assetPaths instanceof Set)) errors.add('options.assetPaths', 'expected a Set when supplied');
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
-  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths });
+  // The most champions that any run can hold.
+  const isChampion = (foe) => profiles[foe?.[0]]?.champion === true;
+  const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
+    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isChampion).length : 0)))), 0);
+  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions });
 }
 
 export function validateWorldData(raw, options = {}) {

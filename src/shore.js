@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STAMP } from './baked-shade.js';
+import { createBarricade } from './barricade.js';
 import { cameraCeiling, distanceTo } from './crypt-scenery.js';
 import { createBell } from './landmarks.js';
 import { createMeadow, createRandom } from './meadow.js';
@@ -41,7 +42,6 @@ const SQUARE = 21;
 const CELL = 2;
 // How far the outermost row of the sea is pulled out, past where anyone sees.
 const HORIZON = 90;
-const DRIFTWOOD_WIDTH = 4;
 
 const wobble = (x, z) => Math.sin(x * 0.31 + Math.sin(z * 0.23) * 1.7) * 0.7 + Math.sin(z * 0.37 + Math.sin(x * 0.19) * 2.1) * 0.6;
 
@@ -160,48 +160,6 @@ function* createCoastline({ minX, maxX, minZ, maxZ }, depthAt) {
     sand: meshOf(sand, (depth) => depth < 1.4),
     water: meshOf(water, (depth) => depth > -0.6, { aDepth: new THREE.BufferAttribute(depths, 1) }),
   };
-}
-
-// Bleached branches and broken planks thrown over each other. Every gate on the
-// shore is this one heap, stretched a little to fit.
-function* heapDriftwood(height) {
-  const random = createRandom(41);
-  const spread = (reach) => (random() - 0.5) * 2 * reach;
-  const heap = new THREE.Group();
-  const tones = [0xb8a488, 0x9a8468, 0x857058, 0xc8b898, 0x6c5a48];
-  const wood = tones.map((color) => new THREE.MeshStandardMaterial({ color }));
-  for (let piece = 0; piece < 34; piece += 1) {
-    if (piece % 8 === 0) yield;
-    const isPlank = piece % 3 === 0;
-    const length = 1.5 + random() * 1.7;
-    const thick = 0.07 + random() * 0.08;
-    const geometry = isPlank
-      ? new THREE.BoxGeometry(0.24 + random() * 0.12, length, 0.06)
-      : new THREE.CylinderGeometry(thick * 0.45, thick, length, 6, 3);
-    if (!isPlank) {
-      // Nothing the sea gives back is straight.
-      const { position } = geometry.attributes;
-      const bend = spread(0.22);
-      for (let index = 0; index < position.count; index += 1) {
-        const along = position.getY(index) / length;
-        position.setX(index, position.getX(index) + bend * (1 - along * along * 4));
-      }
-      geometry.computeVertexNormals();
-    }
-    const stick = new THREE.Mesh(geometry, wood[piece % wood.length]);
-    const lean = spread(1.15);
-    const reach = Math.abs(Math.sin(lean)) * length * 0.5;
-    const across = (-0.5 + (piece + random()) / 34) * DRIFTWOOD_WIDTH;
-    stick.position.set(
-      THREE.MathUtils.clamp(across, -DRIFTWOOD_WIDTH / 2 + reach, DRIFTWOOD_WIDTH / 2 - reach),
-      0.1 + Math.cos(lean) * length * 0.45 + random() * Math.max(0, height - length * 1.05),
-      spread(0.42),
-    );
-    stick.rotation.set(spread(0.35), random() * 3, lean, 'ZXY');
-    heap.add(stick);
-  }
-  yield* mergeInSteps(heap, () => wood[0]);
-  return heap.children[0].geometry;
 }
 
 // Every `yield` is a place to pause, because this is built while the hero is back
@@ -380,7 +338,7 @@ export function* createShore({
   yield;
 
   // --- paths and their gates
-  const driftwood = yield* heapDriftwood(2.3);
+  const createDriftwoodGate = yield* createBarricade({ height: 2.3, colliders, finish });
   yield;
 
   // Stands in for the walls beside a path. On the pier, only the water is there.
@@ -421,26 +379,6 @@ export function* createShore({
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, toZ - fromZ), planks[2]);
     rail.position.set(x, 0.86, (fromZ + toZ) / 2);
     parent.add(rail);
-  }
-
-  function createDriftwoodGate({ x, z, travelsAlongZ, span, parent }) {
-    const root = new THREE.Group();
-    root.position.set(x, 0, z);
-    root.rotation.y = travelsAlongZ ? 0 : Math.PI / 2;
-    const heap = new THREE.Mesh(driftwood, finish.like({}));
-    heap.name = 'driftwood';
-    heap.scale.x = (span * 0.96) / DRIFTWOOD_WIDTH;
-    heap.userData.height = 2.8;
-    heap.userData.castsNoShade = true;
-    const blocker = new THREE.Object3D();
-    root.add(heap, blocker);
-    parent.add(root);
-    const [width, depth] = travelsAlongZ ? [span, 0.65] : [0.65, span];
-    const collider = { root: blocker, minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
-    // It sinks into the sand the way brambles draw back into the ground.
-    Object.assign(root.userData, { staticCollider: collider, gateBlocker: blocker, gateBrambles: heap });
-    colliders.push(collider);
-    return root;
   }
 
   let emberTimer = 0;

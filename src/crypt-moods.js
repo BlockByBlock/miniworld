@@ -4,7 +4,8 @@ import * as THREE from 'three';
 // gold in the Reliquary, violet dusk in the north, blood-magenta around the Warden,
 // and a forest that goes from moonlight, past the raiders' fire, to first light
 // on the road home. The shore starts at sundown and ends with the morning, after a
-// night of green ghost light around the wreck. Walking between them blends one into
+// night of green ghost light around the wreck. Ravenrest burns under a dark sky, until
+// the crown is back and that morning comes for good. Walking between them blends one into
 // the next. Only colors change, so nothing is recompiled.
 const MOODS = {
   hub: { sky: 0x978bbd, ground: 0x2a1d1c, fill: 1.15, moon: 0xd2c8ff, key: 1.4, fog: 0x0d0b16, mist: 0x8a80a8, flame: 0xff7f1d, vein: 0x6f7dff, beam: 0x7f8cff },
@@ -25,6 +26,8 @@ const MOODS = {
   drowned: { sky: 0x5c8c9c, ground: 0x10242a, fill: 1.35, moon: 0xb0e0dc, key: 1.9, fog: 0x0a2428, mist: 0x58b0a0, flame: 0x50e8c0, vein: 0x28e0b8, beam: 0x90f0d8 },
   wreck: { sky: 0x44868e, ground: 0x0c2228, fill: 1.3, moon: 0x9ce4d6, key: 1.9, fog: 0x06201f, mist: 0x40c0a0, flame: 0x40f0c0, vein: 0x20f0c0, beam: 0x70ffe0 },
   dawn: { sky: 0xdcb0b0, ground: 0x5c4646, fill: 1.55, moon: 0xffdcb4, key: 2.5, fog: 0x7c5860, mist: 0xf0b8a0, flame: 0xffa848, vein: 0xffc878, beam: 0xffe0b0 },
+  fallen: { sky: 0x6a6c9c, ground: 0x34201a, fill: 1.35, moon: 0xc4ccf4, key: 1.9, fog: 0x1c1826, mist: 0xb07858, flame: 0xff8a2c, vein: 0xff7a2c, beam: 0xffb878 },
+  risen: { sky: 0x746c9c, ground: 0x2c1c28, fill: 1.35, moon: 0xd0c8f8, key: 2, fog: 0x1c1230, mist: 0xb060c0, flame: 0xffa040, vein: 0xe050d0, beam: 0xe0a0ff },
   wardenPhaseTwo: { sky: 0x924a6a, ground: 0x340714, fill: 1.1, moon: 0xffc2cc, key: 1.75, fog: 0x220612, mist: 0xd03a68, flame: 0xe0389a, vein: 0xff1a3c, beam: 0xff6a8a },
 };
 

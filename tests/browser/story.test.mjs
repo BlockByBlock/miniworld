@@ -44,3 +44,27 @@ test('Wren comes out once the harbor is safe, and the dead there want the crown 
     assert.equal(await mutter(), words, scene);
   }))]);
 });
+
+test('whoever is saved from the dead comes out and helps, and the square stays shut until everyone is safe', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const { name, lines, gift } = tale('elin-market');
+    const game = await openGame(page, `${origin}/?e2e&scene=ravenMarket`);
+    const objective = async () => (await game.view()).objectives.detail;
+    await game.frames(20);
+    assert.notEqual((await said(page))?.[0], name, 'nobody comes out while the dead are there');
+    assert.match(await objective(), /Guard Elin \(.+\), Tinker Vale \(.+\)\./);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    await game.frames(60);
+    assert.deepEqual(await said(page), [name, lines[0]]);
+    assert.equal(await page.textContent('#toast'), gift.text);
+    assert.match(await objective(), /Still out there: Tinker Vale \(/);
+
+    await game.openGate('raven-market');
+    await game.walkTo({ x: -10, z: -395 });
+    await game.walkTo({ x: 0, z: -406.5 });
+    await page.keyboard.press('e');
+    await game.frames(2);
+    assert.equal(await page.textContent('#toast'), 'Somebody is still out there: Tinker Vale.');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});

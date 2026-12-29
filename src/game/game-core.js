@@ -46,6 +46,7 @@ import {
   findRoomAt,
   findZoneAt,
   gateCrossing,
+  giftBonus,
   gateTravelsAlongZ,
   gateWallPosition,
   isInVillage,
@@ -205,6 +206,7 @@ export function createGameCore({
   function livingEnemiesInRoom(roomId) {
     return state.enemies.filter((enemy) => isGuardian(enemy) && enemy.roomId === roomId);
   }
+  const countLivingIn = (roomId) => livingEnemiesInRoom(roomId).length;
   const roomAtPosition = (x, z, inset = 0) => findRoomAt(map.rooms, x, z, inset);
   const zoneAtPosition = (x, z) => findZoneAt(zones, x, z);
 
@@ -303,6 +305,7 @@ export function createGameCore({
     getKit: () => kit,
     getRelic: equippedDefinition,
     getLevel: () => progress().level,
+    giftOf: (effect) => giftBonus(effect, { chapter: state.chapter, tales: worldData.tales, livingIn: countLivingIn }),
     difficulties: worldData.difficulties,
     listEnemies: () => state.enemies,
     canReach: enemyAccessible,
@@ -395,7 +398,7 @@ export function createGameCore({
     record('dungeon-entered', { chapter: state.chapter, position: { x, z } });
   }
 
-  // Back in Ravenrest with a journey done. A night's rest heals everything.
+  // A journey is done. Rest heals everything, in the village or on the road.
   function comeHome() {
     state.chapter = JOURNEYS[state.chapter].then;
     state.mode = 'town';
@@ -405,7 +408,8 @@ export function createGameCore({
     state.playerX = HOMECOMING.x;
     state.playerZ = HOMECOMING.z;
     state.playerHp = state.playerMaxHp;
-    record('came-home', { chapter: state.chapter });
+    if (JOURNEYS[state.chapter]?.needsNoStop) enterDungeon();
+    else record('came-home', { chapter: state.chapter });
   }
 
   // Zone tracking, gate closure once the actor fully entered the next room,
@@ -506,7 +510,7 @@ export function createGameCore({
     const maxSteps = 20000;
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { ok: false, reason: 'invalid-position' };
-    const mode = state.mode;
+    const { mode, chapter } = state;
     const position = () => ({ x: state.playerX, z: state.playerZ });
     for (let stepIndex = 0; stepIndex < maxSteps; stepIndex += 1) {
       const point = position();
@@ -529,7 +533,7 @@ export function createGameCore({
       updateProgression();
       tick(SIM_STEP_SECONDS);
       // Whoever reaches the road home is where they wanted to be.
-      if (state.mode === 'town' && mode === 'dungeon') return { ok: true, steps: stepIndex + 1, position: position() };
+      if (mode === 'dungeon' && state.chapter !== chapter) return { ok: true, steps: stepIndex + 1, position: position() };
       if (state.mode !== mode) return { ok: false, reason: 'scene-changed', position: position() };
       if (state.failed) return { ok: false, reason: 'run-over', position: position() };
       if (state.finished) return { ok: true, steps: stepIndex + 1, position: position() };
@@ -542,7 +546,8 @@ export function createGameCore({
       gate,
       corridor: gate ? zoneById.get(gate.corridorId) : null,
       currentRoomId: state.currentRoomId,
-      livingIn: (roomId) => livingEnemiesInRoom(roomId).length,
+      livingIn: countLivingIn,
+      tales: worldData.tales,
       crossing: gateCrossing({
         x: state.playerX, z: state.playerZ, room: zoneById.get(state.currentRoomId), gates: state.gates,
       }),
@@ -1015,8 +1020,9 @@ export function createGameCore({
     if (at < 0 || (restored.chartRead && at === 0)
       // Every journey before this chapter is behind the hero.
       || CHAPTERS.slice(0, at).some((journey) => !objectivesAreComplete(restored, journey))
+      || (restored.mode === 'town' && JOURNEYS[restored.chapter]?.needsNoStop)
       || (restored.mode === 'dungeon' && (restored.chapter === 'home'
-        || (restored.chapter === 'shore' && !restored.chartRead)
+        || (at > 0 && !restored.chartRead)
         || journeyOf(roomBranch, restored.currentRoomId) !== restored.chapter))) {
       throw new TypeError('Invalid checkpoint chapter');
     }

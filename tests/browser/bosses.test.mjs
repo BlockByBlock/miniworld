@@ -15,7 +15,10 @@ const BIG_FIGHTS = {
     ['shoreBurrow', -62, -249], ['shoreCamp', 1, -250], ['shoreHarbor', 65, -249], ['shorePowder', 65, -222],
     ['shoreReef', 96, -295], ['shoreWreck', -30, -294],
   ],
+  'overrun village': [['ravenSquare', 0, -424]],
 };
+
+const FIRST_ROOMS = { shore: 'shoreLanding', 'overrun village': 'ravenRoad' };
 
 const PROFILES = Object.entries(WORLD_DATA.encounters).flatMap(([roomId, [{ foes }]]) => foes
   .map(([key]) => ({ roomId, ...WORLD_DATA.enemyProfiles[key] })).filter(({ boss, champion }) => boss || champion));
@@ -29,7 +32,7 @@ async function watchBosses(place, fights) {
   await withBrowserPage(async ({ page, origin }) => {
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
-    const game = await openGame(page, `${origin}/?e2e${place === 'shore' ? '&scene=shoreLanding' : ''}`);
+    const game = await openGame(page, `${origin}/?e2e${FIRST_ROOMS[place] ? `&scene=${FIRST_ROOMS[place]}` : ''}`);
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     await game.frames(2);
     for (const [roomId, x, z] of fights) {

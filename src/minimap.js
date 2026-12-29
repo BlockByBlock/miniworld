@@ -1,5 +1,5 @@
-// Canvas minimap for the village, the crypt, the forest, and the shore; returns the
-// per-frame updater.
+// Canvas minimap for the village, the crypt, the forest, the shore, and the overrun
+// village; returns the per-frame updater.
 
 import { isInVillage, storyRole } from './game/world-rules.js';
 
@@ -10,6 +10,7 @@ const ROOM_FILLS = {
   north: 'rgba(72, 54, 100, 0.92)',
   forest: 'rgba(44, 84, 66, 0.92)',
   shore: 'rgba(126, 108, 76, 0.92)',
+  ravenrest: 'rgba(112, 72, 58, 0.92)',
 };
 
 export function createMinimap({
@@ -48,7 +49,7 @@ export function createMinimap({
       top: canvas.height / 2 - ((span.minZ + span.maxZ) / 2) * scale,
     };
   };
-  const parts = Object.fromEntries(['crypt', 'forest', 'shore'].map((region) => [region, partOf(region)]));
+  const parts = Object.fromEntries(['crypt', 'forest', 'shore', 'ravenrest'].map((region) => [region, partOf(region)]));
   let shown = parts.crypt;
 
   const minimapPoint = (x, z) => ({ x: shown.left + x * shown.scale, y: shown.top + z * shown.scale });

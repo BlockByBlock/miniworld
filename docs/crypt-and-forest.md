@@ -1,4 +1,4 @@
-# The crypt, the forest, and the shore
+# The crypt, the forest, the shore, and the village
 
 What stands where, why, and how to add to it. All of it is data in
 `src/data/world.json`; `src/world-data.js` checks that data and says what is wrong.
@@ -31,6 +31,16 @@ What stands where, why, and how to add to it. All of it is data in
  Cliff Path ◀─ Captain's Wreck ─ Field of Anchors ─ Broken Hold ─ Ships' Graveyard ─ Widow's Reef ★
 ```
 
+```
+                          The Well Square
+                                │  everyone safe
+ The Buried Market ─────── Hearth Street ─────── Vale's Forge
+                                │
+                     Behind the Broken Gate ─── Rowan's Archery Yard
+                                │
+                       The Road to Ravenrest
+```
+
 - ★ marks a champion. Those rooms are optional, their gates carry a sign, and each
   champion is worth a skill point.
 - Each side wing is a ring. Its last gate opens from the boss's side, once the seal
@@ -38,9 +48,11 @@ What stands where, why, and how to add to it. All of it is data in
 - The wing left for last has 30% more health and hits 25% harder, except for its
   champion. This follows from the seals, so nothing about it is stored.
 
-- The crypt and the forest are one journey, and the shore is the other. `JOURNEYS` in
-  `src/game/world-rules.js` says where each begins and ends. Only the one the hero is on
-  is loaded; the next is built while they are in the village.
+- The crypt and the forest are one journey, the shore is the second, and Ravenrest full of
+  the dead is the third. `JOURNEYS` in `src/game/world-rules.js` says where each begins
+  and ends. Only the one the hero is on is loaded. The shore is built while they are in the
+  village, and the overrun village behind a loading card, because nobody stops on the way
+  there (`needsNoStop`).
 
 ## The story
 
@@ -56,11 +68,17 @@ Warden's greeting mean something else.
 | Chapter (`state.chapter`) | What the player learns | What moves it on |
 | --- | --- | --- |
 | `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The Warden asks whether the hero brought it. The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
-| `shore` | The Warden is dead, and the dead still walk. Vale knows the crown and reads Wren's chart (`chartRead`), and Elin opens the coast road. Wren comes out in the harbor and says what they did. | The captain's chest with the other half, then the cliff path home |
-| `home` | Wren waits by the gate. | Speaking with Wren, which puts the crown back and wins the run |
+| `shore` | The Warden is dead, and the dead still walk. Vale knows the crown and reads Wren's chart (`chartRead`), and Elin opens the coast road. Wren comes out in the harbor and says what they did. | The captain's chest with the other half, then the cliff path |
+| `ravenrest` | The dead are in the village, and they are after the crown. Rowan, Elin, and Vale are still in it. | The risen Warden, and then its grave (`crown-rest`), where both halves go back |
+| `home` | The dead lie down where they stand, and it is morning. | Speaking with Wren, which wins the run |
 
-This ending stands in for a longer one: the dead overrun Ravenrest while the hero is at
-the shore, and the Warden, risen, is the last fight.
+Nobody has to sit on a throne: the crown only has to be whole and with the Warden.
+
+The gate to the square opens once the yard, the market, and the forge are clear. A tale
+with a `gift` is somebody who hides in one of them. As soon as that room is clear they
+come out and help for the rest of the night, whether or not the hero speaks with them:
+12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). Like the
+strength of the wings, that follows from who is still standing, so nothing is stored.
 
 `storyRole` and `storyStep` in the shared rules decide who in the village matters next
 and what talking to them does. What people in the village say is in `src/main.js`, and a
@@ -82,13 +100,27 @@ one of the dead, and a boss with a `greeting` says it when the fight begins.
 | Forest | Thornstalkers, spiders, tribal shamans, ogres | Gloamwing | |
 | Shore, up to the pier | Crabs, shellbacks behind their shields, toads, spitters, wreckers and their brutes | Mother Gall, Old Fathom | Old Barnacle, Blackpowder Bram |
 | Shore, past the pier | The drowned crew: deckhands, bosuns, gunners, and the tide singers who mend them; wraiths | Captain Pell | The Lantern Widow |
+| Ravenrest | The dead of the crypt and the drowned crew, side by side | The Crypt Warden, risen | |
 
-## Levels
+## Levels and skills
 
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
-level 15: four points by the first seal, seven by the second, ten when the forest
-begins, twelve back in the village, and fourteen at the end. Each of the six champions
-adds one more, and fifteen fill the tree.
+level 15, and every level gives two points (`pointsPerLevel`): 8 by the first seal, 14 by
+the second, 22 back in the village, 26 after the shore, and 28 at the end. Each of the six
+champions adds one more, so nobody ever has more than 34.
+
+A skill has three `levels` in `world.json`. Each has a description and an effect, and the
+effect of a further level only names what changes. The first three skills of a branch cost
+a point per level, and the last one needs all of them at level 3. Then it costs 3, 2, and
+2. Opening one last skill takes 12 points, and all three would take 36. The game refuses
+data in which somebody could afford that, because then there would be nothing to choose.
+
+`learned` is a list of skill ids in the order they were learned. One that is in it twice
+is at level 2.
+
+Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
+the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first,
+and fails if somebody falls or if the slowest takes 1.75 times as long as the fastest.
 
 ## Adding things
 

@@ -157,7 +157,7 @@ export async function fight(dodges) {
     const next = [
       ready('heal') && health < 0.6 && 'heal',
       reaches('guard') && health < 0.85 && 'guard',
-      ...['signature', 'key3', 'key7', 'key8', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
+      ...['signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
     ].find(Boolean);
     if (next) press(String(SLOT_KEYS[next]));
     await frames(2);

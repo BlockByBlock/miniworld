@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cryptAssets, shoreAssets, villageAssets } from '../src/asset-order.js';
+import { cryptAssets, ravenrestAssets, shoreAssets, villageAssets } from '../src/asset-order.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { assets } = WORLD_DATA;
@@ -29,12 +29,13 @@ test('the village has everything it needs, and leaves the crypt for later', () =
   assert.deepEqual(Object.values(enemyProfiles).filter(({ assetKey }) => early.has(assetKey)), [], 'no enemy is needed in the village');
 });
 
-test('the shore can be shown without the crypt, and the crypt leaves the shore for later', () => {
+test('every journey can be shown without the ones before it, and the crypt leaves the shore for later', () => {
   const early = villageAssets(WORLD_DATA);
   const crypt = cryptAssets(WORLD_DATA);
   const shore = shoreAssets(WORLD_DATA);
-  assert.deepEqual(Object.keys(assets).filter((key) => !early.has(key) && !crypt.has(key) && !shore.has(key)), [], 'some model is never loaded');
-  for (const [name, part] of Object.entries({ crypt, shore })) {
+  const ravenrest = ravenrestAssets(WORLD_DATA);
+  assert.deepEqual(Object.keys(assets).filter((key) => !early.has(key) && !crypt.has(key) && !shore.has(key) && !ravenrest.has(key)), [], 'some model is never loaded');
+  for (const [name, part] of Object.entries({ crypt, shore, ravenrest })) {
     for (const key of part) {
       assert.ok(assets[key], `there is no model called ${key}`);
       for (const lenders of lendersOf(key)) {
@@ -44,7 +45,7 @@ test('the shore can be shown without the crypt, and the crypt leaves the shore f
   }
   const { rooms, encounters, enemyProfiles } = WORLD_DATA;
   for (const { id, region } of rooms) {
-    const part = region === 'shore' ? shore : crypt;
+    const part = { shore, ravenrest }[region] ?? crypt;
     for (const [profileKey] of (encounters[id] ?? []).flatMap(({ foes }) => foes)) assert.ok(part.has(enemyProfiles[profileKey].assetKey), `nobody loads ${profileKey}`);
   }
   for (const key of ['sailingShip', 'crab', 'drownedCaptain']) assert.ok(!crypt.has(key), `${key} belongs to the shore`);

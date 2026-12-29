@@ -3,7 +3,7 @@
 
 export const DEEDS_KEY = 'forgotten-crypt:deeds';
 export const RECAP_LIMIT = 8;
-export const SPEEDRUN_SECONDS = 900;
+export const SPEEDRUN_SECONDS = 1200;
 export const INTERRUPT_DEED_TARGET = 3;
 const CHAMPION_DEED_TARGET = 6;
 
@@ -32,7 +32,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'speedrun',
     name: 'Swift Cryptwalker',
-    description: 'Get home in under 15 minutes.',
+    description: 'Finish a run in under 20 minutes.',
   }),
   Object.freeze({
     id: 'heroic_clear',
@@ -357,9 +357,10 @@ const ENEMY_NOTES = {
   oldBarnacle: ['Champion · Barnacle Burrow', 'Put a rock between you when it rushes. Hitting stone leaves it dazed.'],
   powderBram: ['Champion · Powder Store', 'Keep moving. Everything he throws goes off where you stood.'],
   lanternWidow: ['Champion · Widow\'s Reef', 'When the lighthouse turns, stand close to her; only the middle is dark.'],
-  motherGall: ['Boss · Wreckers\' Camp', 'At half health she whistles for the camp. Save key 6 for that.'],
+  motherGall: ['Boss · Wreckers\' Camp', 'At half health she whistles for the camp. Save key 5 for that.'],
   fathom: ['Boss · The Old Harbor', 'Watch the spouts, and lead it over them. Near the end it hardens: key 2.'],
   captain: ['Boss · The Wreck', 'He rings for more crew twice. Stand close when the ship\'s bell tolls.'],
+  risenWarden: ['Boss · Village Square', 'Stronger than in the keep, and in a hurry. It calls the dead of the village to its side.'],
 };
 
 export function buildEncounterJournal(worldData) {
@@ -384,7 +385,7 @@ export function buildEncounterJournal(worldData) {
     })),
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
-      'You start with your main attack and interrupt. Clear a room to earn key 6, and spend the skill points you gain for kills with K.',
+      'You start with your main attack and interrupt. Clear a room to earn key 5, and spend the skill points you gain for kills with K.',
       'Marks on the floor fill up before the blow lands. Step out, or break a glowing cast with key 2.',
       'The wing you leave for last grows stronger, so start with the one your hero likes less.',
       'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',

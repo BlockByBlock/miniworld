@@ -573,6 +573,27 @@ kbd {
   font-size: 8px;
 }
 
+/* How far a learned skill has come. */
+.ability-slot[data-level]::after {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  z-index: 3;
+  color: #ffd76a;
+  font-size: 11px;
+  letter-spacing: -1px;
+  line-height: 12px;
+  content: '•';
+}
+
+.ability-slot[data-level='2']::after {
+  content: '••';
+}
+
+.ability-slot[data-level='3']::after {
+  content: '•••';
+}
+
 .ability-slot .ability-icon {
   display: grid;
   width: 26px;
@@ -1771,7 +1792,7 @@ kbd {
 .hero-shell {
   width: min(1080px, 100%);
   max-height: calc(100vh - 24px);
-  padding: 20px 24px 24px;
+  padding: 0 24px 24px;
   border: 1px solid rgba(235, 217, 179, 0.24);
   border-radius: 16px;
   background: linear-gradient(150deg, rgb(18, 20, 34), rgb(10, 12, 21));
@@ -1819,8 +1840,14 @@ kbd {
   gap: 10px;
 }
 
+/* Stays in view, because it says why a click further down was refused. */
 .hero-header {
-  margin-bottom: 16px;
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin: 0 -24px 6px;
+  padding: 16px 24px 10px;
+  background: rgb(17, 19, 32);
 }
 
 .hero-difficulty,
@@ -1907,6 +1934,33 @@ kbd {
   color: #cbc6d3;
   font-size: 13px;
   line-height: 1.35;
+}
+
+.hero-card-copy .hero-vitality {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.hero-vitality b {
+  color: #fff6e6;
+  font-size: 15px;
+}
+
+.hero-card-copy .hero-vitality-track {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-vitality-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #d8453f, #ff8a6a);
 }
 
 .hero-details.has-beasts {
@@ -2177,8 +2231,55 @@ button.skill:hover {
   color: #a9d4ff;
 }
 
+.skill-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.skill-dots i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid rgba(235, 217, 179, 0.5);
+  border-radius: 50%;
+}
+
+.skill-dots i.is-filled {
+  border-color: #ffd76a;
+  background: #ffd76a;
+  box-shadow: 0 0 6px rgba(255, 215, 106, 0.7);
+}
+
+.skill-next {
+  color: #9d98a9;
+}
+
+.skill-next em {
+  color: #d8c48a;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.skill-next b {
+  color: #ffe6a6;
+  font-weight: 650;
+}
+
 .skill-undo {
+  margin: 2px 0 4px 65px;
+  padding: 3px 9px;
+  border: 1px solid rgba(255, 224, 138, 0.4);
+  border-radius: 6px;
+  background: transparent;
   color: #ffe08a;
+  font-size: 12px;
+}
+
+.skill-undo:hover {
+  background: rgba(255, 224, 138, 0.14);
+}
+
+.skill.is-mastered .hero-icon {
+  border-color: #ffd76a;
 }
 
 .skill.is-learned .hero-icon {
@@ -2361,7 +2462,12 @@ button.skill.is-ready:hover {
 
 @media (max-width: 760px) {
   .hero-shell {
-    padding: 14px;
+    padding: 0 14px 14px;
+  }
+
+  .hero-header {
+    margin-inline: -14px;
+    padding: 12px 14px 8px;
   }
 
   .hero-roster {

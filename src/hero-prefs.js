@@ -1,4 +1,4 @@
-// Remembers the last hero, plus each hero's last key 6 ability and the skills
+// Remembers the last hero, plus each hero's last key 5 ability and the skills
 // they learned in their last run, so the next one starts from the player's own
 // choices.
 

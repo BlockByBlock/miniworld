@@ -100,10 +100,10 @@ test('a hero who walks on their own gets around the furniture to anyone in the r
 
 test('furniture leaves every chest, guardian, and landmark reachable', () => {
   const walkable = createWalkable();
-  // Nobody walks from the crypt to the forest or the shore, so each has its own way in.
+  // Nobody walks from one of these places to the next, so each has its own way in.
   const forestStart = WORLD_DATA.passages.find(({ to }) => to.roomId === 'forestEdge').to.position;
   const reach = (x, z) => {
-    const start = z < -200 ? JOURNEYS.shore.entrance : z < -100 ? { x: forestStart[0], z: forestStart[1] } : JOURNEYS.crypt.entrance;
+    const start = z < -330 ? JOURNEYS.ravenrest.entrance : z < -200 ? JOURNEYS.shore.entrance : z < -100 ? { x: forestStart[0], z: forestStart[1] } : JOURNEYS.crypt.entrance;
     const end = findPath(walkable, start, { x, z }).at(-1);
     return Math.hypot(end.x - x, end.z - z);
   };

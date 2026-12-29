@@ -22,6 +22,9 @@ const PARTICLE_STYLE = {
   drowned: { color: 0x80f8d8, count: 110, rise: 1.8, life: 6, size: 0.5, swirl: 0.6 },
   wreck: { color: 0x70ffd8, count: 140, rise: 2.6, life: 5, size: 0.54, swirl: 0.8 },
   dawn: { color: 0xffe8b8, count: 80, rise: 1, life: 7, size: 0.42, swirl: 0.6 },
+  // Sparks from the burning roofs, and what the crown stirs up.
+  fallen: { color: 0xff9848, count: 100, rise: 2.8, life: 5, size: 0.4, swirl: 0.6 },
+  risen: { color: 0xe890ff, count: 150, rise: 2.6, life: 5, size: 0.52, swirl: 0.9 },
 };
 
 const MAX_ROOMS = 24;

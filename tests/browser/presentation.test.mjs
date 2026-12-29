@@ -65,7 +65,7 @@ test('the village and the crypt both render within budget, with every message re
     assert.ok(crypt > 100, `the crypt drew ${crypt} colors`);
 
     const { programs: baselinePrograms } = await visitRooms(page, roomsOn('crypt'));
-    // A cleared room earns key 6.
+    // A cleared room earns key 5.
     await page.evaluate(() => {
       window.__cryptTest.placeAt(-26, 9);
       window.__cryptTest.clearRoom();
@@ -79,9 +79,9 @@ test('the village and the crypt both render within budget, with every message re
     // Warden stands idle while the view settles.
     const beforeCast = await settledMetrics(page);
     assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
-    await page.keyboard.press('5');
+    await page.keyboard.press('4');
     await page.waitForFunction(() => /ward active/i.test(document.querySelector('#toast').textContent));
-    // Key 6 brings the bull out for the first time, so its model must already be uploaded.
+    // Key 5 brings the bull out for the first time, so its model must already be uploaded.
     await page.waitForFunction(() => {
       if (window.__cryptTest.snapshot().companions.length === 2) return true;
       window.__cryptTest.useAction('signature');
@@ -157,6 +157,35 @@ test('whoever comes home through the forest finds the way to a shore that render
     const shore = await countColors(page);
     assert.ok(shore > 100, `the shore drew ${shore} colors`);
     await visitRooms(page, roomsOn('shore'));
+    assert.deepEqual(problems, []);
+  }, { draw: true });
+});
+
+test('the road home from the shore leads into a village that renders within budget, down to its last moment', { timeout: 120_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const problems = collectProblems(page);
+    await page.goto(`${origin}/?e2e&scene=shoreRoad&hero=beastmaster`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__gameReady === true);
+    const { exit } = JOURNEYS.shore;
+    await page.evaluate(([x, z]) => window.__cryptTest.placeAt(x, z), [exit.x, exit.z]);
+    // There is no stop on the way.
+    await page.waitForFunction(() => window.__cryptTest.whereabouts().roomId === 'ravenRoad');
+    assert.equal(await page.evaluate(() => window.__cryptTest.whereabouts().mode), 'dungeon');
+    const village = await countColors(page);
+    assert.ok(village > 100, `the village drew ${village} colors`);
+    const { programs } = await visitRooms(page, roomsOn('ravenrest'));
+
+    // The crown goes back, and the crowd around the square lies down.
+    await page.evaluate(() => {
+      window.__cryptTest.clearRoom();
+      window.__cryptTest.placeAt(-1.2, -433);
+    });
+    await page.waitForFunction(() => /put the crown back/i.test(document.querySelector('#interaction').textContent));
+    await page.keyboard.press('e');
+    await page.waitForTimeout(3000);
+    const atRest = await sampleMetrics(page);
+    const verdict = evaluateFrameBudget({ ...atRest, programGrowth: atRest.programs - programs, geometryGrowth: 0 }, PERFORMANCE_BUDGET);
+    assert.equal(verdict.ok, true, `the last moment: ${verdict.violations.join('; ')}`);
     assert.deepEqual(problems, []);
   }, { draw: true });
 });

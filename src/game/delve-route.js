@@ -1,5 +1,5 @@
 // The one route of a whole run: from Ravenrest through the crypt and the forest,
-// home, along the shore, and home again. Shared by tests/game-core.test.mjs,
+// home, along the shore, and through the village once the dead are in it. Shared by tests/game-core.test.mjs,
 // tests/browser/delve.test.mjs, and tools/crypt-headless.mjs, so the walkthrough
 // exists exactly once.
 //
@@ -10,7 +10,7 @@ import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { learnBlock } from './skill-tree.js';
+import { isMastered, learnBlock, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -26,7 +26,7 @@ const champion = (...steps) => steps.map((step) => ({ ...step, champion: true })
 const VILLAGE_STEPS = [
   move(-3, 0), move(-3, 6), move(0.8, 9.6),
   { type: 'talkTo', role: 'Hunter' },
-  { type: 'tick', delta: 1.0 },
+  { type: 'tick', delta: 1.0, leadsTo: 'dungeon' },
 ];
 
 // From the crypt's door to the village.
@@ -70,7 +70,7 @@ export const CRYPT_STEPS = [
 export const VILLAGE_STOP_STEPS = [
   move(0.5, 7), move(5, 5), { type: 'talkTo', role: 'Artificer' },
   move(0.5, 7), move(-3, 6), move(-5.2, 4.6), { type: 'talkTo', role: 'Town guard' },
-  { type: 'tick', delta: 1.0 },
+  { type: 'tick', delta: 1.0, leadsTo: 'dungeon' },
 ];
 
 // From cove to cove along the shore, around to the wreck, and home over the cliffs.
@@ -91,10 +91,24 @@ export const SHORE_STEPS = [
   gate('coast-road'), move(-55, -296), move(-69, -296),
 ];
 
-// Wren is waiting, with the other hand to carry the crown.
+// Up the road into the overrun village: Rowan in the archery yard, Elin at the
+// market, Vale in the forge, and then the Warden in the square.
+export const RAVENREST_STEPS = [
+  move(0, -350), gate('raven-gate'), move(0, -360), clear('ravenGate'), move(10.5, -367),
+  gate('raven-yard'), move(21, -367), clear('ravenYard'), move(20, -367), gate('raven-yard'), move(10, -367), move(0, -375.5),
+  gate('raven-street'), move(0, -386), clear('ravenStreet'), move(-11.5, -395),
+  gate('raven-market'), move(-22, -395), clear('ravenMarket'), move(-21, -395), gate('raven-market'), move(-11, -395), move(11.5, -395),
+  gate('raven-forge'), move(22, -395), clear('ravenForge'), move(21, -395), gate('raven-forge'), move(11, -395), move(0, -405.5),
+  gate('raven-square'), move(0, -416), boss('ravenSquare'), move(0, -432.8), chest('crown-rest'),
+  { type: 'tick', delta: 0.2, leadsTo: 'town' },
+];
+
+// In the morning, Wren is waiting.
 const HOMECOMING_STEPS = [move(-3, 10), { type: 'talkTo', role: 'Lost hero' }];
 
-export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...HOMECOMING_STEPS];
+export const DELVE_STEPS = [
+  ...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...RAVENREST_STEPS, ...HOMECOMING_STEPS,
+];
 
 // How far away a foe can be for this ability to be worth using. One the hero
 // casts on themselves is worth it as soon as a foe is near.
@@ -106,12 +120,17 @@ export function worthUsing(ability, { distance, health }) {
   return ability.kind !== 'blink' || health < 0.5;
 }
 
-// The next skill to learn, filling the branches in the given order, or null when
-// everything is learned or the points have to be saved up for it.
+// The next skill to learn or to raise, filling the branches in the given order, or
+// null when everything is learned or the points have to be saved up for it. Within
+// a branch, all skills but the last one rise together.
 export function nextSkill(hero, { learned, points }, branches = [0, 1, 2]) {
   for (const index of branches) {
-    const next = hero.tree[index].skills.find(({ id }) => !learned.includes(id));
-    if (next) return learnBlock(hero, { learned, points }, next.id) === null ? next.id : null;
+    const open = hero.tree[index].skills.filter((skill) => !isMastered(learned, skill));
+    if (open.length === 0) continue;
+    const others = open.filter((skill) => skill !== hero.tree[index].skills.at(-1));
+    const [{ id }] = (others.length > 0 ? others : open)
+      .sort((first, second) => skillLevel(learned, first.id) - skillLevel(learned, second.id));
+    return learnBlock(hero, { learned, points }, id) === null ? id : null;
   }
   return null;
 }
@@ -195,7 +214,7 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const distance = distanceTo(foes[0]);
     const slot = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
-      ...['signature', 'key3', 'key7', 'key8'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
+      ...['signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
       'interrupt', 'attack',
     ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
     if (slot) {

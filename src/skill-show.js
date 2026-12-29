@@ -123,14 +123,16 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       flash(at(hand, 1), 0xffa050, 0.8);
     },
     earthsplitter({ lines, ability }) {
-      const steps = 8;
+      // A crack that runs everywhere needs fewer pieces in each direction.
+      const steps = lines.length > 3 ? 6 : 8;
+      const size = 1.35 * (ability.width / 2.4);
       for (const line of lines) {
         const turn = turnOf(line);
         alongLine(line, steps, (spot, share, index) => {
           if (index === 0) return;
           const delay = share * 0.3;
-          sigil(spot, 1.35, SIGIL.cracks, 0x08040a, { reveal: REVEAL.spread, appear: 0.1, delay, life: 3.4, turn: random(0, TAU), grow: 1, additive: 0, alpha: 0.85, core: 0x08040a });
-          sigil(spot, 1.35, SIGIL.cracks, 0xff6a24, { reveal: REVEAL.spread, appear: 0.1, delay, life: ability.burn ? 3.6 : 1.9, turn: random(0, TAU), grow: 1, core: 0xffd890 });
+          sigil(spot, size, SIGIL.cracks, 0x08040a, { reveal: REVEAL.spread, appear: 0.1, delay, life: 3.4, turn: random(0, TAU), grow: 1, additive: 0, alpha: 0.85, core: 0x08040a });
+          sigil(spot, size, SIGIL.cracks, 0xff6a24, { reveal: REVEAL.spread, appear: 0.1, delay, life: ability.burn ? 3.6 : 1.9, turn: random(0, TAU), grow: 1, core: 0xffd890 });
           // Slabs of floor pushed up on both sides.
           for (const side of [-1, 1]) {
             chunk({
@@ -177,7 +179,8 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
   const ZONES = {
     flameWall: {
       begin(zone, ability) {
-        const parts = 5;
+        // Close enough together to leave no gap, however long the wall is.
+        const parts = Math.round(ability.length / 1.4);
         for (let index = 0; index < parts; index += 1) {
           const share = (index + 0.5) / parts;
           const spot = wallSpot(zone, ability, share);
@@ -326,8 +329,8 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     linger(look, zone, ability) {
       ZONES[look]?.linger(zone, ability);
     },
-    meteorFalling(position, seconds) {
-      sigil(position, 1.7, SIGIL.fire, 0xff5a1c, { appear: seconds * 0.7, life: seconds + 0.15, spin: 1.4, grow: 1, core: 0xffe0a0, alpha: 0.8 });
+    meteorFalling(position, seconds, radius) {
+      sigil(position, radius * 0.77, SIGIL.fire, 0xff5a1c, { appear: seconds * 0.7, life: seconds + 0.15, spin: 1.4, grow: 1, core: 0xffe0a0, alpha: 0.8 });
       fall(position, seconds);
     },
     meteorLanded(position, radius) {

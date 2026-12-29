@@ -5,7 +5,7 @@
 import { planRun } from './game/crypt-plan.js';
 import { normalizeHeroChoice } from './game/heroes.js';
 import { pointsSpent, progressOf, withoutSkill } from './game/skill-tree.js';
-import { CHAPTERS, journeyOf, zoneContains } from './game/world-rules.js';
+import { CHAPTERS, JOURNEYS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
 
@@ -50,8 +50,10 @@ function isValidStory(value, world) {
   if (!CHAPTERS.includes(chapter) || !isBoolean(chartRead) || !isBoolean(inTown)) return false;
   if (chapter === 'crypt') return !chartRead && !inTown && journeyOf(world.roomBranch, value.roomId) === 'crypt';
   if (!value.openedChests.includes('warden-spoils')) return false;
-  if (chapter === 'home') return inTown && value.openedChests.includes('captain-chest');
-  return inTown || (chartRead && journeyOf(world.roomBranch, value.roomId) === 'shore');
+  if (chapter !== 'shore' && !value.openedChests.includes('captain-chest')) return false;
+  if (chapter === 'home') return inTown && value.openedChests.includes('crown-rest');
+  if (inTown) return !JOURNEYS[chapter].needsNoStop;
+  return chartRead && journeyOf(world.roomBranch, value.roomId) === chapter;
 }
 
 export function isValidCheckpoint(value, world) {
