@@ -198,11 +198,11 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
     const s1 = Math.sin(a1);
     positions.push(
       c0 * innerR, 0, s0 * innerR,
+      c1 * outerR, 0, s1 * outerR,
       c0 * outerR, 0, s0 * outerR,
-      c1 * outerR, 0, s1 * outerR,
       c0 * innerR, 0, s0 * innerR,
-      c1 * outerR, 0, s1 * outerR,
       c1 * innerR, 0, s1 * innerR,
+      c1 * outerR, 0, s1 * outerR,
     );
   }
   const geometry = new THREE.BufferGeometry();
@@ -212,6 +212,8 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
 
 // Multi-part hostile crimson/gold selection reticle that cleanly separates
 // targeted enemies from purple Ward/Loot visuals.
+// It lies on the floor, so only its top is drawn. Both sides would take two passes,
+// and a shader for the one that nobody sees.
 export function createHostileReticle(scene) {
   const root = new THREE.Group();
   root.name = 'selected-target-marker';
@@ -238,7 +240,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.86,
     depthWrite: false,
-    side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
@@ -251,7 +252,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.92,
     depthWrite: false,
-    side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
   });
   const ticks = new THREE.Mesh(buildChevronTicksGeometry(), ticksMat);
@@ -263,7 +263,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.78,
     depthWrite: false,
-    side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
   });
   const bossRing = new THREE.Mesh(buildDashedRingGeometry(), bossRingMat);

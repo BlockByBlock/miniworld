@@ -35,7 +35,7 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
   { name: heroId, choice: { heroId, learned: [] } },
   ...tree.flatMap(({ skills }) => skills).flatMap(({ id, versions }) => [
     { name: id, choice: upTo(heroId, id, 2) },
-    ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 5) })),
+    ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 2 + version.levels.length) })),
   ]),
 ]);
 const lookOf = (ability) => ability.look ?? ability.icon;

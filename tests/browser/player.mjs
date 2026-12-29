@@ -108,8 +108,13 @@ export async function openGame(page, url) {
       await page.keyboard.press('k');
       for (let entry = await next(); entry; entry = await next()) {
         const { length } = (await view()).hero.learned;
-        // One of the two versions of a skill has a button of its own.
-        await page.locator(`[data-${entry.includes('.') ? 'version' : 'skill'}="${entry}"]`).click();
+        // In rows, a skill has to be opened first. One of the two versions of a skill
+        // has a button of its own.
+        const [skillId, version] = entry.split('.');
+        const tile = page.locator(`[data-tile="${skillId}"]`);
+        const isInRows = await tile.count() > 0;
+        if (isInRows) await tile.click();
+        await page.locator(version ? `[data-version="${entry}"]` : `[data-${isInRows ? 'learn' : 'skill'}="${entry}"]`).click();
         assert.equal((await view()).hero.learned.slice(length).join(), entry, `could not learn ${entry}`);
       }
       await page.keyboard.press('Escape');

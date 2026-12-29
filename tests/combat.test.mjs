@@ -4,10 +4,7 @@ import test from 'node:test';
 import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
 import { planRun } from '../src/game/crypt-plan.js';
 import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
-import {
-  canLearnMore, entryFor, experienceFrom, learnBlock, nextCost, normalizeLearned, pathTo, pointsLeft, pointsSpent, progressFrom, progressOf,
-  SKILL_LEVELS, withoutSkill,
-} from '../src/game/skill-tree.js';
+import { highestLevel, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
@@ -249,7 +246,7 @@ test('nothing that a skill started outlives it', () => {
   for (const [heroId, entry, slot, ...others] of [
     ['mage', 'meteor_shower', 'signature', 'pyroclasm'], ['mage', 'flame_wall.ring_of_fire', 'skill1'], ['mage', 'blizzard.eye_of_the_storm', 'skill2'],
     ['mage', 'ember_splash.scorched_ground', 'attack'], ['mage', 'echo.your_double', 'signature', 'firestarter', 'pyroclasm'],
-    ['berserker', 'aftershock', 'interrupt'], ['berserker', 'thrown_axe.stuck_axe', 'skill2'], ['berserker', 'earthsplitter.fault_line', 'skill3'],
+    ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
     ['knight', 'war_banner', 'skill3'], ['knight', 'endless_whirlwind', 'signature'], ['knight', 'hammer_of_dawn.judgment_day', 'skill3'],
     ['beastmaster', 'thorn_snare.hedge', 'skill2'], ['beastmaster', 'volley.hunting_rain', 'skill3'],
   ]) {
@@ -283,9 +280,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
     for (const version of [0, 1]) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {
         const wanted = [branch, ...hero.tree.filter((other) => other !== branch)]
-          .flatMap(({ skills }) => skills.flatMap(({ id, versions }) => Array.from(
-            { length: SKILL_LEVELS }, (_, index) => entryFor(id, index === 2 ? versions[version] : null),
-          )));
+          .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, highestLevel(skill), skill.versions[version])));
         const learned = normalizeLearned(hero, wanted);
         const enemies = [
           foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),

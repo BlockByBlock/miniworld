@@ -1,11 +1,11 @@
-// What a hit leaves on an enemy: ice, daze, fear, wounds that go on hurting. No
+// What a hit leaves on an enemy: ice, daze, wounds that go on hurting. No
 // THREE, no DOM. Everything is a plain number on the enemy, so it can be saved.
 
 // Wounds that take health for a while.
 export const WOUNDS = Object.freeze(['burn', 'bleed', 'poison']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
-const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'fearTimer', 'rootTimer', 'exposeTimer', 'pinWait'];
+const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'pinWait'];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
 // about every wound in every frame.
@@ -29,6 +29,8 @@ export function clearStatuses(target) {
   target.chill = 0;
   // Blows that wait for time to go on.
   target.held = 0;
+  // Whether the hero has cut it before.
+  target.wasCut = false;
   for (const kind of WOUNDS) clearWound(target, kind);
   return target;
 }

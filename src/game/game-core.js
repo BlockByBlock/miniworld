@@ -278,8 +278,8 @@ export function createGameCore({
   }
 
   const eventNames = {
-    'enemy-hit': ({ enemy, amount, slot, source, label }) => ['enemy-damaged', {
-      target: enemy.id, action: slot ?? label ?? source, damage: amount, hp: enemy.hp,
+    'enemy-hit': ({ enemy, amount, slot, source, label, ability }) => ['enemy-damaged', {
+      target: enemy.id, action: slot ?? label ?? source, move: slot === 'attack' ? ability?.id : undefined, damage: amount, hp: enemy.hp,
     }],
     'level-up': ({ level }) => ['level-up', { level }],
     'last-stand': () => ['last-stand', {}],
@@ -662,10 +662,11 @@ export function createGameCore({
     }
     if (reason) return { ok: false, reason };
     if (ability.rush) rushTo(target);
+    const recovery = combat.recoveryFor(slot);
     combat.begin(slot);
     combat.release(slot, target);
     state.started = true;
-    return { ok: true, action: slot };
+    return { ok: true, action: slot, recovery };
   }
 
   function setHero(heroId) {

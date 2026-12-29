@@ -191,10 +191,43 @@ const SFX_RECIPES = {
     { noise: { duration: 0.2, gain: 0.04, frequency: 1100 } },
     { tone: { frequency: 620, endFrequency: 140, duration: 0.3, gain: 0.028, type: 'triangle' } },
   ],
-  'war-cry': [
-    { noise: { duration: 0.34, gain: 0.048, frequency: 640 } },
-    { tone: { frequency: 150, endFrequency: 92, duration: 0.44, gain: 0.036, type: 'sawtooth' } },
-    { tone: { frequency: 226, endFrequency: 138, duration: 0.4, gain: 0.02, type: 'square' } },
+  blood: [
+    { noise: { duration: 0.16, gain: 0.045, frequency: 620 } },
+    { tone: { frequency: 190, endFrequency: 60, duration: 0.18, gain: 0.026, type: 'sawtooth' } },
+  ],
+  fed: [
+    { tone: { frequency: 98, endFrequency: 196, duration: 0.5, gain: 0.04, type: 'sawtooth' } },
+    { tone: { frequency: 147, endFrequency: 294, duration: 0.55, gain: 0.024, type: 'triangle' } },
+  ],
+  // A blade that bites into a body, and one with everything behind it.
+  'axe-lands': [
+    { noise: { duration: 0.07, gain: 0.034, frequency: 900 } },
+    { tone: { frequency: 170, endFrequency: 80, duration: 0.09, gain: 0.024, type: 'triangle' } },
+  ],
+  skull: [
+    { noise: { duration: 0.12, gain: 0.07, frequency: 1500 } },
+    { tone: { frequency: 130, endFrequency: 42, duration: 0.3, gain: 0.06, type: 'triangle' } },
+    { tone: { frequency: 720, endFrequency: 240, duration: 0.12, gain: 0.02, type: 'square' } },
+  ],
+  'axes-home': [
+    { noise: { duration: 0.28, gain: 0.05, frequency: 1700 } },
+    { tone: { frequency: 160, endFrequency: 430, duration: 0.26, gain: 0.026, type: 'triangle' } },
+  ],
+  caught: [
+    { noise: { duration: 0.05, gain: 0.04, frequency: 2300 } },
+    { tone: { frequency: 300, endFrequency: 220, duration: 0.12, gain: 0.026, type: 'triangle' } },
+  ],
+  stone: [
+    { noise: { duration: 0.05, gain: 0.026, frequency: 700 } },
+    { tone: { frequency: 150, endFrequency: 110, duration: 0.08, gain: 0.018, type: 'triangle' } },
+  ],
+  'stones-full': [
+    { noise: { duration: 0.16, gain: 0.036, frequency: 480 } },
+    { tone: { frequency: 98, endFrequency: 147, duration: 0.3, gain: 0.034, type: 'triangle' } },
+  ],
+  boulder: [
+    { noise: { duration: 0.35, gain: 0.06, frequency: 300 } },
+    { tone: { frequency: 66, endFrequency: 44, duration: 0.7, gain: 0.05, type: 'sawtooth' } },
   ],
   'thrown-axe': [
     { noise: { duration: 0.24, gain: 0.04, frequency: 1150 } },

@@ -2351,7 +2351,7 @@
       },
       "berserker": {
         "name": "Berserker",
-        "tagline": "Gets more dangerous the closer to death.",
+        "tagline": "Strikes first, asks nobody. Every branch is another way to fight.",
         "color": "#f08a45",
         "portrait": "/assets/portraits/berserker.webp",
         "assetKey": "barbarian",
@@ -2385,185 +2385,268 @@
             "clip": "Cheer", "clipSpeed": 2.4, "sound": "frenzy"
           }
         },
+        "style": {
+          "name": "Axe Swing",
+          "text": "Chop, chop, and a heavy swing. A chop hits everyone in front of you for {moves.chop1.damage} damage, and the swing for {moves.swing.damage}. Your first skill gives you a style of your own.",
+          "moves": {
+            "chop1": { "at": 1, "name": "Chop", "damage": 19, "wardenDamage": 14, "clip": "2H_Melee_Attack_Chop" },
+            "chop2": {
+              "at": 2, "name": "Chop", "damage": 19, "wardenDamage": 14, "clip": "1H_Melee_Attack_Slice_Diagonal",
+              "clipSpeed": 1.4
+            },
+            "swing": {
+              "at": 3, "name": "Heavy Swing", "damage": 30, "wardenDamage": 22, "arcDegrees": 200,
+              "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.3
+            }
+          }
+        },
         "tree": [
           {
-            "name": "Rage",
+            "name": "Blood",
+            "style": {
+              "name": "Blood",
+              "text": "Cut, cut, Devour. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Devour hits for {moves.devour.damage}, and gives back all the health you spent and a little more.",
+              "moves": {
+                "cut1": {
+                  "at": 1, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 21,
+                  "wardenDamage": 15, "costPct": 0.03, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+                  "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.5
+                },
+                "cut2": {
+                  "at": 2, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 21,
+                  "wardenDamage": 15, "costPct": 0.03, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+                  "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.5
+                },
+                "devour": {
+                  "at": 3, "name": "Devour", "kind": "melee", "family": "cut", "icon": "devour", "color": "#ff2f3f", "damage": 36,
+                  "wardenDamage": 26, "devourPct": 1.3, "cooldown": 0.75, "range": 4.2, "arcDegrees": 200, "windup": 0.24,
+                  "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "bash"
+                }
+              }
+            },
             "ultimate": {
               "id": "bloodMoon", "name": "Blood Moon", "short": "Blood Moon", "icon": "bloodMoon", "color": "#ff3b3b",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
               "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
-              "form": { "seconds": 12, "every": 0.8, "size": 1.7, "healPct": 0.05 },
-              "again": { "after": 0.1, "pct": 0.3 },
+              "form": { "seconds": 12, "every": 0.8, "size": 1.7, "healPct": 0.05 }, "again": { "after": 0.1, "pct": 0.3 },
               "description": "For {form.seconds} seconds you are a giant and cannot die. Every swing hits the whole room and heals you by {form.healPct%}, and at the end the moon itself comes down. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
             },
             "skills": [
               {
-                "id": "blood_price", "name": "Blood Price", "icon": "surge",
-                "text": "Missing health makes you up to {lowHealthPowerPct%} stronger instead of 40%.",
-                "levels": [{ "passives": { "lowHealthPowerPct": 0.7 } }, { "passives": { "lowHealthPowerPct": 0.95 } }],
+                "id": "heavy_cuts", "name": "Heavy Cuts", "icon": "heavyCuts", "row": 0, "onlyWith": ["go_mad"],
+                "text": "Every cut hits {cuts.damagePct%} harder. That is all it does.",
+                "levels": [{ "passives": { "cuts": { "damagePct": 0.25 } } }, { "passives": { "cuts": { "damagePct": 0.45 } } }],
                 "versions": [
                   {
-                    "id": "on_the_edge", "name": "On the Edge",
-                    "text": "Missing health makes you up to {lowHealthPowerPct%} stronger. Below a third of your vitality you hit {edge.pct%} harder on top of that and take {edge.damageTakenMult-%} less damage.",
-                    "levels": [
-                      { "passives": { "lowHealthPowerPct": 0.9, "edge": { "below": 0.34, "pct": 1, "damageTakenMult": 0.75 } } },
-                      { "passives": { "lowHealthPowerPct": 1.05, "edge": { "pct": 1.2, "damageTakenMult": 0.67 } } },
-                      { "passives": { "lowHealthPowerPct": 1.3, "edge": { "pct": 1.8, "damageTakenMult": 0.5 } } }
-                    ]
+                    "id": "butcher", "name": "Butcher",
+                    "text": "Every cut hits {cuts.damagePct%} harder.",
+                    "levels": [{ "passives": { "cuts": { "damagePct": 0.8 } } }]
                   },
                   {
-                    "id": "open_wounds", "name": "Open Wounds",
-                    "text": "Missing health makes you up to {lowHealthPowerPct%} stronger. Axe Swing makes enemies bleed for {attack.bleed.damage} damage over {attack.bleed.seconds} seconds, and up to {attack.bleed.hurtPct%} more the more hurt you are.",
-                    "levels": [
-                      {
-                        "abilities": { "attack": { "bleed": { "damage": 24, "seconds": 4, "hurtPct": 1.5 } } },
-                        "passives": { "lowHealthPowerPct": 0.9 }
-                      },
-                      { "abilities": { "attack": { "bleed": { "damage": 34, "hurtPct": 1.8 } } }, "passives": { "lowHealthPowerPct": 1.05 } },
-                      { "abilities": { "attack": { "bleed": { "damage": 54, "hurtPct": 2.5 } } }, "passives": { "lowHealthPowerPct": 1.3 } }
-                    ]
+                    "id": "deep_cuts", "name": "Deep Cuts",
+                    "text": "Every cut hits {cuts.damagePct%} harder, and the wound bleeds for {cuts.bleed.damage} more over {cuts.bleed.seconds} seconds.",
+                    "levels": [{ "passives": { "cuts": { "damagePct": 0.5, "bleed": { "damage": 24, "seconds": 4 } } } }]
                   }
                 ]
               },
               {
-                "id": "war_cry", "name": "War Cry", "icon": "warCry", "needs": 2,
-                "text": "A roar makes nearby enemies cower for {skill1.stun.seconds} seconds, and your next {skill1.empower.hits} swings hit {skill1.empower.pct%} harder.",
+                "id": "fed", "name": "Fed", "icon": "fed", "row": 0,
+                "text": "Every {fed.every} kills make you {fed.pct%} stronger and a little bigger, for the rest of the run. That happens up to {fed.most} times, and counts everyone you have already killed.",
+                "levels": [
+                  { "passives": { "fed": { "every": 10, "pct": 0.03, "most": 10, "size": 0.025, "biggest": 0.3 } } },
+                  { "passives": { "fed": { "every": 8, "pct": 0.045 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "never_full", "name": "Never Full",
+                    "text": "Every {fed.every} kills make you {fed.pct%} stronger and a little bigger, for the rest of the run. It never stops.",
+                    "levels": [{ "passives": { "fed": { "every": 6, "pct": 0.045, "most": null, "biggest": 0.45 } } }]
+                  },
+                  {
+                    "id": "big_and_fat", "name": "Big and Fat",
+                    "text": "Every {fed.every} kills make you {fed.pct%} stronger and a little bigger, up to {fed.most} times. You also have {fed.hpPct%} more health.",
+                    "levels": [{ "passives": { "fed": { "pct": 0.06, "biggest": 0.45, "hpPct": 0.35 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "go_mad", "name": "Go Mad", "icon": "goMad", "row": 0,
+                "text": "Lose control: {skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each. When nobody is near, you jump at the next one by yourself. Ready again after {skill1.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill1": {
-                        "name": "War Cry", "kind": "burst", "icon": "warCry", "color": "#ff8a5c", "damage": 8, "wardenDamage": 6,
-                        "cooldown": 13, "range": 5.5, "radius": 5.5, "interrupts": true, "stun": { "seconds": 2, "warden": 0.8 },
-                        "empower": { "hits": 5, "pct": 0.6 }, "windup": 0.2, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2.4,
-                        "sound": "war-cry"
+                        "name": "Go Mad", "kind": "madness", "family": "cut", "icon": "goMad", "color": "#ff3b2f", "radius": 3.6,
+                        "lunge": 7, "range": 8, "windup": 0.08, "recovery": 0.2, "clip": "Cheer", "clipSpeed": 3,
+                        "sound": "frenzy", "damage": 11, "wardenDamage": 8, "count": 10, "every": 0.11, "cooldown": 14
                       }
                     }
                   },
-                  { "abilities": { "skill1": { "stun": { "seconds": 2.3 }, "empower": { "hits": 6, "pct": 0.75 }, "range": 6, "radius": 6 } } }
+                  { "abilities": { "skill1": { "damage": 16, "wardenDamage": 12, "cooldown": 12 } } }
                 ],
                 "versions": [
                   {
-                    "id": "terror", "name": "Terror",
-                    "text": "Nearby enemies flee for {skill1.fear.seconds} seconds and take {skill1.expose.pct%} more damage while they run. Your next {skill1.empower.hits} swings hit {skill1.empower.pct%} harder.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "name": "Terror", "stun": null, "fear": { "seconds": 3, "warden": 1 },
-                            "expose": { "pct": 0.35, "seconds": 3, "warden": 3 }, "empower": { "hits": 7, "pct": 0.9 },
-                            "range": 6.5, "radius": 6.5
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "fear": { "seconds": 3.4 }, "expose": { "pct": 0.45, "seconds": 3.4 },
-                            "empower": { "hits": 8, "pct": 1.1 }, "range": 7, "radius": 7
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "fear": { "seconds": 4.2 }, "expose": { "pct": 0.75, "seconds": 4.2, "warden": 4.2 },
-                            "empower": { "hits": 10, "pct": 0.95 }, "range": 8, "radius": 8
-                          }
-                        }
-                      }
-                    ]
+                    "id": "twenty", "name": "Out of Control",
+                    "text": "{skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each. When nobody is near, you jump at the next one by yourself.",
+                    "levels": [{ "abilities": { "skill1": { "count": 22, "damage": 17, "wardenDamage": 12 } } }]
                   },
                   {
-                    "id": "thunder_voice", "name": "Thunder Voice",
-                    "text": "The roar deals {skill1.damage} damage to everyone near, breaks their shields, and makes them cower for {skill1.stun.seconds} seconds. Your next {skill1.empower.hits} swings hit {skill1.empower.pct%} harder.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "name": "Thunder Voice", "damage": 70, "wardenDamage": 50, "breaksShields": true,
-                            "empower": { "hits": 6, "pct": 0.85 }, "range": 6.5, "radius": 6.5
-                          }
-                        }
-                      },
-                      { "abilities": { "skill1": { "damage": 95, "wardenDamage": 68, "empower": { "hits": 7, "pct": 1 }, "range": 7, "radius": 7 } } },
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "damage": 150, "wardenDamage": 108, "stun": { "seconds": 2.8, "warden": 1.2 },
-                            "empower": { "hits": 8, "pct": 1.4 }, "range": 8, "radius": 8
-                          }
-                        }
-                      }
-                    ]
+                    "id": "blood_drunk", "name": "Blood Drunk",
+                    "text": "{skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each, and every one of them heals {skill1.healPct%} of your health.",
+                    "levels": [{ "abilities": { "skill1": { "count": 12, "damage": 20, "wardenDamage": 14, "healPct": 0.03 } } }]
                   }
                 ]
               },
               {
-                "id": "red_mist", "name": "Red Mist", "icon": "redMist", "needs": 3,
-                "text": "Each kill makes Blood Frenzy last {frenzyPerKill} seconds longer.",
-                "levels": [{ "passives": { "frenzyPerKill": 2.5 } }, { "passives": { "frenzyPerKill": 3.2 } }],
+                "id": "thick_blood", "name": "Thick Blood", "icon": "thickBlood", "row": 1,
+                "text": "You have {maxHpPct%} more health, so there is more to spend.",
+                "levels": [{ "passives": { "maxHpPct": 0.25 } }, { "passives": { "maxHpPct": 0.5 } }],
                 "versions": [
                   {
-                    "id": "faster_and_faster", "name": "Faster and Faster",
-                    "text": "Each kill makes Blood Frenzy last {frenzyPerKill} seconds longer and your swings {frenzyHaste.pct%} faster still, up to {frenzyHaste.max} kills.",
-                    "levels": [
-                      { "passives": { "frenzyPerKill": 3.5, "frenzyHaste": { "pct": 0.08, "max": 4 } } },
-                      { "passives": { "frenzyPerKill": 3.8, "frenzyHaste": { "pct": 0.1 } } },
-                      { "passives": { "frenzyPerKill": 4.5, "frenzyHaste": { "pct": 0.12, "max": 5 } } }
-                    ]
+                    "id": "ox", "name": "Heart of an Ox",
+                    "text": "You have {maxHpPct%} more health.",
+                    "levels": [{ "passives": { "maxHpPct": 1 } }]
                   },
                   {
-                    "id": "blood_bath", "name": "Blood Bath",
-                    "text": "Each kill makes Blood Frenzy last {frenzyPerKill} seconds longer and heals {frenzyHealPct%} of your vitality.",
-                    "levels": [
-                      { "passives": { "frenzyPerKill": 3.5, "frenzyHealPct": 0.09 } },
-                      { "passives": { "frenzyPerKill": 3.8, "frenzyHealPct": 0.12 } },
-                      { "passives": { "frenzyPerKill": 4.5, "frenzyHealPct": 0.2 } }
-                    ]
+                    "id": "young_blood", "name": "Young Blood",
+                    "text": "You have {maxHpPct%} more health, and get {regenPct%} of it back every second, up to three times that when you are badly hurt.",
+                    "levels": [{ "passives": { "maxHpPct": 0.6, "regenPct": 0.012 } }]
                   }
                 ]
               },
               {
-                "id": "undying_rage", "name": "Undying Rage", "icon": "undyingRage", "needs": 4,
-                "text": "You cannot die while Blood Frenzy lasts, and it lasts {signature.seconds} seconds.",
+                "id": "first_blood", "name": "First Blood", "icon": "firstBlood", "row": 1,
+                "text": "The first time you hit an enemy with key 1, it hits {firstCut.times} times as hard.",
+                "levels": [{ "passives": { "firstCut": { "times": 3 } } }, { "passives": { "firstCut": { "times": 4 } } }],
+                "versions": [
+                  {
+                    "id": "ambush", "name": "Cut Down",
+                    "text": "The first time you hit an enemy with key 1, it hits {firstCut.times} times as hard.",
+                    "levels": [{ "passives": { "firstCut": { "times": 6 } } }]
+                  },
+                  {
+                    "id": "blood_spray", "name": "Blood Spray",
+                    "text": "The first time you hit an enemy with key 1, it hits {firstCut.times} times as hard, and everyone within {firstCut.splash.radius} metres of it takes {firstCut.splash.pct%} of that, too.",
+                    "levels": [{ "passives": { "firstCut": { "times": 4.5, "splash": { "radius": 3.5, "pct": 0.5 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "faster", "name": "Faster, Faster", "icon": "faster", "row": 1,
+                "text": "Every hit with key 1 makes the next one {faster.pct%} quicker, up to {faster.max} times. It ends when you stop for {faster.seconds} seconds.",
                 "levels": [
-                  { "abilities": { "signature": { "seconds": 7.5 } }, "passives": { "undyingFrenzy": true } },
-                  { "abilities": { "signature": { "seconds": 8 } } }
+                  { "passives": { "faster": { "pct": 0.05, "max": 8, "seconds": 3 } } },
+                  { "passives": { "faster": { "pct": 0.08 } } }
                 ],
                 "versions": [
                   {
-                    "id": "giant", "name": "Giant",
-                    "text": "In Blood Frenzy you grow huge for {signature.seconds} seconds and cannot die. Every swing reaches {giant.reach} metres farther, hits {giant.pct%} harder, and shakes the ground for {giant.damage} damage.",
-                    "levels": [
-                      {
-                        "abilities": { "signature": { "seconds": 8.5 } },
-                        "passives": { "giant": { "size": 1.35, "reach": 1, "pct": 0.25, "damage": 8, "radius": 4 } }
-                      },
-                      {
-                        "abilities": { "signature": { "seconds": 9 } },
-                        "passives": { "giant": { "size": 1.45, "reach": 1.3, "pct": 0.35, "damage": 11, "radius": 4.5 } }
-                      },
-                      {
-                        "abilities": { "signature": { "seconds": 10.5 } },
-                        "passives": { "giant": { "size": 1.65, "reach": 1.8, "pct": 0.6, "damage": 18, "radius": 5.5 } }
-                      }
-                    ]
+                    "id": "blur", "name": "Blur",
+                    "text": "Every hit with key 1 makes the next one {faster.pct%} quicker, up to {faster.max} times. It ends when you stop for {faster.seconds} seconds.",
+                    "levels": [{ "passives": { "faster": { "pct": 0.12, "max": 10 } } }]
                   },
                   {
-                    "id": "second_heart", "name": "Second Heart",
-                    "text": "You cannot die while Blood Frenzy lasts, for {signature.seconds} seconds. When it ends, you heal back to {secondHeartPct%} of your vitality.",
+                    "id": "unbroken", "name": "Unbroken",
+                    "text": "Every hit with key 1 makes the next one {faster.pct%} quicker, up to {faster.max} times, and you stay that fast until the fight is over.",
+                    "levels": [{ "passives": { "faster": { "pct": 0.1, "max": 9, "holds": true } } }]
+                  }
+                ]
+              },
+              {
+                "id": "boiling_blood", "name": "Boiling Blood", "icon": "boilingBlood", "row": 2,
+                "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. Half of your health gone is enough for all of it.",
+                "levels": [
+                  { "passives": { "lowHealthPowerPct": 0.8, "lowHealthFullAt": 0.5 } },
+                  { "passives": { "lowHealthPowerPct": 1.2 } }
+                ],
+                "versions": [
+                  {
+                    "id": "boiling_over", "name": "Boiling Over",
+                    "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. Half of your health gone is enough for all of it.",
+                    "levels": [{ "passives": { "lowHealthPowerPct": 2 } }]
+                  },
+                  {
+                    "id": "scalding", "name": "Scalding",
+                    "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%} at half health. Whoever hits you is scalded for {scald.damage} damage.",
+                    "levels": [{ "passives": { "lowHealthPowerPct": 1.4, "scald": { "damage": 60, "seconds": 3 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "madness", "name": "Madness", "icon": "madness", "row": 2, "onlyWith": [],
+                "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "madness": {
+                          "at": 4, "name": "Madness", "kind": "madness", "family": "cut", "icon": "madness", "color": "#ff3b2f",
+                          "radius": 3.6, "lunge": 7, "range": 8, "windup": 0.08, "recovery": 0.2, "clip": "Cheer", "clipSpeed": 3,
+                          "sound": "frenzy", "damage": 9, "wardenDamage": 6, "count": 5, "every": 0.11, "cooldown": 0.5
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "madness": { "damage": 13, "wardenDamage": 9 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "raving", "name": "Raving Mad",
+                    "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
+                    "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 13, "wardenDamage": 9 } } } }]
+                  },
+                  {
+                    "id": "blind_fury", "name": "Blind Fury",
+                    "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts for {moves.madness.damage} damage each, and nothing can hurt you until it is over.",
                     "levels": [
-                      { "abilities": { "signature": { "seconds": 8.5 } }, "passives": { "secondHeartPct": 0.5 } },
-                      { "abilities": { "signature": { "seconds": 9.5 } }, "passives": { "secondHeartPct": 0.6 } },
-                      { "abilities": { "signature": { "seconds": 11, "cooldown": 15 } }, "passives": { "secondHeartPct": 0.85 } }
+                      {
+                        "style": { "moves": { "madness": { "count": 6, "damage": 16, "wardenDamage": 12, "untouchable": true } } }
+                      }
                     ]
+                  }
+                ]
+              },
+              {
+                "id": "bloodlust", "name": "Bloodlust", "icon": "bloodlust", "row": 2, "improves": ["go_mad", "madness"],
+                "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts. In a crowd, it may never stop.",
+                "levels": [{ "passives": { "bloodlust": { "cuts": 2 } } }, { "passives": { "bloodlust": { "cuts": 3 } } }],
+                "versions": [
+                  {
+                    "id": "insatiable", "name": "Insatiable",
+                    "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts. In a crowd, it may never stop.",
+                    "levels": [{ "passives": { "bloodlust": { "cuts": 6 } } }]
+                  },
+                  {
+                    "id": "hotter", "name": "Hotter and Hotter",
+                    "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts, and each cut hits {bloodlust.hotterPct%} harder than the one before.",
+                    "levels": [{ "passives": { "bloodlust": { "cuts": 4, "hotterPct": 0.1 } } }]
                   }
                 ]
               }
             ]
           },
           {
-            "name": "Axe",
+            "name": "Thrower",
+            "style": {
+              "name": "Thrower",
+              "text": "Throw, throw, Recall. An axe hits for {moves.throw1.damage} damage and stays where it lands. Recall brings them all home at once, and each hits everyone on its way for {moves.recall.damage}.",
+              "moves": {
+                "throw1": {
+                  "at": 1, "name": "Throw", "kind": "throw", "family": "axe", "icon": "throwAxe", "color": "#ffb46a",
+                  "damage": 17, "wardenDamage": 8, "cooldown": 0.5, "range": 9, "windup": 0.15, "recovery": 0.42,
+                  "sound": "thrown-axe", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.6
+                },
+                "throw2": {
+                  "at": 2, "name": "Throw", "kind": "throw", "family": "axe", "icon": "throwAxe", "color": "#ffb46a",
+                  "damage": 17, "wardenDamage": 8, "cooldown": 0.5, "range": 9, "windup": 0.15, "recovery": 0.42,
+                  "sound": "thrown-axe", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.6
+                },
+                "recall": {
+                  "at": 4, "name": "Recall", "kind": "recall", "family": "axe", "icon": "recall", "color": "#ffd08a", "damage": 9,
+                  "wardenDamage": 4, "width": 1.5, "cooldown": 0.6, "range": 9, "windup": 0.14, "recovery": 0.5,
+                  "clip": "Spellcast_Raise", "clipSpeed": 2, "sound": "thrown-axe"
+                }
+              }
+            },
             "ultimate": {
               "id": "giantsAxe", "name": "The Giant's Axe", "short": "Giant's Axe", "icon": "giantsAxe", "color": "#ff9a4d",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -2573,141 +2656,263 @@
             },
             "skills": [
               {
-                "id": "finish_them", "name": "Finish Them", "icon": "execute",
-                "text": "Axe Swing deals {attack.execute.pct%} more damage to enemies below {attack.execute.below%} health.",
+                "id": "skull_splitter", "name": "Skull Splitter", "icon": "skullSplitter", "row": 0, "onlyWith": ["axe_frenzy"],
+                "text": "One throw in four hits {axes.splitter.times} times as hard and sends the enemy flying.",
                 "levels": [
-                  { "abilities": { "attack": { "execute": { "below": 0.35, "pct": 0.5 } } } },
-                  { "abilities": { "attack": { "execute": { "below": 0.38, "pct": 0.75 } } } }
+                  { "passives": { "axes": { "splitter": { "chance": 0.25, "times": 3, "push": 3 } } } },
+                  { "passives": { "axes": { "splitter": { "times": 3.5, "push": 4 } } } }
                 ],
                 "versions": [
                   {
-                    "id": "execution", "name": "Execution",
-                    "text": "Axe Swing deals {attack.execute.pct%} more damage to enemies below {attack.execute.below%} health. Below {attack.execute.kills.below%} they die at once, and bosses take a blow {attack.execute.kills.bossPct%} harder.",
-                    "levels": [
-                      { "abilities": { "attack": { "execute": { "below": 0.4, "pct": 0.9, "kills": { "below": 0.2, "bossPct": 1.5 } } } } },
-                      { "abilities": { "attack": { "execute": { "below": 0.43, "pct": 1.05, "kills": { "below": 0.23, "bossPct": 2 } } } } },
-                      { "abilities": { "attack": { "execute": { "below": 0.5, "pct": 1.3, "kills": { "below": 0.3, "bossPct": 3 } } } } }
-                    ]
+                    "id": "head_off", "name": "Off With It",
+                    "text": "One throw in four hits {axes.splitter.times} times as hard and sends the enemy flying.",
+                    "levels": [{ "passives": { "axes": { "splitter": { "times": 5, "push": 5 } } } }]
                   },
                   {
-                    "id": "blood_money", "name": "Blood Money",
-                    "text": "Axe Swing deals {attack.execute.pct%} more damage to enemies below {attack.execute.below%} health. Finishing one makes your next {attack.execute.reward.hits} swings {attack.execute.reward.pct%} stronger.",
-                    "levels": [
-                      { "abilities": { "attack": { "execute": { "below": 0.4, "pct": 0.9, "reward": { "hits": 3, "pct": 0.6 } } } } },
-                      { "abilities": { "attack": { "execute": { "below": 0.43, "pct": 1.05, "reward": { "pct": 0.8 } } } } },
-                      { "abilities": { "attack": { "execute": { "below": 0.5, "pct": 1.3, "reward": { "hits": 4, "pct": 1 } } } } }
-                    ]
+                    "id": "every_other", "name": "Every Other One",
+                    "text": "Every other throw hits {axes.splitter.times} times as hard and sends the enemy flying.",
+                    "levels": [{ "passives": { "axes": { "splitter": { "chance": 0.5, "times": 2.5 } } } }]
                   }
                 ]
               },
               {
-                "id": "thrown_axe", "name": "Thrown Axe", "icon": "thrownAxe", "needs": 2,
-                "text": "The axe flies out and comes back, and hits everyone on its way for {skill2.damage} damage both times. Ready again after {skill2.cooldown} seconds.",
+                "id": "iron_arm", "name": "Iron Arm", "icon": "ironArm", "row": 0, "onlyWith": ["axe_frenzy"],
+                "text": "Every axe hits {axes.damagePct%} harder. That is all it does.",
+                "levels": [{ "passives": { "axes": { "damagePct": 0.25 } } }, { "passives": { "axes": { "damagePct": 0.45 } } }],
+                "versions": [
+                  {
+                    "id": "arm_of_steel", "name": "Arm of Steel",
+                    "text": "Every axe hits {axes.damagePct%} harder.",
+                    "levels": [{ "passives": { "axes": { "damagePct": 0.8 } } }]
+                  },
+                  {
+                    "id": "long_arm", "name": "Long Arm",
+                    "text": "Every axe hits {axes.damagePct%} harder and flies {axes.reach} metres farther.",
+                    "levels": [{ "passives": { "axes": { "damagePct": 0.55, "reach": 5 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "axe_frenzy", "name": "Axe Frenzy", "icon": "axeFrenzy", "row": 0,
+                "text": "For {skill2.seconds} seconds you throw as fast as you can, at everyone in the room, for {skill2.damage} damage each. Then all the axes come home at once. Ready again after {skill2.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill2": {
-                        "name": "Thrown Axe", "kind": "line", "icon": "thrownAxe", "color": "#ffb46a", "damage": 26,
-                        "wardenDamage": 19, "cooldown": 9, "range": 8.5, "length": 9.5, "width": 2.2, "returnsAfter": 0.55,
-                        "windup": 0.22, "recovery": 0.5, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "thrown-axe"
+                        "name": "Axe Frenzy", "kind": "axeStorm", "family": "axe", "icon": "axeFrenzy", "color": "#ff9a3d",
+                        "damage": 4, "wardenDamage": 2.0, "home": { "damage": 2, "wardenDamage": 1.0, "width": 1.5 },
+                        "seconds": 4, "every": 0.18, "range": 11, "cooldown": 19, "windup": 0.1, "recovery": 0.3, "clip": "Cheer",
+                        "clipSpeed": 3, "sound": "frenzy"
                       }
                     }
                   },
-                  { "abilities": { "skill2": { "damage": 34, "wardenDamage": 24, "cooldown": 8.5, "width": 2.5 } } }
+                  {
+                    "abilities": {
+                      "skill2": {
+                        "damage": 5, "wardenDamage": 2.5, "home": { "damage": 2.5, "wardenDamage": 1.2 }, "cooldown": 17
+                      }
+                    }
+                  }
                 ],
                 "versions": [
                   {
-                    "id": "orbiting_axe", "name": "Orbiting Axe",
-                    "text": "The axe circles around you for {skill2.seconds} seconds and hits everyone within {skill2.radius} metres for {skill2.damage/s} damage a second.",
+                    "id": "no_end", "name": "No End in Sight",
+                    "text": "For {skill2.seconds} seconds you throw as fast as you can, at everyone in the room, for {skill2.damage} damage each. Then all the axes come home at once.",
                     "levels": [
                       {
                         "abilities": {
                           "skill2": {
-                            "name": "Orbiting Axe", "look": "orbitingAxe", "kind": "zone", "at": "hero", "follow": "hero",
-                            "range": 0, "returnsAfter": null, "length": null, "width": null, "seconds": 6, "every": 0.5,
-                            "radius": 3.4, "damage": 16, "wardenDamage": 12, "cooldown": 11
+                            "seconds": 7, "damage": 5, "wardenDamage": 2.5, "home": { "damage": 2, "wardenDamage": 1.0 }
                           }
                         }
-                      },
-                      { "abilities": { "skill2": { "seconds": 7, "radius": 3.7, "damage": 20, "wardenDamage": 14 } } },
-                      { "abilities": { "skill2": { "seconds": 9, "radius": 4.4, "damage": 30, "wardenDamage": 22 } } }
+                      }
                     ]
                   },
                   {
-                    "id": "stuck_axe", "name": "Stuck Axe",
-                    "text": "The axe hits your target for {skill2.damage} damage and stays in it. It bleeds for {skill2.bleed.damage} damage over {skill2.lodge.seconds} seconds, then the axe flies back and hits everyone on its way for {skill2.damage}.",
+                    "id": "two_birds", "name": "Two at a Time",
+                    "text": "For {skill2.seconds} seconds you throw as fast as you can, for {skill2.damage} damage each, and every axe jumps on to one more enemy. Then all of them come home at once.",
                     "levels": [
                       {
                         "abilities": {
                           "skill2": {
-                            "name": "Stuck Axe", "look": "stuckAxe", "kind": "bolt", "projectile": "axe", "returnsAfter": null,
-                            "range": 9.5, "width": 3, "damage": 48, "wardenDamage": 35, "lodge": { "seconds": 2.5 },
-                            "bleed": { "damage": 60, "seconds": 2.5 }, "cooldown": 8
+                            "damage": 4, "wardenDamage": 2.0, "home": { "damage": 2, "wardenDamage": 1.0 }, "jumpsPct": 1,
+                            "jumpRadius": 6
                           }
                         }
-                      },
-                      { "abilities": { "skill2": { "damage": 62, "wardenDamage": 45, "bleed": { "damage": 85 }, "cooldown": 7.5 } } },
-                      { "abilities": { "skill2": { "damage": 95, "wardenDamage": 68, "width": 3.6, "bleed": { "damage": 140 }, "cooldown": 7 } } }
+                      }
                     ]
                   }
                 ]
               },
               {
-                "id": "full_circle", "name": "Full Circle", "icon": "fullCircle", "needs": 3,
-                "text": "Axe Swing hits all around you, not only in front, for {attack.damagePct%} more damage.",
+                "id": "quick_hands", "name": "Quick Hands", "icon": "quickHands", "row": 1, "onlyWith": [],
+                "text": "You throw and recall {hastePct%} faster.",
+                "levels": [{ "style": { "hastePct": 0.22 } }, { "style": { "hastePct": 0.4 } }],
+                "versions": [
+                  {
+                    "id": "blink_of_an_eye", "name": "Blink of an Eye",
+                    "text": "You throw and recall {hastePct%} faster.",
+                    "levels": [{ "style": { "hastePct": 0.75 } }]
+                  },
+                  {
+                    "id": "no_pause", "name": "No Pause",
+                    "text": "You throw {hastePct%} faster, and Recall takes no time at all.",
+                    "levels": [
+                      {
+                        "style": { "hastePct": 0.4, "moves": { "recall": { "cooldown": 0.12, "windup": 0.04, "recovery": 0.1 } } }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "both_hands", "name": "Both Hands", "icon": "bothHands", "row": 1, "onlyWith": ["axe_frenzy"],
+                "text": "Every throw is two axes at once. The second one hits for {axes.hands.pct%} of the damage. Twice as many to call back.",
                 "levels": [
-                  { "abilities": { "attack": { "arcDegrees": 360, "damagePct": 0.08 } } },
-                  { "abilities": { "attack": { "damagePct": 0.16, "range": 3.8 } } }
+                  { "passives": { "axes": { "hands": { "more": 1, "pct": 0.35 } } } },
+                  { "passives": { "axes": { "hands": { "pct": 0.5 } } } }
                 ],
                 "versions": [
                   {
-                    "id": "crowd_pleaser", "name": "Crowd Pleaser",
-                    "text": "Axe Swing hits all around you, {attack.damagePct%} harder. Every enemy it hits beyond the first adds {attack.crowdPct%} damage to all of them.",
-                    "levels": [
-                      { "abilities": { "attack": { "damagePct": 0.22, "range": 4, "crowdPct": 0.12 } } },
-                      { "abilities": { "attack": { "damagePct": 0.28, "crowdPct": 0.17 } } },
-                      { "abilities": { "attack": { "damagePct": 0.38, "range": 4.4, "crowdPct": 0.28 } } }
-                    ]
+                    "id": "left_as_right", "name": "Left as Good as Right",
+                    "text": "Every throw is two axes at once, and the second one hits for {axes.hands.pct%} of the damage.",
+                    "levels": [{ "passives": { "axes": { "hands": { "pct": 0.75 } } } }]
                   },
                   {
-                    "id": "shockwave", "name": "Shockwave",
-                    "text": "Axe Swing hits all around you, {attack.damagePct%} harder. Every fourth swing sends a wave across the floor that deals {attack.wave.damage} damage.",
+                    "id": "three_at_once", "name": "Three at Once",
+                    "text": "Every throw is three axes at once. The other two hit for {axes.hands.pct%} of the damage each.",
+                    "levels": [{ "passives": { "axes": { "hands": { "more": 2, "pct": 0.35 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "strong_catch", "name": "Strong Catch", "icon": "strongCatch", "row": 1, "onlyWith": ["axe_frenzy"],
+                "text": "Every axe that comes home makes your next throws hit {axes.grip.pct%} harder, up to {axes.grip.max} axes.",
+                "levels": [
+                  { "passives": { "axes": { "grip": { "pct": 0.03, "max": 10 } } } },
+                  { "passives": { "axes": { "grip": { "pct": 0.045 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "iron_grip", "name": "Iron Grip",
+                    "text": "Every axe that comes home makes your next throws hit {axes.grip.pct%} harder, up to {axes.grip.max} axes.",
+                    "levels": [{ "passives": { "axes": { "grip": { "pct": 0.05, "max": 14 } } } }]
+                  },
+                  {
+                    "id": "warm_handle", "name": "Warm Handles",
+                    "text": "Every axe that comes home makes your next throws hit {axes.grip.pct%} harder, up to {axes.grip.max} axes, and heals {axes.grip.healPct%} of your health.",
+                    "levels": [{ "passives": { "axes": { "grip": { "pct": 0.05, "healPct": 0.01 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "third_axe", "name": "Third Axe", "icon": "thirdAxe", "row": 2, "onlyWith": [],
+                "text": "One more throw before every Recall. It splits into {moves.throw3.splits} axes in the air, each for {moves.throw3.damage} damage.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "throw3": {
+                          "at": 3, "name": "Split", "kind": "throw", "family": "axe", "icon": "thirdAxe", "color": "#ffb46a",
+                          "damage": 11, "wardenDamage": 6, "cooldown": 0.5, "range": 9, "windup": 0.15, "recovery": 0.42,
+                          "sound": "thrown-axe", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.6, "splits": 3, "splitRadius": 7
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "throw3": { "damage": 14, "wardenDamage": 7 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "handful", "name": "A Whole Handful",
+                    "text": "One more throw before every Recall. It splits into {moves.throw3.splits} axes in the air, each for {moves.throw3.damage} damage.",
+                    "levels": [{ "style": { "moves": { "throw3": { "splits": 6, "damage": 12, "wardenDamage": 6 } } } }]
+                  },
+                  {
+                    "id": "all_split", "name": "All of Them Split",
+                    "text": "One more throw before every Recall. It splits into {moves.throw3.splits} axes in the air, each for {moves.throw3.damage} damage. Your other throws split in {moves.throw1.splits}.",
                     "levels": [
                       {
-                        "abilities": {
-                          "attack": {
-                            "damagePct": 0.22, "range": 4,
-                            "wave": { "every": 4, "damage": 36, "wardenDamage": 26, "length": 9, "width": 2.6 }
+                        "style": {
+                          "moves": {
+                            "throw1": { "splits": 2, "splitRadius": 7 }, "throw2": { "splits": 2, "splitRadius": 7 },
+                            "throw3": { "damage": 11, "wardenDamage": 6 }
                           }
                         }
-                      },
-                      { "abilities": { "attack": { "damagePct": 0.28, "wave": { "damage": 50, "wardenDamage": 36, "width": 3 } } } },
-                      { "abilities": { "attack": { "damagePct": 0.38, "wave": { "damage": 80, "wardenDamage": 58, "length": 11, "width": 3.6 } } } }
+                      }
                     ]
                   }
                 ]
               },
               {
-                "id": "no_rest", "name": "No Rest", "icon": "noRest", "needs": 4,
-                "text": "A kill makes your key 2 ability and your new abilities ready {soonerOnKill} seconds sooner.",
-                "levels": [{ "passives": { "soonerOnKill": 4 } }, { "passives": { "soonerOnKill": 6 } }],
+                "id": "double_recall", "name": "Double Recall", "icon": "doubleRecall", "row": 2, "onlyWith": [],
+                "text": "Once they are home, your axes shoot out again and come back once more. Each hits everyone on its way for {moves.again.damage} damage, both times.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "again": {
+                          "at": 5, "name": "Again", "kind": "rethrow", "family": "axe", "icon": "doubleRecall",
+                          "color": "#ffc46a", "damage": 8, "wardenDamage": 4, "width": 1.5, "times": 1, "cooldown": 0.6,
+                          "range": 9, "windup": 0.12, "recovery": 0.5, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.6,
+                          "sound": "thrown-axe"
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "again": { "damage": 11, "wardenDamage": 6 } } } }
+                ],
                 "versions": [
                   {
-                    "id": "double_trouble", "name": "Double Trouble",
-                    "text": "A kill makes your key 2 ability and your new abilities ready at once, and the next time you use each of them it hits {doubleTroublePct%} harder.",
+                    "id": "triple_recall", "name": "And Once More",
+                    "text": "Once they are home, your axes shoot out again and come back, and then once more. Each hits everyone on its way for {moves.again.damage} damage, every time.",
+                    "levels": [{ "style": { "moves": { "again": { "times": 2, "damage": 11, "wardenDamage": 6 } } } }]
+                  },
+                  {
+                    "id": "wide_sweep", "name": "Wide Sweep",
+                    "text": "Once they are home, your axes shoot out again and come back once more. They sweep up everyone within {moves.again.width} metres of their way, for {moves.again.damage} damage both times.",
+                    "levels": [{ "style": { "moves": { "again": { "width": 4, "damage": 11, "wardenDamage": 6 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "last_throw", "name": "Last Throw", "icon": "lastThrow", "row": 2, "onlyWith": [],
+                "text": "When your axes are home, you hurl one more with all your strength, for {moves.last.damage} damage.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "last": {
+                          "at": 6, "name": "Last Throw", "kind": "throw", "family": "axe", "icon": "lastThrow",
+                          "color": "#ff8a3d", "damage": 42, "wardenDamage": 21, "cooldown": 0.75, "range": 9, "windup": 0.24,
+                          "recovery": 0.6, "sound": "thrown-axe", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "last": { "damage": 58, "wardenDamage": 29 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "executioner", "name": "Executioner",
+                    "text": "When your axes are home, you hurl one more with all your strength, for {moves.last.damage} damage. An enemy with less than {moves.last.execute.below%} of its health takes {moves.last.execute.pct%} more.",
                     "levels": [
-                      { "passives": { "soonerOnKill": null, "readyOnKill": ["interrupt", "skill1", "skill2", "skill3"], "doubleTroublePct": 0.6 } },
-                      { "passives": { "doubleTroublePct": 0.8 } },
-                      { "passives": { "doubleTroublePct": 1.3, "readyOnKill": ["interrupt", "guard", "skill1", "skill2", "skill3"] } }
+                      {
+                        "style": {
+                          "moves": { "last": { "damage": 75, "wardenDamage": 38, "execute": { "below": 0.5, "pct": 1 } } }
+                        }
+                      }
                     ]
                   },
                   {
-                    "id": "rampage", "name": "Rampage",
-                    "text": "Each kill makes you do everything {rampage.pct%} faster, up to {rampage.max} times: walking, swinging, and waiting for your abilities. It ends {rampage.seconds} seconds after your last hit.",
+                    "id": "through_all", "name": "Through and Through",
+                    "text": "When your axes are home, you hurl one more with all your strength. It goes through everyone in its way for {moves.last.damage} damage.",
                     "levels": [
-                      { "passives": { "soonerOnKill": 6, "rampage": { "pct": 0.04, "max": 10, "seconds": 6 } } },
-                      { "passives": { "rampage": { "pct": 0.05 } } },
-                      { "passives": { "rampage": { "pct": 0.07, "seconds": 8 } } }
+                      {
+                        "style": {
+                          "moves": { "last": { "damage": 66, "wardenDamage": 33, "through": { "length": 14, "width": 2.6 } } }
+                        }
+                      }
                     ]
                   }
                 ]
@@ -2715,7 +2920,29 @@
             ]
           },
           {
-            "name": "Earth",
+            "name": "Earthshaker",
+            "style": {
+              "name": "Earthshaker",
+              "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits adds a stone to you, up to 5. The jump lands for {moves.jump.damage} and spends them all: each stone makes it {moves.jump.perStone.pct%} harder, and wider.",
+              "moves": {
+                "bash1": {
+                  "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 20,
+                  "wardenDamage": 10, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+                  "recovery": 0.5, "sound": "bash", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
+                },
+                "bash2": {
+                  "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 20,
+                  "wardenDamage": 10, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+                  "recovery": 0.5, "sound": "bash", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4
+                },
+                "jump": {
+                  "at": 4, "name": "Jump", "kind": "jump", "family": "jump", "icon": "jump", "color": "#ff8f4a", "radius": 3.2,
+                  "perStone": { "pct": 0.2, "radius": 0.3 }, "rush": true, "cooldown": 0.8, "range": 7, "windup": 0.32,
+                  "recovery": 0.65, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "earthsplitter",
+                  "damage": 25, "wardenDamage": 18
+                }
+              }
+            },
             "ultimate": {
               "id": "worldBreaker", "name": "World Breaker", "short": "Breaker", "icon": "worldBreaker", "color": "#ff7a2f",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -2725,172 +2952,79 @@
             },
             "skills": [
               {
-                "id": "vaulting_leap", "name": "Vaulting Leap", "icon": "leap",
-                "text": "Skullcrack reaches {interrupt.range} metres and slams everyone within {interrupt.splash.radius} metres of where you land for {interrupt.damage} damage.",
+                "id": "skull_bash", "name": "Skull Bash", "icon": "skullBash", "row": 0, "onlyWith": [],
+                "text": "One bash in four hits {skull.times} times as hard and stuns for {skull.stun.seconds} seconds.",
                 "levels": [
-                  { "abilities": { "interrupt": { "range": 8.5, "damage": 20, "wardenDamage": 14, "splash": { "pct": 1, "radius": 3 } } } },
-                  { "abilities": { "interrupt": { "range": 9.5, "damage": 26, "wardenDamage": 19, "splash": { "radius": 3.4 } } } }
+                  { "style": { "skull": { "chance": 0.25, "times": 3, "stun": { "seconds": 1, "warden": 0.4 } } } },
+                  { "style": { "skull": { "times": 4, "stun": { "seconds": 1.4, "warden": 0.5 } } } }
                 ],
                 "versions": [
                   {
-                    "id": "ground_pound", "name": "Ground Pound",
-                    "text": "No leap: you slam the ground where you stand. Everyone within {interrupt.radius} metres takes {interrupt.damage} damage, is stunned for {interrupt.stun.seconds} seconds, and has its cast interrupted.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "name": "Ground Pound",
-                            "description": "Slam the ground where you stand. Everyone around you takes {damage} damage and is stunned, and their casts are interrupted.",
-                            "look": "groundPound", "kind": "burst", "rush": null, "splash": null, "damage": 40, "wardenDamage": 29,
-                            "radius": 4.8, "range": 4.8, "stun": { "seconds": 2, "warden": 0.8 }, "cooldown": 6
-                          }
-                        }
-                      },
-                      { "abilities": { "interrupt": { "damage": 52, "wardenDamage": 37, "radius": 5.3, "range": 5.3, "stun": { "seconds": 2.3 } } } },
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "damage": 80, "wardenDamage": 58, "radius": 6.4, "range": 6.4, "stun": { "seconds": 3, "warden": 1.1 },
-                            "cooldown": 5
-                          }
-                        }
-                      }
-                    ]
+                    "id": "skull_breaker", "name": "Skull Breaker",
+                    "text": "One bash in four hits {skull.times} times as hard and stuns for {skull.stun.seconds} seconds.",
+                    "levels": [{ "style": { "skull": { "times": 6.5, "stun": { "seconds": 1.6, "warden": 0.6 } } } }]
                   },
                   {
-                    "id": "hop_hop", "name": "Hop, Hop",
-                    "text": "Leap up to {interrupt.range} metres and slam everyone within {interrupt.splash.radius} metres for {interrupt.damage} damage. If you land on {interrupt.hop.enemies} or more enemies, you can leap again at once, up to {interrupt.hop.times} times in a row.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "range": 10, "damage": 32, "wardenDamage": 23, "splash": { "radius": 3.8 },
-                            "hop": { "enemies": 3, "times": 2 }
-                          }
-                        }
-                      },
-                      { "abilities": { "interrupt": { "range": 10.5, "damage": 42, "wardenDamage": 30, "splash": { "radius": 4.1 } } } },
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "range": 11.5, "damage": 62, "wardenDamage": 45, "splash": { "radius": 4.8 },
-                            "hop": { "enemies": 2, "times": 3 }
-                          }
-                        }
-                      }
-                    ]
+                    "id": "ringing_skulls", "name": "Ringing Skulls",
+                    "text": "One bash in four hits {skull.times} times as hard, and stuns everyone within {skull.radius} metres for {skull.stun.seconds} seconds.",
+                    "levels": [{ "style": { "skull": { "times": 4.5, "radius": 5, "stun": { "seconds": 2.2, "warden": 0.8 } } } }]
                   }
                 ]
               },
               {
-                "id": "earthsplitter", "name": "Earthsplitter", "icon": "earthsplitter", "needs": 2,
-                "text": "A crack races along the floor, deals {skill3.damage} damage, and slows everyone above it for {skill3.slowSeconds} seconds.",
+                "id": "rock_hard", "name": "Rock Hard", "icon": "rockHard", "row": 0, "onlyWith": [],
+                "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
+                "levels": [{ "style": { "rock": { "pct": 0.07 } } }, { "style": { "rock": { "pct": 0.1 } } }],
+                "versions": [
+                  {
+                    "id": "solid_rock", "name": "Solid Rock",
+                    "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
+                    "levels": [{ "style": { "rock": { "pct": 0.16 } } }]
+                  },
+                  {
+                    "id": "sharp_edges", "name": "Sharp Edges",
+                    "text": "Every stone on you makes the hits you take {rock.pct%} weaker, and hurts whoever hits you for {rock.thorns.damage} damage.",
+                    "levels": [{ "style": { "rock": { "pct": 0.1, "thorns": { "damage": 60 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "boulder", "name": "Boulder", "icon": "boulder", "row": 0,
+                "text": "Tear a rock as big as you out of the floor and throw it. It flattens everyone in its way for {skill3.damage} damage and stuns them for {skill3.stun.seconds} seconds. Ready again after {skill3.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill3": {
-                        "name": "Earthsplitter", "kind": "line", "icon": "earthsplitter", "color": "#ff8f4a", "damage": 40,
-                        "wardenDamage": 29, "cooldown": 11, "range": 9, "length": 10.5, "width": 2.4, "slowSeconds": 3,
-                        "windup": 0.3, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25,
-                        "sound": "earthsplitter"
+                        "name": "Boulder", "kind": "boulder", "icon": "boulder", "color": "#ff9a5a", "damage": 50,
+                        "wardenDamage": 36, "count": 1, "length": 15, "width": 3, "speed": 26, "range": 12,
+                        "stun": { "seconds": 1.2, "warden": 0.5 }, "cooldown": 11, "windup": 0.36, "recovery": 0.6,
+                        "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.1, "sound": "earthsplitter"
                       }
                     }
                   },
-                  { "abilities": { "skill3": { "damage": 52, "wardenDamage": 37, "width": 2.7, "slowSeconds": 3.5 } } }
+                  { "abilities": { "skill3": { "damage": 75, "wardenDamage": 54, "cooldown": 10 } } }
                 ],
                 "versions": [
                   {
-                    "id": "rock_spikes", "name": "Rock Spikes",
-                    "text": "A crack races to your target and deals {skill3.damage} damage. Spikes shoot up where it ends, deal {skill3.spikes.damage} more to everyone near, and throw them into the air for {skill3.spikes.stun.seconds} seconds.",
+                    "id": "landslide", "name": "As Big as a House",
+                    "text": "Tear a rock as big as a house out of the floor and throw it. It flattens everyone in its way for {skill3.damage} damage and stuns them for {skill3.stun.seconds} seconds.",
                     "levels": [
                       {
                         "abilities": {
-                          "skill3": {
-                            "damage": 62, "wardenDamage": 45,
-                            "spikes": { "damage": 50, "wardenDamage": 36, "radius": 3, "stun": { "seconds": 1.6, "warden": 0.6 } }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill3": {
-                            "damage": 76, "wardenDamage": 55,
-                            "spikes": { "damage": 70, "wardenDamage": 50, "radius": 3.4, "stun": { "seconds": 1.9 } }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill3": {
-                            "damage": 105, "wardenDamage": 76, "width": 3.2,
-                            "spikes": { "damage": 120, "wardenDamage": 86, "radius": 4.2, "stun": { "seconds": 2.6, "warden": 1 } }
-                          }
+                          "skill3": { "damage": 115, "wardenDamage": 83, "width": 5, "stun": { "seconds": 1.8, "warden": 0.7 } }
                         }
                       }
                     ]
                   },
                   {
-                    "id": "fault_line", "name": "Fault Line",
-                    "text": "A crack races along the floor for {skill3.damage} damage, then turns {skill3.chase.times} times and follows your target across the room, or the next enemy if that one falls.",
-                    "levels": [
-                      { "abilities": { "skill3": { "damage": 58, "wardenDamage": 42, "chase": { "times": 2, "every": 0.4, "length": 6 } } } },
-                      { "abilities": { "skill3": { "damage": 68, "wardenDamage": 49, "chase": { "times": 3 } } } },
-                      { "abilities": { "skill3": { "damage": 92, "wardenDamage": 66, "width": 3.2, "chase": { "times": 4, "length": 7 } } } }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": "aftershock", "name": "Aftershock", "icon": "aftershock", "needs": 3,
-                "text": "Where your key 2 ability lands, the ground strikes again a second later for {interrupt.aftershock.damage} damage.",
-                "levels": [
-                  { "abilities": { "interrupt": { "aftershock": { "after": 1, "damage": 26, "wardenDamage": 19, "radius": 3.2 } } } },
-                  { "abilities": { "interrupt": { "aftershock": { "damage": 36, "wardenDamage": 26, "radius": 3.6 } } } }
-                ],
-                "versions": [
-                  {
-                    "id": "buried", "name": "Buried",
-                    "text": "Where your key 2 ability lands, the ground strikes again a second later for {interrupt.aftershock.damage} damage and traps everyone there for {interrupt.aftershock.stun.seconds} seconds.",
+                    "id": "fire_rock", "name": "Red-Hot",
+                    "text": "Throw a glowing rock as big as you. It flattens everyone in its way for {skill3.damage} damage, stuns them for {skill3.stun.seconds} seconds, and burns them for {skill3.burn.damage} more.",
                     "levels": [
                       {
                         "abilities": {
-                          "interrupt": { "aftershock": { "damage": 48, "wardenDamage": 35, "radius": 4, "stun": { "seconds": 2.5, "warden": 0.8 } } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "interrupt": { "aftershock": { "damage": 64, "wardenDamage": 46, "radius": 4.4, "stun": { "seconds": 2.9 } } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "aftershock": { "damage": 100, "wardenDamage": 72, "radius": 5.2, "stun": { "seconds": 3.8, "warden": 1.2 } }
+                          "skill3": {
+                            "damage": 85, "wardenDamage": 61, "burn": { "damage": 80, "seconds": 4 }, "stun": { "seconds": 1.4 }
                           }
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "tremor", "name": "Tremor",
-                    "text": "The ground strikes again where your key 2 ability lands, for {interrupt.aftershock.damage} damage. Every axe swing has a {attack.tremor.chance%} chance to shake it as well, for {attack.tremor.damage} damage.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "interrupt": { "aftershock": { "damage": 44, "wardenDamage": 32, "radius": 3.8 } },
-                          "attack": { "tremor": { "chance": 0.25, "damage": 22, "wardenDamage": 16, "radius": 3.2 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "interrupt": { "aftershock": { "damage": 54, "wardenDamage": 39, "radius": 4 } },
-                          "attack": { "tremor": { "chance": 0.32, "damage": 29, "wardenDamage": 21, "radius": 3.5 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "interrupt": { "aftershock": { "damage": 80, "wardenDamage": 58, "radius": 4.6 } },
-                          "attack": { "tremor": { "chance": 0.45, "damage": 44, "wardenDamage": 32, "radius": 4.2 } }
                         }
                       }
                     ]
@@ -2898,51 +3032,171 @@
                 ]
               },
               {
-                "id": "three_fissures", "name": "Broken Ground", "icon": "threeFissures", "needs": 4, "improves": "earthsplitter",
-                "text": "Earthsplitter runs in {skill3.fan.count} directions and leaves the cracks burning for {skill3.burn.damage} damage.",
+                "id": "head_start", "name": "Head Start", "icon": "headStart", "row": 1, "onlyWith": [],
+                "text": "You walk into every fight with {start.stones} stones already on, and open it with the jump.",
+                "levels": [{ "style": { "start": { "stones": 3 } } }, { "style": { "start": { "stones": 5 } } }],
+                "versions": [
+                  {
+                    "id": "first_strike", "name": "Out of Nowhere",
+                    "text": "You open every fight with a jump, with all {start.stones} stones on, and that one hits {start.firstTimes} times as hard.",
+                    "levels": [{ "style": { "start": { "firstTimes": 3 } } }]
+                  },
+                  {
+                    "id": "leftovers", "name": "Never Bare",
+                    "text": "You open every fight with a jump, with all {start.stones} stones on, and every jump leaves you {keepsStones} of them.",
+                    "levels": [{ "style": { "keepsStones": 3 } }]
+                  }
+                ]
+              },
+              {
+                "id": "third_bash", "name": "Third Bash", "icon": "thirdBash", "row": 1, "onlyWith": [],
+                "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. It adds {moves.bash3.stones|one stone|2 stones|3 stones} for every enemy it hits.",
                 "levels": [
-                  { "abilities": { "skill3": { "fan": { "count": 3, "degrees": 28 }, "burn": { "damage": 24, "seconds": 4 } } } },
-                  { "abilities": { "skill3": { "fan": { "count": 5 }, "burn": { "damage": 32 } } } }
+                  {
+                    "style": {
+                      "moves": {
+                        "bash3": {
+                          "at": 3, "name": "Big Bash", "kind": "melee", "family": "bash", "icon": "thirdBash", "color": "#ffb04a",
+                          "damage": 32, "wardenDamage": 23, "stones": 1, "cooldown": 0.65, "range": 3.9, "arcDegrees": 150,
+                          "windup": 0.24, "recovery": 0.55, "sound": "bash", "clip": "Dualwield_Melee_Attack_Chop",
+                          "clipSpeed": 1.4
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "bash3": { "damage": 48, "wardenDamage": 35, "stones": 2 } } } }
                 ],
                 "versions": [
                   {
-                    "id": "volcano", "name": "Volcano",
-                    "text": "Earthsplitter runs in {skill3.fan.count} directions. For {skill3.volcano.seconds} seconds afterwards, fire erupts from the middle every second and deals {skill3.volcano.damage} damage to everyone near.",
+                    "id": "both_fists", "name": "With Everything",
+                    "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. It adds {moves.bash3.stones} stones for every enemy it hits.",
+                    "levels": [{ "style": { "moves": { "bash3": { "damage": 82, "wardenDamage": 59, "stones": 3 } } } }]
+                  },
+                  {
+                    "id": "lift_off", "name": "Knocked Out",
+                    "text": "One more bash before the jump, for {moves.bash3.damage} damage. It adds {moves.bash3.stones} stones for every enemy it hits, and stuns them for {moves.bash3.stun.seconds} seconds.",
                     "levels": [
                       {
-                        "abilities": {
-                          "skill3": {
-                            "burn": { "damage": 40 },
-                            "volcano": { "seconds": 6, "every": 1, "damage": 34, "wardenDamage": 24, "radius": 4 }
+                        "style": {
+                          "moves": {
+                            "bash3": { "damage": 56, "wardenDamage": 40, "stones": 3, "stun": { "seconds": 1.2, "warden": 0.5 } }
                           }
                         }
-                      },
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "two_boulders", "name": "Two Boulders", "icon": "twoBoulders", "row": 1, "improves": "boulder",
+                "text": "Key 8 throws two boulders, one after the other, and each hits {skill3.damagePct%} harder.",
+                "levels": [
+                  { "abilities": { "skill3": { "count": 2, "damagePct": 0.1 } } },
+                  { "abilities": { "skill3": { "damagePct": 0.35 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "three_boulders", "name": "Three Boulders",
+                    "text": "Key 8 throws three boulders, one after the other, and each hits {skill3.damagePct%} harder.",
+                    "levels": [{ "abilities": { "skill3": { "count": 3, "damagePct": 0.4 } } }]
+                  },
+                  {
+                    "id": "quarry", "name": "Rock After Rock",
+                    "text": "Key 8 throws two boulders, each hits {skill3.damagePct%} harder, and it is ready again after only {skill3.cooldown} seconds.",
+                    "levels": [{ "abilities": { "skill3": { "damagePct": 0.4, "cooldown": 5.5 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "earthquake", "name": "Earthquake", "icon": "earthquake", "row": 2, "onlyWith": [],
+                "text": "Your landings reach {wider%} farther.",
+                "levels": [{ "style": { "wider": 0.4 } }, { "style": { "wider": 0.7 } }],
+                "versions": [
+                  {
+                    "id": "twice_as_far", "name": "The Whole Hill",
+                    "text": "Your landings reach {wider%} farther.",
+                    "levels": [{ "style": { "wider": 1.2 } }]
+                  },
+                  {
+                    "id": "long_quake", "name": "Still Shaking",
+                    "text": "Your landings reach {wider%} farther, and the floor goes on shaking for {moves.jump.quake.seconds} seconds. It deals {moves.jump.quake.damage/s} damage a second and slows everyone on it.",
+                    "levels": [
                       {
-                        "abilities": {
-                          "skill3": { "burn": { "damage": 50 }, "volcano": { "seconds": 7, "damage": 46, "wardenDamage": 33, "radius": 4.4 } }
+                        "style": {
+                          "wider": 0.8,
+                          "moves": {
+                            "jump": {
+                              "quake": {
+                                "damage": 17, "wardenDamage": 12, "seconds": 3, "every": 0.5, "radius": 6, "slowSeconds": 1
+                              }
+                            }
+                          }
                         }
-                      },
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "full_weight", "name": "Full Weight", "icon": "fullWeight", "row": 2, "onlyWith": [],
+                "text": "With all 5 stones on, a landing hits {full.times} times as hard and leaves a crater.",
+                "levels": [{ "style": { "full": { "times": 2 } } }, { "style": { "full": { "times": 2.6 } } }],
+                "versions": [
+                  {
+                    "id": "falling_star", "name": "Falling Star",
+                    "text": "With all 5 stones on, a landing hits {full.times} times as hard and leaves a crater.",
+                    "levels": [{ "style": { "full": { "times": 4 } } }]
+                  },
+                  {
+                    "id": "deep_crater", "name": "Deep Crater",
+                    "text": "With all 5 stones on, a landing hits {full.times} times as hard, and nobody gets out of the crater for {full.holds.seconds} seconds.",
+                    "levels": [{ "style": { "full": { "times": 3, "holds": { "seconds": 2.5, "warden": 0.8 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "second_jump", "name": "Second Jump", "icon": "secondJump", "row": 2, "onlyWith": [],
+                "text": "You bounce off the first landing straight into another, higher jump, for {moves.jump2.damage} damage. It lands with as many stones as the first.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "jump2": {
+                          "at": 5, "name": "Second Jump", "kind": "jump", "family": "jump", "icon": "secondJump",
+                          "color": "#ff8f4a", "radius": 3.2, "perStone": { "pct": 0.2, "radius": 0.3 }, "rush": true,
+                          "cooldown": 0.6, "range": 7, "windup": 0.4, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop",
+                          "clipSpeed": 1.4, "sound": "earthsplitter", "damage": 24, "wardenDamage": 17, "follows": true
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "jump2": { "damage": 35, "wardenDamage": 25 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "third_jump", "name": "Third Jump",
+                    "text": "You bounce off the first landing into another, higher jump for {moves.jump2.damage} damage, and off that one into a third for {moves.jump3.damage}.",
+                    "levels": [
                       {
-                        "abilities": {
-                          "skill3": { "burn": { "damage": 70 }, "volcano": { "seconds": 9, "damage": 74, "wardenDamage": 53, "radius": 5.2 } }
+                        "style": {
+                          "moves": {
+                            "jump2": { "damage": 38, "wardenDamage": 27 },
+                            "jump3": {
+                              "at": 6, "name": "Third Jump", "kind": "jump", "family": "jump", "icon": "secondJump",
+                              "color": "#ff8f4a", "radius": 3.2, "perStone": { "pct": 0.2, "radius": 0.3 }, "rush": true,
+                              "cooldown": 0.6, "range": 7, "windup": 0.46, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop",
+                              "clipSpeed": 1.4, "sound": "earthsplitter", "damage": 46, "wardenDamage": 33, "follows": true
+                            }
+                          }
                         }
                       }
                     ]
                   },
                   {
-                    "id": "earthquake", "name": "Earthquake",
-                    "text": "Earthsplitter runs in {skill3.fan.count} directions, and the whole room shakes for {skill3.quake.seconds} seconds. Everyone in it is slowed and takes {skill3.quake.damage/s} damage a second, wherever they are.",
+                    "id": "sky_high", "name": "Sky High",
+                    "text": "You bounce off the first landing straight into another, much higher jump, for {moves.jump2.damage} damage, {moves.jump2.radius} metres around you.",
                     "levels": [
-                      {
-                        "abilities": {
-                          "skill3": {
-                            "burn": { "damage": 40 },
-                            "quake": { "seconds": 5, "every": 0.5, "damage": 10, "wardenDamage": 7, "radius": 30, "slowSeconds": 0.8 }
-                          }
-                        }
-                      },
-                      { "abilities": { "skill3": { "burn": { "damage": 50 }, "quake": { "seconds": 5.5, "damage": 14, "wardenDamage": 10 } } } },
-                      { "abilities": { "skill3": { "burn": { "damage": 70 }, "quake": { "seconds": 7, "damage": 21, "wardenDamage": 15 } } } }
+                      { "style": { "moves": { "jump2": { "damage": 80, "wardenDamage": 58, "radius": 4.6, "windup": 0.5 } } } }
                     ]
                   }
                 ]

@@ -2,6 +2,7 @@ import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import { createFoeEffects } from './foe-effects.js';
 import { createSkillShow } from './skill-show.js';
+import { createStyleShow } from './style-show.js';
 import {
   FLOOR, TAU, ahead, at, createStrokes, random,
 } from './spell-strokes.js';
@@ -19,6 +20,7 @@ export function createSpellShow(fx, { flash }) {
     times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, shards,
   } = strokes;
   const { CHARGES: SKILL_CHARGES, RELEASES: SKILL_RELEASES, ...skillEffects } = createSkillShow(fx, strokes, { flash });
+  const moves = createStyleShow(fx, strokes, { flash });
 
   // --- Wind-ups: energy gathering before the ability goes off --------------
 
@@ -311,12 +313,6 @@ export function createSpellShow(fx, { flash }) {
       sparks(position, 16, 0xffcf60, { speed: 6.5, lift: 4 });
       flash(position, 0xffc860, 0.9);
     },
-    axe(position) {
-      flare(position, 2.8, 0xffb070, { tile: TILE.burst, life: 0.26 });
-      sprite({ tile: TILE.crescent, ...position, life: 0.24, size: 1.4, end: 2.8, turn: random(0, TAU), color: 0xffe0c0, fade: 0xff4a2c });
-      sparks(position, 18, 0xff8a50, { speed: 6.5, lift: 4, fade: 0xb01810 });
-      flash(position, 0xff8a3a, 0.9);
-    },
     silence(position) {
       // The voice is caught and pulled into nothing.
       volume({ x: position.x, z: position.z, y: 0.15, radius: 1.7, end: 0.5, height: 2.4, top: 0.5, twist: 4, spin: -12, rise: 0.4, coarseness: 3, thickness: 0.48, life: 0.65, color: 0xc0fff0, deep: 0x107a68, alpha: 0.8, additive: 0.7 });
@@ -331,13 +327,14 @@ export function createSpellShow(fx, { flash }) {
 
   return {
     ...skillEffects,
+    ...moves.effects,
     ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {
-      (CHARGES[look] ?? SKILL_CHARGES[look])?.(hero, ahead(hero, yaw, 0.5, 1.15), windup, target);
+      (CHARGES[look] ?? SKILL_CHARGES[look] ?? moves.CHARGES[look])?.(hero, ahead(hero, yaw, 0.5, 1.15), windup, target);
     },
     release(look, context) {
-      (RELEASES[look] ?? SKILL_RELEASES[look])?.(context);
+      (RELEASES[look] ?? SKILL_RELEASES[look] ?? moves.RELEASES[look])?.(context);
     },
     impact(projectile, position) {
       IMPACTS[projectile]({ x: position.x, y: position.y + 1, z: position.z });
@@ -351,8 +348,8 @@ export function createSpellShow(fx, { flash }) {
       } else if (projectile === 'frost') {
         sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.3, end: 0.7, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
         sprite({ tile: TILE.star, x: x + random(-0.15, 0.15), y: y + random(-0.15, 0.15), z: z + random(-0.15, 0.15), vy: -0.5, life: 0.5, size: 0.24, end: 0.05, spin: 6, color: 0xd8f5ff });
-      } else if (projectile === 'shield' || projectile === 'axe') {
-        sprite({ tile: TILE.swirl, x, y, z, life: 0.2, size: 1.1, end: 0.6, turn: random(0, TAU), spin: -20, color: projectile === 'axe' ? 0xff9a5a : 0xffd070, alpha: 0.6 });
+      } else if (projectile === 'shield') {
+        sprite({ tile: TILE.swirl, x, y, z, life: 0.2, size: 1.1, end: 0.6, turn: random(0, TAU), spin: -20, color: 0xffd070, alpha: 0.6 });
       } else if (projectile === 'silence') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.3, size: 0.55, end: 0.15, turn: random(0, TAU), spin: -18, color: 0x62e8c0 });
       } else if (Math.random() < 0.5) {

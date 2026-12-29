@@ -37,9 +37,6 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
     },
     shieldThrow: (hero, hand, windup) => gather(hand, windup, 0xffd060, { count: 12, tile: TILE.star }),
     bannerBearer: (hero, hand, windup) => gather(at(hero, 1.9), windup, 0xffb070, { count: 14, reach: 1.4 }),
-    orbitingAxe: (hero, hand, windup) => gather(hand, windup, 0xffb46a, { count: 10 }),
-    stuckAxe: (hero, hand, windup) => gather(hand, windup, 0xff7a50, { count: 10 }),
-    groundPound: (hero, hand, windup) => gather(at(hero, 0.3), windup, 0xff8f4a, { count: 14, reach: 2, tile: TILE.flame }),
     hedge: (hero, hand, windup) => gather(at(hero, 0.3), windup, 0x9be86a, { count: 16, reach: 2.4, tile: TILE.flame }),
     huntingRain: (hero, hand, windup) => gather(hand, windup, 0xf0e2c4, { count: 12, tile: TILE.star }),
     bigBolt: (hero, hand, windup, target) => {
@@ -83,23 +80,6 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
       flare(front, 2.2, 0xffd070, { tile: TILE.burst });
       sparks(front, 10, 0xffcf60, { speed: 6, lift: 2, yaw, spread: 1.4 });
       decal({ design: SIGIL.shield, ...front, upright: true, turn: yaw, reveal: REVEAL.whole, life: 0.3, size: 0.8, end: 2, color: 0xffb93a, core: 0xfff6d0 });
-    },
-    stuckAxe({ hero, yaw }) {
-      const front = ahead(hero, yaw, 0.9, 1.15);
-      flare(front, 2, 0xff9a60, { tile: TILE.burst });
-      sparks(front, 8, 0xffa060, { speed: 6, lift: 2, yaw, spread: 1.2 });
-      burst(front, 0.9, 0xfff0d0, 0xff6a2c, { life: 0.22, rim: 1, thickness: 0.6, alpha: 0.45 });
-    },
-    groundPound({ hero, ability }) {
-      const { radius } = ability;
-      fissure(hero, radius * 0.9, { hot: 0xffe0a0, color: 0xff5a1c, life: 2 });
-      for (const [share, height, delay] of [[1.05, 1.3, 0], [0.7, 2, 0.05]]) shockwave(hero, radius * share, 0xffb060, 0xa8240c, { height, delay });
-      spikes(hero, 9, radius * 0.45, { height: 1.1, width: 0.42, life: 0.8, color: 0xa08a86 });
-      spikes(hero, 14, radius * 0.85, { height: 0.9, width: 0.4, life: 0.8, delay: 0.08, color: 0xa08a86 });
-      ring(hero, radius, 0xff7a2c, { life: 0.45 });
-      rocks(hero, 26, { speed: radius * 1.6, lift: 7, size: 0.22, color: 0xa08a86 });
-      smoke(at(hero, 0.1), 11, 0x9d96b4, { size: 1.5, push: radius * 1.3, alpha: 0.32 });
-      flash(at(hero, 1), 0xff8a3a, 1.8);
     },
     bigBolt({ target, ability }) {
       const { radius } = ability;
@@ -201,22 +181,6 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
         if (Math.random() < 0.6) motes(at(spotIn(zone, radius), 0.2), 1, 0xffd090, { radius: 0.2, rise: 1.6, life: 1.4, tile: TILE.star, size: 0.2, spin: 2 });
       },
     },
-    orbitingAxe: {
-      begin(zone, { radius, seconds }) {
-        volume({ follow: true, y: 0.7, life: seconds, radius: radius * 0.5, end: radius * 0.92, height: 0.55, top: 1.05, twist: 1.4, spin: -12, rise: 0.3, coarseness: 5, thickness: 0.46, color: 0xffd0a0, deep: 0xe0601c, alpha: 0.6, additive: 0.8 });
-        ring(zone, radius, 0xffa060, { life: 0.4 });
-        flash(at(ground(zone), 1), 0xffa050, 1);
-      },
-      linger(zone, { radius }) {
-        // The arc that the blade cuts on its way around.
-        sprite({ tile: TILE.crescent, facing: FACING.floor, x: zone.x, y: 0.95, z: zone.z, life: 0.26, size: radius * 2.6, end: radius * 2.8, turn: random(0, TAU), spin: -13, color: 0xffb878, fade: 0xd0501c, alpha: 0.3 });
-        const angle = random(0, TAU);
-        sprite({
-          tile: TILE.streak, facing: FACING.travel, x: zone.x + Math.sin(angle) * radius * 0.85, y: random(0.8, 1.3), z: zone.z + Math.cos(angle) * radius * 0.85, vx: -Math.cos(angle) * 9, vy: 0, vz: Math.sin(angle) * 9,
-          life: 0.28, size: 0.15, end: 0.04, stretch: 6, color: 0xffe0b0, fade: 0xe0701c,
-        });
-      },
-    },
     hedge: {
       begin(zone, { radius, seconds }) {
         const around = Math.round(radius * 7);
@@ -259,35 +223,13 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
         if (Math.random() < 0.7) flames(at(spotIn(zone, radius * 0.8), 0.1), 1, { radius: 0.25, rise: 2.2, size: 0.75, life: 0.5 });
       },
     },
-    volcano: {
-      begin(zone, { radius, seconds }) {
-        const crater = Math.min(1.5, radius * 0.4);
-        spikes(zone, 12, crater, { height: 1.5, width: 0.62, life: seconds, color: 0x5c4640, spread: 0.1 });
-        volume({ x: zone.x, z: zone.z, life: seconds, radius: crater * 0.5, end: crater * 0.8, height: 3.4, top: 0.55, bulge: 0.12, twist: 1.6, spin: 1.8, rise: 2.4, coarseness: 2, thickness: 0.6, color: 0xffb040, deep: 0xc02204, alpha: 0.95, additive: 0.7 });
-        sigil(zone, radius, SIGIL.cracks, 0xff5a1c, { reveal: REVEAL.spread, appear: 0.4, life: seconds, turn: random(0, TAU), grow: 1, core: 0xffd890 });
-        flash(at(ground(zone), 1), 0xff7a24, 1.9);
+    // The floor goes on trembling for a while.
+    quake: {
+      begin(zone, { radius }) {
+        for (const [share, delay] of [[0.6, 0.1], [1, 0.3]]) shockwave(zone, radius * share, 0xffb070, 0x8a240c, { height: 0.8, life: 0.7, delay, alpha: 0.5 });
       },
       linger(zone, { radius }) {
         const spot = spotIn(zone, radius);
-        const seconds = 0.8;
-        // Lumps of fire thrown out in an arc.
-        if (Math.random() < 0.5) {
-          sprite({
-            tile: TILE.blast, x: zone.x, y: 1.8, z: zone.z, vx: (spot.x - zone.x) / seconds, vy: 4.4, vz: (spot.z - zone.z) / seconds, gravity: 15, life: seconds,
-            size: 0.8, end: 0.5, spin: 4, color: 0xffa040, fade: 0xd02c06, alpha: 0.95, additive: 0.8,
-          });
-          floorGlow(spot, 0.6, 0xff5a14, { life: 0.4, delay: seconds });
-        }
-        flames(at(ground(zone), 1.5), 1, { radius: 0.4, rise: 4, size: 1.2 });
-      },
-    },
-    // The whole floor trembles for a while.
-    quake: {
-      begin(zone) {
-        for (const [reach, delay] of [[6, 0], [11, 0.2]]) shockwave(zone, reach, 0xffb070, 0x8a240c, { height: 0.8, life: 0.7, delay, alpha: 0.5 });
-      },
-      linger(zone) {
-        const spot = spotIn(zone, 9);
         if (Math.random() < 0.6) rocks(spot, 2, { speed: 1, lift: 4.5, size: 0.17, color: 0xa08a86 });
         if (Math.random() < 0.3) smoke(at(spot, 0.1), 1, 0x8d8696, { size: 1.3, alpha: 0.3, push: 0.8 });
         if (Math.random() < 0.12) fissure(spot, 1.6, { life: 1 });
@@ -372,33 +314,6 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
       }, 0xffffff, { y: 1.1, life: 0.16, width: 0.3 });
       sparks(at(position, 1.1), 6, 0xffd090, { speed: 6, lift: 3 });
     },
-    // A wave of force that runs away from an axe.
-    wave(line, width) {
-      const seconds = 0.38;
-      const turn = turnOf(line);
-      const speed = { vx: (line.x1 - line.x0) / seconds, vz: (line.z1 - line.z0) / seconds };
-      for (const [size, delay] of [[1, 0], [0.75, 0.05]]) {
-        sprite({ tile: TILE.crescent, facing: FACING.floor, x: line.x0, y: 0.5, z: line.z0, ...speed, delay, life: seconds, size: width * size, end: width * 1.5 * size, turn: turn - Math.PI / 2, color: 0xffd0a0, fade: 0xff5a24 });
-      }
-      alongLine(line, 6, (spot, share) => {
-        rocks(spot, 3, { speed: 2.4, lift: 4, size: 0.15 });
-        smoke(at(spot, 0.1), 1, 0x9d96b4, { size: 1.1, alpha: 0.3, delay: share * seconds, push: 1.4 });
-      });
-    },
-    rockSpikes(position, radius) {
-      spikes(position, 7, radius * 0.35, { height: 2.4, width: 0.6, life: 1.1, color: 0xa08a86 });
-      spikes(position, 12, radius * 0.8, { height: 1.7, width: 0.5, life: 1.1, delay: 0.05, color: 0x8d7a78 });
-      shockwave(position, radius, 0xffb070, 0xa8240c, { height: 1 });
-      rocks(position, 14, { speed: radius * 1.6, lift: 6, size: 0.18 });
-      smoke(at(position, 0.1), 6, 0x8d8696, { size: 1.4, push: radius, alpha: 0.34 });
-      flash(at(position, 1), 0xffa060, 1.1);
-    },
-    stomped(position, radius) {
-      shockwave(position, radius, 0xff9a80, 0x9a1408, { height: 0.7, life: 0.36, alpha: 0.6 });
-      ring(position, radius, 0xff5a3a, { life: 0.35 });
-      rocks(position, 6, { speed: radius, lift: 3.4, size: 0.15 });
-      smoke(at(position, 0.1), 3, 0x9d96b4, { size: 1.1, push: 2.6, alpha: 0.28 });
-    },
     // A block of ice around the hero.
     iceShell(position, seconds) {
       volume({ form: FORM.dome, follow: true, y: 0, radius: 1.1, end: 1.25, height: 2, life: seconds, spin: 0.2, coarseness: 2, thickness: 0.9, rim: 1, color: 0xeafaff, deep: 0x4aa0f0, alpha: 0.95 });
@@ -429,9 +344,6 @@ export function createVersionShow({ sprite, chunk, decal, volume }, strokes, { f
     poisoned(position) {
       if (Math.random() < 0.3) motes(at(position, 0.8), 1, 0xa8f04a, { radius: 0.4, rise: 0.9, life: 0.9, size: 0.18, fade: 0x3f8a10 });
       if (Math.random() < 0.06) smoke(at(position, 0.4), 1, 0x7fc040, { size: 0.9, alpha: 0.25, rise: 0.7, push: 0.3 });
-    },
-    scared(position, height) {
-      if (Math.random() < 0.2) sprite({ tile: TILE.arcs, x: position.x, y: height + 0.3, z: position.z, vy: 0.5, life: 0.5, size: 0.4, end: 0.9, color: 0xd8a8ff });
     },
     heldFast(position) {
       if (Math.random() < 0.12) ring(position, 0.8, 0xe8d8b0, { life: 0.4, from: 1, alpha: 0.5 });

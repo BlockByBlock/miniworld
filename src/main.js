@@ -49,6 +49,7 @@ import {
 } from './run-panels.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
 import { createSkillProps } from './skill-props.js';
+import { createStyleProps } from './style-props.js';
 import { createSpellShow } from './spell-show.js';
 import { createMutters, createTales } from './tales.js';
 import { createBladeTrail } from './blade-trail.js';
@@ -217,6 +218,7 @@ const playerStatus = $('#player-status');
 const interaction = $('#interaction');
 const toast = $('#toast');
 const abilitySlots = [...document.querySelectorAll('[data-ability]')];
+const movePips = document.querySelector('#move-pips');
 const slotParts = new Map(abilitySlots.map((slot) => [slot, { count: slot.querySelector('.cd-count'), state: slot.querySelector('strong') }]));
 const castBar = $('#player-cast-bar');
 const castBarLabel = $('#cast-bar-label');
@@ -632,6 +634,7 @@ let telegraphPool = null;
 let bladeTrail = null;
 let ghostPack = null;
 let skillProps = null;
+let styleProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -752,6 +755,13 @@ let unlocksItself = false;
 let quietSeconds = 0;
 let rehearsalWaits = false;
 
+function showAbility(slot, { name, short, icon, color, description }) {
+  slot.style.setProperty('--ability-color', color);
+  slot.querySelector('.ability-icon').innerHTML = ABILITY_ICONS[icon];
+  slot.querySelector('small').textContent = short ?? name;
+  slot.title = `${name}: ${description}`;
+}
+
 function syncHeroPresentation() {
   const progress = heroProgress();
   const open = ultimatesOpen();
@@ -764,10 +774,8 @@ function syncHeroPresentation() {
     // The bar grows as the hero learns new skills.
     slot.classList.toggle('is-hidden', !ability);
     if (!ability) continue;
-    slot.style.setProperty('--ability-color', ability.color);
-    slot.querySelector('.ability-icon').innerHTML = ABILITY_ICONS[ability.icon];
-    slot.querySelector('small').textContent = ability.short ?? ability.name;
-    slot.title = `${ability.name}: ${ability.description}`;
+    showAbility(slot, ability);
+    if (slot.dataset.ability === 'attack') buildChain(slot);
     if (ability === NO_ULTIMATE_YET) {
       slotParts.get(slot).state.textContent = open.length > 0 ? 'UNLOCK' : `${ULTIMATE_POINTS} POINTS`;
       slot.classList.toggle('is-charged', open.length > 0);
@@ -1418,12 +1426,14 @@ function buildVillage() {
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
   projectilePool = createProjectilePool(combatFxRoot);
+  styleProps = createStyleProps({
+    parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
+  });
   skillProps = createSkillProps({
     parent: combatFxRoot,
     bannerModel: applyFinish(assets.get('bannerShield').scene.clone(true), {
       ...finishes.crypt, like: (material) => finishes.crypt.glowing(material, 0x4a2016),
     }),
-    axeModel: assets.get('axe').scene.clone(true),
     pole: finishes.crypt.like({}),
   });
   ultimateProps = createUltimateProps(noiseTexture);
@@ -1434,6 +1444,7 @@ function buildVillage() {
   combatShow = createCombatShow({
     show: spellShow,
     props: skillProps,
+    arms: styleProps,
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -2333,12 +2344,16 @@ function updateHealthUi() {
     ['snared', 'Webbed', 'is-danger'],
   ];
   const counted = [
-    ['HARDER HITS', effect.empowered],
     ['TROPHIES', effect.trophies],
-    ['RAMPAGE', effect.rampage],
+    ['MADNESS', effect.mad?.left ?? 0],
+    ['FASTER', effect.tempo],
+    ['STONES', effect.stones],
+    ['AXES OUT', effect.axes.length],
+    ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
     ['FLOW', effect.flow],
   ];
   if (effect.barrier > 0) chips.push(`<span class="status-chip">SHIELD ${Math.ceil(effect.barrier)}</span>`);
+  if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
   if (effect.fury > 0) chips.push('<span class="status-chip is-danger">FURY</span>');
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
   for (const [timer, label, className] of timed) {
@@ -2361,7 +2376,6 @@ function updateProgressUi() {
 const STATUS_CHIPS = [
   ['frozenTimer', 'FROZEN', 'is-frozen'],
   ['stunTimer', 'STUNNED', ''],
-  ['fearTimer', 'AFRAID', ''],
   ['rootTimer', 'HELD', ''],
   ['slowTimer', 'SLOWED', 'is-frozen'],
   ['burnTimer', 'BURN', 'is-burning'],
@@ -2444,12 +2458,39 @@ function updateUltimateSlot(slot, ability) {
   setLabel(slot, `${ability.name}. ${isFull ? `Press ${SLOT_KEYS.ultimate}.` : `${percent}% full. Fighting fills it.`}`);
 }
 
+// Key 1 shows the move that comes next, and where in the chain that is.
+// Every icon and dot is there before the first blow, so a fight only turns them on.
+let shownMove = null;
+
+function buildChain(slot) {
+  const { chain } = kit;
+  shownMove = null;
+  movePips.classList.toggle('is-hidden', !chain);
+  movePips.replaceChildren(...(chain ?? []).map(() => document.createElement('i')));
+  if (!chain) return;
+  slot.querySelector('.ability-icon').innerHTML = chain.map(({ icon }) => ABILITY_ICONS[icon]).join('');
+}
+
+function showMove(slot, ability) {
+  if (!kit.chain || shownMove === ability) return;
+  shownMove = ability;
+  const now = kit.chain.indexOf(ability);
+  const { children: icons } = slot.querySelector('.ability-icon');
+  kit.chain.forEach((move, index) => {
+    icons[index].classList.toggle('is-hidden', index !== now);
+    movePips.children[index].className = index === now ? 'is-now' : index < now ? 'is-done' : '';
+  });
+  slot.style.setProperty('--ability-color', ability.color);
+  setText(slot.querySelector('small'), ability.short ?? ability.name);
+}
+
 function updateActionUi() {
   const inTown = state.mode === 'town';
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
-    const ability = kit.abilities[action];
+    const ability = combat.abilityFor(action);
     if (!ability) continue;
+    if (action === 'attack') showMove(slot, ability);
     if (action === 'ultimate') {
       updateUltimateSlot(slot, ability);
       continue;
@@ -2467,7 +2508,6 @@ function updateActionUi() {
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
     slot.classList.toggle('is-empowered', (action === 'attack' && state.combat.frenzy > 0)
-      || state.combat.primed.includes(action)
       || (action === 'guard' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
@@ -2479,7 +2519,7 @@ function updateActionUi() {
 }
 
 function updateCastBar() {
-  const ability = kit.abilities[player?.pendingAction];
+  const ability = combat.abilityFor(player?.pendingAction);
   if (!isRunActive() || !ability || !isSpell(ability) || player.attackTimer <= 0) {
     castBar.classList.add('is-hidden');
     return;
@@ -3066,7 +3106,7 @@ function spellTargetPosition(target, position) {
 }
 
 const TRAIL_SECONDS = 0.022;
-const LAUNCH_SOUNDS = { silence: 'arrow-launch', shield: 'thrown-axe', axe: 'thrown-axe' };
+const LAUNCH_SOUNDS = { silence: 'arrow-launch', shield: 'thrown-axe' };
 
 // Flies a bolt from the hands of whoever casts it, and calls `arrive` when it gets there.
 function spawnSpellProjectile(slot, ability, target, arrive, { from = 'hero' } = {}) {
@@ -3126,9 +3166,10 @@ const rulesOfZone = ({ part }, ability) => (part ? { radius: ability.radius, ...
 const LASTING_EFFECT_SECONDS = 0.05;
 let lastingEffectTimer = 0;
 
+// An ultimate can make a giant of anybody, and some grow with every kill.
+const sizeOfHero = () => combat.size();
+
 // Effects that last as long as a buff or a status, topped up 20 times a second.
-// A giant is as big as it says, and an ultimate can make one of anybody.
-const sizeOfHero = () => combat.form()?.size ?? (state.combat.frenzy > 0 ? kit.passives.giant?.size : null) ?? 1;
 
 function updateLastingEffects(delta) {
   lastingEffectTimer -= delta;
@@ -3141,7 +3182,7 @@ function updateLastingEffects(delta) {
   if (effect.surge > 0) spellShow.hurried(position);
   if (effect.shelter > 0) spellShow.sheltered(position);
   if (effect.growth > 0) spellShow.sheltered(position);
-  if (effect.rampage > 0) spellShow.raging(position);
+  if (effect.mad) spellShow.mad(position);
   if (effect.shell > 0) spellShow.freezing(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
@@ -3151,7 +3192,7 @@ function updateLastingEffects(delta) {
     if (['decoy', 'double'].includes(companion.definition.role)) spellShow.shimmering(root.position);
   }
   for (const zone of effect.zones) {
-    const ability = kit.abilities[zone.slot];
+    const ability = combat.abilityFor(zone.slot, zone.move);
     if (ability) spellShow.linger(zone.part ?? lookOf(ability), zone, rulesOfZone(zone, ability));
   }
   const foes = state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : [];
@@ -3160,7 +3201,6 @@ function updateLastingEffects(delta) {
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.poisonTimer > 0) spellShow.poisoned(enemy.root.position);
-    if (enemy.fearTimer > 0) spellShow.scared(enemy.root.position, enemy.height);
     if (enemy.rootTimer > 0) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
@@ -3213,6 +3253,27 @@ function stopWhirl() {
   player.visual.rotation.y = 0;
 }
 
+// Only the model leaves the floor. The hero lands exactly when the blow does.
+const hop = { height: 0, seconds: 0, age: 0, ground: 0 };
+
+function startHop(height, seconds) {
+  if (hop.height === 0) hop.ground = player.visual.position.y;
+  Object.assign(hop, { height, seconds, age: 0 });
+}
+
+function endHop() {
+  if (hop.height > 0) player.visual.position.y = hop.ground;
+  hop.height = 0;
+}
+
+function updateHop(delta) {
+  if (hop.height === 0) return;
+  hop.age += delta;
+  const share = hop.age / hop.seconds;
+  if (share >= 1) endHop();
+  else player.visual.position.y = hop.ground + hop.height * 4 * share * (1 - share);
+}
+
 // Ends whatever the hero was doing, including what is still in the air, so none
 // of it carries over to another hero, another place, or the end of the run.
 function stopHeroAction() {
@@ -3227,8 +3288,10 @@ function stopHeroAction() {
   bladeTrail.clear();
   ghostPack.clear();
   skillProps.clear();
+  styleProps.clear();
   player.glide = null;
   stopWhirl();
+  endHop();
   dungeonLights.endFlash();
 }
 
@@ -3244,10 +3307,13 @@ function updateAbilityVisuals(delta) {
   updateSpellProjectiles(delta);
   if (!isRunActive()) return;
   updateWhirl(delta);
+  updateHop(delta);
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta);
   growToward(player.root, sizeOfHero(), delta);
   skillProps.update(delta);
+  styleProps.setStones(state.combat.stones);
+  styleProps.update(delta, player.root.position);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
   wardDome.update(delta, state.playerBuffTimer, player.root.position);
   updateLastingEffects(delta);
@@ -3458,7 +3524,7 @@ const COMBAT_EFFECTS = {
   },
 
   'last-stand'() {
-    const saving = state.combat.ultimate ? 'YOU CANNOT DIE!' : state.combat.frenzy > 0 ? 'UNDYING!' : 'LAST STAND!';
+    const saving = state.combat.ultimate ? 'YOU CANNOT DIE!' : 'LAST STAND!';
     spellShow.stoodFast(player.root.position);
     spawnCombatText(player.root.position, saving, '#ffe08a', player.height + 0.8, 'boss');
     playSfx('shield-wall');
@@ -3817,7 +3883,7 @@ const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
 
 function useAction(slot, target = aimFor(slot)) {
   if (!canPlay()) return;
-  const ability = kit.abilities[slot];
+  const ability = combat.abilityFor(slot);
   if (!ability) {
     if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
@@ -3897,7 +3963,6 @@ function useAction(slot, target = aimFor(slot)) {
   if (slot !== 'heal') {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
-    skillProps.holdAxe(true);
     if (['burst', 'ultimate'].includes(ability.kind)) state.combatStarted = true;
   }
   // Sword blows fall from the left and from above in turn.
@@ -3923,6 +3988,7 @@ function useAction(slot, target = aimFor(slot)) {
     const style = ability.projectile ?? (slot === 'heal' ? 'heal' : slot === 'guard' ? 'ward' : 'fire');
     playSfx(`cast-${style}`);
   }
+  if (ability.kind === 'jump') startHop(ability.follows ? BOUNCE_HEIGHT : JUMP_HEIGHT, windup);
   combat.begin(slot);
   if (!inTown) state.started = true;
 }
@@ -3939,11 +4005,14 @@ function applyPlayerAction() {
 }
 
 const RUSH_STEP = 0.3;
+// The second time, the floor itself throws them up.
+const JUMP_HEIGHT = 1.7;
+const BOUNCE_HEIGHT = 3;
 const DASH_SECONDS = 0.18;
 
 // Carries the hero to the target during a rush, so the blow lands on arrival.
 function updateRush(delta) {
-  const ability = kit.abilities[player.pendingAction];
+  const ability = combat.abilityFor(player.pendingAction);
   const target = player.attackTarget;
   if (!ability?.rush || !target || target.dead) return;
   tempVector.subVectors(target.root.position, player.root.position).setY(0);
@@ -5059,7 +5128,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, skillProps, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, skillProps, styleProps, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }

@@ -113,12 +113,20 @@ Every level also adds 4% (`growth`) to the vitality and the damage a hero starts
 room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
 they deal. Both rise along the way.
 
-A skill has five levels. The first two are in `levels`, and the other three in each of its
-two `versions`: at level 3 the hero picks one. Every level only names what it changes about
+A skill has two levels in `levels`, and the rest in each of its two `versions`: at level 3
+the hero picks one. There are five in all, or three in a branch with a `style`. Every level only names what it changes about
 the one before. The words of a skill are one `text`, whose `{blanks}` are filled with the
 numbers of the level on show, so words and numbers cannot disagree. A skill `needs` a level of the first
 one in its branch, and only that. Two skills that want the same key are `rivals` through
 `claims`: whoever has Pyroclasm cannot learn Glacial Nova.
+
+A branch with a `style` is a way to fight. Its `moves` are the chain of key 1, in the order
+of `at`, so a skill can put a new move between two others. `src/game/styles.js` knows what
+they do. The branch with the most points leads (`styleBranch()`), and a hero without one
+fights with the `style` of the hero. Its nine skills stand in `row` 0, 1, and 2, which open
+with 0, 4, and 10 points in the branch (`ROW_POINTS`). A skill with `onlyWith` sleeps while
+another branch leads, unless the hero has one of the skills it names. So far only the
+Berserker has such branches.
 
 `learned` is a list in the order things were learned, such as `['shatter', 'shatter',
 'shatter.deep_freeze']`: one entry per level, and the third says which version it is.

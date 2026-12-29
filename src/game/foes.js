@@ -27,7 +27,6 @@ const PATIENCE = 5;
 const WAVE_LEFT = 1;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
-const FLEEING_PACE = 1.2;
 // Moves that carry whoever makes them across the room.
 const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
@@ -376,11 +375,6 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     if (isDisabled(foe) && !isUnstoppable) {
       foe.pendingEnemyAttack = null;
       host.act(foe, 'idle');
-      return;
-    }
-    if (foe.fearTimer > 0 && !isUnstoppable) {
-      foe.pendingEnemyAttack = null;
-      walk(foe, positionOf('hero'), -1, delta, profile.speed * FLEEING_PACE);
       return;
     }
     if (attack) {

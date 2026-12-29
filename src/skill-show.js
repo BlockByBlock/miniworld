@@ -43,12 +43,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       underfoot(1.3, SIGIL.frost, 0x5fc4ff, { appear: windup * 0.8, life: windup + 0.3, spin: -1, alpha: 0.8, core: 0xeafaff });
     },
     blink: (hero) => underfoot(1.2, SIGIL.mirror, 0xa98aff, { appear: 0.06, life: 0.35, spin: 2, alpha: 0.8, core: 0xf0e8ff }),
-    warCry: (hero, hand, windup) => gather(at(hero, 1.5), windup, 0xff7a3c, { count: 16, reach: 1.7, tile: TILE.flame }),
-    thrownAxe: (hero, hand, windup) => gather(hand, windup, 0xffb46a, { count: 8 }),
-    earthsplitter: (hero, hand, windup) => {
-      gather(at(hero, 0.3), windup, 0xff8f4a, { count: 14, reach: 1.8, tile: TILE.flame });
-      underfoot(1.5, SIGIL.cracks, 0xff7a34, { reveal: REVEAL.spread, appear: windup, life: windup + 0.5, core: 0xffd090, alpha: 0.8 });
-    },
     throat: (hero, hand, windup) => gather(at(hero, 1), windup, 0x8fe0b0, { count: 12, reach: 1.6 }),
     thornSnare: (hero, hand, windup) => gather(hand, windup, 0x9be86a, { count: 12, tile: TILE.flame }),
     volley: (hero, hand, windup) => gather(hand, windup, 0xf0e2c4, { count: 10, tile: TILE.star }),
@@ -69,21 +63,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       ring(hero, ability.radius * 0.6, 0xffd070, { life: 0.6 });
       sparks(at(hero, 0.8), 22, 0xffd070, { speed: 6, lift: 4 });
       flash(at(hero, 1), 0xffc860, 1.4);
-    },
-    warCry({ hero, ability }) {
-      const { radius } = ability;
-      times(3, (index) => volume({
-        form: FORM.dome, x: hero.x, z: hero.z, radius: 0.5, end: radius * 1.1, height: 0.5, life: 0.55, delay: index * 0.1, spin: 2, coarseness: 3, thickness: 0.7, rim: 1,
-        color: 0xffb080, deep: 0xc02c10, alpha: 0.7 - index * 0.15,
-      }));
-      shockwave(hero, radius, 0xff9a60, 0xa01c0c, { height: 1.1, life: 0.45, alpha: 0.7 });
-      for (const delay of [0, 0.1, 0.2]) ring(hero, radius, 0xff7a40, { life: 0.5, delay, alpha: 0.7 });
-      sprite({ tile: TILE.arcs, x: hero.x, y: 1.6, z: hero.z, life: 0.45, size: 1.6, end: 5.4, color: 0xffb070 });
-      fissure(hero, 2, { hot: 0xffd0a0, color: 0xff4a1c, life: 1.6 });
-      rocks(hero, 14, { speed: radius * 1.3, lift: 4.5, size: 0.15 });
-      smoke(at(hero, 0.1), 12, 0x9d96b4, { radius: 1.4, size: 1.6, push: radius * 1.5, alpha: 0.32 });
-      underfoot(1.4, SIGIL.blood, 0xff4a24, { appear: 0.3, life: 6, spin: 0.8, alpha: 0.45, core: 0xffa070 });
-      flash(at(hero, 1), 0xff6a30, 1.7);
     },
     throat({ hero, target }) {
       const body = at(target, 1);
@@ -119,53 +98,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       sigil(end, 1.3, SIGIL.cracks, 0xff9a4a, { reveal: REVEAL.spread, appear: 0.1, delay: 0.14, life: 0.9, grow: 1, core: 0xfff0d0, alpha: 0.8 });
       flash(at(end, 1), 0xffc070, 1.2);
     },
-    thrownAxe({ lines: [line], ability }) {
-      axeFlight(line, ability.returnsAfter);
-      const hand = { x: line.x0, y: 0, z: line.z0 };
-      flare(ahead(hand, turnOf(line), 0.8, 1.2), 2, 0xffc890, { tile: TILE.burst });
-      flash(at(hand, 1), 0xffa050, 0.8);
-    },
-    earthsplitter({ lines, ability }) {
-      // A crack that runs everywhere needs fewer pieces in each direction.
-      const steps = lines.length > 3 ? 6 : 8;
-      const size = 1.35 * (ability.width / 2.4);
-      for (const line of lines) {
-        const turn = turnOf(line);
-        alongLine(line, steps, (spot, share, index) => {
-          if (index === 0) return;
-          const delay = share * 0.3;
-          sigil(spot, size, SIGIL.cracks, 0x08040a, { reveal: REVEAL.spread, appear: 0.1, delay, life: 3.4, turn: random(0, TAU), grow: 1, additive: 0, alpha: 0.85, core: 0x08040a });
-          sigil(spot, size, SIGIL.cracks, 0xff6a24, { reveal: REVEAL.spread, appear: 0.1, delay, life: ability.burn ? 3.6 : 1.9, turn: random(0, TAU), grow: 1, core: 0xffd890 });
-          // Slabs of floor pushed up on both sides.
-          for (const side of [-1, 1]) {
-            chunk({
-              x: spot.x + Math.cos(turn) * side * 0.5, y: 0.1, z: spot.z - Math.sin(turn) * side * 0.5, delay, life: random(0.7, 1.2), width: random(0.3, 0.5), height: random(0.7, 1.5),
-              leanX: Math.sin(turn) * side, leanZ: Math.cos(turn) * side, lean: random(0.3, 0.6), glow: 0.15, color: 0xa08a86,
-            });
-          }
-          smoke(at(spot, 0.1), 1, 0x8d8696, { size: 1.3, alpha: 0.34, delay, push: 1.8, rise: 1.2 });
-          sparks(at(spot, 0.2), 3, 0xffa050, { speed: 2.5, lift: 6, delay, life: 0.7, fade: 0xc02c0c });
-        });
-        const end = { x: line.x1, y: 0, z: line.z1 };
-        burst(at(end, 0.5), 1.3, 0xffb060, 0xb02408, { life: 0.4, delay: 0.3 });
-        rocks(end, 6, { speed: 3.4, lift: 6, size: 0.2, color: 0xa08a86, glow: 0.2 });
-      }
-      const [line] = lines;
-      flash({ x: (line.x0 + line.x1) / 2, y: 1, z: (line.z0 + line.z1) / 2 }, 0xff7a30, 1.7);
-    },
   };
-
-  // The wheel of light around the flying axe. The axe itself is a real model.
-  function axeFlight(line, seconds) {
-    const speed = { vx: (line.x1 - line.x0) / seconds, vz: (line.z1 - line.z0) / seconds };
-    const from = { x: line.x0, y: 1.05, z: line.z0 };
-    sprite({ tile: TILE.swirl, facing: FACING.floor, ...from, ...speed, life: seconds, size: 1.9, end: 2.3, spin: -26, color: 0xffc080, fade: 0xff6a24, alpha: 0.9 });
-    volume({ ...from, y: 0.8, ...speed, life: seconds, radius: 0.95, height: 0.5, top: 1.1, spin: -20, rise: 0.2, coarseness: 3, thickness: 0.5, color: 0xffe0b0, deep: 0xe0701c, alpha: 0.6, additive: 0.8 });
-    alongLine(line, 8, (spot, share) => {
-      sparks(at(spot, 1), 2, 0xffb060, { speed: 3, lift: 2, delay: seconds * share, life: 0.35 });
-      floorGlow(spot, 0.7, 0xe06a1c, { life: 0.35, delay: seconds * share, alpha: 0.3 });
-    });
-  }
 
   // What lies on the floor for a while: `begin` when it appears, and `linger`
   // about twenty times a second after that.
@@ -289,9 +222,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       LINES[look]?.(context);
     },
     // The axe on its way back to the hand.
-    lineBack(line, seconds) {
-      axeFlight(line, seconds);
-    },
     zone(look, zone, ability) {
       ZONES[look]?.begin(zone, ability);
     },
@@ -311,14 +241,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       scorch(position, radius * 0.7, { life: 3.4 });
       ring(position, radius, 0xff8a34, { life: 0.4 });
       flash(at(position, 1), 0xff7a24, 1.3);
-    },
-    aftershock(position, radius) {
-      fissure(position, radius, { hot: 0xffe0a0, color: 0xff6a24, life: 2.4 });
-      shockwave(position, radius * 1.1, 0xffb070, 0xa8240c, { height: 1.5, life: 0.45 });
-      spikes(position, 9, radius * 0.6, { height: 1.2, width: 0.36, life: 0.8, color: 0xa08a86 });
-      rocks(position, 18, { speed: radius * 1.8, lift: 7, size: 0.2, glow: 0.15 });
-      smoke(at(position, 0.1), 9, 0x8d8696, { radius: 1, size: 1.6, push: radius * 1.4, alpha: 0.34 });
-      flash(at(position, 1), 0xff8a3a, 1.4);
     },
     // A frozen enemy flying apart.
     iceBurst(position, radius) {

@@ -226,13 +226,19 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const draft = player.inventory.findIndex((itemId) => WORLD_DATA.items[itemId]?.kind === 'consumable');
     if (health < 0.4 && draft >= 0) core.consume(draft);
     const distance = distanceTo(foes[0]);
-    const slot = [
+    let recovery = 0;
+    const isUsed = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
       'interrupt', 'attack',
-    ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
-    if (slot) {
-      core.tick(Math.max(0.1, kit.abilities[slot].recovery));
+    ].some((slot) => {
+      if (!slot) return false;
+      const outcome = core.useAction(slot, foes[0].id);
+      ({ recovery } = outcome);
+      return outcome.ok;
+    });
+    if (isUsed) {
+      core.tick(Math.max(0.1, recovery));
       continue;
     }
     const reach = kit.abilities.attack.range * 0.85;

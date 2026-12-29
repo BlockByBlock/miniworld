@@ -23,21 +23,23 @@ const SPELL_TRAITS = ['damagePct', 'vsFrozenPct', 'thaw'];
 
 // What each kind of event needs its ability to have, so that nothing goes on once
 // the skill behind it is gone.
-const EVENT_NEEDS = {
-  return: 'returnsAfter', lodge: 'lodge', chase: 'chase', spikes: 'spikes', flurry: 'flurry', hunt: 'hunts',
-  aftershock: 'aftershock', nova: 'shell',
-};
+const EVENT_NEEDS = { flurry: 'flurry', hunt: 'hunts', nova: 'shell' };
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, enemiesAlong,
-//        whoIs, hit, strikeAt, freeze, release, burst, pounce, healHero, aim }
+//        whoIs, hit, strikeAt, freeze, release, burst, pounce, healHero, aim, and
+//        ofStyle(event, cast), which says whether styles.js has seen to it }
 export function createLasting({ getState, getKit, positionOf, field, emit, fight }) {
   const zonesNow = () => getState().combat.zones;
 
   // --- what is about to happen -------------------------------------------------
 
   // `cast` is the use of an ability it belongs to.
-  function later(type, { slot, power, from }, seconds, details = {}) {
-    getState().combat.pending.push({ type, slot, power, from, in: seconds, ...details });
+  function later(type, {
+    slot, move = null, power, from,
+  }, seconds, details = {}) {
+    getState().combat.pending.push({
+      type, slot, move, power, from, in: seconds, ...details,
+    });
   }
 
   function tickPending(delta) {
@@ -52,48 +54,14 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   const byId = (id) => fight.living().find((enemy) => enemy.id === id) ?? null;
   const closestTo = (point) => nearestTo(point, fight.living(), positionOf);
 
-  // The line from where something lies back to the hero, and whoever is on it.
-  function comeBack(cast, { x, z }, options) {
-    const { slot, ability } = cast;
-    const hero = positionOf('hero');
-    const line = { x0: x, z0: z, x1: hero.x, z1: hero.z };
-    emit('line-back', { slot, ability, line });
-    for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy, options);
-  }
-
   function happen(event) {
-    const { slot, power, from } = event;
-    const ability = fight.abilityFor(slot);
+    const { slot, move, power, from } = event;
+    const ability = fight.abilityFor(slot, move);
     if (!ability) return;
-    const cast = { slot, ability, power, from, echo: false };
+    const cast = { slot, move, ability, power, from, echo: false };
+    if (fight.ofStyle(event, cast)) return;
     const here = { x: event.x, z: event.z };
     switch (event.type) {
-      // It comes back to wherever the hero is now.
-      case 'return':
-        comeBack(cast, { x: event.line.x1, z: event.line.z1 });
-        break;
-      case 'lodge': {
-        const target = byId(event.targetId);
-        comeBack(cast, target ? positionOf(target) : here, { statuses: false });
-        break;
-      }
-      case 'chase': {
-        const target = byId(event.targetId) ?? closestTo(here);
-        if (!target) break;
-        const line = lineToward(here, turnToward(here, positionOf(target)), ability.chase.length);
-        emit('lines', { slot, ability, lines: [line], chasing: true });
-        for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy);
-        if (event.left > 1) later('chase', cast, ability.chase.every, { left: event.left - 1, targetId: target.id, x: line.x1, z: line.z1 });
-        break;
-      }
-      // Both are a blow that falls on a spot, named like the part of the ability.
-      case 'spikes':
-      case 'aftershock': {
-        const blow = ability[event.type];
-        emit(event.type, { slot, ability, ...here, radius: blow.radius });
-        fight.strikeAt(cast, here, blow);
-        break;
-      }
       case 'flurry': {
         const target = byId(event.targetId);
         if (!target) break;
@@ -141,28 +109,19 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
   }
 
-  // Nobody is left to hold on to: the axe drops out at once.
-  function dropLodged(enemy) {
-    for (const event of getState().combat.pending) {
-      if (event.type !== 'lodge' || event.targetId !== enemy.id) continue;
-      const { x, z } = positionOf(enemy);
-      Object.assign(event, { x, z, in: 0 });
-    }
-  }
-
   // --- zones -------------------------------------------------------------------
 
   // A zone follows its ability, or one part of it, such as the spin of a cleave.
-  function rulesOf({ slot, part }) {
-    const ability = fight.abilityFor(slot);
+  function rulesOf({ slot, move, part }) {
+    const ability = fight.abilityFor(slot, move);
     if (!part) return ability?.kind === 'zone' ? ability : null;
     return ability?.[part] ? { radius: ability.radius, ...ability[part] } : null;
   }
 
   function placeZone(cast, { x, z }, { part = null, turn = 0, follow = null, targetId = null } = {}) {
     const { combat } = getState();
-    const { slot, power, from } = cast;
-    const rules = rulesOf({ slot, part });
+    const { slot, move, power, from } = cast;
+    const rules = rulesOf({ slot, move, part });
     const same = part === 'scorch' && zonesNow().find((zone) => zone.part === part && Math.hypot(zone.x - x, zone.z - z) < SAME_SPOT);
     if (same) {
       same.remaining = rules.seconds;
@@ -170,7 +129,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
     combat.summonCount += 1;
     const zone = {
-      id: combat.summonCount, slot, part, power, from, x, z, turn, follow, targetId,
+      id: combat.summonCount, slot, move, part, power, from, x, z, turn, follow, targetId,
       remaining: rules.seconds, every: rules.every, next: rules.every,
       // How many it has caught, and how long the hero has stayed in it.
       caught: 0, held: 0,
@@ -193,7 +152,9 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     return distanceBetween(point, zone) <= radius;
   }
 
-  const castOf = ({ slot, power, from }) => ({ slot, power, from, ability: fight.abilityFor(slot), echo: false });
+  const castOf = ({ slot, move, power, from }) => ({
+    slot, move, power, from, ability: fight.abilityFor(slot, move), echo: false,
+  });
 
   function stepZone(zone, rules) {
     const cast = castOf(zone);
@@ -326,9 +287,9 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   function forget() {
     const { combat } = getState();
     const { echo, double } = getKit().passives;
-    combat.pending = combat.pending.filter(({ type, slot, part }) => {
+    combat.pending = combat.pending.filter(({ type, slot, move, part }) => {
       if (type === 'echo' && !echo && !double) return false;
-      const ability = fight.abilityFor(slot);
+      const ability = fight.abilityFor(slot, move);
       const need = part ?? EVENT_NEEDS[type];
       return ability && (!need || ability[need]);
     });
@@ -342,6 +303,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   return {
-    dropLodged, empowerment, forget, land, later, leaveBehind, placeZone, shelter, tickPending, tickZones,
+    empowerment, forget, land, later, leaveBehind, placeZone, shelter, tickPending, tickZones,
   };
 }

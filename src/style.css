@@ -615,6 +615,35 @@ kbd {
   content: '•••••';
 }
 
+/* The moves of a chain on key 1, and which one comes next. */
+.move-pips {
+  position: absolute;
+  top: 6px;
+  right: 5px;
+  z-index: 3;
+  display: flex;
+  max-width: 34px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.move-pips i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.move-pips i.is-done {
+  background: #b98d3c;
+}
+
+.move-pips i.is-now {
+  background: #ffe08a;
+  box-shadow: 0 0 5px #ffd76a;
+}
+
 /* The ultimate, and the bar that fights fill for it. */
 .ability-slot[data-ability='ultimate'] {
   --charge: 0;
@@ -2257,7 +2286,7 @@ kbd {
 }
 
 /* The ultimate asks for points, wherever they are. */
-.hero-branch .is-side:has(+ .is-end)::before {
+.hero-branch .is-side:last-child::before {
   content: none;
 }
 
@@ -2278,7 +2307,208 @@ kbd {
 }
 
 .hero-branch .is-end {
-  margin-top: 6px;
+  margin-top: 14px;
+}
+
+/* A branch with its own way to fight: what key 1 does, three rows of small skills,
+   and the one that was clicked in full. */
+.hero-branch.is-leading {
+  border-color: var(--hero-color);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--hero-color) 28%, transparent);
+}
+
+.style-words {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 2px 12px;
+  color: #c4bfce;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.style-words p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.style-moves {
+  display: flex;
+  gap: 5px;
+}
+
+.style-moves .hero-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--hero-color);
+}
+
+.style-moves .hero-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.hero-branch .skill-rows {
+  gap: 10px;
+}
+
+.row-label {
+  display: block;
+  margin: 0 2px 4px;
+  color: #a29cae;
+  font-size: 12px;
+}
+
+.is-shut .row-label {
+  color: #e8c98e;
+}
+
+.skill-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.skill-tile {
+  position: relative;
+  display: grid;
+  min-height: 104px;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  padding: 9px 4px 8px;
+  border: 1px solid rgba(235, 217, 179, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #d6d1de;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.skill-tile .hero-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.skill-tile strong {
+  display: grid;
+  min-height: 2.4em;
+  align-items: center;
+  font-weight: 600;
+}
+
+.skill-tile kbd {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 17px;
+  min-height: 16px;
+  padding: 0 3px;
+  font-size: 11px;
+}
+
+.skill-tile:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.skill-tile.is-waiting .hero-icon {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+
+.skill-tile.is-waiting {
+  color: #a6a1b1;
+}
+
+.skill-tile.is-ready .hero-icon {
+  border-color: #ffe08a;
+}
+
+.skill-tile.is-learned .hero-icon {
+  border-color: var(--hero-color);
+  background: color-mix(in srgb, var(--hero-color) 34%, #171a28);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hero-color) 55%, transparent);
+  color: #fffaf0;
+}
+
+.skill-tile.is-mastered .hero-icon {
+  border-color: #ffd76a;
+}
+
+.skill-tile.is-asleep .hero-icon {
+  box-shadow: none;
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.skill-tile.is-open {
+  border-color: #ffe08a;
+  background: rgba(255, 224, 138, 0.11);
+}
+
+.skill-panel {
+  display: grid;
+  min-height: 218px;
+  align-content: start;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 11px 12px 12px;
+  border: 1px solid rgba(255, 224, 138, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 224, 138, 0.05);
+  color: #cfcad8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.skill-panel .skill-versions {
+  margin: 0;
+}
+
+.skill-panel .skill-sleep {
+  margin: 0;
+  color: #ffb9a8;
+}
+
+.skill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.skill-actions em {
+  color: #ffb9a8;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.skill-actions .skill-undo {
+  margin: 0;
+  padding: 7px 11px;
+}
+
+.skill-learn {
+  padding: 8px 14px;
+  border: 1px solid #ffe08a;
+  border-radius: 7px;
+  background: rgba(255, 224, 138, 0.18);
+  color: #ffeec2;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.skill-learn:hover {
+  background: rgba(255, 224, 138, 0.3);
+}
+
+.skill-learn[aria-disabled='true'] {
+  border-color: rgba(235, 217, 179, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+  color: #a6a1b1;
 }
 
 .skill {
@@ -2390,6 +2620,10 @@ button.skill:hover {
   border-color: #ffd76a;
   background: #ffd76a;
   box-shadow: 0 0 6px rgba(255, 215, 106, 0.7);
+}
+
+.skill-dots i.is-last {
+  border-color: #a9d4ff;
 }
 
 .skill-next {

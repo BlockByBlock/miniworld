@@ -4,6 +4,8 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import { isActive } from '../src/game/companions.js';
+import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
+import { CHAIN_SECONDS, MOST_AXES, MOST_STONES } from '../src/game/styles.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -695,267 +697,447 @@ test('Knight, Banner: a pillar of light, one after the other, or a hammer from a
 
 // --- Berserker ---------------------------------------------------------------
 
-test('Berserker, Rage: stronger when hurt, most of all on the edge, and wounds that show it', () => {
-  const axe = damageOf('berserker', 'attack');
-  const hit = (entry, playerHp) => {
-    const enemy = tank(0, 2);
-    const fight = arena(upTo('berserker', entry), [enemy], { playerHp });
+// The first `level` levels of a few skills, in this order. One skill of a style is
+// enough to fight with it, and some tests want nothing else in the way.
+const berserker = (...entries) => {
+  assert.deepEqual(normalizeLearned(heroes.roster.berserker, entries), entries, 'nothing that cannot be learned');
+  return { heroId: 'berserker', learned: entries };
+};
+// For numbers that are rounded more than once.
+const about = (value, wanted, message) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${message ?? 'got'} ${value} instead of ${wanted}`);
+const block = (entry, ...learned) => learnBlock(heroes.roster.berserker, { learned, points: 99 }, entry);
+const movesOf = (fight) => fight.events.filter(({ type }) => type === 'released').map(({ ability }) => ability.id);
+const three = (id, version) => [id, id, `${id}.${version}`];
+
+test('Berserker: the branch with the most points decides what key 1 does, move by move', () => {
+  const target = tank(0, 2);
+  const chain = (...entries) => {
+    const fight = arena(berserker(...entries), [target]);
+    swing(fight, target, 4);
+    return fight.kit.chain.map(({ name }) => name).join(', ');
+  };
+  assert.equal(chain(), 'Chop, Chop, Heavy Swing');
+  assert.equal(chain('heavy_cuts'), 'Cut, Cut, Devour');
+  assert.equal(chain('iron_arm'), 'Throw, Throw, Recall');
+  assert.equal(chain('rock_hard'), 'Bash, Bash, Jump');
+  assert.equal(chain('heavy_cuts', 'iron_arm'), 'Cut, Cut, Devour', 'whoever was first, when they are even');
+  assert.equal(chain('heavy_cuts', 'iron_arm', 'skull_splitter'), 'Throw, Throw, Recall');
+
+  const fight = arena(berserker('heavy_cuts'), [target]);
+  const next = () => fight.combat.abilityFor('attack').id;
+  swing(fight, target, 2);
+  assert.equal(next(), 'devour');
+  fight.pass(CHAIN_SECONDS - 0.5);
+  assert.equal(next(), 'devour', 'it waits for a while');
+  fight.pass(1);
+  assert.equal(next(), 'cut1', 'and then starts over');
+  swing(fight, target, 4);
+  assert.deepEqual(movesOf(fight), ['cut1', 'cut2', 'cut1', 'cut2', 'devour', 'cut1']);
+  // Points that go elsewhere do not leave the hero in the middle of nothing.
+  swing(fight, target, 1);
+  fight.learn('rock_hard');
+  assert.ok(fight.kit.chain.includes(fight.combat.abilityFor('attack')));
+});
+
+test('Berserker: a skill of another style sleeps, unless it helps a button of its own', () => {
+  const blood = [...three('heavy_cuts', 'butcher')];
+  const { kit: asleep } = arena(berserker(...blood, 'iron_arm'), []);
+  assert.equal(asleep.passives.axes, undefined);
+  const { kit: awake } = arena(berserker(...blood, 'iron_arm', 'axe_frenzy'), []);
+  assert.ok(awake.passives.axes.damagePct > 0 && awake.abilities.skill2.kind === 'axeStorm');
+  assert.equal(awake.style.name, 'Blood');
+});
+
+test('Berserker, Blood: cuts cost health, and Devour wins back more than that', () => {
+  const pack = [tank(0, 2), tank(1, 2), tank(0, -2)];
+  const fight = arena(berserker('fed'), pack, { playerHp: 100 });
+  swing(fight, pack[0], 2);
+  const price = Math.round(fight.state.playerMaxHp * fight.kit.chain[0].costPct);
+  assert.equal(fight.state.playerHp, 100 - price * 2);
+  assert.deepEqual(pack.map((enemy) => lost(enemy) > 0), [true, true, false], 'everybody in front');
+  swing(fight, pack[0], 1);
+  near(fight.state.playerHp, 100 - price * 2 + price * 2 * fight.kit.chain[2].devourPct);
+  // It never takes the last of it.
+  const brave = arena(berserker('fed'), pack, { playerHp: 1 });
+  swing(brave, pack[0], 2);
+  assert.equal(brave.state.playerHp, 1);
+  // A room that is clear pays all debts.
+  const last = foe(0, 2, { hp: 1 });
+  const done = arena(berserker('fed'), [last], { playerHp: 100 });
+  swing(done, last, 1);
+  assert.equal(done.state.combat.owed, 0);
+  assert.equal(done.state.playerHp, 100);
+});
+
+test('Berserker, Blood: heavier cuts, a hard first one, and more with every kill', () => {
+  const cut = (entries, fields, enemy = tank(0, 2)) => {
+    const fight = arena(berserker(...entries), [enemy, tank(1, 2)], fields);
     swing(fight, enemy, 1);
     return { fight, enemy, amount: lost(enemy) };
   };
-  const half = heroes.roster.berserker.maxHp / 2;
-  const { fight, amount } = hit('blood_price', half);
-  near(amount, axe * (1 + fight.kit.passives.lowHealthPowerPct / 2));
+  const plain = cut(['fed']).amount;
+  const heavy = cut(['heavy_cuts']);
+  near(heavy.amount, plain * (1 + heavy.fight.kit.passives.cuts.damagePct));
+  const deep = cut(three('heavy_cuts', 'deep_cuts'));
+  deep.fight.pass(5);
+  near(lost(deep.enemy) - deep.amount, deep.fight.kit.passives.cuts.bleed.damage, 'it bleeds');
 
-  const edge = hit('blood_price.on_the_edge', 10);
-  assert.ok(edge.amount > axe * (1 + edge.fight.kit.passives.lowHealthPowerPct * 0.9 + edge.fight.kit.passives.edge.pct));
-  edge.fight.combat.hurt('hero', 8);
-  near(edge.fight.state.playerHp, 10 - 8 * edge.fight.kit.passives.edge.damageTakenMult);
-
-  const bleed = (hp) => {
-    const { fight: open, enemy } = hit('blood_price.open_wounds', hp);
-    const cut = lost(enemy);
-    open.pass(5);
-    return lost(enemy) - cut;
-  };
-  assert.ok(bleed(10) > bleed(heroes.roster.berserker.maxHp) * 1.8);
-});
-
-test('Berserker, Rage: a roar that daunts, drives them off, or shatters shields', () => {
-  const crowd = [tank(0, 3), tank(0, 5), tank(0, 12)];
-  const cry = arena(upTo('berserker', 'war_cry'), crowd);
-  cry.use('skill1');
-  const { stun, empower } = cry.kit.abilities.skill1;
-  assert.deepEqual(crowd.map(({ stunTimer }) => stunTimer), [stun.seconds, stun.seconds, 0]);
-  const roar = lost(crowd[0]);
-  swing(cry, crowd[0], empower.hits + 1);
-  const plain = cry.kit.abilities.attack.damage;
-  near(lost(crowd[0]) - roar, empower.hits * Math.round(plain * (1 + empower.pct)) + plain, 'a few strong swings, then a plain one');
-
-  const [runner, boss] = [tank(0, 3), tank(0, 4, { boss: true })];
-  const terror = arena(upTo('berserker', 'war_cry.terror'), [runner, boss]);
-  terror.use('skill1');
-  assert.ok(runner.fearTimer > 0 && runner.exposeTimer > 0);
-  assert.ok(boss.fearTimer === 0 && boss.stunTimer > 0, 'a boss only cowers');
-
-  const shielded = tank(0, 3, { shield: 500 });
-  const thunder = arena(upTo('berserker', 'war_cry.thunder_voice'), [shielded, tank(0, 4)]);
-  thunder.use('skill1');
-  assert.equal(shielded.shield, 0);
-});
-
-test('Berserker, Rage: a frenzy that kills feed, faster and faster, or drink from', () => {
-  const kill = (entry, fields) => {
-    const fight = arena(upTo('berserker', entry), [foe(0, 2, { hp: 1 }), tank(0, 9)], fields);
-    fight.use('signature');
-    const { frenzy } = fight.state.combat;
-    const pace = fight.combat.cooldownFor('attack');
-    fight.use('attack', fight.combat.pickTarget('attack'));
-    return { fight, longer: fight.state.combat.frenzy - frenzy, faster: pace - fight.combat.cooldownFor('attack') };
-  };
-  const mist = kill('red_mist');
-  near(mist.longer * 10, mist.fight.kit.passives.frenzyPerKill * 10);
-  assert.equal(mist.faster, 0);
-  assert.ok(kill('red_mist.faster_and_faster').faster > 0);
-  assert.ok(kill('red_mist.blood_bath', { playerHp: 30 }).fight.state.playerHp > 30);
-});
-
-test('Berserker, Rage: no death in a frenzy, a giant, or a second heart', () => {
-  for (const entry of ['undying_rage', 'undying_rage.giant', 'undying_rage.second_heart']) {
-    const fight = arena(upTo('berserker', entry), [tank(0, 2)]);
-    fight.use('signature');
-    fight.combat.hurt('hero', 9999);
-    assert.equal(fight.state.playerHp, 1, entry);
-  }
-  const [far, close] = [tank(0, 4.2), tank(0, -3)];
-  const giant = arena(upTo('berserker', 'undying_rage.giant'), [far, close]);
-  assert.equal(giant.use('attack', far), 'out-of-range');
-  giant.use('signature');
-  assert.equal(giant.use('attack', far), 'used', 'longer arms');
-  assert.equal(lost(close), Math.round(giant.kit.passives.giant.damage), 'the ground shakes');
-
-  const heart = arena(upTo('berserker', 'undying_rage.second_heart'), [], { playerHp: 5 });
-  heart.use('signature');
-  heart.pass(heart.kit.abilities.signature.seconds + 0.1);
-  near(heart.state.playerHp, heart.state.playerMaxHp * heart.kit.passives.secondHeartPct);
-});
-
-test('Berserker, Axe: finishing blows, at once or for more', () => {
-  const hit = (entry, hp, fields) => {
-    const enemy = foe(0, 2, { hp, maxHp: 1000, ...fields });
-    const fight = arena(upTo('berserker', entry), [enemy, tank(0, 20)]);
-    swing(fight, enemy, 1);
-    return { fight, enemy, amount: hp - enemy.hp };
-  };
-  const axe = damageOf('berserker', 'attack');
-  const { fight, amount } = hit('finish_them', 300);
-  near(amount, axe * (1 + fight.kit.abilities.attack.execute.pct));
-  near(hit('finish_them', 900).amount, axe);
-  assert.equal(hit('finish_them.execution', 150).enemy.dead, true, 'at once');
-  assert.equal(hit('finish_them.execution', 150, { boss: true }).enemy.dead, false, 'but not a boss');
-  assert.ok(hit('finish_them.blood_money', 20).fight.state.combat.empowered > 0);
-});
-
-test('Berserker, Axe: thrown out and back, circling, or stuck', () => {
-  const row = [tank(0, 6), tank(0, 3), tank(5, 3)];
-  const thrown = arena(upTo('berserker', 'thrown_axe'), row);
-  thrown.use('skill2', row[0]);
-  const { damage } = thrown.kit.abilities.skill2;
-  assert.deepEqual(row.map(lost), [damage, damage, 0]);
-  thrown.pass(1);
-  assert.deepEqual(row.map(lost), [damage * 2, damage * 2, 0]);
-
-  const ring = [tank(0, 2.5), tank(0, -2.5), tank(0, 9)];
-  const orbit = arena(upTo('berserker', 'thrown_axe.orbiting_axe'), ring);
-  assert.equal(orbit.use('skill2'), 'used');
-  orbit.pass(2);
-  assert.deepEqual(ring.map((enemy) => lost(enemy) > 0), [true, true, false]);
-
-  const line = [tank(0, 8), tank(0, 4)];
-  const stuck = arena(upTo('berserker', 'thrown_axe.stuck_axe'), line);
-  stuck.use('skill2', line[0]);
-  assert.equal(lost(line[1]), 0);
-  stuck.pass(3);
-  assert.ok(lost(line[1]) > 0, 'on its way back');
-  assert.ok(lost(line[0]) > stuck.kit.abilities.skill2.damage + stuck.kit.abilities.skill2.bleed.damage - 2);
-  // It does not wait for the dead.
-  const weak = [foe(0, 8, { hp: 1 }), tank(0, 4)];
-  const early = arena(upTo('berserker', 'thrown_axe.stuck_axe'), weak);
-  early.use('skill2', weak[0]);
-  early.pass(0.2);
-  assert.ok(lost(weak[1]) > 0);
-});
-
-test('Berserker, Axe: all around, better in a crowd, or with waves', () => {
-  const around = [tank(0, 2), tank(0, -2)];
-  arena(upTo('berserker', 'full_circle'), around).use('attack', around[0]);
-  assert.ok(lost(around[1]) > 0);
-
-  const hit = (enemies) => {
-    swing(arena(upTo('berserker', 'full_circle.crowd_pleaser'), enemies), enemies[0], 1);
-    return lost(enemies[0]);
-  };
-  assert.ok(hit([tank(0, 2), tank(1, 2), tank(-1, 2), tank(0, -2)]) > hit([tank(0, 2)]) * 1.2);
-
-  const row = [tank(0, 2), tank(0, 8)];
-  const wave = arena(upTo('berserker', 'full_circle.shockwave'), row);
-  const { every, damage } = wave.kit.abilities.attack.wave;
-  swing(wave, row[0], every - 1);
-  assert.equal(lost(row[1]), 0);
-  swing(wave, row[0], 1);
-  near(lost(row[1]), damage);
-});
-
-test('Berserker, Axe: no rest after a kill, twice the trouble, or a rampage', () => {
-  const kill = (entry) => {
-    const fight = arena(upTo('berserker', entry), [foe(0, 2, { hp: 1 }), tank(0, 9)]);
-    Object.assign(fight.state.actionCooldowns, { skill2: 9, interrupt: 7 });
-    fight.use('attack', fight.combat.pickTarget('attack'));
-    return fight;
-  };
-  const rest = kill('no_rest');
-  near(rest.state.actionCooldowns.skill2, 9 - rest.kit.passives.soonerOnKill);
-
-  const double = kill('no_rest.double_trouble');
-  assert.deepEqual([double.state.actionCooldowns.skill2, double.state.actionCooldowns.interrupt], [0, 0]);
-  const target = tank(0, 6);
-  const trouble = arena(upTo('berserker', 'no_rest.double_trouble'), [foe(0, 2, { hp: 1 }), target]);
-  trouble.use('attack', trouble.combat.pickTarget('attack'));
-  // Whatever a kill made ready hits harder, once.
-  assert.ok(trouble.state.combat.primed.includes('interrupt'));
-
-  const rampage = kill('no_rest.rampage');
-  assert.equal(rampage.state.combat.rampage, 1);
-  assert.ok(rampage.combat.moveSpeedMult() > 1);
-  rampage.pass(rampage.kit.passives.rampage.seconds + 0.1);
-  assert.equal(rampage.combat.moveSpeedMult(), 1);
-});
-
-test('Berserker, Earth: a leap that slams, a slam without a leap, or leap after leap', () => {
-  const landing = [tank(0, 8), tank(1.5, 8), tank(8, 8)];
-  const leap = arena(upTo('berserker', 'vaulting_leap'), landing);
-  assert.equal(leap.combat.blockReason('interrupt', landing[0]), null, 'reaches farther');
-  assert.equal(arena({ heroId: 'berserker' }, landing).combat.blockReason('interrupt', landing[0]), 'out-of-range');
-  // The rush carries the hero there before the blow lands.
-  leap.hero.z = 7;
-  leap.combat.release('interrupt', landing[0]);
-  assert.deepEqual(landing.map((enemy) => lost(enemy) > 0), [true, true, false]);
-
-  const close = [tank(0, 3), tank(0, -3, { pendingEnemyAttack: { kind: 'cast', label: 'X', interruptible: true } })];
-  const pound = arena(upTo('berserker', 'vaulting_leap.ground_pound'), close);
-  assert.equal(pound.use('interrupt'), 'used');
-  assert.ok(close.every(({ stunTimer }) => stunTimer > 0) && close[1].pendingEnemyAttack === null);
-  assert.deepEqual([pound.hero.x, pound.hero.z], [0, 0]);
-
-  const crowd = [tank(0, 2), tank(1, 2), tank(-1, 2)];
-  const hop = arena(upTo('berserker', 'vaulting_leap.hop_hop'), crowd);
-  hop.use('interrupt', crowd[0]);
-  assert.equal(hop.state.actionCooldowns.interrupt, 0, 'three at once');
-  const lone = [tank(0, 2)];
-  const once = arena(upTo('berserker', 'vaulting_leap.hop_hop'), lone);
-  once.use('interrupt', lone[0]);
-  assert.ok(once.state.actionCooldowns.interrupt > 0);
-});
-
-test('Berserker, Earth: a crack that slows, ends in spikes, or turns after its target', () => {
-  const row = [tank(0, 8), tank(0.5, 3), tank(6, 8)];
-  const crack = arena(upTo('berserker', 'earthsplitter'), row);
-  crack.use('skill3', row[0]);
-  assert.deepEqual(row.map((enemy) => lost(enemy) > 0 && enemy.slowTimer > 0), [true, true, false]);
-
-  const pair = [tank(0, 7), tank(2, 7.5)];
-  const spikes = arena(upTo('berserker', 'earthsplitter.rock_spikes'), pair);
-  spikes.use('skill3', pair[0]);
-  spikes.pass(0.5);
-  assert.ok(pair.every(({ stunTimer }) => stunTimer > 0), 'thrown into the air');
-
-  const target = tank(0, 7);
-  const fault = arena(upTo('berserker', 'earthsplitter.fault_line'), [target]);
-  fault.use('skill3', target);
-  Object.assign(target, { x: 4, z: 8 });
-  fault.pass(2);
-  assert.equal(fault.count('enemy-hit'), 1 + fault.kit.abilities.skill3.chase.times);
-});
-
-test('Berserker, Earth: the ground strikes again, buries them, or trembles all the time', () => {
-  const landing = tank(0, 2);
-  const quake = arena(upTo('berserker', 'aftershock'), [landing]);
-  quake.use('interrupt', landing);
-  const first = lost(landing);
-  quake.pass(0.9);
-  assert.equal(lost(landing), first);
-  quake.pass(0.2);
-  near(lost(landing), first + quake.kit.abilities.interrupt.aftershock.damage);
-
+  // Three fives open the second row.
+  const row = ['fed', 'fed', 'go_mad'];
+  const first = cut([...row, 'first_blood']);
+  near(first.amount, plain * first.fight.kit.passives.firstCut.times);
+  swing(first.fight, first.enemy, 1);
+  near(lost(first.enemy) - first.amount, plain, 'only the first time');
   const target = tank(0, 2);
-  const buried = arena(upTo('berserker', 'aftershock.buried'), [target]);
-  buried.use('interrupt', target);
-  buried.pass(1.1);
-  assert.ok(target.stunTimer > buried.kit.abilities.interrupt.stun.seconds, 'trapped');
+  const beside = tank(0, -0.5);
+  const spray = arena(berserker(...row, ...three('first_blood', 'blood_spray')), [target, beside]);
+  swing(spray, target, 1);
+  assert.ok(lost(beside) > 0, 'everybody near it');
 
-  const enemy = tank(0, 2);
-  const tremor = arena(upTo('berserker', 'aftershock.tremor'), [enemy]);
-  swing(tremor, enemy, 100);
-  near(tremor.count('aftershock'), tremor.kit.abilities.attack.tremor.chance * 100);
+  const dead = (count) => Array.from({ length: count }, () => foe(0, 30, { hp: 0, dead: true }));
+  const hungry = (kills) => {
+    const enemy = tank(0, 2);
+    const fight = arena(berserker('fed'), [enemy, ...dead(kills)]);
+    swing(fight, enemy, 1);
+    return { fight, amount: lost(enemy) };
+  };
+  const { every, pct, most, size } = hungry(0).fight.kit.passives.fed;
+  about(hungry(every * 2).amount, plain * (1 + pct * 2));
+  about(hungry(every * (most + 9)).amount, plain * (1 + pct * most), 'it ends somewhere');
+  assert.ok(hungry(every).fight.combat.size() > 1);
+  near(hungry(every * most * 9).fight.combat.size() * 100, (1 + size * most) * 100);
+  const endless = arena(berserker(...three('fed', 'never_full')), dead(400));
+  assert.ok(endless.combat.size() <= 1 + endless.kit.passives.fed.biggest);
 });
 
-test('Berserker, Earth: many cracks, a volcano, or an earthquake', () => {
-  const spread = [tank(0, 8), tank(4, 7)];
-  const broken = arena(upTo('berserker', 'three_fissures'), spread);
-  broken.use('skill3', spread[0]);
-  assert.ok(spread.every((enemy) => lost(enemy) > 0 && enemy.burnTimer > 0));
+test('Berserker, Blood: faster and faster, and harder when hurt', () => {
+  const row = ['fed', 'fed', 'go_mad'];
+  const target = tank(0, 2, { awake: true });
+  const quick = arena(berserker(...row, 'faster'), [target]);
+  const calm = quick.combat.recoveryFor('attack');
+  const { pct, max, seconds } = quick.kit.passives.faster;
+  swing(quick, target, 30);
+  near(quick.combat.recoveryFor('attack') * 1000, (calm / (1 + pct * max)) * 1000, 'as fast as it gets');
+  quick.pass(seconds + 0.1);
+  assert.equal(quick.combat.recoveryFor('attack'), calm);
+  const steady = arena(berserker(...row, ...three('faster', 'unbroken')), [target]);
+  swing(steady, target, 3);
+  steady.pass(9);
+  assert.equal(steady.state.combat.tempo, 3, 'as long as somebody stands');
 
-  const close = tank(0, 3);
-  const volcano = arena(upTo('berserker', 'three_fissures.volcano'), [close]);
-  volcano.use('skill3', close);
-  volcano.pass(3.1);
-  assert.equal(volcano.events.filter(({ type, tick }) => type === 'enemy-hit' && tick).length, 3);
+  const deep = [...three('fed', 'big_and_fat'), 'thick_blood', 'thick_blood', 'go_mad'];
+  const hit = (share) => {
+    const enemy = tank(0, 2);
+    const fight = arena(berserker(...deep, 'boiling_blood'), [enemy]);
+    fight.state.playerHp = Math.round(fight.state.playerMaxHp * share);
+    swing(fight, enemy, 1);
+    return { amount: lost(enemy), fight };
+  };
+  const { amount: whole, fight } = hit(1);
+  about(hit(0.5).amount, whole * (1 + fight.kit.passives.lowHealthPowerPct), 'half gone is enough for all of it');
+  about(hit(0.2).amount, whole * (1 + fight.kit.passives.lowHealthPowerPct));
 
-  const [target, behind] = [tank(0, 3), tank(0, -20)];
-  const quake = arena(upTo('berserker', 'three_fissures.earthquake'), [target, behind]);
-  quake.use('skill3', target);
-  quake.pass(1.1);
-  assert.ok(lost(behind) > 0 && behind.slowTimer > 0, 'the whole room');
+  const attacker = tank(0, 2);
+  const hot = arena(berserker(...deep, ...three('boiling_blood', 'scalding')), [attacker]);
+  hot.combat.hurt('hero', 5, { attacker });
+  hot.pass(9);
+  near(lost(attacker), hot.kit.passives.scald.damage);
+});
+
+test('Berserker, Blood: madness cuts by itself, looks for the next one, and feeds on kills', () => {
+  const near2 = tank(0, 2);
+  const mad = arena(berserker('go_mad'), [near2]);
+  mad.use('skill1', near2);
+  const { count, damage, every } = mad.kit.abilities.skill1;
+  assert.equal(mad.combat.blockReason('attack', near2), 'under-way', 'nothing else to do');
+  mad.pass(count * every + 0.2);
+  assert.equal(lost(near2), Math.round(damage) * count);
+  assert.equal(mad.combat.blockReason('attack', near2), null);
+
+  const far = tank(0, 7);
+  const hunter = arena(berserker('go_mad'), [far]);
+  hunter.use('skill1', far);
+  hunter.pass(1);
+  assert.ok(hunter.hero.z > 4 && lost(far) > 0, 'jumped at it');
+  const last = foe(0, 2, { hp: 1 });
+  const alone = arena(berserker('go_mad'), [last]);
+  alone.use('skill1', last);
+  alone.pass(3);
+  assert.equal(alone.state.combat.mad, null, 'calms down when nobody is there');
+
+  const open = ['fed', 'fed', 'heavy_cuts', 'heavy_cuts', 'go_mad', 'thick_blood', 'thick_blood'];
+  const target = tank(0, 2);
+  const free = arena(berserker(...open, 'madness'), [target]);
+  assert.deepEqual(free.kit.chain.map(({ kind }) => kind), ['melee', 'melee', 'melee', 'madness']);
+  swing(free, target, 4);
+  free.pass(2);
+  assert.equal(free.count('mad-cut'), free.kit.chain[3].count);
+
+  const safe = arena(berserker(...open, ...three('madness', 'blind_fury')), [target]);
+  swing(safe, target, 4);
+  safe.pass(0.2);
+  const before = safe.state.playerHp;
+  safe.combat.hurt('hero', 50);
+  assert.equal(safe.state.playerHp, before);
+
+  const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.2)];
+  const lust = arena(berserker(...open, 'bloodlust'), crowd);
+  lust.use('skill1', crowd[0]);
+  lust.pass(5);
+  assert.equal(lust.count('mad-cut'), lust.kit.abilities.skill1.count + lust.kit.passives.bloodlust.cuts * 2);
+  assert.equal(block('bloodlust', 'fed', 'fed', 'heavy_cuts', 'heavy_cuts', 'thick_blood', 'thick_blood', 'first_blood'), 'needs-skill');
+});
+
+test('Berserker, Thrower: axes stay where they land, and all come home through whoever is in the way', () => {
+  const [far, between, beside] = [tank(0, 8), tank(0, 4), tank(5, 4)];
+  const fight = arena(berserker('iron_arm'), [far, between, beside]);
+  swing(fight, far, 1);
+  assert.equal(lost(far), 0, 'still in the air');
+  fight.pass(0.5);
+  const thrown = lost(far);
+  near(thrown, fight.kit.chain[0].damage * (1 + fight.kit.passives.axes.damagePct));
+  swing(fight, far, 1);
+  fight.pass(0.5);
+  assert.equal(fight.state.combat.axes.length, 2);
+  assert.ok(fight.state.combat.axes.every(({ x, z }) => Math.hypot(x, z - 8) < 1.5));
+  assert.equal(lost(between), 0);
+  swing(fight, far, 1);
+  fight.pass(0.5);
+  near(lost(between), 2 * fight.kit.chain[2].damage * (1 + fight.kit.passives.axes.damagePct), 'both of them');
+  assert.deepEqual([lost(beside), fight.state.combat.axes.length], [0, 0]);
+
+  // They come by themselves once nobody is left, and never pile up without end.
+  const last = foe(0, 5, { hp: 1 });
+  const over = arena(berserker('iron_arm'), [last]);
+  swing(over, last, 1);
+  over.pass(0.5);
+  assert.equal(over.state.combat.axes.length, 1);
+  over.pass(2);
+  assert.equal(over.state.combat.axes.length, 0);
+});
+
+test('Berserker, Thrower: a split skull, more hands, and a strong catch', () => {
+  const target = tank(0, 5);
+  const lucky = arena(berserker('skull_splitter'), [target]);
+  const { chance, times } = lucky.kit.passives.axes.splitter;
+  for (let round = 0; round < 60; round += 1) {
+    lucky.state.combat.step = 0;
+    swing(lucky, target, 1);
+    lucky.pass(0.3);
+    if (round < 59) Object.assign(target, { x: 0, z: 5 });
+  }
+  const hits = lucky.events.filter(({ type }) => type === 'axe-hit');
+  assert.ok(Math.abs(hits.filter(({ isLucky }) => isLucky).length - 60 * chance) <= 1, 'as often as it says');
+  const blows = lucky.events.filter(({ type }) => type === 'enemy-hit').map(({ amount }) => amount);
+  near(Math.max(...blows), Math.min(...blows) * times);
+
+  const row = ['iron_arm', 'iron_arm', 'axe_frenzy'];
+  const lying = (...entries) => {
+    const fight = arena(berserker(...entries), [target]);
+    swing(fight, target, 1);
+    fight.pass(0.6);
+    return fight.state.combat.axes.length;
+  };
+  assert.deepEqual([lying(...row), lying(...row, 'both_hands'), lying(...row, ...three('both_hands', 'three_at_once'))], [1, 2, 3]);
+
+  const enemy = tank(0, 5);
+  const grip = arena(berserker(...row, 'strong_catch'), [enemy]);
+  const round = () => {
+    const before = lost(enemy);
+    swing(grip, enemy, 1);
+    grip.pass(0.5);
+    return lost(enemy) - before;
+  };
+  const first = round();
+  round();
+  round();
+  const { axes } = grip.kit.passives;
+  near(round(), first * ((1 + axes.damagePct + axes.grip.pct * 2) / (1 + axes.damagePct)), 'two came home');
+
+  const plain = arena(berserker(...row), [enemy]);
+  const quick = arena(berserker(...row, 'quick_hands'), [enemy]);
+  assert.ok(quick.combat.recoveryFor('attack') < plain.combat.recoveryFor('attack'));
+});
+
+test('Berserker, Thrower: a third throw that splits, a second way home, and one last throw', () => {
+  const open = ['iron_arm', 'iron_arm', 'skull_splitter', 'skull_splitter', 'axe_frenzy', 'quick_hands', 'quick_hands'];
+  const pack = [tank(0, 6), tank(2, 6), tank(-2, 6)];
+  const split = arena(berserker(...open, 'third_axe'), pack);
+  assert.deepEqual(split.kit.chain.map(({ kind }) => kind), ['throw', 'throw', 'throw', 'recall']);
+  split.state.combat.step = 2;
+  swing(split, pack[0], 1);
+  split.pass(0.6);
+  assert.ok(pack.every((enemy) => lost(enemy) > 0), 'one for each');
+
+  const [far, between] = [tank(0, 8), tank(0, 4)];
+  const back = (...entries) => {
+    between.hp = between.maxHp;
+    const fight = arena(berserker(...open, ...entries), [far, between]);
+    swing(fight, far, 1);
+    fight.pass(0.5);
+    fight.state.combat.step = fight.kit.chain.findIndex(({ kind }) => kind === 'recall');
+    swing(fight, far, 1);
+    fight.pass(0.4);
+    swing(fight, far, 1);
+    fight.pass(2);
+    return fight.events.filter(({ type, enemy }) => type === 'enemy-hit' && enemy === between).length;
+  };
+  assert.equal(back('double_recall'), 3, 'home, out, and home again');
+  assert.equal(back(...three('double_recall', 'triple_recall')), 5);
+
+  const line = [tank(0, 4), tank(0, 9), tank(4, 4)];
+  const last = arena(berserker(...open, ...three('last_throw', 'through_all')), line);
+  last.state.combat.step = last.kit.chain.length - 1;
+  swing(last, line[0], 1);
+  last.pass(0.6);
+  assert.deepEqual(line.map((enemy) => lost(enemy) > 0), [true, true, false]);
+  const weak = (hp) => {
+    const enemy = tank(0, 4, { hp });
+    const fight = arena(berserker(...open, ...three('last_throw', 'executioner')), [enemy]);
+    fight.state.combat.step = fight.kit.chain.length - 1;
+    swing(fight, enemy, 1);
+    fight.pass(0.6);
+    return hp - enemy.hp;
+  };
+  assert.ok(weak(4e5) > weak(1e6) * 1.5, 'much more for the weak');
+});
+
+test('Berserker, Thrower: a storm of axes that all come home', () => {
+  const pack = [tank(0, 5), tank(3, 5), tank(-6, 0)];
+  const fight = arena(berserker('axe_frenzy'), pack);
+  fight.use('skill2', pack[0]);
+  assert.equal(fight.combat.blockReason('attack', pack[0]), 'under-way');
+  const { seconds, every } = fight.kit.abilities.skill2;
+  fight.pass(seconds + 0.3);
+  assert.ok(pack.every((enemy) => lost(enemy) > 0), 'the whole room');
+  const { length } = fight.state.combat.axes;
+  assert.ok(Math.abs(length - seconds / every) <= 2, `${length} axes on the floor`);
+  fight.pass(1);
+  assert.equal(fight.state.combat.axes.length, 0);
+  assert.equal(fight.events.findLast(({ type }) => type === 'axes-caught').count, length);
+  // Nobody needs an endless floor full of them.
+  const target = tank(0, 5);
+  const long = arena(berserker(...three('axe_frenzy', 'no_end'), 'iron_arm', 'both_hands'), [target]);
+  long.use('skill2', target);
+  long.pass(long.kit.abilities.skill2.seconds + 0.3);
+  assert.ok(long.state.combat.axes.length <= MOST_AXES);
+});
+
+test('Berserker, Earthshaker: a stone for everyone a bash hits, and a jump that spends them', () => {
+  const pack = [tank(0, 2), tank(1, 2), tank(-1, 2)];
+  const jump = (stones) => {
+    const enemy = tank(0, 2);
+    const fight = arena(berserker('rock_hard'), [enemy, tank(0, 40)]);
+    Object.assign(fight.state.combat, { stones, step: 2 });
+    swing(fight, enemy, 1);
+    const { radius } = fight.events.find(({ type }) => type === 'jump-landed');
+    return { fight, amount: lost(enemy), radius };
+  };
+  const fight = arena(berserker('rock_hard'), pack);
+  swing(fight, pack[0], 1);
+  assert.equal(fight.state.combat.stones, 3);
+  swing(fight, pack[0], 1);
+  assert.equal(fight.state.combat.stones, MOST_STONES, 'no more than that');
+  swing(fight, pack[0], 1);
+  assert.equal(fight.state.combat.stones, 0);
+
+  const [light, heavy] = [jump(0), jump(5)];
+  const { perStone } = light.fight.kit.chain[2];
+  near(heavy.amount, light.amount * (1 + perStone.pct * 5));
+  near(heavy.radius * 100, (light.radius + perStone.radius * 5) * 100);
+
+  const rock = arena(berserker('rock_hard'), []);
+  rock.state.combat.stones = 4;
+  rock.combat.hurt('hero', 50);
+  near(rock.state.playerMaxHp - rock.state.playerHp, 50 * (1 - rock.kit.style.rock.pct * 4));
+  const attacker = tank(0, 2);
+  const sharp = arena(berserker(...three('rock_hard', 'sharp_edges')), [attacker]);
+  sharp.state.combat.stones = 5;
+  sharp.combat.hurt('hero', 5, { attacker });
+  assert.ok(lost(attacker) > 0);
+});
+
+test('Berserker, Earthshaker: a head start, a third bash, and skulls that ring', () => {
+  const row = ['rock_hard', 'rock_hard', 'boulder'];
+  const target = tank(0, 2);
+  const ready = arena(berserker(...row, 'head_start'), [target]);
+  ready.combat.kitChanged();
+  assert.equal(ready.state.combat.stones, ready.kit.style.start.stones);
+  assert.equal(ready.combat.abilityFor('attack').kind, 'jump', 'it opens the fight');
+  swing(ready, target, 4);
+  assert.deepEqual(movesOf(ready), ['jump', 'bash1', 'bash2', 'jump']);
+  const bare = arena(berserker(...row, ...three('head_start', 'leftovers')), [target]);
+  bare.combat.kitChanged();
+  swing(bare, target, 1);
+  assert.equal(bare.state.combat.stones, bare.kit.style.keepsStones);
+
+  const third = arena(berserker(...row, 'third_bash'), [target]);
+  assert.deepEqual(third.kit.chain.map(({ id }) => id), ['bash1', 'bash2', 'bash3', 'jump']);
+
+  const crowd = [tank(0, 2), tank(0, -2)];
+  const ring = arena(berserker(...three('skull_bash', 'ringing_skulls')), crowd);
+  for (let count = 0; count < 40; count += 1) {
+    ring.state.combat.step = 0;
+    swing(ring, crowd[0], 1);
+  }
+  assert.ok(Math.abs(ring.count('skull-bash') - 40 * ring.kit.style.skull.chance) <= 1);
+  assert.ok(crowd.every(({ stunTimer }) => stunTimer > 0), 'everybody near it');
+});
+
+test('Berserker, Earthshaker: a boulder flattens everyone in its way, and more of them follow', () => {
+  const row = [tank(0, 9), tank(0.5, 4), tank(6, 4)];
+  const one = arena(berserker('boulder'), row);
+  one.use('skill3', row[0]);
+  assert.ok(row.every((enemy) => lost(enemy) === 0), 'it has to get there');
+  one.pass(1);
+  assert.deepEqual(row.map((enemy) => lost(enemy) > 0 && enemy.stunTimer > 0), [true, true, false]);
+  const open = ['rock_hard', 'rock_hard', 'boulder'];
+  const boulders = (...entries) => {
+    const fight = arena(berserker(...open, ...entries), [tank(0, 5)]);
+    fight.use('skill3', fight.combat.pickTarget('skill3'));
+    fight.pass(2);
+    return fight.count('boulder');
+  };
+  assert.deepEqual([boulders(), boulders('two_boulders'), boulders(...three('two_boulders', 'three_boulders'))], [1, 2, 3]);
+  const target = tank(0, 5);
+  const hot = arena(berserker(...three('boulder', 'fire_rock')), [target]);
+  hot.use('skill3', target);
+  hot.pass(0.6);
+  assert.ok(target.burnTimer > 0);
+});
+
+test('Berserker, Earthshaker: wider, heavier, and straight up again', () => {
+  const open = ['rock_hard', 'rock_hard', 'skull_bash', 'skull_bash', 'boulder', 'third_bash', 'third_bash'];
+  const land = (entries, stones = 0) => {
+    const enemies = [tank(0, 2), tank(0, 40)];
+    const fight = arena(berserker(...open, ...entries), enemies);
+    Object.assign(fight.state.combat, { stones, step: fight.kit.chain.findIndex(({ kind }) => kind === 'jump') });
+    swing(fight, enemies[0], 1);
+    return {
+      fight, enemy: enemies[0], amount: lost(enemies[0]), landing: fight.events.find(({ type }) => type === 'jump-landed'),
+    };
+  };
+  const plain = land([]);
+  const wide = land(['earthquake']);
+  near(wide.landing.radius * 100, plain.landing.radius * (1 + wide.fight.kit.style.wider) * 100);
+  const shaking = land(three('earthquake', 'long_quake'));
+  const before = lost(shaking.enemy);
+  shaking.fight.pass(1.2);
+  assert.ok(lost(shaking.enemy) > before && shaking.enemy.slowTimer > 0, 'the floor goes on');
+
+  const five = land([], 5);
+  const full = land(['full_weight'], 5);
+  near(full.amount, five.amount * full.fight.kit.style.full.times);
+  assert.equal(land(['full_weight'], 4).landing.isFull, false);
+  const crater = land(three('full_weight', 'deep_crater'), 5);
+  assert.ok(crater.enemy.rootTimer > 0, 'nobody gets out');
+
+  const twice = land(['second_jump'], 5);
+  assert.equal(twice.fight.combat.abilityFor('attack').id, 'jump2');
+  swing(twice.fight, twice.enemy, 1);
+  const landings = twice.fight.events.filter(({ type }) => type === 'jump-landed');
+  assert.deepEqual(landings.map(({ stones }) => stones), [5, 5], 'with as many stones as the first');
+  assert.equal(land(three('second_jump', 'third_jump')).fight.kit.chain.at(-1).id, 'jump3');
 });
 
 // --- Beastmaster -------------------------------------------------------------
