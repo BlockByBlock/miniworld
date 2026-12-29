@@ -110,6 +110,7 @@ import {
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
+  closeOpenGates,
   bellBlock,
   clearBurn,
   computeZoneNeighbors,
@@ -425,6 +426,7 @@ const updateMinimap = createMinimap({
   companions: state.companions,
   lootDrops,
   visibleZoneIds,
+  isDisguised: (enemy) => isDisguised(enemy),
   getTownDummy: () => townDummy,
   getPlayer: () => player,
 });
@@ -2968,6 +2970,16 @@ const GATE_LOCK_KIND_BY_CODE = {
 
 const gateLockKind = (gate) => GATE_LOCK_KIND_BY_CODE[gateVerdict(gate, false).code] ?? null;
 
+// Gates that the rules have just closed.
+function showClosed(closed) {
+  for (const { gate, fromRoomId, toRoomId } of closed) {
+    mountGateFrameOnRoom(gate, fromRoomId, toRoomId);
+    gate.root.visible = true;
+    if (gate.blocker) gate.blocker.visible = true;
+    gateFx?.setClosedImmediate(gate);
+  }
+}
+
 function openGate(gate) {
   if (!canPlay() || state.mode !== 'dungeon') return;
   const verdict = gateOpenVerdict(gate);
@@ -2975,12 +2987,7 @@ function openGate(gate) {
     if (verdict.message) setToast(verdict.message, 1800);
     return;
   }
-  for (const { gate: otherGate, fromRoomId, toRoomId } of applyGateOpen(state.gates, gate, state.currentRoomId)) {
-    mountGateFrameOnRoom(otherGate, fromRoomId, toRoomId);
-    otherGate.root.visible = true;
-    if (otherGate.blocker) otherGate.blocker.visible = true;
-    gateFx?.setClosedImmediate(otherGate);
-  }
+  showClosed(applyGateOpen(state.gates, gate, state.currentRoomId));
   setGateWallFrameVisible(gate, gate.fromRoomId, true);
   setGateWallFrameVisible(gate, gate.toRoomId, true);
   // Keep archway visible at the opening side so the iron leaves swing into the corridor.
@@ -3109,8 +3116,8 @@ function interactionCandidate() {
   const gate = nearestClosedGate(INTERACT_RADII.gate);
   if (gate && (!loot || gateOpenVerdict(gate).ok)) return { kind: 'gate', item: gate };
   const passage = nearbyPassage();
-  if (passage) return { kind: 'passage', item: passage };
-  if (isNear(WORLD_DATA.bell, INTERACT_RADII.bell)) return { kind: 'bell', item: WORLD_DATA.bell };
+  if (passage && (!loot || !passageBlockReason(passage))) return { kind: 'passage', item: passage };
+  if (isNear(WORLD_DATA.bell, INTERACT_RADII.bell) && (!loot || !bellBlock(state))) return { kind: 'bell', item: WORLD_DATA.bell };
   return loot ? { kind: 'loot', item: loot } : null;
 }
 
@@ -3308,7 +3315,7 @@ function updateSlowEffects(delta) {
     if (!drop.collected && visibleZoneIds.has(drop.zoneId)) spellShow.glimmer(drop.position, ITEM_DEFS[drop.itemId].color);
   }
   for (const enemy of enemies) {
-    if (enemy.boss && !enemy.dead && enemy.root.visible) spellShow.looming(enemy.root.position, enemy.body.aura, enemy.phase > 0);
+    if (enemy.boss && !enemy.dead && enemy.root.visible && !isDisguised(enemy)) spellShow.looming(enemy.root.position, enemy.body.aura, enemy.phase > 0);
   }
 }
 
@@ -3427,6 +3434,10 @@ function updateGateSign() {
   }
   if (shown) {
     projectedAnchor.copy(shown.position).setY(3.7).project(camera);
+    // Someone who turned the camera away sees no sign.
+    if (Math.abs(projectedAnchor.z) > 1 || Math.abs(projectedAnchor.x) > 1 || Math.abs(projectedAnchor.y) > 1) shown = null;
+  }
+  if (shown) {
     const x = (projectedAnchor.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-projectedAnchor.y * 0.5 + 0.5) * window.innerHeight;
     gateSign.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -4539,8 +4550,9 @@ function takePassage(passage) {
   stopHeroAction();
   clearClickMove();
   clearSelectedTarget({ silent: true });
-  state.combat.zones.length = 0;
+  combat.leaveBehind();
   spellFx.clear();
+  showClosed(closeOpenGates(state.gates));
   const { x: fromX, z: fromZ } = player.root.position;
   player.root.position.set(x, 0, z);
   player.root.rotation.y = Math.PI;
@@ -4654,6 +4666,8 @@ function finishRun(success) {
     enemy.nameplate?.element.classList.add('is-hidden');
   }
   for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
+  for (const label of [bossBar, gateSign]) label.classList.add('is-hidden');
+  bossShown = null;
   wardDome.mesh.visible = false;
   frostCages?.clear();
   foeShow.clear();
@@ -5343,6 +5357,9 @@ function* prepareCryptGraphics() {
   // Beasts and called enemies first appear in the middle of a fight. One of each
   // kind is enough, because the others share its shape.
   const kinds = new Map(enemies.map((enemy) => [enemy.assetKey, enemy]));
+  // The white flash of a hit needs its own copy of every coat.
+  for (const actor of [...heroActors.values(), ...companionActors, ...new Map(enemies.map((enemy) => [enemy.profileKey, enemy])).values()]) hitFlash.prepare(actor);
+  yield;
   for (const { root } of [...companionActors.filter((actor) => !actor.companion), ...kinds.values()]) {
     const home = root.position.clone();
     root.position.set(0, -100, 0);
@@ -5429,6 +5446,7 @@ function getRenderMetrics() {
 
 // Installed before start() so load-time errors reach the published snapshot.
 const diagnostics = E2E_ENABLED ? installDiagnostics({
+  getRenderer: () => renderer,
   app,
   state,
   camera,
@@ -5489,6 +5507,11 @@ const diagnostics = E2E_ENABLED ? installDiagnostics({
   clearInputState,
   useAction,
   damagePlayer,
+  // Leaves the boss of this room with this share of its health.
+  woundBoss: (share) => {
+    const boss = enemies.find((enemy) => (enemy.boss || enemy.champion) && enemy.roomId === state.currentRoomId);
+    Object.assign(boss, { hp: Math.ceil(boss.maxHp * share), shield: 0, awake: true });
+  },
   damageBeasts: (amount) => { for (const beast of [...state.companions]) combat.hurt(beast, amount, { source: 'Crypt Husk' }); },
 }) : null;
 

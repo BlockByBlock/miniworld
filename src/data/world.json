@@ -37,11 +37,8 @@
     "grate": "/assets/models/dungeon/floor_tile_big_grate.glb",
     "stairs": "/assets/models/dungeon/stairs_wide.glb",
     "pillar": "/assets/models/dungeon/pillar_decorated.glb",
-    "goldKey": "/assets/models/dungeon/key_gold.glb",
-    "barrier": "/assets/models/dungeon/barrier.glb",
     "feastTable": "/assets/models/dungeon/table_long_decorated_a.glb",
     "candleShelf": "/assets/models/dungeon/shelf_small_candles.glb",
-    "chestLarge": "/assets/models/dungeon/chest_large_gold.glb",
     "openGrave": "/assets/models/dungeon/floor_dirt_grave.glb",
     "mushroom": "/assets/models/foliage/mushroom.glb",
     "rockA": "/assets/models/foliage/rock_1.glb",
@@ -242,7 +239,7 @@
     "imp": {
       "stands": "close", "name": "Cinder Imp", "assetKey": "imp", "height": 1.15, "maxHp": 46, "speed": 1.9, "xp": 5, "floats": 0.35, "desiredRange": 1.4, "attackRange": 1.8,
       "moves": [
-        {"type": "burst", "label": "BLAZE OUT", "color": "#ff6a1c", "radius": 2.3, "damage": 8, "foeDamage": 95, "fatal": true, "windup": 0.95, "cooldown": 2.4, "first": 0.4, "range": 1.9}
+        {"type": "burst", "label": "BLAZE OUT", "color": "#ff6a1c", "radius": 2.3, "damage": 8, "foeDamage": 95, "fatal": true, "windup": 1.1, "cooldown": 2.4, "first": 0.4, "range": 1.9}
       ]
     },
     "fiend": {

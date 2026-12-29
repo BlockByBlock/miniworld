@@ -108,8 +108,9 @@ export function gateCrossing({ x, z, room, gates }) {
     && !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
 }
 
-export function applyGateOpen(gates, gate, currentRoomId) {
-  // Preserve old endpoints for the rendered doorway frames before closing.
+// Closes whatever stands open, and returns the old endpoints for the rendered
+// doorway frames.
+export function closeOpenGates(gates) {
   const closed = gates.filter((other) => other.open).map((other) => ({
     gate: other, fromRoomId: other.fromRoomId, toRoomId: other.toRoomId,
   }));
@@ -118,6 +119,11 @@ export function applyGateOpen(gates, gate, currentRoomId) {
     other.fromRoomId = null;
     other.toRoomId = null;
   }
+  return closed;
+}
+
+export function applyGateOpen(gates, gate, currentRoomId) {
+  const closed = closeOpenGates(gates);
   gate.open = true;
   gate.fromRoomId = currentRoomId;
   gate.toRoomId = gate.roomIds.find((id) => id !== currentRoomId) ?? null;

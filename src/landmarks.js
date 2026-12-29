@@ -47,6 +47,8 @@ export function createLandmarks({ world, createStatic, applyFinish, zoneRenderGr
   colliders.push({ root: stairs, minX: stairsX - 2.2, maxX: stairsX + 2.2, minZ: stairsZ - 2.8, maxZ: stairsZ - 0.6 });
   const depth = new THREE.Box3().setFromObject(stairs).getSize(new THREE.Vector3()).y + 0.1;
   stairs.position.y = -depth;
+  // Nor does anyone walk into them before that.
+  stairs.visible = false;
   let risen = 0;
   let rising = false;
 
@@ -56,7 +58,10 @@ export function createLandmarks({ world, createStatic, applyFinish, zoneRenderGr
     },
     openStairs({ atOnce = false } = {}) {
       rising = true;
-      if (atOnce) risen = 1;
+      stairs.visible = true;
+      if (!atOnce) return;
+      risen = 1;
+      stairs.position.y = 0;
     },
     update(delta) {
       if (swinging > 0) {

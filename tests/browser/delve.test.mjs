@@ -25,6 +25,7 @@ describe('the whole delve', { concurrency: 2 }, () => {
     test(`the ${hero.name} can walk from the village through crypt and forest and home, and win`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const game = await openGame(page, `${origin}/?e2e&seed=${heroIndex + 1}`);
+        await page.evaluate(() => window.__cryptTest.closeEyes());
         await game.chooseHero(heroId);
         const clear = () => page.evaluate(() => window.__cryptTest.clearRoom());
         const play = {

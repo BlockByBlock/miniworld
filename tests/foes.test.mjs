@@ -116,6 +116,23 @@ test('whoever is frozen drops the attack, and acts again afterwards', () => {
   assert.ok(hurt.length > 0);
 });
 
+test('nothing stops a boss in the middle of a leap or a charge', () => {
+  const { list: [gulper], named, pass } = room([['gulper', 0, 7, { awake: true, moveTimers: [0, 99, 99, 99] }]]);
+  while (named('threat').length === 0) pass(0.1);
+  assert.equal(named('threat')[0].attack.label, 'BELLYFLOP');
+  gulper.stunTimer = 0.8;
+  pass(2);
+  assert.deepEqual(named('struck').map(({ attack }) => attack.label).slice(0, 1), ['BELLYFLOP']);
+  assert.ok(Math.hypot(gulper.x, gulper.z) < 3, 'it landed where it was going');
+
+  // A toad is not that heavy.
+  const small = room([['toad', 0, 6, { awake: true, moveTimers: [0] }]]);
+  while (small.named('threat').length === 0) small.pass(0.1);
+  small.list[0].stunTimer = 1.5;
+  small.pass(1.4);
+  assert.equal(small.named('struck').length, 0);
+});
+
 test('hunters go for whoever is farthest away, and the rest for whoever is closest', () => {
   const wolf = { x: 0, z: 6, uid: 'wolf', hp: 50 };
   const { list: [toad], hurt, named, pass } = room([['toad', 0, 7, { awake: true }]], { hero: { x: 0, z: 0 }, companions: [wolf] });
@@ -166,6 +183,7 @@ test('a charge at someone with their back to the wall still goes all the way', (
   const { list: [tyrant], hurt, named, pass } = room([['tyrant', 0, 6.8, { awake: true, moveTimers: [0, 99, 99, 99] }]], { hero: { x: 0, z: 9.2 } });
   pass(1.3);
   assert.equal(named('charged').length, 1);
+  assert.equal(named('charged')[0].color, enemyProfiles.tyrant.moves[0].color);
   assert.ok(tyrant.z > 9, `stopped at ${tyrant.z.toFixed(2)}`);
   assert.equal(hurt[0]?.label, 'INFERNAL CHARGE');
 });
@@ -207,6 +225,12 @@ test('a chest with teeth waits until someone comes close', () => {
   pass(0.2);
   assert.equal(maw.awake, true);
   assert.equal(named('revealed').length, 1);
+
+  // A bolt from afar wakes it all the same.
+  const shot = room([['greedmaw', 0, 9]]);
+  shot.list[0].awake = true;
+  shot.pass(1);
+  assert.equal(shot.named('revealed').length, 1);
 });
 
 test('a boss changes at the promised health, and its new moves are ready soon', () => {
@@ -255,6 +279,14 @@ test('traps rest once the room is clear', () => {
   guard.dead = true;
   pass(20);
   assert.deepEqual([foes.threats().length, hurt.length], [0, 0]);
+
+  // Also in the middle of a warning.
+  const late = room([['guard', 0, 9]], { traps: [{ kind: 'vent', label: 'FIRE VENT', color: '#ff6a1c', x: 0, z: 0, radius: 1.7, every: 5, warn: 2, damage: 5, foeDamage: 45, first: 0.2 }] });
+  late.pass(0.6);
+  const [{ attack }] = late.named('threat');
+  late.list[0].dead = true;
+  late.pass(0.2);
+  assert.deepEqual([late.foes.threats().length, attack.remaining], [0, 0], 'the warning goes out');
 });
 
 test('the same seed always digs the same crypt, and another one a different crypt', () => {
@@ -284,4 +316,8 @@ test('strength keeps the share of health someone has left', () => {
   const second = foeStrength(WORLD_DATA, 'eastGate', { seals: { west: true, east: false }, difficulty: 'heroic' });
   assert.deepEqual([plain.hp, plain.might], [1, 1]);
   assert.ok(Math.abs(second.hp - 1.3 * 1.75) < 1e-9 && second.might === 1.25);
+  // Nobody has to face a champion, so waiting makes it neither harder nor easier.
+  const champion = [none, { west: true, east: false }, { west: true, east: true }]
+    .map((seals) => foeStrength(WORLD_DATA, 'reliquary', { seals, difficulty: 'standard' }));
+  assert.deepEqual(champion, Array(3).fill(champion[0]));
 });

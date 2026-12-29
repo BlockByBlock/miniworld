@@ -368,7 +368,7 @@ export function createFloorSigils(zoneRenderGroups, rooms, sigils) {
         float axisX = (1.0 - smoothstep(0.012, 0.032, abs(vLocal.y))) * smoothstep(0.36, 0.42, r) * (1.0 - smoothstep(0.84, 0.9, r));
         float axisZ = (1.0 - smoothstep(0.012, 0.032, abs(vLocal.x))) * smoothstep(0.36, 0.42, r) * (1.0 - smoothstep(0.84, 0.9, r));
 
-        float westMask = smoothstep(-0.1, -0.4, vLocal.x);
+        float westMask = (1.0 - smoothstep(-0.4, -0.1, vLocal.x));
         float eastMask = smoothstep(0.1, 0.4, vLocal.x);
         float northMask = smoothstep(0.1, 0.4, vLocal.y);
 

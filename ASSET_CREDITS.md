@@ -16,7 +16,7 @@ name and branding are not used by this preview.
 | `public/assets/models/chars/enemies/demon.glb`, `demonalt.glb`, `frog.glb`, `ghost.glb`, `glubevolved.glb`, `spider.glb`, `goblin.glb`, `velociraptor.glb`, `tribal.glb`, `orc.glb`, `dragonevolved.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
 | `public/assets/models/foliage/mushroom.glb`, `rock_*.glb` | Stylized Nature MegaKit | Quaternius | CC0 1.0 |
 | `public/assets/models/biome/camp_tent.glb`, `camp_fire_pit.glb`, `camp_signpost.glb`, `camp_bedroll.glb` | Survival Kit | Kenney | CC0 1.0 |
-| `public/assets/models/dungeon/arch_gate.glb`, `bone_*.glb`, `coffin_decorated.glb`, `crypt.glb`, `grave*.glb`, `haybale.glb`, `plaque_candles.glb`, `post_*.glb`, `pumpkin_*.glb`, `ribcage.glb`, `scarecrow.glb`, `shrine_candles.glb`, `skull*.glb`, `tree_*.glb` | KayKit Halloween Bits | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/dungeon/arch_gate.glb`, `bone_*.glb`, `coffin_decorated.glb`, `crypt.glb`, `floor_dirt_grave.glb`, `grave*.glb`, `haybale.glb`, `plaque_candles.glb`, `post_*.glb`, `pumpkin_*.glb`, `ribcage.glb`, `scarecrow.glb`, `shrine_candles.glb`, `skull*.glb`, `tree_*.glb` | KayKit Halloween Bits | Kay Lousberg | CC0 1.0 |
 | `public/assets/vfx/particles.webp` | Particle Pack, tinted in the game; the shockwave ring was drawn for this game | Kenney | CC0 1.0 |
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` | Forgotten Crypt | Original to this repository |
 | `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |

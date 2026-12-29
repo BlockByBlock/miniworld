@@ -10,6 +10,7 @@ import { isInside } from './foes.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
 import { learnBlock } from './skill-tree.js';
+import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
 const gate = (corridorId) => ({ type: 'openGate', corridorId });
@@ -51,7 +52,7 @@ export const CRYPT_STEPS = [
 
   // North, down to the Warden.
   move(0, -3), gate('north-corridor'), move(0, -17), clear('northHall'), move(-10, -23),
-  gate('archive-corridor'), move(-23, -23), clear('northLibrary'), move(-27, -36), chest('archive-key'), move(-21, -36),
+  gate('archive-corridor'), move(-21.6, -23), clear('northLibrary'), move(-27, -36), chest('archive-key'), move(-21, -36),
   gate('echo-corridor'), move(-9, -36), clear('northEcho'),
   ...champion(move(10, -40), gate('web-corridor'), move(23, -40), boss('webCellar'), move(21, -40), gate('web-corridor'), move(9, -40)),
   move(0, -43), gate('warden-corridor'), move(0, -55), boss('wardenKeep'),
@@ -159,6 +160,9 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
       heroId: view.hero.id, signatureId: view.hero.signatureId, learned: view.hero.learned,
     });
     const health = player.hp / player.maxHp;
+    // A draft takes no time, so nobody dies with one in the pack.
+    const draft = player.inventory.findIndex((itemId) => WORLD_DATA.items[itemId]?.kind === 'consumable');
+    if (health < 0.4 && draft >= 0) core.consume(draft);
     const distance = distanceTo(foes[0]);
     const slot = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
@@ -182,6 +186,16 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     core.tick(0.1);
   }
   throw new Error(`the fight in ${roomId} did not converge`);
+}
+
+// Picks up the drafts that the fight left on the floor, as long as there is room.
+function gatherDrafts(core, roomId) {
+  const room = WORLD_DATA.roomById.get(roomId);
+  const lying = core.describe().loot.filter((drop) => !drop.collected && drop.itemId === 'healingDraft' && zoneContains(room, drop.x, drop.z));
+  for (const { x, z } of lying) {
+    if (!core.describe().player.inventory.includes(null)) return;
+    if (core.moveTo(x, z).ok) core.interact();
+  }
 }
 
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
@@ -212,6 +226,7 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
       case 'fight':
         if (step.type === 'clearRoom' && !everyRoom) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
+        if (everyRoom) gatherDrafts(core, step.roomId);
         spendPoints(core, branches);
         break;
       case 'interact': {

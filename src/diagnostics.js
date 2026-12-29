@@ -486,6 +486,9 @@ export function installDiagnostics(game) {
   window.__cryptTest = {
     snapshot: e2eSnapshot,
     getBuildSteps: () => buildSteps,
+    // Preparing a picture takes longer than the rest of a frame. Tests that only
+    // walk and fight do without, but nothing can be clicked in the scene then.
+    closeEyes: () => { game.getRenderer().render = () => {}; },
     whereabouts: () => ({
       mode: state.mode,
       position: { x: game.player.root.position.x, z: game.player.root.position.z },
@@ -508,6 +511,7 @@ export function installDiagnostics(game) {
     restoreHero: () => { state.playerHp = state.playerMaxHp; },
     damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
     damageBeasts: (amount) => game.damageBeasts(amount),
+    woundBoss: (share) => game.woundBoss(share),
     createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),

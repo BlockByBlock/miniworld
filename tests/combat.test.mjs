@@ -433,6 +433,18 @@ test('a full run pays for about twelve points, champions for three more, and Her
   }
 });
 
+test('an interrupt breaks a cast and a swing, but not a leap', () => {
+  const pending = (attack) => foe(0, 4, { hp: 999, maxHp: 999, pendingEnemyAttack: { label: 'X', remaining: 1, ...attack } });
+  const after = (enemy) => {
+    const { events, use } = arena({ heroId: 'beastmaster' }, [enemy]);
+    assert.equal(use('interrupt', enemy), 'used');
+    return [enemy.pendingEnemyAttack === null, events.some(({ type }) => type === 'interrupted')];
+  };
+  assert.deepEqual(after(pending({ kind: 'cast', interruptible: true })), [true, true]);
+  assert.deepEqual(after(pending({ kind: 'melee', interruptible: false })), [true, false]);
+  assert.deepEqual(after(pending({ kind: 'cast', interruptible: false })), [false, false], 'it has to be dodged');
+});
+
 test('Knight, Blade: a dash cuts everyone on the way, and the whirlwind goes on', () => {
   const row = [foe(0, 5), foe(0.8, 3), foe(3.5, 3), foe(0, 12)];
   const { hero, use } = arena(upTo('knight', 'blade_rush'), row);

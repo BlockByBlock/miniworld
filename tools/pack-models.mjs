@@ -67,8 +67,8 @@ const JOBS = [
     'bookcase_double', 'gravestone', 'grave_a', 'shrine_candles', 'plaque_candles', 'post_skull', 'ribcage',
     'banner_patternc_blue', 'banner_patterna_white', 'banner_shield_red', 'sword_shield',
     'coin_stack_large', 'rocks_gold', 'keg_decorated',
-    'chest_mimic', 'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated', 'key_gold', 'barrier',
-    'table_long_decorated_a', 'shelf_small_candles', 'chest_large_gold', 'floor_dirt_grave',
+    'chest_mimic', 'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated',
+    'table_long_decorated_a', 'shelf_small_candles', 'floor_dirt_grave',
   ].map((name) => ({ from: `dungeon/${name}.glb`, to: `dungeon/${name}.glb`, clips: [] })),
   ...['mushroom', 'rock_1', 'rock_2', 'rock_3'].map((name) => ({
     from: `foliage/${name}.glb`, to: `foliage/${name}.glb`, clips: [],

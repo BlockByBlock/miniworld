@@ -38,7 +38,7 @@ export const ROOM_DECORATIONS = {
     { op: 'decoration', asset: 'bannerShield', spots: [[-5.4, -5.3], [5.4, -5.3]], height: 2.6 },
     { op: 'decoration', asset: 'shrine', spots: [[-3.4, -5.1], [3.4, -5.1]], height: 1.7, colliderWidth: 0.8, colliderDepth: 0.8 },
     { op: 'decoration', asset: 'candleTriple', spots: [[-2.3, 4.4], [2.3, 4.4], [-2.3, 7.6], [2.3, 7.6]], height: 0.5 },
-    { op: 'decoration', asset: 'feastTable', x: 8.8, z: -3.9, width: 3.2, colliderWidth: 3.2, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'feastTable', x: 8.8, z: -4.9, width: 3.2, colliderWidth: 3.2, colliderDepth: 1.4 },
     { op: 'decoration', asset: 'barrelStack', x: -11.4, z: -4.6, width: 1.5, rotationY: 0.4, colliderWidth: 1.3, colliderDepth: 1.1 },
     { op: 'decoration', asset: 'bedroll', spots: [[-7.6, -3.4], [-6.2, 14.6]], rotations: [0.9, -0.3], width: 1.1 },
     { op: 'decoration', asset: 'swordShield', x: -13, z: 16.8, height: 1.2, rotationY: 0.8 },

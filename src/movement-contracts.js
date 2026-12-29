@@ -177,3 +177,10 @@ export function stepActorWithinMap(point, offsetX, offsetZ, bounds, isWalkable, 
   if (isWalkable(point.x, nextZ, padding)) point.z = nextZ;
   return point;
 }
+
+// The ground something takes up. A quarter turn swaps its width and depth.
+export function footprint({ x, z, rotationY = 0, colliderWidth, colliderDepth }) {
+  const isTurned = Math.abs(Math.sin(rotationY)) > 0.5;
+  const [width, depth] = isTurned ? [colliderDepth, colliderWidth] : [colliderWidth, colliderDepth];
+  return { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+}

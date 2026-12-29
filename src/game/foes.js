@@ -45,6 +45,8 @@ export function createFoeState(spawn, profile) {
     champion: profile.champion === true,
     dead: false,
     awake: false,
+    // Something in disguise shows its teeth once.
+    revealed: false,
     // Not here yet: a later wave, or someone who has to be called.
     dormant: (spawn.wave ?? 1) > 1 || Boolean(spawn.calledBy),
     shield: 0,
@@ -190,7 +192,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         const covered = distanceBetween(before, positionOf(foe));
         const after = positionOf(foe);
         const path = { ...attack, shapes: [{ ...line, x1: after.x, z1: after.z }] };
-        emit('charged', { foe, from: before });
+        emit('charged', { foe, from: before, color: attack.color });
         strikeShapes(path, foe);
         if (move.dazed && covered < move.length * CHARGE_BLOCKED) {
           foe.stunTimer = Math.max(foe.stunTimer, move.dazed);
@@ -351,17 +353,22 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         return;
       }
       foe.awake = true;
-      if (profile.disguised) emit('revealed', { foe });
+    }
+    if (profile.disguised && !foe.revealed) {
+      foe.revealed = true;
+      emit('revealed', { foe });
     }
     const swift = 1 + (profile.phases?.[foe.phase - 1]?.haste ?? 0);
     foe.moveTimers.forEach((timer, index) => { foe.moveTimers[index] = Math.max(0, timer - delta * swift); });
     advancePhase(foe);
-    if (isDisabled(foe)) {
+    const attack = foe.pendingEnemyAttack;
+    // Nothing stops a boss in the middle of a leap or a charge.
+    const isUnstoppable = foe.boss && attack?.kind === 'cast' && !attack.interruptible;
+    if (isDisabled(foe) && !isUnstoppable) {
       foe.pendingEnemyAttack = null;
       host.act(foe, 'idle');
       return;
     }
-    const attack = foe.pendingEnemyAttack;
     if (attack) {
       attack.remaining -= delta;
       if (attack.remaining > 0) return;
@@ -436,6 +443,15 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
   }
 
+  // Nobody is left to set them off, so a warning goes out.
+  function restTraps() {
+    for (const trap of traps) {
+      if (!trap.attack) continue;
+      trap.attack.remaining = 0;
+      trap.attack = null;
+    }
+  }
+
   function callWaves() {
     const guardians = listFoes().filter((foe) => foe.roomId === roomId && isGuardian(foe));
     const waiting = guardians.filter(({ dormant }) => dormant);
@@ -475,7 +491,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       if (getState().currentRoomId !== roomId) enterRoom();
       crumble();
       const foes = living();
-      if (foes.length === 0 && !listFoes().some((foe) => foe.roomId === roomId && isGuardian(foe))) return;
+      if (foes.length === 0 && !listFoes().some((foe) => foe.roomId === roomId && isGuardian(foe))) {
+        restTraps();
+        return;
+      }
       sinceEntry += delta;
       const heroFell = () => getState().playerHp <= 0;
       for (const foe of foes) if (!foe.dead && !heroFell()) stepFoe(foe, delta);

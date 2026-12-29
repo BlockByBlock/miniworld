@@ -36,6 +36,7 @@ import {
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
+  closeOpenGates,
   bellBlock,
   computeZoneNeighbors,
   difficultyMultipliers,
@@ -130,10 +131,10 @@ export function createGameCore({
     }
   }
 
-  function makeState() {
+  function makeState(runSeed = seed) {
     const choice = normalizeHeroChoice(heroes);
     const { maxHp } = resolveKit(heroes, choice);
-    const run = { seed, difficulty: 'standard', seals: { west: false, east: false } };
+    const run = { seed: runSeed, difficulty: 'standard', seals: { west: false, east: false } };
     return {
       ...run,
       mode: 'town',
@@ -654,13 +655,17 @@ export function createGameCore({
     return { ok: true };
   }
 
+  const passageBlockReason = (passage) => passageBlock({
+    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
+  });
+
   // Stairs join two rooms that no corridor does.
   function takePassage(passage) {
-    const reason = passageBlock({
-      passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
-    });
+    const reason = passageBlockReason(passage);
     if (reason) return { ok: false, reason };
     const { roomId, position: [x, z] } = passage.to;
+    closeOpenGates(state.gates);
+    combat.leaveBehind();
     state.playerX = x;
     state.playerZ = z;
     state.currentRoomId = roomId;
@@ -775,7 +780,7 @@ export function createGameCore({
         radius: INTERACT_RADII.passage,
         items: worldData.passages.filter(({ roomId }) => roomId === state.currentRoomId),
         position: ({ position: [x, z] }) => ({ x, z }),
-        usable: () => true,
+        usable: (passage) => !passageBlockReason(passage),
         act: takePassage,
         lastInteraction: ({ id }) => ({ kind: 'passage', id }),
       },
@@ -886,8 +891,7 @@ export function createGameCore({
     }
     restored.pendingTime ??= 0;
     if (!Number.isInteger(restored.seed)) throw new TypeError('Invalid checkpoint seed');
-    seed = restored.seed;
-    const initial = makeState();
+    const initial = makeState(restored.seed);
     validateCheckpointShape(restored, {
       ...initial,
       discoveredRooms: [],
@@ -974,6 +978,7 @@ export function createGameCore({
       if (enemy.dead) enemy.hp = 0;
     }
     if (restored.mode === 'dungeon') restored.trailTimer = 0;
+    seed = restored.seed;
     state = restored;
     state.level = progress().level;
     kit = restoredKit;

@@ -3,6 +3,7 @@ import { STAMP } from './baked-shade.js';
 import { cameraCeiling, distanceTo } from './crypt-scenery.js';
 import { createMeadow, createRandom } from './meadow.js';
 import { FACING, TILE } from './spell-fx.js';
+import { footprint } from './movement-contracts.js';
 import { mergeInSteps } from './static-merge.js';
 
 // The Gloamwood, between the crypt and Ravenrest. Its clearings and trails follow
@@ -124,7 +125,7 @@ function* growBrambles(height) {
     if (vine % 2 === 0) {
       const heart = curve.getPoint(0.35 + random() * 0.4);
       heart.z += (random() < 0.5 ? -1 : 1) * (thick + 0.05);
-      const petals = new THREE.IcosahedronGeometry(0.1 + random() * 0.04, 0).toNonIndexed();
+      const petals = new THREE.IcosahedronGeometry(0.1 + random() * 0.04, 0);
       const red = shade(0xb02848);
       const corner = (index) => new THREE.Vector3().fromBufferAttribute(petals.attributes.position, index).add(heart);
       for (let index = 0; index < petals.attributes.position.count; index += 3) flat(corner(index), corner(index + 1), corner(index + 2), red);
@@ -145,7 +146,7 @@ function growBush(seed) {
   const tones = [0x2c5a38, 0x3b6f3c, 0x24504a];
   for (let ball = 0; ball < 3; ball += 1) {
     const size = 0.4 + random() * 0.26;
-    const geometry = new THREE.IcosahedronGeometry(size, 1).toNonIndexed();
+    const geometry = new THREE.IcosahedronGeometry(size, 1);
     const { position } = geometry.attributes;
     for (let index = 0; index < position.count; index += 1) {
       const [x, y, z] = [position.getX(index), position.getY(index), position.getZ(index)];
@@ -295,16 +296,16 @@ export function* createForest({
   yield;
 
   // Stands in for the walls beside a trail. The undergrowth above is what is seen.
-  function addHedge({ x, z, colliderWidth, colliderDepth, parent }) {
+  function addHedge({ x, z, rotationY = 0, colliderWidth, colliderDepth, parent }) {
     const root = new THREE.Group();
     root.position.set(x, 0, z);
     parent.add(root);
-    colliders.push({
-      root, minX: x - colliderWidth / 2, maxX: x + colliderWidth / 2, minZ: z - colliderDepth / 2, maxZ: z + colliderDepth / 2,
-    });
+    const { minX, maxX, minZ, maxZ } = footprint({ x, z, rotationY, colliderWidth, colliderDepth });
+    colliders.push({ root, minX, maxX, minZ, maxZ });
     // Along its longer side.
-    const lengthwise = colliderWidth > colliderDepth;
-    const [length, across] = lengthwise ? [colliderWidth, colliderDepth] : [colliderDepth, colliderWidth];
+    const [width, depth] = [maxX - minX, maxZ - minZ];
+    const lengthwise = width > depth;
+    const [length, across] = lengthwise ? [width, depth] : [depth, width];
     if (length < 0.4) return root;
     for (let along = -length / 2 + 0.35; along <= length / 2; along += 0.9) {
       const side = (random() - 0.5) * Math.max(0, across - 0.8);

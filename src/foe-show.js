@@ -71,8 +71,8 @@ export function createFoeShow({
       text(place(foe), 'SHIELDED · KEY 2 BREAKS IT', '#a8d4ff', foe.height + 0.6, 'boss');
       playSfx('shield-wall');
     },
-    charged({ foe, from }) {
-      show.charged({ x: from.x, z: from.z }, place(foe), hex(foe.pendingEnemyAttack?.color ?? '#ffb070'));
+    charged({ foe, from, color }) {
+      show.charged({ x: from.x, z: from.z }, place(foe), hex(color));
       slideFrom(foe, from);
       if (foe.boss) shakeNear(place(foe), 0.2);
     },
@@ -86,6 +86,8 @@ export function createFoeShow({
     },
     arrived({ foe }) {
       foe.root.visible = true;
+      // Whoever fell before still lies there.
+      actFoe(foe, 'idle');
       riseFoe(foe);
       show.emerged(place(foe), 0xa86ce0);
     },

@@ -271,9 +271,31 @@ test('the stairs to the forest open with the Warden\'s spoils, and lead both way
   assert.equal(core.interact().passageId, 'keep-stairs');
   assert.equal(core.describe().room, 'forestEdge');
   assert.equal(core.moveTo(0, -60).reason, 'unreachable', 'nobody walks from one to the other');
+  // Something dropped next to the stairs can still be picked up, and an open gate
+  // does not stay open behind whoever leaves by them.
+  assert.equal(core.openGate('trail-glade').ok, true);
   core.moveTo(0, -105);
   assert.equal(core.interact().passageId, 'forest-stairs');
   assert.equal(core.describe().room, 'wardenKeep');
+  assert.deepEqual(core.describe().gates.filter(({ open }) => open), []);
+  assert.deepEqual(core.describe().visibleZoneIds?.filter((id) => /^(forest|trail)/.test(id)) ?? [], []);
+  assert.equal(core.loadCheckpoint(core.saveCheckpoint()).ok, true);
+});
+
+test('stairs that are still closed leave what lies in front of them within reach', () => {
+  const core = freshCore();
+  placeIn(core, 'wardenKeep', 0, -66.6, { inventory: ['healingDraft', null, null, null, null, null] });
+  assert.equal(core.discard(0).ok, true);
+  assert.equal(core.interact().itemId, 'healingDraft');
+});
+
+test('a checkpoint that is refused leaves the run as it was', () => {
+  const core = freshCore();
+  const broken = core.saveCheckpoint();
+  Object.assign(broken.state, { seed: 99, playerHp: -5 });
+  assert.throws(() => core.loadCheckpoint(broken));
+  core.startNewGame();
+  assert.equal(core.saveCheckpoint().state.seed, 1);
 });
 
 test('the bell takes every skill back once, and the points stay', () => {

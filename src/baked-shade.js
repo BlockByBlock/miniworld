@@ -102,7 +102,7 @@ const stampMaterial = () => new THREE.ShaderMaterial({
       float arch = p.y < 0.25
         ? abs(p.x) - 0.74
         : max(length(p - vec2(-0.5, 0.25)), length(p - vec2(0.5, 0.25))) - 1.24;
-      float inside = smoothstep(soft, -soft, arch) * smoothstep(-1.08, -1.0, p.y);
+      float inside = (1.0 - smoothstep(-soft, soft, arch)) * smoothstep(-1.08, -1.0, p.y);
       float bars = smoothstep(0.035, 0.085, abs(p.x)) + smoothstep(0.62, 0.68, p.y);
       bars = min(bars, 1.0) * smoothstep(0.03, 0.075, abs(p.y + 0.48)) * smoothstep(0.03, 0.075, abs(p.y - 0.06));
       float rose = abs(length(p - vec2(0.0, 0.62)) - 0.24);
@@ -116,7 +116,7 @@ const stampMaterial = () => new THREE.ShaderMaterial({
       } else if (uShape < 1.5) {
         shape = gothicWindow(vAt);
       } else {
-        shape = smoothstep(1.0, 0.25, length(vAt));
+        shape = 1.0 - smoothstep(0.25, 1.0, length(vAt));
       }
       gl_FragColor = uAmount * shape;
     }

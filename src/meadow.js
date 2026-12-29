@@ -156,7 +156,7 @@ function* createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: t
       void main() {
         vec4 baked = texture2D(uShade, (aRoot.xy - uShadeArea.xy) * uShadeArea.zw);
         vec4 broad = texture2D(uNoise, aRoot.xy * 0.031);
-        float size = aRoot.z * smoothstep(0.24, 0.1, baked.a) * smoothstep(0.96, 0.8, baked.g);
+        float size = aRoot.z * (1.0 - smoothstep(0.1, 0.24, baked.a)) * (1.0 - smoothstep(0.8, 0.96, baked.g));
         float c = cos(aRoot.w);
         float s = sin(aRoot.w);
         vec3 at = position * mix(1.0, aBlossom.w, aHead);

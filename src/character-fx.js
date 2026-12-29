@@ -18,6 +18,10 @@ const RIM_MOODS = {
   north: { color: 0xa992ea, boost: 1.05 },
   reliquary: { color: 0xffd58a, boost: 1 },
   warden: { color: 0xd58aff, boost: 1.15 },
+  forest: { color: 0x8fd8c0, boost: 1.05 },
+  camp: { color: 0xf0b070, boost: 1.05 },
+  stones: { color: 0xa8a4f0, boost: 1.1 },
+  road: { color: 0xc8d4b0, boost: 1 },
   wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
 };
 
@@ -93,6 +97,13 @@ export function createHitFlashController() {
     return clone;
   }
 
+  // Makes the copies this actor will need, so none is made in a fight.
+  function prepare(actor) {
+    actor.visual.traverse(({ isMesh, material, userData }) => {
+      if (isMesh && material && !userData.skipHitFlash) [material].flat().forEach(getFlashMaterial);
+    });
+  }
+
   function applyFlash(actor, active) {
     actor.visual.traverse((child) => {
       if (!child.isMesh || !child.material || child.userData.skipHitFlash) return;
@@ -136,6 +147,7 @@ export function createHitFlashController() {
   }
 
   return {
+    prepare,
     trigger,
     update,
     clear,

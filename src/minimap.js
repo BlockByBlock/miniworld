@@ -21,6 +21,7 @@ export function createMinimap({
   companions = [],
   lootDrops = [],
   visibleZoneIds = null,
+  isDisguised = () => false,
   getTownDummy = () => null,
   getPlayer,
 }) {
@@ -180,8 +181,10 @@ export function createMinimap({
     }
 
     for (const enemy of enemies) {
-      if (enemy.dead || enemy.dormant) continue;
+      if (enemy.dead || enemy.dormant || !inView(enemy.roomId)) continue;
       if (visibleZoneIds && !visibleZoneIds.has(enemy.roomId)) continue;
+      // It would be a poor disguise.
+      if (isDisguised(enemy)) continue;
       const point = minimapPoint(enemy.root.position.x, enemy.root.position.z);
       if (enemy.boss || enemy.champion) {
         drawDiamond(point.x, point.y, 4.2, '#e35c7c', '#ffd7e2');

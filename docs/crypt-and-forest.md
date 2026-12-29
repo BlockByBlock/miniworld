@@ -13,9 +13,9 @@ What stands where, why, and how to add to it. All of it is data in
        └─────────── Catacomb Crossing
                           │  both seals
  Cinder Court ──────▶ The Bell Hub ◀────── Tidal Court
-       │                  │     │                │
-   Ossuary ─ ★ Slag Pit   │     │   Cistern ─ ★ Reliquary
-       │                  │     │                │
+       │                  │     │                 │
+   Ossuary ─ ★ Slag Pit   │     │  Reliquary ★ ─ Cistern
+       │                  │     │                 │
  Ember Nave ─ Burial Hall ┘     └ Flooded Hall ─ Drowned Gallery
 
  The Gloamwood: grave ─ Howling Glade ─ Raiders' Camp ─ Old Stones ─ Road Home
@@ -25,17 +25,17 @@ What stands where, why, and how to add to it. All of it is data in
   champion is worth a skill point.
 - Each side wing is a ring. Its last gate opens from the boss's side, once the seal
   is taken.
-- The wing left for last has 30% more health and hits 25% harder. This follows from
-  the seals, so nothing about it is stored.
+- The wing left for last has 30% more health and hits 25% harder, except for its
+  champion. This follows from the seals, so nothing about it is stored.
 
 ## Who lives there
 
 | Place | Lives there | Boss | Champion |
 | --- | --- | --- | --- |
-| Everywhere | Husks, guards, reavers, shieldbearers, ringers, menders, callers | | |
+| All of the crypt | Husks, guards, reavers, shieldbearers, ringers, menders | | |
 | West | Imps that blaze out, fiends with fire lances | The Ashen Tyrant | Slagheart |
 | East | Toads that pounce, spitters | Old Gulper | Greedmaw |
-| North | Wraiths that appear behind you, spiders | The Crypt Warden | Broodmother |
+| North | Wraiths that appear behind you, spiders, callers who raise the dead | The Crypt Warden | Broodmother |
 | Forest | Thornstalkers, spiders, tribal shamans, ogres | Gloamwing | |
 
 ## Levels

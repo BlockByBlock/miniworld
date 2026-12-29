@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   createWalker,
   findWalkPath,
+  footprint,
   cameraRelativeDirection,
   createNavigationContext,
   isWalkablePoint,
@@ -137,4 +138,11 @@ test('a walk to somewhere out of reach is given up after a while, close to it', 
   assert.ok(asked < 9000, `looked at ${asked} spots`);
   assert.ok(next.z > 0, 'and still walks up to the wall');
   assert.ok(findWalkPath(walkable, { x: 0, z: 0 }, { x: 40, z: -50 }).length > 200, 'a long way in the open is no trouble');
+});
+
+test('a quarter turn swaps the width and depth of what something covers', () => {
+  const wall = { x: 10, z: 4, colliderWidth: 3, colliderDepth: 1 };
+  assert.deepEqual(footprint(wall), { minX: 8.5, maxX: 11.5, minZ: 3.5, maxZ: 4.5 });
+  assert.deepEqual(footprint({ ...wall, rotationY: Math.PI / 2 }), { minX: 9.5, maxX: 10.5, minZ: 2.5, maxZ: 5.5 });
+  assert.deepEqual(footprint({ ...wall, rotationY: Math.PI }), footprint(wall));
 });

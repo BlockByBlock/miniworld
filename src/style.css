@@ -888,10 +888,15 @@ kbd {
   top: 132px;
   left: 50%;
   z-index: 2;
-  width: min(520px, calc(100vw - 48px));
+  /* Between the cards on both sides. */
+  width: min(520px, calc(100vw - 740px));
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%);
+}
+
+#app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {
+  top: 204px;
 }
 
 .boss-bar strong {
@@ -2210,6 +2215,18 @@ button.skill.is-ready:hover {
     top: 165px;
     right: 13px;
     width: 150px;
+  }
+
+  /* Below the quest, left of the map. */
+  .boss-bar {
+    top: 286px;
+    left: 13px;
+    width: calc(100vw - 210px);
+    transform: none;
+  }
+
+  #app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {
+    top: 366px;
   }
 
   .minimap-card {

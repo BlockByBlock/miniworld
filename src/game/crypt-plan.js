@@ -52,10 +52,13 @@ export function planRun(world, seed) {
 const isSecondWing = (branch, seals) => (branch === 'west' && seals.east && !seals.west)
   || (branch === 'east' && seals.west && !seals.east);
 
+const holdsChampion = ({ corridors }, roomId) => corridors.some(({ sign, connects }) => sign && connects[1] === roomId);
+
 // How tough an enemy in this room is, compared to its numbers in the plan.
 export function foeStrength(world, roomId, { seals, difficulty }) {
   const { enemyHpMult } = difficultyMultipliers(difficulty, world.difficulties);
-  const second = isSecondWing(world.roomBranch[roomId], seals);
+  // Champions are as strong whenever they are met, because nobody has to.
+  const second = isSecondWing(world.roomBranch[roomId], seals) && !holdsChampion(world, roomId);
   const { might = 1 } = world.roomById.get(roomId);
   return {
     hp: enemyHpMult * (second ? SECOND_WING.hp : 1),

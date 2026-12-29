@@ -528,10 +528,11 @@ export function createCombat({
     if (statuses && ability.burn && !enemy.dead) igniteTarget(enemy, ability.burn.damage, ability.burn.seconds);
   }
 
-  // Any hit from an interrupting ability also cancels an ordinary swing.
+  // Any hit from an interrupting ability also cancels an ordinary swing. A leap or
+  // a charge has to be dodged.
   function interrupt(enemy, slot) {
     const attack = enemy.pendingEnemyAttack;
-    if (!attack) return;
+    if (!attack || (attack.kind !== 'melee' && !isInterruptibleAttack(attack))) return;
     enemy.pendingEnemyAttack = null;
     if (isInterruptibleAttack(attack)) emit('interrupted', { enemy, attack, slot });
   }
@@ -901,6 +902,15 @@ export function createCombat({
     }
   }
 
+  // Whatever is on the floor or in the air stays behind when the hero leaves by
+  // the stairs.
+  function leaveBehind() {
+    const { combat } = getState();
+    combat.pending = [];
+    for (const zone of combat.zones.splice(0)) emit('zone-over', { zone });
+    focus = null;
+  }
+
   function clearEffects() {
     const state = getState();
     state.combat = createCombatState();
@@ -915,6 +925,7 @@ export function createCombat({
     blockReason,
     clearEffects,
     cooldownFor,
+    leaveBehind,
     hurt,
     hurtFoe,
     healHero,

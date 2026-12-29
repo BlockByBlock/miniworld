@@ -3,6 +3,7 @@ import { withoutUndersides } from './static-merge.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { brickWallCornerRotation, brickWallDimensions } from './crypt-wall-geometry.js';
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
+import { footprint } from './movement-contracts.js';
 import { assets, fitStaticVisual } from './models.js';
 
 // Props with a flame of their own.
@@ -88,14 +89,7 @@ export function createWorldBuilder({
     root.rotation.y = rotationY;
     addWorldObject(root, parent);
     if (colliderWidth > 0 && colliderDepth > 0) {
-      const quarterTurn = Math.abs(Math.sin(rotationY)) > 0.5;
-      const collider = {
-        root,
-        minX: x - (quarterTurn ? colliderDepth : colliderWidth) / 2,
-        maxX: x + (quarterTurn ? colliderDepth : colliderWidth) / 2,
-        minZ: z - (quarterTurn ? colliderWidth : colliderDepth) / 2,
-        maxZ: z + (quarterTurn ? colliderWidth : colliderDepth) / 2,
-      };
+      const collider = { root, ...footprint({ x, z, rotationY, colliderWidth, colliderDepth }) };
       root.userData.staticCollider = collider;
       colliders.push(collider);
     }

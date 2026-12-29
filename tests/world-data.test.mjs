@@ -11,7 +11,7 @@ import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 22);
   assert.equal(WORLD_DATA.corridors.length, 23);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 119);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 116);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -133,7 +133,22 @@ test('rejects gates, stairs, and bells that would trap a player', () => {
     [(copy) => { copy.passages[0].to.position = [99, 99]; }, /passages\[0\]\.to/],
     [(copy) => { copy.bell.position = [99, 0]; }, /bell/],
     [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps[0].x = 0; }, /traps\[0\].*inside its room/],
+    [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps[0].kind = 'lava'; }, /traps\[0\]\.kind/],
+    [(copy) => { delete copy.rooms.find(({ id }) => id === 'westBurial').traps[0].foeDamage; }, /traps\[0\]\.foeDamage/],
+    [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps[0].first = -1; }, /traps\[0\]\.first/],
+    [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps = 'many'; }, /traps: expected an array/],
+    [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps[0] = null; }, /traps\[0\]: expected an object/],
+    [(copy) => { copy.rooms[0].mood = 'gloomy'; }, /rooms\[0\]\.mood/],
+    [(copy) => { copy.rooms[0].strength = 0; }, /rooms\[0\]\.strength/],
+    [(copy) => { copy.rooms[0].might = 'much'; }, /rooms\[0\]\.might/],
+    [(copy) => { copy.rooms[0].region = 'moon'; }, /rooms\[0\]\.region/],
+    [(copy) => { copy.regions.forest.minX = 'far'; }, /regions\.forest/],
+    [(copy) => { copy.passages[0].position = ['a', 0]; }, /passages\[0\]\.position/],
+    [(copy) => { copy.passages[0].to = { ...copy.passages[0], to: undefined }; }, /passages\[0\]\.to/],
+    [(copy) => { for (const passage of copy.passages) delete passage.needs; }, /passages: nothing opens/],
     [(copy) => { copy.encounters.westGate = []; }, /encounters\.westGate/],
+    [(copy) => { for (const foe of copy.encounters.westGate[0].foes) foe[3] = 2; }, /nobody is there to begin with/],
+    [(copy) => { copy.encounters.westGate[0].foes[0][3] = 1.5; }, /wave must be a whole number/],
     [(copy) => { copy.encounters.westGate[0].foes[0][1] = 40; }, /encounters\.westGate/],
     [(copy) => { copy.encounters.nowhere = copy.encounters.westGate; }, /encounters\.nowhere/],
   ];
@@ -156,6 +171,16 @@ test('rejects enemies that would break or quietly do nothing in a fight', () => 
     [(profiles) => { delete profiles.tyrant.moves[2].degrees; }, /tyrant\.moves\[2\]\.degrees/],
     [(profiles) => { profiles.caller.moves[0].calls = 'nobody'; }, /unknown enemy nobody/],
     [(profiles) => { profiles.warden.phases[0].below = 2; }, /phases\[0\]\.below/],
+    [(profiles) => { profiles.drake.phases[1].below = 0.9; }, /phases\[1\]\.below/],
+    [(profiles) => { profiles.tyrant.phases[0].haste = -1; }, /phases\[0\]\.haste/],
+    [(profiles) => { profiles.gulper.phases[0].shield = 'thick'; }, /phases\[0\]\.shield/],
+    [(profiles) => { profiles.tyrant.moves[0].phase = 3; }, /moves\[0\]\.phase.*never happens/],
+    [(profiles) => { profiles.tyrant.moves[0].act = 'dance'; }, /moves\[0\]\.act/],
+    [(profiles) => { profiles.tyrant.moves[0].recovery = 0; }, /moves\[0\]\.recovery/],
+    [(profiles) => { profiles.pulser.moves[0].at = 'there'; }, /pulser\.moves\[0\]\.at/],
+    [(profiles) => { const ring = profiles.warden.moves.find(({ type }) => type === 'ring'); ring.inner = ring.radius; }, /inner.*smaller/],
+    [(profiles) => { profiles.wraith.ghost = 'yes'; }, /wraith\.ghost/],
+    [(profiles) => { profiles.warden.blow = 7; }, /warden\.blow/],
     [(profiles) => { profiles.guard.loot = 'crown'; }, /unknown item crown/],
   ];
   for (const [damage, message] of mistakes) {

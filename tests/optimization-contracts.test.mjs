@@ -311,9 +311,11 @@ test('frame-rate cadence drops stall debt and ignores invalid deltas', () => {
 
 test('every hero has time to react to a cast and interrupt it', () => {
   const casts = Object.entries(WORLD_DATA.enemyProfiles).flatMap(([key, { moves = [], attackRange }]) => moves
-    .filter(({ type, interruptible }) => !['heal', 'shield', 'burst'].includes(type) && interruptible !== false)
-    // Whoever casts around themselves can be reached by anyone they can hit.
-    .map(({ label, windup, range, at, type }) => [`${key}: ${label}`, windup, at === 'self' || type === 'ring' ? attackRange : Math.min(range ?? 8, 8)]));
+    .filter(({ type, interruptible }) => !['heal', 'shield'].includes(type) && interruptible !== false)
+    // Whoever casts around themselves can be reached by anyone they can hit, and
+    // whoever is farther away than 8 meters has time to step aside.
+    .map(({ label, windup, range, radius, at, type }) => [`${key}: ${label}`, windup, type === 'burst' ? radius
+      : at === 'self' || type === 'ring' ? attackRange : Math.min(range ?? 8, 8)]));
   assert.ok(casts.length > 15);
   for (const { name, abilities: { interrupt } } of Object.values(WORLD_DATA.heroes.roster)) {
     for (const [key, seconds, distance] of casts) {
@@ -324,6 +326,15 @@ test('every hero has time to react to a cast and interrupt it', () => {
       assert.ok(spare >= 0.4, `${key} leaves the ${name} ${spare.toFixed(2)} s to react at its full range`);
     }
   }
+});
+
+// With the edges the wrong way round, some graphics cards answer with nothing.
+test('every smoothstep in a shader has its edges in order', () => {
+  const folder = new URL('../src/', import.meta.url);
+  const backwards = readdirSync(folder).filter((name) => name.endsWith('.js')).flatMap((name) => (
+    [...readFileSync(new URL(name, folder), 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
+      .filter(([, low, high]) => Number(low) >= Number(high)).map(([text]) => `${name}: ${text}`)));
+  assert.deepEqual(backwards, []);
 });
 
 test('auto-loot leaves duplicate relics and never overfills the backpack', () => {
