@@ -24,7 +24,7 @@
         </div>
         <div class="threat-block">
           <span class="eyebrow">THREATS</span>
-          <strong id="threat-value">36 REMAIN</strong>
+          <strong id="threat-value">CLEAR</strong>
         </div>
         <button id="hero-button" class="hero-button" type="button" title="Hero (K)" aria-label="Choose a hero. Press K.">
           <kbd aria-hidden="true">K</kbd>
@@ -39,7 +39,7 @@
       <section class="hud quest-card" aria-live="polite">
         <span class="eyebrow">CURRENT OBJECTIVE</span>
         <strong id="objective">Enter the crypt</strong>
-        <p id="objective-detail">Clear the three branches, claim the reliquaries, and return to the entrance.</p>
+        <p id="objective-detail">Take both seals, defeat the Warden, and find the way home.</p>
       </section>
 
       <div id="target-card" class="hud target-card is-hidden" aria-live="polite">
@@ -62,6 +62,17 @@
           <span><i class="legend-dot legend-loot"></i>Loot</span>
         </div>
       </aside>
+
+      <div id="boss-bar" class="boss-bar is-hidden" aria-live="polite">
+        <strong id="boss-name"></strong>
+        <div class="boss-track"><span id="boss-fill"></span><b id="boss-shield"></b><i class="is-hidden"></i><i class="is-hidden"></i><i class="is-hidden"></i></div>
+        <small id="boss-note"></small>
+      </div>
+
+      <div id="gate-sign" class="gate-sign is-hidden">
+        <strong id="gate-sign-name"></strong>
+        <small>HARD FIGHT · +1 SKILL POINT</small>
+      </div>
 
       <div id="gpu-notice" class="hud gpu-notice is-hidden" role="status" aria-live="polite">
         <span id="gpu-notice-copy">Software WebGL detected. Switch to 30 FPS for smoother play.</span>
@@ -168,9 +179,9 @@
       </div>
 
       <div id="end-screen" class="screen-card end-card is-hidden">
-        <span id="end-eyebrow" class="eyebrow">CRYPT CLEARED</span>
+        <span id="end-eyebrow" class="eyebrow">DELVE COMPLETE</span>
         <h2 id="end-title">The path is clear.</h2>
-        <p id="end-copy">The expanded crypt is clear.</p>
+        <p id="end-copy">Crypt and forest lie behind you.</p>
         <div id="run-summary" class="run-summary is-hidden" aria-label="Run breakdown"></div>
         <div id="deeds-earned" class="deeds-earned is-hidden" aria-label="Earned delve deeds"></div>
         <section id="death-recap" class="death-recap is-hidden" aria-label="Death recap">

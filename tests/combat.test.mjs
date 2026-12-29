@@ -4,10 +4,19 @@ import test from 'node:test';
 import { createCombat, createCombatState } from '../src/game/combat.js';
 import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
 import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
-import { experienceFrom, learnBlock, normalizeLearned, pointsSpent, progressFrom, withoutSkill } from '../src/game/skill-tree.js';
+import { planRun } from '../src/game/crypt-plan.js';
+import {
+  experienceFrom, learnBlock, normalizeLearned, pointsSpent, progressFrom, progressOf, withoutSkill,
+} from '../src/game/skill-tree.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { heroes } = WORLD_DATA;
+
+// A hero who has learned one skill and everything above it.
+function upTo(heroId, skillId) {
+  const { skills } = heroes.roster[heroId].tree.find((branch) => branch.skills.some(({ id }) => id === skillId));
+  return { heroId, learned: skills.slice(0, skills.findIndex(({ id }) => id === skillId) + 1).map(({ id }) => id) };
+}
 
 function foe(x, z, fields = {}) {
   return {
@@ -89,14 +98,14 @@ test('unknown or missing choices still give a playable hero', () => {
   assert.deepEqual(normalizeHeroChoice(heroes), { heroId: 'knight', signatureId: 'whirlwind', learned: [] });
   assert.equal(normalizeHeroChoice(heroes, { heroId: 'constructor' }).heroId, 'knight');
   assert.deepEqual(
-    normalizeHeroChoice(heroes, { heroId: 'mage', signatureId: 'whirlwind', talentId: 'stampede' }),
+    normalizeHeroChoice(heroes, { heroId: 'mage', signatureId: 'whirlwind', learned: ['stampede'] }),
     { heroId: 'mage', signatureId: 'pyroclasm', learned: [] },
   );
 });
 
 test("every hero's interrupt stops a cast", () => {
   for (const heroId of Object.keys(heroes.roster)) {
-    const caster = foe(0, 3, { pendingEnemyAttack: { kind: 'ground', label: 'DEATH PULSE', interruptible: true } });
+    const caster = foe(0, 3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } });
     const { events, use } = arena({ heroId }, [caster]);
     assert.equal(use('interrupt', caster), 'used');
     assert.equal(caster.pendingEnemyAttack, null, `${heroId} left the cast running`);
@@ -126,7 +135,7 @@ test('without a chosen enemy, an ability goes for a caster, the current enemy, o
   const { combat } = arena({ heroId: 'mage' }, [distant, far, close]);
   assert.equal(combat.pickTarget('attack'), close);
   assert.equal(combat.pickTarget('attack', far), far, 'keeps fighting the same enemy');
-  distant.pendingEnemyAttack = { kind: 'ground', label: 'DEATH PULSE' };
+  distant.pendingEnemyAttack = { kind: 'cast', label: 'DEATH PULSE', interruptible: true };
   assert.equal(combat.pickTarget('interrupt', far), distant, 'an interrupt is for whoever is casting');
   assert.equal(combat.pickTarget('attack', far), far);
   // An enemy that got away is left for one in reach.
@@ -172,18 +181,18 @@ test('Ward blocks all damage and strengthens hits until it runs out', () => {
 
 test('Knight talents: cleaving, lone targets, and kills that heal', () => {
   const pack = [foe(0, 2), foe(1, 2), foe(-1, 2), foe(0, 3.2)];
-  arena({ heroId: 'knight', talentId: 'cleaving_edge' }, pack).use('attack', pack[0]);
+  arena(upTo('knight', 'cleaving_edge'), pack).use('attack', pack[0]);
   assert.equal(pack.filter((enemy) => lost(enemy) > 0).length, 3, 'the target and two more');
 
   const alone = foe(0, 2);
-  arena({ heroId: 'knight', talentId: 'crushing_blow' }, [alone]).use('attack', alone);
+  arena(upTo('knight', 'crushing_blow'), [alone]).use('attack', alone);
   assert.equal(lost(alone), Math.round(damageOf('knight', 'attack') * 1.35));
   const crowded = [foe(0, 2), foe(1, 2)];
-  arena({ heroId: 'knight', talentId: 'crushing_blow' }, crowded).use('attack', crowded[0]);
+  arena(upTo('knight', 'crushing_blow'), crowded).use('attack', crowded[0]);
   assert.equal(lost(crowded[0]), damageOf('knight', 'attack'));
 
   const weak = foe(0, 2, { hp: 1 });
-  const march = arena({ heroId: 'knight', talentId: 'executioners_march' }, [weak, foe(5, 5)], { playerHp: 50 });
+  const march = arena(upTo('knight', 'executioners_march'), [weak, foe(5, 5)], { playerHp: 50 });
   march.use('attack', weak);
   assert.equal(march.state.playerHp, 62);
   assert.equal(march.combat.moveSpeedMult(), 1.25);
@@ -204,7 +213,7 @@ test('Mage: fire burns, frost freezes, and Shatter rewards using both', () => {
   assert.ok(near.frozenTimer > 0 && near.pendingEnemyAttack === null && frost.state.playerBuffTimer > 0);
 
   const frozen = foe(0, 5, { frozenTimer: 3 });
-  arena({ heroId: 'mage', talentId: 'shatter' }, [frozen]).use('attack', frozen);
+  arena(upTo('mage', 'shatter'), [frozen]).use('attack', frozen);
   assert.equal(lost(frozen), Math.round(damageOf('mage', 'attack') * 1.5));
 });
 
@@ -262,7 +271,7 @@ test('two beasts striking in the same moment kill an enemy once', () => {
 });
 
 test('nothing can hit a visiting wolf after it has left', () => {
-  const { combat, events, state, use } = arena({ heroId: 'beastmaster', talentId: 'stampede' }, [foe(0, 5)]);
+  const { combat, events, state, use } = arena(upTo('beastmaster', 'stampede'), [foe(0, 5)]);
   use('signature');
   const visitor = state.companions.find(({ remaining }) => remaining !== null);
   for (let step = 0; step < 90; step += 1) combat.updateCompanions(0.1, []);
@@ -288,11 +297,11 @@ test('a bolt does nothing when a gate closed on its target', () => {
 
 test('talents that change one hit: stronger fire, splashes, finishing blows, and pain', () => {
   const hitWith = (heroId, talentId, slot, enemies, fields) => {
-    const { use } = arena({ heroId, talentId }, enemies, fields);
+    const { use } = arena(talentId ? upTo(heroId, talentId) : { heroId }, enemies, fields);
     use(slot, enemies[0]);
     return enemies.map(lost);
   };
-  const { kit } = arena({ heroId: 'mage', talentId: 'firestarter' }, []);
+  const { kit } = arena(upTo('mage', 'firestarter'), []);
   assert.deepEqual([kit.abilities.attack.castWhileMoving, kit.abilities.signature.castWhileMoving], [true, true]);
   const fire = damageOf('mage', 'attack');
   assert.deepEqual(hitWith('mage', 'firestarter', 'attack', [foe(0, 5)]), [Math.round(fire * 1.15)]);
@@ -304,7 +313,7 @@ test('talents that change one hit: stronger fire, splashes, finishing blows, and
   assert.deepEqual(hitWith('berserker', 'blood_price', 'attack', [foe(0, 2)], { playerHp: 65 }), [Math.round(axe * 1.4)], 'half of 80%');
 
   const landing = [foe(0, 8), foe(1.5, 8), foe(6, 8)];
-  const leap = arena({ heroId: 'berserker', talentId: 'vaulting_leap' }, landing);
+  const leap = arena(upTo('berserker', 'vaulting_leap'), landing);
   assert.equal(leap.combat.blockReason('interrupt', landing[0]), null, 'reaches 8.5 m');
   assert.equal(arena({ heroId: 'berserker' }, landing).combat.blockReason('interrupt', landing[0]), 'out-of-range');
   // The rush carries the hero there before the blow lands.
@@ -316,7 +325,7 @@ test('talents that change one hit: stronger fire, splashes, finishing blows, and
 
 test('Second Bite: every sixth shot, the beasts strike that enemy too', () => {
   const enemy = foe(0, 5, { hp: 500, maxHp: 500 });
-  const { combat, events, use } = arena({ heroId: 'beastmaster', talentId: 'second_bite' }, [enemy]);
+  const { combat, events, use } = arena(upTo('beastmaster', 'second_bite'), [enemy]);
   for (let shot = 0; shot < 12; shot += 1) {
     use('attack', enemy);
     combat.tick(5);
@@ -335,7 +344,7 @@ test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
 });
 
 test('Stampede wolves leave when their time is up and never come back', () => {
-  const { combat, state, use } = arena({ heroId: 'beastmaster', talentId: 'stampede' }, [foe(0, 5)]);
+  const { combat, state, use } = arena(upTo('beastmaster', 'stampede'), [foe(0, 5)]);
   use('signature');
   assert.equal(state.companions.length, 4);
   for (let step = 0; step < 90; step += 1) combat.updateCompanions(0.1, []);
@@ -345,7 +354,7 @@ test('Stampede wolves leave when their time is up and never come back', () => {
 });
 
 test('Shared Healing also works while only the beasts are hurt', () => {
-  const { combat, state, use } = arena({ heroId: 'beastmaster', talentId: 'shared_healing' }, []);
+  const { combat, state, use } = arena(upTo('beastmaster', 'shared_healing'), []);
   assert.equal(use('heal'), 'hp-full');
   const [wolf] = state.companions;
   combat.hurt(wolf, 20);
@@ -377,8 +386,6 @@ test('beasts left in the last room are found, and fallen ones are not dragged al
 
 // --- the skill trees ---------------------------------------------------------
 
-// Everything a hero can have learned on the way down to this skill.
-const upTo = (heroId, skillId) => ({ heroId, talentId: skillId });
 const pass = (combat, seconds) => {
   for (let step = 0; step < Math.round(seconds * 20); step += 1) combat.tick(0.05);
 };
@@ -386,7 +393,7 @@ const flames = (heroId, skillId, slot) => resolveKit(heroes, upTo(heroId, skillI
 
 test('kills give experience, levels give points and vitality, and points open the tree from the top', () => {
   const { knight } = heroes.roster;
-  const enemies = [foe(0, 2, { hp: 1 }), foe(0, 3, { hp: 1 }), foe(0, 3.2, { hp: 1, wardenThrallId: 'thrall' }), foe(4, 4)];
+  const enemies = [foe(0, 2, { hp: 1 }), foe(0, 3, { hp: 1 }), foe(0, 3.2, { hp: 1, calledBy: 'somebody' }), foe(4, 4)];
   const { events, state, use } = arena({ heroId: 'knight' }, enemies, { playerHp: 50 });
   use('attack', enemies[0]);
   state.actionCooldowns.attack = 0;
@@ -396,10 +403,11 @@ test('kills give experience, levels give points and vitality, and points open th
   assert.equal(state.playerHp, 50 + Math.round(state.playerMaxHp * 0.25));
   assert.deepEqual(events.filter(({ type }) => type === 'level-up').map(({ level }) => level), [2]);
   const worth = (difficulty) => experienceFrom(enemies.map((enemy) => ({ ...enemy, dead: true })), { ...WORLD_DATA, difficulty });
-  assert.deepEqual([worth('standard'), worth('heroic')], [30, 45], 'thralls teach nothing');
+  assert.deepEqual([worth('standard'), worth('heroic')], [30, 45], 'whoever was called up teaches nothing');
 
-  assert.deepEqual(progressFrom([10, 30], 20), { experience: 20, level: 2, points: 1, share: 0.5 });
+  assert.deepEqual(progressFrom([10, 30], 20), { experience: 20, level: 2, points: 1, champions: 0, share: 0.5 });
   assert.equal(progressFrom([10, 30], 99).share, 1);
+  assert.equal(progressFrom([10, 30], 20, 2).points, 3, 'a champion is worth a point, but no level');
   const block = (learned, points, id) => learnBlock(knight, { learned, points }, id);
   assert.equal(block([], 1, 'cleaving_edge'), null);
   assert.equal(block([], 9, 'blade_rush'), 'needs-previous');
@@ -410,10 +418,13 @@ test('kills give experience, levels give points and vitality, and points open th
   assert.deepEqual(withoutSkill(knight, ['iron_skin', 'cleaving_edge', 'shield_wall'], 'iron_skin'), ['cleaving_edge']);
 });
 
-test('a full run pays for about ten points, and Heroic for more', () => {
-  const everyone = WORLD_DATA.enemySpawns.map(({ profileKey }) => ({ profileKey, dead: true }));
-  const points = (difficulty) => progressFrom(heroes.levels, experienceFrom(everyone, { ...WORLD_DATA, difficulty })).points;
-  assert.deepEqual([points('standard'), points('heroic')], [10, 14]);
+test('a full run pays for about twelve points, champions for three more, and Heroic for most of the tree', () => {
+  const points = (difficulty, { champions }) => progressOf(planRun(WORLD_DATA, 1).map(({ profileKey, calledBy }) => {
+    const champion = WORLD_DATA.enemyProfiles[profileKey].champion === true;
+    return { profileKey, calledBy, champion, dead: champions || !champion };
+  }), WORLD_DATA, difficulty).points;
+  assert.deepEqual([points('standard', { champions: false }), points('standard', { champions: true })], [12, 15]);
+  assert.ok(points('heroic', { champions: true }) > points('standard', { champions: true }));
   for (const hero of Object.values(heroes.roster)) {
     assert.equal(pointsSpent(hero, hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id))), 15);
   }
@@ -697,7 +708,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
       const learned = hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id));
       const enemies = [
         foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
-        foe(0, 5, { hp: 9000, maxHp: 9000, profileKey: 'warden' }),
+        foe(0, 5, { hp: 9000, maxHp: 9000, boss: true }),
       ];
       const { combat, events, state, use } = arena({ heroId, signatureId, learned }, enemies, { playerHp: 60 });
       const used = new Set();

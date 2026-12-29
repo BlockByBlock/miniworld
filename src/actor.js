@@ -20,6 +20,14 @@ const CLIP_CONTACT = {
   Dualwield_Melee_Attack_Chop: { at: 0.5, snap: DOWNSWING },
   Spellcast_Raise: { at: 0.47, snap: 0 },
   Spellcast_Shoot: { at: 0.24, snap: 0 },
+  Punch: { at: 0.45, snap: DOWNSWING },
+  Headbutt: { at: 0.6, snap: DOWNSWING },
+  Weapon: { at: 0.42, snap: DOWNSWING },
+  Attack: { at: 0.4, snap: DOWNSWING },
+  Jump: { at: 0.3, snap: DOWNSWING },
+  Spider_Attack: { at: 0.36, snap: DOWNSWING },
+  Spider_Jump: { at: 0.6, snap: DOWNSWING },
+  Velociraptor_Attack: { at: 0.4, snap: DOWNSWING },
 };
 
 // How to play a clip so that its blow lands after `landsIn` seconds: where to
@@ -73,6 +81,10 @@ function createHealthNameplate(actor) {
   healthTrack.className = 'enemy-nameplate-track';
   const healthFillElement = document.createElement('span');
   healthTrack.append(healthFillElement);
+  const shield = document.createElement('div');
+  shield.className = 'enemy-nameplate-shield is-hidden';
+  const shieldFill = document.createElement('span');
+  shield.append(shieldFill);
   const cast = document.createElement('div');
   cast.className = 'enemy-cast is-hidden';
   const castLabel = document.createElement('span');
@@ -82,9 +94,9 @@ function createHealthNameplate(actor) {
   const castFill = document.createElement('span');
   castTrack.append(castFill);
   cast.append(castLabel, castTrack);
-  element.append(name, healthTrack, cast);
+  element.append(name, shield, healthTrack, cast);
   document.body.append(element);
-  return { element, healthFill: healthFillElement, cast, castLabel, castFill };
+  return { element, healthFill: healthFillElement, shield, shieldFill, cast, castLabel, castFill };
 }
 
 function createTownNameplate(actor) {
@@ -118,12 +130,12 @@ export class Actor {
   }) {
     const source = assets.get(assetKey);
     this.name = name;
+    this.assetKey = assetKey;
     this.role = role;
     this.type = type;
     this.root = new VisibilityGroup();
     this.root.userData.actor = this;
     this.root.position.copy(position);
-    this.spawnPosition = position.clone();
     this.visual = SkeletonUtils.clone(source.scene);
     alignVisualToGround(this.visual, height);
     installCharacterRimGlow(this.visual);
@@ -152,7 +164,10 @@ export class Actor {
 
     this.mixer = new THREE.AnimationMixer(this.visual);
     // Heroes and villagers share one skeleton, so their clips are stored once.
-    this.clips = source.animations?.length ? source.animations : assets.get('heroClips').animations;
+    // A model without a skeleton, such as a chest, has none.
+    let skinned = false;
+    this.visual.traverse((part) => { skinned ||= part.isSkinnedMesh === true; });
+    this.clips = source.animations?.length ? source.animations : skinned ? assets.get('heroClips').animations : [];
     this.actions = new Map();
     this.currentAction = null;
     this.currentClipName = '';
@@ -172,12 +187,9 @@ export class Actor {
     this.stunTimer = 0;
     this.victim = null;
     this.hitFlashTimer = 0;
-    this.specialCooldown = profileKey === 'warden' ? 3.5 : 0;
-    this.bossPhase = profileKey === 'warden' ? 1 : 0;
     this.deathTimer = 0;
     this.deathBurstTriggered = false;
     this.height = height;
-    this.baseMaxHp = maxHp;
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.speed = speed;
@@ -186,7 +198,6 @@ export class Actor {
     this.townPatrol = null;
     this.dead = false;
     this.awake = type === 'player';
-    this.evading = false;
     this.lootDropped = false;
     this.nameplate = type === 'enemy' || type === 'companion'
       ? createHealthNameplate(this)
@@ -275,9 +286,10 @@ export class Actor {
         this.animationAccumulator = 0;
       }
     }
+    // foes.js keeps time for enemies.
+    if (this.type === 'enemy') return;
     this.attackCooldown = Math.max(0, this.attackCooldown - delta);
     this.attackLock = Math.max(0, this.attackLock - delta);
     tickStatuses(this, delta);
-    this.specialCooldown = Math.max(0, this.specialCooldown - delta);
   }
 }

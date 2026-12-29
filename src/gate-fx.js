@@ -46,6 +46,7 @@ export const GATE_WARD_COLORS = {
   enemies: new THREE.Color(0xe35c54),
   seals: new THREE.Color(0xf2c65e),
   archive: new THREE.Color(0xb87dff),
+  shut: new THREE.Color(0x8fa4c8),
 };
 
 function easeOutCubic(t) {
@@ -86,9 +87,15 @@ export function createGateFxController() {
   }
 
   function applyDoorPose(gate) {
-    const doors = gate.doors;
+    const { doors, brambles } = gate;
+    const opened = easeOutCubic(THREE.MathUtils.clamp(gate.openProgress ?? 0, 0, 1));
+    // In the forest there are no doors. Brambles draw back into the ground.
+    if (brambles) {
+      brambles.position.y = -opened * brambles.userData.height;
+      brambles.visible = opened < 1;
+    }
     if (!doors) return;
-    const angle = easeOutCubic(THREE.MathUtils.clamp(gate.openProgress ?? 0, 0, 1)) * 1.48 * (gate.swingSign ?? 1);
+    const angle = opened * 1.48 * (gate.swingSign ?? 1);
     if (doors.left) doors.left.rotation.y = angle;
     if (doors.right) doors.right.rotation.y = -angle;
   }

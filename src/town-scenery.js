@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STAMP } from './baked-shade.js';
+import { createMeadow, createRandom } from './meadow.js';
 import { FACING, TILE } from './spell-fx.js';
 
 // Everything around Ravenrest that is only for looking at: the ground, the
@@ -9,15 +10,8 @@ import { FACING, TILE } from './spell-fx.js';
 export const DUSK = 0xd9a585;
 export const TOWN_GROUND = Object.freeze({ minX: -38, maxX: 38, minZ: -38, maxZ: 38 });
 
+const BLOSSOMS = [0xf2ead8, 0xf0b93c, 0xd4573a, 0xa86bd0, 0xf2ead8];
 const SUNLIGHT = { sky: 0xb79bb4, sun: 0xffb070, lamp: 0xff9c3a };
-
-function createRandom(seed) {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 0x100000000;
-  };
-}
 
 // Worn paths, widest where the village walks most. `stone` lays cobbles.
 const PATHS = [
@@ -51,213 +45,6 @@ function stampPaths(shade) {
     }
   }
   shade.stamp({ x: 0, z: 3.6, width: 11.5, shape: STAMP.patch, vein: 1 });
-}
-
-// The ground lights itself from the baked shade instead of asking six lights at
-// every pixel, because it fills most of the screen. The grass uses the same
-// colors, so each blade grows out of the ground it stands on.
-const MEADOW = /* glsl */ `
-  uniform sampler2D uShade;
-  uniform sampler2D uNoise;
-  uniform vec3 uSky;
-  uniform vec3 uSun;
-  uniform vec3 uLamp;
-  uniform float uTime;
-
-  // Slow clouds dim the sun as they pass. Too wide to need more than a vertex.
-  float cloudAt(vec2 at) {
-    return smoothstep(0.34, 0.62, texture2D(uNoise, at * 0.011 + vec2(uTime * 0.0045, uTime * 0.002)).r);
-  }
-
-  vec3 daylight(vec4 baked, float cloud) {
-    return uSky * (1.0 - baked.g * 0.8) + uSun * (1.0 - baked.r) * mix(0.62, 1.0, cloud) + uLamp * baked.b;
-  }
-
-  vec3 meadow(vec3 broad) {
-    vec3 grass = mix(vec3(0.115, 0.155, 0.032), vec3(0.27, 0.235, 0.05), smoothstep(0.32, 0.7, broad.r));
-    return mix(grass, vec3(0.33, 0.16, 0.035), smoothstep(0.62, 0.9, broad.b) * 0.55);
-  }
-`;
-
-function createGround(uniforms) {
-  const { minX, maxX, minZ, maxZ } = TOWN_GROUND;
-  const material = new THREE.ShaderMaterial({
-    name: 'town-ground',
-    fog: true,
-    uniforms,
-    vertexShader: /* glsl */ `
-      uniform vec4 uShadeArea;
-      varying vec2 vAt;
-      varying vec2 vShadeUv;
-      varying float vCloud;
-      varying vec3 vBroad;
-      #include <fog_pars_vertex>
-      ${MEADOW}
-      void main() {
-        vec4 world = modelMatrix * vec4(position, 1.0);
-        vAt = world.xz;
-        vShadeUv = (world.xz - uShadeArea.xy) * uShadeArea.zw;
-        vCloud = cloudAt(vAt);
-        vBroad = texture2D(uNoise, vAt * 0.031).rgb;
-        vec4 mvPosition = viewMatrix * world;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec2 vAt;
-      varying vec2 vShadeUv;
-      varying float vCloud;
-      varying vec3 vBroad;
-      #include <common>
-      #include <fog_pars_fragment>
-      ${MEADOW}
-      void main() {
-        // Past the edge of the baked picture lies open meadow in the sun.
-        vec2 inside = step(abs(vShadeUv - 0.5), vec2(0.5));
-        vec4 baked = texture2D(uShade, vShadeUv) * inside.x * inside.y;
-        vec3 broad = vBroad;
-        vec4 fine = texture2D(uNoise, vAt * 0.19 + 0.4);
-        vec3 color = meadow(broad) * (0.74 + fine.b * 0.55);
-        // Fallen leaves, one here and there.
-        vec4 litter = texture2D(uNoise, vAt * 0.83);
-        float leaf = smoothstep(0.79, 0.82, litter.r + (broad.r - 0.5) * 0.22) * step(baked.a, 0.6);
-        color = mix(color, mix(vec3(0.55, 0.13, 0.025), vec3(0.62, 0.32, 0.05), broad.b), leaf);
-
-        // Rough edges, so grass creeps into the path.
-        float worn = smoothstep(0.2, 0.34, baked.a + (fine.r - 0.5) * 0.34 + (broad.b - 0.5) * 0.16);
-        vec3 earth = mix(vec3(0.27, 0.155, 0.075), vec3(0.42, 0.265, 0.135), fine.r) * (0.82 + broad.b * 0.36);
-        color = mix(color, earth, worn);
-
-        float cobbled = smoothstep(0.62, 0.74, baked.a + (fine.b - 0.5) * 0.3);
-        if (cobbled > 0.01) {
-          vec4 cobble = texture2D(uNoise, vAt * 0.21);
-          float gap = smoothstep(0.05, 0.2, cobble.g);
-          vec3 stone = mix(vec3(0.24, 0.215, 0.19), vec3(0.42, 0.38, 0.33), cobble.r + (fine.b - 0.5) * 0.5) * (0.8 + smoothstep(0.1, 0.55, cobble.g) * 0.28);
-          color = mix(color, mix(vec3(0.13, 0.085, 0.05), stone, gap), cobbled);
-        }
-        gl_FragColor = vec4(color * daylight(baked, vCloud), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }
-    `,
-  });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry((maxX - minX) * 2, (maxZ - minZ) * 2, 80, 80).rotateX(-Math.PI / 2), material);
-  ground.name = 'town-ground';
-  ground.userData.castsNoShade = true;
-  return ground;
-}
-
-const BLOSSOMS = [0xf2ead8, 0xf0b93c, 0xd4573a, 0xa86bd0, 0xf2ead8];
-
-// Tufts sway together as gusts cross the field. The vertex shader hides those
-// that would stand on a path.
-function createGrass(uniforms, blockers) {
-  const random = createRandom(311);
-  const corners = [];
-  const isHead = [];
-  const faces = [];
-  const BLADES = 4;
-  for (let blade = 0; blade < BLADES; blade += 1) {
-    const angle = (blade / BLADES) * Math.PI * 2 + random();
-    const [x, z] = [Math.cos(angle), Math.sin(angle)];
-    const reach = 0.05 + random() * 0.09;
-    const lean = 0.16 + random() * 0.24;
-    faces.push(corners.length / 3, corners.length / 3 + 1, corners.length / 3 + 2);
-    corners.push(
-      x * reach - z * 0.07, 0, z * reach + x * 0.07,
-      x * reach + z * 0.07, 0, z * reach - x * 0.07,
-      x * (reach + lean), 0.62 + random() * 0.38, z * (reach + lean),
-    );
-    isHead.push(0, 0, 0);
-  }
-  // A small blossom, folded away on plain grass.
-  const bloom = corners.length / 3;
-  corners.push(0.15, 1.02, 0, 0, 1.1, 0.15, -0.15, 1.05, 0, 0, 0.98, -0.15);
-  isHead.push(1, 1, 1, 1);
-  faces.push(bloom, bloom + 1, bloom + 2, bloom, bloom + 2, bloom + 3);
-  const material = new THREE.ShaderMaterial({
-    name: 'town-grass',
-    fog: true,
-    side: THREE.DoubleSide,
-    uniforms,
-    vertexShader: /* glsl */ `
-      attribute vec4 aRoot;    // x, z, height, turn
-      attribute vec4 aBlossom; // rgb, 1 for a flower
-      attribute float aHead;
-      uniform vec4 uShadeArea;
-      varying vec3 vColor;
-      #include <common>
-      #include <fog_pars_vertex>
-      ${MEADOW}
-      void main() {
-        vec4 baked = texture2D(uShade, (aRoot.xy - uShadeArea.xy) * uShadeArea.zw);
-        vec4 broad = texture2D(uNoise, aRoot.xy * 0.031);
-        float size = aRoot.z * smoothstep(0.24, 0.1, baked.a) * smoothstep(0.96, 0.8, baked.g);
-        float c = cos(aRoot.w);
-        float s = sin(aRoot.w);
-        vec3 at = position * mix(1.0, aBlossom.w, aHead);
-        at.xz = mat2(c, s, -s, c) * at.xz;
-        at *= vec3(size * 1.25, size, size * 1.25);
-        float gust = texture2D(uNoise, aRoot.xy * 0.016 - vec2(uTime * 0.035, uTime * 0.02)).r - 0.38;
-        float bend = position.y * position.y * size * (gust * 0.95 + sin(uTime * 2.6 + aRoot.x * 1.7 + aRoot.y) * 0.07);
-        at.xz += vec2(0.82, 0.4) * bend;
-        vec3 blade = meadow(broad.rgb) * mix(0.72, 2.1 + gust * 1.1, position.y);
-        vColor = mix(blade, aBlossom.rgb, aHead) * daylight(baked, cloudAt(aRoot.xy));
-        vec4 mvPosition = viewMatrix * vec4(aRoot.x + at.x, at.y, aRoot.y + at.z, 1.0);
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      varying vec3 vColor;
-      #include <common>
-      #include <fog_pars_fragment>
-      void main() {
-        gl_FragColor = vec4(vColor, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        #include <fog_fragment>
-      }
-    `,
-  });
-  const group = new THREE.Group();
-  group.name = 'town-grass';
-  const color = new THREE.Color();
-  // In squares, so only the field in view is drawn.
-  const square = 13;
-  for (let west = -34; west < 26; west += square) {
-    for (let north = -32; north < 26; north += square) {
-      const roots = [];
-      const blossoms = [];
-      for (let tuft = 0; tuft < 580; tuft += 1) {
-        const [x, z] = [west + random() * square, north + random() * square];
-        // Grass grows in drifts, not evenly.
-        const drift = Math.sin(x * 0.55 + Math.sin(z * 0.4) * 1.6) + Math.sin(z * 0.62 + Math.sin(x * 0.33) * 1.9);
-        if (drift < -0.75 + random() * 1.5) continue;
-        if (onPath(x, z)) continue;
-        if (blockers.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ)) continue;
-        const flower = drift > 1.05 && random() < 0.3;
-        roots.push(x, z, (flower ? 0.55 : 0.42) + random() * 0.36, random() * Math.PI * 2);
-        color.setHex(BLOSSOMS[Math.floor(random() * BLOSSOMS.length)]);
-        blossoms.push(color.r, color.g, color.b, flower ? 1 : 0);
-      }
-      if (roots.length === 0) continue;
-      const geometry = new THREE.InstancedBufferGeometry();
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
-      geometry.setIndex(faces);
-      geometry.setAttribute('aHead', new THREE.Float32BufferAttribute(isHead, 1));
-      geometry.setAttribute('aRoot', new THREE.InstancedBufferAttribute(new Float32Array(roots), 4));
-      geometry.setAttribute('aBlossom', new THREE.InstancedBufferAttribute(new Float32Array(blossoms), 4));
-      geometry.instanceCount = roots.length / 4;
-      geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(west + square / 2, 0.3, north + square / 2), square * 0.76);
-      const field = new THREE.Mesh(geometry, material);
-      field.userData.castsNoShade = true;
-      group.add(field);
-    }
-  }
-  return group;
 }
 
 // Where the trees beyond the fences stand. The camera looks from the
@@ -347,19 +134,28 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
   for (const { x, z } of lamps) shade.stamp({ x, z, width: 9.5, shape: STAMP.glow, pool: 0.95 });
   shade.stamp({ x: 9.4, z: 6.2, width: 7, shape: STAMP.glow, pool: 0.8 });
 
-  const time = { value: 0 };
-  const uniforms = {
-    ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-    ...shade.uniforms,
-    uNoise: { value: noise },
-    uSky: { value: new THREE.Color(SUNLIGHT.sky).multiplyScalar(0.78) },
-    uSun: { value: new THREE.Color(SUNLIGHT.sun).multiplyScalar(1.22) },
-    uLamp: { value: new THREE.Color(SUNLIGHT.lamp).multiplyScalar(1.5) },
-    uTime: time,
-  };
   const ravens = createRavens();
-  const grass = createGrass(uniforms, blockers);
-  group.add(createGround(uniforms), grass, ravens.mesh);
+  const meadow = createMeadow({
+    shade,
+    noise,
+    area: TOWN_GROUND,
+    light: {
+      sky: new THREE.Color(SUNLIGHT.sky).multiplyScalar(0.78),
+      sun: new THREE.Color(SUNLIGHT.sun).multiplyScalar(1.22),
+      lamp: new THREE.Color(SUNLIGHT.lamp).multiplyScalar(1.5),
+    },
+    palette: {
+      grass: [[0.115, 0.155, 0.032], [0.27, 0.235, 0.05], [0.33, 0.16, 0.035]],
+      leaves: [[0.55, 0.13, 0.025], [0.62, 0.32, 0.05]],
+      earth: [[0.27, 0.155, 0.075], [0.42, 0.265, 0.135]],
+      stone: [[0.24, 0.215, 0.19], [0.42, 0.38, 0.33]],
+    },
+    field: {
+      west: -34, east: 26, north: -32, south: 26, square: 13, tufts: 580, seed: 311, blossoms: BLOSSOMS,
+      grow: (x, z) => (onPath(x, z) || blockers.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ) ? 0 : 1),
+    },
+  });
+  group.add(meadow.ground, meadow.grass, ravens.mesh);
 
   // Lamps and chimneys are measured in the world, not from the lowered effects.
   const raise = ({ x, y, z }) => ({ x, y: y + EFFECT_DROP, z });
@@ -372,11 +168,11 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
   return {
     // For computers that cannot keep up.
     lighten() {
-      grass.visible = false;
+      meadow.grass.visible = false;
     },
     // Wind, clouds, sails, and birds.
     sway(elapsed) {
-      time.value = elapsed;
+      meadow.sway(elapsed);
       ravens.update(elapsed);
       if (sails) sails.rotation.z = elapsed * 0.45;
     },

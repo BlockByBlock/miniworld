@@ -261,7 +261,7 @@ export function createHostileReticle(scene) {
       root.visible = false;
       return;
     }
-    const isBoss = target.profileKey === 'warden';
+    const isBoss = target.boss === true;
     const baseScale = isBoss ? 1.35 : 0.96;
     const pulse = baseScale * (1 + Math.sin(elapsed * 5.2) * 0.035);
     root.visible = true;

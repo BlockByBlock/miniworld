@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
+import { clipsFor } from '../src/foe-bodies.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
 test('loads the canonical registry and derives runtime maps', () => {
-  assert.equal(WORLD_DATA.rooms.length, 11);
-  assert.equal(WORLD_DATA.corridors.length, 10);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 88);
+  assert.equal(WORLD_DATA.rooms.length, 22);
+  assert.equal(WORLD_DATA.corridors.length, 23);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 119);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -20,11 +21,10 @@ test('loads the canonical registry and derives runtime maps', () => {
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 5);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 5);
-  assert.equal(WORLD_DATA.enemySpawns.length, 36);
-  assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
-  assert.equal(WORLD_DATA.chests.length, 7);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 8);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 23);
+  assert.equal(Object.keys(WORLD_DATA.encounters).length, 18);
+  assert.equal(WORLD_DATA.chests.length, 10);
   assert.equal(WORLD_DATA.town.placements.length, 56);
   assert.equal(WORLD_DATA.town.npcs.length, 3);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
@@ -47,15 +47,19 @@ test('exposes the runtime content contracts', () => {
     'ossuaryEdge',
     'emberCharm',
     'frostRune',
+    'slagHeart',
+    'greedTooth',
+    'broodFang',
     'wardenRelic',
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
-  assert.equal(WORLD_DATA.enemySpawns.length, 36);
-  assert.equal(WORLD_DATA.enemySpawns.filter(({ profileKey }) => profileKey === 'warden').length, 1);
-  assert.equal(WORLD_DATA.enemySpawns.filter(({ name }) => name === 'Crypt Warden').length, 1);
-  assert.equal(WORLD_DATA.chests.length, 7);
+  const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
+  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake']);
+  const homes = Object.entries(WORLD_DATA.encounters)
+    .filter(([, groups]) => groups.some(({ foes }) => foes.some(([id]) => bosses.includes(id)))).map(([id]) => id);
+  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones']);
   assert.equal(WORLD_DATA.chests.some(({ id }) => id === 'warden-spoils'), true);
   assert.deepEqual(WORLD_DATA.town.npcs.map(({ name }) => name), [
     'Ranger Rowan',
@@ -72,8 +76,8 @@ test('rejects duplicate content IDs', () => {
 
 test('rejects missing cross-references', () => {
   const copy = structuredClone(WORLD_DATA.raw);
-  copy.enemySpawns[0].profileKey = 'missing-profile';
-  assert.throws(() => validateWorldData(copy), /enemySpawns\[0\].*profile/i);
+  copy.encounters.westGate[0].foes[0][0] = 'missing-profile';
+  assert.throws(() => validateWorldData(copy), /encounters\.westGate.*missing-profile/i);
 });
 
 test('rejects invalid corridor topology and geometry', () => {
@@ -119,14 +123,58 @@ test('a doorway must reach the walkable space in each connected room', () => {
   assert.throws(() => loadWorldData(copy), /doorway.*walkable.*entrance/i);
 });
 
-test('rejects missing or reassigned progression corridors', () => {
-  const copy = structuredClone(WORLD_DATA.raw);
-  const north = copy.corridors.find((corridor) => corridor.id === 'north-corridor');
-  const keep = copy.corridors.find((corridor) => corridor.id === 'warden-corridor');
-  north.id = 'north-entry';
-  assert.throws(() => validateWorldData(copy), /missing progression corridor north-corridor/i);
-  [north.id, keep.id] = [keep.id, 'north-corridor'];
-  assert.throws(() => validateWorldData(copy), /north-corridor.*connect.*hub.*northHall/i);
+test('rejects gates, stairs, and bells that would trap a player', () => {
+  const corridor = (copy, id) => copy.corridors.find((candidate) => candidate.id === id);
+  const mistakes = [
+    [(copy) => { corridor(copy, 'north-corridor').needs = 'two-seals'; }, /corridors\[\d+\]\.needs/],
+    [(copy) => { corridor(copy, 'west-return').opensFrom = 'eastCourt'; }, /corridors\[\d+\]\.opensFrom/],
+    [(copy) => { corridor(copy, 'slag-corridor').sign = { name: 'Slagheart' }; }, /corridors\[\d+\]\.sign/],
+    [(copy) => { copy.passages[0].needs = 'coffee'; }, /passages\[0\]\.needs/],
+    [(copy) => { copy.passages[0].to.position = [99, 99]; }, /passages\[0\]\.to/],
+    [(copy) => { copy.bell.position = [99, 0]; }, /bell/],
+    [(copy) => { copy.rooms.find(({ id }) => id === 'westBurial').traps[0].x = 0; }, /traps\[0\].*inside its room/],
+    [(copy) => { copy.encounters.westGate = []; }, /encounters\.westGate/],
+    [(copy) => { copy.encounters.westGate[0].foes[0][1] = 40; }, /encounters\.westGate/],
+    [(copy) => { copy.encounters.nowhere = copy.encounters.westGate; }, /encounters\.nowhere/],
+  ];
+  for (const [damage, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    damage(copy);
+    assert.throws(() => validateWorldData(copy), message);
+  }
+});
+
+test('rejects enemies that would break or quietly do nothing in a fight', () => {
+  const mistakes = [
+    [(profiles) => { profiles.guard.stands = 'back'; }, /guard\.stands/],
+    [(profiles) => { profiles.guard.assetKey = 'ghoul'; }, /unknown asset ghoul/],
+    [(profiles) => { delete profiles.husk.damage; }, /husk.*can do no harm/],
+    [(profiles) => { profiles.pulser.moves[0].type = 'zap'; }, /pulser\.moves\[0\]\.type/],
+    [(profiles) => { delete profiles.pulser.moves[0].radius; }, /pulser\.moves\[0\]\.radius/],
+    [(profiles) => { profiles.pulser.moves[0].radios = 3; }, /radios.*unknown field/],
+    [(profiles) => { profiles.toad.moves[0].hunts = 'hero'; }, /hunts.*true or false/],
+    [(profiles) => { delete profiles.tyrant.moves[2].degrees; }, /tyrant\.moves\[2\]\.degrees/],
+    [(profiles) => { profiles.caller.moves[0].calls = 'nobody'; }, /unknown enemy nobody/],
+    [(profiles) => { profiles.warden.phases[0].below = 2; }, /phases\[0\]\.below/],
+    [(profiles) => { profiles.guard.loot = 'crown'; }, /unknown item crown/],
+  ];
+  for (const [damage, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    damage(copy.enemyProfiles);
+    assert.throws(() => validateWorldData(copy), message);
+  }
+});
+
+test('a champion waits behind a sign, and nothing else does', () => {
+  const { corridors, encounters, enemyProfiles } = WORLD_DATA;
+  const homes = Object.entries(encounters)
+    .filter(([, groups]) => groups.some(({ foes }) => foes.some(([id]) => enemyProfiles[id].champion))).map(([id]) => id);
+  const signed = corridors.filter(({ sign }) => sign);
+  assert.deepEqual(signed.map(({ connects }) => connects[1]).sort(), homes.sort());
+  for (const { sign, connects: [, roomId] } of signed) {
+    assert.equal(enemyProfiles[encounters[roomId][0].foes[0][0]].name, sign.name);
+    assert.equal(corridors.filter(({ connects }) => connects.includes(roomId)).length, 1, 'a side room is a dead end');
+  }
 });
 
 test('loading bounds preserves the validated progression corridor identity and endpoints', () => {
@@ -249,18 +297,13 @@ function clipsIn(assetKey, url = WORLD_DATA.assets[assetKey]) {
   return new Set(animations.map(({ name }) => name));
 }
 
-test('each kind of enemy has a model of its own, with every clip it plays', () => {
-  const looks = new Map();
-  for (const { profileKey, assetKey } of WORLD_DATA.enemySpawns) {
-    looks.set(profileKey, (looks.get(profileKey) ?? new Set()).add(assetKey));
-  }
-  const models = [...looks.values()].flatMap((keys) => [...keys]);
-  assert.equal(models.length, Object.keys(WORLD_DATA.enemyProfiles).length, 'one model per kind');
-  assert.equal(new Set(models).size, models.length, 'no two kinds look the same');
-  for (const assetKey of models) {
-    const clips = clipsIn(assetKey);
-    for (const clip of ['Idle', 'Walking_A', 'Running_A', 'Hit_A', 'Death_A', '1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop']) {
-      assert.ok(clips.has(clip), `${assetKey} has no ${clip}`);
+test('every enemy has all the clips its body plays', () => {
+  for (const [profileKey, { assetKey }] of Object.entries(WORLD_DATA.enemyProfiles)) {
+    const names = [...clipsIn(assetKey)].map((name) => name.toLowerCase());
+    // The mimic is a chest. It hops.
+    if (assetKey === 'mimic') continue;
+    for (const [act, patterns] of Object.entries(clipsFor(assetKey))) {
+      assert.ok(patterns.some((pattern) => names.some((name) => name.includes(pattern.toLowerCase()))), `${profileKey} has no clip for ${act}`);
     }
   }
 });

@@ -11,24 +11,35 @@ const costOf = (skill) => skill.cost ?? 1;
 export function experienceFrom(enemies, { enemyProfiles, difficulties, difficulty }) {
   const { xpMult } = difficultyMultipliers(difficulty, difficulties);
   const earned = enemies
-    // The Warden's thralls are called up by magic and teach nothing.
-    .filter(({ dead, wardenThrallId }) => dead && !wardenThrallId)
+    // What was called up by magic teaches nothing.
+    .filter(({ dead, calledBy }) => dead && !calledBy)
     .reduce((sum, { profileKey }) => sum + enemyProfiles[profileKey].xp, 0);
   return Math.round(earned * xpMult);
 }
 
-// `levels` lists the experience each new level needs. Every level is one point.
-export function progressFrom(levels, experience) {
-  const points = levels.filter((needed) => experience >= needed).length;
-  const from = levels[points - 1] ?? 0;
-  const to = levels[points] ?? null;
+// `levels` lists the experience each new level needs. Every level is one point,
+// and so is every fallen champion.
+export function progressFrom(levels, experience, champions = 0) {
+  const gained = levels.filter((needed) => experience >= needed).length;
+  const from = levels[gained - 1] ?? 0;
+  const to = levels[gained] ?? null;
   return {
     experience,
-    level: points + 1,
-    points,
+    level: gained + 1,
+    points: gained + champions,
+    champions,
     // How far along the current level is, from 0 to 1.
     share: to === null ? 1 : (experience - from) / (to - from),
   };
+}
+
+// Everything a run has taught so far.
+export function progressOf(enemies, world, difficulty) {
+  return progressFrom(
+    world.heroes.levels,
+    experienceFrom(enemies, { ...world, difficulty }),
+    enemies.filter(({ dead, champion }) => dead && champion).length,
+  );
 }
 
 export function findSkill(hero, skillId) {
@@ -51,15 +62,6 @@ export function normalizeLearned(hero, learned) {
     }
   }
   return [...wanted].filter((id) => allowed.has(id));
-}
-
-// A single talent from before the trees, with what now comes before it.
-export function learnedFromTalent(hero, talentId) {
-  for (const { skills } of hero.tree) {
-    const depth = skills.findIndex(({ id }) => id === talentId);
-    if (depth >= 0) return skills.slice(0, depth + 1).map(({ id }) => id);
-  }
-  return [];
 }
 
 // Why a skill cannot be learned now, or null when it can.

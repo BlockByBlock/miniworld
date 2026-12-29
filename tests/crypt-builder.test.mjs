@@ -2,11 +2,23 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { ROOM_DECORATIONS } from '../src/game/room-decorations.js';
 import {
-  DUNGEON_ENTRANCE, INTERACT_RADII, WARDEN_THRALL_SPAWNS, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
+  DUNGEON_ENTRANCE, EXIT_POSITION, INTERACT_RADII, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createWalker, stepActorWithinMap } from '../src/movement-contracts.js';
 import { buildRooms, createWalkable, findPath } from './support/dungeon-map.mjs';
+
+// Every enemy of every group a room can draw, once per spot.
+const spawns = WORLD_DATA.map.rooms.flatMap((room) => {
+  const spots = new Map();
+  const center = { x: (room.minX + room.maxX) / 2, z: (room.minZ + room.maxZ) / 2 };
+  for (const { name, foes } of WORLD_DATA.encounters[room.id] ?? []) {
+    for (const [profileKey, x, z] of foes) {
+      spots.set(`${x},${z}`, { id: `${profileKey} of "${name}" in ${room.id}`, roomId: room.id, x: center.x + x, z: center.z + z });
+    }
+  }
+  return [...spots.values()];
+});
 
 test('every room prop is placed inside its own room', () => {
   const { zoneRenderGroups } = buildRooms();
@@ -33,7 +45,7 @@ test('an entry with several spots places one prop at each of them', () => {
 
 test('nothing stands in front of a gate', () => {
   // These lie flat, hang on a wall, or line the side walls.
-  const harmless = new Set(['brokenFloor', 'water', 'light', 'torch', 'bookcases']);
+  const harmless = new Set(['brokenFloor', 'water', 'light', 'torch']);
   const { rooms, corridors } = WORLD_DATA.map;
   for (const corridor of corridors) {
     const ends = corridor.connects.map((id) => rooms.find((room) => room.id === id));
@@ -57,53 +69,80 @@ test('nothing stands in front of a gate', () => {
 test('a hero who walks on their own gets around the furniture to anyone in the room', () => {
   const walkable = createWalkable();
   const { rooms } = WORLD_DATA.map;
-  const spawns = WORLD_DATA.enemySpawns.map(({ id, roomId, position: [x, z] }) => ({ id, roomId, x, z }));
   let trips = 0;
   for (const room of rooms) {
     const corners = [[room.minX, room.minZ], [room.maxX, room.minZ], [room.minX, room.maxZ], [room.maxX, room.maxZ]]
       .map(([x, z]) => ({ x: x + Math.sign((room.minX + room.maxX) / 2 - x) * 2.4, z: z + Math.sign((room.minZ + room.maxZ) / 2 - z) * 2.4 }))
       .filter(({ x, z }) => walkable(x, z));
     const places = spawns.filter(({ roomId }) => roomId === room.id);
-    for (const start of [...corners, ...places]) {
-      for (const goal of places) {
-        const point = { x: start.x, z: start.z };
-        const walker = createWalker(walkable);
-        const straight = Math.hypot(goal.x - point.x, goal.z - point.z);
-        let walked = 0;
-        while (Math.hypot(goal.x - point.x, goal.z - point.z) > 1.5) {
-          const next = walker.next(point, goal);
-          const left = Math.hypot(next.x - point.x, next.z - point.z);
-          const step = Math.min(left, 0.21);
-          stepActorWithinMap(point, ((next.x - point.x) / left) * step, ((next.z - point.z) / left) * step, WORLD_DATA.world, walkable, 0.65);
-          walked += 0.21;
-          assert.ok(walked < straight * 1.8 + 6, `stuck in ${room.id} on the way from (${start.x}, ${start.z}) to ${goal.id}`);
-        }
-        trips += 1;
+    // From every corner to everyone, and from each of them to the next few.
+    const trails = places.flatMap((goal, index) => [
+      ...corners, ...[1, 4, 7].map((step) => places[(index + step) % places.length]),
+    ].map((start) => [start, goal]));
+    for (const [start, goal] of trails) {
+      const point = { x: start.x, z: start.z };
+      const walker = createWalker(walkable);
+      const straight = Math.hypot(goal.x - point.x, goal.z - point.z);
+      let walked = 0;
+      while (Math.hypot(goal.x - point.x, goal.z - point.z) > 1.5) {
+        const next = walker.next(point, goal);
+        const left = Math.hypot(next.x - point.x, next.z - point.z);
+        const step = Math.min(left, 0.21);
+        stepActorWithinMap(point, ((next.x - point.x) / left) * step, ((next.z - point.z) / left) * step, WORLD_DATA.world, walkable, 0.65);
+        walked += 0.21;
+        assert.ok(walked < straight * 1.8 + 6, `stuck in ${room.id} on the way from (${start.x}, ${start.z}) to ${goal.id}`);
       }
+      trips += 1;
     }
   }
-  assert.ok(trips > 150, `only ${trips} trips`);
+  assert.ok(trips > 900, `only ${trips} trips`);
 });
 
-test('furniture leaves every chest and guardian reachable from the entrance', () => {
+test('furniture leaves every chest, guardian, and landmark reachable', () => {
   const walkable = createWalkable();
+  // Nobody walks from the crypt to the forest, so each has its own way in.
+  const forestStart = WORLD_DATA.passages.find(({ to }) => to.roomId === 'forestEdge').to.position;
   const reach = (x, z) => {
-    const end = findPath(walkable, DUNGEON_ENTRANCE, { x, z }).at(-1);
+    const start = z < -100 ? { x: forestStart[0], z: forestStart[1] } : DUNGEON_ENTRANCE;
+    const end = findPath(walkable, start, { x, z }).at(-1);
     return Math.hypot(end.x - x, end.z - z);
   };
   for (const { id, position: [x, z] } of WORLD_DATA.chests) {
     assert.ok(reach(x, z) <= INTERACT_RADII.chest, `${id} cannot be reached on foot`);
   }
-  const spawns = WORLD_DATA.enemySpawns.map(({ id, position: [x, z] }) => ({ id, x, z }));
-  for (const { id, x, z } of [...spawns, ...WARDEN_THRALL_SPAWNS]) {
+  for (const { id, position: [x, z], to } of WORLD_DATA.passages) {
+    assert.ok(reach(x, z) <= INTERACT_RADII.passage, `${id} cannot be reached on foot`);
+    assert.ok(walkable(...to.position), `${id} leads into furniture`);
+  }
+  const [bellX, bellZ] = WORLD_DATA.bell.position;
+  assert.ok(reach(bellX, bellZ) <= INTERACT_RADII.bell, 'the bell cannot be reached on foot');
+  assert.ok(reach(EXIT_POSITION.x, EXIT_POSITION.z) < 0.5, 'the road home is blocked');
+  for (const { id, x, z } of spawns) {
     assert.ok(walkable(x, z), `${id} spawns inside furniture`);
     assert.ok(reach(x, z) <= WORLD_DATA.heroes.roster.knight.abilities.attack.range, `${id} cannot be reached on foot`);
   }
 });
 
-test('a hero pressed against a chest still finds the way', () => {
-  // Beside the Drowned Gallery cache, where the closest cells all count as blocked.
-  const path = findPath(createWalkable(0.8), { x: 46.02, z: 8.95 }, { x: 47, z: 3.3 });
+test('a hero pressed against furniture still finds the way', () => {
+  // Beside a pillar of the Cinder Court, where the closest cells all count as blocked.
+  const path = findPath(createWalkable(0.8), { x: -29.1, z: -4.6 }, { x: -26, z: -14 });
   const { x, z } = path.at(-1);
-  assert.ok(Math.hypot(x - 47, z - 3.3) < 0.5, `the way ends at (${x}, ${z})`);
+  assert.ok(Math.hypot(x + 26, z + 14) < 0.5, `the way ends at (${x}, ${z})`);
+  // One step from a column, the way must not begin inside it.
+  const walkable = createWalkable();
+  const [first] = findPath(walkable, { x: -42.47, z: 6.11 }, { x: -53, z: 6 });
+  assert.equal(walkable(first.x, first.z), true);
+});
+
+test('no trap opens under furniture, a chest, or a doorway', () => {
+  const walkable = createWalkable();
+  const { rooms } = WORLD_DATA.map;
+  let traps = 0;
+  for (const room of rooms) {
+    for (const { x, z } of room.traps ?? []) {
+      assert.ok(walkable(x, z), `a trap in ${room.id} at (${x}, ${z}) lies under something`);
+      traps += 1;
+    }
+  }
+  assert.ok(traps >= 10);
 });

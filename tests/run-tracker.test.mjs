@@ -178,6 +178,8 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
   tracker.reset(0);
   const standardDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'standard' });
   const heroicDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'heroic' });
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 2 }).includes('champions'), false);
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 3 }).includes('champions'), true);
   assert.equal(standardDeeds.includes('heroic_clear'), false);
   assert.equal(heroicDeeds.includes('heroic_clear'), true);
 
@@ -189,16 +191,16 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
     clears: 0,
     clearedHeroes: [],
   });
-  assert.equal(DEED_DEFS.filter(({ retired }) => !retired).length, 6);
+  assert.equal(DEED_DEFS.filter(({ retired }) => !retired).length, 7);
 });
 
 test('builds Encounter Journal directly from WORLD_DATA including the heroes', () => {
   const journal = buildEncounterJournal(WORLD_DATA);
   assert.deepEqual(journal.heroes.map(({ name }) => name), ['Knight', 'Mage', 'Berserker', 'Beastmaster']);
   assert.equal(journal.heroes[1].signature, 'Pyroclasm or Glacial Nova');
-  assert.equal(journal.guardians.length, 5);
+  assert.deepEqual(journal.guardians.map(({ id }) => id).sort(), Object.keys(WORLD_DATA.enemyProfiles).sort(), 'every enemy is in the journal');
   assert.equal(journal.relics.length, Object.keys(WORLD_DATA.items).length);
-  assert.ok(journal.guardians.some((entry) => entry.name === 'The Crypt Warden'));
+  assert.ok(journal.guardians.some((entry) => entry.name === 'Crypt Warden'));
   assert.ok(journal.relics.some((entry) => entry.name === 'Rimebound Rune'));
   assert.ok(journal.tips.length >= 4);
 });

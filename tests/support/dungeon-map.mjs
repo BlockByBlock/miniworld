@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createWorldBuilder } from '../../src/crypt-builder.js';
+import { createLandmarks } from '../../src/landmarks.js';
 import { gateOpeningWidth, gateTravelsAlongZ, zoneContains } from '../../src/game/world-rules.js';
 import { assets } from '../../src/models.js';
 import {
@@ -31,6 +32,14 @@ export function buildRooms() {
   for (const { position: [x, z] } of WORLD_DATA.chests) {
     builder.createStatic('chest', { x, z, width: 1.35, height: 1.05, colliderWidth: 1.25, colliderDepth: 0.9 });
   }
+  createLandmarks({
+    world: WORLD_DATA,
+    createStatic: builder.createStatic,
+    applyFinish: (root) => root,
+    zoneRenderGroups,
+    colliders: staticColliders,
+    finishFor: () => ({ plain: () => new THREE.MeshBasicMaterial() }),
+  });
   return { staticColliders, zoneRenderGroups };
 }
 

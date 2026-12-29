@@ -13,6 +13,15 @@ export const ahead = (position, yaw, distance, y = 1) => ({
   x: position.x + Math.sin(yaw) * distance, y: position.y + y, z: position.z + Math.cos(yaw) * distance,
 });
 
+// Points along a line on the floor, from its start to its end.
+export function alongLine({ x0, z0, x1, z1 }, count, visit) {
+  for (let index = 0; index < count; index += 1) {
+    const share = count === 1 ? 1 : index / (count - 1);
+    visit({ x: x0 + (x1 - x0) * share, y: 0, z: z0 + (z1 - z0) * share }, share, index);
+  }
+}
+export const turnOf = ({ x0, z0, x1, z1 }) => Math.atan2(x1 - x0, z1 - z0);
+
 export function createStrokes({ sprite, chunk, decal, volume }) {
   // Reduced motion keeps the shape of every effect with fewer moving parts.
   let density = 1;
@@ -164,6 +173,16 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     volume({ form: FORM.sphere, x, y, z, vy, radius: radius * from, end: radius, height: 1, life, delay, spin: 1.4, rise, coarseness, thickness, rim, color, deep, alpha, additive });
   }
 
+  // A blade of light lying along a line.
+  function streak(line, color, { y = 0.9, life = 0.28, width = 0.5, alpha = 1, delay = 0 } = {}) {
+    const turn = turnOf(line);
+    const length = Math.hypot(line.x1 - line.x0, line.z1 - line.z0);
+    sprite({
+      tile: TILE.streak, facing: FACING.travel, x: (line.x0 + line.x1) / 2, y, z: (line.z0 + line.z1) / 2,
+      vx: Math.sin(turn) * 0.02, vz: Math.cos(turn) * 0.02, life, delay, size: width, end: width * 0.3, stretch: length / width, color, alpha,
+    });
+  }
+
   // Energy gathering in a hand before an ability goes off.
   function gather(hand, windup, color, { tile = TILE.glow, count = 12, reach = 1.1 } = {}) {
     times(count, () => {
@@ -201,6 +220,7 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     shockwave,
     burst,
     gather,
+    streak,
     setDensity(value) {
       density = value;
     },

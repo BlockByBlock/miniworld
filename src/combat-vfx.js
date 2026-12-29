@@ -9,9 +9,10 @@ const TELEGRAPH_VERT = /* glsl */ `
   }
 `;
 
-// Radial cast-progress floor telegraph inspired by World of ClaudeCraft's
-// floor_telegraph/telegraph_material.ts: expanding interior fill, crisp double
-// boundary rim, bright leading wavefront, inward energy bands, and warning pulse.
+// Floor telegraph inspired by World of ClaudeCraft's
+// floor_telegraph/telegraph_material.ts: a fill that grows until the blow lands,
+// a crisp double rim, a bright leading front, moving bands, and a warning pulse.
+// One shader draws circles, rings with a safe middle, and lanes.
 const TELEGRAPH_FRAG = /* glsl */ `
   precision highp float;
   uniform float uTime;
@@ -20,26 +21,43 @@ const TELEGRAPH_FRAG = /* glsl */ `
   uniform vec3 uColor;
   uniform vec3 uAccent;
   uniform sampler2D uSheet;
+  // Lane: how many times longer than wide. Ring: how far the safe middle goes.
+  uniform float uLane;
+  uniform float uSafe;
   varying vec2 vLocal;
 
   void main() {
-    float r = length(vLocal);
-    if (r > 1.0) discard;
-
-    // The Order's eye, turning slowly and lighting up as the blow comes near.
-    float turn = uTime * 0.35;
-    vec2 at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * vLocal;
-    float mark = texture2D(uSheet, (${sheetCell(SIGIL.void)} + at * 0.48 + 0.5) / 4.0).r;
-
-    float edge = 1.0 - r;
+    float edge;
+    // Where the fill starts, 0, and where it ends, 1.
+    float r;
+    float mark;
+    float flow;
+    if (uLane > 0.0) {
+      r = 0.5 - vLocal.y * 0.5;
+      edge = min(1.0 - abs(vLocal.x), (1.0 - abs(vLocal.y)) * uLane);
+      // Arrowheads run the way the blow will go.
+      float arrow = fract(r * uLane * 0.8 + abs(vLocal.x) * 0.55 - uTime * 1.1);
+      mark = smoothstep(0.0, 0.1, arrow) * (1.0 - smoothstep(0.2, 0.34, arrow)) * (1.0 - smoothstep(0.62, 0.85, abs(vLocal.x)));
+      flow = r * uLane * 0.6 - uTime * 1.45;
+    } else {
+      float away = length(vLocal);
+      if (away > 1.0 || away < uSafe) discard;
+      r = (away - uSafe) / (1.0 - uSafe);
+      edge = min(1.0 - away, uSafe > 0.0 ? away - uSafe : 1.0);
+      // The Order's eye, turning slowly and lighting up as the blow comes near.
+      float turn = uTime * 0.35;
+      vec2 at = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * vLocal;
+      mark = texture2D(uSheet, (${sheetCell(SIGIL.void)} + at * 0.48 + 0.5) / 4.0).r;
+      flow = r * 4.2 + uTime * 1.45;
+    }
     float rimSoft = 1.0 - smoothstep(0.0, 0.22, edge);
     float rimCore = 1.0 - smoothstep(0.015, 0.055, edge);
 
     float inside = 1.0 - smoothstep(uFill - 0.03, uFill + 0.03, r);
     float front = 1.0 - smoothstep(0.0, 0.11, abs(r - uFill));
 
-    // Inward-flowing warning bands over the unfilled outer area.
-    float band = fract(r * 4.2 + uTime * 1.45);
+    // Warning bands flow over the part that is not filled yet.
+    float band = fract(flow);
     float bands = smoothstep(0.0, 0.14, band) * (1.0 - smoothstep(0.24, 0.42, band)) * (1.0 - inside * 0.65);
 
     float alpha = 0.11 + inside * 0.26 + front * 0.44 + rimSoft * 0.22 + rimCore * 0.62 + bands * 0.09;
@@ -53,7 +71,8 @@ const TELEGRAPH_FRAG = /* glsl */ `
 
 const WHITE_COLOR = new THREE.Color(0xffffff);
 
-export function createTelegraphPool(scene, sigils, capacity = 6) {
+// Enough for the busiest boss and every trap in the room at once.
+export function createTelegraphPool(scene, sigils, capacity = 22) {
   const sharedGeometry = new THREE.PlaneGeometry(2, 2);
   sharedGeometry.rotateX(-Math.PI / 2);
   const sharedTime = { value: 0 };
@@ -67,6 +86,8 @@ export function createTelegraphPool(scene, sigils, capacity = 6) {
       uColor: { value: new THREE.Color(0xc44743) },
       uAccent: { value: new THREE.Color(0xffbfa8) },
       uSheet: { value: sigils },
+      uLane: { value: 0 },
+      uSafe: { value: 0 },
     };
     const material = new THREE.ShaderMaterial({
       name: 'combat-telegraph-shader',
@@ -87,7 +108,8 @@ export function createTelegraphPool(scene, sigils, capacity = 6) {
     slots.push({ mesh, uniforms, inUse: false });
   }
 
-  function acquire({ position, radius, color }) {
+  // `shape` is one of the shapes an attack in foes.js marks on the floor.
+  function acquire(shape, color) {
     const slot = slots.find((candidate) => !candidate.inUse);
     if (!slot) return null;
     slot.inUse = true;
@@ -95,8 +117,20 @@ export function createTelegraphPool(scene, sigils, capacity = 6) {
     slot.uniforms.uWarn.value = 0;
     slot.uniforms.uColor.value.set(color);
     slot.uniforms.uAccent.value.set(color).lerp(WHITE_COLOR, 0.58);
-    slot.mesh.position.set(position.x, 0.174, position.z);
-    slot.mesh.scale.set(radius, 1, radius);
+    if (shape.type === 'line') {
+      const { x0, z0, x1, z1, width } = shape;
+      const length = Math.hypot(x1 - x0, z1 - z0);
+      slot.mesh.position.set((x0 + x1) / 2, 0.174, (z0 + z1) / 2);
+      slot.mesh.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      slot.mesh.scale.set(width / 2, 1, length / 2);
+      slot.uniforms.uLane.value = length / width;
+    } else {
+      slot.mesh.position.set(shape.x, 0.174, shape.z);
+      slot.mesh.rotation.y = 0;
+      slot.mesh.scale.set(shape.radius, 1, shape.radius);
+      slot.uniforms.uLane.value = 0;
+    }
+    slot.uniforms.uSafe.value = shape.type === 'ring' ? shape.inner / shape.radius : 0;
     slot.mesh.visible = true;
     return slot;
   }

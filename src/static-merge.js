@@ -44,9 +44,10 @@ function bake(meshes, textured, inverse) {
   const indexCount = skins.reduce((sum, [{ geometry }]) => (
     sum + (geometry.index?.count ?? geometry.getAttribute('position').count)), 0);
   const positions = new Float32Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
+  // One byte an axis is plenty for a direction, and four align better than three.
+  const normals = new Int8Array(vertexCount * 4);
   const extra = new Float32Array(vertexCount * (textured ? 2 : 3));
-  const indices = new Uint32Array(indexCount);
+  const indices = new (vertexCount > 0xffff ? Uint32Array : Uint16Array)(indexCount);
   const point = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
@@ -61,7 +62,7 @@ function bake(meshes, textured, inverse) {
     for (let index = 0; index < position.count; index += 1) {
       const at = vertex + index;
       point.fromBufferAttribute(position, index).applyMatrix4(matrix).toArray(positions, at * 3);
-      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing).toArray(normals, at * 3);
+      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing * 127).round().toArray(normals, at * 4);
       if (textured) extra.set([uv.getX(index), uv.getY(index)], at * 2);
       else material.color.toArray(extra, at * 3);
     }
@@ -79,7 +80,7 @@ function bake(meshes, textured, inverse) {
   }
   const merged = new THREE.BufferGeometry();
   merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 4, true));
   merged.setAttribute(textured ? 'uv' : 'color', new THREE.BufferAttribute(extra, textured ? 2 : 3));
   merged.setIndex(new THREE.BufferAttribute(indices.slice(0, cursor), 1));
   merged.computeBoundingSphere();

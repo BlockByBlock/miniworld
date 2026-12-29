@@ -13,7 +13,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
       if (message.type() === 'error') errors.push(message.text());
     });
 
-    const game = await openGame(page, `${origin}/?e2e`);
+    // In this crypt, a Grave Ringer waits in the first room.
+    const game = await openGame(page, `${origin}/?e2e&seed=7`);
 
     // 1. Click-to-move in town (right-click ground) + WASD cancel.
     const startPos = (await game.view()).position;
@@ -81,12 +82,13 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
 
     await page.locator('[data-pause-tab="journal"]').click();
     const journalText = await page.locator('#journal-content').textContent();
-    assert.match(journalText, /The Crypt Warden/);
+    assert.match(journalText, /Crypt Warden/);
+    assert.match(journalText, /Gloamwing/);
     assert.match(journalText, /Rimebound Rune/);
     assert.match(journalText, /Berserker/);
 
     await page.locator('[data-pause-tab="deeds"]').click();
-    assert.equal(await page.locator('#deeds-list .deed-item').count(), 6);
+    assert.equal(await page.locator('#deeds-list .deed-item').count(), 7);
 
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#pause-screen').isHidden(), true);
@@ -122,7 +124,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     // A skipped duplicate relic on the floor must not block opening a nearby chest with E.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
-      window.__cryptTest.placeAt(0, 12.8);
+      window.__cryptTest.placeAt(0, 14);
+      window.__cryptTest.placeAt(-9.4, 13.6);
       window.__cryptTest.createLootAtPlayer('ossuaryEdge');
     });
     await game.frames(12);
@@ -143,15 +146,15 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.evaluate(() => {
       window.__cryptTest.placeAt(0, 12);
       window.__cryptTest.openGateById('west-corridor');
-      window.__cryptTest.placeAt(-20, 9.2);
+      window.__cryptTest.placeAt(-26.5, 9.2);
     });
-    // Advance frames so westGate enemies become visible, then select Dustbound Ringer.
+    // Advance frames so westGate enemies become visible, then select the Ringer.
     await game.frames(2);
-    const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Dustbound Ringer'));
-    assert.equal(selected, true, 'expected to select Dustbound Ringer');
+    const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Grave Ringer'));
+    assert.equal(selected, true, 'expected to select Grave Ringer');
     await game.frames(1);
     let sawInterruptible = false;
-    for (let step = 0; step < 120; step += 1) {
+    for (let step = 0; step < 220; step += 1) {
       await game.frames(1);
       const hasInterruptChip = await page.locator('#target-status .status-chip.is-interruptible').count();
       const hasInterruptBar = await page.locator('.enemy-cast.is-interruptible:not(.is-hidden)').count();
@@ -160,7 +163,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
         break;
       }
     }
-    assert.equal(sawInterruptible, true, 'expected Dustbound Ringer to show interruptible cast highlight');
+    assert.equal(sawInterruptible, true, 'expected Grave Ringer to show interruptible cast highlight');
     // A person needs about 0.3 s to notice the prompt and press the key.
     await game.frames(6);
     await page.keyboard.press('2');
@@ -170,7 +173,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
 
     // 7. Death Recap & End-of-Run Breakdown on defeat.
     await page.evaluate(() => {
-      window.__cryptTest.damagePlayer(20, 'Dustbound Ringer', { attackLabel: 'DEATH PULSE', isBossTelegraph: false });
+      window.__cryptTest.damagePlayer(20, 'Grave Ringer', { attackLabel: 'DEATH PULSE', isBossTelegraph: false });
       window.__cryptTest.damagePlayer(150, 'Crypt Warden', { attackLabel: 'WARDEN SLAM', isBossTelegraph: true });
     });
     await game.frames(2);
@@ -204,7 +207,7 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
     for (let step = 0; step < 30 && (await hurt()).length === 0; step += 1) await game.frames(4);
     const [first] = await hurt();
     assert.ok(first, 'one press never reached an enemy');
-    assert.equal((await game.view()).target, first.id);
+    assert.equal((await game.view()).target, first.name);
 
     // Holding the key keeps hitting, about as fast as the ability allows.
     await page.keyboard.down('1');

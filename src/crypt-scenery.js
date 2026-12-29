@@ -8,36 +8,47 @@ import { STAMP } from './baked-shade.js';
 // How the moon enters each room: where the light lands and how big it is.
 const MOONLIGHT = {
   entrance: [[-3.4, 25.4, 4.2], [3.6, 29.6, 3.6]],
-  hub: [[-6.4, 11.4, 4.6], [5.4, 7, 5.2], [-1.6, 4.6, 3.4]],
+  hub: [[-6.4, 8, 4.6], [5.8, 3, 5.2], [0.4, 12.4, 4.2], [-5, -2, 3.4]],
   westGate: [[-24, 9.4, 4.2]],
-  westBurial: [[-49.6, 9.4, 4.8], [-43, 9.8, 3.6]],
+  westBurial: [[-53.6, 9, 4.6], [-46, 13.6, 3.6]],
   westOssuary: [[-43.4, -8.2, 4.6]],
+  westCourt: [[-26, -9.4, 5.4]],
+  slagPit: [[-47, -25.4, 4.4]],
   eastGate: [[30.4, 9, 3.6]],
-  eastFlooded: [[43.6, 8, 4.2], [51, 10.2, 4.6]],
-  eastReliquary: [[47, -6.8, 6.2]],
-  northHall: [[-5, -9.4, 4.2], [5.4, -10.6, 4.2]],
-  northLibrary: [[-4, -26.4, 5], [4.6, -22.6, 4.2]],
-  wardenKeep: [[-8.4, -41, 5.2], [8.6, -43.4, 5.2], [0, -36.8, 4.2]],
+  eastFlooded: [[43.6, 8, 4.2], [54, 10.2, 4.8]],
+  eastCistern: [[49, -7, 4.4], [57, -11, 4.8]],
+  eastCourt: [[28, -9, 6]],
+  reliquary: [[53, -28.6, 6.2]],
+  northHall: [[-5.6, -20, 4.2], [5.4, -18, 4.2]],
+  northLibrary: [[-29, -25.6, 4.6], [-25, -34.4, 5]],
+  northEcho: [[-7, -41, 4], [4, -37.4, 4.6]],
+  webCellar: [[28, -39, 5]],
+  wardenKeep: [[-7.4, -60, 5.2], [8, -60.6, 5.2], [0, -54.4, 4.2], [0, -66.4, 4.4]],
 };
 
 // Where the floor has split open and glows: x, z, width, strength.
 const VEINS = {
   westGate: [[-31, 8, 8, 0.7], [-20.6, 12, 7, 0.65]],
-  westBurial: [[-53, 9.6, 11, 1], [-41, 8.6, 10, 0.95], [-47, 14, 9, 0.8]],
+  westBurial: [[-52, 6, 9, 1], [-44, 14, 9, 1], [-54, 13, 9, 1], [-41, 7, 8, 0.8]],
   westOssuary: [[-53, -9, 11, 1], [-47, -12.6, 11, 1], [-40.4, -6.4, 9, 0.85]],
-  eastReliquary: [[47, -13.4, 9, 0.5], [40.6, -8, 6, 0.4], [53.6, -8, 6, 0.4]],
-  northHall: [[-9.6, -10, 6, 0.4], [9.6, -9, 6, 0.4]],
-  northLibrary: [[0, -29, 8, 0.45], [7.4, -26, 7, 0.5]],
-  wardenKeep: [[0, -42, 15, 0.75], [-13, -47, 7, 0.6], [13, -37.4, 7, 0.6]],
+  westCourt: [[-26, -10, 15, 1], [-30, -14, 8, 1], [-22, -13, 8, 1], [-22, -3, 8, 0.7]],
+  slagPit: [[-47, -31, 15, 1], [-52, -25, 8, 1], [-42, -33, 8, 1], [-41, -23, 8, 0.8]],
+  reliquary: [[53, -32, 11, 0.5], [46.4, -28, 6, 0.4], [59.8, -28, 6, 0.4]],
+  northHall: [[-9.6, -21, 7, 0.4], [9.6, -16, 6, 0.4]],
+  northLibrary: [[-31, -31, 8, 0.45], [-24, -37, 7, 0.5]],
+  northEcho: [[-8, -36, 7, 0.5], [0, -42, 8, 0.55], [8, -36, 7, 0.5]],
+  webCellar: [[29, -39, 12, 0.5]],
+  wardenKeep: [[0, -62, 15, 0.75], [-13, -67, 7, 0.6], [13, -54, 7, 0.6]],
 };
 
 // Colors the cavern takes on under each wing.
 const WINGS = [
-  { x: 0, z: 16, reach: 26, rock: 0x3a3852, glow: 0x5a6cff },
-  { x: -48, z: 0, reach: 30, rock: 0x4a2f30, glow: 0xff4d12 },
+  { x: 0, z: 14, reach: 26, rock: 0x3a3852, glow: 0x5a6cff },
+  { x: -46, z: -8, reach: 34, rock: 0x4a2f30, glow: 0xff4d12 },
   { x: 48, z: 0, reach: 30, rock: 0x24424f, glow: 0x18c8e8 },
-  { x: 0, z: -18, reach: 20, rock: 0x382f58, glow: 0x8a3dff },
-  { x: 0, z: -46, reach: 22, rock: 0x43254a, glow: 0xff2f9a },
+  { x: 54, z: -30, reach: 18, rock: 0x4a4230, glow: 0xffb030 },
+  { x: 0, z: -32, reach: 26, rock: 0x382f58, glow: 0x8a3dff },
+  { x: 0, z: -64, reach: 22, rock: 0x43254a, glow: 0xff2f9a },
 ];
 
 const CELL = 2.3;
@@ -67,13 +78,13 @@ function drift(x, z) {
   return top + (bottom - top) * down;
 }
 
-const distanceTo = ({ minX, maxX, minZ, maxZ }, x, z) => Math.hypot(
+export const distanceTo = ({ minX, maxX, minZ, maxZ }, x, z) => Math.hypot(
   Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ),
 );
 
 // The highest anything at this spot may stand without hiding a room from the
 // camera. Behind the rooms there is no limit.
-function cameraCeiling(zones, x, z) {
+export function cameraCeiling(zones, x, z) {
   for (let step = 1.2; step < 16; step += 1.2) {
     const [atX, atZ] = [x - TO_CAMERA.x * step, z - TO_CAMERA.z * step];
     if (zones.some((zone) => distanceTo(zone, atX, atZ) < 0.8)) return step * TO_CAMERA.rise - 0.4;
@@ -243,7 +254,7 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
   // Decide where things stand first, so the rock around them can catch their light.
   const crystals = [];
   const spires = [];
-  for (let tries = 0; tries < 5000 && crystals.length + spires.length < 190; tries += 1) {
+  for (let tries = 0; tries < 6000 && crystals.length + spires.length < 230; tries += 1) {
     const [x, y, z] = at(1 + Math.floor(random() * (columns - 2)), 1 + Math.floor(random() * (rows - 2)));
     const distance = zones.reduce((least, zone) => Math.min(least, distanceTo(zone, x, z)), Infinity);
     if (distance < 1.6 || distance > 17 || y < -4.4) continue;
@@ -394,6 +405,10 @@ export function createCryptScenery({ scene, shade, zones, rooms, zoneRenderGroup
     if (MOONLIGHT[room.id]) zoneRenderGroups.get(room.id).add(beams.build(MOONLIGHT[room.id]));
   }
   return {
+    // The cavern is far from the forest.
+    setVisible(visible) {
+      cavern.visible = visible;
+    },
     // For computers that cannot keep up.
     lighten() {
       beams.material.visible = false;

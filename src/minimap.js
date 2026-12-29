@@ -1,7 +1,17 @@
-// Canvas minimap for the village and crypt; returns the per-frame updater.
+// Canvas minimap for the village, the crypt, and the forest; returns the per-frame
+// updater.
+
+const ROOM_FILLS = {
+  hub: 'rgba(62, 61, 81, 0.92)',
+  west: 'rgba(110, 62, 46, 0.92)',
+  east: 'rgba(40, 80, 98, 0.92)',
+  north: 'rgba(72, 54, 100, 0.92)',
+  forest: 'rgba(44, 84, 66, 0.92)',
+};
+
 export function createMinimap({
   canvas,
-  world,
+  isForest,
   townWorld,
   map,
   roomBranch,
@@ -16,13 +26,32 @@ export function createMinimap({
 }) {
   const context = canvas.getContext('2d');
 
-  function minimapPoint(x, z) {
+  // The crypt and the forest are drawn one at a time, each as large as it fits.
+  const spanOf = (zones) => ({
+    minX: Math.min(...zones.map(({ minX }) => minX)), maxX: Math.max(...zones.map(({ maxX }) => maxX)),
+    minZ: Math.min(...zones.map(({ minZ }) => minZ)), maxZ: Math.max(...zones.map(({ maxZ }) => maxZ)),
+  });
+  const partsOf = (inForest) => {
+    const pick = (zones) => zones.filter(({ id }) => isForest(id) === inForest);
+    const parts = { rooms: pick(map.rooms), corridors: pick(map.corridors) };
+    const span = spanOf(parts.rooms);
     const pad = 10;
+    const scale = Math.min((canvas.width - pad * 2) / (span.maxX - span.minX), (canvas.height - pad * 2) / (span.maxZ - span.minZ));
     return {
-      x: pad + ((x - world.minX) / (world.maxX - world.minX)) * (canvas.width - pad * 2),
-      y: pad + ((z - world.minZ) / (world.maxZ - world.minZ)) * (canvas.height - pad * 2),
+      ...parts,
+      scale,
+      left: canvas.width / 2 - ((span.minX + span.maxX) / 2) * scale,
+      top: canvas.height / 2 - ((span.minZ + span.maxZ) / 2) * scale,
     };
-  }
+  };
+  const crypt = partsOf(false);
+  const forest = partsOf(true);
+  let shown = crypt;
+
+  const minimapPoint = (x, z) => ({ x: shown.left + x * shown.scale, y: shown.top + z * shown.scale });
+
+  // Rooms where a champion waits. Their gates are marked, so the map may tell too.
+  const championRooms = new Set(map.corridors.filter(({ sign }) => sign).map(({ connects }) => connects[1]));
 
   function townMinimapPoint(x, z) {
     const pad = 10;
@@ -107,7 +136,8 @@ export function createMinimap({
       return;
     }
 
-    for (const corridor of map.corridors) {
+    shown = isForest(state.currentRoomId) ? forest : crypt;
+    for (const corridor of shown.corridors) {
       const isOpen = state.gates.some((gate) => gate.open && gate.corridorId === corridor.id);
       drawMinimapZone(
         corridor,
@@ -116,18 +146,10 @@ export function createMinimap({
         isOpen ? 1.5 : 1,
       );
     }
-    for (const room of map.rooms) {
+    for (const room of shown.rooms) {
       const discovered = state.discoveredRooms.has(room.id);
       const branch = roomBranch[room.id];
-      const fill = !discovered
-        ? 'rgba(20, 22, 33, 0.9)'
-        : branch === 'west'
-          ? 'rgba(91, 66, 57, 0.92)'
-          : branch === 'east'
-            ? 'rgba(47, 75, 88, 0.92)'
-            : branch === 'north'
-              ? 'rgba(67, 54, 88, 0.92)'
-              : 'rgba(62, 61, 81, 0.92)';
+      const fill = discovered ? ROOM_FILLS[branch] ?? ROOM_FILLS.hub : 'rgba(20, 22, 33, 0.9)';
       const current = room.id === state.currentRoomId;
       drawMinimapZone(
         room,
@@ -137,24 +159,31 @@ export function createMinimap({
       );
     }
 
+    for (const room of shown.rooms) {
+      if (!championRooms.has(room.id) || !enemies.some((enemy) => enemy.champion && !enemy.dead && enemy.roomId === room.id)) continue;
+      const point = minimapPoint((room.minX + room.maxX) / 2, (room.minZ + room.maxZ) / 2);
+      drawDiamond(point.x, point.y, 4.4, 'rgba(226, 170, 62, 0.35)', '#e2aa3e');
+    }
+
+    const inView = (zoneId) => isForest(zoneId) === (shown === forest);
     for (const chest of state.chests) {
-      if (chest.opened || !state.discoveredRooms.has(chest.roomId)) continue;
+      if (chest.opened || !inView(chest.roomId) || !state.discoveredRooms.has(chest.roomId)) continue;
       const point = minimapPoint(chest.position.x, chest.position.z);
       context.fillStyle = chest.kind === 'seal' || chest.kind === 'archive' ? '#e7c16f' : '#9b8766';
       context.fillRect(point.x - 2.5, point.y - 2.5, 5, 5);
     }
 
     for (const drop of lootDrops) {
-      if (drop.collected || !state.discoveredRooms.has(drop.zoneId)) continue;
+      if (drop.collected || !inView(drop.zoneId) || !state.discoveredRooms.has(drop.zoneId)) continue;
       const point = minimapPoint(drop.position.x, drop.position.z);
       drawDiamond(point.x, point.y, 2.8, '#7ad8c9', '#d8fff8');
     }
 
     for (const enemy of enemies) {
-      if (enemy.dead) continue;
+      if (enemy.dead || enemy.dormant) continue;
       if (visibleZoneIds && !visibleZoneIds.has(enemy.roomId)) continue;
       const point = minimapPoint(enemy.root.position.x, enemy.root.position.z);
-      if (enemy.profileKey === 'warden') {
+      if (enemy.boss || enemy.champion) {
         drawDiamond(point.x, point.y, 4.2, '#e35c7c', '#ffd7e2');
       } else {
         context.fillStyle = '#e5665c';

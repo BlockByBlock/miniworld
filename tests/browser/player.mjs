@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
-import { nextSkill, worthUsing } from '../../src/game/delve-route.js';
+import { createDodger, nextSkill, worthUsing } from '../../src/game/delve-route.js';
 import { resolveKit } from '../../src/game/heroes.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
@@ -34,10 +34,10 @@ export async function openGame(page, url) {
   const frames = async (count = 1) => {
     for (let frame = 0; frame < count; frame += 1) await page.clock.fastForward(FRAME_MS);
   };
-  const view = () => page.evaluate(() => {
+  const view = (options) => page.evaluate((only) => {
     const target = document.querySelector('#target-card');
     return {
-      ...window.__cryptTest.snapshot(),
+      ...window.__cryptTest.snapshot(only),
       target: target.classList.contains('is-hidden') ? null : document.querySelector('#target-name').textContent,
       toast: document.querySelector('#toast').textContent,
       ready: [...document.querySelectorAll('[data-ability]:not(.is-hidden)')]
@@ -46,7 +46,8 @@ export async function openGame(page, url) {
       draftSlot: [...document.querySelectorAll('[data-inventory-slot]')]
         .findIndex((slot) => slot.getAttribute('aria-label').startsWith('Gravebloom Draft')),
     };
-  });
+  }, options);
+  const whereabouts = () => page.evaluate(() => window.__cryptTest.whereabouts());
 
   async function screenshot(path) {
     await page.evaluate(() => {
@@ -77,7 +78,7 @@ export async function openGame(page, url) {
   // Walks around furniture to the target, or to the closest standing point
   // when the target is a solid object such as a chest.
   async function walkTo(target) {
-    let state = await view();
+    let state = await whereabouts();
     const path = findPath(walkable, state.position, target);
     const end = path.at(-1);
     assert.ok(
@@ -94,7 +95,7 @@ export async function openGame(page, url) {
       }
       await steer(state.position, next);
       await frames();
-      state = await view();
+      state = await whereabouts();
       assert.equal(state.failed, false, `the player died walking to ${describe()}`);
       if (state.finished) break;
     }
@@ -169,22 +170,34 @@ export async function openGame(page, url) {
     assert.equal((await view()).hero.id, heroId);
   }
 
-  // Fights every guardian in the current room to the death.
-  async function fight() {
-    for (let turn = 0; turn < 4000; turn += 1) {
-      const state = await view();
+  // Fights everyone in the current room, stepping out of most marks on the floor.
+  async function fight({ dodges = 2 } = {}) {
+    const dodge = createDodger(dodges);
+    for (let turn = 0; turn < 6000; turn += 1) {
+      const state = await view({ onlyHere: true });
       assert.equal(state.failed, false, `the ${state.hero.id} died in ${state.roomId}`);
+      const here = state.enemies.filter(({ dead }) => !dead);
+      if (here.every(({ called }) => called)) return hold([]);
       const { abilities } = resolveKit(WORLD_DATA.heroes, { ...state.hero, heroId: state.hero.id });
       const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
-      const foes = state.enemies.filter(({ roomId, dead }) => roomId === state.roomId && !dead)
-        .sort((first, second) => distanceTo(first) - distanceTo(second));
-      if (foes.length === 0) return hold([]);
-      const foe = foes.find(({ id }) => id === state.target && distanceTo(foes[0]) + 1 > distanceTo(foes.find((other) => other.id === id))) ?? foes[0];
-      const distance = distanceTo(foe);
+      const [foe] = here.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
       const health = state.playerHp / state.playerMaxHp;
-
       if (health < 0.5 && state.draftSlot >= 0) await page.locator(`[data-inventory-slot="${state.draftSlot}"]`).click();
-      if (state.target !== foe.id) await select(foe.id);
+
+      const away = dodge(state.position, state.threats, {
+        speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z),
+      });
+      if (away) {
+        await steer(state.position, away);
+        await frames(1);
+        continue;
+      }
+      if (!foe) {
+        await hold([]);
+        await frames(2);
+        continue;
+      }
+      const distance = distanceTo(foe);
       if (distance > Math.min(abilities.attack.range - 0.4, 6.5)) await steer(state.position, findPath(walkable, state.position, foe)[3] ?? foe);
       else await hold([]);
 
@@ -203,7 +216,13 @@ export async function openGame(page, url) {
     return assert.fail('the fight did not end');
   }
 
+  async function takePassage(passageId) {
+    const { position: [x, z], to } = WORLD_DATA.passages.find(({ id }) => id === passageId);
+    await walkTo({ x, z });
+    await pressUntil('e', ({ roomId }) => roomId === to.roomId, `take ${passageId}`);
+  }
+
   return {
-    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, fight,
+    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, fight, select, takePassage,
   };
 }

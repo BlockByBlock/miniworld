@@ -400,6 +400,19 @@ kbd {
   transform: translateX(-50%);
 }
 
+.interaction:has(.interaction-warning) {
+  max-width: min(560px, calc(100vw - 26px));
+  border-radius: 14px;
+  text-align: center;
+}
+
+.interaction-warning {
+  display: block;
+  margin-top: 5px;
+  color: #f0b088;
+  font-size: 11px;
+}
+
 .interaction kbd {
   min-width: 22px;
   min-height: 19px;
@@ -842,6 +855,132 @@ kbd {
 
 .enemy-nameplate.is-companion .enemy-nameplate-track span {
   background: linear-gradient(90deg, #4f9a78, #8ed9a8);
+}
+
+.enemy-nameplate.is-champion,
+.enemy-nameplate.is-boss {
+  width: 150px;
+  border-color: rgba(226, 170, 62, 0.6);
+}
+
+.enemy-nameplate.is-champion .enemy-nameplate-name,
+.enemy-nameplate.is-boss .enemy-nameplate-name {
+  color: #ffdf9a;
+  font-size: 10px;
+}
+
+.enemy-nameplate-shield {
+  height: 3px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(140, 190, 255, 0.16);
+}
+
+.enemy-nameplate-shield span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5b9ce8, #c4e2ff);
+}
+
+.boss-bar {
+  position: fixed;
+  top: 132px;
+  left: 50%;
+  z-index: 2;
+  width: min(520px, calc(100vw - 48px));
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.boss-bar strong {
+  display: block;
+  color: #ffe6b8;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(200, 60, 40, 0.5);
+  text-transform: uppercase;
+}
+
+.boss-track {
+  position: relative;
+  height: 11px;
+  margin-top: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(240, 206, 146, 0.55);
+  border-radius: 3px;
+  background: rgba(12, 8, 12, 0.82);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.boss-track span,
+.boss-track b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ef7f5c, #a8302c);
+  transform-origin: left;
+}
+
+.boss-track b {
+  bottom: 55%;
+  background: linear-gradient(180deg, #e2f2ff, #5b9ce8);
+}
+
+.boss-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 236, 200, 0.75);
+}
+
+.boss-bar small {
+  display: block;
+  min-height: 16px;
+  margin-top: 4px;
+  color: #d8c4a0;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.boss-bar.is-casting small {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+.gate-sign {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 6px 12px 7px;
+  border: 1px solid rgba(226, 170, 62, 0.7);
+  border-radius: 6px;
+  background: rgba(24, 12, 10, 0.86);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #ffd98a;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gate-sign strong,
+.gate-sign small {
+  display: block;
+  white-space: nowrap;
+}
+
+.gate-sign strong {
+  font-size: 13px;
+}
+
+.gate-sign small {
+  margin-top: 2px;
+  color: #f0a878;
+  font-size: 9px;
+  letter-spacing: 0.08em;
 }
 
 .enemy-nameplate-name {

@@ -184,6 +184,34 @@ export function createTorchFx(scene) {
       return;
     }
 
+    if (kind === 'campfire') {
+      sites.push({
+        zoneId,
+        kind,
+        flames: [[0, 0, 1], [0.34, 0.1, 0.7], [-0.3, 0.22, 0.62], [0.02, -0.34, 0.56]].map(([dx, dz, share], index) => ({
+          x: x + dx, y, z: z + dz, radius: 1.5 * share, height: sizeY * share, phase: flamePhase(x + dx, z + dz, baseIndex + index), color: new THREE.Color(color),
+        })),
+        halo: { x, y: y + 0.7, z, size: 5.2, phase: flamePhase(x, z, baseIndex + 7), color: new THREE.Color(color) },
+        floor: { x, z, diameter: 13, phase: flamePhase(x, z, baseIndex + 13), color: new THREE.Color(color) },
+      });
+      return;
+    }
+
+    // A glow without a flame to see.
+    if (kind === 'postLantern') {
+      // The lantern hangs from an arm in front of the post.
+      const lampY = y + sizeY * 0.64;
+      const [lampX, lampZ] = [x + Math.sin(rotationY) * sizeY * 0.14, z + Math.cos(rotationY) * sizeY * 0.14];
+      sites.push({
+        zoneId,
+        kind,
+        flames: [],
+        halo: { x: lampX, y: lampY, z: lampZ, size: 2.1, phase: flamePhase(x, z, baseIndex + 7), color: new THREE.Color(color) },
+        floor: { x: lampX, z: lampZ, diameter: 7, phase: flamePhase(x, z, baseIndex + 13), color: new THREE.Color(color) },
+      });
+      return;
+    }
+
     if (kind === 'candleTriple') {
       const cos = Math.cos(rotationY);
       const sin = Math.sin(rotationY);

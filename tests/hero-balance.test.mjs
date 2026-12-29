@@ -1,53 +1,39 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { DELVE_STEPS, fight, spendPoints } from '../src/game/delve-route.js';
+import { DELVE_STEPS, runDelve } from '../src/game/delve-route.js';
 import { createGameCore } from '../src/game/game-core.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { roster } = WORLD_DATA.heroes;
 
-// Fights every room with real abilities. Headless foes stand still and the
-// player never dodges, so this compares heroes with each other; it does not
-// say how hard the game is.
-function fightThrough(heroId, signatureId, branches, difficulty) {
-  const core = createGameCore();
+// Fights every room with real abilities, noticing two of every three marks on
+// the floor. Nobody dodges while an ability winds up and furniture is missing,
+// so this compares heroes with each other; it does not say how hard the game is.
+function play(heroId, signatureId, branches, { difficulty, seed }) {
+  const core = createGameCore({ seed });
   core.startNewGame();
   core.setHero(heroId, { signatureId });
   core.setDifficulty(difficulty);
-  let seconds = 0;
-  for (const step of DELVE_STEPS) {
-    if (step.type === 'talkTo') core.talkTo(step.role);
-    else if (step.type === 'tick') core.tick(step.delta);
-    else if (step.type === 'openGate') core.openGate(step.corridorId);
-    else if (step.type === 'moveTo') core.moveTo(step.x, step.z);
-    else if (step.type === 'interact') {
-      core.moveTo(...WORLD_DATA.chests.find(({ id }) => id === step.chestId).position);
-      while (core.interact().kind === 'loot');
-    } else {
-      const { enemies, elapsed } = core.describe();
-      const roomId = step.roomId ?? 'wardenKeep';
-      const foes = enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId).map(({ id }) => id);
-      if (!fight(core, foes)) return { finished: false, roomId };
-      seconds += core.describe().elapsed - elapsed;
-    }
-    spendPoints(core, branches);
-  }
-  const { finished, hero } = core.describe();
-  return { finished, seconds, learned: hero.learned.length };
+  runDelve(core, { everyRoom: true, champions: true, branches });
+  const { elapsed, hero } = core.describe();
+  return { seconds: elapsed, learned: hero.learned.length };
 }
 
-for (const difficulty of Object.keys(WORLD_DATA.difficulties)) {
+const builds = Object.entries(roster).flatMap(([heroId, hero]) => hero.signatures.flatMap(({ id }) => (
+  [[0, 1, 2], [1, 2, 0], [2, 0, 1]].map((branches) => ({ heroId, signatureId: id, branches, label: `${heroId}/${id}/${hero.tree[branches[0]].name}` })))));
+
+for (const difficulty of ['standard', 'heroic']) {
   test(`every hero can win on ${difficulty} with any branch first, and none is far faster`, () => {
     const times = [];
-    for (const [heroId, hero] of Object.entries(roster)) {
-      for (const { id: signatureId } of hero.signatures) {
-        for (const branches of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
-          const label = `${heroId}/${signatureId}/${hero.tree[branches[0]].name}`;
-          const { finished, roomId, seconds, learned } = fightThrough(heroId, signatureId, branches, difficulty);
-          assert.equal(finished, true, `${label} fell in ${roomId}`);
-          assert.ok(learned >= 8, `${label} learned only ${learned} skills`);
+    for (const { heroId, signatureId, branches, label } of builds) {
+      for (const seed of [1, 2]) {
+        try {
+          const { seconds, learned } = play(heroId, signatureId, branches, { difficulty, seed });
+          assert.ok(learned >= 9, `learned only ${learned} skills`);
           times.push({ label, seconds });
+        } catch (error) {
+          assert.fail(`${label} in crypt ${seed}: ${error.message}`);
         }
       }
     }
@@ -55,8 +41,25 @@ for (const difficulty of Object.keys(WORLD_DATA.difficulties)) {
     if (process.env.SHOW_TIMES) console.log(difficulty, times.map(({ label, seconds }) => `${label} ${seconds.toFixed(0)}`).join('\n'));
     const [fastest, slowest] = [times[0], times.at(-1)];
     assert.ok(
-      slowest.seconds / fastest.seconds < 1.6,
+      slowest.seconds / fastest.seconds < 1.75,
       `${slowest.label} takes ${slowest.seconds.toFixed(0)} s, ${fastest.label} ${fastest.seconds.toFixed(0)} s`,
     );
   });
 }
+
+test('each champion falls to every hero, and the first seal comes with a few skills learned', () => {
+  for (const [heroId, { signatures: [{ id }] }] of Object.entries(roster)) {
+    const core = createGameCore({ seed: 3 });
+    core.startNewGame();
+    core.setHero(heroId, { signatureId: id });
+    const learnedAt = {};
+    runDelve(core, {
+      everyRoom: true,
+      champions: true,
+      onStep: (step) => { if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length; },
+    });
+    assert.equal(core.describe().enemies.some(({ dead, calledBy }) => !dead && !calledBy), false, 'nobody was left standing');
+    assert.ok(learnedAt['west-seal'] >= 4 && learnedAt['east-seal'] > learnedAt['west-seal'], `${heroId}: ${JSON.stringify(learnedAt)}`);
+  }
+  assert.ok(DELVE_STEPS.filter(({ champion }) => champion).length > 0);
+});

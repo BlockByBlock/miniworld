@@ -1,5 +1,6 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
+import { createFoeEffects } from './foe-effects.js';
 import { createSkillShow } from './skill-show.js';
 import {
   FLOOR, TAU, ahead, at, createStrokes, random,
@@ -320,6 +321,7 @@ export function createSpellShow(fx, { flash }) {
 
   return {
     ...skillEffects,
+    ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {
       (CHARGES[look] ?? SKILL_CHARGES[look])?.(hero, ahead(hero, yaw, 0.5, 1.15), windup, target);

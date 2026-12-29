@@ -46,13 +46,15 @@ const JOBS = [
   ...[['minion', 'mage'], ['rogue', 'warrior']].map(([name, twin]) => ({
     from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: [], clipsFrom: `chars/enemies/skeleton_${twin}.glb`,
   })),
-  ...['demon', 'ghost', 'glubevolved'].map((name) => ({
+  ...['demon', 'ghost', 'glubevolved', 'tribal', 'dragonevolved'].map((name) => ({
     from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: FLYER_CLIPS,
   })),
-  ...['demonalt', 'frog'].map((name) => ({
+  ...['demonalt', 'frog', 'orc'].map((name) => ({
     from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: WALKER_CLIPS,
   })),
   { from: 'creatures/spider.glb', to: 'chars/enemies/spider.glb', clips: SPIDER_CLIPS },
+  { from: 'creatures/goblin.glb', to: 'chars/enemies/goblin.glb', clips: ['Attack', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Run', 'Walk'] },
+  { from: 'creatures/velociraptor.glb', to: 'chars/enemies/velociraptor.glb', clips: ['Velociraptor_Attack', 'Velociraptor_Death', 'Velociraptor_Idle', 'Velociraptor_Jump', 'Velociraptor_Run', 'Velociraptor_Walk'] },
   { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
   { from: 'creatures/stag.glb', to: 'chars/beasts/stag.glb', clips: BEAST_CLIPS },
@@ -68,7 +70,10 @@ const JOBS = [
     'chest_mimic', 'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated', 'key_gold', 'barrier',
     'table_long_decorated_a', 'shelf_small_candles', 'chest_large_gold', 'floor_dirt_grave',
   ].map((name) => ({ from: `dungeon/${name}.glb`, to: `dungeon/${name}.glb`, clips: [] })),
-  ...['hexr_windmill', 'hexr_church'].map((name) => ({
+  ...['mushroom', 'rock_1', 'rock_2', 'rock_3'].map((name) => ({
+    from: `foliage/${name}.glb`, to: `foliage/${name}.glb`, clips: [],
+  })),
+  ...['hexr_windmill', 'hexr_church', 'camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll'].map((name) => ({
     from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [],
   })),
 ];
