@@ -3,19 +3,19 @@ import test, { describe } from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
-import { sampleMetrics, settledMetrics } from './metrics.mjs';
+import { openGame } from './player.mjs';
 
 // The first two skills of every branch, which puts every new ability on the bar.
 const NEW_SLOTS = ['key3', 'key7', 'key8'];
 
 describe('new skills', { concurrency: 2 }, () => {
   for (const [heroId, hero] of Object.entries(WORLD_DATA.heroes.roster)) {
-    test(`the skills a ${hero.name} learns draw nothing that startup did not prepare`, { timeout: 120_000 }, async () => {
+    // Pages that skip drawing still count programs and shapes.
+    test(`the skills a ${hero.name} learns draw nothing that startup did not prepare`, { timeout: 60_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const problems = [];
         page.on('pageerror', (error) => problems.push(error.message));
-        await page.goto(`${origin}/?e2e`, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => window.__gameReady === true);
+        const game = await openGame(page, `${origin}/?e2e`);
         const learned = await page.evaluate(([id, skills]) => {
           window.__cryptTest.setHero(id);
           window.__cryptTest.enterDungeon();
@@ -28,14 +28,17 @@ describe('new skills', { concurrency: 2 }, () => {
           return skills.map((skillId) => window.__cryptTest.learnSkill(skillId).ok);
         }, [heroId, hero.tree.flatMap(({ skills }) => skills.slice(0, 2).map(({ id }) => id))]);
         assert.deepEqual(learned, Array(6).fill(true));
-        const before = await settledMetrics(page);
+        await game.frames(40);
+        const metrics = () => page.evaluate(() => window.__cryptTest.renderMetrics());
+        const before = await metrics();
         for (const slot of NEW_SLOTS) {
-          await page.waitForFunction((name) => {
+          const isUsed = await page.evaluate((name) => window.__play.until(() => {
             window.__cryptTest.useAction(name);
             return document.querySelector(`[data-ability="${name}"]`).classList.contains('is-cooling');
-          }, slot, { polling: 60 });
-          await page.waitForTimeout(500);
-          const after = await sampleMetrics(page);
+          }, { frames: 200 }), slot);
+          assert.ok(isUsed, `${slot} never went off`);
+          await game.frames(20);
+          const after = await metrics();
           const verdict = evaluateFrameBudget({
             ...after,
             programGrowth: after.programs - before.programs,
@@ -44,7 +47,7 @@ describe('new skills', { concurrency: 2 }, () => {
           assert.equal(verdict.ok, true, `${slot} budget violations: ${verdict.violations.join('; ')}`);
         }
         assert.deepEqual(problems, []);
-      }, { draw: true });
+      });
     });
   }
 });

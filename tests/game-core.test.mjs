@@ -65,6 +65,7 @@ test('a new game starts in town with full health and empty packs', () => {
     archiveKey: false,
     wardenRelicObtained: false,
     wardenSpoilsOpened: false,
+    captainChestOpened: false,
     complete: false,
   });
 });
@@ -364,17 +365,16 @@ test('checkpoints restore an identical mid-run state', () => {
 
 test('full delve: New Game to victory via the shared delve route', async () => {
   const core = freshCore();
-  let exitApproach;
+  const roadsHome = {};
   runDelve(core, {
-    onStep(step) {
-      if (step.corridorId === 'trail-home') {
-        exitApproach = core.saveCheckpoint();
-      }
+    onStep({ corridorId }) {
+      if (corridorId === 'trail-home') roadsHome.crypt = core.saveCheckpoint();
+      if (corridorId === 'coast-road') roadsHome.shore = core.saveCheckpoint();
     },
   });
 
   const view = core.describe();
-  assert.equal(view.finished, true);
+  assert.deepEqual([view.finished, view.mode, view.chapter], [true, 'town', 'home'], 'the run ends in the village');
   assert.equal(view.objectives.complete, true);
   assert.equal(view.seals.west, true);
   assert.equal(view.seals.east, true);
@@ -382,37 +382,90 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   assert.deepEqual(guardiansIn(core, 'westGate'), []);
   assert.deepEqual(
     view.enemies.filter(({ dead, calledBy }) => !dead && !calledBy).map(({ profileKey }) => profileKey),
-    ['slagGolem', 'greedmaw', 'broodmother'],
+    ['slagGolem', 'greedmaw', 'broodmother', 'oldBarnacle', 'powderBram', 'lanternWidow'],
     'champions may be left alone',
   );
   assert.ok(core.getEvents().some((event) => event.type === 'run-finished' && event.success));
   const completed = core.saveCheckpoint();
 
-  core.loadCheckpoint(exitApproach);
-  assert.equal(core.moveTo(6, -172).ok, true);
-  assert.equal(core.moveTo(-5, -174.4).ok, true);
-  assert.equal(core.describe().finished, false);
-  assert.equal(core.moveTo(-11, -169.8).ok, true);
-  assert.equal(core.describe().finished, true, 'crossing the exit en route wins');
-
-  for (const milestone of ['west', 'east', 'archiveKey', 'every guardian dead']) {
-    const incomplete = structuredClone(exitApproach);
-    if (milestone === 'archiveKey') incomplete.state.archiveKey = false;
-    else if (milestone === 'every guardian dead') Object.assign(incomplete.state.enemies[0], { dead: false, hp: 1 });
-    else {
-      incomplete.state.seals[milestone] = false;
-      // How strong the living are depends on the seals.
-      for (const enemy of incomplete.state.enemies) enemy.dead = true;
-    }
-    core.loadCheckpoint(incomplete);
-    core.moveTo(6, -172);
-    core.moveTo(-9, -172);
-    assert.equal(core.describe().finished, false, `victory requires ${milestone}`);
+  const wayHome = {
+    crypt: { next: 'shore', steps: [[6, -172], [-5, -174.4]], last: [-11, -169.8] },
+    shore: { next: 'home', steps: [[-55, -296], [-63, -298.4]], last: [-70, -293.8] },
+  };
+  const setOut = (journey, change = () => {}) => {
+    const checkpoint = structuredClone(roadsHome[journey]);
+    change(checkpoint.state);
+    core.loadCheckpoint(checkpoint);
+    for (const [x, z] of wayHome[journey].steps) assert.equal(core.moveTo(x, z).ok, true);
+    assert.equal(core.describe().chapter, journey);
+    core.moveTo(...wayHome[journey].last);
+    const { mode, chapter, finished } = core.describe();
+    return [mode, chapter, finished];
+  };
+  for (const [journey, { next }] of Object.entries(wayHome)) {
+    assert.deepEqual(setOut(journey), ['town', next, false], 'crossing the exit en route leads home');
+    const { player } = core.describe();
+    assert.equal(player.hp, player.maxHp, 'a night at home heals everything');
   }
-  completed.state.seals.east = false;
-  for (const enemy of completed.state.enemies) enemy.dead = true;
-  assert.throws(() => core.loadCheckpoint(completed), /Invalid checkpoint outcome/);
+
+  // How strong the living are depends on the seals.
+  const allDead = (state) => { for (const enemy of state.enemies) enemy.dead = true; };
+  const reopen = (state, id) => { state.chests.find((chest) => chest.id === id).opened = false; };
+  const stir = (roomId) => (state) => Object.assign(state.enemies.find((enemy) => enemy.roomId === roomId), { dead: false, hp: 1 });
+  for (const [journey, missing, change] of [
+    ['crypt', 'the west seal', (state) => { state.seals.west = false; allDead(state); }],
+    ['crypt', 'the east seal', (state) => { state.seals.east = false; allDead(state); }],
+    ['crypt', 'the archive key', (state) => { state.archiveKey = false; }],
+    ['crypt', "the Warden's spoils", (state) => reopen(state, 'warden-spoils')],
+    ['crypt', 'every guardian dead', stir('westGate')],
+    ['shore', "the captain's chest", (state) => reopen(state, 'captain-chest')],
+    ['shore', 'every sailor dead', stir('shoreDunes')],
+  ]) assert.deepEqual(setOut(journey, change), ['dungeon', journey, false], `the way home requires ${missing}`);
+
+  for (const spoil of [
+    (state) => { state.seals.east = false; allDead(state); },
+    (state) => reopen(state, 'captain-chest'),
+    (state) => { state.chapter = 'shore'; },
+    (state) => { state.mode = 'dungeon'; },
+    (state) => { state.chapter = 'moon'; },
+  ]) {
+    const broken = structuredClone(completed);
+    spoil(broken.state);
+    assert.throws(() => core.loadCheckpoint(broken), /Invalid checkpoint (outcome|chapter)/);
+  }
   assert.equal(core.describe().finished, false);
+});
+
+test('back in the village, Vale reads the chart before Elin opens the coast road, and the hero stays the same', () => {
+  const core = freshCore();
+  let home;
+  runDelve(core, { onStep: () => { if (core.describe().chapter === 'shore') home ??= core.saveCheckpoint(); } });
+  core.loadCheckpoint(home);
+  const visit = (role) => {
+    const beside = { Hunter: [[0.5, 7], [0.8, 9.6]], Artificer: [[0.5, 7], [5, 5]], 'Town guard': [[0.5, 7], [-3, 6], [-5.2, 4.6]] }[role];
+    for (const [x, z] of beside) assert.equal(core.moveTo(x, z).ok, true, role);
+    assert.equal(core.talkTo(role).ok, true, role);
+    core.tick(2);
+  };
+  const { level, learned } = core.describe().hero;
+  assert.ok(level > 1 && learned.length > 0, 'what was learned stays learned');
+  assert.deepEqual(core.setHero('mage'), { ok: false, reason: 'locked-in-dungeon' });
+  assert.deepEqual(core.setDifficulty('heroic'), { ok: false, reason: 'locked-in-dungeon' });
+
+  // Nobody else can open the road, and Elin only once someone has read the chart.
+  for (const role of ['Hunter', 'Town guard']) {
+    visit(role);
+    assert.deepEqual([core.describe().mode, core.describe().chartRead], ['town', false], role);
+  }
+  visit('Artificer');
+  assert.equal(core.describe().chartRead, true);
+  visit('Hunter');
+  assert.equal(core.describe().mode, 'town', 'Rowan waits for the end of the story');
+  visit('Town guard');
+  const { mode, chapter, room, discoveredRooms } = core.describe();
+  assert.deepEqual([mode, chapter, room], ['dungeon', 'shore', 'shoreLanding']);
+  assert.ok(discoveredRooms.includes('wardenKeep') && discoveredRooms.includes('shoreLanding'));
+  assert.doesNotThrow(() => core.loadCheckpoint(core.saveCheckpoint()));
 });
 
 test('a blocked move stops in a living room and a defeated run rejects a room-clear retry', () => {

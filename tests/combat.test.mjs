@@ -6,8 +6,9 @@ import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
 import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  experienceFrom, learnBlock, normalizeLearned, pointsSpent, progressFrom, progressOf, withoutSkill,
+  experienceFrom, learnBlock, normalizeLearned, pointsLeft, pointsSpent, progressFrom, progressOf, withoutSkill,
 } from '../src/game/skill-tree.js';
+import { journeyOf } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { heroes } = WORLD_DATA;
@@ -421,14 +422,19 @@ test('kills give experience, levels give points and vitality, and points open th
   assert.deepEqual(withoutSkill(knight, ['iron_skin', 'cleaving_edge', 'shield_wall'], 'iron_skin'), ['cleaving_edge']);
 });
 
-test('a full run pays for about twelve points, champions for three more, and Heroic for most of the tree', () => {
-  const points = (difficulty, { champions }) => progressOf(planRun(WORLD_DATA, 1).map(({ profileKey, calledBy }) => {
+test('the way to the village pays for about twelve points, champions for three more, and the shore for the whole tree', () => {
+  const points = (difficulty, { champions, shore = false }) => progressOf(planRun(WORLD_DATA, 1).map(({ roomId, profileKey, calledBy }) => {
     const champion = WORLD_DATA.enemyProfiles[profileKey].champion === true;
-    return { profileKey, calledBy, champion, dead: champions || !champion };
+    const met = shore || journeyOf(WORLD_DATA.roomBranch, roomId) === 'crypt';
+    return { profileKey, calledBy, champion, dead: met && (champions || !champion) };
   }), WORLD_DATA, difficulty).points;
   assert.deepEqual([points('standard', { champions: false }), points('standard', { champions: true })], [12, 15]);
   assert.ok(points('heroic', { champions: true }) > points('standard', { champions: true }));
+  const everything = points('standard', { champions: true, shore: true });
+  assert.ok(everything >= 15, `the shore leaves the hero with ${everything} points`);
   for (const hero of Object.values(heroes.roster)) {
+    const all = hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id));
+    assert.equal(pointsLeft(hero, all, everything), 0, 'points that nothing can use are not offered');
     assert.equal(pointsSpent(hero, hero.tree.flatMap(({ skills }) => skills.map(({ id }) => id))), 15);
   }
 });

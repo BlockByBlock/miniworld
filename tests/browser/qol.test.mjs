@@ -155,16 +155,10 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Grave Ringer'));
     assert.equal(selected, true, 'expected to select Grave Ringer');
     await game.frames(1);
-    let sawInterruptible = false;
-    for (let step = 0; step < 220; step += 1) {
-      await game.frames(1);
-      const hasInterruptChip = await page.locator('#target-status .status-chip.is-interruptible').count();
-      const hasInterruptBar = await page.locator('.enemy-cast.is-interruptible:not(.is-hidden)').count();
-      if (hasInterruptChip > 0 && hasInterruptBar > 0) {
-        sawInterruptible = true;
-        break;
-      }
-    }
+    const sawInterruptible = await page.evaluate(() => window.__play.until(() => (
+      document.querySelector('#target-status .status-chip.is-interruptible') !== null
+      && document.querySelector('.enemy-cast.is-interruptible:not(.is-hidden)') !== null
+    ), { frames: 220 }));
     assert.equal(sawInterruptible, true, 'expected Grave Ringer to show interruptible cast highlight');
     // A person needs about 0.3 s to notice the prompt and press the key.
     await game.frames(6);

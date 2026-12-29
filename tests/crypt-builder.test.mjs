@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { ROOM_DECORATIONS } from '../src/game/room-decorations.js';
 import {
-  DUNGEON_ENTRANCE, EXIT_POSITION, INTERACT_RADII, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
+  INTERACT_RADII, JOURNEYS, gateOpeningWidth, gateTravelsAlongZ, gateWallPosition, zoneContains,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createWalker, stepActorWithinMap } from '../src/movement-contracts.js';
@@ -100,10 +100,10 @@ test('a hero who walks on their own gets around the furniture to anyone in the r
 
 test('furniture leaves every chest, guardian, and landmark reachable', () => {
   const walkable = createWalkable();
-  // Nobody walks from the crypt to the forest, so each has its own way in.
+  // Nobody walks from the crypt to the forest or the shore, so each has its own way in.
   const forestStart = WORLD_DATA.passages.find(({ to }) => to.roomId === 'forestEdge').to.position;
   const reach = (x, z) => {
-    const start = z < -100 ? { x: forestStart[0], z: forestStart[1] } : DUNGEON_ENTRANCE;
+    const start = z < -200 ? JOURNEYS.shore.entrance : z < -100 ? { x: forestStart[0], z: forestStart[1] } : JOURNEYS.crypt.entrance;
     const end = findPath(walkable, start, { x, z }).at(-1);
     return Math.hypot(end.x - x, end.z - z);
   };
@@ -116,7 +116,7 @@ test('furniture leaves every chest, guardian, and landmark reachable', () => {
   }
   const [bellX, bellZ] = WORLD_DATA.bell.position;
   assert.ok(reach(bellX, bellZ) <= INTERACT_RADII.bell, 'the bell cannot be reached on foot');
-  assert.ok(reach(EXIT_POSITION.x, EXIT_POSITION.z) < 0.5, 'the road home is blocked');
+  for (const [name, { exit }] of Object.entries(JOURNEYS)) assert.ok(reach(exit.x, exit.z) < 0.5, `the road home from the ${name} is blocked`);
   for (const { id, x, z } of spawns) {
     assert.ok(walkable(x, z), `${id} spawns inside furniture`);
     assert.ok(reach(x, z) <= WORLD_DATA.heroes.roster.knight.abilities.attack.range, `${id} cannot be reached on foot`);

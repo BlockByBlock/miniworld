@@ -23,6 +23,7 @@ import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
 import { createForest } from './forest.js';
+import { createSeaMaterial, createShore } from './shore.js';
 import { createJob, runAll } from './in-steps.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { actFoe, dressFoe, moveFoeBody } from './foe-bodies.js';
@@ -42,7 +43,7 @@ import { createMinimap } from './minimap.js';
 import { assets, linkSharedParts } from './models.js';
 import { mergeInSteps, mergeStatics } from './static-merge.js';
 import { createBakedShade, releaseShadeShaders } from './baked-shade.js';
-import { villageAssets } from './asset-order.js';
+import { HELD, cryptAssets, shoreAssets, villageAssets } from './asset-order.js';
 import { createStoneFinish } from './stone-finish.js';
 import { createCryptScenery } from './crypt-scenery.js';
 import { DUSK, EFFECT_DROP, TOWN_GROUND, createTownScenery, forestSpots } from './town-scenery.js';
@@ -81,6 +82,7 @@ import {
   hasOutdatedCheckpoint,
   heroChoiceFromCheckpoint,
   readCheckpoint,
+  storyFromCheckpoint,
   writeCheckpoint,
 } from './save-game.js';
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
@@ -91,7 +93,7 @@ import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './game/foes.js';
 import { pointAlong } from './game/lines.js';
 import {
-  learnBlock, pointsSpent, progressFrom, progressOf, withoutSkill,
+  learnBlock, pointsLeft as pointsLeftFor, progressFrom, progressOf, withoutSkill,
 } from './game/skill-tree.js';
 import {
   ABILITY_SLOTS,
@@ -104,15 +106,16 @@ import {
 import {
   AUTO_LOOT_DELAY,
   CONSUMABLE_HEAL,
-  DUNGEON_ENTRANCE,
-  EXIT_POSITION,
+  HOMECOMING,
   INTERACT_RADII,
+  JOURNEYS,
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
   closeOpenGates,
   bellBlock,
   clearBurn,
+  CHAPTERS,
   computeZoneNeighbors,
   difficultyMultipliers,
   evaluateChestBlock,
@@ -125,13 +128,18 @@ import {
   gateWallPosition,
   hasBranchSeals,
   isInterruptibleAttack,
-  isRunVictory,
+  isJourneyOver,
+  isRunUnderWay,
+  journeyComplete,
+  journeyOf,
   lootFor,
   passageBlock,
   projectileFlightSeconds,
   resolveRoomEntry,
-  runObjectivesComplete as evaluateObjectivesComplete,
   shouldAutoLoot,
+  staysAtPost,
+  storyRole,
+  storyStep,
   tickStatuses,
   visibleZoneIdsFor,
   whoAnswers,
@@ -249,11 +257,15 @@ const ROOM_BRANCH = WORLD_DATA.roomBranch;
 const REGIONS = WORLD_DATA.regions;
 
 MAP.zones = [...MAP.rooms, ...MAP.corridors];
-// Rooms and corridors on the far side of the Warden's stairs.
-const forestCorridorIds = new Set(MAP.corridors.filter(({ connects }) => ROOM_BRANCH[connects[0]] === 'forest').map(({ id }) => id));
-const isForest = (zoneId) => ROOM_BRANCH[zoneId] === 'forest' || forestCorridorIds.has(zoneId);
-const cryptOnly = (zones) => zones.filter(({ id }) => !isForest(id));
-const forestOnly = (zones) => zones.filter(({ id }) => isForest(id));
+// Where a room or corridor lies: in the crypt, in the forest behind the Warden's
+// stairs, or on the shore. The hero crosses the first two in one journey.
+const REGION_BY_ZONE = new Map(MAP.rooms.map(({ id }) => (
+  [id, ['forest', 'shore'].includes(ROOM_BRANCH[id]) ? ROOM_BRANCH[id] : 'crypt'])));
+for (const { id, connects } of MAP.corridors) REGION_BY_ZONE.set(id, REGION_BY_ZONE.get(connects[0]));
+const JOURNEY_REGIONS = { crypt: ['crypt', 'forest'], shore: ['shore'] };
+const regionOf = (zoneId) => REGION_BY_ZONE.get(zoneId) ?? 'crypt';
+const isOnJourney = (journey) => ({ id }) => JOURNEY_REGIONS[journey].includes(regionOf(id));
+const zonesIn = (region, zones) => zones.filter(({ id }) => regionOf(id) === region);
 const corridorZones = new Set(MAP.corridors);
 const ZONE_BY_ID = new Map(MAP.zones.map((zone) => [zone.id, zone]));
 const ROOM_IDS = new Set(MAP.rooms.map((room) => room.id));
@@ -271,13 +283,19 @@ let kit = resolveKit(HEROES, initialChoice);
 
 // Which crypt this is. A saved run goes back to its own, a test asks for one,
 // and every other run finds the rooms filled anew.
-const savedRun = readCheckpoint(saveStorage, WORLD_DATA);
+// `?e2e&scene=shoreHarbor` opens in the middle of a run. See src/game/scenes.js.
+const savedRun = E2E_ENABLED && pageParams.has('scene')
+  ? (await import('./game/scenes.js')).sceneFromAddress(pageParams)
+  : readCheckpoint(saveStorage, WORLD_DATA);
 const runSeed = savedRun?.seed ?? (E2E_ENABLED
   ? Number(pageParams.get('seed') ?? 1)
   : 1 + Math.floor(Math.random() * 1e9));
 
 const state = {
   seed: runSeed,
+  // How far the story is. See world-rules.js.
+  chapter: 'crypt',
+  chartRead: false,
   loaded: false,
   mode: 'town',
   difficulty: 'standard',
@@ -316,8 +334,6 @@ const state = {
   cameraShake: 0,
   cameraFovKick: 0,
   cameraOffset: new THREE.Vector3(),
-  // Where the forest road reaches Ravenrest.
-  exitPosition: new THREE.Vector3(EXIT_POSITION.x, 0, EXIT_POSITION.z),
   elapsed: 0,
   // Runs slower with Reduced Motion on. Flames, water, and the like follow it.
   ambientTime: 0,
@@ -350,17 +366,18 @@ let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
 const frameSampler = createFrameSampler();
-const townWatch = createSceneryWatch();
-const cryptWatch = createSceneryWatch();
-const forestWatch = createSceneryWatch();
+const sceneryWatches = Object.fromEntries(['town', 'crypt', 'forest', 'shore'].map((place) => [place, createSceneryWatch()]));
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
 let heroScreen = null;
 const heroActors = new Map();
 const companionActors = [];
+let areAllCompanionsBuilt = false;
 
 const keys = new Set();
+// The enemies of this journey. Of one that is over, only what still counts is kept.
 const enemies = [];
+const behind = { foes: [], openedChests: [] };
 const townNpcs = [];
 const townAnimals = [];
 const staticColliders = [];
@@ -412,11 +429,11 @@ const {
     }
   },
   getWaterMaterial: () => causticWater?.material ?? null,
-  finishFloor: (material) => cryptFinish.floor(material),
+  finishFloor: (material) => finishes.crypt.floor(material),
 });
 const updateMinimap = createMinimap({
   canvas: minimap,
-  isForest,
+  regionOf,
   townWorld: TOWN_WORLD,
   map: MAP,
   roomBranch: ROOM_BRANCH,
@@ -561,20 +578,20 @@ let spellShow = null;
 let wardDome = null;
 let spellTextures = null;
 let noiseTexture = null;
-let cryptShade = null;
-let cryptFinish = null;
-let cryptScenery = null;
-// Building the crypt, a little in every frame, while the hero is in the village.
-let cryptJob = null;
-let cryptReady = false;
-let cryptHurried = false;
-let awaitingCrypt = false;
+// Baked shadows, materials, and surroundings, by region.
+const shades = {};
+const finishes = {};
+const sceneries = {};
+// What lies outside the village is built a little in every frame, while the hero
+// is still there. One journey at a time: the shore waits for the crypt to be over.
+let building = null;
+let isBuildingHurried = false;
+let isAwaitingJourney = false;
+const isJourneyReady = () => building?.isReady === true;
 const BUILD_MS_PER_FRAME = 6;
 // Where every frame takes long anyway, a little more hardly shows.
 const BUILD_SHARE = 0.25;
-let forest = null;
-let forestShade = null;
-let forestFinish = null;
+let seaMaterial = null;
 let townShade = null;
 let townFinish = null;
 let torchFx = null;
@@ -644,7 +661,7 @@ function syncGpuNotice() {
 function syncDifficultyUi() {
   if (!difficultyButton) return;
   const heroic = state.difficulty === 'heroic';
-  const locked = state.mode !== 'town';
+  const locked = isRunUnderWay(state);
   difficultyButton.textContent = heroic
     ? (locked ? 'Heroic (Locked)' : 'Heroic Crypt')
     : (locked ? 'Standard (Locked)' : 'Standard');
@@ -662,8 +679,8 @@ function refreshStrength() {
 
 function setDifficulty(difficultyId) {
   if (state.finished || state.failed) return { ok: false, reason: 'Run already ended.' };
-  if (state.mode !== 'town') {
-    setToast('Difficulty can only be changed in Ravenrest Village.', 1800);
+  if (isRunUnderWay(state)) {
+    setToast('Difficulty can only be changed before you enter the crypt.', 1800);
     return { ok: false, reason: 'Difficulty is locked inside the crypt.' };
   }
   if (!Object.hasOwn(WORLD_DATA.difficulties ?? {}, difficultyId)) {
@@ -687,12 +704,14 @@ function toggleDifficulty() {
 
 // --- Hero ----------------------------------------------------------------
 
-// How far the hero has come in this run. In town it has not started yet.
+// How far the hero has come in this run. Before the crypt it has not started yet.
 function heroProgress() {
-  return state.mode === 'dungeon' ? progressOf(enemies, WORLD_DATA, state.difficulty) : progressFrom(HEROES.levels, 0);
+  return isRunUnderWay(state)
+    ? progressOf(behind.foes.length > 0 ? [...behind.foes, ...enemies] : enemies, WORLD_DATA, state.difficulty)
+    : progressFrom(HEROES.levels, 0);
 }
 
-const pointsLeft = () => heroProgress().points - pointsSpent(kit.hero, state.learned);
+const pointsLeft = () => pointsLeftFor(kit.hero, state.learned, heroProgress().points);
 
 function syncHeroPresentation() {
   for (const slot of abilitySlots) {
@@ -711,7 +730,7 @@ function syncHeroPresentation() {
   heroBadge.textContent = left;
   heroButton.setAttribute('aria-label', left > 0
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
-    : `${state.mode === 'town' ? 'Choose a hero' : 'Hero details'} (${kit.hero.name}). Press K.`);
+    : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
   syncDifficultyUi();
 }
 
@@ -760,7 +779,7 @@ function rememberHero() {
 
 function setHero(heroId, { signatureId = heroPrefs.signatures[heroId] } = {}) {
   if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-  if (state.mode !== 'town' || state.teleporting) return { ok: false, reason: 'locked-in-dungeon' };
+  if (isRunUnderWay(state) || state.teleporting) return { ok: false, reason: 'locked-in-dungeon' };
   if (!Object.hasOwn(HEROES.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
   const changed = heroId !== state.heroId;
   // Before the heroes swap, because some of it belongs to the one leaving.
@@ -852,8 +871,9 @@ function setHeroScreenOpen(open) {
       getContext: () => ({
         kit,
         choice: { heroId: state.heroId, signatureId: state.signatureId, learned: state.learned },
-        canChooseHero: state.mode === 'town' && !state.teleporting,
-        signatureUnlocked: state.mode === 'town' || state.signatureUnlocked,
+        canChooseHero: !isRunUnderWay(state) && !state.teleporting,
+        inTown: state.mode === 'town',
+        signatureUnlocked: state.signatureUnlocked,
         progress: heroProgress(),
         pointsLeft: pointsLeft(),
         undecided,
@@ -992,7 +1012,7 @@ function renderDeedsPanel() {
   const unlockedSet = new Set(record.unlocked);
   const deeds = DEED_DEFS.filter(({ id, retired }) => !retired || unlockedSet.has(id));
   deedsRecordLine.textContent = record.clears > 0
-    ? `Clears: ${record.clears} · Best: ${formatDuration(record.bestClearSeconds ?? 0)} · Deeds: ${record.unlocked.length}/${deeds.length}`
+    ? `Clears: ${record.clears} · Best: ${formatDuration(record.bestJourneySeconds ?? 0)} · Deeds: ${record.unlocked.length}/${deeds.length}`
     : `No clears recorded yet · Deeds: ${record.unlocked.length}/${deeds.length}`;
   const fragment = document.createDocumentFragment();
   for (const deed of deeds) {
@@ -1207,8 +1227,8 @@ function applyAdaptiveResolutionScale(nextScale) {
 }
 
 function updateAdaptiveQuality(frameDelta) {
-  // Frames that also build the crypt say little about this computer.
-  if (!isRunActive() || document.hidden || frameDelta <= 0 || !cryptReady) {
+  // Frames that also build the next journey say little about this computer.
+  if (!isRunActive() || document.hidden || frameDelta <= 0 || (building && !building.isReady)) {
     frameSampler.reset();
     return;
   }
@@ -1217,10 +1237,9 @@ function updateAdaptiveQuality(frameDelta) {
   if (averageFrameMs === null) return;
 
   // Each place is judged on its own, because the village draws much more.
-  const place = state.mode === 'town' ? { watch: townWatch, scenery: townScenery }
-    : isForest(state.currentRoomId) ? { watch: forestWatch, scenery: forest } : { watch: cryptWatch, scenery: cryptScenery };
-  if (place.watch.sample({ averageFrameMs, currentScale: state.resolutionScale, fpsCap: settings.fpsCap })) {
-    place.scenery.lighten();
+  const place = state.mode === 'town' ? 'town' : regionOf(state.currentRoomId);
+  if (sceneryWatches[place].sample({ averageFrameMs, currentScale: state.resolutionScale, fpsCap: settings.fpsCap })) {
+    (place === 'town' ? townScenery : sceneries[place]).lighten();
   }
   const decision = computeAdaptiveResolution({
     averageFrameMs,
@@ -1282,14 +1301,16 @@ function updateBlobShadows() {
   shadowMesh.instanceMatrix.needsUpdate = true;
 }
 
-const finishFor = (zoneId) => (isForest(zoneId) ? forestFinish : cryptFinish);
+const finishFor = (zoneId) => finishes[regionOf(zoneId)];
+
 function* buildCryptRooms() {
+  const cryptFinish = finishes.crypt;
   // Dark mortar under the tiles of every room.
   const mortar = cryptFinish.plain(0x252839);
 
   const corridorMaterial = cryptFinish.plain(0x34374a);
 
-  for (const room of cryptOnly(MAP.rooms)) {
+  for (const room of zonesIn('crypt', MAP.rooms)) {
     buildZoneRenderGroup(room, () => {
       const floorPlacements = [];
       tileZone(room, floorPlacements);
@@ -1303,7 +1324,7 @@ function* buildCryptRooms() {
     yield;
     yield* mergeInSteps(zoneRenderGroups.get(room.id), cryptFinish.like, { cell: 17 });
   }
-  for (const corridor of cryptOnly(MAP.corridors)) {
+  for (const corridor of zonesIn('crypt', MAP.corridors)) {
     buildZoneRenderGroup(corridor, () => {
       addBox({
         x: (corridor.minX + corridor.maxX) / 2,
@@ -1322,13 +1343,13 @@ function* buildCryptRooms() {
   }
 }
 
-// Clearings hold only what stands in them. The forest around them is one piece.
-function* buildForestRooms() {
-  for (const zone of forestOnly(MAP.zones)) {
+// Clearings and coves hold only what stands in them. All around is one piece.
+function* buildOpenRooms(region, surface) {
+  for (const zone of zonesIn(region, MAP.zones)) {
     buildZoneRenderGroup(zone, () => { if (ROOM_IDS.has(zone.id)) decorateRoom(zone); });
     yield;
   }
-  for (const { id } of forestOnly(MAP.rooms)) yield* mergeInSteps(zoneRenderGroups.get(id), forestFinish.like);
+  for (const { id } of zonesIn(region, MAP.rooms)) yield* mergeInSteps(zoneRenderGroups.get(id), surface);
 }
 
 function spawnActor({
@@ -1350,8 +1371,8 @@ function spawnActor({
   });
 }
 
-function buildChests() {
-  state.chests = WORLD_DATA.chests.map((chest) => {
+function buildChests(journey) {
+  state.chests = WORLD_DATA.chests.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey).map((chest) => {
     const [x, z] = chest.position;
     return {
       ...chest,
@@ -1371,7 +1392,6 @@ function buildChests() {
       rewardRoot: null,
     };
   });
-  state.openedChests = 0;
 }
 
 function moveGateAssemblyToRoom(gate, roomId) {
@@ -1409,7 +1429,7 @@ function buildGateWallFrame({ corridor, position, travelsAlongZ, openingWidth })
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
-  const addWall = isForest(corridor.id) ? forest.addHedge : addBrickWall;
+  const addWall = sceneries[regionOf(corridor.id)]?.addHedge ?? addBrickWall;
 
   if (travelsAlongZ) {
     const wallSections = [
@@ -1457,7 +1477,7 @@ function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, op
   const wallThickness = 0.5;
   const parent = zoneRenderGroups.get(corridor.id);
   const wallRoots = [];
-  const addWall = isForest(corridor.id) ? forest.addHedge : addBrickWall;
+  const addWall = sceneries[regionOf(corridor.id)]?.addHedge ?? addBrickWall;
 
   if (travelsAlongZ) {
     const minZ = Math.min(...endpointPositions.map(({ z }) => z));
@@ -1504,9 +1524,9 @@ function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, op
   return wallRoots;
 }
 
-function* buildGates() {
+function* buildGates(journey) {
   const gates = [];
-  for (const corridor of MAP.corridors) {
+  for (const corridor of MAP.corridors.filter(isOnJourney(journey))) {
     gates.push(buildGate(corridor));
     yield;
   }
@@ -1547,7 +1567,7 @@ function buildGate(corridor) {
     root.visible = false;
   });
 
-  const root = (isForest(corridor.id) ? forest.createBrambleGate : createGateStatic)({
+  const root = (sceneries[regionOf(corridor.id)]?.createBrambleGate ?? createGateStatic)({
     x,
     z,
     travelsAlongZ,
@@ -1578,8 +1598,10 @@ function buildGate(corridor) {
   };
 }
 
-function* buildFoes() {
-  for (const spawn of planRun(WORLD_DATA, state.seed)) {
+const foesOn = (journey) => planRun(WORLD_DATA, state.seed).filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey);
+
+function* buildFoes(journey) {
+  for (const spawn of foesOn(journey)) {
     enemies.push(buildFoe(spawn));
     yield;
   }
@@ -1611,6 +1633,7 @@ function buildTownActors() {
       z,
       sceneRoot: townScene,
     });
+    npc.post = { x, z };
     townNpcs.push(npc);
     if (patrol) {
       configureTownPatrol(npc, patrol.waypoints.map(([waypointX, waypointZ]) => ({ x: waypointX, z: waypointZ })), {
@@ -1864,14 +1887,13 @@ function buildFinishes() {
   const around = ({ minX, maxX, minZ, maxZ }) => ({
     minX: minX - margin, maxX: maxX + margin, minZ: minZ - margin, maxZ: maxZ + margin,
   });
-  cryptShade = createBakedShade({
-    ...around(REGIONS.crypt), width: 2048, height: 1792, toLight: MOON_DIRECTION, ground: 0.12, detail,
-  });
-  cryptFinish = createStoneFinish(cryptShade, { noise: noiseTexture, vein: moodLighting.vein });
-  forestShade = createBakedShade({
-    ...around(REGIONS.forest), width: 1536, height: 1536, toLight: MOON_DIRECTION, ground: 0.05, detail,
-  });
-  forestFinish = createStoneFinish(forestShade, { noise: noiseTexture });
+  const sizes = { crypt: [2048, 1792], forest: [1536, 1536], shore: [2560, 1600] };
+  for (const [region, [width, height]] of Object.entries(sizes)) {
+    shades[region] = createBakedShade({
+      ...around(REGIONS[region]), width, height, toLight: MOON_DIRECTION, ground: region === 'crypt' ? 0.12 : 0.05, detail,
+    });
+    finishes[region] = createStoneFinish(shades[region], { noise: noiseTexture, vein: region === 'crypt' ? moodLighting.vein : undefined });
+  }
   townShade = createBakedShade({
     ...TOWN_GROUND, width: 1536, height: 1536, toLight: SUN_DIRECTION, detail,
   });
@@ -1879,10 +1901,8 @@ function buildFinishes() {
 }
 
 function restoreShade() {
-  cryptShade?.restore(renderer);
-  forestShade?.restore(renderer);
-  townShade?.restore(renderer);
-  if (cryptReady) releaseShadeShaders();
+  for (const shade of [...Object.values(shades), townShade]) shade?.restore(renderer);
+  if (building?.isReady) releaseShadeShaders();
 }
 
 // For what stands apart from the merged props: gates, chests, and sails.
@@ -1904,7 +1924,7 @@ function buildVillage() {
   torchFx = createTorchFx(dungeonScene);
   frostCages = createFrostCagePool(dungeonScene);
   causticWater = createCausticWaterMaterial();
-  cryptParticles = createCryptParticles(dungeonScene, MAP.rooms);
+  seaMaterial = createSeaMaterial(noiseTexture);
   gateFx = createGateFxController();
   telegraphPool = createTelegraphPool(dungeonScene, spellTextures.sigils);
   spellFx = createSpellFx(spellTextures);
@@ -1928,10 +1948,10 @@ function buildVillage() {
   skillProps = createSkillProps({
     parent: combatFxRoot,
     bannerModel: applyFinish(assets.get('bannerShield').scene.clone(true), {
-      ...cryptFinish, like: (material) => cryptFinish.glowing(material, 0x4a2016),
+      ...finishes.crypt, like: (material) => finishes.crypt.glowing(material, 0x4a2016),
     }),
     axeModel: assets.get('axe').scene.clone(true),
-    pole: cryptFinish.like({}),
+    pole: finishes.crypt.like({}),
   });
   combatFxRoot.add(spellFx.group, wardDome.mesh, bladeTrail.mesh, ghostPack.group);
   dungeonScene.add(combatFxRoot);
@@ -1954,57 +1974,119 @@ function buildVillage() {
   updateQuestUi();
 }
 
-// Everything below the hill and beyond it, in steps short enough to walk around
-// the village meanwhile.
-function* buildCrypt() {
-  yield* loadCryptModels();
-  yield* buildCryptRooms();
-  forest = yield* createForest({
-    scene: dungeonScene,
-    rooms: forestOnly(MAP.rooms),
-    corridors: forestOnly(MAP.corridors),
-    region: REGIONS.forest,
-    zoneRenderGroups,
-    colliders: staticColliders,
-    createStatic,
-    shade: forestShade,
-    finish: forestFinish,
-    noise: noiseTexture,
-  });
-  yield* buildForestRooms();
+const placeOf = (region) => ({
+  scene: dungeonScene,
+  rooms: zonesIn(region, MAP.rooms),
+  corridors: zonesIn(region, MAP.corridors),
+  region: REGIONS[region],
+  zoneRenderGroups,
+  colliders: staticColliders,
+  createStatic,
+  shade: shades[region],
+  finish: finishes[region],
+  noise: noiseTexture,
+});
+
+// Everything on one journey, in steps short enough to walk around the village
+// meanwhile.
+const JOURNEY_WORK = {
+  // Everything below the hill and beyond it.
+  * crypt() {
+    yield* buildCryptRooms();
+    sceneries.forest = yield* createForest(placeOf('forest'));
+    yield* buildOpenRooms('forest', finishes.forest.like);
+    floorSigils = createFloorSigils(zoneRenderGroups, zonesIn('crypt', MAP.rooms), spellTextures.sigils);
+    yield;
+    yield* buildGates('crypt');
+    landmarks = createLandmarks({
+      world: WORLD_DATA, createStatic, applyFinish, zoneRenderGroups, colliders: staticColliders, finishFor,
+    });
+    yield;
+    sceneries.crypt = yield* createCryptScenery({
+      scene: dungeonScene,
+      shade: shades.crypt,
+      zones: zonesIn('crypt', MAP.zones),
+      rooms: zonesIn('crypt', MAP.rooms),
+      zoneRenderGroups,
+      world: REGIONS.crypt,
+      toLight: MOON_DIRECTION,
+      noise: noiseTexture,
+    });
+    yield* sceneries.forest.finishTrails();
+  },
+  // The way around the bay.
+  * shore() {
+    sceneries.shore = yield* createShore({ ...placeOf('shore'), seaMaterial });
+    yield* buildOpenRooms('shore', sceneries.shore.surface);
+    yield* buildGates('shore');
+    yield* sceneries.shore.finishTrails();
+  },
+};
+
+function* buildJourney(journey) {
+  const zones = MAP.zones.filter(isOnJourney(journey));
+  yield* loadModels(journey === 'shore' ? shoreAssets(WORLD_DATA) : cryptAssets(WORLD_DATA));
+  cryptParticles = createCryptParticles(dungeonScene, zones.filter(({ id }) => ROOM_IDS.has(id)));
+  yield* JOURNEY_WORK[journey]();
   cryptParticles.finalize();
+  cryptParticles.setVisible(!settings.reducedMotion);
   yield;
-  floorSigils = createFloorSigils(zoneRenderGroups, MAP.rooms, spellTextures.sigils);
+  buildChests(journey);
+  for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
-  buildChests();
-  yield* buildGates();
-  yield* forest.finishTrails();
-  for (const { id } of MAP.corridors) applyFinish(zoneRenderGroups.get(id), finishFor(id));
-  yield;
-  landmarks = createLandmarks({
-    world: WORLD_DATA, createStatic, applyFinish, zoneRenderGroups, colliders: staticColliders, finishFor,
-  });
-  yield;
-  cryptScenery = yield* createCryptScenery({
-    scene: dungeonScene,
-    shade: cryptShade,
-    zones: cryptOnly(MAP.zones),
-    rooms: cryptOnly(MAP.rooms),
-    zoneRenderGroups,
-    world: REGIONS.crypt,
-    toLight: MOON_DIRECTION,
-    noise: noiseTexture,
-  });
-  yield;
-  yield* buildCompanionActors({ early: false });
-  yield* buildFoes();
+  if (!areAllCompanionsBuilt) yield* buildCompanionActors({ early: false });
+  areAllCompanionsBuilt = true;
+  yield* buildFoes(journey);
   refreshStrength();
-  const groupsOf = (zones) => zones.map(({ id }) => zoneRenderGroups.get(id));
-  yield* cryptShade.bake(renderer, groupsOf(cryptOnly(MAP.zones)));
-  yield* forestShade.bake(renderer, [...groupsOf(forestOnly(MAP.zones)), forest.group]);
+  for (const region of JOURNEY_REGIONS[journey]) {
+    const roots = zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id));
+    if (!sceneries[region].castsNoShade) roots.push(sceneries[region].group);
+    yield* shades[region].bake(renderer, roots);
+  }
   releaseShadeShaders();
-  yield* prepareCryptGraphics();
-  cryptReady = true;
+  yield* prepareJourneyGraphics();
+}
+
+function startBuilding(journey) {
+  const job = createJob(buildJourney(journey), { onStep: diagnostics?.noteBuildStep });
+  const work = { journey, job, isReady: false, done: job.done.then(() => { work.isReady = true; }) };
+  // Whoever waits for it hears that it failed.
+  work.done.catch(() => {});
+  building = work;
+}
+
+// Takes down everything of the journey that is over, because nobody goes back there
+// in this run. What was beaten and opened still counts.
+function leaveJourney(journey) {
+  behind.foes.push(...enemies.map(({ id, profileKey, roomId, calledBy, champion, dead }) => ({ id, profileKey, roomId, calledBy, champion, dead })));
+  behind.openedChests.push(...state.chests.filter(({ opened }) => opened).map(({ id }) => id));
+  const roots = enemies.map(({ root }) => root);
+  for (const { nameplate } of enemies) nameplate.element.remove();
+  for (const { root } of lootDrops) root.removeFromParent();
+  for (const list of [enemies, lootDrops, staticColliders]) list.length = 0;
+  state.chests = [];
+  state.gates = [];
+  visibleZoneIds.clear();
+  for (const region of JOURNEY_REGIONS[journey]) {
+    roots.push(...zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id)), sceneries[region].group);
+    for (const { id } of zonesIn(region, MAP.zones)) zoneRenderGroups.delete(id);
+    delete sceneries[region];
+    shades[region].release();
+  }
+  roots.push(cryptParticles.points);
+  cryptParticles = null;
+  floorSigils = null;
+  landmarks = null;
+  // Shapes that a model lends stay with it. The rest was made for this place.
+  const lent = new Set();
+  for (const { scene: model } of assets.values()) model.traverse(({ geometry }) => lent.add(geometry));
+  for (const root of roots) {
+    root.removeFromParent();
+    root.traverse(({ geometry, skeleton }) => {
+      skeleton?.dispose();
+      if (geometry && !lent.has(geometry)) geometry.dispose();
+    });
+  }
 }
 
 function countLivingEnemies() {
@@ -2014,6 +2096,9 @@ function countLivingEnemies() {
 function chestById(id) {
   return state.chests.find((chest) => chest.id === id) ?? null;
 }
+
+// Also of a journey that is over.
+const isOpened = (chestId) => behind.openedChests.includes(chestId) || chestById(chestId)?.opened === true;
 
 // Adapters from THREE positions to the shared world-rules geometry.
 const roomAtPosition = (position, inset = 0) => findRoomAt(MAP.rooms, position.x, position.z, inset);
@@ -2036,8 +2121,7 @@ function updateZoneVisibility(roomId, force = false) {
   zoneRenderGroups.forEach((group, id) => {
     group.visible = visibleZoneIds.has(id);
   });
-  forest.group.visible = isForest(roomId);
-  cryptScenery.setVisible(!isForest(roomId));
+  for (const [region, scenery] of Object.entries(sceneries)) scenery.setVisible(region === regionOf(roomId));
   // A room the hero left forgets what it was about to do.
   for (const enemy of enemies) {
     if (enemy.roomId !== state.currentRoomId) enemy.pendingEnemyAttack = null;
@@ -2076,7 +2160,7 @@ function updateModeUi() {
   const inTown = state.mode === 'town';
   const practicing = inTown && isTargetableDummy(selectedTarget);
   areaName.textContent = inTown ? 'Ravenrest Village' : ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'Entrance Vault';
-  minimapLabel.textContent = inTown ? 'VILLAGE MAP' : isForest(state.currentRoomId) ? 'FOREST MAP' : 'CRYPT MAP';
+  minimapLabel.textContent = inTown ? 'VILLAGE MAP' : `${regionOf(state.currentRoomId).toUpperCase()} MAP`;
   minimap.closest('.minimap-card')?.classList.remove('is-hidden');
   targetCard.classList.toggle('is-hidden', inTown && !practicing);
   abilityStrip.classList.toggle('is-hidden', inTown && !practicing);
@@ -2091,42 +2175,46 @@ function updateModeUi() {
   }
 }
 
-const npcInReach = () => whoAnswers(townNpcs, (npc) => player.root.position.distanceTo(npc.root.position));
+const npcInReach = () => whoAnswers(townNpcs, (npc) => player.root.position.distanceTo(npc.root.position), storyRole(state));
 
-// Nothing else happens meanwhile, so all the time goes into the crypt.
-async function hurryCrypt() {
-  cryptHurried = true;
+// Nothing else happens meanwhile, so all the time goes into what comes next.
+async function hurryJourney() {
+  isBuildingHurried = true;
   try {
-    await cryptJob.finish();
+    await building.job.finish();
+    await building.done;
   } finally {
-    cryptHurried = false;
+    isBuildingHurried = false;
   }
 }
 
-// Whoever is at the door before the crypt is done waits for the rest of it.
-async function waitForCrypt() {
-  if (awaitingCrypt) return;
-  awaitingCrypt = true;
-  setLoading(0.6, 'Opening the crypt');
+// Whoever wants to leave before the way is done waits for the rest of it.
+async function waitForJourney() {
+  if (isAwaitingJourney) return;
+  isAwaitingJourney = true;
+  loadingScreen.querySelector('.eyebrow').textContent = 'LEAVING RAVENREST';
+  loadingScreen.querySelector('h2').textContent = state.chapter === 'shore' ? 'Down to the shore…' : 'Below the hill…';
+  setLoading(0.6, state.chapter === 'shore' ? 'Clearing the coast road' : 'Opening the crypt');
   loadingScreen.classList.remove('is-hidden');
   canvas.style.visibility = 'hidden';
   try {
-    await hurryCrypt();
-  } catch {
-    // start() has written it to the console.
+    await hurryJourney();
+  } catch (error) {
+    // start() writes it down when it was the first journey that failed.
+    if (state.chapter !== 'crypt') console.error(error);
     showLoadingFailure();
     return;
   }
-  awaitingCrypt = false;
+  isAwaitingJourney = false;
   loadingScreen.classList.add('is-hidden');
   canvas.style.visibility = '';
   enterDungeon();
 }
 
 function enterDungeon(checkpoint = null) {
-  if (!canPlay() || state.mode === 'dungeon') return;
-  if (!cryptReady || awaitingCrypt) {
-    waitForCrypt();
+  if (!canPlay() || state.mode === 'dungeon' || state.chapter === 'home') return;
+  if (!isJourneyReady() || isAwaitingJourney) {
+    waitForJourney();
     return;
   }
   window.clearTimeout(trailTimeout);
@@ -2136,8 +2224,9 @@ function enterDungeon(checkpoint = null) {
   frameSampler.reset();
   stopHeroAction();
   calmTownDummy();
+  const isNewRun = !checkpoint && state.chapter === 'crypt';
   if (checkpoint) runTracker.resume(checkpoint.runStats, state.elapsed);
-  else runTracker.reset(state.elapsed);
+  else if (isNewRun) runTracker.reset(state.elapsed);
   combat.clearEffects();
   combatTextPool.clear();
   state.mode = 'dungeon';
@@ -2155,17 +2244,19 @@ function enterDungeon(checkpoint = null) {
   state.combatStarted = false;
   player.root.removeFromParent();
   scene.add(player.root);
-  const entry = checkpoint?.position ?? DUNGEON_ENTRANCE;
+  const { entrance } = JOURNEYS[state.chapter];
+  const entry = checkpoint?.position ?? entrance;
   player.root.position.set(entry.x, 0, entry.z);
-  player.root.rotation.y = 0;
+  player.root.rotation.y = state.chapter === 'shore' ? -Math.PI / 2 : 0;
   player.setWeaponSheathed(true);
-  state.currentRoomId = checkpoint?.roomId ?? 'entrance';
+  state.currentRoomId = checkpoint?.roomId ?? entrance.roomId;
   state.currentZoneId = state.currentRoomId;
-  state.discoveredRooms = new Set([...(checkpoint?.discoveredRooms ?? []), state.currentRoomId]);
+  state.discoveredRooms = new Set([...(checkpoint?.discoveredRooms ?? (isNewRun ? [] : state.discoveredRooms)), state.currentRoomId]);
   if (checkpoint) {
-    applyCheckpointProgress(checkpoint);
+    applyRunProgress(checkpoint);
+    applyJourneyProgress(checkpoint);
   } else {
-    state.signatureUnlocked = false;
+    if (isNewRun) state.signatureUnlocked = false;
     refreshStrength();
   }
   state.level = heroProgress().level;
@@ -2186,6 +2277,10 @@ function enterDungeon(checkpoint = null) {
   updateMinimap(0, true);
   if (checkpoint) {
     setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
+  } else if (state.chapter === 'shore') {
+    showDialogue('Guard Elin', `Follow the bell, ${kit.hero.name}. Whoever rings it has been under water a long time.`, 3600);
+    setToast('The coast road leads down to Saltgrave Shore.', 2600);
+    tollShoreBell();
   } else {
     showDialogue('Ranger Rowan', state.difficulty === 'heroic'
       ? `A brave choice, ${kit.hero.name}. The dead hit harder below.`
@@ -2197,16 +2292,107 @@ function enterDungeon(checkpoint = null) {
   saveCheckpoint();
 }
 
+// The other bell answers whenever the hero comes to where its crew waits.
+function tollShoreBell() {
+  if (regionOf(state.currentRoomId) !== 'shore' || isOpened('captain-chest')) return;
+  sceneries.shore.toll();
+  playSfx('toll');
+}
+
+// Everything a fight leaves behind on the screen.
+function clearCombatView() {
+  combat.clearEffects();
+  stopHeroAction();
+  for (const enemy of enemies) {
+    enemy.pendingEnemyAttack = null;
+    enemy.nameplate?.element.classList.add('is-hidden');
+  }
+  for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
+  for (const label of [bossBar, gateSign]) label.classList.add('is-hidden');
+  bossShown = null;
+  wardDome.mesh.visible = false;
+  frostCages?.clear();
+  foeShow.clear();
+  hitFlash?.clear();
+  combatTextPool.clear();
+  castBar.classList.add('is-hidden');
+}
+
+// At the end of the road, with everything on this journey done.
+function comeHome() {
+  const over = state.chapter;
+  clearClickMove();
+  clearSelectedTarget({ silent: true });
+  combat.leaveBehind();
+  clearCombatView();
+  state.chapter = JOURNEYS[over].then;
+  leaveJourney(over);
+  if (state.chapter !== 'home') startBuilding(state.chapter);
+  standInVillage();
+  playSfx('earned');
+  setToast(state.chapter === 'home'
+    ? 'Ravenrest! No bell rings here now. Tell Rowan.'
+    : 'Ravenrest! The crypt is silent. But out at sea, a second bell answers.', 5200);
+  saveCheckpoint();
+}
+
+function resumeInVillage(checkpoint) {
+  runTracker.resume(checkpoint.runStats, state.elapsed);
+  state.started = true;
+  state.signatureUnlocked = true;
+  state.discoveredRooms = new Set(checkpoint.discoveredRooms);
+  applyRunProgress(checkpoint);
+  standInVillage();
+  setToast('Resumed in Ravenrest.', 2600);
+}
+
+// In the village in the middle of a run.
+function standInVillage() {
+  state.mode = 'town';
+  state.teleporting = false;
+  state.combatStarted = false;
+  spellFx.clear();
+  townScene.add(combatFxRoot, player.root);
+  combatFxRoot.position.y = -EFFECT_DROP;
+  player.root.position.set(HOMECOMING.x, 0, HOMECOMING.z);
+  player.root.rotation.y = 0;
+  player.setWeaponSheathed(true);
+  for (const npc of townNpcs) {
+    npc.root.position.set(npc.post.x, 0, npc.post.z);
+    if (npc.townPatrol) npc.townPatrol.targetIndex = 0;
+  }
+  // A night's rest heals everything.
+  state.playerHp = state.playerMaxHp;
+  combat.resetCompanions();
+  frameSampler.reset();
+  state.level = heroProgress().level;
+  syncHeroPresentation();
+  updateProgressUi();
+  updateHealthUi();
+  syncRimMood();
+  aimCameraAtHero();
+  updateModeUi();
+  updateCastBar();
+  updateQuestUi();
+  updateMinimap(0, true);
+}
+
 // Checkpoints keep durable progress only: the room-entry position, vitality,
 // backpack, objectives, cleared enemies, dropped loot, hero, difficulty, and gate placement.
 // Living enemies return to their spawns, so a resumed room restarts its fight.
 function saveCheckpoint() {
-  if (!saveStorage || state.mode !== 'dungeon' || !runInProgress() || !checkpointPosition) return;
+  if (!saveStorage || !isRunUnderWay(state) || !runInProgress()) return;
+  const inTown = state.mode === 'town';
+  // Someone in the village is as good as on the road that led them there.
+  const road = JOURNEYS[state.chapter === 'home' ? 'shore' : 'crypt'].exit;
   writeCheckpoint(saveStorage, {
     seed: state.seed,
+    chapter: state.chapter,
+    chartRead: state.chartRead,
+    inTown,
     bellRung: state.bellRung,
-    roomId: state.currentRoomId,
-    position: checkpointPosition,
+    roomId: inTown ? road.roomId : state.currentRoomId,
+    position: inTown ? { x: road.x, z: road.z } : checkpointPosition,
     discoveredRooms: [...state.discoveredRooms],
     playerHp: state.playerHp,
     difficulty: state.difficulty,
@@ -2218,8 +2404,8 @@ function saveCheckpoint() {
     equippedSlot: state.equippedSlot,
     seals: { ...state.seals },
     archiveKey: state.archiveKey,
-    openedChests: state.chests.filter((chest) => chest.opened).map((chest) => chest.id),
-    deadEnemies: enemies.filter((enemy) => enemy.dead && !enemy.calledBy).map(({ id }) => id),
+    openedChests: WORLD_DATA.chests.map(({ id }) => id).filter(isOpened),
+    deadEnemies: [...behind.foes, ...enemies].filter((enemy) => enemy.dead && !enemy.calledBy).map(({ id }) => id),
     runStats: runTracker.snapshot(state.elapsed),
     loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, position, discarded }) => ({
       itemId, x: position.x, z: position.z, discarded,
@@ -2236,7 +2422,18 @@ function saveCheckpoint() {
   });
 }
 
-function applyCheckpointProgress(checkpoint) {
+// What the hero did on the journeys that a saved run has behind it.
+function rememberJourneys({ openedChests, deadEnemies }) {
+  const dead = new Set(deadEnemies);
+  for (const journey of CHAPTERS.slice(0, CHAPTERS.indexOf(state.chapter))) {
+    behind.foes.push(...foesOn(journey).map(({ id, profileKey, roomId, calledBy = null }) => ({
+      id, profileKey, roomId, calledBy, champion: ENEMY_PROFILES[profileKey].champion === true, dead: dead.has(id),
+    })));
+    behind.openedChests.push(...WORLD_DATA.chests.filter(({ id, roomId }) => openedChests.includes(id) && journeyOf(ROOM_BRANCH, roomId) === journey).map(({ id }) => id));
+  }
+}
+
+function applyRunProgress(checkpoint) {
   state.difficulty = checkpoint.difficulty;
   state.bellRung = checkpoint.bellRung;
   Object.assign(state.seals, checkpoint.seals);
@@ -2249,12 +2446,18 @@ function applyCheckpointProgress(checkpoint) {
   state.equippedSlot = checkpoint.equippedSlot;
   player.setWeaponColor(equippedDefinition()?.color ?? null);
   state.archiveKey = checkpoint.archiveKey;
+  state.openedChests = checkpoint.openedChests.length;
+  updateInventoryUi();
+}
+
+// Only what is on the journey the hero is on. The rest is behind them.
+function applyJourneyProgress(checkpoint) {
   const openedChests = new Set(checkpoint.openedChests);
   for (const chest of state.chests) {
     if (openedChests.has(chest.id)) showChestOpened(chest);
   }
-  state.openedChests = openedChests.size;
-  if (openedChests.has('warden-spoils')) landmarks.openStairs({ atOnce: true });
+  if (isOpened('warden-spoils')) landmarks?.openStairs({ atOnce: true });
+  if (isOpened('captain-chest')) sceneries.shore?.silence();
   const deadEnemies = new Set(checkpoint.deadEnemies);
   for (const enemy of enemies) {
     if (!deadEnemies.has(enemy.id)) continue;
@@ -2264,7 +2467,7 @@ function applyCheckpointProgress(checkpoint) {
     enemy.lootDropped = true;
     enemy.root.visible = false;
   }
-  state.signatureUnlocked = hasClearedRoom(enemies);
+  state.signatureUnlocked = behind.foes.length > 0 || hasClearedRoom(enemies);
   for (const { itemId, x, z, discarded } of checkpoint.loot) {
     createLootVisual(itemId, new THREE.Vector3(x, 0, z)).discarded = discarded === true;
   }
@@ -2279,22 +2482,72 @@ function applyCheckpointProgress(checkpoint) {
     for (const roomId of gate.roomIds) setGateWallFrameVisible(gate, roomId, saved.visibleFrames.includes(roomId));
   }
   updateHealthUi();
-  updateInventoryUi();
   updateQuestUi();
+}
+
+// What people say, by their role and the chapter, when the story does not need
+// them right now.
+const SMALL_TALK = {
+  Hunter: {
+    shore: 'One bell is quiet, and another answers. I can follow any trail in the forest, but none across the water.',
+  },
+  'Town guard': {
+    shore: 'The coast road stays shut until someone can say where that bell is. Vale reads old charts.',
+    home: 'I heard it stop from up here. Rowan will want to hear it from you.',
+  },
+  Artificer: {
+    shore: 'Past the harbor, across the pier, then west along the wrecks. Elin has the key to the coast road.',
+    home: 'Two bells from one mold, and both quiet at last. Go and tell Rowan.',
+  },
+};
+
+// The hero sets out as soon as whoever sees them off has spoken.
+function setOut(npc, words, note) {
+  clearClickMove();
+  state.teleporting = true;
+  showDialogue(npc.name, words, 1500);
+  setToast(note, 1500);
+  trailTimeout = window.setTimeout(() => {
+    trailTimeout = null;
+    enterDungeon();
+  }, 900);
+}
+
+function readChart(npc) {
+  state.chartRead = true;
+  showDialogue(
+    npc.name,
+    'A ship lost with a bell aboard, cast beside our own. They were made to answer each other, and hers rings from the wreck on Saltgrave Shore. Ask Elin to open the coast road.',
+    9000,
+  );
+  playSfx('earned');
+  updateQuestUi();
+  updateMinimap(0, true);
+  saveCheckpoint();
+  diagnostics?.publish(true);
 }
 
 function talkToTownNpc(npc) {
   if (!npc || state.teleporting) return;
   npc.face(player.root.position);
-  if (npc.role === 'Hunter') {
-    clearClickMove();
-    state.teleporting = true;
-    showDialogue(npc.name, 'The old bell has started ringing below the hill. Follow my mark into the crypt.', 1500);
-    setToast('The hunter opens a trail beneath Ravenrest…', 1500);
-    trailTimeout = window.setTimeout(() => {
-      trailTimeout = null;
-      enterDungeon();
-    }, 900);
+  const step = storyStep(npc.role, state);
+  if (step === 'read-chart') {
+    readChart(npc);
+    return;
+  }
+  if (step === 'finish') {
+    showDialogue(npc.name, `Listen to that, ${kit.hero.name}. Nothing at all. Sleep well. Tonight, everyone will.`, 5200);
+    finishRun(true);
+    return;
+  }
+  if (step === 'leave') {
+    if (state.chapter === 'shore') setOut(npc, 'Then we know where to go. The coast road is open. Mind the tide.', 'The gate to the coast road swings open…');
+    else setOut(npc, 'The old bell has started ringing below the hill. Follow my mark into the crypt.', 'The hunter opens a trail beneath Ravenrest…');
+    return;
+  }
+  const words = SMALL_TALK[npc.role]?.[state.chapter];
+  if (words) {
+    showDialogue(npc.name, words, 5200);
     return;
   }
   if (npc.role === 'Town guard') {
@@ -2393,7 +2646,14 @@ function updateProgression() {
   if (state.started) {
     playSfx('room');
     addCameraFeedback(0.035, 1.1);
-    if (traversedGate) setToast(isForest(transition.roomId) ? 'The brambles close behind you.' : 'The gate closes and the previous chamber fades into the dark.');
+    if (traversedGate) {
+      setToast({
+        crypt: 'The gate closes and the previous chamber fades into the dark.',
+        forest: 'The brambles close behind you.',
+        shore: 'The driftwood falls shut behind you.',
+      }[regionOf(transition.roomId)]);
+      if (livingIn(transition.roomId) > 0) tollShoreBell();
+    }
   }
   // The gate has closed behind the hero, so bring any straggling beast through.
   leftBehind(state.companions, ZONE_BY_ID.get(transition.roomId), positionOf).forEach(placeCompanionBesideHero);
@@ -2402,11 +2662,8 @@ function updateProgression() {
 }
 
 function runObjectivesComplete() {
-  return evaluateObjectivesComplete({
-    seals: state.seals,
-    archiveKey: state.archiveKey,
-    wardenSpoilsOpened: chestById('warden-spoils')?.opened,
-    enemies,
+  return state.chapter === 'home' || journeyComplete(state.chapter, {
+    seals: state.seals, archiveKey: state.archiveKey, isOpened, enemies, roomBranch: ROOM_BRANCH,
   });
 }
 
@@ -2557,7 +2814,7 @@ function updateHealthUi() {
 
 function updateProgressUi() {
   const { level, share } = heroProgress();
-  levelLine.classList.toggle('is-hidden', state.mode === 'town');
+  levelLine.classList.toggle('is-hidden', !isRunUnderWay(state));
   levelValue.textContent = `LEVEL ${level}`;
   levelFill.style.transform = `scaleX(${share.toFixed(3)})`;
 }
@@ -2951,6 +3208,7 @@ function gateVerdict(gate, crossing) {
     crossing,
     seals: state.seals,
     archiveKey: state.archiveKey,
+    isOpened,
   });
 }
 
@@ -2965,6 +3223,7 @@ const GATE_LOCK_KIND_BY_CODE = {
   'west-seal': 'seals',
   'east-seal': 'seals',
   'archive-key': 'archive',
+  'sea-bell': 'seals',
   'other-side': 'shut',
 };
 
@@ -3014,17 +3273,20 @@ function chestBlockReason(chest) {
 
 // Objective ladder, first match wins. Each row is the full rule for one
 // stage of the delve; adding a stage is a row, not another else-if.
-const OBJECTIVE_LADDER = [
+const foundSoFar = () => `${state.openedChests} of ${WORLD_DATA.chests.length} caches found.`;
+const OUTCOMES = [
   {
     when: () => state.finished,
-    title: 'Delve complete',
+    title: 'Both bells are silent',
     detail: () => 'Ravenrest sleeps without the bell tonight.',
   },
   {
     when: () => state.failed,
-    title: 'The crypt wins',
+    title: () => (state.chapter === 'shore' ? 'The sea keeps you' : 'The crypt wins'),
     detail: () => 'Take a breath, then try the route again.',
   },
+];
+const CRYPT_LADDER = [
   {
     when: () => !state.started,
     title: 'Enter the crypt',
@@ -3057,12 +3319,12 @@ const OBJECTIVE_LADDER = [
     detail: () => 'Step out of the marks on the floor, and break its casts with key 2.',
   },
   {
-    when: () => !chestById('warden-spoils')?.opened,
+    when: () => !isOpened('warden-spoils'),
     title: 'Claim the Warden\'s spoils',
     detail: () => 'The reliquary beside the stairs is no longer sealed.',
   },
   {
-    when: () => !isForest(state.currentRoomId),
+    when: () => regionOf(state.currentRoomId) === 'crypt',
     title: 'Climb out of the crypt',
     detail: () => 'The stairs behind the Warden\'s throne lead up into the Gloamwood.',
   },
@@ -3070,35 +3332,90 @@ const OBJECTIVE_LADDER = [
     when: () => livingIn('forestStones') > 0,
     title: 'Find the road through the Gloamwood',
     detail: () => (livingIn('forestGlade') + livingIn('forestCamp') > 0
-      ? 'The road home runs past the raiders\' camp. Something large circles above the old stones.'
+      ? 'The road home runs past the raiders\' camp. Their grave goods all bear a ship\'s mark.'
       : 'Gloamwing nests among the old stones. There is no way around it.'),
   },
   {
     when: () => true,
     title: 'Go home',
-    detail: () => `${state.openedChests} of ${state.chests.length} caches found. Ravenrest's lights are at the end of the road.`,
+    detail: () => `${foundSoFar()} Ravenrest's lights are at the end of the road.`,
   },
 ];
 
+const SHORE_LADDER = [
+  {
+    when: () => livingIn('shoreCamp') > 0,
+    title: 'Follow the bell',
+    detail: () => 'The coves lead west along the dunes, then back past the wreckers\' camp. Mother Gall sells what the dead bring up.',
+  },
+  {
+    when: () => livingIn('shoreHarbor') > 0,
+    title: 'Reach the Old Harbor',
+    detail: () => 'One ship still lies at the docks. Whatever sank the others waits there too.',
+  },
+  {
+    when: () => livingIn('shoreWreck') > 0,
+    title: 'Silence the drowned bell',
+    detail: () => 'Cross the pier, then follow the wrecks west. Every toll calls up more of Captain Morrow\'s crew.',
+  },
+  {
+    when: () => !isOpened('captain-chest'),
+    title: 'Open the captain\'s chest',
+    detail: () => 'The bell rings on until someone takes the rope out of it.',
+  },
+  {
+    when: () => true,
+    title: 'Go home',
+    detail: () => `${foundSoFar()} The cliff path behind the wreck leads up to Ravenrest.`,
+  },
+];
+
+const VILLAGE_LADDER = [
+  {
+    when: () => state.chapter === 'crypt',
+    title: 'Find the hunter',
+    detail: () => 'Speak with Ranger Rowan at the archery yard to enter the Forgotten Crypt.',
+  },
+  {
+    when: () => state.chapter === 'home',
+    title: 'Tell Rowan it is over',
+    detail: () => 'Ranger Rowan waits by the archery yard. Both bells are silent.',
+  },
+  {
+    when: () => !state.chartRead,
+    title: 'Show Vale the torn chart',
+    detail: () => 'It lay among the Warden\'s spoils. Tinker Vale, by the forge, can read old charts.',
+  },
+  {
+    when: () => true,
+    title: 'Take the coast road',
+    detail: () => 'Spend your skill points with K, then ask Guard Elin to open the road to Saltgrave Shore.',
+  },
+];
+
+function currentObjective() {
+  const ladder = state.mode === 'town' ? VILLAGE_LADDER : state.chapter === 'shore' ? SHORE_LADDER : CRYPT_LADDER;
+  const { title, detail } = [...OUTCOMES, ...ladder].find((entry) => entry.when());
+  return { title: typeof title === 'function' ? title() : title, detail: detail() };
+}
+
 function updateQuestUi() {
+  const { title, detail } = currentObjective();
+  objective.textContent = title;
+  objectiveDetail.textContent = detail;
   if (state.mode === 'town') {
     threatValue.textContent = 'SAFE';
-    objective.textContent = 'Find the hunter';
-    objectiveDetail.textContent = 'Speak with Ranger Rowan at the archery yard to enter the Forgotten Crypt.';
     return;
   }
   const threats = livingIn(state.currentRoomId);
   threatValue.textContent = threats > 0 ? `${threats} HERE` : 'CLEAR';
-  const stage = OBJECTIVE_LADDER.find((entry) => entry.when());
-  objective.textContent = typeof stage.title === 'function' ? stage.title() : stage.title;
-  objectiveDetail.textContent = stage.detail();
 }
 
 const isNear = ({ roomId, position: [x, z] }, reach) => roomId === state.currentRoomId
   && Math.hypot(player.root.position.x - x, player.root.position.z - z) <= reach;
 const nearbyPassage = () => WORLD_DATA.passages.find((passage) => isNear(passage, INTERACT_RADII.passage)) ?? null;
 const passageBlockReason = (passage) => passageBlock({
-  passage, living: livingIn(state.currentRoomId), isOpened: (id) => chestById(id)?.opened,
+  passage, living: livingIn(state.currentRoomId), isOpened,
 });
 
 // The prompt and E key use the same interaction priority.
@@ -3133,7 +3450,7 @@ function updateInteractionUi() {
     const nearbyNpc = npcInReach();
     if (state.teleporting) {
       interaction.classList.remove('is-hidden');
-      interaction.textContent = 'The hunter is opening the crypt path…';
+      interaction.textContent = state.chapter === 'shore' ? 'Elin is opening the coast road…' : 'The hunter is opening the crypt path…';
     } else if (nearbyNpc) {
       interaction.classList.remove('is-hidden');
       interaction.innerHTML = `Press <kbd>E</kbd> to speak with ${nearbyNpc.name}`;
@@ -3528,7 +3845,7 @@ function updateTownNpcNameplates() {
       && y > 20 && y < window.innerHeight + 40;
     nameplate.element.classList.toggle('is-hidden', !visible);
     if (!visible) continue;
-    nameplate.element.classList.toggle('is-hunter', npc.role === 'Hunter');
+    nameplate.element.classList.toggle('is-hunter', npc.role === storyRole(state));
     nameplate.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
   }
   if (townDummy?.nameplate) {
@@ -3729,7 +4046,8 @@ const COMBAT_EFFECTS = {
   },
 
   'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered, tick, staggers }) {
-    if (source !== 'foe' && source !== 'trap') runTracker.recordPlayerDamageDealt(amount);
+    // Practice in the village is no part of the run.
+    if (state.mode === 'dungeon' && source !== 'foe' && source !== 'trap') runTracker.recordPlayerDamageDealt(amount);
     const color = source === 'burn' ? '#ff8c42' : (ability ?? definition)?.color ?? '#ffb070';
     const { position } = enemy.root;
     if (source === 'burn') spellShow.burned(position);
@@ -4511,9 +4829,14 @@ function openChest(chest) {
     spawnCombatText(chest.position, 'ARCHIVE KEY', '#c9b2f0', 1.8);
     setToast('The Archive key hums toward the eastern door.', 2400);
   } else if (chest.kind === 'final') {
-    spawnCombatText(chest.position, 'WARDEN’S SPOILS', '#f2cf7c', 1.8);
-    setToast('The Warden’s spoils are yours. Night air drifts down the stairs.', 2800);
-    landmarks.openStairs();
+    spawnCombatText(chest.position, chest.id === 'captain-chest' ? 'THE BELL FALLS SILENT' : 'WARDEN’S SPOILS', '#f2cf7c', 1.8);
+    if (chest.id === 'captain-chest') {
+      sceneries.shore.silence();
+      setToast('Captain Morrow’s bell falls still. For the first time in weeks, only the sea is loud.', 3600);
+    } else {
+      setToast('The Warden’s spoils are yours, and a torn sea chart with them. Night air drifts down the stairs.', 3600);
+      landmarks.openStairs();
+    }
   } else {
     spawnCombatText(chest.position, 'RENEWED', '#9fe1bb', 1.8);
     setToast(`${chest.name} restores vitality and hastens your abilities.`);
@@ -4573,8 +4896,8 @@ function takePassage(passage) {
   saveCheckpoint();
   updateModeUi();
   playSfx('stairs');
-  spellShow.arrived(player.root.position, isForest(roomId) ? 0x9fe0b0 : 0xb890ff);
-  setToast(isForest(roomId)
+  spellShow.arrived(player.root.position, regionOf(roomId) === 'forest' ? 0x9fe0b0 : 0xb890ff);
+  setToast(regionOf(roomId) === 'forest'
     ? 'You climb out into the Gloamwood. Ravenrest lies on the far side.'
     : 'You climb back down into the crypt.', 3200);
   return true;
@@ -4659,27 +4982,13 @@ function finishRun(success) {
   }
   clearInputState();
   controls.enabled = false;
-  combat.clearEffects();
-  stopHeroAction();
-  for (const enemy of enemies) {
-    enemy.pendingEnemyAttack = null;
-    enemy.nameplate?.element.classList.add('is-hidden');
-  }
-  for (const { nameplate } of companionActors) nameplate.element.classList.add('is-hidden');
-  for (const label of [bossBar, gateSign]) label.classList.add('is-hidden');
-  bossShown = null;
-  wardDome.mesh.visible = false;
-  frostCages?.clear();
-  foeShow.clear();
-  hitFlash?.clear();
-  combatTextPool.clear();
-  castBar.classList.add('is-hidden');
+  clearCombatView();
   const stats = runTracker.getStats(state.elapsed);
   renderRunSummary(stats);
   if (success) {
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
-    endTitle.textContent = 'Home before dawn.';
-    endCopy.textContent = `Crypt and forest crossed as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
+    endTitle.textContent = 'Both bells are silent.';
+    endCopy.textContent = `Ravenrest sleeps without the bell tonight. Crypt, forest, and shore crossed as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
     restartButton.textContent = 'Run it again';
     const earnedIds = runTracker.evaluateVictoryDeeds(state.elapsed, { difficulty: state.difficulty, champions: heroProgress().champions });
     const { record, newlyUnlocked } = recordDeedProgress(saveStorage, {
@@ -4694,8 +5003,8 @@ function finishRun(success) {
     renderDeathRecap([]);
     renderDeedsPanel();
   } else {
-    endEyebrow.textContent = 'THE CRYPT WINS';
-    endTitle.textContent = 'The lanterns go dark.';
+    endEyebrow.textContent = state.chapter === 'shore' ? 'THE SEA KEEPS YOU' : 'THE CRYPT WINS';
+    endTitle.textContent = state.chapter === 'shore' ? 'The tide comes in.' : 'The lanterns go dark.';
     endCopy.textContent = checkpoint
       ? 'Retry from the last chamber you entered with full vitality, or start a new delve.'
       : 'Try again and keep the dead at sword’s reach.';
@@ -4806,25 +5115,23 @@ async function loadVillageModels() {
 const MODELS_PER_STEP = 4;
 
 // All of them are fetched at once, and unpacked a few at a time.
-function* loadCryptModels() {
-  const entries = Object.entries(ASSETS).filter(([key]) => !VILLAGE_ASSETS.has(key));
-  const files = entries.map(async ([, url]) => {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(`${url} answered ${answer.status}.`);
+function* loadModels(keys) {
+  const missing = [...keys].filter((key) => !assets.has(key));
+  const files = missing.map(async (key) => {
+    const answer = await fetch(ASSETS[key]);
+    if (!answer.ok) throw new Error(`${ASSETS[key]} answered ${answer.status}.`);
     return answer.arrayBuffer();
   });
   // Whoever waits for a file hears that it failed. The others need no one to listen.
   for (const file of files) file.catch(() => {});
-  const unpack = async ([key], index) => assets.set(key, await loader.parseAsync(await files[index], ''));
-  for (let first = 0; first < entries.length; first += MODELS_PER_STEP) {
-    yield Promise.all(entries.slice(first, first + MODELS_PER_STEP).map((entry, at) => unpack(entry, first + at)));
+  const unpack = async (key, index) => assets.set(key, await loader.parseAsync(await files[index], ''));
+  for (let first = 0; first < missing.length; first += MODELS_PER_STEP) {
+    yield Promise.all(missing.slice(first, first + MODELS_PER_STEP).map((key, at) => unpack(key, first + at)));
   }
   linkSharedParts(ASSETS);
   // Put in their hands before the parts are joined, so arms cost no draw call.
-  for (const [holder, weapon, hand] of [
-    ['skeletonMage', 'skeletonStaff', 'handslot.r'], ['skeletonMinion', 'skeletonAxe', 'handslot.r'], ['skeletonShield', 'shield', 'handslot.l'],
-  ]) attachEquipment(assets.get(holder).scene, weapon, hand);
-  for (const [key] of entries) {
+  for (const [holder, weapon, hand] of HELD) if (missing.includes(holder)) attachEquipment(assets.get(holder).scene, weapon, hand);
+  for (const key of missing) {
     mergeCharacter(assets.get(key).scene);
     yield;
   }
@@ -4985,7 +5292,7 @@ function updateTownActors(delta) {
     npc.update(delta);
     // Whoever the hero walks up to stops and turns to them.
     const met = player.root.position.distanceTo(npc.root.position) < POLITE_DISTANCE;
-    if (met || !updateTownNpcPatrol(npc, delta)) {
+    if (met || staysAtPost(npc.role, state) || !updateTownNpcPatrol(npc, delta)) {
       npc.face(player.root.position);
       npc.play(['idle', 'idle_combat']);
     }
@@ -4995,8 +5302,8 @@ function updateTownActors(delta) {
 function animate() {
   requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
-  if (renderingPaused || cryptHurried) return;
-  if (state.loaded && !cryptReady) cryptJob?.run(Math.max(BUILD_MS_PER_FRAME, rawDelta * 1000 * BUILD_SHARE));
+  if (renderingPaused || isBuildingHurried) return;
+  if (state.loaded && building && !building.isReady) building.job.run(Math.max(BUILD_MS_PER_FRAME, rawDelta * 1000 * BUILD_SHARE));
   const frameMs = frameCadence.advance(rawDelta * 1000, settings.fpsCap);
   if (frameMs === null) return;
   const frameDelta = frameMs / 1000;
@@ -5011,13 +5318,9 @@ function animate() {
     updateWeaponState(delta);
     if (state.mode === 'dungeon') {
       updateProgression();
-      if (isRunVictory({
-        objectivesComplete: runObjectivesComplete(),
-        distanceToExit: player.root.position.distanceTo(state.exitPosition),
-      })) {
-        finishRun(true);
-      }
-      if (isRunActive() && state.started && state.combatStarted) foes.step(delta);
+      const { x, z } = player.root.position;
+      if (isJourneyOver(state.chapter, { objectivesComplete: runObjectivesComplete(), x, z })) comeHome();
+      if (state.mode === 'dungeon' && state.started && state.combatStarted) foes.step(delta);
       for (const enemy of enemies) updateFoeBody(enemy, delta);
       if (isRunActive()) {
         updateCompanions(delta);
@@ -5053,12 +5356,12 @@ function animate() {
       const wardenPhaseTwo = isWardenPhaseTwo();
       updateDungeonLightFlicker(state.elapsed);
       moodLighting.update(delta);
-      if (isForest(state.currentRoomId)) forest.update(delta, state.ambientTime, moodLighting, spellFx, player.root.position, settings.reducedMotion);
-      else {
-        cryptFinish.update(state.ambientTime);
-        cryptScenery.update(state.ambientTime, moodLighting.beam);
-      }
-      landmarks.update(delta);
+      const region = regionOf(state.currentRoomId);
+      if (region === 'crypt') {
+        finishes.crypt.update(state.ambientTime);
+        sceneries.crypt.update(state.ambientTime, moodLighting.beam);
+      } else sceneries[region].update(delta, state.ambientTime, moodLighting, spellFx, player.root.position, settings.reducedMotion);
+      landmarks?.update(delta);
       updateMist(delta);
       updateSlowEffects(delta);
       torchFx?.update(state.ambientTime, visibleZoneIds, camera.quaternion);
@@ -5297,8 +5600,10 @@ const bytesOf = ({ attributes, index }) => Object.values(attributes).reduce((sum
 
 // Shaders first, then shapes, so neither a new room nor the first cast or drop
 // makes anyone wait.
-function* prepareCryptGraphics() {
+function* prepareJourneyGraphics() {
   const lootSamples = createLootSamples();
+  // No sea is in sight of the crypt, but its shader has to be ready by the shore.
+  lootSamples.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), seaMaterial));
   scene.add(lootSamples);
   const meshes = [];
   for (const root of [scene, combatFxRoot, player.root]) root.traverse((object) => { if (object.material) meshes.push(object); });
@@ -5332,7 +5637,7 @@ function* prepareCryptGraphics() {
   yield;
   parkFoeEffects(true);
   parkMarker(clickMoveMarkerDungeon, true);
-  cryptParticles.update(0, new Set(['entrance', 'hub']), false);
+  cryptParticles.update(0, new Set([JOURNEYS[building.journey].entrance.roomId]), false);
   drawStep();
   parkMarker(clickMoveMarkerDungeon, false);
   parkFoeEffects(false);
@@ -5398,11 +5703,17 @@ async function start() {
     buildVillage();
     runAll(townShade.bake(renderer, [townWorldGroup]));
     await prepareVillageGraphics();
-    cryptJob = createJob(buildCrypt(), { onStep: diagnostics?.noteBuildStep });
-    // Someone in the middle of a run has nothing to do in the village.
-    if (savedRun) {
-      setLoading(0.96, 'Finding the way back down');
-      await hurryCrypt();
+    const story = savedRun && storyFromCheckpoint(savedRun);
+    if (story) {
+      state.chapter = story.chapter;
+      state.chartRead = story.chartRead;
+      rememberJourneys(savedRun);
+    }
+    if (state.chapter !== 'home') startBuilding(state.chapter);
+    // Someone in the middle of a journey has nothing to do in the village.
+    if (story && !story.inTown) {
+      setLoading(0.96, state.chapter === 'shore' ? 'Finding the way back to the shore' : 'Finding the way back down');
+      await hurryJourney();
     }
     state.loaded = true;
     applySettingsEffects();
@@ -5411,15 +5722,16 @@ async function start() {
     updateInventoryUi();
     updateMinimap(0, true);
     setLoading(1, 'Ravenrest is awake');
-    window.setTimeout(() => { if (!awaitingCrypt) loadingScreen.classList.add('is-hidden'); }, 420);
-    if (savedRun) enterDungeon(savedRun);
+    window.setTimeout(() => { if (!isAwaitingJourney) loadingScreen.classList.add('is-hidden'); }, 420);
+    if (story?.inTown) resumeInVillage(savedRun);
+    else if (savedRun) enterDungeon(savedRun);
     else if (hasOutdatedCheckpoint(saveStorage)) {
       clearCheckpoint(saveStorage);
       setToast('The crypt has been dug anew, so your last run cannot go on. Your records and your hero are safe.', 6000);
     } else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
     window.__villageReady = true;
     // Tests have no use for a stroll, unless they ask for one.
-    await (diagnostics && !pageParams.has('stroll') ? hurryCrypt() : cryptJob.done);
+    if (building) await (diagnostics && !pageParams.has('stroll') ? hurryJourney() : building.done);
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {
@@ -5493,12 +5805,13 @@ const diagnostics = E2E_ENABLED ? installDiagnostics({
   countLivingEnemies,
   getThreats: () => foes.threats(),
   runObjectivesComplete,
-  chestById,
+  isOpened,
   updateZoneVisibility,
   restoreShade,
   enterDungeon,
   talkToTownNpc,
   updateProgression,
+  isWalkable,
   moveActorWithinMap,
   walkToward,
   createLootVisual,

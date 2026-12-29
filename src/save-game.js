@@ -5,7 +5,7 @@
 import { planRun } from './game/crypt-plan.js';
 import { normalizeHeroChoice } from './game/heroes.js';
 import { pointsSpent, progressOf, withoutSkill } from './game/skill-tree.js';
-import { zoneContains } from './game/world-rules.js';
+import { CHAPTERS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
 
@@ -41,6 +41,19 @@ export function heroChoiceFromCheckpoint({ heroId, signatureId, learned, seed, d
   return choice;
 }
 
+// How far the story is. Runs saved before there was a shore have none of this,
+// and are all in the crypt or the forest.
+export const storyFromCheckpoint = ({ chapter = 'crypt', chartRead = false, inTown = false }) => ({ chapter, chartRead, inTown });
+
+function isValidStory(value, world) {
+  const { chapter, chartRead, inTown } = storyFromCheckpoint(value);
+  if (!CHAPTERS.includes(chapter) || !isBoolean(chartRead) || !isBoolean(inTown)) return false;
+  if (chapter === 'crypt') return !chartRead && !inTown && journeyOf(world.roomBranch, value.roomId) === 'crypt';
+  if (!value.openedChests.includes('warden-spoils')) return false;
+  if (chapter === 'home') return inTown && value.openedChests.includes('captain-chest');
+  return inTown || (chartRead && journeyOf(world.roomBranch, value.roomId) === 'shore');
+}
+
 export function isValidCheckpoint(value, world) {
   if (!value || typeof value !== 'object' || value.version !== CHECKPOINT_VERSION) return false;
   if (!Number.isInteger(value.seed)) return false;
@@ -71,6 +84,7 @@ export function isValidCheckpoint(value, world) {
     && isBoolean(value.bellRung)
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
+    && isValidStory(value, world)
     && (value.runStats === undefined || isValidRunStats(value.runStats))
     && difficultyIds.has(value.difficulty)
     && (value.companions === undefined || Array.isArray(value.companions))

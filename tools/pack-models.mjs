@@ -36,7 +36,7 @@ const BEAST_CLIPS = ['Attack', 'Attack_Headbutt', 'Death', 'Gallop', 'Idle_HitRe
 
 const JOBS = [
   { from: 'chars/players/knight.glb', to: 'chars/players/hero_clips.glb', clips: HERO_CLIPS, clipsOnly: true },
-  ...['knight', 'ranger', 'rogue', 'mage', 'barbarian'].map((name) => ({
+  ...['knight', 'ranger', 'rogue', 'rogue_hooded', 'mage', 'barbarian'].map((name) => ({
     from: `chars/players/${name}.glb`, to: `chars/players/${name}.glb`, clips: [],
   })),
   ...['mage', 'warrior', 'golem'].map((name) => ({
@@ -54,6 +54,7 @@ const JOBS = [
   })),
   { from: 'creatures/spider.glb', to: 'chars/enemies/spider.glb', clips: SPIDER_CLIPS },
   { from: 'creatures/goblin.glb', to: 'chars/enemies/goblin.glb', clips: ['Attack', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Run', 'Walk'] },
+  { from: 'creatures/crabenemy.glb', to: 'chars/enemies/crabenemy.glb', clips: ['Bite_Front', 'Bite_InPlace', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Walk'] },
   { from: 'creatures/velociraptor.glb', to: 'chars/enemies/velociraptor.glb', clips: ['Velociraptor_Attack', 'Velociraptor_Death', 'Velociraptor_Idle', 'Velociraptor_Jump', 'Velociraptor_Run', 'Velociraptor_Walk'] },
   { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
@@ -73,9 +74,12 @@ const JOBS = [
   ...['mushroom', 'rock_1', 'rock_2', 'rock_3'].map((name) => ({
     from: `foliage/${name}.glb`, to: `foliage/${name}.glb`, clips: [],
   })),
-  ...['hexr_windmill', 'hexr_church', 'camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll'].map((name) => ({
-    from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [],
-  })),
+  ...[
+    'hexr_windmill', 'hexr_church', 'camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll',
+    'beach_palm_1', 'beach_palm_2', 'beach_palm_3', 'beach_rock_sand_a', 'beach_rock_sand_b', 'beach_rock_sand_c',
+    'beach_dock', 'beach_dock_broken', 'beach_cannon', 'beach_anchor', 'beach_house', 'beach_ship', 'hex_ship_blue',
+  ].map((name) => ({ from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [] })),
+  { from: 'props/rowboat.glb', to: 'props/rowboat.glb', clips: [] },
 ];
 
 function readGlb(path) {

@@ -116,7 +116,25 @@
     "goldRocks": "/assets/models/dungeon/rocks_gold.glb",
     "keg": "/assets/models/dungeon/keg_decorated.glb",
     "townWindmill": "/assets/models/biome/hexr_windmill.glb",
-    "townChurch": "/assets/models/biome/hexr_church.glb"
+    "townChurch": "/assets/models/biome/hexr_church.glb",
+    "crab": "/assets/models/chars/enemies/crabenemy.glb",
+    "wrecker": "/assets/models/chars/players/rogue_hooded.glb",
+    "wreckerBrute": "/assets/models/chars/players/barbarian.glb",
+    "drownedCaptain": "/assets/models/chars/enemies/skeleton_mage.glb",
+    "palmA": "/assets/models/biome/beach_palm_1.glb",
+    "palmB": "/assets/models/biome/beach_palm_2.glb",
+    "palmC": "/assets/models/biome/beach_palm_3.glb",
+    "seaRockA": "/assets/models/biome/beach_rock_sand_a.glb",
+    "seaRockB": "/assets/models/biome/beach_rock_sand_b.glb",
+    "seaRockC": "/assets/models/biome/beach_rock_sand_c.glb",
+    "dock": "/assets/models/biome/beach_dock.glb",
+    "dockBroken": "/assets/models/biome/beach_dock_broken.glb",
+    "cannon": "/assets/models/biome/beach_cannon.glb",
+    "anchor": "/assets/models/biome/beach_anchor.glb",
+    "hullHouse": "/assets/models/biome/beach_house.glb",
+    "longboat": "/assets/models/biome/beach_ship.glb",
+    "rowboat": "/assets/models/props/rowboat.glb",
+    "sailingShip": "/assets/models/biome/hex_ship_blue.glb"
   },
   "actions": {
     "attack": { "name": "Attack", "keys": ["Digit1", "Numpad1"] },
@@ -201,6 +219,53 @@
       "color": "#c49ae6",
       "description": "All damage +12%.",
       "damage": { "attack": 1.12, "interrupt": 1.12, "key3": 1.12, "signature": 1.12, "key7": 1.12, "key8": 1.12 }
+    },
+    "tidecutter": {
+      "name": "Tidecutter",
+      "kind": "equipment",
+      "rarity": "legendary",
+      "glyph": "⚔",
+      "color": "#5fe0d0",
+      "description": "Main attack damage +50%.",
+      "damage": { "attack": 1.5 }
+    },
+    "barnacleShell": {
+      "name": "Old Barnacle's Shell",
+      "kind": "equipment",
+      "rarity": "legendary",
+      "glyph": "◓",
+      "color": "#ff9a7a",
+      "description": "Guard is ready 35% sooner, and Heal 30% sooner.",
+      "cooldown": { "guard": 0.65, "heal": 0.7 }
+    },
+    "powderHorn": {
+      "name": "Bram's Powder Horn",
+      "kind": "equipment",
+      "rarity": "legendary",
+      "glyph": "✹",
+      "color": "#ffb03c",
+      "description": "Key 6 is ready 30% sooner and hits 40% harder.",
+      "damage": { "signature": 1.4 },
+      "cooldown": { "signature": 0.7 }
+    },
+    "widowLamp": {
+      "name": "The Widow's Lamp",
+      "kind": "equipment",
+      "rarity": "legendary",
+      "glyph": "❂",
+      "color": "#a8d0ff",
+      "description": "Keys 3, 7 and 8 are ready 25% sooner and hit 20% harder.",
+      "damage": { "key3": 1.2, "key7": 1.2, "key8": 1.2 },
+      "cooldown": { "key3": 0.75, "key7": 0.75, "key8": 0.75 }
+    },
+    "fathomPearl": {
+      "name": "Fathom's Pearl",
+      "kind": "equipment",
+      "rarity": "legendary",
+      "glyph": "●",
+      "color": "#7ab4ff",
+      "description": "All damage +22%.",
+      "damage": { "attack": 1.22, "interrupt": 1.22, "key3": 1.22, "signature": 1.22, "key7": 1.22, "key8": 1.22 }
     }
   },
   "enemyProfiles": {
@@ -361,17 +426,127 @@
         {"type": "summon", "label": "HUNTING CRY", "color": "#7fd05a", "calls": "raptor", "count": 2, "windup": 1.6, "cooldown": 24, "first": 0.8, "phase": 1},
         {"type": "circle", "label": "EMBER RAIN", "color": "#ff6a1c", "count": 6, "spread": 4.6, "radius": 2, "damage": 12, "windup": 1.45, "cooldown": 6.5, "first": 2, "phase": 2}
       ]
+    },
+    "crab": {
+      "stands": "close", "name": "Shore Crab", "assetKey": "crab", "height": 0.95, "maxHp": 62, "speed": 1.75, "xp": 5, "damage": 2, "desiredRange": 1.4, "attackRange": 1.95, "attackCooldown": 1.4, "windup": 0.24
+    },
+    "pincer": {
+      "stands": "close", "name": "Shellback", "assetKey": "crab", "height": 1.55, "maxHp": 175, "shield": 80, "speed": 1.05, "xp": 11, "loot": "healingDraft", "damage": 3, "desiredRange": 1.7, "attackRange": 2.3, "attackCooldown": 2.0, "windup": 0.34,
+      "moves": [
+        {"type": "circle", "at": "self", "label": "CLAW SLAM", "color": "#ffd08a", "radius": 2.7, "damage": 8, "windup": 1.2, "cooldown": 5.6, "first": 2.2, "range": 3, "interruptible": false, "act": "slam"}
+      ]
+    },
+    "deckhand": {
+      "stands": "close", "name": "Drowned Deckhand", "assetKey": "skeletonMinion", "height": 1.42, "maxHp": 60, "speed": 1.4, "chaseMult": 1.5, "xp": 5, "damage": 2, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+    },
+    "bosun": {
+      "stands": "close", "name": "Drowned Bosun", "assetKey": "skeletonWarrior", "height": 1.95, "maxHp": 215, "speed": 1.1, "xp": 12, "loot": "healingDraft", "damage": 3, "desiredRange": 1.75, "attackRange": 2.3, "attackCooldown": 1.9, "windup": 0.32,
+      "moves": [
+        {"type": "line", "label": "ANCHOR CHAIN", "color": "#c8ccd8", "length": 6.5, "width": 1.4, "damage": 7, "windup": 1.0, "cooldown": 6, "first": 2.4, "range": 6.5, "minRange": 2.2, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "gunner": {
+      "stands": "far", "name": "Drowned Gunner", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 165, "speed": 1.05, "xp": 11, "loot": "healingDraft", "desiredRange": 6.4, "attackRange": 9,
+      "moves": [
+        {"type": "circle", "label": "POWDER KEG", "hunts": true, "color": "#ffb03c", "radius": 2, "damage": 7, "windup": 1.45, "cooldown": 4, "first": 1.2, "range": 9, "act": "cast"}
+      ]
+    },
+    "siren": {
+      "stands": "far", "name": "Tide Singer", "assetKey": "wraith", "height": 1.6, "maxHp": 170, "speed": 1.0, "xp": 11, "loot": "healingDraft", "floats": 0.35, "desiredRange": 6, "attackRange": 8.5,
+      "moves": [
+        {"type": "heal", "heal": 20, "cooldown": 4.8, "first": 3},
+        {"type": "circle", "label": "UNDERTOW", "color": "#3cc6d8", "radius": 1.8, "damage": 4, "snare": 1.6, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
+      ]
+    },
+    "cutthroat": {
+      "stands": "close", "name": "Wrecker", "assetKey": "wrecker", "height": 1.8, "maxHp": 160, "speed": 1.45, "chaseMult": 1.3, "xp": 10, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.5, "windup": 0.24,
+      "moves": [
+        {"type": "charge", "label": "LUNGE", "hunts": true, "color": "#c8ccd8", "length": 7, "width": 1.2, "damage": 7, "windup": 0.8, "cooldown": 5.4, "first": 1.8, "range": 7.5, "minRange": 2.6, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "brute": {
+      "stands": "close", "name": "Wrecker Brute", "assetKey": "wreckerBrute", "height": 2.3, "maxHp": 360, "speed": 1.05, "xp": 16, "loot": "healingDraft", "damage": 5, "desiredRange": 2.0, "attackRange": 2.7, "attackCooldown": 2.3, "windup": 0.48,
+      "moves": [
+        {"type": "circle", "at": "self", "label": "SAND BREAKER", "color": "#ffd08a", "radius": 3.1, "damage": 10, "windup": 1.35, "cooldown": 6, "first": 2.2, "range": 3.4, "act": "slam"}
+      ]
+    },
+    "oldBarnacle": {
+      "stands": "close", "name": "Old Barnacle", "title": "the crab that grew a reef", "assetKey": "crab", "height": 2.9, "maxHp": 1250, "shield": 260, "speed": 1.05, "xp": 0, "loot": "barnacleShell", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.4, "windup": 0.5,
+      "moves": [
+        {"type": "shield", "cooldown": 17, "first": 15},
+        {"type": "charge", "label": "SIDEWAYS RUSH", "color": "#ffd08a", "length": 12, "width": 2.4, "damage": 11, "dazed": 2.4, "windup": 1.05, "cooldown": 7.5, "first": 3, "minRange": 2.4, "interruptible": false, "act": "strike"},
+        {"type": "circle", "at": "self", "label": "REEF QUAKE", "color": "#3cc6d8", "radius": 4, "damage": 11, "windup": 1.35, "cooldown": 7, "first": 4.5, "range": 4.6, "act": "slam"},
+        {"type": "summon", "label": "SCUTTLE", "color": "#ffd08a", "calls": "crab", "count": 3, "windup": 1.6, "cooldown": 16, "first": 7}
+      ]
+    },
+    "powderBram": {
+      "stands": "close", "name": "Blackpowder Bram", "title": "who never counted the kegs", "assetKey": "wreckerBrute", "height": 2.9, "maxHp": 1300, "speed": 1.05, "xp": 0, "loot": "powderHorn", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.2, "windup": 0.46,
+      "moves": [
+        {"type": "line", "label": "BROADSIDE", "color": "#ffb03c", "count": 5, "degrees": 26, "length": 12, "width": 1.3, "damage": 10, "windup": 1.45, "cooldown": 7, "first": 2.5, "act": "cast"},
+        {"type": "circle", "label": "SHORT FUSES", "color": "#ff6a1c", "count": 5, "spread": 4, "radius": 1.9, "damage": 9, "windup": 1.45, "cooldown": 6.5, "first": 5, "range": 12, "act": "cast"},
+        {"type": "leap", "label": "BELLY LAUGH", "color": "#ffd08a", "radius": 2.8, "damage": 11, "windup": 1.05, "cooldown": 8, "first": 7, "minRange": 2.6, "interruptible": false, "act": "leap"}
+      ]
+    },
+    "lanternWidow": {
+      "stands": "close", "name": "The Lantern Widow", "title": "who still waits for one ship", "assetKey": "wraith", "height": 2.8, "maxHp": 1200, "speed": 1.35, "xp": 0, "loot": "widowLamp", "boss": true, "champion": true, "ghost": true, "floats": 0.5, "damage": 5, "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 1.9, "windup": 0.4,
+      "moves": [
+        {"type": "blink", "label": "WRONG LIGHT", "color": "#a8d0ff", "radius": 2.2, "damage": 10, "windup": 0.9, "cooldown": 6.5, "first": 2.5, "interruptible": false, "act": "strike"},
+        {"type": "ring", "label": "LIGHTHOUSE", "color": "#ffe0a0", "inner": 2.8, "radius": 8.5, "damage": 11, "windup": 1.5, "cooldown": 11, "first": 6, "act": "slam"},
+        {"type": "circle", "label": "FALSE LIGHTS", "color": "#a8d0ff", "count": 4, "spread": 3.6, "radius": 1.9, "damage": 9, "snare": 1.4, "windup": 1.45, "cooldown": 6.5, "first": 4, "range": 11}
+      ]
+    },
+    "motherGall": {
+      "stands": "close", "name": "Mother Gall", "title": "who lights the false fires", "assetKey": "wrecker", "height": 2.55, "maxHp": 1500, "speed": 1.45, "xp": 30, "loot": "tidecutter", "boss": true, "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 1.7, "windup": 0.36,
+      "phases": [
+        {"below": 0.5, "label": "Mother Gall whistles for the whole camp!", "haste": 0.15}
+      ],
+      "moves": [
+        {"type": "charge", "label": "CUT AND RUN", "hunts": true, "color": "#c8ccd8", "length": 11, "width": 1.8, "damage": 13, "windup": 0.95, "cooldown": 6.5, "first": 2.2, "minRange": 2.6, "interruptible": false, "act": "strike"},
+        {"type": "line", "label": "FAN OF KNIVES", "color": "#c8ccd8", "count": 5, "degrees": 20, "length": 11, "width": 1, "damage": 11, "windup": 1.45, "cooldown": 7, "first": 4.5, "act": "cast"},
+        {"type": "circle", "label": "FALSE FIRES", "color": "#ff8a3c", "count": 4, "spread": 3.8, "radius": 1.9, "damage": 11, "windup": 1.45, "cooldown": 7.5, "first": 7},
+        {"type": "summon", "label": "TO ME!", "color": "#ffb03c", "calls": "cutthroat", "count": 2, "windup": 1.6, "cooldown": 24, "first": 1, "phase": 1}
+      ]
+    },
+    "fathom": {
+      "stands": "close", "name": "Old Fathom", "title": "what swallowed the harbor", "assetKey": "spitter", "height": 3.4, "maxHp": 1750, "speed": 1.15, "xp": 34, "loot": "fathomPearl", "boss": true, "floats": 0.5, "damage": 5, "desiredRange": 2.6, "attackRange": 3.3, "attackCooldown": 2.0, "windup": 0.44,
+      "phases": [
+        {"below": 0.66, "label": "Old Fathom calls the tide in!", "haste": 0.1},
+        {"below": 0.33, "label": "Old Fathom pulls the whole harbor under!", "haste": 0.2, "shield": 190}
+      ],
+      "moves": [
+        {"type": "line", "label": "TORRENT", "color": "#6fb4ff", "length": 14, "width": 3.4, "damage": 14, "windup": 1.45, "cooldown": 7, "first": 2.5, "act": "cast"},
+        {"type": "ring", "label": "UNDERTOW", "color": "#3cc6d8", "inner": 3, "radius": 9, "damage": 12, "windup": 1.5, "cooldown": 12, "first": 7, "act": "slam"},
+        {"type": "leap", "label": "BREACH", "hunts": true, "color": "#6fb4ff", "radius": 3, "damage": 14, "windup": 1.1, "cooldown": 8.5, "first": 5, "minRange": 3, "interruptible": false, "act": "leap"},
+        {"type": "summon", "label": "LOW TIDE", "color": "#3cc6d8", "calls": "spitter", "count": 2, "windup": 1.6, "cooldown": 24, "first": 1, "phase": 1},
+        {"type": "circle", "label": "WATERSPOUTS", "color": "#6fb4ff", "count": 6, "spread": 4.4, "radius": 1.9, "damage": 12, "windup": 1.45, "cooldown": 6.5, "first": 2, "phase": 2}
+      ]
+    },
+    "captain": {
+      "stands": "close", "name": "Captain Morrow", "title": "who rings the other bell", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
+      "phases": [
+        {"below": 0.7, "label": "Captain Morrow rings for the crew. All hands!", "haste": 0.1},
+        {"below": 0.35, "label": "The drowned bell will not stop ringing!", "haste": 0.25}
+      ],
+      "moves": [
+        {"type": "ring", "label": "THE OTHER BELL", "color": "#58e0c8", "inner": 3, "radius": 9.5, "damage": 13, "windup": 1.5, "cooldown": 11, "first": 4, "act": "slam"},
+        {"type": "line", "label": "BROADSIDE", "color": "#ffb03c", "count": 3, "degrees": 24, "length": 14, "width": 1.6, "damage": 13, "windup": 1.45, "cooldown": 7, "first": 2, "act": "cast"},
+        {"type": "charge", "label": "BOARDING RUSH", "color": "#c8ccd8", "length": 13, "width": 2.1, "damage": 14, "dazed": 2.4, "windup": 1.05, "cooldown": 8.5, "first": 6, "minRange": 2.6, "interruptible": false, "act": "strike"},
+        {"type": "summon", "label": "ALL HANDS", "color": "#58e0c8", "calls": "deckhand", "count": 4, "windup": 1.6, "cooldown": 20, "first": 0.8, "phase": 1},
+        {"type": "circle", "label": "GRAPESHOT", "color": "#ffb03c", "count": 6, "spread": 4.6, "radius": 2, "damage": 13, "windup": 1.45, "cooldown": 6.5, "first": 3, "phase": 1},
+        {"type": "line", "label": "SPOKES OF THE WHEEL", "color": "#58e0c8", "count": 8, "degrees": 45, "length": 14, "width": 1.5, "damage": 14, "windup": 1.5, "cooldown": 9, "first": 5, "phase": 2, "act": "slam"}
+      ]
     }
   },
   "world": {
-    "minX": -62,
-    "maxX": 66,
-    "minZ": -184,
+    "minX": -78,
+    "maxX": 110,
+    "minZ": -316,
     "maxZ": 37
   },
   "regions": {
     "crypt": { "minX": -62, "maxX": 66, "minZ": -74, "maxZ": 37 },
-    "forest": { "minX": -26, "maxX": 58, "minZ": -188, "maxZ": -96 }
+    "forest": { "minX": -26, "maxX": 58, "minZ": -188, "maxZ": -96 },
+    "shore": { "minX": -78, "maxX": 110, "minZ": -318, "maxZ": -204 }
   },
   "town": {
     "bounds": {
@@ -502,7 +677,29 @@
     {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "region": "forest", "mood": "forest", "strength": 1.55, "might": 1.5},
     {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "region": "forest", "mood": "camp", "strength": 1.55, "might": 1.5},
     {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "region": "forest", "mood": "stones", "strength": 1.3, "might": 1.3},
-    {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"}
+    {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"},
+    {"id": "shoreLanding", "label": "The Coast Road", "branch": "shore", "bounds": {"minX": 18, "maxX": 38, "minZ": -228, "maxZ": -212}, "openings": {"west": [[-224, -216]]}, "region": "shore", "mood": "shore"},
+    {"id": "shoreDunes", "label": "Whispering Dunes", "branch": "shore", "bounds": {"minX": -14, "maxX": 12, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-224, -216]], "west": [[-225, -217]]}, "region": "shore", "mood": "shore", "strength": 1.55, "might": 1.5},
+    {"id": "shoreFlats", "label": "Kelp Flats", "branch": "shore", "bounds": {"minX": -46, "maxX": -20, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-225, -217]], "north": [[-37, -29]]}, "region": "shore", "mood": "shore", "strength": 1.6, "might": 1.5},
+    {"id": "shorePools", "label": "The Tide Pools", "branch": "shore", "bounds": {"minX": -46, "maxX": -18, "minZ": -260, "maxZ": -238}, "openings": {"south": [[-37, -29]], "west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "pools", "strength": 1.6, "might": 1.55, "traps": [
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -41, "z": -244, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -24, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -39, "z": -255.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}
+    ]},
+    {"id": "shoreBurrow", "label": "Barnacle's Burrow", "branch": "shore", "bounds": {"minX": -72, "maxX": -52, "minZ": -259, "maxZ": -239}, "openings": {"east": [[-253, -245]]}, "region": "shore", "mood": "pools", "strength": 1.3, "might": 1.35},
+    {"id": "shoreCamp", "label": "The Wreckers' Camp", "branch": "shore", "bounds": {"minX": -12, "maxX": 14, "minZ": -262, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers", "strength": 1.2, "might": 1.3},
+    {"id": "shoreGrove", "label": "Lantern Palms", "branch": "shore", "bounds": {"minX": 20, "maxX": 44, "minZ": -260, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers", "strength": 1.65, "might": 1.55},
+    {"id": "shoreHarbor", "label": "The Old Harbor", "branch": "shore", "bounds": {"minX": 50, "maxX": 80, "minZ": -264, "maxZ": -238}, "openings": {"west": [[-253, -245]], "south": [[62, 68]], "north": [[70, 78]]}, "region": "shore", "mood": "harbor", "strength": 1.3, "might": 1.35, "traps": [
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 55, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 75, "z": -243.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}
+    ]},
+    {"id": "shorePowder", "label": "The Powder Store", "branch": "shore", "bounds": {"minX": 55, "maxX": 75, "minZ": -232, "maxZ": -212}, "openings": {"north": [[62, 68]]}, "region": "shore", "mood": "wreckers", "strength": 1.3, "might": 1.35},
+    {"id": "shoreGraveyard", "label": "The Ships' Graveyard", "branch": "shore", "bounds": {"minX": 52, "maxX": 80, "minZ": -306, "maxZ": -284}, "openings": {"south": [[70, 78]], "east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.7, "might": 1.6},
+    {"id": "shoreReef", "label": "The Widow's Reef", "branch": "shore", "bounds": {"minX": 86, "maxX": 106, "minZ": -305, "maxZ": -285}, "openings": {"west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.35, "might": 1.4},
+    {"id": "shoreHold", "label": "The Broken Hold", "branch": "shore", "bounds": {"minX": 24, "maxX": 46, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.7, "might": 1.6},
+    {"id": "shoreAnchors", "label": "Field of Anchors", "branch": "shore", "bounds": {"minX": -6, "maxX": 18, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned", "strength": 1.75, "might": 1.65},
+    {"id": "shoreWreck", "label": "The Drowned Bell", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "region": "shore", "mood": "wreck", "strength": 1.35, "might": 1.4},
+    {"id": "shoreRoad", "label": "The Cliff Path Home", "branch": "shore", "bounds": {"minX": -74, "maxX": -52, "minZ": -304, "maxZ": -288}, "openings": {"east": [[-300, -292]]}, "region": "shore", "mood": "dawn"}
   ],
   "corridors": [
     {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
@@ -527,7 +724,21 @@
     {"id": "trail-glade", "connects": ["forestEdge", "forestGlade"], "bounds": {"minX": -4, "maxX": 4, "minZ": -122, "maxZ": -116}},
     {"id": "trail-camp", "connects": ["forestGlade", "forestCamp"], "bounds": {"minX": 18, "maxX": 24, "minZ": -138, "maxZ": -130}},
     {"id": "trail-stones", "connects": ["forestCamp", "forestStones"], "bounds": {"minX": 32, "maxX": 38, "minZ": -152, "maxZ": -146}},
-    {"id": "trail-home", "connects": ["forestStones", "forestRoad"], "bounds": {"minX": 12, "maxX": 18, "minZ": -176, "maxZ": -168}}
+    {"id": "trail-home", "connects": ["forestStones", "forestRoad"], "bounds": {"minX": 12, "maxX": 18, "minZ": -176, "maxZ": -168}},
+    {"id": "coast-dunes", "connects": ["shoreLanding", "shoreDunes"], "bounds": {"minX": 12, "maxX": 18, "minZ": -224, "maxZ": -216}},
+    {"id": "coast-flats", "connects": ["shoreDunes", "shoreFlats"], "bounds": {"minX": -20, "maxX": -14, "minZ": -225, "maxZ": -217}},
+    {"id": "coast-pools", "connects": ["shoreFlats", "shorePools"], "bounds": {"minX": -37, "maxX": -29, "minZ": -238, "maxZ": -232}},
+    {"id": "coast-burrow", "connects": ["shorePools", "shoreBurrow"], "bounds": {"minX": -52, "maxX": -46, "minZ": -253, "maxZ": -245}, "sign": {"name": "Old Barnacle", "detail": "A crab as old as the reef. Key 2 breaks its shell."}},
+    {"id": "coast-camp", "connects": ["shorePools", "shoreCamp"], "bounds": {"minX": -18, "maxX": -12, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-grove", "connects": ["shoreCamp", "shoreGrove"], "bounds": {"minX": 14, "maxX": 20, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-harbor", "connects": ["shoreGrove", "shoreHarbor"], "bounds": {"minX": 44, "maxX": 50, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-powder", "connects": ["shoreHarbor", "shorePowder"], "bounds": {"minX": 62, "maxX": 68, "minZ": -238, "maxZ": -232}, "sign": {"name": "Blackpowder Bram", "detail": "Loud, and full of powder. Keep moving."}},
+    {"id": "coast-graveyard", "connects": ["shoreHarbor", "shoreGraveyard"], "bounds": {"minX": 70, "maxX": 78, "minZ": -284, "maxZ": -264}},
+    {"id": "coast-reef", "connects": ["shoreGraveyard", "shoreReef"], "bounds": {"minX": 80, "maxX": 86, "minZ": -299, "maxZ": -291}, "sign": {"name": "The Lantern Widow", "detail": "A ghost that appears behind you. Watch the light."}},
+    {"id": "coast-hold", "connects": ["shoreGraveyard", "shoreHold"], "bounds": {"minX": 46, "maxX": 52, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-anchors", "connects": ["shoreHold", "shoreAnchors"], "bounds": {"minX": 18, "maxX": 24, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-wreck", "connects": ["shoreAnchors", "shoreWreck"], "bounds": {"minX": -12, "maxX": -6, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-road", "connects": ["shoreWreck", "shoreRoad"], "bounds": {"minX": -52, "maxX": -46, "minZ": -300, "maxZ": -292}, "needs": "sea-bell"}
   ],
   "encounters": {
     "westGate": [
@@ -607,6 +818,63 @@
     ],
     "forestStones": [
       { "name": "Gloamwing", "foes": [["drake", 0, -3]] }
+    ],
+    "shoreDunes": [
+      { "name": "Sand that moves", "foes": [["crab", 3, -3], ["crab", 3, 3], ["crab", 0, 0], ["crab", -3, -5], ["crab", -3, 5], ["pincer", -6, 0]] },
+      { "name": "Washed up", "foes": [["deckhand", 2, -2], ["deckhand", 2, 3], ["deckhand", -1, 5], ["bosun", -4, 0], ["pincer", -6, -4]] },
+      { "name": "Beachcombers", "foes": [["cutthroat", -3, -3], ["cutthroat", -5, 3], ["crab", 2, 0], ["crab", 0, -5], ["crab", 0, 5]] }
+    ],
+    "shoreFlats": [
+      { "name": "A song in the kelp", "foes": [["siren", -7, -4], ["bosun", -2, 0], ["deckhand", 1, -3], ["deckhand", 1, 3], ["deckhand", -3, 5]] },
+      { "name": "Brine and claws", "foes": [["spitter", -8, -4], ["spitter", -8, 4], ["toad", 0, -3], ["pincer", -2, 2]] },
+      { "name": "What the tide left", "foes": [["crab", 1, -3], ["crab", 1, 3], ["crab", -2, 0], ["crab", -4, 5], ["siren", -7, -5], ["toad", -5, -1, 2]] }
+    ],
+    "shorePools": [
+      { "name": "Everything leaps", "foes": [["toad", -3, 1], ["toad", 4, -1], ["spitter", -8, -6], ["spitter", 7, -6], ["crab", 0, -3], ["crab", 1, 2]] },
+      { "name": "Under every stone", "foes": [["pincer", -3, -1], ["pincer", 4, 0], ["siren", 1, -7], ["crab", -6, 3], ["crab", 7, 3]] },
+      { "name": "First of the crew", "foes": [["bosun", 1, -1], ["gunner", -7, -6], ["gunner", 8, -5], ["deckhand", -9, 2, 2], ["deckhand", 10, 2, 2]] }
+    ],
+    "shoreBurrow": [
+      { "name": "Old Barnacle", "foes": [["oldBarnacle", -2, -2]] }
+    ],
+    "shoreCamp": [
+      { "name": "Mother Gall and her knives", "foes": [["motherGall", 1, -3], ["cutthroat", 4, 3], ["cutthroat", 5, -6]] },
+      { "name": "Mother Gall and her muscle", "foes": [["motherGall", 1, -3], ["brute", 5, 2], ["crab", -2, 4]] },
+      { "name": "Mother Gall and her powder", "foes": [["motherGall", 1, -3], ["gunner", 8, -6], ["cutthroat", 4, 4]] }
+    ],
+    "shoreGrove": [
+      { "name": "Lights in the palms", "foes": [["brute", 1, 0], ["cutthroat", 4, -4], ["cutthroat", 4, 4], ["gunner", 8, 0]] },
+      { "name": "Crabs for supper", "foes": [["cutthroat", 2, -3], ["siren", 8, -5], ["pincer", 3, 3], ["crab", -1, -1], ["crab", -1, 3], ["crab", 6, 5]] },
+      { "name": "They wait behind the trees", "foes": [["cutthroat", 1, -3], ["cutthroat", 1, 3], ["cutthroat", 5, 0], ["brute", 8, -4, 2]] }
+    ],
+    "shoreHarbor": [
+      { "name": "Old Fathom and the brine", "foes": [["fathom", 0, -3], ["spitter", 9, -7]] },
+      { "name": "Old Fathom and the claws", "foes": [["fathom", 0, -3], ["crab", -5, 1], ["crab", 6, 1]] }
+    ],
+    "shorePowder": [
+      { "name": "Blackpowder Bram", "foes": [["powderBram", 0, 2]] }
+    ],
+    "shoreGraveyard": [
+      { "name": "The dog watch", "foes": [["bosun", -3, 0], ["bosun", 3, -2], ["gunner", 0, -7], ["deckhand", -6, 2], ["deckhand", 6, 2], ["deckhand", -7, -4]] },
+      { "name": "Voices of the drowned", "foes": [["siren", -2, -7], ["wraith", -6, -2], ["wraith", 6, -3], ["bosun", 1, -1], ["deckhand", -9, 3, 2], ["deckhand", 9, 3, 2]] },
+      { "name": "Gun crew", "foes": [["gunner", -6, -7], ["gunner", 6, -7], ["deckhand", -3, 0], ["deckhand", 3, 0], ["deckhand", 0, -3], ["deckhand", 7, 2], ["siren", 0, -8, 2]] }
+    ],
+    "shoreReef": [
+      { "name": "The Lantern Widow", "foes": [["lanternWidow", 2, 0]] }
+    ],
+    "shoreHold": [
+      { "name": "Hands from below", "foes": [["deckhand", 2, -3], ["deckhand", 2, 3], ["deckhand", -1, 0], ["deckhand", -3, -5], ["deckhand", -3, 5], ["bosun", -7, -2, 2], ["gunner", -8, 3, 2]] },
+      { "name": "Cold water", "foes": [["wraith", 0, -4], ["wraith", 0, 4], ["siren", -8, 0], ["bosun", -3, -1], ["crab", 2, 1]] },
+      { "name": "Three good sailors", "foes": [["bosun", 1, -3], ["bosun", 1, 3], ["bosun", -3, 0], ["siren", -8, -4]] }
+    ],
+    "shoreAnchors": [
+      { "name": "The first watch", "foes": [["bosun", 0, -3], ["bosun", 0, 3], ["gunner", -8, -5], ["gunner", -8, 5], ["deckhand", 8, -7, 2], ["deckhand", 8, 7, 2]] },
+      { "name": "Between the tides", "foes": [["siren", -8, -5], ["siren", -8, 5], ["pincer", 0, -2], ["pincer", 0, 3], ["deckhand", -5, 0, 2], ["deckhand", 7, -7, 2], ["deckhand", 7, 7, 2]] },
+      { "name": "All that is left of them", "foes": [["wraith", -2, -4], ["wraith", -2, 4], ["bosun", 1, 0], ["gunner", -8, 0], ["crab", 2, -5], ["siren", -9, -5, 2]] }
+    ],
+    "shoreWreck": [
+      { "name": "Captain Morrow and the mates", "foes": [["captain", -2, -3], ["bosun", 4, 2], ["gunner", -9, -7]] },
+      { "name": "Captain Morrow and the choir", "foes": [["captain", -2, -3], ["siren", -10, -6], ["deckhand", 4, -1], ["deckhand", 4, 4]] }
     ]
   },
   "chests": [
@@ -619,7 +887,15 @@
     {"id": "archive-key", "name": "Silent Archive cache", "position": [-27, -37.6], "roomId": "northLibrary", "kind": "archive", "branch": null},
     {"id": "brood-cache", "name": "Web Cellar cache", "position": [33.6, -39], "roomId": "webCellar", "kind": "cache", "branch": null},
     {"id": "warden-spoils", "name": "Warden's spoils", "position": [-6, -67.4], "roomId": "wardenKeep", "kind": "final", "branch": null},
-    {"id": "trail-cache", "name": "Rowan's trail cache", "position": [7, -108], "roomId": "forestEdge", "kind": "cache", "branch": null}
+    {"id": "trail-cache", "name": "Rowan's trail cache", "position": [7, -108], "roomId": "forestEdge", "kind": "cache", "branch": null},
+    {"id": "landing-cache", "name": "Elin's supply cache", "position": [23.5, -225], "roomId": "shoreLanding", "kind": "cache", "branch": null},
+    {"id": "pools-cache", "name": "Tide pool cache", "position": [-20.5, -257.5], "roomId": "shorePools", "kind": "cache", "branch": null},
+    {"id": "burrow-cache", "name": "Burrow cache", "position": [-69.4, -256], "roomId": "shoreBurrow", "kind": "cache", "branch": null},
+    {"id": "camp-cache", "name": "Wreckers' plunder", "position": [-1, -259.6], "roomId": "shoreCamp", "kind": "cache", "branch": null},
+    {"id": "powder-cache", "name": "Powder store cache", "position": [72.4, -214.6], "roomId": "shorePowder", "kind": "cache", "branch": null},
+    {"id": "harbor-cache", "name": "Harbormaster's strongbox", "position": [54, -261.4], "roomId": "shoreHarbor", "kind": "cache", "branch": null},
+    {"id": "reef-cache", "name": "Reef cache", "position": [103.4, -302], "roomId": "shoreReef", "kind": "cache", "branch": null},
+    {"id": "captain-chest", "name": "Captain Morrow's sea chest", "position": [-37, -306.4], "roomId": "shoreWreck", "kind": "final", "branch": null}
   ],
   "passages": [
     {"id": "keep-stairs", "name": "the stairs up to the forest", "roomId": "wardenKeep", "position": [0, -67.2], "to": {"roomId": "forestEdge", "position": [0, -105.4]}, "needs": "warden-spoils"},

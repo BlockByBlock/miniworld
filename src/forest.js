@@ -359,6 +359,9 @@ export function* createForest({
     lighten() {
       meadow.grass.visible = false;
     },
+    setVisible(visible) {
+      group.visible = visible;
+    },
     // `lights` are the scene's own, so the ground turns with the hour like
     // everything else.
     update(delta, elapsed, lights, { sprite }, hero, isCalm) {

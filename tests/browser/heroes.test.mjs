@@ -209,8 +209,9 @@ test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 6
 test('the last hero is remembered, and a run from the old crypt ends with an explanation', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
+    // Nobody goes below here, so there is no crypt to wait for.
     const load = async () => {
-      await page.waitForFunction(() => window.__gameReady === true);
+      await page.waitForFunction(() => window.__villageReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     await page.goto(origin, { waitUntil: 'domcontentloaded' });

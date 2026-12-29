@@ -3,9 +3,9 @@
 
 export const DEEDS_KEY = 'forgotten-crypt:deeds';
 export const RECAP_LIMIT = 8;
-export const SPEEDRUN_SECONDS = 600;
+export const SPEEDRUN_SECONDS = 900;
 export const INTERRUPT_DEED_TARGET = 3;
-const CHAMPION_DEED_TARGET = 3;
+const CHAMPION_DEED_TARGET = 6;
 
 // Winning once with each of these earns the All Heroes deed. Heroes added later
 // do not raise the bar for players who already have it.
@@ -32,7 +32,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'speedrun',
     name: 'Swift Cryptwalker',
-    description: 'Get home in under 10 minutes.',
+    description: 'Get home in under 15 minutes.',
   }),
   Object.freeze({
     id: 'heroic_clear',
@@ -42,7 +42,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'champions',
     name: 'Every Side Road',
-    description: 'Defeat all three champions in one delve, and get home.',
+    description: 'Defeat all six champions in one delve, and get home.',
   }),
   Object.freeze({
     id: 'all_heroes',
@@ -266,11 +266,13 @@ export function normalizeDeedRecord(raw) {
     ...(Array.isArray(source.clearedOaths) ? source.clearedOaths.map((oath) => HERO_BY_OATH[oath]) : []),
   ];
   const clearedHeroes = [...new Set(cleared.filter((id) => VALID_HERO_IDS.has(id)))];
-  const bestClearSeconds = Number.isFinite(source.bestClearSeconds) && source.bestClearSeconds > 0
-    ? Number(source.bestClearSeconds.toFixed(1))
+  // Best times used to be kept as `bestClearSeconds`. The way was shorter before
+  // the shore, so nobody could beat those now.
+  const bestJourneySeconds = Number.isFinite(source.bestJourneySeconds) && source.bestJourneySeconds > 0
+    ? Number(source.bestJourneySeconds.toFixed(1))
     : null;
   const clears = Number.isInteger(source.clears) && source.clears >= 0 ? source.clears : 0;
-  return { unlocked, clearedHeroes, bestClearSeconds, clears };
+  return { unlocked, clearedHeroes, bestJourneySeconds, clears };
 }
 
 export function readDeeds(storage) {
@@ -305,11 +307,11 @@ export function recordDeedProgress(storage, {
     unlocked: [...existingSet],
     clearedHeroes: [...clearedHeroes],
     clears: existing.clears + (cleared ? 1 : 0),
-    bestClearSeconds: clearSeconds !== null && Number.isFinite(clearSeconds) && clearSeconds > 0
-      ? (existing.bestClearSeconds === null
+    bestJourneySeconds: clearSeconds !== null && Number.isFinite(clearSeconds) && clearSeconds > 0
+      ? (existing.bestJourneySeconds === null
         ? Number(clearSeconds.toFixed(1))
-        : Math.min(existing.bestClearSeconds, Number(clearSeconds.toFixed(1))))
-      : existing.bestClearSeconds,
+        : Math.min(existing.bestJourneySeconds, Number(clearSeconds.toFixed(1))))
+      : existing.bestJourneySeconds,
   };
   try {
     storage?.setItem(DEEDS_KEY, JSON.stringify(next));
@@ -344,6 +346,20 @@ const ENEMY_NOTES = {
   gulper: ['Boss · Tidal Court', 'Stand close when the whirlpool rises; only the middle is safe. At half health it hardens: key 2.'],
   warden: ['Boss · Warden\'s Keep', 'Its casts can all be broken. Past half health, everything gets faster.'],
   drake: ['Boss · The Old Stones', 'Never stand in front of it for long. It changes twice.'],
+  crab: ['Shore · Swarm', 'Quick for its size, and never alone. Hit many at once.'],
+  pincer: ['Shore · Shield', 'Its shell takes every blow until key 2 cracks it.'],
+  deckhand: ['Shore · Swarm', 'The bell keeps raising more of them. Leave none beside a bosun.'],
+  bosun: ['Shore · Fighter', 'Throws a chain along a line. Sidestep, then close in.'],
+  gunner: ['Shore · Shooter', 'Rolls kegs at whoever is farthest away. Reach it first.'],
+  siren: ['Shore · Healer', 'Mends the crew and holds you in place. Defeat it first.'],
+  cutthroat: ['Shore · Fighter', 'Lunges at whoever is farthest away. Step aside, then hit back.'],
+  brute: ['Shore · Brute', 'Slow, and its slam reaches all around. Step out in time.'],
+  oldBarnacle: ['Champion · Barnacle Burrow', 'Put a rock between you when it rushes. Hitting stone leaves it dazed.'],
+  powderBram: ['Champion · Powder Store', 'Keep moving. Everything he throws goes off where you stood.'],
+  lanternWidow: ['Champion · Widow\'s Reef', 'When the lighthouse turns, stand close to her; only the middle is dark.'],
+  motherGall: ['Boss · Wreckers\' Camp', 'At half health she whistles for the camp. Save key 6 for that.'],
+  fathom: ['Boss · The Old Harbor', 'Watch the spouts, and lead it over them. Near the end it hardens: key 2.'],
+  captain: ['Boss · The Wreck', 'He rings for more crew twice. Stand close when the other bell tolls.'],
 };
 
 export function buildEncounterJournal(worldData) {
@@ -375,6 +391,7 @@ export function buildEncounterJournal(worldData) {
       'Traps hurt enemies far more than they hurt you. Lead them over.',
       'The bell in the hub gives all your skills back, once per run.',
       'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
+      'The road home from the forest is not the end. Tinker Vale can read charts, and Guard Elin keeps the coast road.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
       'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',

@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { planRun } from '../../src/game/crypt-plan.js';
+import { sceneSave } from '../../src/game/scenes.js';
 import { createRunTracker } from '../../src/run-tracker.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -88,8 +89,9 @@ test('dying and retrying from a checkpoint keeps the time and stats of the whole
 
 test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
+    // A saved run opens once its crypt is built, and the village without it.
     const load = async () => {
-      await page.waitForFunction(() => window.__gameReady === true);
+      await page.waitForFunction(() => window.__villageReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     const learned = () => page.locator('.skill.is-learned').evaluateAll((skills) => skills.map(({ dataset }) => dataset.skill));
@@ -142,5 +144,39 @@ test('a resumed run finds the same crypt, the open stairs, and the silent bell',
     await page.waitForFunction(() => document.querySelector('#area-name').textContent === 'The Gloamwood');
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
     assert.deepEqual([stored.roomId, stored.seed, stored.bellRung], ['forestEdge', 1, true]);
+  });
+});
+
+test('whoever comes home finds the village waiting after a reload, with the story where it was', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const objective = () => page.locator('#objective').textContent();
+    const load = async () => {
+      await page.waitForFunction(() => window.__villageReady === true);
+      await page.locator('#loading').waitFor({ state: 'hidden' });
+    };
+    const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
+    const visits = [
+      // A few steps before the end of each road. The key leads slantwise over the map.
+      { from: 'forestRoad', position: { x: -5.5, z: -173.2 }, chapter: 'shore', next: 'Show Vale the torn chart' },
+      { from: 'shoreRoad', position: { x: -63.5, z: -297.2 }, chapter: 'home', next: 'Tell Rowan it is over' },
+    ];
+    for (const { from, position, chapter, next } of visits) {
+      await seedCheckpoint(page, origin, { ...sceneSave(from), position });
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await load();
+      assert.equal(await objective(), 'Go home');
+      await page.keyboard.down('a');
+      await page.waitForFunction((title) => document.querySelector('#objective').textContent === title, next, { timeout: 8000 });
+      await page.keyboard.up('a');
+      const { deadEnemies, openedChests, ...home } = await stored();
+      assert.deepEqual([home.chapter, home.inTown, home.chartRead], [chapter, true, chapter === 'home']);
+      assert.ok(openedChests.includes('warden-spoils'), 'what the crypt gave stays given');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await load();
+      assert.equal(await objective(), next);
+      const again = await stored();
+      assert.deepEqual([again.deadEnemies, again.openedChests], [deadEnemies, openedChests]);
+    }
   });
 });

@@ -10,10 +10,13 @@ name and branding are not used by this preview.
 | Local files | Source pack | Author | License |
 | --- | --- | --- | --- |
 | `public/assets/models/chars/players/knight.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
-| `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `rogue_hooded.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/wolf.glb`, `bull.glb`, `stag.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
 | `public/assets/models/chars/enemies/demon.glb`, `demonalt.glb`, `frog.glb`, `ghost.glb`, `glubevolved.glb`, `spider.glb`, `goblin.glb`, `velociraptor.glb`, `tribal.glb`, `orc.glb`, `dragonevolved.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
+| `public/assets/models/chars/enemies/crabenemy.glb` | [Animated crab](https://poly.pizza/m/Gs3yfsV5lB) | Quaternius | CC0 1.0 |
+| `public/assets/models/biome/beach_anchor.glb`, `beach_cannon.glb`, `beach_dock.glb`, `beach_dock_broken.glb`, `beach_house.glb`, `beach_palm_*.glb`, `beach_ship.glb` | Pirate Kit | Quaternius | CC0 1.0 |
+| `public/assets/models/biome/beach_rock_sand_*.glb`, `public/assets/models/props/rowboat.glb` | Pirate Kit and Watercraft Kit | Kenney | CC0 1.0 |
 | `public/assets/models/foliage/mushroom.glb`, `rock_*.glb` | Stylized Nature MegaKit | Quaternius | CC0 1.0 |
 | `public/assets/models/biome/camp_tent.glb`, `camp_fire_pit.glb`, `camp_signpost.glb`, `camp_bedroll.glb` | Survival Kit | Kenney | CC0 1.0 |
 | `public/assets/models/dungeon/arch_gate.glb`, `bone_*.glb`, `coffin_decorated.glb`, `crypt.glb`, `floor_dirt_grave.glb`, `grave*.glb`, `haybale.glb`, `plaque_candles.glb`, `post_*.glb`, `pumpkin_*.glb`, `ribcage.glb`, `scarecrow.glb`, `shrine_candles.glb`, `skull*.glb`, `tree_*.glb` | KayKit Halloween Bits | Kay Lousberg | CC0 1.0 |
@@ -23,7 +26,7 @@ name and branding are not used by this preview.
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb`, `public/assets/models/weapons/skeleton_staff.glb`, `skeleton_axe.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | Every other file in `public/assets/models/dungeon/`, and `public/assets/models/biome/kcas_barrel.glb`, `kcas_bench.glb` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |
-| `public/assets/models/biome/hex_home_a.glb`, `hex_home_b.glb`, `hex_tavern.glb`, `hex_market.glb`, `hex_blacksmith.glb`, `hex_well.glb`, `hexr_archeryrange.glb`, `hex_target.glb`, `hexr_windmill.glb`, `hexr_church.glb` | KayKit Medieval Hexagon Pack | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/biome/hex_home_a.glb`, `hex_home_b.glb`, `hex_tavern.glb`, `hex_market.glb`, `hex_blacksmith.glb`, `hex_well.glb`, `hexr_archeryrange.glb`, `hex_target.glb`, `hexr_windmill.glb`, `hexr_church.glb`, `hex_ship_blue.glb` | KayKit Medieval Hexagon Pack | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/props/cart.glb`, `fence.glb`, `market_stand_1.glb`, `market_stand_2.glb` | Quaternius Medieval Village Pack | Quaternius | CC0 1.0 |
 
 The models were copied from World of ClaudeCraft at commit
@@ -31,7 +34,7 @@ The models were copied from World of ClaudeCraft at commit
 records the underlying packs as CC0 1.0 and permits redistribution, including
 commercial redistribution.
 
-The hero, skeleton, beast, monster, weapon, village, forest, and newer crypt models and the
+The hero, skeleton, beast, monster, weapon, village, forest, shore, and newer crypt models and the
 particle sprites were copied at commit
 `39fc13e39d1c7c80b600890769d1c9adb95be76e` on 2026-12-28 with
 `tools/pack-models.mjs`, which stores animation clips that several characters

@@ -1,6 +1,7 @@
-// The one route from Ravenrest through the crypt and the forest and home again,
-// shared by tests/game-core.test.mjs, tests/browser/delve.test.mjs, and
-// tools/crypt-headless.mjs, so the walkthrough exists exactly once.
+// The one route of a whole run: from Ravenrest through the crypt and the forest,
+// home, along the shore, and home again. Shared by tests/game-core.test.mjs,
+// tests/browser/delve.test.mjs, and tools/crypt-headless.mjs, so the walkthrough
+// exists exactly once.
 //
 // Ordinary rooms are cleared through clearRoom(), an accelerated test
 // affordance that stands in for room combat; every boss is fought for real.
@@ -28,7 +29,7 @@ const VILLAGE_STEPS = [
   { type: 'tick', delta: 1.0 },
 ];
 
-// Everything after that.
+// From the crypt's door to the village.
 export const CRYPT_STEPS = [
   gate('entry-corridor'), move(0, 14),
 
@@ -65,7 +66,35 @@ export const CRYPT_STEPS = [
   gate('trail-home'), move(6, -172), move(-9, -172),
 ];
 
-export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS];
+// Vale reads the chart, and Elin opens the coast road.
+export const VILLAGE_STOP_STEPS = [
+  move(0.5, 7), move(5, 5), { type: 'talkTo', role: 'Artificer' },
+  move(0.5, 7), move(-3, 6), move(-5.2, 4.6), { type: 'talkTo', role: 'Town guard' },
+  { type: 'tick', delta: 1.0 },
+];
+
+// From cove to cove along the shore, around to the wreck, and home over the cliffs.
+export const SHORE_STEPS = [
+  move(20, -220), gate('coast-dunes'), move(9, -220), clear('shoreDunes'), move(-12, -221),
+  gate('coast-flats'), move(-23, -221), clear('shoreFlats'), move(-33, -230),
+  gate('coast-pools'), move(-33, -241), clear('shorePools'),
+  ...champion(move(-44, -249), gate('coast-burrow'), move(-56, -249), boss('shoreBurrow'), move(-54, -249), gate('coast-burrow'), move(-43, -249)),
+  move(-20, -249), gate('coast-camp'), move(-9, -249), boss('shoreCamp'), move(12, -249),
+  gate('coast-grove'), move(23, -249), clear('shoreGrove'), move(42, -249),
+  gate('coast-harbor'), move(54, -249), boss('shoreHarbor'),
+  ...champion(move(65, -240), gate('coast-powder'), move(65, -229), boss('shorePowder'), move(65, -230), gate('coast-powder'), move(65, -241)),
+  move(74, -262), gate('coast-graveyard'), move(74, -287), clear('shoreGraveyard'),
+  ...champion(move(78, -295), gate('coast-reef'), move(89, -295), boss('shoreReef'), move(88, -295), gate('coast-reef'), move(77, -295)),
+  move(54, -295), gate('coast-hold'), move(43, -295), clear('shoreHold'), move(26, -295),
+  gate('coast-anchors'), move(15, -295), clear('shoreAnchors'), move(-4, -295),
+  gate('coast-wreck'), move(-15, -295), boss('shoreWreck'), move(-37, -304.8), chest('captain-chest'), move(-44, -296),
+  gate('coast-road'), move(-55, -296), move(-69, -296),
+];
+
+// Rowan is waiting to hear how it went.
+const HOMECOMING_STEPS = [move(0.8, 9.6), { type: 'talkTo', role: 'Hunter' }];
+
+export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...HOMECOMING_STEPS];
 
 // How far away a foe can be for this ability to be worth using. One the hero
 // casts on themselves is worth it as soon as a foe is near.
@@ -136,6 +165,9 @@ export function createDodger(dodges) {
 // defeat.
 export function fight(core, roomId, { dodges = 2 } = {}) {
   const dodge = createDodger(dodges);
+  // Nobody learns anything in the middle of a fight.
+  const { id: heroId, signatureId, learned } = core.describe().hero;
+  const kit = resolveKit(WORLD_DATA.heroes, { heroId, signatureId, learned });
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     const view = core.describe();
@@ -156,9 +188,6 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
       core.tick(0.1);
       continue;
     }
-    const kit = resolveKit(WORLD_DATA.heroes, {
-      heroId: view.hero.id, signatureId: view.hero.signatureId, learned: view.hero.learned,
-    });
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one in the pack.
     const draft = player.inventory.findIndex((itemId) => WORLD_DATA.items[itemId]?.kind === 'consumable');
@@ -188,19 +217,34 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
+const lyingIn = (core, roomId, isWanted) => {
+  const room = WORLD_DATA.roomById.get(roomId);
+  return core.describe().loot.filter((drop) => !drop.collected && isWanted(drop.itemId) && zoneContains(room, drop.x, drop.z));
+};
+
 // Picks up the drafts that the fight left on the floor, as long as there is room.
 function gatherDrafts(core, roomId) {
-  const room = WORLD_DATA.roomById.get(roomId);
-  const lying = core.describe().loot.filter((drop) => !drop.collected && drop.itemId === 'healingDraft' && zoneContains(room, drop.x, drop.z));
-  for (const { x, z } of lying) {
+  for (const { x, z } of lyingIn(core, roomId, (itemId) => itemId === 'healingDraft')) {
     if (!core.describe().player.inventory.includes(null)) return;
     if (core.moveTo(x, z).ok) core.interact();
   }
 }
 
+// Picks up every relic the hero has not got, and leaves the oldest for it if need be.
+function gatherRelics(core, roomId) {
+  for (const { itemId, x, z } of lyingIn(core, roomId, (id) => WORLD_DATA.items[id].kind === 'equipment')) {
+    const { inventory } = core.describe().player;
+    if (inventory.includes(itemId) || !core.moveTo(x, z).ok) continue;
+    if (!inventory.includes(null)) core.discard(0);
+    core.interact();
+  }
+}
+
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
-// step for logging; failures throw with the step description.
-export function runDelve(core, { onStep, champions = false, branches, everyRoom = false } = {}) {
+// step for logging; failures throw with the step description. `until(view)` ends
+// the delve early, and then no boss is fought either, because someone only wants to
+// be there (see scenes.js).
+export function runDelve(core, { onStep, champions = false, branches, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -224,9 +268,10 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
         break;
       case 'clearRoom':
       case 'fight':
-        if (step.type === 'clearRoom' && !everyRoom) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
+        if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom) gatherDrafts(core, step.roomId);
+        if (until) gatherRelics(core, step.roomId);
         spendPoints(core, branches);
         break;
       case 'interact': {
@@ -244,8 +289,9 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
         throw new Error(`Unknown delve step type: ${step.type}`);
     }
     onStep?.(step);
+    if (until?.(core.describe())) return core.describe();
   }
   const result = core.describe();
-  if (!result.finished) throw new Error('The delve did not finish at the exit.');
+  if (!result.finished) throw new Error('The delve did not finish in the village.');
   return result;
 }

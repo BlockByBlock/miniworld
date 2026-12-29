@@ -9,9 +9,9 @@ import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
 test('loads the canonical registry and derives runtime maps', () => {
-  assert.equal(WORLD_DATA.rooms.length, 22);
-  assert.equal(WORLD_DATA.corridors.length, 23);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 116);
+  assert.equal(WORLD_DATA.rooms.length, 37);
+  assert.equal(WORLD_DATA.corridors.length, 37);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 134);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -21,10 +21,10 @@ test('loads the canonical registry and derives runtime maps', () => {
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 8);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 23);
-  assert.equal(Object.keys(WORLD_DATA.encounters).length, 18);
-  assert.equal(WORLD_DATA.chests.length, 10);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 13);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 37);
+  assert.equal(Object.keys(WORLD_DATA.encounters).length, 31);
+  assert.equal(WORLD_DATA.chests.length, 18);
   assert.equal(WORLD_DATA.town.placements.length, 56);
   assert.equal(WORLD_DATA.town.npcs.length, 3);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
@@ -51,15 +51,20 @@ test('exposes the runtime content contracts', () => {
     'greedTooth',
     'broodFang',
     'wardenRelic',
+    'tidecutter',
+    'barnacleShell',
+    'powderHorn',
+    'widowLamp',
+    'fathomPearl',
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
-  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake']);
+  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain']);
   const homes = Object.entries(WORLD_DATA.encounters)
     .filter(([, groups]) => groups.some(({ foes }) => foes.some(([id]) => bosses.includes(id)))).map(([id]) => id);
-  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones']);
+  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones', 'shoreCamp', 'shoreHarbor', 'shoreWreck']);
   assert.equal(WORLD_DATA.chests.some(({ id }) => id === 'warden-spoils'), true);
   assert.deepEqual(WORLD_DATA.town.npcs.map(({ name }) => name), [
     'Ranger Rowan',
@@ -211,6 +216,24 @@ test('loading bounds preserves the validated progression corridor identity and e
   assert.deepEqual(world.corridorById.get('north-corridor')?.connects, ['hub', 'northHall']);
 });
 
+test('the shore stands on its own: no way in from the crypt, and no room that nobody can reach', () => {
+  const corridor = (copy, id) => copy.corridors.find((candidate) => candidate.id === id);
+  const room = (copy, id) => copy.rooms.find((candidate) => candidate.id === id);
+  const mistakes = [
+    [(copy) => { copy.passages[0].to = { roomId: 'shoreLanding', position: [28, -219] }; }, /passages\[0\]\.to: must not join the shore/],
+    [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'coast-hold')), 1); }, /no way leads to shoreHold/],
+    [(copy) => { delete corridor(copy, 'coast-road').needs; }, /needs.*sea-bell|sea-bell/],
+    [(copy) => { room(copy, 'shoreDunes').region = 'forest'; }, /rooms\[\d+\]\.region/],
+    [(copy) => { room(copy, 'shoreRoad').bounds.minX = -60; }, /shore journey starts and ends inside shoreRoad/],
+    [(copy) => { copy.chests.find(({ id }) => id === 'captain-chest').roomId = 'shoreHold'; }, /captain-chest/],
+  ];
+  for (const [spoil, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(copy);
+    assert.throws(() => validateWorldData(copy), message);
+  }
+});
+
 test('rejects malformed town placements', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.town.placements = null;
@@ -316,9 +339,11 @@ const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.me
 
 function clipsIn(assetKey, url = WORLD_DATA.assets[assetKey]) {
   const buffer = readFileSync(publicPath(url));
-  const { asset, animations = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+  const { asset, animations = [], skins = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
   // A skeleton that moves like another borrows its clips.
   if (asset.extras?.clipsFrom) return clipsIn(null, asset.extras.clipsFrom);
+  // So does anyone with a skeleton like a hero's and no clips of their own.
+  if (animations.length === 0 && skins.length > 0) return clipsIn('heroClips');
   return new Set(animations.map(({ name }) => name));
 }
 

@@ -54,7 +54,7 @@ export function createHeroScreen({
       actions.append(difficulty);
     }
     const close = button('hero-close', 'close', onClose);
-    close.textContent = context.canChooseHero ? 'Done' : 'Back to the crypt';
+    close.textContent = context.canChooseHero || context.inTown ? 'Done' : 'Back to the fight';
     actions.append(close);
     node.append(copy, actions);
     return node;

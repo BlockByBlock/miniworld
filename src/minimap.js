@@ -1,5 +1,7 @@
-// Canvas minimap for the village, the crypt, and the forest; returns the per-frame
-// updater.
+// Canvas minimap for the village, the crypt, the forest, and the shore; returns the
+// per-frame updater.
+
+import { storyRole } from './game/world-rules.js';
 
 const ROOM_FILLS = {
   hub: 'rgba(62, 61, 81, 0.92)',
@@ -7,11 +9,12 @@ const ROOM_FILLS = {
   east: 'rgba(40, 80, 98, 0.92)',
   north: 'rgba(72, 54, 100, 0.92)',
   forest: 'rgba(44, 84, 66, 0.92)',
+  shore: 'rgba(126, 108, 76, 0.92)',
 };
 
 export function createMinimap({
   canvas,
-  isForest,
+  regionOf,
   townWorld,
   map,
   roomBranch,
@@ -27,27 +30,26 @@ export function createMinimap({
 }) {
   const context = canvas.getContext('2d');
 
-  // The crypt and the forest are drawn one at a time, each as large as it fits.
+  // The regions are drawn one at a time, each as large as it fits.
   const spanOf = (zones) => ({
     minX: Math.min(...zones.map(({ minX }) => minX)), maxX: Math.max(...zones.map(({ maxX }) => maxX)),
     minZ: Math.min(...zones.map(({ minZ }) => minZ)), maxZ: Math.max(...zones.map(({ maxZ }) => maxZ)),
   });
-  const partsOf = (inForest) => {
-    const pick = (zones) => zones.filter(({ id }) => isForest(id) === inForest);
-    const parts = { rooms: pick(map.rooms), corridors: pick(map.corridors) };
-    const span = spanOf(parts.rooms);
+  const partOf = (region) => {
+    const pick = (zones) => zones.filter(({ id }) => regionOf(id) === region);
+    const zones = { rooms: pick(map.rooms), corridors: pick(map.corridors) };
+    const span = spanOf(zones.rooms);
     const pad = 10;
     const scale = Math.min((canvas.width - pad * 2) / (span.maxX - span.minX), (canvas.height - pad * 2) / (span.maxZ - span.minZ));
     return {
-      ...parts,
+      ...zones,
       scale,
       left: canvas.width / 2 - ((span.minX + span.maxX) / 2) * scale,
       top: canvas.height / 2 - ((span.minZ + span.maxZ) / 2) * scale,
     };
   };
-  const crypt = partsOf(false);
-  const forest = partsOf(true);
-  let shown = crypt;
+  const parts = Object.fromEntries(['crypt', 'forest', 'shore'].map((region) => [region, partOf(region)]));
+  let shown = parts.crypt;
 
   const minimapPoint = (x, z) => ({ x: shown.left + x * shown.scale, y: shown.top + z * shown.scale });
 
@@ -122,11 +124,12 @@ export function createMinimap({
         context.arc(targetPt.x, targetPt.y, 1.5, 0, Math.PI * 2);
         context.fill();
       }
+      const wanted = storyRole(state);
       for (const npc of townNpcs) {
         const point = townMinimapPoint(npc.root.position.x, npc.root.position.z);
-        context.fillStyle = npc.role === 'Hunter' ? '#e7c16f' : '#b8a0e8';
+        context.fillStyle = npc.role === wanted ? '#e7c16f' : '#b8a0e8';
         context.beginPath();
-        context.arc(point.x, point.y, npc.role === 'Hunter' ? 3.4 : 2.6, 0, Math.PI * 2);
+        context.arc(point.x, point.y, npc.role === wanted ? 3.4 : 2.6, 0, Math.PI * 2);
         context.fill();
       }
       const playerPoint = townMinimapPoint(player.root.position.x, player.root.position.z);
@@ -137,7 +140,8 @@ export function createMinimap({
       return;
     }
 
-    shown = isForest(state.currentRoomId) ? forest : crypt;
+    const here = regionOf(state.currentRoomId);
+    shown = parts[here];
     for (const corridor of shown.corridors) {
       const isOpen = state.gates.some((gate) => gate.open && gate.corridorId === corridor.id);
       drawMinimapZone(
@@ -166,7 +170,7 @@ export function createMinimap({
       drawDiamond(point.x, point.y, 4.4, 'rgba(226, 170, 62, 0.35)', '#e2aa3e');
     }
 
-    const inView = (zoneId) => isForest(zoneId) === (shown === forest);
+    const inView = (zoneId) => regionOf(zoneId) === here;
     for (const chest of state.chests) {
       if (chest.opened || !inView(chest.roomId) || !state.discoveredRooms.has(chest.roomId)) continue;
       const point = minimapPoint(chest.position.x, chest.position.z);

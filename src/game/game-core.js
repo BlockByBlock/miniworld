@@ -27,12 +27,13 @@ import {
   normalizeHeroChoice,
   resolveKit,
 } from './heroes.js';
-import { learnBlock, pointsSpent, progressOf } from './skill-tree.js';
+import { learnBlock, pointsLeft, pointsSpent, progressOf } from './skill-tree.js';
 import {
   CONSUMABLE_HEAL,
-  DUNGEON_ENTRANCE,
-  EXIT_POSITION,
+  CHAPTERS,
+  HOMECOMING,
   INTERACT_RADII,
+  JOURNEYS,
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
@@ -47,12 +48,16 @@ import {
   gateCrossing,
   gateTravelsAlongZ,
   gateWallPosition,
-  isRunVictory,
+  isJourneyOver,
+  isRunUnderWay,
+  journeyComplete,
+  journeyOf,
   lootFor,
   passageBlock,
   resolveRoomEntry,
-  runObjectivesComplete,
   shouldAutoLoot,
+  storyRole,
+  storyStep,
   visibleZoneIdsFor,
   whoAnswers,
   zoneContains,
@@ -138,6 +143,9 @@ export function createGameCore({
     return {
       ...run,
       mode: 'town',
+      // How far the story is: see CHAPTERS.
+      chapter: 'crypt',
+      chartRead: false,
       started: false,
       finished: false,
       failed: false,
@@ -221,6 +229,7 @@ export function createGameCore({
   // A fight begins once the gate has closed behind the hero.
   const enemyAccessible = (enemy) => enemy.roomId === state.currentRoomId && !enemy.dormant;
   const chestById = (id) => state.chests.find((chest) => chest.id === id) ?? null;
+  const isOpened = (id) => Boolean(chestById(id)?.opened);
   const gateByCorridor = (corridorId) => state.gates.find((gate) => gate.corridorId === corridorId) ?? null;
 
   function gatePosition(gate) {
@@ -368,19 +377,33 @@ export function createGameCore({
 
   function enterDungeon() {
     if (state.mode === 'dungeon') return;
+    // Mirrors the rendered trail: the actor always arrives where the journey
+    // starts, regardless of where they stood in Ravenrest.
+    const { roomId, x, z } = JOURNEYS[state.chapter].entrance;
     state.mode = 'dungeon';
     state.started = false;
     state.trailTimer = 0;
-    // Mirrors the rendered trail: the actor always arrives at the entrance
-    // vault door, regardless of where they stood in Ravenrest.
-    state.playerX = DUNGEON_ENTRANCE.x;
-    state.playerZ = DUNGEON_ENTRANCE.z;
-    state.currentRoomId = 'entrance';
-    state.currentZoneId = 'entrance';
-    state.discoveredRooms = ['entrance'];
+    state.playerX = x;
+    state.playerZ = z;
+    state.currentRoomId = roomId;
+    state.currentZoneId = roomId;
+    state.discoveredRooms = [...new Set([...(state.chapter === 'crypt' ? [] : state.discoveredRooms), roomId])];
     recomputeVisibleZones();
     combat.resetCompanions();
-    record('dungeon-entered', { position: { x: state.playerX, z: state.playerZ } });
+    record('dungeon-entered', { chapter: state.chapter, position: { x, z } });
+  }
+
+  // Back in Ravenrest with a journey done. A night's rest heals everything.
+  function comeHome() {
+    state.chapter = JOURNEYS[state.chapter].then;
+    state.mode = 'town';
+    closeOpenGates(state.gates);
+    combat.leaveBehind();
+    combat.clearEffects();
+    state.playerX = HOMECOMING.x;
+    state.playerZ = HOMECOMING.z;
+    state.playerHp = state.playerMaxHp;
+    record('came-home', { chapter: state.chapter });
   }
 
   // Zone tracking, gate closure once the actor fully entered the next room,
@@ -457,13 +480,19 @@ export function createGameCore({
     }
     state.interactionCount += 1;
     state.lastInteraction = { kind: 'npc', id: npc.name };
-    if (npc.role === 'Hunter') {
+    const step = storyStep(npc.role, state);
+    if (step === 'leave') {
       // The rendered game opens the trail after a short delay; here that delay
       // is explicit state consumed by tick().
       state.trailTimer = 0.9;
       record('trail-offered', { npc: npc.name });
     } else {
-      record('dialogue', { npc: npc.name });
+      record('dialogue', { npc: npc.name, step });
+    }
+    if (step === 'read-chart') state.chartRead = true;
+    if (step === 'finish') {
+      state.finished = true;
+      record('run-finished', { success: true });
     }
     return { ok: true, npc: npc.name, kind: 'npc' };
   }
@@ -481,7 +510,7 @@ export function createGameCore({
       const distance = Math.hypot(dx, dz);
       if (distance < MOVE_ARRIVE_DISTANCE) {
         updateProgression();
-        checkVictory();
+        checkJourney();
         return { ok: true, steps: stepIndex, position: point };
       }
       const speed = worldData.player.speed * 1.15 * combat.moveSpeedMult();
@@ -494,6 +523,8 @@ export function createGameCore({
       state.playerZ = point.z;
       updateProgression();
       tick(SIM_STEP_SECONDS);
+      // Whoever reaches the road home is where they wanted to be.
+      if (state.mode === 'town' && mode === 'dungeon') return { ok: true, steps: stepIndex + 1, position: position() };
       if (state.mode !== mode) return { ok: false, reason: 'scene-changed', position: position() };
       if (state.failed) return { ok: false, reason: 'run-over', position: position() };
       if (state.finished) return { ok: true, steps: stepIndex + 1, position: position() };
@@ -512,6 +543,7 @@ export function createGameCore({
       }),
       seals: state.seals,
       archiveKey: state.archiveKey,
+      isOpened,
     });
   }
 
@@ -617,7 +649,7 @@ export function createGameCore({
 
   function setHero(heroId, { signatureId = null } = {}) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (state.mode !== 'town' || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
+    if (isRunUnderWay(state) || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
     Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
     kit = resolveKit(heroes, state);
@@ -656,7 +688,7 @@ export function createGameCore({
   }
 
   const passageBlockReason = (passage) => passageBlock({
-    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
+    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened,
   });
 
   // Stairs join two rooms that no corridor does.
@@ -679,7 +711,7 @@ export function createGameCore({
 
   function setDifficulty(difficultyId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (state.mode !== 'town') return { ok: false, reason: 'locked-in-dungeon' };
+    if (isRunUnderWay(state)) return { ok: false, reason: 'locked-in-dungeon' };
     if (typeof difficultyId !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, difficultyId)) {
       return { ok: false, reason: 'unknown-difficulty' };
     }
@@ -741,7 +773,7 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z));
+      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z), storyRole(state));
       return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
@@ -831,14 +863,9 @@ export function createGameCore({
     }
   }
 
-  function checkVictory() {
+  function checkJourney() {
     if (state.mode !== 'dungeon' || state.finished || state.failed) return;
-    const objectivesComplete = objectivesAreComplete();
-    const distanceToExit = Math.hypot(state.playerX - EXIT_POSITION.x, state.playerZ - EXIT_POSITION.z);
-    if (isRunVictory({ objectivesComplete, distanceToExit })) {
-      state.finished = true;
-      record('run-finished', { success: true, objectivesComplete, distanceToExit });
-    }
+    if (isJourneyOver(state.chapter, { objectivesComplete: objectivesAreComplete(), x: state.playerX, z: state.playerZ })) comeHome();
   }
 
   function tick(delta = SIM_STEP_SECONDS) {
@@ -855,7 +882,7 @@ export function createGameCore({
     while (state.pendingTime >= SIM_STEP_SECONDS - STEP_EPSILON && !state.finished && !state.failed) {
       state.pendingTime = Math.max(0, state.pendingTime - SIM_STEP_SECONDS);
       advanceTimers(SIM_STEP_SECONDS);
-      checkVictory();
+      checkJourney();
     }
     if (state.finished || state.failed) state.pendingTime = 0;
     return { elapsed: state.elapsed, finished: state.finished };
@@ -965,12 +992,17 @@ export function createGameCore({
     ) {
       throw new TypeError('Invalid checkpoint');
     }
-    if (restored.failed !== (restored.playerHp === 0)
-      || ((restored.failed || restored.finished) && restored.mode !== 'dungeon')
-      || (restored.finished && (restored.failed || !isRunVictory({
-        objectivesComplete: objectivesAreComplete(restored),
-        distanceToExit: Math.hypot(restored.playerX - EXIT_POSITION.x, restored.playerZ - EXIT_POSITION.z),
-      })))) {
+    const at = CHAPTERS.indexOf(restored.chapter);
+    if (at < 0 || (restored.chartRead && at === 0)
+      // Every journey before this chapter is behind the hero.
+      || CHAPTERS.slice(0, at).some((journey) => !objectivesAreComplete(restored, journey))
+      || (restored.mode === 'dungeon' && (restored.chapter === 'home'
+        || (restored.chapter === 'shore' && !restored.chartRead)
+        || journeyOf(roomBranch, restored.currentRoomId) !== restored.chapter))) {
+      throw new TypeError('Invalid checkpoint chapter');
+    }
+    if (restored.failed !== (restored.playerHp === 0) || (restored.failed && restored.mode !== 'dungeon')
+      || (restored.finished && (restored.failed || restored.mode !== 'town' || restored.chapter !== 'home'))) {
       throw new TypeError('Invalid checkpoint outcome');
     }
     // Older clearRoom fixtures marked deaths without clearing vitality.
@@ -988,18 +1020,23 @@ export function createGameCore({
   }
   // --- structured state / debug representation ---------------------------------------
 
-  function objectivesAreComplete(run = state) {
-    return runObjectivesComplete({
+  function objectivesAreComplete(run = state, journey = run.chapter) {
+    return journey === 'home' || journeyComplete(journey, {
       seals: run.seals,
       archiveKey: run.archiveKey,
-      wardenSpoilsOpened: run.chests.find((chest) => chest.id === 'warden-spoils')?.opened,
+      isOpened: (id) => Boolean(run.chests.find((chest) => chest.id === id)?.opened),
       enemies: run.enemies,
+      roomBranch,
     });
   }
 
+  // A copy, so nobody can change the run through it. Fights read this every turn,
+  // so only what lies deeper than one level is cloned.
   function describe() {
-    return structuredClone({
+    return {
       mode: state.mode,
+      chapter: state.chapter,
+      chartRead: state.chartRead,
       seed: state.seed,
       difficulty: state.difficulty,
       started: state.started,
@@ -1022,10 +1059,10 @@ export function createGameCore({
         learned: [...state.learned],
         signatureUnlocked: state.signatureUnlocked,
         ...progress(),
-        pointsLeft: progress().points - pointsSpent(kit.hero, state.learned),
+        pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),
       },
       companions: state.companions.map(({ uid, kind, hp, maxHp, down, x, z }) => ({ uid, kind, hp, maxHp, down, x, z })),
-      effects: { ...state.combat },
+      effects: structuredClone(state.combat),
       room: state.currentRoomId,
       zone: state.currentZoneId,
       discoveredRooms: [...state.discoveredRooms],
@@ -1045,7 +1082,7 @@ export function createGameCore({
       archiveKey: state.archiveKey,
       bellRung: state.bellRung,
       openedChests: state.openedChests,
-      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
+      threats: structuredClone(foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label }))),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -1072,12 +1109,13 @@ export function createGameCore({
         eastSeal: state.seals.east,
         archiveKey: state.archiveKey,
         wardenRelicObtained: state.inventory.includes('wardenRelic'),
-        wardenSpoilsOpened: Boolean(chestById('warden-spoils')?.opened),
+        wardenSpoilsOpened: isOpened('warden-spoils'),
+        captainChestOpened: isOpened('captain-chest'),
         complete: objectivesAreComplete(),
       },
       interactionCount: state.interactionCount,
       lastInteraction: state.lastInteraction ? { ...state.lastInteraction } : null,
-    });
+    };
   }
 
   const getEvents = () => structuredClone(events);

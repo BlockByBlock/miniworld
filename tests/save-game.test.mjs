@@ -6,7 +6,7 @@ import { createRunTracker } from '../src/run-tracker.js';
 import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, writeCheckpoint,
+  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
 } from '../src/save-game.js';
 
 function memoryStorage() {
@@ -80,6 +80,28 @@ test('discards checkpoints that do not match the current world', () => {
   const corrupt = memoryStorage();
   corrupt.setItem(CHECKPOINT_KEY, '{not json');
   assert.equal(readCheckpoint(corrupt, WORLD_DATA), null);
+});
+
+test('a run resumes where its story is, and never in the middle of nowhere', () => {
+  const opened = ['hub-cache', 'warden-spoils'];
+  const onTheShore = { ...checkpoint, chapter: 'shore', chartRead: true, roomId: 'shoreDunes', position: { x: -1, z: -220 }, openedChests: opened };
+  const resumed = (value) => {
+    const storage = memoryStorage();
+    writeCheckpoint(storage, value);
+    const saved = readCheckpoint(storage, WORLD_DATA);
+    return saved && storyFromCheckpoint(saved);
+  };
+  assert.deepEqual(resumed(checkpoint), { chapter: 'crypt', chartRead: false, inTown: false }, 'saved before there was a shore');
+  assert.deepEqual(resumed(onTheShore), { chapter: 'shore', chartRead: true, inTown: false });
+  const inTown = { ...checkpoint, chapter: 'shore', inTown: true, openedChests: opened };
+  assert.deepEqual(resumed(inTown), { chapter: 'shore', chartRead: false, inTown: true });
+  const home = { ...onTheShore, chapter: 'home', inTown: true, openedChests: [...opened, 'captain-chest'] };
+  assert.deepEqual(resumed(home), { chapter: 'home', chartRead: true, inTown: true });
+  for (const broken of [
+    { ...checkpoint, chapter: 'moon' }, { ...checkpoint, chapter: 'shore' }, { ...checkpoint, inTown: true }, { ...checkpoint, chartRead: 'yes' },
+    { ...onTheShore, chapter: 'crypt' }, { ...onTheShore, chartRead: false }, { ...onTheShore, openedChests: [] },
+    { ...onTheShore, roomId: 'westGate', position: { x: -26, z: 9 } }, { ...home, inTown: false }, { ...home, openedChests: opened },
+  ]) assert.equal(resumed(broken), null, JSON.stringify(broken).slice(0, 90));
 });
 
 test('a run from the old crypt is noticed, and a broken save is not taken for one', () => {

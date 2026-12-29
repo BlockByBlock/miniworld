@@ -2,7 +2,9 @@
 
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
 Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
-defeat its Warden, and walk home through the forest. A run takes about 15 minutes.
+defeat its Warden, and walk home through the forest. Then a second bell answers from
+the sea, and the coast road leads down to Saltgrave Shore. A run takes about 20
+minutes, and it ends in the village, once both bells are silent.
 
 - **Four heroes** play the same run differently: the Knight, Mage, Berserker, and
   Beastmaster each have their own model, weapon, abilities, and skill tree.
@@ -10,28 +12,34 @@ defeat its Warden, and walk home through the forest. A run takes about 15 minute
   you leave for last grows stronger. Each ends with a boss, a seal, and a gate
   back to the hub, and both seals open the north and the Warden's Keep.
 - **The Gloamwood** starts at the top of the Warden's stairs. Its last fight waits
-  among the old stones, and the run ends on the road to Ravenrest.
+  among the old stones, and its road leads to Ravenrest, where Tinker Vale can read
+  the torn chart from the Warden's spoils.
+- **Saltgrave Shore** is as long as the crypt: from cove to cove, through the wreckers'
+  camp and the Old Harbor, and across the pier to the wreck where Captain Morrow rings
+  the other bell.
 - **Every run is different.** Rooms stay where they are, and each draws its fight
   from a few hand-made groups.
-- **Champions** guard three side rooms that nobody has to enter. A sign over the
+- **Champions** guard six side rooms that nobody has to enter. A sign over the
   gate says who waits, and each one is worth a skill point.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
 - **The bell** gives every learned skill back once per run.
 
-The village, the crypt, and the forest are drawn one at a time, along with only the
+The village, the crypt, the forest, and the shore are drawn one at a time, along with only the
 rooms the hero can see. An adaptive quality controller lowers or restores render
 resolution using averaged frame time; a computer that stays slow at the lowest
 resolution also loses grass and moonbeams, which are only decoration. Still things
 are shaded once while loading, and characters by a single instanced blob-shadow pass.
 The village opens first, and the crypt is fetched and built while the hero walks
-through it, so the game starts after about half of the download.
+through it, so the game starts after about half of the download. The shore is fetched
+and built the same way, when the hero comes home from the forest and the crypt has been
+taken down.
 The game uses a focused selection of the CC0 character and dungeon assets recorded in
 World of ClaudeCraft's asset register, but does not copy the game's runtime,
 branding, UI, or server.
 
-[docs/crypt-and-forest.md](./docs/crypt-and-forest.md) has the map, the enemies, and
-how to add more of either.
+[docs/crypt-and-forest.md](./docs/crypt-and-forest.md) has the maps, the story,
+the enemies, and how to add more of each.
 
 ## Run locally
 
@@ -66,8 +74,8 @@ guarded room. Every kill gives experience, and every level restores some vitalit
 and gives a point for the hero's skill tree, which `K` opens at any time while the
 game waits. A tree has three branches of four skills, learned from the top down. The
 second skill of a branch is a new ability on key `3`, `7`, or `8`, and the last one
-costs two points. A full Standard run earns twelve of the fifteen points a tree
-costs, and the three champions one more each; every run starts fresh. Ring the bell in
+costs two points. A full Standard run earns fourteen of the fifteen points a tree
+costs, and each of the six champions one more; every run starts fresh. Ring the bell in
 the hub to take all skills back and spend the points again, once per run. Enemies attack whoever is closest, so the
 Beastmaster's beasts can hold them; a fallen beast returns when it is called with
 `6` or when the room is clear.
@@ -80,7 +88,7 @@ Pause settings). Gates remain sealed until the current room is clear. Entering
 the revealed room closes the gate and hides the chamber behind. Click a backpack
 item to consume or equip it, and press its × or right-click it to drop it. Room caches
 provide small recovery and cooldown relief. The Warden's spoils open the stairs to the
-forest.
+forest. In the village, all wounds heal, and skill points can wait to be spent.
 
 Press `P` or the pause button to pause; `P` or `Esc` resumes, `K` opens or
 closes the hero screen, and `M` toggles sound. The pause screen includes **Settings**
@@ -90,8 +98,8 @@ Reduced Motion, walk-over auto-loot, audio, and GPU/scale status), an
 `Heroic Cryptwalker` and `Four Lanterns`) persisted in `localStorage`. Defeat
 and victory screens show a run breakdown (plus a Death Recap on defeat). The
 browser saves a checkpoint in `localStorage` when you enter a chamber, open a
-reliquary, learn a skill, or leave the page, and reloading resumes the delve
-from it. A checkpoint keeps your vitality, hero, key `6` ability, skills,
+reliquary, learn a skill, come home, or leave the page, and reloading resumes the run
+from it, in the village too. A checkpoint keeps your vitality, hero, key `6` ability, skills,
 summoned beasts, difficulty, backpack, objectives, cleared enemies, dropped
 loot, gate placement, and run time and stats; enemies still alive return to
 their posts. After a defeat, **Retry from checkpoint** resumes the last
@@ -112,7 +120,7 @@ Stable world content lives in [src/data/world.json](./src/data/world.json) and i
 
 The game rules are split from the 3D presentation:
 
-- `src/game/world-rules.js` — pure, shared gameplay decisions (gate, chest, and stairs gating, chest rewards, difficulty, the bell, win condition). Both the rendered game and the headless core import these, so there is one definition of each rule.
+- `src/game/world-rules.js` — pure, shared gameplay decisions (gate, chest, and stairs gating, chest rewards, difficulty, the bell, the story and its journeys, win condition). Both the rendered game and the headless core import these, so there is one definition of each rule.
 - `src/game/heroes.js` — turns a hero from `world.json`, with the chosen key 6 ability and learned skills, into one flat set of abilities.
 - `src/game/skill-tree.js` — experience, levels, and which skill can be learned next. Experience is worked out from the fallen enemies, never stored.
 - `src/game/combat.js` — the shared combat engine: what each ability does, damage, healing, status effects, and companions being hurt or called. It changes plain state and reports events; the client turns those into effects and sound, and the headless core records them.
@@ -122,7 +130,7 @@ The game rules are split from the 3D presentation:
 - `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`, `setDifficulty`, `setHero`, `learnSkill`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
 - `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for learned skills, `foe-effects.js` for enemies, and `skill-props.js` moves the Knight's banner and the thrown axe. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
 - `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
-- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `meadow.js` (ground and grass, for the forest and the village), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first), `in-steps.js` (builds the crypt a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and spending skill points), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+- `src/main.js` — the rendered client's frame loop, combat presentation, input, and UI; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `meadow.js` (ground and grass, for the forest, the shore, and the village), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero and spending skill points), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`; `node tools/crypt-headless.mjs --seed 7` plays another crypt.
 The headless model omits furniture collisions and wind-ups; enemies follow the same
@@ -133,9 +141,16 @@ Headless time advances in 0.1-second steps. Shorter increments carry over to
 the next tick. Load checkpoints into a core using the same world. Start a fresh
 game before running the full scripted delve.
 
+While working, `npm run test:changed` runs only the tests that something changed for
+since they last passed. To see one part of the game without playing up to it, open its
+scene with `npm run scene -- shoreHarbor`, which saves a picture and prints the state,
+or open `?e2e&scene=shoreHarbor` in the browser and play on from there. Every room is a
+scene, and so are the stops in the village: `village-chart`, `village-road`, and
+`village-end`. `tools/scene.mjs` lists the options, such as another hero or a fight.
+
 `npm run test:browser` plays the rendered game with real keys and clicks: it
-walks the whole delve, fights the Warden, and checks gates, checkpoints, and
-rendering. `npm run test:playthrough` plays the whole game with all four heroes,
+walks the whole run, fights the Warden, and checks gates, checkpoints, and
+rendering. Pages that only check rules skip all drawing, which is most of the work. `npm run test:playthrough` plays the whole game with all four heroes,
 who share the rooms between them and each fight every boss. Both need
 a browser: run `npx playwright install chromium`, install Chrome, or point
 `CHROMIUM_PATH` at a Chromium executable.

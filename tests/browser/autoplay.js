@@ -1,0 +1,166 @@
+// Plays from inside the page: the same keys and the same decisions as a person at
+// the keyboard. A test that pressed them from outside would spend most of its
+// time on messages, several for every frame. player.mjs loads this file through
+// the test server, so it shares its modules with the game it plays.
+import { createDodger, worthUsing } from '../../src/game/delve-route.js';
+import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
+import { findWalkPath } from '../../src/movement-contracts.js';
+import { WORLD_DATA } from '../../src/world-data.js';
+
+// The game caps one frame at 50 ms of game time, so this is its largest step.
+const FRAME_MS = 50;
+const PLAYER_CLEARANCE = 0.8;
+
+// The camera follows from a fixed angle until the player drags it, so each key
+// always moves the player along the same world direction.
+const KEY_DIRECTIONS = { w: [-0.66, -0.75], s: [0.66, 0.75], a: [-0.75, 0.66], d: [0.75, -0.66] };
+const KEY_COMBINATIONS = ['w', 's', 'a', 'd', 'wa', 'wd', 'sa', 'sd'].map((combination) => {
+  const keys = [...combination];
+  const x = keys.reduce((sum, key) => sum + KEY_DIRECTIONS[key][0], 0);
+  const z = keys.reduce((sum, key) => sum + KEY_DIRECTIONS[key][1], 0);
+  const length = Math.hypot(x, z);
+  return { keys, x: x / length, z: z / length };
+});
+
+const game = window.__cryptTest;
+const { controller: clock } = window.__pwClock;
+const turn = new MessageChannel();
+
+// The page gets a turn after every frame. Files can only arrive then, and without
+// it the browser holds back each of the clock's timers for 4 ms.
+export async function frames(count = 1) {
+  for (let frame = 0; frame < count; frame += 1) {
+    await clock.fastForward(FRAME_MS);
+    await new Promise((resolve) => {
+      turn.port1.onmessage = resolve;
+      turn.port2.postMessage(null);
+    });
+  }
+}
+
+// Lets the game run until something is true. Says whether that ever happened.
+export async function until(isTrue, { frames: limit, every = 1 }) {
+  for (let frame = 0; frame < limit; frame += every) {
+    if (isTrue()) return true;
+    await frames(every);
+  }
+  return isTrue();
+}
+
+const codeOf = (key) => (/\d/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
+const send = (type, key) => (document.activeElement ?? document.body)
+  .dispatchEvent(new KeyboardEvent(type, { key, code: codeOf(key), bubbles: true, cancelable: true }));
+
+function press(key) {
+  send('keydown', key);
+  send('keyup', key);
+}
+
+let held = [];
+function hold(keys) {
+  for (const key of held.filter((candidate) => !keys.includes(candidate))) send('keyup', key);
+  for (const key of keys.filter((candidate) => !held.includes(candidate))) send('keydown', key);
+  held = keys;
+}
+
+function steer(from, to) {
+  const alignment = ({ x, z }) => x * (to.x - from.x) + z * (to.z - from.z);
+  hold(KEY_COMBINATIONS.reduce((best, next) => (alignment(next) > alignment(best) ? next : best)).keys);
+}
+
+export function view(options) {
+  const target = document.querySelector('#target-card');
+  return {
+    ...game.snapshot(options),
+    target: target.classList.contains('is-hidden') ? null : document.querySelector('#target-name').textContent,
+    toast: document.querySelector('#toast').textContent,
+    ready: [...document.querySelectorAll('[data-ability]:not(.is-hidden)')]
+      .filter((slot) => slot.querySelector('strong').textContent === 'READY')
+      .map((slot) => slot.dataset.ability),
+    draftSlot: [...document.querySelectorAll('[data-inventory-slot]')]
+      .findIndex((slot) => slot.getAttribute('aria-label').startsWith('Gravebloom Draft')),
+  };
+}
+
+// Walks from point to point, and says what stopped it, or null.
+export async function follow(path) {
+  let state = game.whereabouts();
+  const { mode } = state;
+  let problem = null;
+  for (let budget = 200 + path.length * 6; path.length > 0; budget -= 1) {
+    const [next] = path;
+    if (Math.hypot(next.x - state.position.x, next.z - state.position.z) < 0.3) {
+      path.shift();
+      continue;
+    }
+    if (budget <= 0) {
+      problem = 'got stuck';
+      break;
+    }
+    steer(state.position, next);
+    await frames();
+    state = game.whereabouts();
+    if (state.failed) problem = 'died';
+    // Whoever came home is somewhere else now.
+    if (state.failed || state.finished || state.mode !== mode) break;
+  }
+  hold([]);
+  return { ...state, problem };
+}
+
+// Fights everyone in the current room, stepping out of most marks on the floor.
+// Says what went wrong, or null.
+export async function fight(dodges) {
+  const dodge = createDodger(dodges);
+  // Nothing in a room moves while its gates are shut.
+  const known = new Map();
+  const walkable = (x, z) => {
+    const key = `${x},${z}`;
+    if (!known.has(key)) known.set(key, game.canStand(x, z, PLAYER_CLEARANCE));
+    return known.get(key);
+  };
+  const { hero } = view({ onlyHere: true });
+  const { abilities } = resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id });
+  for (let turns = 0; turns < 6000; turns += 1) {
+    const state = view({ onlyHere: true });
+    if (state.failed) return `the ${hero.id} died in ${state.roomId}`;
+    const here = state.enemies.filter(({ dead }) => !dead);
+    if (here.every(({ called }) => called)) {
+      hold([]);
+      return null;
+    }
+    const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
+    const [foe] = here.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
+    const health = state.playerHp / state.playerMaxHp;
+    if (health < 0.5 && state.draftSlot >= 0) document.querySelector(`[data-inventory-slot="${state.draftSlot}"]`).click();
+
+    const away = dodge(state.position, state.threats, {
+      speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z),
+    });
+    if (away) {
+      steer(state.position, away);
+      await frames(1);
+      continue;
+    }
+    if (!foe) {
+      hold([]);
+      await frames(2);
+      continue;
+    }
+    const distance = distanceTo(foe);
+    if (distance > Math.min(abilities.attack.range - 0.4, 6.5)) {
+      steer(state.position, findWalkPath(walkable, state.position, foe)[3] ?? foe);
+    } else hold([]);
+
+    const ready = (slot) => state.ready.includes(slot);
+    const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], { distance, health });
+    const next = [
+      ready('heal') && health < 0.6 && 'heal',
+      reaches('guard') && health < 0.85 && 'guard',
+      ...['signature', 'key3', 'key7', 'key8', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
+    ].find(Boolean);
+    if (next) press(String(SLOT_KEYS[next]));
+    await frames(2);
+  }
+  return 'the fight did not end';
+}

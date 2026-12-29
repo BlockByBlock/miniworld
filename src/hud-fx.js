@@ -87,6 +87,30 @@ export const ITEM_ICONS = {
     <polygon points="12,7 16,12 12,17 8,12" fill="#f6e9ff"/>
     <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
   </svg>`,
+  tidecutter: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.4 16.6C12.8 15.4 17.6 10.8 19.6 3.6C20.8 10.8 16.4 17.8 9.4 18.8Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.4 14.2C8.6 14.8 10 16.4 10.4 19.8M7.4 17.4L4 20.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M11.6 16C14.6 14.2 16.8 11.6 18.2 8.4" fill="none" stroke="#e4fffb" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`,
+  barnacleShell: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.4C7.4 20 3.8 16.8 3.4 11.8C5.4 6.6 8.6 4 12 4C15.4 4 18.6 6.6 20.6 11.8C20.2 16.8 16.6 20 12 20.4Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 19.6V7M12 19.6L7 9.4M12 19.6L17 9.4" stroke="#fff0e6" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`,
+  powderHorn: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 6.4L9 3.8C9.4 9.4 12.6 13.6 20 16.6C12.2 19.6 4.4 14.8 4 6.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.2 9.4L9.8 7.4M7.4 13L11.4 10.2" stroke="#fff1d0" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M18.6 11.8L19.2 9.8L21 9.2L19.2 8.6L18.6 6.6L18 8.6L16.2 9.2L18 9.8Z" fill="currentColor"/>
+  </svg>`,
+  widowLamp: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.4 9H16.6L18 18.6H6Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8.6 9C8.6 4.4 15.4 4.4 15.4 9M5 20.8H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M12 11C13.6 12.6 14 13.8 14 14.8C14 16.2 13.2 17 12 17C10.8 17 10 16.2 10 14.8C10 13.8 10.4 12.6 12 11Z" fill="#f2f8ff"/>
+  </svg>`,
+  fathomPearl: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="11" r="6.4" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="9.8" cy="8.8" r="1.7" fill="#eaf4ff"/>
+    <path d="M3.6 15.4C6 21.4 18 21.4 20.4 15.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>`,
 };
 
 // Fixed DOM node pool for floating combat text using GPU-composited translate3d

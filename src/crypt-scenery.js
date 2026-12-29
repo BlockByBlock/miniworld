@@ -413,6 +413,9 @@ export function* createCryptScenery({ scene, shade, zones, rooms, zoneRenderGrou
     if (MOONLIGHT[room.id]) zoneRenderGroups.get(room.id).add(beams.build(MOONLIGHT[room.id]));
   }
   return {
+    group: cavern,
+    // The cavern shades nothing: light only falls in where a window is.
+    castsNoShade: true,
     // The cavern is far from the forest.
     setVisible(visible) {
       cavern.visible = visible;

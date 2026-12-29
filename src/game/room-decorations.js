@@ -5,9 +5,10 @@
 // `spots: [[x, z], ...]` in place of x and z to repeat a prop, with an optional
 // `rotations` entry per spot.
 //
-// Rooms in the forest use the same operations. Ops: column, tomb, torch,
+// Rooms in the forest and on the shore use the same operations. Ops: column, tomb, torch,
 // decoration, tent, standingStone, brokenFloor, light (room center
-// light), box (raw geometry slab), water (puddle slab).
+// light), box (raw geometry slab), water (puddle slab). A decoration that lies flat
+// can be stood up: `lean` turns it, and its foot sinks into the ground.
 
 export const ROOM_DECORATIONS = {
   entrance: [
@@ -320,5 +321,136 @@ export const ROOM_DECORATIONS = {
     { op: 'decoration', asset: 'haybale', spots: [[-7.6, -165.6], [6.8, -178]], rotations: [0.3, 1], height: 1, colliderWidth: 1.6, colliderDepth: 1.2 },
     { op: 'decoration', asset: 'scarecrow', x: 4.4, z: -166.2, height: 2.4, rotationY: 0.5, colliderWidth: 0.6, colliderDepth: 0.6 },
     { op: 'light', color: 0xffb870, intensity: 1.8 },
+  ],
+
+  // --- the shore. What stands around these coves is in src/shore.js.
+  shoreLanding: [
+    { op: 'decoration', asset: 'postLantern', spots: [[21.2, -213.8], [35.4, -225.6]], rotations: [0.9, -2.2], height: 2.8, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'signpost', x: 22.4, z: -213.6, height: 1.8, rotationY: 0.3, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'townFence', spots: [[28.6, -226.9], [32.2, -226.9]], width: 3.3, colliderWidth: 3.3, colliderDepth: 0.4 },
+    { op: 'decoration', asset: 'crateStack', x: 35.8, z: -214.2, width: 1.7, rotationY: 0.3, colliderWidth: 1.5, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'barrelStack', x: 36.2, z: -221.6, width: 1.6, rotationY: -1.4, colliderWidth: 1.2, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'rowboat', x: 31.4, z: -214, width: 3.4, rotationY: 0.2, colliderWidth: 3.2, colliderDepth: 1.6 },
+    { op: 'light', color: 0xffd0a0, intensity: 1.8 },
+  ],
+  shoreDunes: [
+    { op: 'decoration', asset: 'seaRockA', spots: [[8.2, -229], [-11, -213.2]], rotations: [0.4, 2.2], height: 2, colliderWidth: 2.4, colliderDepth: 2.2 },
+    { op: 'decoration', asset: 'seaRockC', spots: [[8.4, -213], [-10.8, -229.4]], rotations: [1.2, 3], height: 1.2, colliderWidth: 1.8, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'palmA', spots: [[4.6, -230.2], [-6.4, -211.8]], rotations: [0.6, 3.4], height: 5.6, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'decoration', asset: 'ribcage', x: -5.4, z: -230, height: 1.3, rotationY: 0.8 },
+    { op: 'decoration', asset: 'boneA', spots: [[3.4, -212.2]], rotations: [0.4], width: 1.2 },
+    { op: 'decoration', asset: 'anchor', x: -0.6, z: -230.2, width: 1.9, lean: -1.25, rotationY: 0.4, colliderWidth: 1.4, colliderDepth: 0.9 },
+    { op: 'light', color: 0xffc890, intensity: 1.7 },
+  ],
+  shoreFlats: [
+    { op: 'water', spots: [[-41.6, -214.4], [-25, -228.6], [-41, -228.8]], width: 7, depth: 5.2, y: 0.05 },
+    { op: 'decoration', asset: 'seaRockB', spots: [[-44, -211.8], [-22.4, -230.2], [-44.2, -230.4]], rotations: [0.4, 2.2, 4], height: 1.5, colliderWidth: 1.8, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'seaRockC', spots: [[-38, -211.6], [-27.2, -212.2]], rotations: [1.4, 3], height: 0.9, colliderWidth: 1.4, colliderDepth: 1.2 },
+    { op: 'decoration', asset: 'rowboat', x: -23.4, z: -212.8, width: 3.2, rotationY: 0.9, colliderWidth: 2.6, colliderDepth: 2.2 },
+    { op: 'light', color: 0x9ae0d8, intensity: 1.6 },
+  ],
+  shorePools: [
+    { op: 'water', spots: [[-41, -244], [-24, -243], [-39, -255.5]], width: 6.4, depth: 5, y: 0.05 },
+    { op: 'water', spots: [[-29.6, -258], [-20.8, -255]], width: 4.6, depth: 3.4, y: 0.05 },
+    { op: 'decoration', asset: 'seaRockA', spots: [[-44, -258], [-20.4, -239.8]], rotations: [0.4, 2.2], height: 2.3, colliderWidth: 2.4, colliderDepth: 2.2 },
+    { op: 'decoration', asset: 'seaRockC', spots: [[-44.4, -240.2], [-33.6, -258.4], [-26.4, -239.8]], rotations: [1.2, 3, 5], height: 1.1, colliderWidth: 1.6, colliderDepth: 1.4 },
+    { op: 'light', color: 0x7ce0f0, intensity: 1.9 },
+  ],
+  // Big stones to hide behind: the old crab only runs sideways into them once.
+  shoreBurrow: [
+    { op: 'decoration', asset: 'seaRockA', spots: [[-66.6, -243.4], [-57, -255], [-57.2, -242.4]], rotations: [0.3, 1.9, 4], height: 2.6, colliderWidth: 2.4, colliderDepth: 2.2 },
+    { op: 'decoration', asset: 'seaRockB', spots: [[-69.6, -249.6], [-63.6, -257]], rotations: [2, 0.4], height: 2.1, colliderWidth: 1.9, colliderDepth: 1.7 },
+    { op: 'water', spots: [[-62, -249]], width: 8.4, depth: 6.6, y: 0.05 },
+    { op: 'decoration', asset: 'ribcage', x: -70, z: -241.4, height: 1.4, rotationY: 2.1 },
+    { op: 'decoration', asset: 'boneA', spots: [[-54, -240.6], [-66, -257.4]], rotations: [1.6, 0.4], width: 1.3 },
+    { op: 'light', color: 0x8ad8d0, intensity: 1.8 },
+  ],
+  shoreCamp: [
+    { op: 'tent', spots: [[-8.6, -258.6], [10, -240.8], [-8, -240.8]], rotations: [0.7, 3.4, 2.4] },
+    { op: 'decoration', asset: 'campfire', x: -4, z: -253, width: 1.9, colliderWidth: 1.5, colliderDepth: 1.5 },
+    { op: 'decoration', asset: 'bedroll', spots: [[-6.6, -254.8], [-1.6, -255.6]], rotations: [0.9, -0.5], width: 1.2 },
+    { op: 'decoration', asset: 'crateStack', x: 11.6, z: -259.4, width: 1.7, rotationY: 0.3, colliderWidth: 1.5, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'keg', spots: [[4, -260.4], [8.4, -260.4]], rotations: [0.4, -0.8], height: 1.2, colliderWidth: 1, colliderDepth: 1 },
+    { op: 'decoration', asset: 'postSkull', spots: [[-10.6, -255], [-10.6, -243]], height: 2.7, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'decoration', asset: 'cannon', x: 0.8, z: -240.2, width: 2, rotationY: 2.6, colliderWidth: 1.6, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'coinStack', spots: [[1.4, -260.6]], height: 0.6 },
+    { op: 'light', color: 0xff9a4a, intensity: 3.2 },
+  ],
+  shoreGrove: [
+    { op: 'decoration', asset: 'palmA', spots: [[23.4, -257], [28.6, -258.6]], rotations: [0.6, 3.4], height: 6.2, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'decoration', asset: 'palmB', spots: [[21.6, -255.4], [36.6, -258]], rotations: [1.6, 2.4], height: 5.4, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'decoration', asset: 'postLantern', spots: [[24, -242.6], [41.2, -256.6], [30.8, -258.2]], rotations: [0.9, -2.2, 0.2], height: 2.8, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'seaRockB', spots: [[42, -258.4], [32.8, -239.8]], rotations: [0.4, 2.2], height: 1.4, colliderWidth: 1.7, colliderDepth: 1.5 },
+    { op: 'decoration', asset: 'barrelStack', x: 37.2, z: -240, width: 1.6, colliderWidth: 1.4, colliderDepth: 1.2 },
+    { op: 'light', color: 0xffc070, intensity: 2.6 },
+  ],
+  shoreHarbor: [
+    { op: 'decoration', asset: 'postLantern', spots: [[51.6, -255.4], [67.6, -262.4], [78.4, -239.6]], rotations: [0.9, 0.1, -2.4], height: 3, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'cannon', spots: [[78.2, -248], [78.2, -254.4]], rotations: [1.57, 1.57], width: 2, colliderWidth: 1.7, colliderDepth: 1.7 },
+    { op: 'decoration', asset: 'anchor', x: 52.4, z: -240, width: 2.1, lean: -1.3, rotationY: 0.5, colliderWidth: 1.6, colliderDepth: 1.1 },
+    { op: 'decoration', asset: 'crateStack', spots: [[58.2, -262.4], [72, -239.8]], rotations: [0.2, 1.2], width: 1.9, colliderWidth: 1.7, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'barrelStack', spots: [[62, -262.6], [58.6, -239.6]], rotations: [0.1, 2.8], width: 1.7, colliderWidth: 1.5, colliderDepth: 1.3 },
+    { op: 'water', spots: [[55, -243], [75, -243.5]], width: 5.4, depth: 4.4, y: 0.05 },
+    { op: 'light', color: 0xffc888, intensity: 2.2 },
+  ],
+  shorePowder: [
+    { op: 'decoration', asset: 'keg', spots: [[57, -229.4], [58.6, -230.4], [73, -230], [56.8, -226.8]], rotations: [0.2, 1, -0.6, 2], height: 1.25, colliderWidth: 1, colliderDepth: 1 },
+    { op: 'decoration', asset: 'barrelStack', spots: [[57, -214.4], [73.2, -221.6]], rotations: [2.4, -1.5], width: 1.7, colliderWidth: 1.5, colliderDepth: 1.5 },
+    { op: 'decoration', asset: 'crateStack', spots: [[57, -220.8], [67.8, -213.8]], rotations: [1.4, 3], width: 1.8, colliderWidth: 1.6, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'cannon', x: 61.6, z: -214, width: 2, rotationY: 0.4, colliderWidth: 1.7, colliderDepth: 1.7 },
+    { op: 'decoration', asset: 'postLantern', spots: [[73.4, -226], [56.4, -217.6]], rotations: [-1.6, 1.4], height: 2.8, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'light', color: 0xffa850, intensity: 2.6 },
+  ],
+  shoreGraveyard: [
+    { op: 'decoration', asset: 'longboat', x: 58.6, z: -287.4, width: 6.4, rotationY: 0.25, colliderWidth: 5.6, colliderDepth: 2.6 },
+    { op: 'decoration', asset: 'graveCross', spots: [[64.6, -286], [67, -286.4]], rotations: [0.2, -0.3], height: 1.5, colliderWidth: 0.8, colliderDepth: 0.8 },
+    { op: 'decoration', asset: 'anchor', spots: [[77.8, -304.2], [55, -304.4]], rotations: [0.4, 2], width: 2.1, lean: -1.2, colliderWidth: 1.6, colliderDepth: 1.2 },
+    { op: 'decoration', asset: 'woodSupport', spots: [[62.6, -304.8], [70.4, -304.8]], width: 3.4, colliderWidth: 3, colliderDepth: 0.8 },
+    { op: 'decoration', asset: 'ribcage', x: 77.6, z: -302, height: 1.2, rotationY: 0.8 },
+    { op: 'water', spots: [[60, -301], [74.6, -289.6]], width: 5.6, depth: 4.4, y: 0.05 },
+    { op: 'light', color: 0x7af0d8, intensity: 1.7 },
+  ],
+  shoreReef: [
+    { op: 'decoration', asset: 'postLantern', spots: [[88.4, -303], [104, -287], [96.4, -303.6]], rotations: [0.7, -2.4, 0], height: 3, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'seaRockA', spots: [[92, -288.6], [101.6, -291.6], [91.6, -300.8]], rotations: [0.3, 1.9, 4], height: 2.4, colliderWidth: 2.2, colliderDepth: 2 },
+    { op: 'decoration', asset: 'gravestone', spots: [[99, -303], [100.8, -303.4]], rotations: [0.2, -0.2], height: 1.1, colliderWidth: 0.8, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'rowboat', x: 103.6, z: -297, width: 3, rotationY: 1.4, colliderWidth: 1.8, colliderDepth: 2.8 },
+    { op: 'light', color: 0xa8d0ff, intensity: 2.2 },
+  ],
+  // The inside of a ship, or what is left of it.
+  shoreHold: [
+    { op: 'decoration', asset: 'woodSupport', spots: [[28.6, -304.8], [35, -304.8], [41.4, -304.8]], width: 3.6, colliderWidth: 3.2, colliderDepth: 0.8 },
+    { op: 'decoration', asset: 'crateStack', spots: [[43.6, -302.2], [26, -285.8]], rotations: [0.4, 2], width: 1.8, colliderWidth: 1.6, colliderDepth: 1.6 },
+    { op: 'decoration', asset: 'barrelStack', spots: [[44, -286.4], [32.4, -285.6]], rotations: [-0.8, 3], width: 1.7, colliderWidth: 1.5, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'keg', spots: [[38.4, -285.6]], rotations: [0.4], height: 1.2, colliderWidth: 1, colliderDepth: 1 },
+    { op: 'decoration', asset: 'coinStack', spots: [[25.8, -303.8], [27, -302.6]], height: 0.6 },
+    { op: 'water', spots: [[35, -295]], width: 8, depth: 6, y: 0.05 },
+    { op: 'light', color: 0x68e0c8, intensity: 1.7 },
+  ],
+  shoreAnchors: [
+    { op: 'decoration', asset: 'anchor', spots: [[-4, -286.2], [3.6, -304.6], [9.6, -285.4], [16, -304.2], [-4.2, -304]], rotations: [0.4, 1.9, 0.9, -0.2, 2.8], width: 2.7, lean: -1.25, colliderWidth: 1.8, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'cannon', x: 10.4, z: -304.2, width: 2, rotationY: 0.8, colliderWidth: 1.7, colliderDepth: 1.7 },
+    { op: 'decoration', asset: 'seaRockC', spots: [[16, -285.8], [2.6, -285.6]], rotations: [0.4, 2.2], height: 1.3, colliderWidth: 1.6, colliderDepth: 1.4 },
+    { op: 'decoration', asset: 'ribcage', x: 0, z: -304.6, height: 1.2, rotationY: 0.4 },
+    { op: 'light', color: 0x70e8d8, intensity: 1.7 },
+  ],
+  // The bell itself hangs in src/shore.js, between these two posts.
+  shoreWreck: [
+    { op: 'decoration', asset: 'pillar', spots: [[-30.2, -307.6], [-25.8, -307.6]], height: 3.5, colliderWidth: 1, colliderDepth: 1 },
+    { op: 'decoration', asset: 'goldRocks', x: -28, z: -307.8, height: 0.9, colliderWidth: 3, colliderDepth: 1.2 },
+    { op: 'decoration', asset: 'seaRockA', spots: [[-40.6, -287.6], [-18.6, -287], [-18, -304.4]], rotations: [0.3, 1.9, 4], height: 2.7, colliderWidth: 2.4, colliderDepth: 2.2 },
+    { op: 'decoration', asset: 'cannon', spots: [[-44, -304.4], [-28.6, -284]], rotations: [0.8, 3], width: 2.1, colliderWidth: 1.7, colliderDepth: 1.7 },
+    { op: 'decoration', asset: 'anchor', x: -44, z: -285, width: 2.3, lean: -1.2, rotationY: 1, colliderWidth: 1.6, colliderDepth: 1.2 },
+    { op: 'decoration', asset: 'postSkull', spots: [[-21.6, -308], [-34.2, -308]], height: 2.8, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'water', spots: [[-22, -290]], width: 6, depth: 4.6, y: 0.05 },
+    { op: 'light', color: 0x5affd8, intensity: 2.6 },
+  ],
+  shoreRoad: [
+    { op: 'decoration', asset: 'townFence', spots: [[-62, -292.4], [-58.6, -292.4], [-62, -299.8], [-58.6, -299.8]], width: 3.3, colliderWidth: 3.3, colliderDepth: 0.4 },
+    { op: 'decoration', asset: 'postLantern', spots: [[-68, -292.4], [-68, -299.8]], rotations: [0.4, 2.6], height: 2.8, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'signpost', x: -65.6, z: -292.4, height: 1.8, rotationY: 0.2, colliderWidth: 0.6, colliderDepth: 0.6 },
+    { op: 'decoration', asset: 'palmB', spots: [[-56, -302.4], [-72, -289.8]], rotations: [1.6, 2.4], height: 5.4, colliderWidth: 0.7, colliderDepth: 0.7 },
+    { op: 'decoration', asset: 'haybale', spots: [[-70.6, -302], [-54.4, -289.6]], rotations: [0.3, 1], height: 1, colliderWidth: 1.6, colliderDepth: 1.2 },
+    { op: 'light', color: 0xffc890, intensity: 1.8 },
   ],
 };

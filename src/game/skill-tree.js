@@ -52,6 +52,12 @@ export function pointsSpent(hero, learned) {
   return learned.reduce((sum, id) => sum + costOf(findSkill(hero, id)), 0);
 }
 
+// Points that can still be spent. A long run earns more than the trees cost.
+export function pointsLeft(hero, learned, points) {
+  const all = nodesOf(hero).reduce((sum, skill) => sum + costOf(skill), 0);
+  return Math.min(points, all) - pointsSpent(hero, learned);
+}
+
 // Keeps what this hero can really have learned: known skills, once each, and
 // each one only after those above it.
 export function normalizeLearned(hero, learned) {

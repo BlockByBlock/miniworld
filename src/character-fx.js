@@ -22,6 +22,13 @@ const RIM_MOODS = {
   camp: { color: 0xf0b070, boost: 1.05 },
   stones: { color: 0xa8a4f0, boost: 1.1 },
   road: { color: 0xc8d4b0, boost: 1 },
+  shore: { color: 0xf0c0a0, boost: 1 },
+  pools: { color: 0x90e0e0, boost: 1.05 },
+  wreckers: { color: 0xf0b070, boost: 1.05 },
+  harbor: { color: 0x98b8f0, boost: 1.05 },
+  drowned: { color: 0x7ae0c8, boost: 1.1 },
+  wreck: { color: 0x60f0d0, boost: 1.2 },
+  dawn: { color: 0xf4d0b0, boost: 1 },
   wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
 };
 

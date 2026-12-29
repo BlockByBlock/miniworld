@@ -14,6 +14,14 @@ const PARTICLE_STYLE = {
   camp: { color: 0xffb060, count: 80, rise: 2.6, life: 4.6, size: 0.42, swirl: 0.5 },
   stones: { color: 0xa8b4ff, count: 120, rise: 2.4, life: 5.6, size: 0.5, swirl: 0.6 },
   road: { color: 0xffe0a0, count: 90, rise: 1.2, life: 7, size: 0.44, swirl: 0.6 },
+  // Spray, sparks from the wreckers' fires, and lights over the drowned.
+  shore: { color: 0xffe0c0, count: 70, rise: 0.9, life: 6, size: 0.36, swirl: 0.8 },
+  pools: { color: 0x9af0f0, count: 95, rise: 1.4, life: 6, size: 0.44, swirl: 0.4 },
+  wreckers: { color: 0xffb060, count: 85, rise: 2.6, life: 4.6, size: 0.42, swirl: 0.5 },
+  harbor: { color: 0xa8d0ff, count: 80, rise: 1.2, life: 6.4, size: 0.42, swirl: 0.6 },
+  drowned: { color: 0x80f8d8, count: 110, rise: 1.8, life: 6, size: 0.5, swirl: 0.6 },
+  wreck: { color: 0x70ffd8, count: 140, rise: 2.6, life: 5, size: 0.54, swirl: 0.8 },
+  dawn: { color: 0xffe8b8, count: 80, rise: 1, life: 7, size: 0.42, swirl: 0.6 },
 };
 
 const MAX_ROOMS = 24;
@@ -216,6 +224,7 @@ export function createCryptParticles(scene, rooms) {
   }
 
   return {
+    get points() { return points; },
     addTorchEmbers,
     finalize,
     setVisible,

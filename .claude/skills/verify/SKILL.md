@@ -16,8 +16,21 @@ npx playwright install chromium   # skip when CHROME_PATH is set or Chrome is in
 
 ## Play
 
-Run this from the repo root. It starts its own server on a free port, needs no
-screen, and saves nothing. Replace the middle with a route to what you changed.
+Every room is a scene, and so is every stop in the village. This opens some of
+them in the middle of a run, with the skills and relics a player would have by
+then, prints what is there, and saves a picture of each in `dist/`:
+
+```sh
+npm run scene -- shoreHarbor shoreWreck --hero=mage
+npm run scene -- shoreCamp --fight --seed=3
+```
+
+`tools/scene.mjs` lists the other options. In a normal browser, the address is
+`?e2e&scene=shoreHarbor&hero=mage`.
+
+To do more than look, run this from the repo root. It starts its own server on a
+free port, needs no screen, and saves nothing. Replace the middle with a route to
+what you changed, and start from the scene before it.
 
 ```sh
 node --input-type=module <<'JS'
@@ -25,12 +38,9 @@ import { withBrowserPage } from './tests/browser/harness.mjs';
 import { openGame } from './tests/browser/player.mjs';
 
 await withBrowserPage(async ({ page, origin }) => {
-  const game = await openGame(page, `${origin}/?e2e`);
-  await page.evaluate(() => window.__cryptTest.enterDungeon());
+  const game = await openGame(page, `${origin}/?e2e&scene=hub`);
   await game.frames(20);
 
-  await game.openGate('entry-corridor');
-  await game.walkTo({ x: 0, z: 12.5 });
   await game.openGate('west-corridor');
   await game.walkTo({ x: -26, z: 9 });
   await game.fight();
@@ -38,18 +48,20 @@ await withBrowserPage(async ({ page, origin }) => {
   const { roomId, playerHp, windowRuntimeErrors } = await game.view();
   console.log({ roomId, playerHp, windowRuntimeErrors });
   await game.screenshot('dist/verify.png');
-});
+}, { peek: true });
 JS
 ```
 
 - `game` plays with real keys and clicks: `walkTo`, `openGate`, `openChest`,
   `fight`, `pressUntil`. Time stands still between calls; `frames(20)` is one
-  second of game time. Only `screenshot` draws the scene, so use it for pictures.
+  second of game time. Only `screenshot` draws the scene, so use it for pictures,
+  and it needs `peek: true`. Without that a page skips all work on graphics.
 - `DELVE_STEPS` in `src/game/delve-route.js` has the route to every room, and
   `src/data/world.json` has the ids and positions.
-- To reach a far room quickly, clear the rooms on the way with
-  `page.evaluate(() => window.__cryptTest.clearRoom())`. Fight for real when the
-  change touches combat.
+- `page.evaluate(() => window.__cryptTest.clearRoom())` clears a room at once.
+  Fight for real when the change touches combat.
+- Every call to the page takes longer than a frame of the game. To watch for
+  something, wait inside the page: `window.__play.until(isTrue, { frames: 200 })`.
 - `?e2e` pages start fresh in town and never touch the checkpoint. For
   checkpoint changes, use a plain page and drive `page` directly, as
   `tests/browser/checkpoint.test.mjs` does: `game` needs `?e2e`, and it freezes

@@ -22,19 +22,24 @@ const fightsIn = (roomId, heroIndex) => FIGHT_EVERY_ROOM && ordinaryRooms.indexO
 describe('the whole delve', { concurrency: 2 }, () => {
   heroIds.forEach((heroId, heroIndex) => {
     const hero = roster[heroId];
-    test(`the ${hero.name} can walk from the village through crypt and forest and home, and win`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
+    test(`the ${hero.name} can walk from the village through crypt, forest, and shore, and home both times`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const game = await openGame(page, `${origin}/?e2e&seed=${heroIndex + 1}`);
         await page.evaluate(() => window.__cryptTest.closeEyes());
         await game.chooseHero(heroId);
         const clear = () => page.evaluate(() => window.__cryptTest.clearRoom());
         const play = {
-          // He may be at the far end of his round when the hero arrives.
-          talkTo: async () => {
-            for (let wait = 0; wait < 60 && !/Rowan/.test(await page.locator('#interaction').textContent()); wait += 1) await game.frames(4);
-            await game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === 'Ranger Rowan', 'speak with Rowan');
+          // They may be at the far end of their round when the hero arrives.
+          talkTo: async ({ role }) => {
+            const { name } = WORLD_DATA.town.npcs.find((npc) => npc.role === role);
+            for (let wait = 0; wait < 60 && !(await page.locator('#interaction').textContent()).includes(name); wait += 1) await game.frames(4);
+            await game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === name, `speak with ${name}`);
           },
-          tick: ({ delta }) => game.frames(delta * 20),
+          // The way they open may still have to be built.
+          tick: async ({ delta }) => {
+            for (let tries = 0; tries < 200 && (await game.view()).mode === 'town'; tries += 1) await game.frames(delta * 20);
+            assert.equal((await game.view()).mode, 'dungeon');
+          },
           openGate: ({ corridorId }) => game.openGate(corridorId),
           moveTo: (target) => game.walkTo(target),
           clearRoom: ({ roomId }) => (fightsIn(roomId, heroIndex) ? game.fight() : clear()),
@@ -45,13 +50,15 @@ describe('the whole delve', { concurrency: 2 }, () => {
           // The quick version leaves the champions alone, as a player may.
           if (step.champion && !FIGHT_EVERY_ROOM) continue;
           await play[step.type](step);
-          await game.spendPoints([heroIndex % 3, (heroIndex + 1) % 3, (heroIndex + 2) % 3]);
+          // Only fights earn points.
+          if (step.type === 'clearRoom' || step.type === 'fight') await game.spendPoints([heroIndex % 3, (heroIndex + 1) % 3, (heroIndex + 2) % 3]);
         }
 
         const result = await game.view();
         assert.equal(result.finished, true);
         assert.equal(result.objectives.complete, true);
-        assert.equal(await page.locator('#end-title').textContent(), 'Home before dawn.');
+        assert.equal(result.mode, 'town');
+        assert.equal(await page.locator('#end-title').textContent(), 'Both bells are silent.');
         assert.deepEqual(result.windowRuntimeErrors, []);
       });
     });

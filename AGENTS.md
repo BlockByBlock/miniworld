@@ -68,7 +68,11 @@ the single source of truth and is enforced by
 
 ## Checks
 
-- While working, run the tests for what you changed, once.
+- While working, run `npm run test:changed`. It skips every test file that passed
+  before and uses nothing that changed since. Add a path to narrow it down, such
+  as `-- tests/browser`.
+- To look at one part of the game, open its scene: `npm run scene -- shoreHarbor`.
+  `src/game/scenes.js` says how scenes work.
 - When done, run `bash scripts/check.sh` once. It runs everything CI requires
   except `npm run test:playthrough`, which fights every room; run that too when
   combat, rooms, or spawns change.

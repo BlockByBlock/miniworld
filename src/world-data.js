@@ -2,9 +2,11 @@ import worldJson from './data/world.json' with { type: 'json' };
 import { MOVE_TYPES } from './game/foes.js';
 import {
   GATE_NEED_IDS,
+  JOURNEYS,
   gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
+  journeyOf,
   zoneContains,
 } from './game/world-rules.js';
 import { validateHeroes } from './hero-data.js';
@@ -29,12 +31,12 @@ const SECTION_SHAPES = {
   heroes: 'object',
 };
 const TOP_LEVEL_KEYS = new Set(['version', ...Object.keys(SECTION_SHAPES)]);
-const BRANCHES = new Set(['west', 'east', 'north', 'forest']);
+const BRANCHES = new Set(['west', 'east', 'north', 'forest', 'shore']);
 const CHEST_KINDS = new Set(['cache', 'seal', 'archive', 'final']);
 const STANCES = new Set(['close', 'far']);
 const PASSAGE_NEEDS = new Set(['warden-spoils']);
 // Light, particles, and the rim on characters all know these.
-const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road']);
+const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
 const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
@@ -42,12 +44,13 @@ const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
 const OPENING_DIRECTIONS = new Set(['north', 'south', 'east', 'west']);
-const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad'];
+const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad', 'shoreLanding', 'shoreWreck', 'shoreRoad'];
 const RESERVED_CHESTS = {
   'west-seal': { kind: 'seal', roomId: 'westCourt', branch: 'west' },
   'east-seal': { kind: 'seal', roomId: 'eastCourt', branch: 'east' },
   'archive-key': { kind: 'archive', roomId: 'northLibrary', branch: null },
   'warden-spoils': { kind: 'final', roomId: 'wardenKeep', branch: null },
+  'captain-chest': { kind: 'final', roomId: 'shoreWreck', branch: null },
 };
 const REQUIRED_CHEST_IDS = Object.keys(RESERVED_CHESTS);
 
@@ -146,7 +149,7 @@ function validateRooms(rooms, errors) {
     const path = `rooms[${index}]`;
     validateBounds(`${path}.bounds`, room.bounds, errors);
     if (room.branch !== null && room.branch !== undefined && !BRANCHES.has(room.branch)) {
-      errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
+      errors.add(`${path}.branch`, 'must be null or west, east, north, forest, or shore');
     }
     if (!isRecord(room.openings)) {
       errors.add(`${path}.openings`, 'expected an object');
@@ -466,6 +469,36 @@ function validatePassages(passages, bell, roomsById, errors) {
   if (!inRoom(bell.roomId, bell.position)) errors.add('bell', 'must hang inside its room');
 }
 
+// Both journeys start and end somewhere, and nobody wanders from one into the
+// other: the village lies between them.
+function validateJourneys(rooms, corridors, passages, roomsById, errors) {
+  const branches = Object.fromEntries(rooms.filter(isRecord).map(({ id, branch }) => [id, branch]));
+  const ways = [
+    ...corridors.map((corridor, index) => [`corridors[${index}].connects`, corridor?.connects]),
+    ...passages.map((passage, index) => [`passages[${index}].to`, [passage?.roomId, passage?.to?.roomId]]),
+  ].filter(([, ends]) => Array.isArray(ends) && ends.length === 2 && ends.every((id) => roomsById.has(id)));
+  for (const [path, [first, second]] of ways) {
+    if (journeyOf(branches, first) !== journeyOf(branches, second)) errors.add(path, 'must not join the shore with the crypt or the forest');
+  }
+  for (const [index, room] of rooms.entries()) {
+    if (isRecord(room) && (room.branch === 'shore') !== (room.region === 'shore')) errors.add(`rooms[${index}].region`, 'a room on the shore has both that branch and that region');
+  }
+  for (const [name, { entrance, exit }] of Object.entries(JOURNEYS)) {
+    for (const { roomId, x, z } of [entrance, exit]) {
+      const bounds = roomsById.get(roomId)?.bounds;
+      if (!isRecord(bounds) || !zoneContains(bounds, x, z, 1)) errors.add('rooms', `the ${name} journey starts and ends inside ${roomId}`);
+    }
+    const reached = new Set([entrance.roomId]);
+    // A set also visits what is added on the way.
+    for (const roomId of reached) {
+      for (const [, ends] of ways) if (ends.includes(roomId)) ends.forEach((id) => reached.add(id));
+    }
+    for (const roomId of roomsById.keys()) {
+      if (journeyOf(branches, roomId) === name && !reached.has(roomId)) errors.add('rooms', `no way leads to ${roomId}`);
+    }
+  }
+}
+
 function validateAssetReferences(assets, assetPaths, errors) {
   for (const [id, assetPath] of Object.entries(assets)) {
     const path = `assets.${id}`;
@@ -559,6 +592,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateEncounters(encounters, roomsById, profiles, errors);
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
+  validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
   }
@@ -571,7 +605,7 @@ function validateWorldDataInternal(raw, options, errors) {
     validatePosition(`${path}.position`, chest.position, errors);
     if (typeof chest.roomId !== 'string' || !chestRoomIds.has(chest.roomId)) errors.add(`${path}.roomId`, `unknown room ${chest.roomId}`);
     if (!CHEST_KINDS.has(chest.kind)) errors.add(`${path}.kind`, 'must be cache, seal, archive, or final');
-    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
+    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, forest, or shore');
     if (chest.kind === 'seal' && !['west', 'east'].includes(chest.branch)) errors.add(`${path}.branch`, 'seal chests require a west or east branch');
     if (chest.kind !== 'seal' && chest.branch !== null && chest.branch !== undefined) errors.add(`${path}.branch`, 'only seal chests may have a branch');
   }

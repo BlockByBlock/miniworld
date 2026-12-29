@@ -4,10 +4,52 @@
 // Keeping one definition here is what guarantees the headless run exercises
 // the same rules as the rendered game.
 
-// Where the road out of the forest reaches Ravenrest.
-export const EXIT_POSITION = { x: -9, z: -172 };
+// --- The story --------------------------------------------------------------
+
+// One run is two journeys out of Ravenrest: through the crypt and the forest, and
+// after a stop in the village, along the shore. `then` is the chapter that starts
+// when the hero is back.
+export const JOURNEYS = Object.freeze({
+  crypt: {
+    entrance: { roomId: 'entrance', x: 0, z: 26.8 },
+    exit: { roomId: 'forestRoad', x: -9, z: -172 },
+    then: 'shore',
+  },
+  shore: {
+    entrance: { roomId: 'shoreLanding', x: 28, z: -219 },
+    exit: { roomId: 'shoreRoad', x: -67, z: -296 },
+    then: 'home',
+  },
+});
+export const CHAPTERS = Object.freeze(['crypt', 'shore', 'home']);
 export const EXIT_RADIUS = 2.4;
-export const DUNGEON_ENTRANCE = { x: 0, z: 26.8 };
+// Where someone who comes home stands in the village.
+export const HOMECOMING = Object.freeze({ x: -3, z: 6 });
+
+// Which journey a room belongs to.
+export const journeyOf = (roomBranch, roomId) => (roomBranch[roomId] === 'shore' ? 'shore' : 'crypt');
+
+// Who in the village the story needs next.
+export function storyRole({ chapter, chartRead }) {
+  if (chapter !== 'shore') return 'Hunter';
+  return chartRead ? 'Town guard' : 'Artificer';
+}
+
+// What speaking with someone in the village does to the story, or null when it is
+// only talk: 'leave' for the next journey, 'read-chart', or 'finish' the run.
+export function storyStep(role, { chapter, chartRead }) {
+  if (role !== storyRole({ chapter, chartRead })) return null;
+  if (chapter === 'home') return 'finish';
+  return chapter === 'shore' && !chartRead ? 'read-chart' : 'leave';
+}
+
+// The guard's round leads through the whole village. As long as the coast road is
+// what matters, the guard stands by it, so nobody has to run after them.
+export const staysAtPost = (role, { chapter }) => role === 'Town guard' && chapter === 'shore';
+
+// The hero and the difficulty are settled once the first journey has begun.
+export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
+
 export const ROOM_ENTRY_CLEARANCE = 1.1;
 export const CONSUMABLE_HEAL = 30;
 export const AUTO_LOOT_DELAY = 0.35;
@@ -15,13 +57,13 @@ export const AUTO_LOOT_DELAY = 0.35;
 // Interaction reach per target kind, shared so both surfaces agree.
 export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
 
-// Who answers in the village: the closest one in reach. But Rowan is who the hero
-// is looking for, so nobody walking past gets in between.
-export function whoAnswers(npcs, distanceTo) {
+// Who answers in the village: the closest one in reach. But whoever the hero is
+// looking for comes first, so nobody walking past gets in between.
+export function whoAnswers(npcs, distanceTo, wanted = 'Hunter') {
   const near = npcs.map((npc) => ({ npc, distance: distanceTo(npc) }))
     .filter(({ distance }) => distance <= INTERACT_RADII.npc)
     .sort((first, second) => first.distance - second.distance);
-  return (near.find(({ npc }) => npc.role === 'Hunter') ?? near[0])?.npc ?? null;
+  return (near.find(({ npc }) => npc.role === wanted) ?? near[0])?.npc ?? null;
 }
 
 export function isInterruptibleAttack(attack) {
@@ -47,6 +89,10 @@ const GATE_NEEDS = {
   'west-seal': { met: ({ seals }) => seals.west, message: 'Take the western seal before you go.' },
   'east-seal': { met: ({ seals }) => seals.east, message: 'Take the eastern seal before you go.' },
   'archive-key': { met: ({ archiveKey }) => archiveKey, message: 'The Archive key opens this gate.' },
+  'sea-bell': {
+    met: ({ isOpened }) => isOpened('captain-chest'),
+    message: 'The drowned bell still rings. Open the captain\'s chest first.',
+  },
 };
 export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));
 
@@ -54,9 +100,10 @@ export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
 
-// `livingIn(roomId)` counts the guardians still standing in a room.
+// `livingIn(roomId)` counts the guardians still standing in a room, and
+// `isOpened(chestId)` says whether a chest has been opened.
 export function evaluateGateOpen({
-  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey,
+  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey, isOpened,
 }) {
   if (!gate || gate.open) return { ok: false, code: 'unavailable', message: '' };
   if (!gate.roomIds.includes(currentRoomId)) return { ok: false, code: 'wrong-room', message: '' };
@@ -77,7 +124,7 @@ export function evaluateGateOpen({
     return { ok: false, code: 'other-side', message: 'This gate opens from the other side.' };
   }
   const need = GATE_NEEDS[needs];
-  if (need && !need.met({ seals, archiveKey })) return { ok: false, code: needs, message: need.message };
+  if (need && !need.met({ seals, archiveKey, isOpened })) return { ok: false, code: needs, message: need.message };
   return { ok: true, code: 'opened', message: '' };
 }
 
@@ -145,9 +192,10 @@ export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   }
   if (chest.kind !== 'seal'
     && guardians.some((enemy) => enemy.roomId === chest.roomId)) {
-    return chest.kind === 'final'
-      ? 'The Warden\'s reliquary is still bound to the living dead.'
-      : 'Clear this chamber before opening its cache.';
+    if (chest.kind !== 'final') return 'Clear this chamber before opening its cache.';
+    return chest.id === 'captain-chest'
+      ? 'The captain\'s chest is still guarded by the drowned.'
+      : 'The Warden\'s reliquary is still bound to the living dead.';
   }
   return '';
 }
@@ -281,10 +329,20 @@ export function isDisabled(enemy) {
 
 // --- Run objectives / win condition --------------------------------------
 
-// Champions may be left alone, so only the guardians on the way count.
-export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, enemies }) {
-  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened)
-    && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion);
+// Whether everything on a journey is done. Champions may be left alone, so only
+// the guardians on the way count.
+export function journeyComplete(journey, { seals, archiveKey, isOpened, enemies, roomBranch }) {
+  const claimed = journey === 'shore'
+    ? isOpened('captain-chest')
+    : hasBranchSeals(seals) && archiveKey && isOpened('warden-spoils');
+  return Boolean(claimed) && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion
+    && journeyOf(roomBranch, enemy.roomId) === journey);
+}
+
+// Whether the hero has reached the road home with everything done.
+export function isJourneyOver(journey, { objectivesComplete, x, z }) {
+  const { exit } = JOURNEYS[journey];
+  return objectivesComplete && Math.hypot(x - exit.x, z - exit.z) < EXIT_RADIUS;
 }
 
 // --- Stairs ----------------------------------------------------------------
@@ -352,9 +410,4 @@ export function resolveRoomEntry({ x, z, rooms, currentRoomId, gates, clearance 
       gate.open && gate.fromRoomId === currentRoomId && gate.toRoomId === room.id
     )) ?? null,
   };
-}
-
-
-export function isRunVictory({ objectivesComplete, distanceToExit }) {
-  return objectivesComplete && distanceToExit < EXIT_RADIUS;
 }
