@@ -98,6 +98,11 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     await skill('blade_rush').click();
     assert.equal(await skill('blade_rush').locator('.is-filled').count(), 2);
     assert.deepEqual(await learned(), ['cleaving_edge', 'cleaving_edge', 'blade_rush', 'blade_rush']);
+    // Every skill but the first hangs from the first, and only the way to this one is lit.
+    const rows = (which) => page.locator(`.hero-branch ${which} > .skill`).evaluateAll((nodes) => nodes.map(({ dataset }) => dataset.skill));
+    assert.deepEqual(await rows('.is-side.is-taken'), ['blade_rush']);
+    assert.deepEqual(await rows('.is-passed'), ['cleaving_edge']);
+    assert.match(await skill('hammer_of_dawn').textContent(), /Executioner's March 4 and War Banner/);
     // The first skill takes the ones along that need it.
     await page.locator('[data-undo="cleaving_edge"]').click();
     assert.deepEqual(await learned(), ['cleaving_edge']);
