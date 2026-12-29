@@ -1679,7 +1679,7 @@ function buildTownLighting(lamps) {
   const sun = new THREE.DirectionalLight(0xffb877, 3.1);
   sun.position.copy(SUN_DIRECTION);
   townScene.add(sun, sun.target);
-  const spots = [...lamps, new THREE.Vector3(0, 3, 14.2)];
+  const spots = [...lamps, new THREE.Vector3(0, 3, 15.4)];
   for (let index = 0; index < DUNGEON_LIGHT_POOL_SIZE; index += 1) {
     const light = new THREE.PointLight(0xffa04a, spots[index] ? 9 : 0, 9, 1.8);
     if (spots[index]) light.position.copy(spots[index]);
@@ -1951,6 +1951,7 @@ function buildWorld() {
   buildTown();
   buildBlobShadows();
   syncHeroPresentation();
+  aimCameraAtHero();
   combat.resetCompanions();
   refreshStrength();
   renderEncounterJournal();
@@ -2109,9 +2110,7 @@ function enterDungeon(checkpoint = null) {
   visibleZoneIds.clear();
   updateZoneVisibility(state.currentRoomId, true);
   syncRimMood();
-  camera.position.set(player.root.position.x + 10.6, 11.5, player.root.position.z + 12.2);
-  controls.target.set(player.root.position.x, 0.8, player.root.position.z);
-  controls.update();
+  aimCameraAtHero();
   clearSelectedTarget({ silent: true });
   updateModeUi();
   updateCastBar();
@@ -4361,6 +4360,14 @@ function updateFoeBody(enemy, delta) {
   }
   enemy.update(delta, distanceSq > FULL_ANIMATION_DISTANCE_SQ ? DISTANT_ANIMATION_INTERVAL : 0);
   moveFoeBody(enemy, delta, state.elapsed);
+}
+
+// Straight there, without the glide that follows someone who walks.
+function aimCameraAtHero() {
+  const { x, z } = player.root.position;
+  camera.position.set(x + 10.6, 11.5, z + 12.2);
+  controls.target.set(x, 0.8, z);
+  controls.update();
 }
 
 function updateCamera(delta) {

@@ -23,6 +23,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const afterWalkPos = (await game.view()).position;
     const walkedDist = Math.hypot(afterWalkPos.x - startPos.x, afterWalkPos.z - startPos.z);
     assert.ok(walkedDist > 0.25, `expected right-click walk to move player, moved ${walkedDist.toFixed(3)}`);
+    // The view opens on the hero, so a click beside them is a short walk.
+    assert.ok(walkedDist < 1.2, `the camera was still on its way, and the walk went ${walkedDist.toFixed(3)}`);
     await page.keyboard.down('w');
     await game.frames(2);
     await page.keyboard.up('w');
