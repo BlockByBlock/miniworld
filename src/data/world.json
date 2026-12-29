@@ -1274,9 +1274,9 @@
               {
                 "id": "firestarter", "name": "Firestarter", "icon": "stride",
                 "levels": [
-                  { "description": "Cast Fire and your key 5 spell while moving, and Fire hits 15% harder.", "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } } },
-                  { "description": "Cast Fire and your key 5 spell while moving, and Fire hits 35% harder.", "effect": { "abilities": { "attack": { "damagePct": 0.35 } } } },
-                  { "description": "Cast Fire and your key 5 spell while moving, and Fire hits 60% harder.", "effect": { "abilities": { "attack": { "damagePct": 0.6 } } } }
+                  { "description": "Fire hits 15% harder, and you can walk while casting it and your key 5 spell.", "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } } },
+                  { "description": "Fire hits 35% harder, and you can walk while casting it and your key 5 spell.", "effect": { "abilities": { "attack": { "damagePct": 0.35 } } } },
+                  { "description": "Fire hits 60% harder, and you can walk while casting it and your key 5 spell.", "effect": { "abilities": { "attack": { "damagePct": 0.6 } } } }
                 ]
               },
               {
