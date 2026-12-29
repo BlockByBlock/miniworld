@@ -85,7 +85,7 @@ Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
 opens the tree at any time while the game waits. It has three branches, and raising the
-first skill of a branch opens the ones below it, one by one. Every skill has five levels,
+first skill of a branch opens the others, which can be skipped. Every skill has five levels,
 which cost 1, 1, 2, 2, and 3 points, with what the next one changes in bold. At the third,
 each skill becomes one of two things, such as a wall of fire that turns into a ring around
 you or into a final blaze. One skill of every branch is a new ability on key `6`, `7`, or

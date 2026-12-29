@@ -369,9 +369,11 @@ export function createHeroScreen({
 
   // What still stands between the hero and a skill, in a few words.
   function hurdleOf({ kit }, skill, root, reason) {
-    if (reason === 'needs-root') return `${root.name} ${skill.needs}`;
-    if (reason === 'needs-skill') return `Needs ${skillNamed(kit, skill.improves)}`;
-    return reason === 'closed' ? 'Closed for this run' : null;
+    if (reason === 'closed') return 'Closed for this run';
+    const missing = [];
+    if (skillLevel(kit.learned, root.id) < (skill.needs ?? 0)) missing.push(`${root.name} ${skill.needs}`);
+    if (skill.improves && skillLevel(kit.learned, skill.improves) === 0) missing.push(skillNamed(kit, skill.improves));
+    return missing.join(' and ');
   }
 
   function skillNode(context, [root], skill) {
@@ -396,10 +398,9 @@ export function createHeroScreen({
     if (version) name.append(element('b', '', version.name));
     if (slot) name.append(element('kbd', '', `Key ${SLOT_KEYS[slot]}`));
     name.append(levelDots(level, SKILL_LEVELS));
-    const hurdle = level === 0 && !canChooseHero ? hurdleOf(context, skill, root, reasons[0]) : null;
+    const hurdle = level === 0 && hurdleOf(context, skill, root, reasons[0]);
     const cost = nextCost(kit.learned, skill);
     if (hurdle) name.append(element('em', 'is-hurdle', hurdle));
-    else if (canChooseHero && skill.needs) name.append(element('em', 'is-hurdle', `${root.name} ${skill.needs}`));
     else if (cost > 1) name.append(element('em', '', countOf(cost)));
     const before = skillLevel(lastRun[context.choice.heroId] ?? [], skill.id);
     if (before > level) name.append(element('em', 'is-last', `Last run: level ${before}`));
@@ -436,7 +437,7 @@ export function createHeroScreen({
     if (canChooseHero) {
       section.append(
         element('h3', '', `Skills for the ${kit.hero.name}`),
-        element('p', 'hero-note', `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here. Every skill has ${NUMBERS[SKILL_LEVELS]} levels, and at level ${VERSION_LEVEL} you pick which of two things it becomes. Raising the first skill of a branch opens the ones below it. At level ${ULTIMATE_LEVEL} a branch with ${ULTIMATE_POINTS} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`),
+        element('p', 'hero-note', `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here. Every skill has ${NUMBERS[SKILL_LEVELS]} levels, and at level ${VERSION_LEVEL} you pick which of two things it becomes. Raising the first skill of a branch opens the others, and you may skip any of them. At level ${ULTIMATE_LEVEL} a branch with ${ULTIMATE_POINTS} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`),
       );
     }
     const branches = element('div', 'hero-tree');
@@ -449,13 +450,16 @@ export function createHeroScreen({
         heading.append(element('span', '', `${learned} / ${skills.length * SKILL_LEVELS} levels`));
       }
       const list = element('ol');
-      skills.forEach((skill, depth) => {
-        const row = element('li');
-        row.classList.toggle('is-linked', skills.slice(depth + 1).some(({ id }) => skillLevel(kit.learned, id) > 0));
+      // The first skill opens all the others, so each of them hangs from it.
+      skills.forEach((skill, index) => {
+        const isTaken = ({ id }) => skillLevel(kit.learned, id) > 0;
+        const row = element('li', index === 0 ? 'is-first' : 'is-side');
+        row.classList.toggle('is-taken', isTaken(skill));
+        row.classList.toggle('is-passed', skills.slice(index + 1).some(isTaken));
         row.append(skillNode(context, skills, skill));
         list.append(row);
       });
-      const last = element('li');
+      const last = element('li', 'is-end');
       last.append(ultimateNode(context, branch));
       list.append(last);
       column.append(heading, list);
