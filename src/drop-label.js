@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ITEM_ICONS } from './hud-fx.js';
 
 // What lies on the floor, for whoever points the mouse at it.
 
@@ -18,10 +19,16 @@ function createLine(tag, className) {
 export function createDropLabel({ drops, items, camera, canSee }) {
   const element = createLine('div', 'drop-label is-hidden');
   element.setAttribute('role', 'tooltip');
+  const head = createLine('div', 'drop-label-head');
+  const icon = createLine('span', 'drop-label-icon');
+  icon.setAttribute('aria-hidden', 'true');
+  const title = createLine('div', 'drop-label-title');
   const name = createLine('strong', 'drop-label-name');
   const rarity = createLine('small', 'drop-label-rarity');
+  title.append(name, rarity);
+  head.append(icon, title);
   const description = createLine('span', 'drop-label-text');
-  element.append(name, rarity, description);
+  element.append(head, description);
   document.body.append(element);
 
   const raycaster = new THREE.Raycaster();
@@ -55,6 +62,7 @@ export function createDropLabel({ drops, items, camera, canSee }) {
     shownItemId = itemId;
     const item = items[itemId];
     element.style.setProperty('--item-color', item.color);
+    icon.innerHTML = ITEM_ICONS[itemId] ?? '';
     name.textContent = item.name;
     rarity.textContent = item.rarity;
     description.textContent = item.description;

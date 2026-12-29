@@ -111,6 +111,20 @@ export const ITEM_ICONS = {
     <circle cx="9.8" cy="8.8" r="1.7" fill="#eaf4ff"/>
     <path d="M3.6 15.4C6 21.4 18 21.4 20.4 15.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
   </svg>`,
+  slagHeart: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.5L5.2 13.8C3.2 11.7 3.2 8.2 5.4 6.2C7.3 4.5 10.1 4.9 12 7C13.9 4.9 16.7 4.5 18.6 6.2C20.8 8.2 20.8 11.7 18.8 13.8Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 8.4L10.3 12.2L13.1 13.6L11.4 17.5" fill="none" stroke="#fff0c8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  greedTooth: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.2 4.2C11.8 4.4 16.8 6.4 18.8 10.6C16.2 12.8 13.8 16.2 12.6 20.4C9.2 16.8 6.8 12.2 6.2 7.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.6 7.4C11.4 9.6 12.4 12.4 12.6 15.8" fill="none" stroke="#fff4cc" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`,
+  broodFang: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4.6 4.8L10.8 7.2L8.4 18.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M19.4 4.8L13.2 7.2L15.6 18.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="8.4" cy="20.6" r="1.2" fill="#e6ffd0"/>
+    <circle cx="15.6" cy="20.6" r="1.2" fill="#e6ffd0"/>
+  </svg>`,
 };
 
 // Fixed DOM node pool for floating combat text using GPU-composited translate3d

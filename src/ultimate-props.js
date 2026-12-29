@@ -46,11 +46,12 @@ const FRAG = /* glsl */ `
     if (noise.r < uGone) discard;
     vec3 normal = normalize(vNormalOut);
     float shade = 0.5 + 0.5 * dot(normal, vec3(-0.1, 0.86, 0.5));
-    vec3 color = mix(uDeep, uColor, shade * shade) * (0.86 + noise.g * 0.28);
-    float vein = 1.0 - smoothstep(0.02, 0.1, abs(noise.b - 0.5));
-    color = mix(color, uVein * (0.85 + 0.35 * sin(uTime * 5.0 + vAt.y * 2.0)), vein * uVeins);
+    vec3 color = mix(uDeep, uColor, shade * shade) * (0.86 + noise.r * 0.24);
+    float crack = 1.0 - smoothstep(0.0, 0.34, noise.g);
+    float vein = crack * (0.45 + 0.55 * smoothstep(0.25, 0.72, noise.r));
+    color = mix(color, uVein * (0.9 + 0.3 * sin(uTime * 5.0 + vAt.y * 2.0)), vein * uVeins);
     float rim = pow(1.0 - max(dot(normal, normalize(vToCamera)), 0.0), 3.0);
-    color += uVein * rim * 0.55;
+    color += uVein * rim * 0.6;
     // Where it tears, the edge burns.
     color += uVein * smoothstep(uGone + 0.12, uGone, noise.r) * step(0.01, uGone) * 1.5;
     float body = mix(0.4 + rim * 0.6, 1.0, uSolid);

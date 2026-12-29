@@ -1267,13 +1267,43 @@ kbd {
   display: block;
 }
 
+.drop-label-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.drop-label-title {
+  display: grid;
+  text-align: left;
+}
+
+.drop-label-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--item-color, #d3b777) 48%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--item-color, #d3b777) 14%, #0f1220);
+  color: var(--item-color, #f1e6d2);
+}
+
+.drop-label-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
 .drop-label-name {
   color: var(--item-color, #f1e6d2);
   font-size: 13px;
 }
 
 .drop-label-rarity {
-  margin: 1px 0 3px;
+  margin: 1px 0 0;
   color: #a7a0b0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 9px;
