@@ -794,139 +794,241 @@ kbd {
   opacity: 0;
 }
 
-.backpack-card {
+.gear-card {
   bottom: 128px;
   left: 28px;
-  width: 292px;
-  padding: 9px 10px 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 58px) 66px;
+  gap: 6px;
+  padding: 8px;
   border-radius: 11px;
   pointer-events: auto;
 }
 
-.backpack-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 7px;
-}
-
-.equipped-item {
-  overflow: hidden;
-  color: #c9b9e8;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.backpack-slots {
+.item-icon {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 5px;
-}
-
-.backpack-cell {
-  position: relative;
-  display: grid;
-  min-width: 0;
-}
-
-.backpack-drop {
-  position: absolute;
-  top: -7px;
-  right: -5px;
-  z-index: 1;
-  width: 17px;
-  height: 17px;
-  padding: 0;
-  border: 1px solid rgba(231, 129, 113, 0.6);
-  border-radius: 999px;
-  background: #2a1620;
-  color: #f5c4b5;
-  font-size: 12px;
-  line-height: 1;
-  opacity: 0;
-}
-
-.backpack-cell:hover .backpack-drop,
-.backpack-cell:focus-within .backpack-drop,
-.backpack-slots.is-full .backpack-drop {
-  opacity: 1;
-}
-
-.backpack-drop:hover,
-.backpack-drop:focus-visible {
-  border-color: #f0a08c;
-  background: #7a2f33;
-  color: #fff;
-  outline: none;
-}
-
-@media (hover: none) {
-  .backpack-drop {
-    opacity: 1;
-  }
-}
-
-.backpack-slot {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  height: 39px;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
   place-items: center;
-  border: 1px solid rgba(235, 217, 179, 0.12);
-  border-radius: 7px;
-  background: rgba(3, 5, 10, 0.38);
-  color: #857f8c;
-  font-size: 17px;
-  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
 }
 
-.backpack-slot .item-icon {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--item-color, #fff) 38%, transparent));
-}
-
-.backpack-slot .item-icon svg {
+.item-icon svg {
   width: 100%;
   height: 100%;
 }
 
-.backpack-slot::after {
-  position: absolute;
-  right: 4px;
-  bottom: 3px;
-  color: #777280;
-  content: attr(data-slot-number);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 7px;
+.gear-slot {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  height: 54px;
+  padding: 5px 2px 4px;
+  align-content: space-between;
+  justify-items: center;
+  border: 1px solid color-mix(in srgb, var(--item-color, #857f8c) 55%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--item-color, #857f8c) 9%, rgba(3, 5, 10, 0.5));
+  color: var(--item-color, #857f8c);
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
-.backpack-slot:not(:empty):hover,
-.backpack-slot:not(:empty):focus-visible {
-  border-color: var(--item-color, rgba(240, 211, 156, 0.7));
+.gear-slot b {
+  color: #f3ead8;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 14px;
+}
+
+.gear-slot.is-empty {
+  border-style: dashed;
+  border-color: rgba(235, 217, 179, 0.2);
+  background: rgba(3, 5, 10, 0.38);
+}
+
+.gear-slot.is-empty b,
+.gear-slot.is-empty .item-icon {
+  opacity: 0.6;
+}
+
+.gear-slot:hover,
+.gear-slot:focus-visible {
+  border-color: var(--item-color, #d3b777);
   background: rgba(49, 42, 57, 0.72);
   outline: none;
-  transform: translateY(-2px);
 }
 
-.backpack-slot.is-equipped {
-  border-color: var(--item-color, #d3b777);
-  box-shadow: inset 0 0 0 1px var(--item-color, #d3b777), 0 0 14px color-mix(in srgb, var(--item-color, #d3b777) 24%, transparent);
-}
-
-.backpack-slot.is-equipped::before {
+.draft-slot kbd {
   position: absolute;
-  top: 2px;
+  top: 3px;
   left: 3px;
-  color: var(--item-color, #d3b777);
-  content: 'E';
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 7px;
-  font-weight: 800;
+  min-width: 17px;
+  min-height: 16px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 9px;
+}
+
+/* A relic on the floor against the one the hero wears. */
+.find-card {
+  bottom: 206px;
+  left: 28px;
+  width: min(320px, calc(100vw - 26px));
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Someone is talking, and that is over soon. */
+#app:has(> .dialogue-card:not(.is-hidden)) .find-card {
+  display: none;
+}
+
+.find-side {
+  padding: 10px 14px 12px;
+}
+
+.find-side + .find-side {
+  border-top: 1px solid rgba(235, 217, 179, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.gear-piece p {
+  margin: 6px 0 0;
+  color: #e2dacb;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gear-piece-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 6px;
+  color: var(--item-color);
+}
+
+.gear-piece-title {
+  display: grid;
+}
+
+.gear-piece-title strong {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.gear-piece-title small {
+  color: #a9a3b3;
+  font-size: 12px;
+}
+
+.gear-piece-title small::first-letter {
+  text-transform: uppercase;
+}
+
+.gear-shell {
+  width: min(860px, 100%);
+}
+
+.gear-shell .hero-header {
+  flex-wrap: nowrap;
+}
+
+.gear-pieces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gear-pieces .gear-piece {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 16px;
+  border: 1px solid color-mix(in srgb, var(--item-color) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--item-color) 8%, #12141f);
+}
+
+.gear-pieces .gear-piece.is-empty {
+  border-style: dashed;
+}
+
+.gear-pieces .item-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.gear-pieces .gear-piece-title strong {
+  font-size: 17px;
+}
+
+.gear-pieces .gear-piece p {
+  margin: 10px 0 12px;
+  color: #f5efe3;
+  font-size: 15px;
+}
+
+.gear-range {
+  margin-top: auto;
+  color: #a9a3b3;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.gear-drafts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid rgba(235, 217, 179, 0.16);
+  border-radius: 12px;
+  color: #8ed9a8;
+}
+
+.gear-drafts .item-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.gear-drafts strong {
+  font-size: 16px;
+}
+
+.gear-drink-side {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.gear-drink {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #d99b6f;
+  color: #1c1412;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.gear-drink:hover:not(:disabled) {
+  background: #efbd85;
+}
+
+.gear-drink:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: #a9a3b3;
+  cursor: not-allowed;
+}
+
+.gear-drink-note {
+  color: #a9a3b3;
+  font-size: 12px;
+}
+
+.gear-drink-note:empty {
+  display: none;
 }
 
 .enemy-nameplate {
@@ -1345,7 +1447,7 @@ kbd {
   background: rgb(10, 11, 18);
 }
 
-#app:has(> #hero-screen:not(.is-hidden)) .toast {
+#app:has(> .hero-modal:not(.is-hidden)) .toast {
   top: 20px;
   bottom: auto;
   background: rgb(10, 11, 18);
@@ -2763,20 +2865,27 @@ button.skill.is-ready:hover {
     padding: 5px;
   }
 
-  .backpack-card {
+  .gear-card {
     bottom: 107px;
     left: 13px;
-    width: 230px;
-    padding: 7px 8px 8px;
+    grid-template-columns: repeat(3, 50px) 56px;
+    gap: 5px;
+    padding: 6px;
   }
 
-  .backpack-slot {
-    height: 31px;
-    font-size: 14px;
+  .gear-slot {
+    height: 48px;
   }
 
-  .equipped-item {
-    max-width: 130px;
+  .gear-slot .item-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .find-card {
+    bottom: 176px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
   }
 
   .cast-bar {
@@ -2816,7 +2925,36 @@ button.skill.is-ready:hover {
   }
 }
 
+/* No room beside the messages any more, so the card goes above them. */
+@media (max-width: 880px) {
+  .find-card {
+    right: 13px;
+    bottom: 292px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    max-width: 520px;
+  }
+
+  .find-side {
+    padding: 8px 10px;
+  }
+
+  .find-side + .find-side {
+    border-top: none;
+    border-left: 1px solid rgba(235, 217, 179, 0.16);
+  }
+}
+
 @media (max-width: 760px) {
+  .gear-drafts {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .gear-drink-side {
+    grid-column: 1 / -1;
+  }
+
   .hero-shell {
     padding: 0 14px 14px;
   }
@@ -2835,6 +2973,7 @@ button.skill.is-ready:hover {
     height: 110px;
   }
 
+  .gear-pieces,
   .hero-details.has-beasts,
   .ultimate-cards,
   .hero-tree {
@@ -2849,17 +2988,16 @@ button.skill.is-ready:hover {
 }
 
 @media (max-width: 520px) {
-  .backpack-card {
-    right: 13px;
-    width: auto;
-  }
-
   .cast-bar {
     bottom: 226px;
   }
 
   .toast {
     bottom: 268px;
+  }
+
+  .find-card {
+    bottom: 330px;
   }
 
   .dialogue-card {

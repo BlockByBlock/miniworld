@@ -171,7 +171,7 @@ export function createTelegraphPool(scene, sigils, capacity = 22) {
 }
 
 // Lightweight 16-spark GPU particle strip attached to the drawn sword blade
-// whenever an equipment relic is active.
+// of a hero who has found a better one.
 export function createRelicBladeSparks() {
   const count = 16;
   const seeds = new Float32Array(count * 3);

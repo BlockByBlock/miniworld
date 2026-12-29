@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pieceText } from './game/gear.js';
 import { ITEM_ICONS } from './hud-fx.js';
 
 // What lies on the floor, for whoever points the mouse at it.
@@ -35,8 +36,8 @@ export function createDropLabel({ drops, items, camera, canSee }) {
   const mouse = new THREE.Vector2();
   const spot = new THREE.Vector3();
   let isPointing = false;
-  let shownItemId = null;
-  // Measured once for each item, because reading it makes the browser lay out the page.
+  let shown = null;
+  // Measured once for each drop, because reading it makes the browser lay out the page.
   let halfWidth = 0;
   let height = 0;
 
@@ -57,15 +58,16 @@ export function createDropLabel({ drops, items, camera, canSee }) {
     return closest;
   }
 
-  function describe(itemId) {
-    if (itemId === shownItemId) return;
-    shownItemId = itemId;
+  function describe(drop) {
+    if (drop === shown) return;
+    shown = drop;
+    const { itemId, value } = drop;
     const item = items[itemId];
     element.style.setProperty('--item-color', item.color);
     icon.innerHTML = ITEM_ICONS[itemId] ?? '';
     name.textContent = item.name;
-    rarity.textContent = item.rarity;
-    description.textContent = item.description;
+    rarity.textContent = `${item.rarity} ${item.kind}`;
+    description.textContent = pieceText(item, value);
     halfWidth = element.offsetWidth / 2;
     height = element.offsetHeight;
   }
@@ -90,7 +92,7 @@ export function createDropLabel({ drops, items, camera, canSee }) {
         return;
       }
       element.classList.remove('is-hidden');
-      describe(drop.itemId);
+      describe(drop);
       spot.copy(drop.position).setY(LABEL_HEIGHT).project(camera);
       const x = THREE.MathUtils.clamp((spot.x * 0.5 + 0.5) * window.innerWidth, halfWidth + MARGIN, window.innerWidth - halfWidth - MARGIN);
       const y = Math.max((-spot.y * 0.5 + 0.5) * window.innerHeight, height + MARGIN);

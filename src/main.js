@@ -38,6 +38,7 @@ import { actFoe, dressFoe, moveFoeBody } from './foe-bodies.js';
 import { createFoeShow } from './foe-show.js';
 import { createGateFxController } from './gate-fx.js';
 import { createGates } from './gates.js';
+import { createFindCard, createGearCard, createGearScreen } from './gear-panels.js';
 import { createLandmarks } from './landmarks.js';
 import { createLootModels } from './loot-models.js';
 import { createNameplates } from './nameplates.js';
@@ -109,6 +110,9 @@ import {
 import { COMPANION_PADDING, leftBehind } from './game/companions.js';
 import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './game/foes.js';
+import {
+  AUTO_LOOT_DELAY, GEAR_KINDS, MOST_DRAFTS, emptyGear, findIn, lootFor, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+} from './game/gear.js';
 import { pointAlong } from './game/lines.js';
 import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
@@ -125,8 +129,6 @@ import {
   resolveKit,
 } from './game/heroes.js';
 import {
-  AUTO_LOOT_DELAY,
-  CONSUMABLE_HEAL,
   HOMECOMING,
   INTERACT_RADII,
   JOURNEYS,
@@ -153,11 +155,9 @@ import {
   isSafe,
   journeyComplete,
   journeyOf,
-  lootFor,
   passageBlock,
   projectileFlightSeconds,
   resolveRoomEntry,
-  shouldAutoLoot,
   storyRole,
   storyStep,
   visibleZoneIdsFor,
@@ -186,6 +186,7 @@ const heroButton = $('#hero-button');
 const heroButtonLabel = $('#hero-button-label');
 const heroBadge = $('#hero-badge');
 const heroScreenRoot = $('#hero-screen');
+const gearScreenRoot = $('#gear-screen');
 const pauseButton = $('#pause-button');
 const pauseScreen = $('#pause-screen');
 const pauseTabs = [...document.querySelectorAll('[data-pause-tab]')];
@@ -232,12 +233,11 @@ const bossShield = $('#boss-shield');
 const bossNote = $('#boss-note');
 const areaName = $('#area-name');
 const minimapLabel = $('#minimap-label');
-const backpackGrid = $('#backpack-slots');
-const backpackSlots = [...document.querySelectorAll('[data-inventory-slot]')];
-const backpackDrops = [...document.querySelectorAll('[data-drop-slot]')];
-const equippedItem = $('#equipped-item');
+const gearSlots = [...document.querySelectorAll('[data-gear]')];
+const draftSlot = $('#draft-slot');
 const abilityStrip = $('#ability-strip');
-const backpackCard = $('#backpack-card');
+const gearCardRoot = $('#gear-card');
+const findCardRoot = $('#find-card');
 const dialogueCard = $('#dialogue-card');
 const dialogueName = $('#dialogue-name');
 const dialogueCopy = $('#dialogue-copy');
@@ -315,6 +315,7 @@ const state = {
   failed: false,
   paused: false,
   heroScreenOpen: false,
+  gearScreenOpen: false,
   playerHp: kit.maxHp,
   playerMaxHp: kit.maxHp,
   playerBuffTimer: 0,
@@ -334,8 +335,8 @@ const state = {
   chests: [],
   openedChests: 0,
   minimapTimer: 0,
-  inventory: Array(6).fill(null),
-  equippedSlot: null,
+  gear: emptyGear(),
+  drafts: 0,
   weaponReadyTimer: 0,
   footstepTimer: 0,
   cameraShake: 0,
@@ -348,7 +349,6 @@ const state = {
   ambientTime: 0,
   uiTimer: 0,
   overlayTimer: 0,
-  weaponUiSheathed: null,
   resolutionScale: 1,
   resolutionCooldown: 0,
   fastFrameSamples: 0,
@@ -364,7 +364,9 @@ function isSpell(ability) {
 const CALM_PACE = 0.2;
 
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
-const isRunActive = () => runInProgress() && !state.paused && !state.heroScreenOpen;
+// Whether a screen covers the game, which waits behind it.
+const isCovered = () => state.paused || state.heroScreenOpen || state.gearScreenOpen;
+const isRunActive = () => runInProgress() && !isCovered();
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
 let checkpointPosition = null;
@@ -379,6 +381,9 @@ const sceneryWatches = Object.fromEntries(['town', 'crypt', 'forest', 'shore', '
 const runTracker = createRunTracker();
 const practiceMeter = createPracticeMeter();
 let heroScreen = null;
+let gearScreen = null;
+// What everything the hero wears adds up to.
+let gearBonuses = resolveGear(state.gear, WORLD_DATA.items);
 const heroActors = new Map();
 const companionActors = [];
 let areAllCompanionsBuilt = false;
@@ -656,10 +661,15 @@ function setToast(message, duration = 2200) {
   }, duration);
 }
 
-// For news that can wait: it follows whatever is being shown.
-function queueToast(message, duration) {
-  if (toast.classList.contains('is-visible')) waitingToasts[0] = [message, duration];
-  else setToast(message, duration);
+// For news that can wait: it follows whatever is being shown. Newer news about the
+// same thing takes the place of what still waits.
+function queueToast(message, duration, about = 'points') {
+  if (!toast.classList.contains('is-visible')) {
+    setToast(message, duration);
+    return;
+  }
+  const waiting = waitingToasts.findIndex((entry) => entry[2] === about);
+  waitingToasts.splice(waiting < 0 ? waitingToasts.length : waiting, 1, [message, duration, about]);
 }
 
 function addCameraFeedback(shake = 0.08, fovKick = 0.8) {
@@ -808,7 +818,7 @@ function showHeroActor() {
   }
   player = actor;
   (state.mode === 'town' ? townScene : scene).add(player.root);
-  player.setWeaponColor(equippedDefinition()?.color ?? null);
+  player.setWeaponColor(weaponColor());
   player.setWeaponSheathed(true);
   player.play(['idle'], { force: true });
 }
@@ -962,14 +972,11 @@ function getHeroState() {
 
 function setHeroScreenOpen(open, { unlocks = false } = {}) {
   if (open === state.heroScreenOpen || !runInProgress()) return;
+  if (open) setGearScreenOpen(false);
   state.heroScreenOpen = open;
   if (open && state.paused) setPaused(false);
-  clearInputState();
-  controls.enabled = !open && !state.paused && !renderingPaused;
-  heroScreenRoot.classList.toggle('is-hidden', !open);
   settled = state.learned.length;
   if (open) {
-    castBar.classList.add('is-hidden');
     // Whatever it said about points is on this screen as well.
     toast.classList.remove('is-visible');
     waitingToasts.length = 0;
@@ -999,14 +1006,7 @@ function setHeroScreenOpen(open, { unlocks = false } = {}) {
     });
     heroScreen.refresh({ focus: true, unlocks });
   }
-  for (const element of app.children) {
-    // Inert text is not read out, and a hero's first words are a toast.
-    if (element !== heroScreenRoot && element !== toast) element.inert = open;
-  }
-  if (!open) {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (state.teleporting && trailTimeout === null && !renderingPaused) enterDungeon();
-  }
+  coverGame(heroScreenRoot, open);
   diagnostics?.publish(true);
 }
 
@@ -1664,7 +1664,7 @@ function updateModeUi() {
   minimap.closest('.minimap-card')?.classList.remove('is-hidden');
   targetCard.classList.toggle('is-hidden', inTown && !practicing);
   abilityStrip.classList.toggle('is-hidden', inTown && !practicing);
-  backpackCard.classList.toggle('is-hidden', inTown);
+  gearCardRoot.classList.toggle('is-hidden', inTown);
   syncDifficultyUi();
   if (inTown && !practicing) {
     castBar.classList.add('is-hidden');
@@ -1896,7 +1896,7 @@ function standInVillage() {
 }
 
 // Checkpoints keep durable progress only: the room-entry position, vitality,
-// backpack, objectives, cleared enemies, dropped loot, hero, difficulty, and gate placement.
+// gear, objectives, cleared enemies, dropped loot, hero, difficulty, and gate placement.
 // Living enemies return to their spawns, so a resumed room restarts its fight.
 function saveCheckpoint() {
   if (!saveStorage || !isRunUnderWay(state) || !runInProgress()) return;
@@ -1920,15 +1920,15 @@ function saveCheckpoint() {
     ultimateId: state.ultimateId,
     charge: state.combat.charge,
     companions: state.companions.filter(({ remaining }) => remaining === null).map(({ kind }) => kind),
-    inventory: [...state.inventory],
-    equippedSlot: state.equippedSlot,
+    gear: structuredClone(state.gear),
+    drafts: state.drafts,
     seals: { ...state.seals },
     archiveKey: state.archiveKey,
     openedChests: WORLD_DATA.chests.map(({ id }) => id).filter(isOpened),
     deadEnemies: [...behind.foes, ...enemies].filter((enemy) => enemy.dead && !enemy.calledBy).map(({ id }) => id),
     runStats: runTracker.snapshot(state.elapsed),
-    loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, position, discarded }) => ({
-      itemId, x: position.x, z: position.z, discarded,
+    loot: lootDrops.filter((drop) => !drop.collected).map(({ itemId, value, position, discarded }) => ({
+      itemId, value, x: position.x, z: position.z, discarded,
     })),
     // An open gate is saved as closed on the side it was opened from, the
     // same placement applyGateOpen gives a gate closed by opening another.
@@ -1959,14 +1959,11 @@ function applyRunProgress(checkpoint) {
   Object.assign(state.seals, checkpoint.seals);
   applyHeroChoice(heroChoiceFromCheckpoint(checkpoint, WORLD_DATA));
   refreshStrength();
-  state.inventory.forEach((_, index) => {
-    state.inventory[index] = checkpoint.inventory[index] ?? null;
-  });
-  state.equippedSlot = checkpoint.equippedSlot;
-  player.setWeaponColor(equippedDefinition()?.color ?? null);
+  for (const kind of GEAR_KINDS) state.gear[kind] = checkpoint.gear[kind];
+  state.drafts = checkpoint.drafts;
+  refreshGear();
   state.archiveKey = checkpoint.archiveKey;
   state.openedChests = checkpoint.openedChests.length;
-  updateInventoryUi();
 }
 
 // Only what is on the journey the hero is on. The rest is behind them.
@@ -1987,9 +1984,7 @@ function applyJourneyProgress(checkpoint) {
     enemy.root.visible = false;
   }
   state.signatureUnlocked = behind.foes.length > 0 || hasClearedRoom(enemies);
-  for (const { itemId, x, z, discarded } of checkpoint.loot) {
-    createLootVisual(itemId, new THREE.Vector3(x, 0, z)).discarded = discarded === true;
-  }
+  for (const drop of checkpoint.loot) createLootVisual(drop, new THREE.Vector3(drop.x, 0, drop.z));
   for (const saved of checkpoint.gates) {
     const gate = findGate(saved.corridorId);
     if (!gate?.roomIds.includes(saved.wallRoomId)) continue;
@@ -2494,100 +2489,85 @@ function updateCastBar() {
   setShare(castBarFill, progress);
 }
 
-function equippedDefinition() {
-  const itemId = state.equippedSlot === null ? null : state.inventory[state.equippedSlot];
-  return itemId ? ITEM_DEFS[itemId] : null;
+const gearCard = createGearCard({
+  slots: gearSlots, draftSlot, draftCount: $('#draft-count'), items: ITEM_DEFS,
+});
+$('#draft-icon').innerHTML = ITEM_ICONS.healingDraft;
+draftSlot.style.setProperty('--item-color', ITEM_DEFS.healingDraft.color);
+const findCard = createFindCard({ root: findCardRoot, items: ITEM_DEFS });
+
+// The hero's weapon glows in the color of the one they found.
+const weaponColor = () => (state.gear.weapon ? ITEM_DEFS[state.gear.weapon.itemId].color : null);
+
+function refreshGear() {
+  gearBonuses = resolveGear(state.gear, ITEM_DEFS);
+  player.setWeaponColor(weaponColor());
+  showGear();
 }
 
-function updateInventoryUi() {
-  backpackGrid.classList.toggle('is-full', !state.inventory.includes(null));
-  backpackSlots.forEach((button, index) => {
-    const itemId = state.inventory[index];
-    const item = itemId ? ITEM_DEFS[itemId] : null;
-    const dropButton = backpackDrops[index];
-    dropButton.hidden = !item;
-    if (item) {
-      dropButton.title = `Drop ${item.name}`;
-      dropButton.setAttribute('aria-label', dropButton.title);
-    }
-    button.replaceChildren();
-    button.dataset.slotNumber = `${index + 1}`;
-    button.classList.toggle('is-equipped', index === state.equippedSlot);
-    if (!item) {
-      button.removeAttribute('style');
-      button.title = '';
-      button.setAttribute('aria-label', `Empty backpack slot ${index + 1}`);
-      return;
-    }
-    const icon = document.createElement('span');
-    icon.className = 'item-icon';
-    if (ITEM_ICONS[itemId]) icon.innerHTML = ITEM_ICONS[itemId];
-    else icon.textContent = item.glyph;
-    icon.style.color = item.color;
-    button.append(icon);
-    button.style.setProperty('--item-color', item.color);
-    button.title = `${item.name} · ${item.description}`;
-    button.setAttribute('aria-label', `${item.name}. ${item.description}${item.kind === 'equipment' ? ' Click to equip.' : ' Click to use.'}`);
-  });
-  const equipped = equippedDefinition();
-  equippedItem.textContent = equipped ? `${equipped.glyph} ${equipped.name}` : 'No relic equipped';
-  equippedItem.style.color = equipped?.color ?? '';
+function showGear() {
+  gearCard.refresh(state);
+  if (state.gearScreenOpen) gearScreen.refresh();
 }
 
-// Leaves the item on the floor. Auto-loot does not take it back, but E does.
-function discardInventorySlot(index) {
-  const itemId = state.inventory[index];
-  if (!itemId || !canPlay() || state.mode !== 'dungeon') return;
-  if (state.equippedSlot === index) {
-    state.equippedSlot = null;
-    player.setWeaponColor(null);
+// Why the hero cannot drink right now, or null.
+function drinkBlock() {
+  if (state.mode !== 'dungeon') return 'You are safe here.';
+  if (state.drafts === 0) return 'None left. Enemies drop them.';
+  return state.playerHp >= state.playerMaxHp ? 'Vitality is already full.' : null;
+}
+
+function drinkDraft() {
+  if (!runInProgress() || state.paused || state.heroScreenOpen || renderingPaused) return;
+  const reason = drinkBlock() ?? combat.drinkDraft(ITEM_DEFS.healingDraft.name);
+  if (reason) {
+    if (state.mode === 'dungeon' && !state.gearScreenOpen) setToast(reason, 1100);
+    return;
   }
-  state.inventory[index] = null;
-  createLootVisual(itemId, player.root.position).discarded = true;
-  playSfx('drop');
-  setToast(`${ITEM_DEFS[itemId].name} dropped. Press E to take it back.`, 1800);
-  updateInventoryUi();
+  showGear();
 }
 
-function useInventorySlot(index) {
-  const itemId = state.inventory[index];
-  const item = itemId ? ITEM_DEFS[itemId] : null;
-  if (!item || !canPlay() || state.mode !== 'dungeon') return;
-  initAudio();
-  if (item.kind === 'consumable') {
-    if (state.playerHp >= state.playerMaxHp) {
-      setToast('Vitality is already full.', 1100);
-      return;
-    }
-    const restored = Math.min(CONSUMABLE_HEAL, state.playerMaxHp - state.playerHp);
-    state.playerHp += restored;
-    state.inventory[index] = null;
-    runTracker.recordHeal({
-      t: runTracker.getDuration(state.elapsed),
-      source: item.name,
-      amount: restored,
-      hpAfter: state.playerHp,
-      countsForDeed: true,
+function setGearScreenOpen(open) {
+  if (open === state.gearScreenOpen || !runInProgress()) return;
+  if (open) setHeroScreenOpen(false);
+  state.gearScreenOpen = open;
+  if (open && state.paused) setPaused(false);
+  if (open) {
+    toast.classList.remove('is-visible');
+    gearScreen ??= createGearScreen({
+      root: gearScreenRoot,
+      items: ITEM_DEFS,
+      getContext: () => ({ gear: state.gear, drafts: state.drafts, drinkBlock: drinkBlock() }),
+      onDrink: drinkDraft,
+      onClose: () => setGearScreenOpen(false),
     });
-    spawnBurst(player.root.position, 0x8ed9a8, 14);
-    spawnCombatText(player.root.position, `+${restored}`, '#9fe1bb', player.height + 0.2, 'heal');
-    playSfx('pickup');
-    setToast(`${item.name} restores ${restored} vitality.`);
-    updateHealthUi();
-  } else {
-    state.equippedSlot = state.equippedSlot === index ? null : index;
-    const equipped = equippedDefinition();
-    player.setWeaponColor(equipped?.color ?? null);
-    playSfx('equip');
-    addCameraFeedback(0.035, 0.45);
-    setToast(equipped ? `${equipped.name} equipped: ${equipped.description}` : `${item.name} unequipped.`);
+    gearScreen.refresh();
   }
-  updateInventoryUi();
+  coverGame(gearScreenRoot, open);
+  if (open) gearScreen.refresh({ focus: true });
+  diagnostics?.publish(true);
+}
+
+// Puts a screen over the game, or takes it away again. Nothing behind it moves or
+// can be clicked.
+function coverGame(root, open) {
+  clearInputState();
+  controls.enabled = isRunActive() && !renderingPaused;
+  root.classList.toggle('is-hidden', !open);
+  if (open) castBar.classList.add('is-hidden');
+  for (const element of app.children) {
+    // Inert text is not read out, and a hero's first words are a toast.
+    if (element !== root && element !== toast) element.inert = open;
+  }
+  if (open) return;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  if (state.teleporting && trailTimeout === null && !renderingPaused) enterDungeon();
 }
 
 const createLootModel = createLootModels(ITEM_DEFS);
 
-function createLootVisual(itemId, position) {
+// `value` says how strong a piece of gear is. What the hero has put down is `discarded`.
+function createLootVisual({ itemId, value = 0, discarded = false }, position) {
   const zoneId = zoneAtPosition(position)?.id ?? state.currentRoomId;
   const root = createLootModel(itemId);
   root.position.copy(position);
@@ -2595,13 +2575,14 @@ function createLootVisual(itemId, position) {
   zoneRenderGroups.get(zoneId).add(root);
   const drop = {
     itemId,
+    value,
     zoneId,
     root,
     position: position.clone(),
     phase: Math.random() * Math.PI * 2,
     age: 0,
     collected: false,
-    discarded: false,
+    discarded,
   };
   lootDrops.push(drop);
   return drop;
@@ -2612,15 +2593,30 @@ function spawnLootDrop(enemy) {
   enemy.lootDropped = true;
   const itemId = lootFor(enemy, ENEMY_PROFILES);
   if (!itemId) return;
-  createLootVisual(itemId, enemy.root.position);
-  spawnCombatText(enemy.root.position, 'LOOT', ITEM_DEFS[itemId].color, enemy.height + 0.55);
+  createLootVisual({ itemId }, enemy.root.position);
+  spawnCombatText(enemy.root.position, 'DRAFT', ITEM_DEFS[itemId].color, enemy.height + 0.55);
 }
 
-function nearestLootDrop(maxDistance = Infinity) {
+// What the room holds for whoever has cleared it lies where the last enemy fell.
+function spawnFind(enemy) {
+  const find = findIn(WORLD_DATA, {
+    seed: state.seed, roomId: enemy.roomId, enemies: [...behind.foes, ...enemies], kit,
+  });
+  if (!find) return;
+  const { name, color } = ITEM_DEFS[find.itemId];
+  createLootVisual(find, enemy.root.position);
+  spawnBurst(enemy.root.position, tempColor.set(color).getHex(), 24);
+  spawnCombatText(enemy.root.position, name.toUpperCase(), color, enemy.height + 0.9);
+}
+
+const pullOfDrop = (drop) => pullOf(drop, state, ITEM_DEFS);
+
+// `pull` leaves out whatever key E wants more or less than this.
+function nearestLootDrop(maxDistance = Infinity, pull = null) {
   let nearest = null;
   let nearestDistance = maxDistance;
   for (const drop of lootDrops) {
-    if (drop.collected || !visibleZoneIds.has(drop.zoneId)) continue;
+    if (drop.collected || !visibleZoneIds.has(drop.zoneId) || (pull !== null && pullOfDrop(drop) !== pull)) continue;
     const distance = player.root.position.distanceTo(drop.position);
     if (distance < nearestDistance) {
       nearest = drop;
@@ -2630,22 +2626,27 @@ function nearestLootDrop(maxDistance = Infinity) {
   return nearest;
 }
 
-function collectLootDrop(drop) {
+// Whoever pressed E hears about it at once. Otherwise it is news that can wait.
+function collectLootDrop(drop, say = queueToast) {
   if (!drop || drop.collected) return;
-  const slot = state.inventory.findIndex((itemId) => itemId === null);
-  if (slot < 0) {
-    setToast('Your backpack is full. Press × on an item, or right-click it, to drop it.', 2600);
+  const item = ITEM_DEFS[drop.itemId];
+  const worn = state.gear[item.kind];
+  drop.collected = true;
+  drop.root.removeFromParent();
+  const before = takeUp(state, drop, ITEM_DEFS);
+  if (before) createLootVisual({ ...before, discarded: true }, drop.position);
+  spawnBurst(drop.position, tempColor.set(item.color).getHex(), 16);
+  addCameraFeedback(0.025, 0.35);
+  if (item.kind === 'draft') {
+    showGear();
+    playSfx('pickup');
+    say(`${item.name} packed: ${state.drafts} of ${MOST_DRAFTS}. Press Q to drink.`, 2200, 'drafts');
     return;
   }
-  drop.collected = true;
-  state.inventory[slot] = drop.itemId;
-  drop.root.removeFromParent();
-  const item = ITEM_DEFS[drop.itemId];
-  spawnBurst(drop.position, tempColor.set(item.color).getHex(), 16);
-  playSfx('pickup');
-  addCameraFeedback(0.025, 0.35);
-  setToast(`${item.name} added to backpack slot ${slot + 1}.`);
-  updateInventoryUi();
+  refreshGear();
+  playSfx('equip');
+  const was = worn && item.kind !== 'relic' ? ` Before: ${pieceNumber(ITEM_DEFS[worn.itemId], worn.value)}.` : '';
+  say(`${item.name}. ${pieceText(item, drop.value)}${was}`, 3200, item.kind);
 }
 
 function updateLootDrops(delta) {
@@ -2664,11 +2665,7 @@ function updateAutoLoot() {
     if (drop.collected || !visibleZoneIds.has(drop.zoneId)) continue;
     if (drop.age < AUTO_LOOT_DELAY) continue;
     if (player.root.position.distanceTo(drop.position) > INTERACT_RADII.loot) continue;
-    const { itemId } = drop;
-    if (!shouldAutoLoot({
-      itemId, kind: ITEM_DEFS[itemId].kind, inventory: state.inventory, discarded: drop.discarded,
-    })) continue;
-    collectLootDrop(drop);
+    if (verdictOn(drop, state, ITEM_DEFS) === 'take') collectLootDrop(drop);
   }
 }
 
@@ -2706,16 +2703,16 @@ function findGate(corridorId) {
 
 function clearEnemies(filter = () => true) {
   if (!isRunActive() || state.mode !== 'dungeon') return;
-  let cleared = false;
+  let last = null;
   for (const enemy of enemies) {
     if (enemy.dead || !filter(enemy)) continue;
-    cleared = true;
+    last = enemy;
     enemy.hp = 0;
     enemy.dead = true;
     enemy.pendingEnemyAttack = null;
     enemy.root.visible = false;
   }
-  if (cleared) combat.roomCleared();
+  if (last) combat.roomCleared(last);
 }
 
 const livingIn = (roomId) => livingEnemiesInRoom(roomId).length;
@@ -2973,14 +2970,10 @@ const passageBlockReason = (passage) => passageBlock({
 
 // The prompt and E key use the same interaction priority.
 function interactionCandidate() {
-  const loot = nearestLootDrop(INTERACT_RADII.loot);
-  const preferredLoot = loot && shouldAutoLoot({
-    itemId: loot.itemId,
-    kind: ITEM_DEFS[loot.itemId].kind,
-    inventory: state.inventory,
-    discarded: loot.discarded,
-  });
-  if (preferredLoot) return { kind: 'loot', item: loot };
+  const wanted = nearestLootDrop(INTERACT_RADII.loot, 2);
+  if (wanted) return { kind: 'loot', item: wanted };
+  // A relic that was put down here waits until there is nothing else to do.
+  const loot = nearestLootDrop(INTERACT_RADII.loot, 1);
   const chest = nearestClosedChest(INTERACT_RADII.chest);
   if (chest && (!loot || !chestBlockReason(chest))) return { kind: 'chest', item: chest };
   const gate = nearestClosedGate(INTERACT_RADII.gate);
@@ -2996,23 +2989,33 @@ function interactionCandidate() {
 // Whether E was pressed once at the bell. The second press rings it.
 let bellAsked = false;
 
+// Why the hero leaves something lying in front of them, or null.
+function leftoverHint() {
+  const drop = nearestLootDrop(INTERACT_RADII.loot, 0);
+  if (!drop) return null;
+  const { name, kind } = ITEM_DEFS[drop.itemId];
+  if (kind === 'draft') return `You carry ${MOST_DRAFTS} drafts. Press <kbd>Q</kbd> to drink one.`;
+  const worn = state.gear[kind];
+  return `${name} ${pieceNumber(ITEM_DEFS[drop.itemId], drop.value)}: no better than your ${pieceNumber(ITEM_DEFS[worn.itemId], worn.value)}`;
+}
+
 // What key E would do here, or why it would not.
-function interactionHint() {
+function interactionHint(candidate) {
   const press = (what) => `Press <kbd>E</kbd> ${what}`;
   if (state.mode === 'town') {
     if (state.teleporting) return state.chapter === 'shore' ? 'Elin is opening the coast road…' : 'The hunter is opening the crypt path…';
     const npc = npcInReach();
     return npc && press(`to speak with ${npc.name}`);
   }
-  const { kind, item } = interactionCandidate() ?? {};
+  const { kind, item } = candidate ?? {};
   if (kind !== 'bell') bellAsked = false;
   switch (kind) {
     case undefined:
-      return null;
+      return leftoverHint();
     case 'loot':
-      return state.inventory.includes(null)
-        ? press(`to collect ${ITEM_DEFS[item.itemId].name.toLowerCase()}`)
-        : 'Backpack full. Press × on an item to drop it.';
+      return press(verdictOn(item, state, ITEM_DEFS) === 'ask'
+        ? `to wear ${ITEM_DEFS[item.itemId].name} instead`
+        : `to pick up ${ITEM_DEFS[item.itemId].name}`);
     case 'chest':
       return press(item.id === 'crown-rest' ? 'to put the crown back' : `to open ${item.name.toLowerCase()}`);
     case 'passage':
@@ -3040,9 +3043,13 @@ function interactionHint() {
 }
 
 function updateInteractionUi() {
-  const hint = isRunActive() ? interactionHint() : null;
+  const candidate = isRunActive() && state.mode === 'dungeon' ? interactionCandidate() : null;
+  const hint = isRunActive() ? interactionHint(candidate) : null;
   interaction.classList.toggle('is-hidden', !hint);
   if (hint) setHtml(interaction, hint);
+  // Key E would swap the hero's relic for this one.
+  if (candidate?.kind === 'loot' && verdictOn(candidate.item, state, ITEM_DEFS) === 'ask') findCard.show(candidate.item, state.gear.relic);
+  else findCard.hide();
 }
 
 function updateInterface(delta, force = false) {
@@ -3341,7 +3348,7 @@ const combat = createCombat({
   getState: () => state,
   getKit: () => kit,
   renewKit: () => { kit = resolveKit(HEROES, state); },
-  getRelic: equippedDefinition,
+  getGear: () => gearBonuses,
   getLevel: () => heroProgress().level,
   difficulties: WORLD_DATA.difficulties,
   listEnemies: () => (state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : []),
@@ -3574,8 +3581,14 @@ const COMBAT_EFFECTS = {
     spawnCombatText(player.root.position, 'SURGE!', '#f4cca0', player.height + 0.5);
   },
 
-  'room-cleared'({ signatureEarned }) {
+  'draft-drunk'({ swift }) {
+    spawnBurst(player.root.position, 0x8ed9a8, 14);
+    if (swift > 0) spawnCombatText(player.root.position, 'SWIFT!', '#7fe0a0', player.height + 0.6);
+  },
+
+  'room-cleared'({ signatureEarned, last }) {
     spellShow.cleared(player.root.position, moodFor(moodKeyFor(state.currentRoomId)).beam);
+    spawnFind(last);
     if (!signatureEarned) return;
     const { name } = kit.abilities.signature;
     playSfx('earned');
@@ -3916,8 +3929,8 @@ function useAction(slot, target = aimFor(slot)) {
   player.pendingAction = slot;
   spellShow.charge(lookOf(ability), player.root.position, player.root.rotation.y, windup, needsTarget(ability) ? target.root.position : null);
   if (ability.kind === 'melee' || ability.icon === 'whirlwind') {
-    const relicColor = slot === 'attack' ? equippedDefinition()?.color : null;
-    bladeTrail.swing(windup + (ability.icon === 'whirlwind' ? WHIRL_SECONDS : 0.12), relicColor ?? ability.color, 1.2);
+    const foundColor = slot === 'attack' ? weaponColor() : null;
+    bladeTrail.swing(windup + (ability.icon === 'whirlwind' ? WHIRL_SECONDS : 0.12), foundColor ?? ability.color, 1.2);
   }
   if (isSpell(ability)) {
     const style = ability.projectile ?? (slot === 'heal' ? 'heal' : slot === 'guard' ? 'ward' : 'fire');
@@ -4147,10 +4160,6 @@ function updateWeaponState(delta) {
     && player.root.position.distanceToSquared(enemy.root.position) < 8 ** 2
   ));
   player.setWeaponSheathed(state.weaponReadyTimer <= 0 && !nearbyThreat && player.attackLock <= 0);
-  if (state.weaponUiSheathed === player.weaponSheathed) return;
-  state.weaponUiSheathed = player.weaponSheathed;
-  equippedItem.dataset.weaponState = player.weaponSheathed ? 'sheathed' : 'drawn';
-  equippedItem.setAttribute('aria-label', `Weapon ${player.weaponSheathed ? 'sheathed' : 'drawn'}`);
 }
 
 // --- Enemies -------------------------------------------------------------
@@ -4448,7 +4457,7 @@ function interact() {
   state.started = true;
   const candidate = interactionCandidate();
   if (!candidate) return;
-  if (candidate.kind === 'loot') collectLootDrop(candidate.item);
+  if (candidate.kind === 'loot') collectLootDrop(candidate.item, setToast);
   else if (candidate.kind === 'chest') openChest(candidate.item);
   else if (candidate.kind === 'gate') openGate(candidate.item);
   else if (candidate.kind === 'tale') tales.tell(candidate.item);
@@ -4470,7 +4479,8 @@ function interact() {
 
 function finishRun(success) {
   if (state.finished || state.failed) return;
-  if (state.heroScreenOpen) setHeroScreenOpen(false);
+  setHeroScreenOpen(false);
+  setGearScreenOpen(false);
   state.finished = success;
   state.failed = !success;
   rememberHero();
@@ -4559,9 +4569,12 @@ function setPaused(paused) {
   if (paused === state.paused || !runInProgress()) return;
   // Set before the other screen closes, or closing it would let the game run on.
   state.paused = paused;
-  if (paused && state.heroScreenOpen) setHeroScreenOpen(false);
+  if (paused) {
+    setHeroScreenOpen(false);
+    setGearScreenOpen(false);
+  }
   clearInputState();
-  controls.enabled = !paused && !state.heroScreenOpen && !renderingPaused;
+  controls.enabled = isRunActive() && !renderingPaused;
   pauseScreen.classList.toggle('is-hidden', !paused);
   if (paused) {
     castBar.classList.add('is-hidden');
@@ -4664,9 +4677,22 @@ function onKeyDown(event) {
   const typingInField = target instanceof Element && Boolean(target.closest('input, textarea, select, [contenteditable]'));
   // Leave browser and OS shortcuts such as Cmd+P and Cmd+M alone.
   const shortcut = state.loaded && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey;
-  if (shortcut && pressed === 'escape' && state.heroScreenOpen) {
+  if (shortcut && pressed === 'escape' && (state.heroScreenOpen || state.gearScreenOpen)) {
     setHeroScreenOpen(false);
+    setGearScreenOpen(false);
     event.preventDefault();
+    return;
+  }
+  if (shortcut && !typingInField && pressed === 'i') {
+    initAudio();
+    setGearScreenOpen(!state.gearScreenOpen);
+    event.preventDefault();
+    return;
+  }
+  // The gear screen has a button for it, so the key works there as well.
+  if (shortcut && !typingInField && pressed === 'q') {
+    initAudio();
+    drinkDraft();
     return;
   }
   if (shortcut && !typingInField && pressed === 'k') {
@@ -4902,7 +4928,7 @@ function animate() {
     updateTargetMarker(delta);
   }
   // Outside the run check, so the last blow finishes its effect behind the end screen.
-  if (state.loaded && !state.paused && !state.heroScreenOpen) {
+  if (state.loaded && !isCovered()) {
     dungeonLights.updateFlash(delta);
     spellFx.update(delta, player.root.position);
   }
@@ -4992,19 +5018,17 @@ canvas.addEventListener('lostpointercapture', cancelPointerPress);
 abilitySlots.forEach((button) => {
   button.addEventListener('click', () => useAction(button.dataset.ability));
 });
-backpackSlots.forEach((button) => {
-  const index = Number(button.dataset.inventorySlot);
-  button.addEventListener('click', () => useInventorySlot(index));
-  button.addEventListener('contextmenu', (event) => {
-    event.preventDefault();
-    discardInventorySlot(index);
-  });
-  button.addEventListener('keydown', (event) => {
-    if (event.key === 'Delete' || event.key === 'Backspace') discardInventorySlot(index);
+gearSlots.forEach((button) => {
+  button.addEventListener('click', () => {
+    initAudio();
+    setGearScreenOpen(true);
   });
 });
-backpackDrops.forEach((button) => {
-  button.addEventListener('click', () => discardInventorySlot(Number(button.dataset.dropSlot)));
+draftSlot.addEventListener('click', () => {
+  initAudio();
+  drinkDraft();
+  // Or the space bar would drink the next one.
+  draftSlot.blur();
 });
 restartButton.addEventListener('click', resetRun);
 endNewGameButton.addEventListener('click', startNewGame);
@@ -5049,7 +5073,7 @@ try {
   applyMuted(false);
 }
 
-// One of everything an enemy can drop, parked out of sight.
+// One of everything that can lie on the floor, parked out of sight.
 function createLootSamples() {
   const samples = new THREE.Group();
   for (const itemId of Object.keys(ITEM_DEFS)) samples.add(createLootModel(itemId));
@@ -5233,7 +5257,7 @@ async function start() {
     applySettingsEffects();
     updateModeUi();
     updateInterface(0, true);
-    updateInventoryUi();
+    refreshGear();
     updateMinimap(0, true);
     setLoading(1, 'Ravenrest is awake');
     window.setTimeout(() => { if (!isAwaitingJourney) loadingScreen.classList.add('is-hidden'); }, 420);
@@ -5241,7 +5265,7 @@ async function start() {
     else if (savedRun) enterDungeon(savedRun);
     else if (hasOutdatedCheckpoint(saveStorage)) {
       clearCheckpoint(saveStorage);
-      setToast('The crypt has been dug anew, so your last run cannot go on. Your records and your hero are safe.', 6000);
+      setToast('Gear works in a new way, so your last run cannot go on. Your records and your hero are safe.', 6000);
     } else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
     window.__villageReady = true;
     // Tests have no use for a stroll, unless they ask for one.

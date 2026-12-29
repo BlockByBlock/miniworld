@@ -101,6 +101,13 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
         fight.hit(cast, target);
         break;
       }
+      case 'knell': {
+        const target = byId(event.targetId);
+        if (!target) break;
+        emit('knell', { slot, ability, target });
+        fight.hit(cast, target, { scale: event.scale });
+        break;
+      }
       case 'hunt': {
         const target = closestTo(here);
         if (target) fight.pounce(cast, target, event.left);

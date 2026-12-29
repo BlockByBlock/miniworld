@@ -1,0 +1,190 @@
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+
+import { planRun } from '../src/game/crypt-plan.js';
+import {
+  GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+} from '../src/game/gear.js';
+import { resolveKit } from '../src/game/heroes.js';
+import { ITEM_ICONS } from '../src/hud-fx.js';
+import { WORLD_DATA } from '../src/world-data.js';
+import {
+  arena, foe, heroes, lost, upTo,
+} from './support/arena.mjs';
+
+const { items, enemyProfiles } = WORLD_DATA;
+const kits = Object.keys(heroes.roster).map((heroId) => resolveKit(heroes, { heroId }));
+const of = (itemId, value) => ({ itemId, value });
+
+// Clears every room in the order of the map, and lists what each of them held.
+function clearAll(seed, kit) {
+  const enemies = planRun(WORLD_DATA, seed).map(({ id, profileKey, roomId, calledBy = null }) => ({
+    id, profileKey, roomId, calledBy, boss: enemyProfiles[profileKey].boss === true, dead: false,
+  }));
+  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id]).map(({ id: roomId }) => {
+    for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
+    return { roomId, find: findIn(WORLD_DATA, { seed, roomId, enemies, kit }) };
+  });
+}
+
+test('every cleared room holds one piece, and the first three are one of each', () => {
+  const orders = new Set();
+  for (let seed = 1; seed <= 60; seed += 1) {
+    for (const kit of kits) {
+      const finds = clearAll(seed, kit);
+      assert.equal(finds.at(-1).find, null, 'nobody is left to use the last one on');
+      for (const { roomId, find } of finds.slice(0, -1)) {
+        const { min, max } = items[find.itemId];
+        assert.ok(find.value >= min && find.value <= max, `${roomId}: ${JSON.stringify(find)}`);
+        assert.ok(isOfUse(items[find.itemId], kit), `${kit.heroId} has no use for the ${find.itemId}`);
+      }
+      const kinds = finds.slice(0, 3).map(({ find }) => items[find.itemId].kind);
+      assert.deepEqual([...kinds].sort(), [...GEAR_KINDS].sort());
+      orders.add(kinds.join());
+      assert.deepEqual(clearAll(seed, kit), finds, 'the same run holds the same');
+    }
+  }
+  assert.equal(orders.size, 6, 'in any order');
+});
+
+test('bosses give up their treasure, and never the poor end of it', () => {
+  for (const { roomId, find } of clearAll(5, resolveKit(heroes, upTo('knight', 'blade_rush')))) {
+    const [boss] = planRun(WORLD_DATA, 5).filter((spawn) => spawn.roomId === roomId && enemyProfiles[spawn.profileKey].boss);
+    const treasure = boss && enemyProfiles[boss.profileKey].treasure;
+    if (!treasure) continue;
+    const { min, max } = items[treasure];
+    assert.equal(find.itemId, treasure);
+    assert.ok(find.value >= min + (max - min) * 0.69, `${treasure} of ${find.value}`);
+  }
+});
+
+test('each kind gets better from one part of the run to the next, and pieces differ', () => {
+  const values = Object.fromEntries(['weapon', 'armour'].map((kind) => [kind, STAGES.map(() => [])]));
+  for (let seed = 1; seed <= 200; seed += 1) {
+    for (const { roomId, find } of clearAll(seed, kits[0])) {
+      const { kind, found } = items[find?.itemId] ?? {};
+      if (values[kind] && found) values[kind][Math.max(0, STAGES.indexOf(WORLD_DATA.roomBranch[roomId]))].push(find.value);
+    }
+  }
+  const mean = (list) => list.reduce((sum, value) => sum + value, 0) / list.length;
+  for (const stages of Object.values(values)) {
+    const means = stages.map(mean);
+    assert.deepEqual([...means].sort((first, second) => first - second), means);
+    assert.ok(stages.every((list) => new Set(list).size > 20));
+  }
+});
+
+test('every treasure and every other item can be found, and says what it does', () => {
+  const treasures = Object.values(enemyProfiles).flatMap(({ treasure }) => treasure ?? []);
+  assert.equal(new Set(treasures).size, treasures.length, 'no two bosses carry the same');
+  for (const [id, item] of Object.entries(items)) {
+    if (item.kind === 'draft') continue;
+    assert.ok(item.found ? !treasures.includes(id) : treasures.includes(id), `${id} has one way to turn up`);
+    assert.doesNotMatch(pieceText(item, item.max) + itemText(item), /[{}]/, id);
+  }
+  for (const stage of ['west', 'north', 'forest', 'shore', 'ravenrest']) assert.ok(itemsIn(items, stage).length >= 5, stage);
+  assert.equal(pieceText(items.ossuaryEdge, 0.124), 'Main attack damage +12.4%.');
+  assert.equal(itemText(items.ossuaryEdge), 'Main attack damage +8–20%.');
+  assert.deepEqual(
+    [pieceNumber(items.ossuaryEdge, 0.124), pieceNumber(items.burialShroud, 0.05), pieceNumber(items.winterPhial, 2.4), pieceNumber(items.fourthKnell, 1.1)],
+    ['+12.4%', '−5%', '2.4s', '110%'],
+  );
+});
+
+test('better weapons and armour go on by themselves, and relics wait for the player', () => {
+  const carrier = { gear: emptyGear(), drafts: 5 };
+  const verdict = (itemId, value) => verdictOn(of(itemId, value), carrier, items);
+  for (const id of ['ossuaryEdge', 'burialShroud', 'frostRune', 'healingDraft']) {
+    assert.equal(verdict(id, 0.1), 'take', id);
+    assert.equal(takeUp(carrier, of(id, 0.1), items), null);
+  }
+  assert.deepEqual([verdict('ossuaryEdge', 0.1), verdict('thornGlaive', 0.101), verdict('burialShroud', 0.09)], ['worse', 'take', 'worse']);
+  assert.equal(verdict('healingDraft', 0), 'full');
+  // Another copy of the same relic is no choice at all.
+  assert.deepEqual([verdict('frostRune', 0.09), verdict('frostRune', 0.2), verdict('emberCharm', 0.2)], ['worse', 'take', 'ask']);
+  assert.equal(takeUp(carrier, of('frostRune', 0.2), items), null, 'nobody needs the weaker copy');
+  assert.deepEqual(takeUp(carrier, of('emberCharm', 0.2), items), of('frostRune', 0.2));
+  const pull = (itemId, value, discarded) => pullOf({ ...of(itemId, value), discarded }, carrier, items);
+  assert.deepEqual([pull('frostRune', 0.2, false), pull('frostRune', 0.2, true), pull('ossuaryEdge', 0.05, false)], [2, 1, 0]);
+});
+
+test('weapon, armour, and relic add up', () => {
+  const both = resolveGear({ weapon: of('ossuaryEdge', 0.2), armour: of('burialShroud', 0.1), relic: of('wardenRelic', 0.1) }, items);
+  assert.ok(Math.abs(both.damage.attack - 1.32) < 1e-9);
+  assert.ok(Math.abs(both.damage.skill1 - 1.1) < 1e-9);
+  assert.deepEqual([both.shelterPct, both.cooldown, both.twist], [0.1, {}, null]);
+
+  const hitWith = (gear) => {
+    const enemy = foe(1.5, 0, { hp: 1000, maxHp: 1000 });
+    const fight = arena({ heroId: 'knight' }, [enemy], {}, { gear });
+    fight.use('attack', enemy);
+    fight.combat.hurt('hero', 50);
+    return { dealt: lost(enemy), taken: fight.state.playerMaxHp - fight.state.playerHp, wait: fight.combat.cooldownFor('interrupt') };
+  };
+  const [bare, armed] = [hitWith({}), hitWith({ weapon: of('ossuaryEdge', 0.2), armour: of('burialShroud', 0.1), relic: of('frostRune', 0.25) })];
+  assert.equal(armed.dealt, Math.round(bare.dealt * 1.2));
+  assert.equal(armed.taken, Math.round(bare.taken * 0.9));
+  assert.equal(armed.wait, bare.wait * 0.75);
+});
+
+test('a relic that nobody has a use for is not offered', () => {
+  const [knight, , berserker] = kits;
+  assert.equal(isOfUse(items.emberCharm, knight), true);
+  assert.equal(isOfUse(items.emberCharm, berserker), false, 'a frenzy does not hit anyone');
+  assert.equal(isOfUse(items.slagHeart, knight), false, 'nothing learned yet');
+  assert.equal(isOfUse(items.slagHeart, resolveKit(heroes, upTo('knight', 'blade_rush'))), true);
+  assert.equal(isOfUse(items.twinClapper, knight), true);
+  assert.equal(isOfUse(items.twinClapper, resolveKit(heroes, upTo('berserker', 'vaulting_leap.ground_pound'))), false, 'a leap strikes everyone already');
+});
+
+test('Winter Phial: Heal freezes whoever is near', () => {
+  const [near, far, boss] = [foe(3, 0), foe(6, 0), foe(0, 3, { boss: true })];
+  const fight = arena({ heroId: 'knight' }, [near, far, boss], { playerHp: 20 }, { gear: { relic: of('winterPhial', 2) } });
+  fight.use('heal', null);
+  assert.deepEqual([near.frozenTimer, far.frozenTimer, boss.frozenTimer], [2, 0, 1]);
+});
+
+test('Twin Bell Clapper: the interrupt strikes one more, and stops them too', () => {
+  const casting = () => ({ pendingEnemyAttack: { kind: 'cast', label: 'PULSE', interruptible: true, remaining: 1 } });
+  const [first, second, third] = [foe(1.5, 0, casting()), foe(3, 0, casting()), foe(4, 0, casting())];
+  const fight = arena({ heroId: 'knight' }, [first, second, third], {}, { gear: { relic: of('twinClapper', 0.5) } });
+  fight.use('interrupt', first);
+  assert.ok(lost(first) > 0 && Math.abs(lost(second) - lost(first) / 2) <= 1);
+  assert.deepEqual([first, second, third].map(({ pendingEnemyAttack }) => pendingEnemyAttack === null), [true, true, false]);
+  assert.equal(lost(third), 0);
+});
+
+test('The Fourth Knell: every fourth main attack strikes twice', () => {
+  const enemy = foe(1.5, 0, { hp: 5000, maxHp: 5000 });
+  const fight = arena({ heroId: 'knight' }, [enemy], {}, { gear: { relic: of('fourthKnell', 1) } });
+  const blows = Array.from({ length: 8 }, () => {
+    const before = enemy.hp;
+    fight.use('attack', enemy);
+    fight.pass(1);
+    return before - enemy.hp;
+  });
+  assert.deepEqual(blows.map((amount) => Math.round(amount / blows[0])), [1, 1, 1, 2, 1, 1, 1, 2]);
+});
+
+test('Gale Plume: the guard throws them back, but no boss', () => {
+  const [near, far, boss] = [foe(2, 0), foe(9, 0), foe(0, 2, { boss: true })];
+  const fight = arena({ heroId: 'berserker' }, [near, far, boss], {}, { gear: { relic: of('galePlume', 3) } });
+  fight.use('guard', null);
+  assert.deepEqual([near.x, far.x, boss.z], [5, 9, 2]);
+});
+
+test("Runner's Flask: a draft makes the hero faster for a while", () => {
+  const fight = arena({ heroId: 'knight' }, [], { drafts: 2 }, { gear: { relic: of('runnersFlask', 0.4) } });
+  assert.equal(fight.combat.drinkDraft('Draft'), 'hp-full');
+  fight.state.playerHp = 20;
+  assert.equal(fight.combat.drinkDraft('Draft'), null);
+  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [50, 1, 1.4]);
+  fight.pass(6);
+  assert.equal(fight.combat.moveSpeedMult(), 1);
+  fight.combat.drinkDraft('Draft');
+  assert.equal(fight.combat.drinkDraft('Draft'), 'no-drafts');
+});
+
+test('every item has a picture', () => {
+  for (const itemId of Object.keys(WORLD_DATA.items)) assert.match(ITEM_ICONS[itemId] ?? '', /^<svg/, itemId);
+});

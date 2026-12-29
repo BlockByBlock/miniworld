@@ -96,7 +96,7 @@ test('the village and the crypt both render within budget, with every message re
     }, PERFORMANCE_BUDGET);
     assert.equal(combatVerdict.ok, true, `Combat cast budget violations: ${combatVerdict.violations.join('; ')}`);
 
-    // Everything a guardian can drop, none of which has been drawn yet.
+    // Everything that can lie on the floor, none of which has been drawn yet.
     await page.evaluate((itemIds) => {
       for (const itemId of itemIds) window.__cryptTest.createLootAtPlayer(itemId);
     }, Object.keys(WORLD_DATA.items));
@@ -129,7 +129,7 @@ test('the village and the crypt both render within budget, with every message re
       document.querySelector('#target-status').innerHTML = '<span>Frozen</span>';
       document.querySelector('#dialogue-copy').textContent = 'Good hunting, Beastmaster. Keep the old dead from reaching Ravenrest.';
       for (const id of ['interaction', 'target-card', 'dialogue-card']) document.getElementById(id).classList.remove('is-hidden');
-      const panels = ['#ability-strip', '#minimap-card', '#backpack-card', '.help-card'];
+      const panels = ['#ability-strip', '#minimap-card', '#gear-card', '.help-card'];
       return ['#toast', '#interaction', '#target-card', '#dialogue-card'].filter((selector) => panels.some((panel) => {
         const [first, second] = [box(selector), box(panel)];
         return first.left < second.right && second.left < first.right

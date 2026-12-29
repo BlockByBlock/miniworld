@@ -10,6 +10,7 @@
 import {
   companionMaxHp, createCompanion, getUp, isActive, isFighter, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
+import { DRAFT_HEAL } from './gear.js';
 import { createLasting } from './lasting.js';
 import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
@@ -36,6 +37,8 @@ const LEVEL_HEAL_PCT = 0.25;
 const ECHO_SECONDS = 0.35;
 const HUNT_SECONDS = 0.4;
 const SPIKE_SECONDS = 0.25;
+// Between a main attack and its second strike.
+const KNELL_SECONDS = 0.18;
 // Being struck back needs the attacker close by.
 const RIPOSTE_REACH = 4;
 const STAGGER_SECONDS = 0.28;
@@ -61,6 +64,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'shelter', 'surge', 'packFrenzy', 'wall', 'snared', 'shell', 'growth', 'flowTimer', 'rampageTimer', 'doubleWait',
+  'swift',
 ];
 
 export function createCombatState() {
@@ -71,6 +75,8 @@ export function createCombatState() {
     spellCount: 0,
     killCount: 0,
     summonCount: 0,
+    // Main attacks that have landed since the last one that struck twice.
+    knell: 0,
     // Key 1 on the same enemy without a break.
     streakId: null,
     streak: 0,
@@ -107,10 +113,10 @@ export function createCombatState() {
 }
 
 // getState()       { playerHp, playerMaxHp, playerBuffTimer, actionCooldowns, difficulty,
-//                    signatureUnlocked, combat, companions, level, currentRoomId }
+//                    signatureUnlocked, combat, companions, level, currentRoomId, drafts }
 // getKit()         resolveKit() result
 // renewKit()       resolves the kit again, because the hero has reached a new level
-// getRelic()       equipped item definition or null
+// getGear()        what everything the hero wears adds up to, see resolveGear()
 // getLevel()       the level the experience so far is worth
 // giftOf(effect)   what the people saved in Ravenrest add, see giftBonus()
 // listEnemies()    every enemy, dead ones included
@@ -128,7 +134,7 @@ export function createCombatState() {
 // multiplies its damage, and `from` is 'hero' or the uid of the companion who
 // repeats it. An echo is a spell from a moment ago, going off again by itself.
 export function createCombat({
-  getState, getKit, renewKit = () => {}, getRelic, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
+  getState, getKit, renewKit = () => {}, getGear, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
   positionOf, launch, companionHost, placeCompanion, field, emit,
 }) {
   // The enemy the hero last struck. Strikers go for it first.
@@ -208,11 +214,11 @@ export function createCombat({
   }
 
   function cooldownFor(slot) {
-    const relicMult = getRelic()?.cooldown?.[slot] ?? 1;
+    const gearMult = getGear().cooldown[slot] ?? 1;
     const calm = 1 - (getKit().passives.cooldownPct ?? 0);
     return Math.max(
       Math.min(MIN_COOLDOWN, abilityFor(slot).cooldown),
-      abilityFor(slot).cooldown * relicMult * calm * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
+      abilityFor(slot).cooldown * gearMult * calm * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
     );
   }
 
@@ -227,11 +233,15 @@ export function createCombat({
   };
   const isRooted = () => isShut() || ultimate.isPosing();
 
+  // The relic that changes an ability in this way, if the hero wears one.
+  const twistOf = (effect) => (getGear().twist?.effect === effect ? getGear().twist : null);
+
   function moveSpeedMult() {
     const { combat, playerBuffTimer } = getState();
     if (isRooted()) return 0;
+    const swift = combat.swift > 0 ? twistOf('swiftDraft')?.value ?? 0 : 0;
     const surge = combat.surge > 0 ? getKit().passives.killSurge?.speedPct ?? 0 : 0;
-    return (1 + surge) * haste() * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
+    return (1 + surge) * (1 + swift) * haste() * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
 
   // Swings reach farther while the hero is a giant, and through the whole room in
@@ -344,6 +354,7 @@ export function createCombat({
     }
     emit('released', { slot, ability, target, echo, from });
     if (!echo) countUse(cast, target);
+    if (slot === 'guard' && twistOf('gust')) blowAway(twistOf('gust'));
     switch (ability.kind) {
       case 'melee':
         strike(cast, target);
@@ -605,6 +616,30 @@ export function createCombat({
       combat.growth = wildGrowth.seconds;
       emit('growth', { seconds: wildGrowth.seconds });
     }
+    const frost = twistOf('frostHeal');
+    if (!frost) return;
+    emit('frost-heal', { radius: frost.radius });
+    for (const enemy of enemiesNear('hero', frost.radius)) freeze(enemy, { seconds: frost.value });
+  }
+
+  // A guard that throws everyone back. Bosses are too heavy.
+  function blowAway({ radius, value }) {
+    emit('gust', { radius });
+    for (const enemy of enemiesNear('hero', radius)) if (!enemy.boss) pushAway(enemy, 'hero', value);
+  }
+
+  // A draft heals at once, in the middle of anything. Returns why it cannot be drunk,
+  // or null.
+  function drinkDraft(name) {
+    const state = getState();
+    if (state.drafts <= 0) return 'no-drafts';
+    if (state.playerHp >= state.playerMaxHp) return 'hp-full';
+    state.drafts -= 1;
+    const restored = healHero(DRAFT_HEAL, name, { countsForDeed: true });
+    const swift = twistOf('swiftDraft');
+    if (swift) state.combat.swift = swift.seconds;
+    emit('draft-drunk', { restored, swift: swift?.seconds ?? 0 });
+    return null;
   }
 
   // --- a blow --------------------------------------------------------------------
@@ -632,6 +667,7 @@ export function createCombat({
   // A swing or a bolt reaches its target, and whoever else it reaches from there.
   function strike(cast, target) {
     const { slot, ability, echo } = cast;
+    const { combat } = getState();
     const { passives } = getKit();
     if (focus !== target && passives.markPct && !passives.markAll) emit('marked', { enemy: target });
     focus = target;
@@ -641,6 +677,11 @@ export function createCombat({
     const turn = facing(target);
     if (slot === 'attack' && !echo) ultimate.sweep(turn);
     if (target.dead) return;
+    const knell = slot === 'attack' && !echo && twistOf('knell');
+    if (knell) {
+      combat.knell = (combat.knell + 1) % knell.every;
+      if (combat.knell === 0) later('knell', cast, KNELL_SECONDS, { targetId: target.id, scale: knell.value });
+    }
     if (swing.flourish) {
       emit('flourish', { slot, ability });
       for (const enemy of new Set([target, ...enemiesNear('hero', ability.flourish.radius)])) {
@@ -655,6 +696,10 @@ export function createCombat({
     const bounced = ability.bounce ? bouncePath(target, ability.bounce) : [];
     const paths = ability.pierce ? piercePaths({ x, z }, turn, ability.pierce) : [];
     const behind = [...new Set(paths.flatMap((line) => enemiesAlong(line, ability.pierce.width)))].filter((enemy) => enemy !== target);
+    // The closest one that this does not reach anyway.
+    const fork = slot === 'interrupt' && !echo ? twistOf('fork') : null;
+    const forked = fork && enemiesNear(target, fork.radius, target)
+      .find((enemy) => ![inArc, cleaved, splashed, bounced, behind].some((others) => others.includes(enemy)));
     const bonus = (swing.boost ?? 0) + (ability.crowdPct ?? 0) * inArc.length;
     const tremor = swing.tremor ? enemiesAt({ x, z }, ability.tremor.radius) : [];
     hit(cast, target, { bonus });
@@ -665,6 +710,10 @@ export function createCombat({
     for (const enemy of bounced) hit(cast, enemy, { scale: ability.bounce.pct, statuses: ability.bounce.statuses === true });
     if (behind.length > 0 || ability.pierce?.fan) emit('pierced', { slot, ability, lines: paths });
     for (const enemy of behind) hit(cast, enemy, { scale: ability.pierce.pct, statuses: Boolean(ability.pin) });
+    if (forked) {
+      emit('forked', { slot, ability, from: target, to: forked });
+      hit(cast, forked, { scale: fork.value });
+    }
     if (ability.aftershock) later('aftershock', cast, ability.aftershock.after, { x, z });
     if (ability.scorch) lasting.placeZone(cast, { x, z }, { part: 'scorch' });
     if (ability.lodge) {
@@ -759,9 +808,9 @@ export function createCombat({
 
   function damageFor({ slot, power }, enemy, blow, extra) {
     const ward = getState().playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
-    const relic = getRelic()?.damage?.[slot] ?? 1;
+    const gear = getGear().damage[slot] ?? 1;
     const bonus = extra + (blow.damagePct ?? 0) + heroBonus(slot) + targetBonus(slot, enemy, blow);
-    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * relic * power;
+    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * gear * power;
   }
 
   // One blow against one enemy. `blow` is the ability, or the part of it that hits,
@@ -908,7 +957,7 @@ export function createCombat({
     // One burst can set off the next, and the room is cleared once, after the last.
     if (bursting > 0) return;
     const guardian = fallen.splice(0).find(({ calledBy }) => !calledBy);
-    if (guardian && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === guardian.roomId)) roomCleared();
+    if (guardian && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === guardian.roomId)) roomCleared(guardian);
   }
 
   // What the hero gets out of a kill. Whatever they set on fire or made bleed
@@ -972,13 +1021,14 @@ export function createCombat({
     }
   }
 
-  function roomCleared() {
+  // `last` is whoever fell last. What the room holds lies where they stood.
+  function roomCleared(last) {
     const state = getState();
     const earned = !state.signatureUnlocked;
     state.signatureUnlocked = true;
     Object.assign(state.combat, { fury: 0, trophies: 0 });
     revive('summon');
-    emit('room-cleared', { signatureEarned: earned });
+    emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
   }
 
@@ -1090,7 +1140,7 @@ export function createCombat({
   function heroDefence() {
     const { combat } = getState();
     const { abilities, passives: { edge, stoneStance } } = getKit();
-    let mult = 1 - lasting.shelter();
+    let mult = (1 - lasting.shelter()) * (1 - getGear().shelterPct);
     if (combat.frenzy > 0) mult *= abilities.signature.damageTakenMult ?? 1;
     if (edge && 1 - hurtShare() < edge.below) mult *= edge.damageTakenMult;
     if (stoneStance) mult *= 1 - stoneStance.pct * Math.min(1, combat.still / stoneStance.after);
@@ -1508,6 +1558,7 @@ export function createCombat({
     chargesLeft,
     clearEffects,
     cooldownFor,
+    drinkDraft,
     fillCharge,
     foePace: ultimate.foePace,
     form: ultimate.form,

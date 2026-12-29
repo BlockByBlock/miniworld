@@ -145,6 +145,11 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
+- **A piece of gear.** Add it to `items`: a kind, an `effect` from `src/game/gear.js`, and
+  the weakest and strongest it can be. `found` says where it turns up; without one, it is
+  the `treasure` of a boss or champion. It needs a picture in `src/hud-fx.js`. Nothing it
+  does may let one hero win much faster than another, which
+  `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
   knows which numbers an ability may have, and refuses the rest. An ability that should look
   different names a `look`, which is drawn in `src/skill-show.js` or `src/version-show.js`; a

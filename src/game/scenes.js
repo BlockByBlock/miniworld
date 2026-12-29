@@ -21,11 +21,7 @@ const VILLAGE_SCENES = {
 
 export const SCENES = [...WORLD_DATA.rooms.map(({ id }) => id), ...Object.keys(VILLAGE_SCENES)];
 
-const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 const championRooms = new Set(WORLD_DATA.corridors.filter(({ sign }) => sign).map(({ connects }) => connects[1]));
-
-// Zero for nothing, and for whatever cannot be worn.
-const worthOf = (itemId) => (WORLD_DATA.items[itemId]?.kind === 'equipment' ? 1 + RARITIES.indexOf(WORLD_DATA.items[itemId].rarity) : 0);
 
 function isScene(name, view) {
   if (VILLAGE_SCENES[name]) return view.mode === 'town' && VILLAGE_SCENES[name](view);
@@ -57,7 +53,6 @@ export function sceneSave(name, {
   const inTown = view.mode === 'town';
   // Saves made in the village say where the hero came from.
   const { exit } = Object.values(JOURNEYS).find(({ then }) => then === chapter) ?? JOURNEYS.crypt;
-  const best = player.inventory.filter(Boolean).sort((first, second) => worthOf(second) - worthOf(first))[0];
   return {
     version: CHECKPOINT_VERSION,
     seed,
@@ -72,8 +67,8 @@ export function sceneSave(name, {
     heroId: hero.id,
     learned: hero.learned,
     ultimateId: hasUltimate ? hero.ultimateId : null,
-    inventory: player.inventory,
-    equippedSlot: worthOf(best) > 0 ? player.inventory.indexOf(best) : null,
+    gear: player.gear,
+    drafts: player.drafts,
     seals: view.seals,
     archiveKey: view.archiveKey,
     openedChests: view.chests.filter(({ opened }) => opened).map(({ id }) => id),

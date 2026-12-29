@@ -47,6 +47,11 @@ function enterBurialHall(core, x = -26) {
 const guardiansIn = (core, roomId) => core.describe().enemies
   .filter((enemy) => enemy.roomId === roomId && !enemy.dead && !enemy.calledBy);
 
+// Something on the floor.
+const lying = (itemId, value, x, z, discarded = false) => ({
+  id: `test-${itemId}`, itemId, value, x, z, collected: false, discarded,
+});
+
 // Puts the hero somewhere at once, for tests about one place.
 function placeIn(core, roomId, x, z, changes = {}) {
   const checkpoint = core.saveCheckpoint();
@@ -67,12 +72,11 @@ test('a new game starts in town with full health and empty packs', () => {
   const view = core.describe();
   assert.equal(view.mode, 'town');
   assert.equal(view.player.hp, view.player.maxHp);
-  assert.deepEqual(view.player.inventory, Array(6).fill(null));
+  assert.deepEqual([view.player.gear, view.player.drafts], [{ weapon: null, armour: null, relic: null }, 0]);
   assert.deepEqual(view.objectives, {
     westSeal: false,
     eastSeal: false,
     archiveKey: false,
-    wardenRelicObtained: false,
     wardenSpoilsOpened: false,
     captainChestOpened: false,
     complete: false,
@@ -292,9 +296,11 @@ test('the stairs to the forest open with the Warden\'s spoils, and lead both way
 
 test('stairs that are still closed leave what lies in front of them within reach', () => {
   const core = freshCore();
-  placeIn(core, 'wardenKeep', 0, -66.6, { inventory: ['healingDraft', null, null, null, null, null] });
-  assert.equal(core.discard(0).ok, true);
-  assert.equal(core.interact().itemId, 'healingDraft');
+  placeIn(core, 'wardenKeep', 0, -66.6, {
+    gear: { weapon: null, armour: null, relic: { itemId: 'frostRune', value: 0.2 } },
+    loot: [lying('emberCharm', 0.2, 0, -66.6, true)],
+  });
+  assert.equal(core.interact().itemId, 'emberCharm');
 });
 
 test('a checkpoint that is refused leaves the run as it was', () => {
@@ -616,7 +622,7 @@ test('a blocked move stops in a living room and a defeated run rejects a room-cl
   assert.deepEqual(core.saveCheckpoint(), terminal);
 });
 
-test('equip rejects consumables; consume drinks them', () => {
+test('a draft from the floor heals the hero, up to full vitality', () => {
   const core = freshCore();
   enterHub(core);
   core.openGate('west-corridor');
@@ -631,20 +637,15 @@ test('equip rejects consumables; consume drinks them', () => {
   assert.ok(draft, 'rusher should drop a healing draft');
   assert.equal(core.moveTo(draft.x, draft.z).ok, true);
   assert.equal(core.interact().kind, 'loot');
-  const slot = core.describe().player.inventory.indexOf('healingDraft');
-  assert.ok(slot >= 0);
+  assert.equal(core.describe().player.drafts, 1);
   // The levels gained above healed the hero, so hurt them again.
   const hurt = core.saveCheckpoint();
   hurt.state.playerHp -= 10;
   core.loadCheckpoint(hurt);
 
-  // Production drinks drafts; equipping one must be rejected.
-  assert.equal(core.equip(slot).reason, 'not-equipment');
-  const consumed = core.consume(slot);
-  assert.equal(consumed.ok, true);
-  assert.ok(consumed.restored > 0);
+  assert.deepEqual(core.drink(), { ok: true, drafts: 0 });
   assert.equal(core.describe().player.hp, core.describe().player.maxHp, 'a draft stops at full vitality');
-  assert.equal(core.describe().player.inventory[slot], null);
+  assert.equal(core.drink().reason, 'no-drafts');
 });
 
 test('replaying the same actions produces identical event logs', () => {
@@ -687,9 +688,9 @@ test('waiting the advertised relic cooldown makes the action ready', () => {
   const core = freshCore();
   enterBurialHall(core, -23);
   const checkpoint = core.saveCheckpoint();
-  checkpoint.state.inventory[0] = 'frostRune';
+  checkpoint.state.gear.relic = { itemId: 'frostRune', value: 0.25 };
   core.loadCheckpoint(checkpoint);
-  assert.equal(core.equip(0).ok, true);
+  assert.ok(checkpoint.state.actionCooldowns.interrupt === 0);
   const [{ id }] = guardiansIn(core, 'westGate').sort((first, second) => second.hp - first.hp);
   const strike = () => {
     const { x, z } = core.describe().enemies.find((enemy) => enemy.id === id);
@@ -728,27 +729,26 @@ test('the walkthrough takes whatever fell in front of a chest, and needs a fresh
   assert.throws(() => runDelve(core), /fresh game/);
 });
 
-test('a duplicate relic yields interact priority to a usable chest and stays manually collectible', () => {
+test('a relic is swapped by hand, and the one put down lets a chest go first', () => {
   const core = freshCore();
   enterDungeon(core);
   core.openGate('entry-corridor');
   core.moveTo(0, 14);
   core.moveTo(-9.4, 13.6);
+  const [worn, found] = [{ itemId: 'emberCharm', value: 0.2 }, { itemId: 'frostRune', value: 0.3 }];
   const checkpoint = core.saveCheckpoint();
-  checkpoint.state.inventory[0] = 'ossuaryEdge';
-  checkpoint.state.loot.push({ id: 'dup-edge', itemId: 'ossuaryEdge', x: -9.4, z: 13.6, collected: false });
+  checkpoint.state.gear.relic = worn;
+  checkpoint.state.loot.push(lying('frostRune', 0.3, -9.4, 13.6));
   core.loadCheckpoint(checkpoint);
 
-  const first = core.interact();
-  assert.equal(first.ok, true);
-  assert.equal(first.kind, 'chest');
-  assert.equal(core.describe().loot.length, 1);
-
-  const second = core.interact();
-  assert.equal(second.ok, true);
-  assert.equal(second.kind, 'loot');
-  assert.equal(core.describe().loot.length, 0);
-  assert.equal(core.describe().player.inventory.filter((id) => id === 'ossuaryEdge').length, 2);
+  assert.equal(core.interact().kind, 'loot');
+  assert.deepEqual(core.describe().player.gear.relic, found);
+  assert.deepEqual(core.describe().loot.map(({ itemId, value, discarded }) => [itemId, value, discarded]), [['emberCharm', 0.2, true]]);
+  assert.equal(core.interact().kind, 'chest');
+  assert.equal(core.interact().kind, 'loot');
+  assert.deepEqual(core.describe().player.gear.relic, worn);
+  core.loadCheckpoint(core.saveCheckpoint());
+  assert.deepEqual(core.describe().player.gear.relic, worn);
 });
 
 test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () => {
@@ -833,23 +833,25 @@ test('an ultimate unlocks once, with its bar full, and survives a checkpoint', (
   }
 });
 
-test('a dropped item makes room, stays where it is, and can be taken back', () => {
+test('what is no better stays on the floor, and so does a seventh draft', () => {
   const core = freshCore();
-  assert.equal(core.discard(0).reason, 'not-in-dungeon');
   enterDungeon(core);
+  const { x, z } = core.describe().player;
   const checkpoint = core.saveCheckpoint();
-  checkpoint.state.inventory = ['ossuaryEdge', ...Array(5).fill('healingDraft')];
-  checkpoint.state.equippedSlot = 0;
+  Object.assign(checkpoint.state, { drafts: 6 });
+  checkpoint.state.gear.weapon = { itemId: 'greedTooth', value: 0.2 };
+  checkpoint.state.loot = [lying('ossuaryEdge', 0.19, x, z), lying('healingDraft', 0, x, z)];
   core.loadCheckpoint(checkpoint);
-  assert.equal(core.discard(9).reason, 'invalid-slot');
-  assert.equal(core.discard(0).ok, true);
-  assert.equal(core.discard(0).reason, 'empty-slot');
-  const { player: { inventory, equippedSlot }, loot } = core.describe();
-  assert.deepEqual([inventory[0], equippedSlot], [null, null]);
-  assert.deepEqual(loot.map(({ itemId, discarded }) => [itemId, discarded]), [['ossuaryEdge', true]]);
-  core.loadCheckpoint(core.saveCheckpoint());
-  assert.equal(core.interact().ok, true);
-  assert.equal(core.describe().player.inventory[0], 'ossuaryEdge');
+  assert.equal(core.interact().reason, 'nothing-nearby');
+  checkpoint.state.loot[0].value = 0.21;
+  core.loadCheckpoint(checkpoint);
+  assert.equal(core.interact().itemId, 'ossuaryEdge');
+  assert.deepEqual(core.describe().loot.map(({ itemId }) => itemId), ['healingDraft'], 'the outdone weapon is gone');
+  for (const change of [{ drafts: 7 }, { drafts: -1 }, { gear: { weapon: { itemId: 'frostRune', value: 1 }, armour: null, relic: null } }]) {
+    const broken = structuredClone(checkpoint);
+    Object.assign(broken.state, change);
+    assert.throws(() => core.loadCheckpoint(broken), TypeError, JSON.stringify(change));
+  }
 });
 
 test('an ability used without a target goes for the closest enemy', () => {

@@ -125,6 +125,78 @@ export const ITEM_ICONS = {
     <circle cx="8.4" cy="20.6" r="1.2" fill="#e6ffd0"/>
     <circle cx="15.6" cy="20.6" r="1.2" fill="#e6ffd0"/>
   </svg>`,
+  thornGlaive: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20.4 3.2C14.6 3.4 10.8 6 9.6 11.2L12.8 14.4C18 13.2 20.6 9.4 20.4 3.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M11.2 12.8L3.8 20.2M7.6 12.4L5.8 10.4M11.6 16.4L13.6 18.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M18 5.8L12.6 11.4" fill="none" stroke="#f4ffd8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  wreckersHook: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M13.4 3.2C19.4 3.6 21.6 9.8 18 13.6C15.4 16.4 11 15.4 10.2 12.2C12.4 13.6 15 12.8 15.6 10.4C16.2 7.8 14.6 5.8 12 5.8Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12.6 4.6L4.4 19.6M3.2 17.4L7 19.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16.6 6C18.4 7.8 18.6 10.4 17 12.4" fill="none" stroke="#fff0dc" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  burialShroud: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3C8.6 3 7 5.4 7 8.2C7 10 5.4 11.6 4.6 14.4L4 20.4L8 19L12 21L16 19L20 20.4L19.4 14.4C18.6 11.6 17 10 17 8.2C17 5.4 15.4 3 12 3Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.6 9.6C10.8 10.8 13.2 10.8 14.4 9.6M9 14.6L12 16.4L15 14.6" fill="none" stroke="#fffdf0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  barkhideVest: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.6 3.4L4 6.2L5.6 10.4V20H18.4V10.4L20 6.2L16.4 3.4C15.4 6.4 8.6 6.4 7.6 3.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.4 9.4V17.4M12 8.4V13.2M12 15.6V18M14.6 9.4V17.4" fill="none" stroke="#f0ffd6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  drownedMail: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.6 3.4L4 6.2L5.6 10.4V20H18.4V10.4L20 6.2L16.4 3.4C15.4 6.4 8.6 6.4 7.6 3.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M7.6 11C8.6 9.8 9.6 9.8 10.6 11C11.6 12.2 12.6 12.2 13.6 11C14.6 9.8 15.6 9.8 16.4 11M7.6 15.4C8.6 14.2 9.6 14.2 10.6 15.4C11.6 16.6 12.6 16.6 13.6 15.4C14.6 14.2 15.6 14.2 16.4 15.4" fill="none" stroke="#e2f8ff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  tyrantPlate: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.2L4.4 6V11.6C4.4 16 7.6 19.4 12 21C16.4 19.4 19.6 16 19.6 11.6V6Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 7.4C13.8 9.4 15 11 15 13.2C15 15.2 13.8 16.6 12 16.6C10.2 16.6 9 15.2 9 13.2C9 11 10.2 9.4 12 7.4Z" fill="none" stroke="#ffe2c4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  captainsCoat: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8.4 3.2L4.2 5.8L3.4 13.6L6.2 14V20.6H17.8V14L20.6 13.6L19.8 5.8L15.6 3.2L12 8.6Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 8.6V20.2" fill="none" stroke="#fff3cf" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="9.4" cy="12" r="1" fill="#fff3cf"/>
+    <circle cx="14.6" cy="12" r="1" fill="#fff3cf"/>
+    <circle cx="9.4" cy="16" r="1" fill="#fff3cf"/>
+    <circle cx="14.6" cy="16" r="1" fill="#fff3cf"/>
+  </svg>`,
+  twinClapper: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 4.4C5.8 5.4 5.4 7.8 5 11L3.4 14.4H12.6L11 11C10.6 7.8 10.2 5.4 8 4.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M16.6 9C14.8 9.8 14.4 11.8 14.2 14.2L13 17H20.4L19 14.2C18.8 11.8 18.4 9.8 16.6 9Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="8" cy="17" r="1.7" fill="#fff6d2"/>
+    <circle cx="16.7" cy="19.6" r="1.5" fill="#fff6d2"/>
+  </svg>`,
+  runnersFlask: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12.6 4.6H17.4V8C19.6 9.2 20.8 11.2 20.8 13.6C20.8 17.2 18.2 19.6 15 19.6C11.8 19.6 9.2 17.2 9.2 13.6C9.2 11.2 10.4 9.2 12.6 8Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M2.8 9.6H6.8M3.8 13.4H6.8M2.8 17.2H7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M12 13.4H18" fill="none" stroke="#e6ffee" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  winterPhial: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9.8 3.4H14.2V8.4L18.6 17C19.4 18.8 18.4 20.6 16.4 20.6H7.6C5.6 20.6 4.6 18.8 5.4 17L9.8 8.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 11V18.4M8.8 12.9L15.2 16.5M15.2 12.9L8.8 16.5" fill="none" stroke="#f2fbff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  fourthKnell: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.4C8 4.2 7 7.4 6.8 11.6L4.6 16H19.4L17.2 11.6C17 7.4 16 4.2 12 3.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="12" cy="18.8" r="2" fill="currentColor"/>
+    <path d="M8.8 9.4V13M11 8.4V13M13.2 8.4V13M15.4 9.4V13" fill="none" stroke="#f8ecff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  galePlume: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M19.8 3.4C11 4 5.6 9 5.8 16.6C13.8 17 19.4 12 19.8 3.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M3.6 20.4L8 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M8 15.4L16.2 7.2M10.4 9.8L11 12.4L14.6 12.8" fill="none" stroke="#eafff9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+};
+
+// What a slot looks like that holds nothing yet.
+export const KIND_ICONS = {
+  weapon: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M19.6 4.4L18.8 8.2L10.4 16.6L7.4 13.6L15.8 5.2ZM5.4 13.2L10.8 18.6M7.4 16.6L4 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`,
+  armour: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.4L4.8 6V11.6C4.8 15.8 7.8 19 12 20.6C16.2 19 19.2 15.8 19.2 11.6V6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>`,
+  relic: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3L19.4 12L12 21L4.6 12ZM4.6 12H19.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>`,
 };
 
 // Fixed DOM node pool for floating combat text using GPU-composited translate3d

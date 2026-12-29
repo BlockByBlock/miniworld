@@ -88,8 +88,6 @@ export const canThinkAgain = ({ mode }) => mode === 'town';
 export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
 
 export const ROOM_ENTRY_CLEARANCE = 1.1;
-export const CONSUMABLE_HEAL = 30;
-export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
 export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6, tale: 2.3 };
@@ -271,21 +269,6 @@ export function applyChestRewards(stateLike, chest) {
     }
   }
   return summary;
-}
-
-// --- Loot ----------------------------------------------------------------
-
-// What falls from an enemy, or null. Small fry and whatever was called up carry
-// nothing.
-export function lootFor(enemy, profiles) {
-  return enemy.calledBy ? null : profiles[enemy.profileKey].loot ?? null;
-}
-
-// Relics cannot be dropped, so walking over a duplicate must not spend one of
-// the six slots, and a duplicate on the floor yields E-key priority to usable
-// chests and gates. Collecting it by hand stays the player's choice.
-export function shouldAutoLoot({ itemId, kind, inventory, discarded = false }) {
-  return !discarded && inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
 }
 
 // --- World geometry -------------------------------------------------------

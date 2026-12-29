@@ -8,6 +8,7 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
+import { verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
 import { learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
@@ -222,9 +223,8 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
       continue;
     }
     const health = player.hp / player.maxHp;
-    // A draft takes no time, so nobody dies with one in the pack.
-    const draft = player.inventory.findIndex((itemId) => WORLD_DATA.items[itemId]?.kind === 'consumable');
-    if (health < 0.4 && draft >= 0) core.consume(draft);
+    // A draft takes no time, so nobody dies with one left.
+    if (health < 0.4 && player.drafts > 0) core.drink();
     const distance = distanceTo(foes[0]);
     const slot = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
@@ -250,26 +250,22 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
-const lyingIn = (core, roomId, isWanted) => {
-  const room = WORLD_DATA.roomById.get(roomId);
-  return core.describe().loot.filter((drop) => !drop.collected && isWanted(drop.itemId) && zoneContains(room, drop.x, drop.z));
-};
+const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
-// Picks up the drafts that the fight left on the floor, as long as there is room.
-function gatherDrafts(core, roomId) {
-  for (const { x, z } of lyingIn(core, roomId, (itemId) => itemId === 'healingDraft')) {
-    if (!core.describe().player.inventory.includes(null)) return;
-    if (core.moveTo(x, z).ok) core.interact();
-  }
+// What someone goes by who has to choose between two relics.
+function worthOf({ itemId, value }) {
+  const { rarity, min, max } = WORLD_DATA.items[itemId];
+  return RARITIES.indexOf(rarity) + (value - min) / (max - min + 1);
 }
 
-// Picks up every relic the hero has not got, and leaves the oldest for it if need be.
-function gatherRelics(core, roomId) {
-  for (const { itemId, x, z } of lyingIn(core, roomId, (id) => WORLD_DATA.items[id].kind === 'equipment')) {
-    const { inventory } = core.describe().player;
-    if (inventory.includes(itemId) || !core.moveTo(x, z).ok) continue;
-    if (!inventory.includes(null)) core.discard(0);
-    core.interact();
+// Picks up whatever in the room is any good.
+function gather(core, roomId) {
+  const room = WORLD_DATA.roomById.get(roomId);
+  for (const drop of core.describe().loot.filter(({ x, z }) => zoneContains(room, x, z))) {
+    const { player } = core.describe();
+    const verdict = verdictOn(drop, player, WORLD_DATA.items);
+    const isBetter = verdict === 'ask' && worthOf(drop) > worthOf(player.gear.relic);
+    if ((verdict === 'take' || isBetter) && core.moveTo(drop.x, drop.z).ok) core.interact();
   }
 }
 
@@ -303,8 +299,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
       case 'fight':
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
-        if (everyRoom) gatherDrafts(core, step.roomId);
-        if (until) gatherRelics(core, step.roomId);
+        if (everyRoom || until) gather(core, step.roomId);
         spendPoints(core, plan);
         break;
       case 'interact': {

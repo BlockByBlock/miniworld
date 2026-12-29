@@ -77,8 +77,6 @@ export function view(options) {
     ready: [...document.querySelectorAll('[data-ability]:not(.is-hidden)')]
       .filter((slot) => slot.querySelector('strong').textContent === 'READY')
       .map((slot) => slot.dataset.ability),
-    draftSlot: [...document.querySelectorAll('[data-inventory-slot]')]
-      .findIndex((slot) => slot.getAttribute('aria-label').startsWith('Gravebloom Draft')),
   };
 }
 
@@ -143,7 +141,7 @@ export async function fight(dodges) {
     const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
     const [foe] = here.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
     const health = state.playerHp / state.playerMaxHp;
-    if (health < 0.5 && state.draftSlot >= 0) document.querySelector(`[data-inventory-slot="${state.draftSlot}"]`).click();
+    if (health < 0.5 && state.drafts > 0) document.querySelector('#draft-slot').click();
 
     const away = dodge(state.position, state.threats, {
       speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z),

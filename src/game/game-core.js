@@ -22,6 +22,9 @@ import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
+  GEAR_KINDS, emptyGear, findIn, isDraftCount, isPiece, lootFor, pullOf, resolveGear, takeUp,
+} from './gear.js';
+import {
   ABILITY_SLOTS,
   needsTarget,
   normalizeHeroChoice,
@@ -31,7 +34,6 @@ import {
   ULTIMATE_LEVEL, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './skill-tree.js';
 import {
-  CONSUMABLE_HEAL,
   CHAPTERS,
   HOMECOMING,
   INTERACT_RADII,
@@ -58,10 +60,8 @@ import {
   isTaleOpen,
   journeyComplete,
   journeyOf,
-  lootFor,
   passageBlock,
   resolveRoomEntry,
-  shouldAutoLoot,
   storyRole,
   storyStep,
   visibleZoneIdsFor,
@@ -84,7 +84,7 @@ export function createGameCore({
   const zoneById = new Map(zones.map((zone) => [zone.id, zone]));
   const roomIds = new Set(map.rooms.map((room) => room.id));
   const roomBranch = worldData.roomBranch;
-  const { heroes } = worldData;
+  const { heroes, items } = worldData;
 
   // Shared with the rendered game so the two can never drift.
   const zoneNeighbors = computeZoneNeighbors(zones);
@@ -169,8 +169,8 @@ export function createGameCore({
       currentRoomId: 'entrance',
       currentZoneId: null,
       openedChests: 0,
-      inventory: Array(6).fill(null),
-      equippedSlot: null,
+      gear: emptyGear(),
+      drafts: 0,
       interactionCount: 0,
       lastInteraction: null,
       elapsed: 0,
@@ -202,6 +202,8 @@ export function createGameCore({
 
   let state = makeState();
   let kit = resolveKit(heroes, state);
+  // What everything the hero wears adds up to.
+  let bonuses = resolveGear(state.gear, items);
 
   // --- queries ---------------------------------------------------------------
 
@@ -242,11 +244,6 @@ export function createGameCore({
     const room = zoneById.get(state.currentRoomId);
     const adjoiningRoom = zoneById.get(gate.roomIds.find((id) => id !== room.id));
     return gateWallPosition(zoneById.get(gate.corridorId), room, adjoiningRoom, gateTravelsAlongZ(room, adjoiningRoom));
-  }
-
-  function equippedDefinition() {
-    const itemId = state.equippedSlot === null ? null : state.inventory[state.equippedSlot];
-    return itemId ? worldData.items[itemId] : null;
   }
 
   const progress = (run = state) => progressOf(run.enemies, worldData, run.difficulty);
@@ -313,7 +310,7 @@ export function createGameCore({
     getState: () => state,
     getKit: () => kit,
     renewKit: () => { kit = resolveKit(heroes, state); },
-    getRelic: equippedDefinition,
+    getGear: () => bonuses,
     getLevel: () => progress().level,
     giftOf: (effect) => giftBonus(effect, { chapter: state.chapter, tales: worldData.tales, livingIn: countLivingIn }),
     difficulties: worldData.difficulties,
@@ -341,6 +338,7 @@ export function createGameCore({
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
+      if (type === 'room-cleared') spawnFind(payload.last);
       report(type, payload);
       if (type === 'hero-down') {
         state.failed = true;
@@ -453,16 +451,20 @@ export function createGameCore({
     if (enemy.lootDropped) return;
     enemy.lootDropped = true;
     const itemId = lootFor(enemy, worldData.enemyProfiles);
-    if (!itemId) return;
-    const drop = {
-      id: `${enemy.id}-loot`,
-      itemId,
-      x: enemy.x,
-      z: enemy.z,
-      collected: false,
-    };
-    state.loot.push(drop);
-    record('loot-dropped', { itemId, from: enemy.id });
+    if (itemId) layDown({ itemId, value: 0 }, enemy);
+  }
+
+  // What the room holds for whoever cleared it.
+  function spawnFind(enemy) {
+    const find = findIn(worldData, { seed: state.seed, roomId: enemy.roomId, enemies: state.enemies, kit });
+    if (find) layDown(find, enemy);
+  }
+
+  function layDown({ itemId, value }, { x, z }, discarded = false) {
+    state.loot.push({
+      id: `loot-${state.loot.length}`, itemId, value, x, z, collected: false, discarded,
+    });
+    record('loot-dropped', { itemId, value });
   }
 
   // --- semantic actions ----------------------------------------------------------
@@ -470,6 +472,7 @@ export function createGameCore({
   function startNewGame() {
     state = makeState();
     kit = resolveKit(heroes, state);
+    bonuses = resolveGear(state.gear, items);
     events = [];
     record('game-started');
     return { ok: true };
@@ -590,15 +593,12 @@ export function createGameCore({
   }
 
   function collectLoot(drop) {
-    const slot = state.inventory.findIndex((itemId) => itemId === null);
-    if (slot < 0) {
-      record('loot-blocked', { dropId: drop.id, reason: 'backpack-full' });
-      return { ok: false, reason: 'backpack-full' };
-    }
     drop.collected = true;
-    state.inventory[slot] = drop.itemId;
-    record('loot-collected', { itemId: drop.itemId, slot });
-    return { ok: true, itemId: drop.itemId, slot };
+    const before = takeUp(state, drop, items);
+    bonuses = resolveGear(state.gear, items);
+    if (before) layDown(before, drop, true);
+    record('loot-collected', { itemId: drop.itemId, value: drop.value });
+    return { ok: true, itemId: drop.itemId, value: drop.value };
   }
 
   function chestBlockReason(chest) {
@@ -768,52 +768,11 @@ export function createGameCore({
     return { ok: true, difficulty: difficultyId };
   }
 
-  function equip(slot) {
+  function drink() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) {
-      return { ok: false, reason: 'invalid-slot' };
-    }
-    const itemId = state.inventory[slot];
-    if (!itemId) return { ok: false, reason: 'empty-slot' };
-    // Mirrors useInventorySlot(): consumables are drunk, not equipped.
-    if (worldData.items[itemId]?.kind !== 'equipment') {
-      return { ok: false, reason: 'not-equipment', itemId };
-    }
-    // Production toggles the slot on re-select.
-    state.equippedSlot = state.equippedSlot === slot ? null : slot;
-    record('equipped', { itemId, slot });
-    return { ok: true, itemId, slot };
-  }
-
-  // Puts an item on the floor, where it stays until someone asks for it.
-  function discard(slot) {
-    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
-    if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) return { ok: false, reason: 'invalid-slot' };
-    const itemId = state.inventory[slot];
-    if (!itemId) return { ok: false, reason: 'empty-slot' };
-    state.inventory[slot] = null;
-    if (state.equippedSlot === slot) state.equippedSlot = null;
-    state.loot.push({
-      id: `discarded-${state.loot.length}`, itemId, x: state.playerX, z: state.playerZ, collected: false, discarded: true,
-    });
-    record('item-discarded', { itemId, slot });
-    return { ok: true, itemId, slot };
-  }
-
-  function consume(slot) {
-    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) {
-      return { ok: false, reason: 'invalid-slot' };
-    }
-    const itemId = state.inventory[slot];
-    const item = itemId ? worldData.items[itemId] : null;
-    if (!item || item.kind !== 'consumable') return { ok: false, reason: 'not-consumable' };
-    if (state.playerHp >= state.playerMaxHp) return { ok: false, reason: 'hp-full' };
-    const restored = Math.min(CONSUMABLE_HEAL, state.playerMaxHp - state.playerHp);
-    state.playerHp += restored;
-    state.inventory[slot] = null;
-    record('consumed', { itemId, restored, slot });
-    return { ok: true, itemId, restored };
+    if (state.mode !== 'dungeon') return { ok: false, reason: 'not-in-dungeon' };
+    const reason = combat.drinkDraft(items.healingDraft.name);
+    return reason ? { ok: false, reason } : { ok: true, drafts: state.drafts };
   }
 
   // Mirrors interact()'s priority and radii exactly.
@@ -825,13 +784,13 @@ export function createGameCore({
     }
     state.started = true;
     const distanceTo = (x, z) => Math.hypot(state.playerX - x, state.playerZ - z);
-    let blockedLoot = null;
+    const pull = (drop) => pullOf(drop, state, items);
     // Interact targets in production priority order: loot, chest, gate.
     const targets = [
       {
         kind: 'loot',
         radius: INTERACT_RADII.loot,
-        items: state.loot.filter((drop) => !drop.collected),
+        items: state.loot.filter((drop) => !drop.collected && pull(drop) === 2),
         position: (drop) => drop,
         act: (drop) => collectLoot(drop),
         lastInteraction: (drop) => ({ kind: 'loot', itemId: drop.itemId }),
@@ -877,7 +836,17 @@ export function createGameCore({
         },
         lastInteraction: ({ id }) => ({ kind: 'tale', id }),
       },
+      // Something the hero has just put down.
+      {
+        kind: 'loot',
+        radius: INTERACT_RADII.loot,
+        items: state.loot.filter((drop) => !drop.collected && pull(drop) === 1),
+        position: (drop) => drop,
+        act: (drop) => collectLoot(drop),
+        lastInteraction: (drop) => ({ kind: 'loot', itemId: drop.itemId }),
+      },
     ];
+    const isPutDownHere = targets.at(-1).items.some(({ x, z }) => distanceTo(x, z) <= INTERACT_RADII.loot);
     for (const { kind, radius, items, position, usable, act, lastInteraction } of targets) {
       const nearest = items
         .map((item) => {
@@ -886,16 +855,7 @@ export function createGameCore({
         })
         .sort((a, b) => a.d - b.d)[0];
       if (!nearest || nearest.d > radius) continue;
-      if (kind === 'loot' && !shouldAutoLoot({
-        itemId: nearest.item.itemId,
-        kind: worldData.items[nearest.item.itemId].kind,
-        inventory: state.inventory,
-        discarded: nearest.item.discarded,
-      })) {
-        blockedLoot = nearest.item;
-        continue;
-      }
-      if (blockedLoot && !usable(nearest.item)) continue;
+      if (kind !== 'loot' && isPutDownHere && !usable(nearest.item)) continue;
       const outcome = act(nearest.item);
       if (outcome.ok) {
         state.interactionCount += 1;
@@ -903,7 +863,6 @@ export function createGameCore({
       }
       return { ...outcome, kind };
     }
-    if (blockedLoot) return { ...collectLoot(blockedLoot), kind: 'loot' };
     record('interact-nothing-nearby');
     return { ok: false, reason: 'nothing-nearby' };
   }
@@ -1016,19 +975,16 @@ export function createGameCore({
       }
     }
     for (const drop of restored.loot) {
-      validateCheckpointShape(drop, { id: '', itemId: '', x: 0, z: 0, collected: false }, 'loot');
-      if (!Object.hasOwn(worldData.items, drop.itemId)) throw new TypeError('Invalid checkpoint loot item');
+      validateCheckpointShape(drop, { id: '', itemId: '', value: 0, x: 0, z: 0, collected: false, discarded: false }, 'loot');
+      if (!Object.hasOwn(items, drop.itemId)) throw new TypeError('Invalid checkpoint loot item');
     }
     const log = history ?? [];
     validateCheckpointShape(log, [], 'events');
     for (const event of log) validateCheckpointShape(event, { t: 0, type: '' }, 'event');
-    const equipped = restored.equippedSlot;
     const openGates = restored.gates.filter((gate) => gate.open);
     if (
-      (equipped !== null && (!Number.isInteger(equipped) || equipped < 0 || equipped >= restored.inventory.length
-        || worldData.items[restored.inventory[equipped]]?.kind !== 'equipment'))
-      || Array.from(restored.inventory).some((itemId) =>
-        itemId !== null && (typeof itemId !== 'string' || !Object.hasOwn(worldData.items, itemId)))
+      GEAR_KINDS.some((kind) => !isPiece(restored.gear[kind], kind, items))
+      || !isDraftCount(restored.drafts)
       || !['town', 'dungeon'].includes(restored.mode)
       || !roomIds.has(restored.currentRoomId) || (restored.currentZoneId !== null && !zoneById.has(restored.currentZoneId))
       || Array.from(restored.discoveredRooms).some((id) => !roomIds.has(id))
@@ -1077,6 +1033,7 @@ export function createGameCore({
     state = restored;
     state.level = progress().level;
     kit = restoredKit;
+    bonuses = resolveGear(state.gear, items);
     events = log;
     foes.enterRoom();
     return { ok: true };
@@ -1113,8 +1070,8 @@ export function createGameCore({
         maxHp: state.playerMaxHp,
         buffTimer: state.playerBuffTimer,
         cooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, cooldownWait(slot)])),
-        inventory: [...state.inventory],
-        equippedSlot: state.equippedSlot,
+        gear: structuredClone(state.gear),
+        drafts: state.drafts,
       },
       hero: {
         id: state.heroId,
@@ -1170,7 +1127,6 @@ export function createGameCore({
         westSeal: state.seals.west,
         eastSeal: state.seals.east,
         archiveKey: state.archiveKey,
-        wardenRelicObtained: state.inventory.includes('wardenRelic'),
         wardenSpoilsOpened: isOpened('warden-spoils'),
         captainChestOpened: isOpened('captain-chest'),
         complete: objectivesAreComplete(),
@@ -1190,9 +1146,7 @@ export function createGameCore({
     interact,
     openGate,
     useAction,
-    discard,
-    equip,
-    consume,
+    drink,
     setDifficulty,
     setHero,
     learnSkill,
@@ -1209,7 +1163,7 @@ export function createGameCore({
         enemy.dead = true;
         spawnLoot(enemy);
       }
-      if (guardians.length > 0) combat.roomCleared();
+      if (guardians.length > 0) combat.roomCleared(guardians.at(-1));
       return { ok: true, roomId };
     },
     // time / checkpoints / inspection

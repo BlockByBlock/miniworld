@@ -23,8 +23,7 @@ test('every room and every stop in the village is a scene the game can open', ()
 test('a scene keeps the hero, the crypt, and the difficulty it is asked for', () => {
   const save = sceneSave('shoreWreck', { heroId: 'mage', difficulty: 'heroic', seed: 5, champions: true });
   assert.deepEqual([save.heroId, save.difficulty, save.seed, save.chapter], ['mage', 'heroic', 5, 'shore']);
-  assert.ok(save.learned.length > 6 && save.equippedSlot !== null, 'someone this far has learned and found a lot');
-  assert.ok(WORLD_DATA.items[save.inventory[save.equippedSlot]].kind === 'equipment');
+  assert.ok(save.learned.length > 6 && Object.values(save.gear).every(Boolean), 'someone this far has learned and found a lot');
   assert.throws(() => sceneSave('shoreHarbour'), /no scene called shoreHarbour.*shoreHarbor/);
   // Points go into the branch it is asked for first, down to its last skill.
   assert.ok(sceneSave('shoreWreck', { branch: 'Shield' }).learned.includes('last_stand'));

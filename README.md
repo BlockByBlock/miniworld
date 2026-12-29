@@ -107,17 +107,24 @@ beast returns when it is called with `5` or when the room is clear.
 
 Press `Esc` or click empty ground to let go of a target you clicked. Using `2` during a glowing enemy ground
 cast interrupts it. Press `E`, or click on a chest, to open gates
-and reliquaries or collect drops manually (walk-over auto-loot is enabled by
-default, leaves relics you already carry on the floor, and can be toggled in
-Pause settings). Gates remain sealed until the current room is clear. Entering
-the revealed room closes the gate and hides the chamber behind. Click a backpack
-item to consume or equip it, and press its × or right-click it to drop it. Point the
-mouse at an item on the floor to see what it is and what it does. Room caches
+and reliquaries. Gates remain sealed until the current room is clear. Entering
+the revealed room closes the gate and hides the chamber behind. Room caches
 provide small recovery and cooldown relief. The Warden's spoils open the stairs to the
 forest. In the village, all wounds heal, and skill points can wait to be spent.
 
+You wear one weapon, one armour, and one relic, and there is no backpack. The last enemy
+of every room drops one piece. Each has a single bonus with a number of its own, which
+grows the deeper you go, and bosses and champions leave the best. Your first three finds
+are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
+yours; a weaker one stays on the floor. Relics are your choice, because five of them
+change what an ability does: a card compares the one on the floor with yours, `E` swaps
+them, and the old one stays where you stand. Drafts restore 30 vitality. You carry up to
+six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
+while the game waits. Point the mouse at an item on the floor to see what it does.
+With walk-over auto-loot off in the pause settings, you press `E` for everything.
+
 Press `P` or the pause button to pause; `P` or `Esc` resumes, `K` opens or
-closes the hero screen, and `M` toggles sound. The pause screen includes **Settings**
+closes the hero screen, `I` your gear, and `M` toggles sound. The pause screen includes **Settings**
 (Heroic Crypt difficulty toggle in town, frame-rate cap `Auto / 60 / 30`,
 Reduced Motion, walk-over auto-loot, audio, and GPU/scale status), an
 **Encounter Journal** (including the heroes), and **Delve Deeds** (including
@@ -126,14 +133,14 @@ and victory screens show a run breakdown (plus a Death Recap on defeat). The
 browser saves a checkpoint in `localStorage` when you enter a chamber, open a
 reliquary, learn a skill, come home, or leave the page, and reloading resumes the run
 from it, in the village too. A checkpoint keeps your vitality, hero, skills, ultimate,
-summoned beasts, difficulty, backpack, objectives, cleared enemies, dropped
+summoned beasts, difficulty, gear, drafts, objectives, cleared enemies, dropped
 loot, gate placement, and run time and stats; enemies still alive return to
 their posts. After a defeat, **Retry from checkpoint** resumes the last
 checkpoint with full vitality, and the failed attempt still counts toward the
 run's time and deeds. **New game** on the pause or end screen discards it, and
 victory clears it. Your last hero is remembered separately, and so are the skills
 you learned in your last run with each hero, which the skill tree marks. A run saved
-before the crypt was rebuilt cannot continue; the game says so and starts in town.
+before gear was worn cannot continue; the game says so and starts in town.
 Pages opened with `?e2e` never read or write checkpoints, heroes, or preferences.
 
 ## Build
@@ -153,14 +160,15 @@ The game rules are split from the 3D presentation:
 - `src/game/lasting.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
 - `src/game/foes.js` — how enemies fight. Each one is data in `world.json`: how it stands, its ordinary blow, and a list of moves that mark the floor, wait, and strike whoever is still there. Waves, called creatures, shields, boss phases, and traps live here too.
 - `src/game/crypt-plan.js` — who waits where in one run. The run's seed picks one group for every room, so the same seed always gives the same crypt.
+- `src/game/gear.js` — what each piece of gear does, which one a cleared room gives, what goes on by itself, and how many drafts fit. The items are data in `world.json`.
 - `src/game/companions.js` — how a companion follows, picks targets, and returns after falling, and which victim an enemy goes for. New companions are data plus, if needed, a role here.
 - `src/game/delve-route.js` and `src/game/scenes.js` — the one route through a whole run, which the tests and the headless runner follow, and the scenes that open the game part of the way along it.
 - `src/game/room-decorations.js` — which furniture stands in which room.
 - `src/movement-contracts.js` and `src/optimization-contracts.js` — walking and path finding, and the performance budget with the frame pacing and resolution rules. Neither draws anything.
-- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `equip`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
+- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
 - `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for learned skills, `version-show.js` for what they become, `ultimate-show.js` and `ultimate-props.js` for the ultimates, `foe-effects.js` for enemies, and `skill-props.js` moves the Knight's banner and the thrown axe. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
 - `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
-- `src/main.js` — the rendered client's frame loop, input, and UI, and what combat does to the run and its panels; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `combat-show.js` (how what `combat.js` reports looks and sounds), `nameplates.js` (the names and health over everybody), `blob-shadows.js`, `dungeon-lights.js` (the five lamps that follow the hero from room to room), `gates.js` (gates and the walls around them), `village-folk.js` (villagers, animals, and the practice target), `loot-models.js`, `click-marker.js`, `tales.js` (Wren, their notes, and what the dead mutter), `drop-label.js` (what an item on the floor is, under the mouse), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `overrun.js` (Ravenrest full of the dead), `standing-dead.js` (the crowd behind its fences, in one draw call), `barricade.js` (the gates of both), `chest-lid.js` (what an opened chest looks like), `meadow.js` (ground and grass, for the forest, the shore, and both villages), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero, spending skill points, and unlocking an ultimate), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `run-tracker.js` (run stats, Death Recap, deeds, and the journal), `run-panels.js` (the panels that show those), `dom.js` (helpers that change a panel only when it has something new to say), `settings.js` (remembered preferences), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+- `src/main.js` — the rendered client's frame loop, input, and UI, and what combat does to the run and its panels; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `combat-show.js` (how what `combat.js` reports looks and sounds), `nameplates.js` (the names and health over everybody), `blob-shadows.js`, `dungeon-lights.js` (the five lamps that follow the hero from room to room), `gates.js` (gates and the walls around them), `village-folk.js` (villagers, animals, and the practice target), `loot-models.js`, `click-marker.js`, `tales.js` (Wren, their notes, and what the dead mutter), `drop-label.js` (what an item on the floor is, under the mouse), `gear-panels.js` (what the hero wears, the card that compares relics, and the gear screen), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `overrun.js` (Ravenrest full of the dead), `standing-dead.js` (the crowd behind its fences, in one draw call), `barricade.js` (the gates of both), `chest-lid.js` (what an opened chest looks like), `meadow.js` (ground and grass, for the forest, the shore, and both villages), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero, spending skill points, and unlocking an ultimate), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `run-tracker.js` (run stats, Death Recap, deeds, and the journal), `run-panels.js` (the panels that show those), `dom.js` (helpers that change a panel only when it has something new to say), `settings.js` (remembered preferences), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`; `node tools/crypt-headless.mjs --seed 7` plays another crypt.
 The headless model omits furniture collisions and wind-ups; enemies follow the same

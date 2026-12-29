@@ -22,7 +22,6 @@ import {
 import {
   isInterruptibleAttack,
   projectileFlightSeconds,
-  shouldAutoLoot,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
@@ -318,15 +317,6 @@ test('every smoothstep in a shader has its edges in order', () => {
     [...readFileSync(new URL(name, folder), 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
       .filter(([, low, high]) => Number(low) >= Number(high)).map(([text]) => `${name}: ${text}`)));
   assert.deepEqual(backwards, []);
-});
-
-test('auto-loot leaves duplicate relics and never overfills the backpack', () => {
-  const inventory = ['ossuaryEdge', 'healingDraft', null, null, null, null];
-  assert.equal(shouldAutoLoot({ itemId: 'ossuaryEdge', kind: 'equipment', inventory }), false);
-  assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory }), true);
-  assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory }), true);
-  assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory, discarded: true }), false);
-  assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory: Array(6).fill('healingDraft') }), false);
 });
 
 test('marks only announced casts as interruptible', () => {

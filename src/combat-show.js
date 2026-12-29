@@ -81,6 +81,32 @@ export function createCombatShow({
       shake(0.1, 0.8);
     },
 
+    // What a relic adds. It chimes, so nobody misses that it did something.
+    knell({ ability, target }) {
+      if (ability.kind === 'melee') show.slashed(target.root.position, 1);
+      else show.impact(ability.projectile, target.root.position);
+      text(target.root.position, 'KNELL', '#d7a6ff', target.height + 0.5);
+      playSfx('toll');
+      shake(0.1, 0.8);
+    },
+
+    forked({ ability, from, to }) {
+      show.bounced([from.root.position, to.root.position], ability.color);
+      playSfx('toll');
+    },
+
+    gust({ radius }) {
+      show.wardBurst(at(), radius);
+      playSfx('ward-burst');
+      shake(0.18, 1.4);
+    },
+
+    'frost-heal'({ radius }) {
+      show.iceBurst(at(), radius);
+      playSfx('shatter');
+      shake(0.14, 1.2);
+    },
+
     // A blow while time stands still waits until it goes on.
     'enemy-held'({ enemy, amount }) {
       show.struck(enemy.root.position, '#c9a2ff');

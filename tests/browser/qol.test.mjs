@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
+import { MOST_DRAFTS } from '../../src/game/gear.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
@@ -113,22 +114,26 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await game.frames(12);
     const afterAutoLoot = await game.view();
     assert.equal(afterAutoLoot.loot[0]?.collected, true, 'walk-over auto-loot should collect nearby drop after delay');
-    assert.ok(afterAutoLoot.draftSlot >= 0, 'auto-looted Gravebloom Draft should appear in backpack');
+    assert.equal(afterAutoLoot.drafts, 1, 'the draft should be in the hero\'s bag');
+    assert.equal(await page.locator('#draft-count').textContent(), '×1');
 
-    // A second copy of a carried relic stays on the floor.
-    for (let copy = 0; copy < 2; copy += 1) {
-      await page.evaluate(() => window.__cryptTest.createLootAtPlayer('ossuaryEdge'));
+    // A better sword goes on by itself, and a weaker one stays on the floor.
+    for (const value of [0.1, 0.12, 0.09]) {
+      await page.evaluate((strength) => window.__cryptTest.createLootAtPlayer('ossuaryEdge', strength), value);
       await game.frames(12);
     }
-    const edges = (await game.view()).loot.filter(({ itemId }) => itemId === 'ossuaryEdge');
-    assert.deepEqual(edges.map(({ collected }) => collected), [true, false], 'auto-loot should leave a duplicate relic');
+    const armed = await game.view();
+    const edges = armed.loot.filter(({ itemId }) => itemId === 'ossuaryEdge');
+    assert.deepEqual(edges.map(({ collected }) => collected), [true, true, false], 'auto-loot should leave a weaker sword');
+    assert.deepEqual(armed.gear.weapon, { itemId: 'ossuaryEdge', value: 0.12 });
+    assert.match(await page.locator('#interaction').textContent(), /Ossuary Edge \+9%: no better than your \+12%/);
 
-    // A skipped duplicate relic on the floor must not block opening a nearby chest with E.
+    // A weaker sword on the floor must not block opening a nearby chest with E.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 14);
       window.__cryptTest.placeAt(-9.4, 13.6);
-      window.__cryptTest.createLootAtPlayer('ossuaryEdge');
+      window.__cryptTest.createLootAtPlayer('ossuaryEdge', 0.09);
     });
     await game.frames(12);
     await page.keyboard.press('e');
@@ -137,12 +142,12 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.equal(
       afterCacheInteract.chests.find(({ id }) => id === 'hub-cache')?.opened,
       true,
-      'E should open Bell Hub cache instead of picking up a duplicate relic',
+      'E should open Bell Hub cache instead of picking up a weaker sword',
     );
-    const uncollectedDuplicates = afterCacheInteract.loot.filter(
+    const leftSwords = afterCacheInteract.loot.filter(
       ({ itemId, collected }) => itemId === 'ossuaryEdge' && !collected,
     );
-    assert.equal(uncollectedDuplicates.length, 2, 'duplicate relics should remain uncollected when opening the cache');
+    assert.equal(leftSwords.length, 2, 'weaker swords should stay where they are when opening the cache');
 
     // 6. Interruptible cast bar + interrupt feedback in westGate.
     await page.evaluate(() => {
@@ -223,39 +228,86 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
   });
 });
 
-test('a full backpack can be emptied, and what was dropped stays on the floor until asked for', { timeout: 60_000 }, async () => {
+test('a relic goes on when the player says so, and the one before it stays on the floor', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e`);
-    const items = () => page.evaluate(() => [...document.querySelectorAll('[data-inventory-slot]')].map((slot) => slot.getAttribute('aria-label').split('.')[0]));
-    await page.evaluate(() => window.__cryptTest.enterDungeon());
-    await page.keyboard.press('s');
-    await page.evaluate(() => {
-      for (const itemId of ['ossuaryEdge', 'emberCharm', 'frostRune', 'healingDraft', 'healingDraft', 'healingDraft', 'healingDraft']) {
-        window.__cryptTest.createLootAtPlayer(itemId);
-      }
-    });
-    await game.frames(30);
-    assert.equal((await items()).filter((item) => item.startsWith('Empty')).length, 0, 'the backpack is not full');
-    await page.keyboard.press('e');
-    await game.frames(2);
-    assert.match((await game.view()).toast, /backpack is full.*drop/i);
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    const card = page.locator('#find-card');
+    const give = async (itemId, value) => {
+      await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+      await game.frames(12);
+    };
+    await give('frostRune', 0.1);
+    assert.deepEqual((await game.view()).gear.relic, { itemId: 'frostRune', value: 0.1 }, 'nothing was worn, so it goes on');
+    assert.equal(await card.isVisible(), false);
 
-    // The equipped relic goes too, and the waiting draft takes its place.
-    await page.locator('[data-inventory-slot="0"]').click();
-    assert.match(await page.locator('#equipped-item').textContent(), /Ossuary Edge/);
-    await page.locator('[data-drop-slot="0"]').click();
-    assert.match((await game.view()).toast, /Ossuary Edge dropped/);
-    assert.match(await page.locator('#equipped-item').textContent(), /No relic/);
-    await game.frames(30);
-    assert.deepEqual((await items())[0], 'Gravebloom Draft');
+    await give('emberCharm', 0.16);
+    assert.equal((await game.view()).gear.relic.itemId, 'frostRune', 'the player has not chosen yet');
+    assert.equal(await card.isVisible(), true);
+    assert.match(await card.textContent(), /Rimebound Rune.*10%.*Ember Charm.*16%/s);
+    assert.match(await page.locator('#interaction').textContent(), /E to wear Ember Charm instead/);
 
-    // A right-click drops as well. Nothing comes back by itself, but E takes one.
-    await page.locator('[data-inventory-slot="1"]').click({ button: 'right' });
-    await game.frames(40);
-    assert.match((await items())[1], /^Empty/);
     await page.keyboard.press('e');
+    await game.frames(30);
+    const swapped = await game.view();
+    assert.deepEqual(swapped.gear.relic, { itemId: 'emberCharm', value: 0.16 });
+    assert.deepEqual(swapped.loot.filter(({ collected }) => !collected).map(({ itemId, value }) => ({ itemId, value })), [{ itemId: 'frostRune', value: 0.1 }]);
+
+    // A stronger one of the same kind needs no thought.
+    await give('emberCharm', 0.2);
+    assert.equal((await game.view()).gear.relic.value, 0.2);
+    await game.walkTo({ x: 0, z: 8 });
     await game.frames(4);
-    assert.match((await items())[1], /Ember Charm|Ossuary Edge/);
+    assert.equal(await card.isVisible(), false, 'nothing to choose from here');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    const screen = page.locator('#gear-screen');
+    await page.keyboard.press('q');
+    assert.match((await game.view()).toast, /None left/);
+    await page.evaluate((count) => {
+      for (let draft = 0; draft < count; draft += 1) window.__cryptTest.createLootAtPlayer('healingDraft');
+    }, MOST_DRAFTS + 1);
+    await game.frames(20);
+    const full = await game.view();
+    assert.equal(full.drafts, MOST_DRAFTS);
+    assert.equal(full.loot.filter(({ collected }) => !collected).length, 1, 'the seventh stays on the floor');
+    assert.match(await page.locator('#interaction').textContent(), /You carry 6 drafts/);
+    await page.keyboard.press('q');
+    assert.match((await game.view()).toast, /already full/);
+
+    await game.walkTo({ x: 0, z: 9 });
+    await page.evaluate(() => window.__cryptTest.damagePlayer(70));
+    const hurt = await game.view();
+    await page.keyboard.press('q');
+    await page.keyboard.press('q');
+    const better = await game.view();
+    assert.deepEqual([better.drafts, better.playerHp], [MOST_DRAFTS - 2, hurt.playerHp + 60]);
+
+    await page.keyboard.press('i');
+    assert.equal(await screen.isVisible(), true);
+    assert.match(await screen.textContent(), /Plain clothes/);
+    await page.keyboard.down('w');
+    await game.frames(10);
+    await page.keyboard.up('w');
+    assert.deepEqual((await game.view()).position, better.position, 'the game waits');
+    await screen.getByRole('button', { name: 'Drink one' }).click();
+    assert.equal((await game.view()).drafts, MOST_DRAFTS - 3);
+    // One screen at a time, and Escape closes whichever it is.
+    await page.keyboard.press('k');
+    assert.equal(await screen.isVisible(), false);
+    assert.equal(await page.locator('#hero-screen').isVisible(), true);
+    await page.keyboard.press('i');
+    assert.equal(await page.locator('#hero-screen').isVisible(), false);
+    await page.keyboard.press('Escape');
+    assert.equal(await screen.isVisible(), false);
+    await page.locator('[data-gear="relic"]').click();
+    assert.equal(await screen.isVisible(), true, 'a click on what the hero wears opens it as well');
+    await page.keyboard.press('i');
+    assert.equal(await screen.isVisible(), false);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
@@ -269,24 +321,27 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
       await page.mouse.move(x, y);
       await game.frames(3);
     };
-    // Items that were dropped stay on the floor until somebody presses E.
-    for (const [itemId, spot] of [['ossuaryEdge', { x: 3, z: 12 }], ['healingDraft', { x: 3, z: 15 }]]) {
+    // What the hero has no use for right now stays on the floor.
+    const give = (itemId, value) => page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+    await give('ossuaryEdge', 0.12);
+    for (let draft = 0; draft < MOST_DRAFTS; draft += 1) await give('healingDraft');
+    await game.frames(20);
+    for (const [itemId, value, spot] of [['ossuaryEdge', 0.09, { x: 3, z: 12 }], ['healingDraft', 0, { x: 3, z: 15 }]]) {
       await game.walkTo(spot);
-      await page.evaluate((id) => window.__cryptTest.createLootAtPlayer(id), itemId);
+      await give(itemId, value);
       await game.frames(12);
-      await page.locator('[data-inventory-slot="0"]').click({ button: 'right' });
     }
     await game.walkTo({ x: 0, z: 13.5 });
     await game.frames(20);
     assert.equal(await label.isVisible(), false);
 
-    for (const itemId of ['ossuaryEdge', 'healingDraft']) {
-      const { name, rarity, description } = WORLD_DATA.items[itemId];
+    for (const [itemId, kind, text] of [['ossuaryEdge', 'weapon', 'Main attack damage +9%.'], ['healingDraft', 'draft', 'Restore 30 vitality.']]) {
+      const { name, rarity } = WORLD_DATA.items[itemId];
       await pointAt(itemId);
       assert.equal(await label.isVisible(), true, itemId);
       assert.equal(await label.locator('.drop-label-name').textContent(), name);
-      assert.equal(await label.locator('.drop-label-rarity').textContent(), rarity);
-      assert.equal(await label.locator('.drop-label-text').textContent(), description);
+      assert.equal(await label.locator('.drop-label-rarity').textContent(), `${rarity} ${kind}`);
+      assert.equal(await label.locator('.drop-label-text').textContent(), text);
       assert.equal(await label.locator('.drop-label-icon svg').count(), 1, `${itemId} icon`);
     }
     assert.equal(await page.locator('#scene').getAttribute('data-hover'), 'interact');
@@ -306,7 +361,10 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
     await game.walkTo({ x: 3, z: 15 });
     await pointAt('healingDraft');
     assert.equal(await label.isVisible(), true);
-    await game.pressUntil('e', ({ draftSlot }) => draftSlot >= 0, 'pick up the draft');
+    await page.evaluate(() => window.__cryptTest.damagePlayer(40));
+    await page.keyboard.press('q');
+    await game.frames(12);
+    assert.equal((await game.view()).drafts, MOST_DRAFTS, 'there was room for the one on the floor again');
     assert.equal(await label.isVisible(), false, 'nothing is left to describe');
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
