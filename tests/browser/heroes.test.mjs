@@ -28,7 +28,7 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     // The Mage starts with neither fire nor frost on key 5.
     await game.chooseHero('mage');
     assert.match(await page.locator('[data-ability="signature"]').getAttribute('aria-label'), /Gravity Well/);
-    await game.chooseHero('knight');
+    await game.chooseHero('beastmaster');
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     await game.frames(4);
 
@@ -39,7 +39,7 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     assert.equal(await page.evaluate(() => window.__cryptTest.setHero('mage').ok), false);
     await page.keyboard.press('5');
     await game.frames(2);
-    assert.match((await game.view()).toast, /clear a room to earn whirlwind cleave/i);
+    assert.match((await game.view()).toast, /clear a room to earn call the pack/i);
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 12);
@@ -49,7 +49,7 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     });
     await game.frames(2);
     // The news of a new level waits until this has been read.
-    assert.match((await game.view()).toast, /you earned whirlwind cleave/i);
+    assert.match((await game.view()).toast, /you earned call the pack/i);
     await game.frames(100);
     assert.match((await game.view()).toast, /level 3\. you have 4 skill points/i);
     assert.ok((await game.view()).ready.includes('signature'));
@@ -68,72 +68,60 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     await page.keyboard.press('k');
     const skill = (id) => page.locator(`[data-skill="${id}"]`);
     // A skill waits for a level of the first one in its branch, and says which.
-    await skill('blade_rush').click({ force: true });
-    assert.equal(await points.textContent(), 'Raise Cleaving Edge to level 2 first.');
+    await skill('go_for_the_throat').click({ force: true });
+    assert.equal(await points.textContent(), 'Raise Second Bite to level 2 first.');
     assert.deepEqual(await learned(), []);
-    await skill('cleaving_edge').click();
+    await skill('second_bite').click();
     // What the next level changes stands out.
-    const next = skill('cleaving_edge').locator('.skill-next');
+    const next = skill('second_bite').locator('.skill-next');
     assert.match(await next.textContent(), /^Level 2 /);
     assert.ok(await next.locator('b').count() > 0);
-    await skill('cleaving_edge').click();
+    await skill('second_bite').click();
     // At the third level it becomes one of two things, and either has its own button.
-    await skill('cleaving_edge').click({ force: true });
-    assert.equal(await points.textContent(), 'Cleaving Edge becomes one of two things now. Pick one of them.');
+    await skill('second_bite').click({ force: true });
+    assert.equal(await points.textContent(), 'Second Bite becomes one of two things now. Pick one of them.');
     assert.equal(await page.locator('button.skill-version').count(), 2);
-    await page.locator('[data-version="cleaving_edge.bleeding_cuts"]').click();
-    assert.deepEqual(await learned(), ['cleaving_edge', 'cleaving_edge', 'cleaving_edge.bleeding_cuts']);
-    assert.equal(await page.locator('[data-version="cleaving_edge.third_strike"]').count(), 0, 'the other one is gone');
-    await skill('blade_rush').click({ force: true });
-    assert.equal(await points.textContent(), 'Blade Rush costs 1 point.');
+    await page.locator('[data-version="second_bite.blood_scent"]').click();
+    assert.deepEqual(await learned(), ['second_bite', 'second_bite', 'second_bite.blood_scent']);
+    assert.equal(await page.locator('[data-version="second_bite.hungry"]').count(), 0, 'the other one is gone');
+    await skill('go_for_the_throat').click({ force: true });
+    assert.equal(await points.textContent(), 'Go for the Throat costs 1 point.');
     // It says so where the branches are stacked and the reader scrolled down, too.
     const wide = page.viewportSize();
     await page.setViewportSize({ width: 760, height: 700 });
-    await skill('hammer_of_dawn').click({ force: true });
-    assert.equal(await points.textContent(), "Raise Executioner's March to level 4 first.");
+    await skill('alpha').click({ force: true });
+    assert.equal(await points.textContent(), 'Raise Second Bite to level 4 first.');
     assert.ok((await points.boundingBox()).y > 0, 'scrolled out of view');
     await page.locator('.skill-ultimate').first().click({ force: true });
-    assert.equal(await points.textContent(), 'Unlocks at level 13, with 4 more points in Blade.');
+    assert.equal(await points.textContent(), 'Unlocks at level 13, with 4 more points in Pack.');
     await page.setViewportSize(wide);
     // Points come back one at a time, and with them the choice between the two.
-    await page.locator('[data-undo="cleaving_edge"]').click();
-    await skill('blade_rush').click();
-    await skill('blade_rush').click();
-    assert.equal(await skill('blade_rush').locator('.is-filled').count(), 2);
-    assert.deepEqual(await learned(), ['cleaving_edge', 'cleaving_edge', 'blade_rush', 'blade_rush']);
+    await page.locator('[data-undo="second_bite"]').click();
+    await skill('go_for_the_throat').click();
+    await skill('go_for_the_throat').click();
+    assert.equal(await skill('go_for_the_throat').locator('.is-filled').count(), 2);
+    assert.deepEqual(await learned(), ['second_bite', 'second_bite', 'go_for_the_throat', 'go_for_the_throat']);
     // Every skill but the first hangs from the first, and only the way to this one is lit.
     const rows = (which) => page.locator(`.hero-branch ${which} > .skill`).evaluateAll((nodes) => nodes.map(({ dataset }) => dataset.skill));
-    assert.deepEqual(await rows('.is-side.is-taken'), ['blade_rush']);
-    assert.deepEqual(await rows('.is-passed'), ['cleaving_edge']);
-    assert.match(await skill('hammer_of_dawn').textContent(), /Executioner's March 4 and War Banner/);
+    assert.deepEqual(await rows('.is-side.is-taken'), ['go_for_the_throat']);
+    assert.deepEqual(await rows('.is-passed'), ['second_bite']);
+    assert.match(await skill('alpha').textContent(), /Second Bite 4/);
     // The first skill takes the ones along that need it.
-    await page.locator('[data-undo="cleaving_edge"]').click();
-    assert.deepEqual(await learned(), ['cleaving_edge']);
-    await skill('cleaving_edge').click();
-    await skill('blade_rush').click();
-    await skill('blade_rush').click();
+    await page.locator('[data-undo="second_bite"]').click();
+    assert.deepEqual(await learned(), ['second_bite']);
+    await skill('second_bite').click();
+    await skill('go_for_the_throat').click();
+    await skill('go_for_the_throat').click();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#hero-badge').isVisible(), false);
     // The new ability is on the bar, and what is settled stays.
     assert.ok((await game.view()).ready.includes('skill1'));
     assert.equal(await page.locator('[data-ability="skill1"]').getAttribute('data-level'), '2');
-    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /\d+ damage/);
+    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /[\d.]+ times as hard/);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-undo').count(), 0);
     await page.keyboard.press('Escape');
 
-    // Blade Rush carries the Knight past the enemy it is aimed at.
-    await page.evaluate(() => {
-      window.__cryptTest.openGateById('west-deep-corridor');
-      window.__cryptTest.placeAt(-44, 9);
-    });
-    await game.frames(2);
-    const { position: from, enemies: before } = await game.view();
-    await game.pressUntil('6', ({ ready }) => !ready.includes('skill1'), 'rush');
-    await game.frames(14);
-    const { position: to, enemies: after } = await game.view();
-    assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 3, 'the Knight did not rush');
-    assert.ok(after.some(({ hp }, index) => hp < before[index].hp), 'the rush hit nobody');
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
@@ -339,6 +327,27 @@ test('a branch in rows opens step by step, and key 1 shows the next move of its 
   });
 });
 
+test('bash, bash, charge: the third press carries the Knight through whoever stands there', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'knight', 'big_shield');
+    await page.evaluate(() => {
+      window.__cryptTest.openGateById('west-return');
+      window.__cryptTest.placeAt(-26, -7);
+    });
+    await game.frames(2);
+    const move = () => page.locator('[data-ability="attack"] small').textContent();
+    for (let press = 0; press < 20 && await move() !== 'Charge'; press += 1) {
+      await page.keyboard.press('1');
+      await game.frames(6);
+    }
+    const { position: from, enemies: before } = await game.view();
+    await game.pressUntil('1', ({ position }) => Math.hypot(position.x - from.x, position.z - from.z) > 3, 'charge');
+    const { enemies: after, windowRuntimeErrors } = await game.view();
+    assert.ok(after.some(({ hp }, index) => hp < before[index].hp), 'the charge hit nobody');
+    assert.deepEqual(windowRuntimeErrors, []);
+  });
+});
+
 test('a blink works inside a corridor too', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await enterWith(page, origin, 'mage', 'clear_mind', 'clear_mind', 'blink');
@@ -359,7 +368,7 @@ test('a blink works inside a corridor too', { timeout: 60_000 }, async () => {
 
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'knight', 'iron_skin', 'iron_skin', 'shield_wall');
+    const game = await enterWith(page, origin, 'knight', 'iron_giant');
     await page.keyboard.press('e');
     await game.frames(1);
     await page.keyboard.press('7');
@@ -404,7 +413,7 @@ test('an ultimate unlocks by itself, goes off once for show, and is ready for th
     assert.equal(await page.locator('#hero-screen-title').textContent(), 'Ultimate unlocked');
     assert.equal(await page.locator('.ultimate-card.is-mine strong').textContent(), 'Storm of Swords');
     // The other two are dark, and can still be read.
-    assert.deepEqual(await page.locator('.ultimate-card.is-dark strong').allTextContents(), ['Avenging Angel', 'Hammer from Heaven']);
+    assert.deepEqual(await page.locator('.ultimate-card.is-dark strong').allTextContents(), ['Hammer from Heaven', 'Avenging Angel']);
     assert.deepEqual(await page.locator('.ultimate-card.is-dark .ultimate-hurdle').allTextContents(), Array(2).fill('Not available this run.'));
 
     await page.locator('.ultimate-go').click();
@@ -426,17 +435,17 @@ test('an ultimate unlocks by itself, goes off once for show, and is ready for th
 
 test('with two branches open, a click unlocks one and the other goes dark', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e&scene=ravenYard&hero=knight&ultimate=none`);
+    const game = await openGame(page, `${origin}/?e2e&scene=ravenYard&hero=beastmaster&ultimate=none`);
     await page.keyboard.press('r');
     await game.frames(1);
-    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['swordStorm', 'angel']);
+    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'forestWrath']);
     assert.equal(await page.locator('.ultimate-card.is-dark').count(), 1);
     // It can wait, and key R brings it back.
     await page.locator('.hero-close').click();
     assert.deepEqual([(await game.view()).hero.ultimateId, (await game.view()).hero.screenOpen], [null, false]);
     await game.unlockUltimate({ branches: [1, 0, 2] });
     const { hero, windowRuntimeErrors } = await game.view();
-    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['angel', 1]);
+    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['forestWrath', 1]);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-ultimate.is-closed').count(), 2);
     assert.deepEqual(windowRuntimeErrors, []);

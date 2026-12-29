@@ -133,21 +133,21 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'iron_skin', 'iron_skin', 'iron_skin.stone_stance', 'shield_wall', 'cleaving_edge', 'cleaving_edge', 'blade_rush', 'blade_rush', 'blade_rush.duel',
+    'shared_healing', 'shared_healing', 'shared_healing.wild_growth', 'thorn_snare', 'second_bite', 'second_bite', 'go_for_the_throat', 'go_for_the_throat', 'go_for_the_throat.chain_hunt',
   ];
-  assert.deepEqual(heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate') }), ['knight', greedy.slice(0, 3)]);
+  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
   assert.deepEqual(
-    heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
-    ['knight', greedy.slice(0, 4)],
+    heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
+    ['beastmaster', greedy.slice(0, 4)],
     'a champion pays for one more',
   );
   // From before a skill had versions, and when the last one of a branch came sooner.
   assert.deepEqual(
     heroFor({
-      heroId: 'knight', signatureId: 'whirlwind', bellRung: true, learned: ['iron_skin', 'iron_skin', 'iron_skin', 'shield_wall', 'riposte', 'last_stand'],
+      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['shared_healing', 'shared_healing', 'shared_healing', 'thorn_snare', 'thick_hide', 'forest_guardian'],
       deadEnemies: fallen('westGate', 'westBurial', 'westOssuary'),
     }),
-    ['knight', ['iron_skin', 'iron_skin', 'shield_wall']],
+    ['beastmaster', ['shared_healing', 'shared_healing', 'thorn_snare']],
   );
 });
 
@@ -167,7 +167,7 @@ test('remembers the last hero and the skills of each, and clears retired builds'
   assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', learned: {} });
   assert.equal(storage.getItem('forgotten-crypt:builds'), null);
 
-  const prefs = { heroId: 'mage', learned: { mage: ['shatter', 'shatter', 'shatter.deep_freeze'], knight: ['cleaving_edge'] } };
+  const prefs = { heroId: 'mage', learned: { mage: ['shatter', 'shatter', 'shatter.deep_freeze'], knight: ['parry'] } };
   writeHeroPrefs(storage, prefs);
   assert.deepEqual(readHeroPrefs(storage, heroes), prefs);
 

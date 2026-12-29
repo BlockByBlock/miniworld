@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 // The axes and rocks a Berserker fights with, wherever they are right now: in the
 // air, on the floor, on the way home, floating around the hero, or rolling. Each kind
-// is one instanced mesh that is built once. Nothing here affects a fight: styles.js
-// says what happens, and when.
+// is one instanced mesh that is built once. Nothing here affects a fight:
+// style-berserker.js says what happens, and when.
 
 const MOST_AXES = 44;
 const MOST_STONES = 5;
@@ -63,7 +63,7 @@ function buildAxe(model) {
 const ease = (share) => share * share;
 
 // `finish` turns the material of the axe into the one that everything here wears.
-export function createStyleProps({ parent, axeModel, finish }) {
+export function createBerserkerProps({ parent, axeModel, finish }) {
   const { geometry, material } = buildAxe(axeModel);
   const surface = finish(material);
   const build = (shape, count, name) => {

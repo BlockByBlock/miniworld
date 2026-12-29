@@ -64,7 +64,7 @@ const ABILITY_FIELDS = {
   rush: isFlag,
   interrupts: isFlag,
   castWhileMoving: isFlag,
-  projectile: (value) => ['fire', 'frost', 'arrow', 'silence', 'shield'].includes(value),
+  projectile: (value) => ['fire', 'frost', 'arrow', 'silence'].includes(value),
   // What it leaves on an enemy.
   freeze: statusEffect,
   stun: statusEffect,
@@ -75,19 +75,15 @@ const ABILITY_FIELDS = {
   bleed: wound(),
   poison: wound(),
   // Who else it hits, and where.
-  cleave: shape({ count: isCount, pct: isPositive, radius: isPositive }),
   splash: shape({ pct: isPositive, radius: isPositive, statuses: optional(isFlag) }),
   bounce: shape({ count: isCount, pct: isPositive, radius: isPositive, statuses: optional(isFlag) }),
   pierce: shape({ length: isPositive, width: isPositive, pct: isPositive, fan: optional(shape({ count: isCount, degrees: isPositive })) }),
-  flourish: shape({ every: isCount, pct: isPositive, radius: isPositive }),
   flurry: shape({ count: isCount, every: isPositive }),
   hunts: isCount,
-  again: (value) => value === true || shape({ after: isPositive, pct: isPositive })(value),
+  again: shape({ after: isPositive, pct: isPositive }),
   // Which enemies it hits harder.
   vsFrozenPct: isPositive,
   thaw: shape({ pct: isPositive }),
-  vsIsolatedPct: isPositive,
-  vsHealthyPct: isPositive,
   vsFarPct: isPositive,
   heat: shape({ pct: isPositive, max: isCount }),
   execute: shape({ below: isShare, pct: isPositive }),
@@ -108,12 +104,6 @@ const ABILITY_FIELDS = {
   snare: shape({ count: isCount, seconds: isPositive, warden: isPositive }),
   shelterPct: isShare,
   healPct: isPositive,
-  empowerPct: isPositive,
-  gathering: shape({ pct: isPositive, max: isPositive }),
-  impact: blow({ radius: isPositive, stun: statusEffect, again: optional(isPositive), at: optional((value) => value === 'target') }),
-  spin: zonePart({
-    pull: optional(isPositive), pullRadius: optional(isPositive), blades: optional(blow({ count: isCount, length: isPositive, width: isPositive })),
-  }),
   scorch: zonePart({ radius: isPositive }),
   quake: zonePart({ radius: isPositive, slowSeconds: isPositive }),
   // An ultimate: when its first blow falls, how many there are, and what else.
@@ -127,7 +117,6 @@ const ABILITY_FIELDS = {
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.
   distance: isPositive,
-  dash: isFlag,
   image: shape({
     kind: isText, seconds: isPositive, burst: optional(shape({ damage: isPositive, radius: isPositive })), castPct: optional(isPositive),
   }),
@@ -137,8 +126,6 @@ const ABILITY_FIELDS = {
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
   damageTakenMult: isPositive,
-  fortress: isFlag,
-  payback: shape({ damage: isPositive, wardenDamage: isPositive, pct: isPositive, radius: isPositive }),
   extraBeasts: shape({
     kind: isText, count: isCount, seconds: optional(isPositive), most: optional(isCount), howlPct: optional(isPositive),
   }),
@@ -159,6 +146,12 @@ const ABILITY_FIELDS = {
   perStone: shape({ pct: isPositive, radius: isPositive }),
   follows: isFlag,
   speed: isPositive,
+  // How much harder every blow is while it lasts, or against someone just stunned.
+  harderPct: isPositive,
+  vsDazed: isPositive,
+  // The share of its damage that comes back as light.
+  mendPct: isShare,
+  tremor: blow({ radius: isPositive, stun: statusEffect }),
 };
 const ABILITY_BASICS = [
   'name', 'kind', 'icon', 'color', 'description', 'range', 'windup', 'recovery', 'clip',
@@ -173,9 +166,7 @@ const KIND_NEEDS = {
   lifesteal: ['seconds', 'lifestealPct'],
   frenzy: ['seconds', 'attackTimeMult'],
   pack: ['seconds'],
-  line: ['damage', 'wardenDamage', 'length', 'width'],
   zone: ['seconds', 'every', 'radius', 'at'],
-  wall: ['seconds', 'damageTakenMult', 'radius'],
   blink: ['distance', 'image'],
   pounce: ['beastPct'],
   ultimate: ['id', 'share', 'first'],
@@ -186,6 +177,13 @@ const KIND_NEEDS = {
   axeStorm: ['damage', 'wardenDamage', 'family', 'seconds', 'every', 'home'],
   jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStone', 'rush'],
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
+  perfect: ['damage', 'wardenDamage'],
+  moment: ['seconds'],
+  charge: ['damage', 'wardenDamage', 'length', 'width', 'vsDazed'],
+  slam: ['damage', 'wardenDamage', 'radius', 'stun'],
+  giant: ['seconds', 'tremor'],
+  pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
+  hammer: ['damage', 'wardenDamage', 'length', 'width'],
 };
 // What else comes with a way to fight, besides its moves.
 const STYLE_FIELDS = {
@@ -199,20 +197,29 @@ const STYLE_FIELDS = {
   keepsStones: isCount,
   wider: isPositive,
   full: shape({ times: isPositive, holds: optional(statusEffect) }),
+  unstoppable: shape({ seconds: isPositive, damagePct: optional(isPositive) }),
+  pileUp: shape({ pct: isPositive, healPct: optional(isShare) }),
+  plow: blow({ stun: optional(statusEffect) }),
+  light: shape({ pct: isShare, layers: isCount }),
+  bursting: blow({ radius: isPositive, stun: optional(statusEffect) }),
+  wrath: shape({ pct: isPositive, hastePct: optional(isPositive) }),
+  bright: shape({ radius: isPositive, chance: isShare, stun: optional(statusEffect) }),
+  guards: blow({ count: isCount, radius: optional(isPositive), harderPct: optional(isPositive) }),
+  halo: blow({ radius: isPositive, every: isPositive, healPct: optional(isShare) }),
 };
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
   regenPct: isPositive,
   cooldownPct: isShare,
-  stoneStance: shape({ pct: isShare, after: isPositive }),
-  riposte: shape({ damage: isPositive, reach: isPositive, alwaysPct: optional(isPositive), stun: optional(statusEffect) }),
-  lastStand: shape({
-    seconds: isPositive, hpPct: isShare, furyPct: optional(isPositive),
-    burst: optional(shape({ damage: isPositive, radius: isPositive, stun: statusEffect })),
-  }),
-  killSurge: shape({
-    healPct: isPositive, speedPct: isPositive, seconds: isPositive, trophyPct: optional(isPositive), trophies: optional(isCount), shieldPct: optional(isPositive),
-  }),
+  fortress: shape({ pct: isShare }),
+  ringing: shape({ chance: isShare, stun: statusEffect, radius: optional(isPositive) }),
+  parry: shape({ chance: isShare, damage: isPositive, stun: optional(statusEffect) }),
+  answer: shape({ harderPct: isPositive, healPct: optional(isShare) }),
+  riposte: shape({ damage: isPositive, reach: isPositive }),
+  duel: shape({ pct: isPositive, max: isCount, keeps: optional(isShare) }),
+  encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
+  finisher: shape({ below: isShare, times: isPositive }),
+  perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
   freezing: shape({ longerPct: isPositive, perHit: isPositive }),
   icyDeath: shape({
     damage: isPositive, radius: isPositive, freeze: optional(statusEffect), healPct: optional(isPositive), soonerSeconds: optional(isPositive),

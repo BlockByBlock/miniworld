@@ -348,7 +348,8 @@ export function installDiagnostics(game) {
       let gatesOpened = 0;
       let tooEarly = null;
       let learned = false;
-      const [firstSkill, secondSkill] = WORLD_DATA.heroes.roster[state.heroId].tree[0].skills;
+      const { skills } = WORLD_DATA.heroes.roster[state.heroId].tree[0];
+      const [firstSkill, lastSkill] = [skills[0], skills.at(-1)];
       const play = {
         openGate({ corridorId }) {
           openFastGate(corridorId);
@@ -359,7 +360,7 @@ export function installDiagnostics(game) {
           interact();
           if (state.lastInteraction?.kind !== kind || state.lastInteraction.id !== id) throw new Error(`Fast route could not use ${id}.`);
           if (id !== 'west-seal') return;
-          tooEarly = game.learnSkill(secondSkill.id).reason;
+          tooEarly = game.learnSkill(lastSkill.id).reason;
           learned = game.learnSkill(firstSkill.id).ok;
         },
       };
@@ -373,7 +374,7 @@ export function installDiagnostics(game) {
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
         requiredChests: requiredChestIds.every((id) => isOpened(id)),
-        skillLearned: tooEarly === 'needs-root' && learned && state.learned.includes(firstSkill.id),
+        skillLearned: ['needs-root', 'needs-row'].includes(tooEarly) && learned && state.learned.includes(firstSkill.id),
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,

@@ -21,7 +21,8 @@ const MESHOPT = 'EXT_meshopt_compression';
 
 const HERO_CLIPS = [
   'Death_A', 'Hit_A', 'Idle', 'Running_A', 'Walking_A',
-  '1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '2H_Melee_Attack_Chop', 'Block',
+  '1H_Melee_Attack_Chop', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '2H_Melee_Attack_Chop',
+  'Block', 'Shield_Bash', 'Punch_A',
   'Dualwield_Melee_Attack_Chop', '2H_Ranged_Shoot', 'Spellcast_Raise', 'Spellcast_Shoot', 'Spellcasting', 'Cheer',
 ];
 const ENEMY_CLIPS = [

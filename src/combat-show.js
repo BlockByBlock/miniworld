@@ -1,46 +1,37 @@
 // How what combat.js reports looks and sounds, where that is all there is to it.
 // Whatever also changes the run, the panels, or an actor stays in main.js.
 
-const IMPACT_SOUNDS = { silence: 'arrow-impact', shield: 'bash' };
+const IMPACT_SOUNDS = { silence: 'arrow-impact' };
 const STATUS_COLORS = { frozen: '#bfe7fa', stunned: '#ffe08a', pinned: '#f0e2c4' };
 
+// Words that would come up with every blow come up no more often than this.
+const WORDS_MS = 900;
 // Two full turns while the whirlwind lasts.
-const SPLIT_WORDS_MS = 900;
 export const WHIRL_SECONDS = 0.5;
 // A version of a skill may have a look of its own.
 export const lookOf = (ability) => ability.look ?? ability.icon;
 
-// `props` is the banner, `arms` are the axes and rocks of a style, `spin` turns the
-// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
+// `arms` are the axes and rocks of a Berserker, and `light` the shields, guardians, and
+// hammers of a Knight. `spin` turns the hero for some seconds, and `spotOf` says where
+// the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, props, arms, text, playSfx, shake, spin, hero, kit, spotOf,
+  show, arms, light, text, playSfx, shake, spin, hero, kit, spotOf,
 }) {
   const at = () => hero().root.position;
-  let lastSplit = -Infinity;
+  const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
+  // When these words came up last.
+  const saidAt = new Map();
+  function saysAgain(words) {
+    if (performance.now() - (saidAt.get(words) ?? -Infinity) < WORDS_MS) return false;
+    saidAt.set(words, performance.now());
+    return true;
+  }
   const shout = (words, color, height = 0.6, kind = 'callout') => text(at(), words, color, hero().height + height, kind);
 
   return {
-    lines({ ability, lines }) {
-      show.lines(lookOf(ability), { lines, ability });
-      shake(0.2, 1.7);
-    },
 
     zone({ zone, ability, rules }) {
       show.zone(zone.part ?? lookOf(ability), zone, rules);
-      if (ability.icon === 'warBanner') props.plantBanner(zone, ability.seconds, zone.follow === 'hero' ? at() : null);
-      // The whirlwind keeps its Knight spinning.
-      if (zone.part === 'spin') spin(rules.seconds);
-    },
-
-    // The skill behind it is gone, or its time is up.
-    'zone-over'({ zone }) {
-      if (zone.part === 'spin') spin(0);
-    },
-
-    impact({ x, z, radius }) {
-      show.hammerFell({ x, y: 0, z }, radius);
-      playSfx('meteor');
-      shake(0.3, 2.2);
     },
 
     // A zone ends with a blow of its own.
@@ -50,24 +41,13 @@ export function createCombatShow({
       shake(0.28, 2);
     },
 
-    blades({ lines }) {
-      for (const line of lines) show.blade(line);
-      playSfx('sword');
-    },
-
     bounced({ ability, path }) {
       show.bounced(path.map((enemy) => enemy.root.position), ability.color);
     },
 
-    flourish({ ability }) {
-      show.flourish(at(), ability.flourish.radius, ability.color);
-      spin(WHIRL_SECONDS * 0.7);
-      playSfx('whirlwind');
-      shake(0.18, 1.5);
-    },
-
-    flurry({ target, index }) {
-      show.slashed(target.root.position, index);
+    flurry({ ability, target, index }) {
+      if (ability.arcDegrees) show.slashed(target.root.position, index);
+      else show.stabbed(at(), yawTo(target.root.position), index);
       playSfx('sword');
       shake(0.1, 0.8);
     },
@@ -89,12 +69,6 @@ export function createCombatShow({
       shake(0.24, 1.8);
     },
 
-    payback({ radius }) {
-      show.wardBurst(at(), radius, true);
-      playSfx('ward-burst');
-      shake(0.28, 2);
-    },
-
     pounce({ target }) {
       show.marked(target.root.position);
     },
@@ -103,12 +77,6 @@ export function createCombatShow({
       show.meteorLanded(enemy.root.position, radius);
       playSfx('fire-impact');
       shake(0.16, 1.2);
-    },
-
-    'light-burst'({ radius }) {
-      show.lightBurst(at(), radius);
-      playSfx('ward-burst');
-      shake(0.24, 1.8);
     },
 
     'image-burst'({ x, z, radius }) {
@@ -162,7 +130,7 @@ export function createCombatShow({
       const { projectile } = ability;
       show.impact(projectile, target.root.position);
       playSfx(IMPACT_SOUNDS[projectile] ?? `${projectile}-impact`);
-      shake(projectile === 'frost' ? 0.1 : projectile === 'shield' ? 0.16 : 0.06, 0.8);
+      shake(projectile === 'frost' ? 0.1 : 0.06, 0.8);
     },
 
     // --- the moves of a style, see styles.js ---
@@ -216,9 +184,7 @@ export function createCombatShow({
       if (!isLucky) return;
       shake(0.18, 1.4);
       // In a hail of axes there would be nothing to read but this.
-      if (performance.now() - lastSplit < SPLIT_WORDS_MS) return;
-      lastSplit = performance.now();
-      text(target.root.position, 'SKULL SPLIT!', '#ffd8a0', target.height + 0.9);
+      if (saysAgain('split')) text(target.root.position, 'SKULL SPLIT!', '#ffd8a0', target.height + 0.9);
     },
 
     'axe-landed'(axe) {
@@ -291,6 +257,116 @@ export function createCombatShow({
       show.rolledOver(target.root.position);
       playSfx('crash');
       shake(0.14, 1.2);
+    },
+
+    // --- the moves of a Knight, see style-knight.js ---
+
+    perfect({ ability, target, isLast }) {
+      const spot = target.root.position;
+      show.perfectBlow(spot, yawTo(spot), { isLast, isAgain: ability.id !== 'perfect' });
+      if (isLast) text(spot, 'FINISHED!', '#ffe08a', target.height + 0.9, 'boss');
+      else if (saysAgain('perfect')) text(spot, 'PERFECT!', '#fff0b8', target.height + 0.9);
+      shake(isLast ? 0.24 : 0.17, 1.5);
+    },
+
+    moment({ ability }) {
+      shout(`${ability.name.toUpperCase()}!`, '#fff0b8', 0.6, 'boss');
+    },
+
+    encore({ count }) {
+      show.encored(at());
+      shout(count > 1 ? `ENCORE ×${count}!` : 'ENCORE!', '#ffe08a', 0.9);
+      playSfx('light');
+    },
+
+    parried({ enemy }) {
+      show.parried(at(), enemy ? yawTo(enemy.root.position) : hero().root.rotation.y);
+      shout('PARRIED', '#dfe9ff', 0.4);
+      playSfx('parry');
+      shake(0.06, 0.6);
+    },
+
+    blinded({ enemy }) {
+      show.blinded(enemy.root.position, enemy.height);
+      text(enemy.root.position, 'MISSED YOU', '#fff0b8', enemy.height + 0.5);
+    },
+
+    ringing({ enemy, radius }) {
+      show.rang(radius > 0 ? at() : enemy.root.position, radius);
+      playSfx('bell');
+    },
+
+    'shrugged-off'() {
+      show.shruggedOff(at(), light.isGiant());
+      if (saysAgain('nothing')) shout('NOTHING!', light.isGiant() ? '#cad8ff' : '#fff0b8', 0.4);
+      playSfx('shield-struck');
+    },
+
+    charge({ ability, line, count }) {
+      show.charged(line, ability.width, count);
+      if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
+      shake(0.14 + Math.min(5, count) * 0.03, 1.5);
+    },
+
+    'slammed-down'({ enemies }) {
+      for (const enemy of enemies) show.slammedDown(enemy.root.position);
+      playSfx('crash');
+      shake(0.2, 1.7);
+    },
+
+    slam({ radius }) {
+      show.groundShook(at(), radius);
+      shake(0.3, 2.2);
+    },
+
+    giant({ ability }) {
+      shout(`${ability.name.toUpperCase()}!`, '#cad8ff', 1.1, 'boss');
+      shake(0.2, 1.8);
+    },
+
+    tremor({ radius }) {
+      show.trembled(at(), radius);
+      playSfx('tremor');
+      shake(0.16, 1.5);
+    },
+
+    light({ layers }) {
+      show.lightRose(at());
+      if (layers > 1) shout(`SHIELD ×${layers}`, '#ffe08a', 0.5);
+      playSfx('light');
+    },
+
+    'light-broken'({ radius }) {
+      show.lightBroke(at(), radius);
+      playSfx(radius > 0 ? 'ward-burst' : 'shatter');
+      shake(radius > 0 ? 0.24 : 0.08, 1.6);
+    },
+
+    pillar({ x, z, radius }) {
+      show.lightFell({ x, z }, radius);
+      shake(0.14, 1.3);
+    },
+
+    hammer({ ability, line, seconds }) {
+      light.hammer({ line, seconds, width: ability.width });
+      show.hammerFlies(line, ability.width, seconds);
+      shake(0.12, 1.1);
+    },
+
+    'hammer-hits'({ target }) {
+      show.hammerPassed(target.root.position);
+      playSfx('bash');
+      shake(0.09, 0.8);
+    },
+
+    'guardian-strikes'({ target, index }) {
+      light.guardStrikes(index, target.root.position);
+      show.guardStruck(target.root.position, index);
+      playSfx('sword');
+    },
+
+    halo({ radius }) {
+      show.haloBurned(at(), radius);
     },
 
     'enemy-status'({ enemy, status }) {

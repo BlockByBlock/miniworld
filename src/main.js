@@ -10,6 +10,7 @@ import {
   createHostileReticle,
   installCharacterRimGlow,
   setCharacterRimMood,
+  wearIron,
 } from './character-fx.js';
 import { WHIRL_SECONDS, createCombatShow, lookOf } from './combat-show.js';
 import {
@@ -48,11 +49,11 @@ import {
   showDeeds, showEarnedDeeds, showJournal, showRecap, showSummary,
 } from './run-panels.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
-import { createSkillProps } from './skill-props.js';
-import { createStyleProps } from './style-props.js';
 import { createSpellShow } from './spell-show.js';
 import { createMutters, createTales } from './tales.js';
+import { createBerserkerProps } from './berserker-props.js';
 import { createBladeTrail } from './blade-trail.js';
+import { createKnightProps } from './knight-props.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
 import { createUltimateShow } from './ultimate-show.js';
@@ -633,8 +634,8 @@ let gateFx = null;
 let telegraphPool = null;
 let bladeTrail = null;
 let ghostPack = null;
-let skillProps = null;
-let styleProps = null;
+let berserkerProps = null;
+let knightProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -1426,15 +1427,9 @@ function buildVillage() {
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
   projectilePool = createProjectilePool(combatFxRoot);
-  styleProps = createStyleProps({
+  knightProps = createKnightProps({ parent: combatFxRoot, noise: noiseTexture });
+  berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
-  });
-  skillProps = createSkillProps({
-    parent: combatFxRoot,
-    bannerModel: applyFinish(assets.get('bannerShield').scene.clone(true), {
-      ...finishes.crypt, like: (material) => finishes.crypt.glowing(material, 0x4a2016),
-    }),
-    pole: finishes.crypt.like({}),
   });
   ultimateProps = createUltimateProps(noiseTexture);
   ultimateShow = createUltimateShow({
@@ -1443,8 +1438,8 @@ function buildVillage() {
   });
   combatShow = createCombatShow({
     show: spellShow,
-    props: skillProps,
-    arms: styleProps,
+    arms: berserkerProps,
+    light: { ...knightProps, isGiant: () => state.combat.giant > 0 },
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -1545,7 +1540,13 @@ function* buildJourney(journey) {
   tales.build(WORLD_DATA.tales.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey));
   for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
-  if (!areAllCompanionsBuilt) yield* buildCompanionActors({ early: false });
+  if (!areAllCompanionsBuilt) {
+    yield* buildCompanionActors({ early: false });
+    knightProps.buildGuardian({
+      scene: assets.get('knight').scene, clip: assets.get('heroClips').animations.find(({ name }) => name === '1H_Melee_Attack_Chop'),
+    });
+    yield;
+  }
   areAllCompanionsBuilt = true;
   yield* buildFoes(journey);
   refreshStrength();
@@ -2336,25 +2337,27 @@ function updateHealthUi() {
     ['frenzy', kit.abilities.signature.name, 'is-danger'],
     ['lifesteal', kit.abilities.guard.name, 'is-danger'],
     ['shelter', 'Shared Healing', ''],
-    ['surge', 'Surge', 'is-speed'],
     ['packFrenzy', 'Pack Frenzy', 'is-speed'],
     ['growth', 'Wild Growth', 'is-speed'],
-    ['wall', kit.abilities.skill2?.name ?? '', ''],
+    ['moment', 'Perfect Moment', 'is-light'],
+    ['giant', 'Iron Giant', 'is-light'],
     ['shell', kit.abilities.signature.name, ''],
     ['snared', 'Webbed', 'is-danger'],
   ];
   const counted = [
-    ['TROPHIES', effect.trophies],
     ['MADNESS', effect.mad?.left ?? 0],
     ['FASTER', effect.tempo],
     ['STONES', effect.stones],
     ['AXES OUT', effect.axes.length],
     ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
     ['FLOW', effect.flow],
+    ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
-  if (effect.barrier > 0) chips.push(`<span class="status-chip">SHIELD ${Math.ceil(effect.barrier)}</span>`);
+  if (effect.light > 0) {
+    const layers = combat.lightLayers();
+    chips.push(`<span class="status-chip is-light">LIGHT ${Math.ceil(effect.light)}${layers > 1 ? ` ×${layers}` : ''}</span>`);
+  }
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
-  if (effect.fury > 0) chips.push('<span class="status-chip is-danger">FURY</span>');
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
   for (const [timer, label, className] of timed) {
     if (effect[timer] > 0) chips.push(`<span class="status-chip ${className}">${label.toUpperCase()} ${effect[timer].toFixed(1)}s</span>`);
@@ -2461,23 +2464,30 @@ function updateUltimateSlot(slot, ability) {
 // Key 1 shows the move that comes next, and where in the chain that is.
 // Every icon and dot is there before the first blow, so a fight only turns them on.
 let shownMove = null;
+let shownStep = 0;
+let chainIcons = [];
 
 function buildChain(slot) {
-  const { chain } = kit;
+  const { chain, perfect } = kit;
   shownMove = null;
+  // A perfect blow may come in between, whether it is one of them or not.
+  chainIcons = !chain || !perfect || chain.includes(perfect) ? chain ?? [] : [...chain, perfect];
   movePips.classList.toggle('is-hidden', !chain);
   movePips.replaceChildren(...(chain ?? []).map(() => document.createElement('i')));
   if (!chain) return;
-  slot.querySelector('.ability-icon').innerHTML = chain.map(({ icon }) => ABILITY_ICONS[icon]).join('');
+  slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
 }
 
 function showMove(slot, ability) {
-  if (!kit.chain || shownMove === ability) return;
+  const { step } = state.combat;
+  if (!kit.chain || (shownMove === ability && shownStep === step)) return;
   shownMove = ability;
-  const now = kit.chain.indexOf(ability);
+  shownStep = step;
   const { children: icons } = slot.querySelector('.ability-icon');
+  chainIcons.forEach((move, index) => icons[index].classList.toggle('is-hidden', move !== ability));
+  // A blow in between leaves the chain where it was.
+  const now = step % kit.chain.length;
   kit.chain.forEach((move, index) => {
-    icons[index].classList.toggle('is-hidden', index !== now);
     movePips.children[index].className = index === now ? 'is-now' : index < now ? 'is-done' : '';
   });
   slot.style.setProperty('--ability-color', ability.color);
@@ -3179,7 +3189,7 @@ function updateLastingEffects(delta) {
   const { combat: effect } = state;
   if (effect.frenzy > 0) spellShow.raging(position);
   if (effect.lifesteal > 0) spellShow.thirsting(position);
-  if (effect.surge > 0) spellShow.hurried(position);
+  if (effect.safe > 0) spellShow.untouched(position);
   if (effect.shelter > 0) spellShow.sheltered(position);
   if (effect.growth > 0) spellShow.sheltered(position);
   if (effect.mad) spellShow.mad(position);
@@ -3287,8 +3297,9 @@ function stopHeroAction() {
   for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
   bladeTrail.clear();
   ghostPack.clear();
-  skillProps.clear();
-  styleProps.clear();
+  berserkerProps.clear();
+  knightProps.clear();
+  wearIron(player, false);
   player.glide = null;
   stopWhirl();
   endHop();
@@ -3311,9 +3322,10 @@ function updateAbilityVisuals(delta) {
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta);
   growToward(player.root, sizeOfHero(), delta);
-  skillProps.update(delta);
-  styleProps.setStones(state.combat.stones);
-  styleProps.update(delta, player.root.position);
+  berserkerProps.setStones(state.combat.stones);
+  berserkerProps.update(delta, player.root.position);
+  knightProps.update(delta, player.root, combat.lightLeft(), combat.guards());
+  wearIron(player, state.combat.giant > 0);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
   wardDome.update(delta, state.playerBuffTimer, player.root.position);
   updateLastingEffects(delta);
@@ -3477,7 +3489,6 @@ const COMBAT_EFFECTS = {
       if (ability.kind === 'lifesteal') playSfx('heal-impact');
       if (ability.kind === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
     }
-    if (ability.kind === 'wall') spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
   },
 
   'ultimate-ready'() {
@@ -3636,10 +3647,6 @@ const COMBAT_EFFECTS = {
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },
 
-  surge() {
-    spawnCombatText(player.root.position, 'SURGE!', '#f4cca0', player.height + 0.5);
-  },
-
   'room-cleared'({ signatureEarned }) {
     spellShow.cleared(player.root.position, moodFor(moodKeyFor(state.currentRoomId)).beam);
     if (!signatureEarned) return;
@@ -3662,7 +3669,7 @@ const COMBAT_EFFECTS = {
     updateHealthUi();
   },
 
-  'hero-hit'({ amount, absorbed, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
+  'hero-hit'({ amount, absorbed, inLight, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
     runTracker.recordPlayerHit({
       t: runTracker.getDuration(state.elapsed),
       source,
@@ -3672,6 +3679,11 @@ const COMBAT_EFFECTS = {
       absorbed,
       isBossTelegraph,
     });
+    if (inLight) {
+      knightProps.struck();
+      setToast(`The light takes ${source}'s hit.`, 900);
+      return;
+    }
     if (absorbed) {
       wardDome.hit();
       setToast(`${source}'s hit is absorbed.`, 900);
@@ -3859,8 +3871,6 @@ function updateCompanions(delta) {
 
 // --- Hero abilities ------------------------------------------------------
 
-let swordSwings = 0;
-
 // The practice target, once the hero is near enough to mean it.
 function practiceTarget() {
   if (state.mode !== 'town' || state.teleporting || !townDummy) return null;
@@ -3965,9 +3975,7 @@ function useAction(slot, target = aimFor(slot)) {
     player.setWeaponSheathed(false);
     if (['burst', 'ultimate'].includes(ability.kind)) state.combatStarted = true;
   }
-  // Sword blows fall from the left and from above in turn.
-  if (ability.icon === 'sword') swordSwings += 1;
-  player.play([ability.icon === 'sword' && swordSwings % 2 === 1 ? '1H_Melee_Attack_Slice_Diagonal' : ability.clip], {
+  player.play([ability.clip], {
     once: true, force: true, speed: (ability.clipSpeed ?? 1) * (ability.windup / windup), landsIn: windup,
   });
   if (!ability.castWhileMoving) clearClickMove();
@@ -5128,7 +5136,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, skillProps, styleProps, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }

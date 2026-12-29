@@ -307,3 +307,25 @@ export function createHostileReticle(scene) {
     setPrewarmVisible,
   };
 }
+
+// --- a giant made of iron ----------------------------------------------------------
+
+// The same clothes, all in one color. A picture of a single dot, so that the shader
+// stays the one the hero already wears.
+const iron = new THREE.DataTexture(new Uint8Array([124, 136, 160, 255]), 1, 1);
+iron.colorSpace = THREE.SRGBColorSpace;
+iron.needsUpdate = true;
+const clothes = new Map();
+let whoIsIron = null;
+
+export function wearIron(actor, isIron) {
+  if (isIron === (whoIsIron === actor)) return;
+  whoIsIron = isIron ? actor : null;
+  actor.visual.traverse(({ material }) => {
+    if (!material?.map) return;
+    if (!clothes.has(material)) clothes.set(material, { map: material.map, roughness: material.roughness });
+    const own = clothes.get(material);
+    material.map = isIron ? iron : own.map;
+    material.roughness = isIron ? 0.42 : own.roughness;
+  });
+}

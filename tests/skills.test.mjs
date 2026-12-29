@@ -5,7 +5,8 @@ import test from 'node:test';
 
 import { isActive } from '../src/game/companions.js';
 import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
-import { CHAIN_SECONDS, MOST_AXES, MOST_STONES } from '../src/game/styles.js';
+import { MOST_AXES, MOST_STONES } from '../src/game/style-berserker.js';
+import { CHAIN_SECONDS } from '../src/game/styles.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -416,298 +417,394 @@ test('Mage, Arcane: spells that echo, the big ones every time, or a whole double
 
 // --- Knight ------------------------------------------------------------------
 
-test('Knight, Blade: swings that cut more people, all of them, or bleed', () => {
-  const pack = [tank(0, 2), tank(1, 2), tank(-1, 2), tank(0, 3.2), tank(9, 9)];
-  arena(upTo('knight', 'cleaving_edge'), pack).use('attack', pack[0]);
-  assert.equal(pack.filter((enemy) => lost(enemy) > 0).length, 3, 'the target and two more');
+// Learned in this order, and nothing that cannot be learned.
+const knows = (heroId) => (...entries) => {
+  assert.deepEqual(normalizeLearned(heroes.roster[heroId], entries), entries, 'nothing that cannot be learned');
+  return { heroId, learned: entries };
+};
+const knight = knows('knight');
+// For numbers that are rounded more than once.
+const about = (value, wanted, message) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${message ?? 'got'} ${value} instead of ${wanted}`);
+const movesOf = (fight) => fight.events.filter(({ type }) => type === 'released').map(({ ability }) => ability.id);
+const three = (id, version) => [id, id, `${id}.${version}`];
+const moveOf = (fight, wanted) => fight.kit.chain.find(({ id }) => id === wanted);
 
-  const around = [tank(0, 2), tank(0, -3)];
-  const third = arena(upTo('knight', 'cleaving_edge.third_strike'), around);
-  swing(third, around[0], 2);
-  assert.equal(lost(around[1]), 0);
-  swing(third, around[0], 1);
-  near(lost(around[1]), third.kit.abilities.attack.damage * third.kit.abilities.attack.flourish.pct);
+// Every blow of one press, without what follows later.
+function press(fight, target) {
+  const before = lost(target);
+  swing(fight, target, 1);
+  return lost(target) - before;
+}
 
-  const target = tank(0, 2);
-  const cuts = arena(upTo('knight', 'cleaving_edge.bleeding_cuts'), [target]);
-  swing(cuts, target, 1);
-  const cut = lost(target);
-  cuts.pass(5);
-  near(lost(target) - cut, cuts.kit.abilities.attack.bleed.damage);
+test('Knight: three ways to fight, and the first skill decides', () => {
+  const chain = (...entries) => arena(knight(...entries), []).kit.chain.map(({ name }) => name).join(', ');
+  assert.equal(chain(), 'Cut, Cut, Wide Slash');
+  assert.equal(chain('parry'), 'Stab, Slash, Perfect Blow');
+  assert.equal(chain('big_shield'), 'Bash, Bash, Charge');
+  assert.equal(chain('holy_wrath'), 'Swing, Swing, Pillar of Light');
 });
 
-test('Knight, Blade: a dash through everyone, again after a kill, or a duel', () => {
-  const row = [tank(0, 5), tank(0.8, 3), tank(3.5, 3), tank(0, 12)];
-  const rush = arena(upTo('knight', 'blade_rush'), row);
-  rush.use('skill1', row[0]);
-  assert.deepEqual(row.map((enemy) => lost(enemy) > 0), [true, true, false, false]);
-  near(rush.hero.z * 10, 74, 'the hero ends behind the target');
+test('Knight, Duelist: a perfect blow is worth several others, and three stabs come at once', () => {
+  const [target, other] = [tank(0, 2), tank(1, 2)];
+  const fight = arena(knight('parry'), [target, other]);
+  assert.deepEqual([press(fight, target), press(fight, target), press(fight, target)], ['stab', 'slash', 'perfect'].map((id) => moveOf(fight, id).damage));
+  assert.equal(lost(other), moveOf(fight, 'slash').damage, 'only the slash hits more than one');
 
-  const weak = [foe(0, 5, { hp: 1 }), tank(0, 12)];
-  const again = arena(upTo('knight', 'blade_rush.again'), weak);
-  again.use('skill1', weak[0]);
-  assert.equal(again.state.actionCooldowns.skill1, 0, 'ready at once');
-  again.use('skill1', weak[1]);
-  assert.ok(again.state.actionCooldowns.skill1 > 0, 'nobody died');
+  const boss = tank(0, 2, { boss: true });
+  const slayer = arena(knight('parry'), [boss]);
+  swing(slayer, boss, 2);
+  assert.equal(press(slayer, boss), moveOf(slayer, 'perfect').damage, 'bosses have a weak spot, too');
 
-  const target = tank(0, 2);
-  const duel = arena(upTo('knight', 'blade_rush.duel'), [target]);
-  duel.use('skill1', target);
-  duel.pass(2);
-  const { damage, flurry } = duel.kit.abilities.skill1;
-  assert.equal(lost(target), damage * flurry.count);
+  const row = [tank(0, 2), tank(1, 2)];
+  const stabs = arena(knight(...three('three_stabs', 'three_slashes')), row);
+  stabs.use('attack', row[0]);
+  stabs.pass(0.4);
+  assert.deepEqual(row.map(lost), [3 * moveOf(stabs, 'stab').damage, 0], 'a stab goes for one');
+  swing(stabs, row[0], 1);
+  stabs.pass(0.4);
+  assert.equal(lost(row[1]), 3 * moveOf(stabs, 'slash').damage);
 });
 
-test('Knight, Blade: harder on whoever stands alone, wears armor, or is unhurt', () => {
-  const alone = tank(0, 2);
-  const crushing = arena(upTo('knight', 'crushing_blow'), [alone]);
-  crushing.use('attack', alone);
-  near(lost(alone), damageOf('knight', 'attack') * (1 + crushing.kit.abilities.attack.vsIsolatedPct));
-  const crowded = [tank(0, 2), tank(1, 2)];
-  arena(upTo('knight', 'crushing_blow'), crowded).use('attack', crowded[0]);
-  assert.equal(lost(crowded[0]), damageOf('knight', 'attack'));
-
-  const pair = [tank(0, 2), tank(1, 2)];
-  const armor = arena(upTo('knight', 'crushing_blow.armor_breaker'), pair);
-  const { pct, max } = armor.kit.abilities.attack.expose;
-  swing(armor, pair[0], Math.round(max / pct) + 3);
-  near(pair[0].exposePct * 100, max * 100, 'it adds up, to a point');
-
-  const fresh = [tank(0, 2), tank(1, 2)];
-  const slayer = arena(upTo('knight', 'crushing_blow.giant_slayer'), fresh);
-  swing(slayer, fresh[0], 1);
-  near(lost(fresh[0]), slayer.kit.abilities.attack.damage * (1 + slayer.kit.abilities.attack.vsHealthyPct));
-});
-
-test('Knight, Blade: a whirlwind that goes on, drags people in, or throws blades', () => {
-  const close = tank(0, 3);
-  const storm = arena(upTo('knight', 'endless_whirlwind'), [close]);
-  storm.use('signature');
-  const once = lost(close);
-  storm.hero.x = 1;
-  const { spin } = storm.kit.abilities.signature;
-  storm.pass(spin.seconds + 0.5);
-  assert.equal(lost(close), once + (spin.seconds / spin.every) * Math.round(spin.damage), 'wherever the hero goes');
-  assert.deepEqual(storm.state.combat.zones, []);
-
-  const far = tank(0, 6.5);
-  const vortex = arena(upTo('knight', 'endless_whirlwind.vortex'), [far]);
-  vortex.use('signature');
-  vortex.pass(3);
-  assert.ok(far.z < 4 && lost(far) > 0, 'dragged in');
-
-  const ring = Array.from({ length: 12 }, (_, index) => tank(Math.sin(index) * 7, Math.cos(index) * 7));
-  const steel = arena(upTo('knight', 'endless_whirlwind.steel_storm'), ring);
-  steel.use('signature');
-  steel.pass(4);
-  assert.ok(ring.filter((enemy) => lost(enemy) > 0).length > 6, 'blades fly far');
-});
-
-test('Knight, Shield: tougher, and calm or thick-blooded', () => {
-  const { maxHp } = heroes.roster.knight;
-  const iron = arena({ heroId: 'knight' }, [], { playerHp: 100 });
-  iron.learn('iron_skin');
-  const tough = Math.round(maxHp * (1 + iron.kit.passives.maxHpPct));
-  assert.deepEqual([iron.state.playerHp, iron.state.playerMaxHp], [100 + tough - maxHp, tough]);
-  iron.learn();
-  assert.deepEqual([iron.state.playerHp, iron.state.playerMaxHp], [100, maxHp], 'taking it back must not heal');
-
-  const stance = arena(upTo('knight', 'iron_skin.stone_stance'), []);
-  const hurt = () => {
-    const before = stance.state.playerHp;
-    stance.combat.hurt('hero', 40);
-    return before - stance.state.playerHp;
-  };
-  const { pct, after } = stance.kit.passives.stoneStance;
-  assert.equal(hurt(), 40);
-  stance.pass(after + 0.2);
-  near(hurt(), 40 * (1 - pct), 'standing still');
-  stance.hero.x += 3;
-  stance.pass(0.05);
-  assert.equal(hurt(), 40, 'one step and it is gone');
-
-  const blood = arena(upTo('knight', 'iron_skin.thick_blood'), [], { playerHp: 20 });
-  blood.pass(5);
-  assert.ok(blood.state.playerHp > 20 + blood.state.playerMaxHp * blood.kit.passives.regenPct * 5, 'faster when badly hurt');
-});
-
-test('Knight, Shield: a wall that draws every blow, pays it back, or lets nothing through', () => {
+test('Knight, Duelist: some hits do nothing, and the answer is perfect', () => {
   const attacker = tank(0, 2);
-  const wall = arena(upTo('knight', 'shield_wall'), [attacker]);
-  wall.state.companions.push({ kind: 'wolf', down: false });
-  wall.use('skill2');
-  assert.deepEqual(wall.combat.victimsFor(attacker), ['hero']);
-  wall.state.companions.pop();
-  wall.combat.hurt('hero', 50, { attacker });
-  near(wall.state.playerMaxHp - wall.state.playerHp, 50 * wall.kit.abilities.skill2.damageTakenMult);
-  wall.use('attack', attacker);
-  const { attack, skill2 } = wall.kit.abilities;
-  near(lost(attacker), attack.damage * (1 + attack.damagePct + skill2.damagePct));
-
-  const target = tank(0, 3);
-  const pay = arena(upTo('knight', 'shield_wall.payback'), [target]);
-  pay.use('skill2');
-  pay.combat.hurt('hero', 100);
-  pay.pass(pay.kit.abilities.skill2.seconds + 0.1);
-  const { payback, damageTakenMult } = pay.kit.abilities.skill2;
-  near(lost(target), payback.damage + (100 - Math.round(100 * damageTakenMult)) * payback.pct);
-
-  const [far, boss] = [tank(0, 8), tank(0, -8, { boss: true })];
-  const fort = arena(upTo('knight', 'shield_wall.fortress'), [far, boss]);
-  fort.use('skill2');
-  fort.combat.hurt('hero', 999);
-  assert.deepEqual([fort.state.playerHp, fort.combat.moveSpeedMult()], [fort.state.playerMaxHp, 0]);
-  fort.pass(2);
-  assert.ok(far.z < 3, 'dragged to the hero');
-  assert.equal(boss.z, -8, 'too heavy');
-  fort.pass(fort.kit.abilities.skill2.seconds);
-  assert.equal(fort.combat.moveSpeedMult(), 1);
-});
-
-test('Knight, Shield: striking back on guard, at any time, or hard enough to stun', () => {
-  const attacker = tank(0, 2);
-  const riposte = arena(upTo('knight', 'riposte'), [attacker]);
-  riposte.combat.hurt('hero', 5, { attacker });
-  assert.equal(lost(attacker), 0);
-  riposte.use('guard');
-  riposte.combat.hurt('hero', 5, { attacker });
-  assert.equal(lost(attacker), riposte.kit.passives.riposte.damage);
-
-  const enemy = tank(0, 2);
-  const always = arena(upTo('knight', 'riposte.always_ready'), [enemy]);
-  always.combat.hurt('hero', 5, { attacker: enemy });
-  near(lost(enemy), always.kit.passives.riposte.damage * always.kit.passives.riposte.alwaysPct);
-
-  const target = tank(0, 2);
-  const stun = arena(upTo('knight', 'riposte.stunning_riposte'), [target]);
-  stun.use('guard');
-  stun.combat.hurt('hero', 5, { attacker: target });
-  assert.equal(target.stunTimer, stun.kit.passives.riposte.stun.seconds);
-});
-
-test('Knight, Shield: once per room, refusing to fall', () => {
-  const attacker = () => tank(0, 2);
-  for (const entry of ['last_stand', 'last_stand.rise_in_light', 'last_stand.berserk_guard']) {
-    const enemy = attacker();
-    const stand = arena(upTo('knight', entry), [enemy]);
-    const { lastStand } = stand.kit.passives;
-    stand.combat.hurt('hero', 9999, { attacker: enemy });
-    assert.equal(stand.state.playerHp, Math.round(stand.state.playerMaxHp * lastStand.hpPct), entry);
-    assert.equal(stand.state.playerBuffTimer, lastStand.seconds);
-    assert.equal(enemy.stunTimer > 0, Boolean(lastStand.burst));
-    assert.equal(stand.state.combat.fury, lastStand.furyPct ?? 0);
-    stand.pass(6);
-    stand.combat.hurt('hero', 9999);
-    assert.equal(stand.count('hero-down'), 1, 'once per room');
+  const guard = arena(knight('parry'), [attacker]);
+  for (let blow = 0; blow < 20; blow += 1) {
+    guard.state.playerHp = guard.state.playerMaxHp;
+    guard.combat.hurt('hero', 10, { attacker });
   }
-  const rage = arena(upTo('knight', 'last_stand.berserk_guard'), [foe(0, 2, { hp: 1 })]);
-  rage.state.combat.fury = 1;
-  rage.use('attack', rage.combat.pickTarget('attack'));
-  assert.equal(rage.state.combat.fury, 0, 'over with the room');
-});
+  assert.equal(guard.count('parried'), 5, 'one in four');
+  assert.equal(guard.count('hero-hit'), 15);
+  assert.equal(lost(attacker), 5 * guard.kit.passives.parry.damage);
 
-test('Knight, Banner: kills that heal, make stronger, or become a shield', () => {
-  const pack = () => [foe(0, 2, { hp: 1 }), foe(0, 2.2, { hp: 1 }), tank(9, 9)];
-  const march = arena(upTo('knight', 'executioners_march'), pack(), { playerHp: 50 });
-  march.use('attack', march.combat.pickTarget('attack'));
-  near(march.state.playerHp, 50 + march.state.playerMaxHp * march.kit.passives.killSurge.healPct);
-  near(march.combat.moveSpeedMult() * 100, 100 * (1 + march.kit.passives.killSurge.speedPct));
-
-  const hunter = arena(upTo('knight', 'executioners_march.trophy_hunter'), [...pack(), tank(0, 2.5)], { level: 1 });
-  swing(hunter, hunter.combat.pickTarget('attack'), 1);
-  assert.equal(hunter.state.combat.trophies, 1);
-
-  const feast = arena(upTo('knight', 'executioners_march.feast'), pack());
-  feast.use('attack', feast.combat.pickTarget('attack'));
-  const { barrier } = feast.state.combat;
-  assert.ok(barrier > 0, 'nobody was hurt, so it becomes a shield');
-  const { playerHp } = feast.state;
-  feast.combat.hurt('hero', 5);
-  assert.deepEqual([feast.state.playerHp, feast.state.combat.barrier], [playerHp, barrier - 5]);
-});
-
-test('Knight, Banner: a place to fight, better the longer, or carried along', () => {
-  const target = tank(0, 2);
-  const banner = arena(upTo('knight', 'war_banner'), [target], { playerHp: 40 });
-  const plain = damageOf('knight', 'attack');
-  banner.use('skill3');
-  assert.equal(lost(target), 0, 'the banner itself hurts nobody yet');
-  banner.use('attack', target);
-  near(lost(target), plain * (1 + banner.kit.abilities.skill3.empowerPct));
-  banner.pass(2);
-  assert.ok(banner.state.playerHp > 40);
-  Object.assign(banner.hero, { x: 20 });
-  Object.assign(target, { x: 20, hp: target.maxHp });
-  swing(banner, target, 1);
-  assert.equal(lost(target), plain, 'out of its light');
-
-  const enemy = tank(0, 2);
-  const line = arena(upTo('knight', 'war_banner.hold_the_line'), [enemy]);
-  line.use('skill3');
-  line.pass(3.1);
-  swing(line, enemy, 1);
-  const { empowerPct, gathering } = line.kit.abilities.skill3;
-  near(lost(enemy), line.kit.abilities.attack.damage * (1 + empowerPct + 3 * gathering.pct));
-
-  const other = tank(20, 2);
-  const bearer = arena(upTo('knight', 'war_banner.banner_bearer'), [other]);
-  bearer.use('skill3');
-  bearer.hero.x = 20;
-  bearer.pass(0.1);
-  swing(bearer, other, 1);
-  near(lost(other), bearer.kit.abilities.attack.damage * (1 + bearer.kit.abilities.skill3.empowerPct), 'wherever the hero goes');
-});
-
-test('Knight, Banner: a quicker bash, a shield that bounces, or an opening', () => {
-  assert.ok(arena(upTo('knight', 'quick_bash'), []).combat.cooldownFor('interrupt') < heroes.roster.knight.abilities.interrupt.cooldown);
-
-  const row = [tank(0, 8), tank(3, 8), tank(6, 8), tank(9, 8)];
-  const thrown = arena(upTo('knight', 'quick_bash.shield_throw'), row);
-  assert.equal(thrown.use('interrupt', row[0]), 'used', 'from afar');
-  assert.deepEqual(row.map(({ stunTimer }) => stunTimer > 0), [true, true, true, false]);
-  assert.ok(!thrown.kit.abilities.interrupt.rush, 'the hero stays where they are');
+  const stunned = arena(knight(...three('parry', 'not_even_close')), [attacker]);
+  while (stunned.count('parried') === 0) stunned.combat.hurt('hero', 1, { attacker });
+  assert.ok(attacker.stunTimer > 0);
 
   const target = tank(0, 2);
-  const opening = arena(upTo('knight', 'quick_bash.opening'), [target]);
-  opening.use('interrupt', target);
-  const bash = lost(target);
-  swing(opening, target, 1);
-  near(lost(target) - bash, opening.kit.abilities.attack.damage * (1 + opening.kit.abilities.interrupt.expose.pct));
+  const answer = arena(knight(...three('parry', 'every_other_hit'), ...three('riposte', 'second_breath')), [target]);
+  assert.equal(answer.combat.abilityFor('attack').id, 'stab');
+  answer.state.playerHp = 40;
+  while (answer.count('parried') === 0) answer.combat.hurt('hero', 1, { attacker: null });
+  assert.ok(answer.state.playerHp > 40, 'a deep breath');
+  assert.equal(answer.combat.abilityFor('attack').id, 'perfect');
+  about(press(answer, target), moveOf(answer, 'perfect').damage * (1 + answer.kit.passives.answer.harderPct));
+  assert.equal(answer.combat.abilityFor('attack').id, 'stab', 'and the chain goes on where it was');
+
+  // What the hero has set out on stays the same move, whatever happens on the way.
+  answer.combat.begin('attack');
+  answer.combat.hurt('hero', 1);
+  answer.combat.hurt('hero', 1);
+  answer.combat.release('attack', target);
+  assert.deepEqual(movesOf(answer), ['perfect', 'stab']);
+  assert.equal(answer.combat.abilityFor('attack').id, 'perfect');
 });
 
-test('Knight, Banner: a pillar of light, one after the other, or a hammer from above', () => {
-  const around = [tank(0, 3), tank(0, 12)];
-  const dawn = arena(upTo('knight', 'hammer_of_dawn'), around);
-  dawn.use('skill3');
-  assert.ok(lost(around[0]) >= dawn.kit.abilities.skill3.impact.damage && around[0].stunTimer > 0);
-  assert.equal(lost(around[1]), 0);
-  assert.equal(dawn.count('zone'), 1);
+test('Knight, Duelist: a duel gets worse with every blow, and may go on with the next one', () => {
+  const [first, second] = [tank(0, 2), tank(0, 2.5)];
+  const fight = arena(knight('parry', 'parry', 'three_stabs', ...three('duel', 'next_please').slice(0, 2)), [first, second]);
+  const stab = moveOf(fight, 'slash').damage;
+  swing(fight, first, 1);
+  about(press(fight, first), stab * (1 + fight.kit.passives.duel.pct));
+  swing(fight, first, 30);
+  const { pct, max } = fight.kit.passives.duel;
+  while (fight.combat.abilityFor('attack').id !== 'slash') swing(fight, first, 1);
+  about(press(fight, first), stab * (1 + pct * max), 'at most');
+  while (fight.combat.abilityFor('attack').id !== 'slash') swing(fight, first, 1);
+  assert.equal(press(fight, second), stab, 'a new enemy is a new duel');
 
+  const polite = arena(knight('parry', 'parry', 'three_stabs', ...three('duel', 'next_please')), [first, second]);
+  swing(polite, first, 13);
+  assert.equal(polite.combat.abilityFor('attack').id, 'slash');
+  about(press(polite, second), stab * (1 + polite.kit.passives.duel.pct * Math.floor(12 * polite.kit.passives.duel.keeps)));
+});
+
+test('Knight, Duelist: a second perfect blow, one that ends it, and one more for the crowd', () => {
+  const target = tank(0, 2);
+  const twice = arena(upTo('knight', 'twice_perfect.three_times'), [target]);
+  swing(twice, target, 6);
+  assert.deepEqual(movesOf(twice), ['stab', 'slash', 'perfect', 'perfect2', 'perfect3', 'stab']);
+
+  const { below, times } = arena(upTo('knight', 'finisher'), []).kit.passives.finisher;
+  const last = (fields) => {
+    const enemy = foe(0, 2, { maxHp: 1e6, ...fields });
+    const fight = arena(upTo('knight', 'finisher'), [enemy]);
+    fight.state.combat.step = 2;
+    return { enemy, dealt: press(fight, enemy), full: moveOf(fight, 'perfect').damage };
+  };
+  assert.equal(last({ hp: 1e6 * below - 1 }).enemy.dead, true, 'an ordinary enemy is as good as dead');
+  assert.equal(last({ hp: 1e6 * below + 1 }).enemy.dead, false);
+  for (const who of ['tough', 'boss']) {
+    const enemy = foe(0, 2, { hp: 1e5, maxHp: 1e6, [who]: true });
+    const fight = arena(upTo('knight', 'finisher'), [enemy]);
+    fight.state.combat.step = 2;
+    swing(fight, enemy, 1);
+    assert.equal(1e5 - enemy.hp, moveOf(fight, 'perfect').damage * times, who);
+  }
+
+  const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.5)];
+  const show = arena(upTo('knight', 'encore.standing_ovation'), crowd);
+  show.state.combat.step = 2;
+  swing(show, crowd[0], 1);
+  swing(show, crowd[1], 1);
+  assert.equal(show.count('encore'), 2);
+  const { harderPct } = show.kit.passives.encore;
+  about(press(show, crowd[2]), moveOf(show, 'perfect').damage * (1 + 2 * harderPct), 'each one harder than the last');
+  assert.equal(show.combat.abilityFor('attack').id, 'stab', 'nobody fell, so the chain goes on');
+});
+
+test('Knight, Duelist: nothing hurts right after a perfect blow, and key 6 makes every blow perfect', () => {
+  const target = tank(0, 2);
+  const calm = arena(upTo('knight', 'perfect_defense.perfect_health'), [target], { playerHp: 50 });
+  calm.state.combat.step = 2;
+  swing(calm, target, 1);
+  const hp = calm.state.playerHp;
+  assert.ok(hp > 50);
+  calm.combat.hurt('hero', 30, { attacker: target });
+  assert.equal(calm.state.playerHp, hp);
+  assert.equal(calm.count('shrugged-off'), 1);
+  calm.pass(calm.kit.passives.perfectDefense.seconds + 0.05);
+  calm.combat.hurt('hero', 30, { attacker: null });
+  assert.ok(calm.state.playerHp < hp);
+
+  // It works in any style, and the chain waits meanwhile.
+  for (const [style, next] of [['three_stabs', 'slash'], ['walking_fortress', 'bash2'], ['holy_wrath', 'swing2']]) {
+    const moment = arena(knight(style, 'perfect_moment'), [target]);
+    swing(moment, target, 1);
+    assert.equal(moment.use('skill1'), 'used');
+    swing(moment, target, 3);
+    assert.deepEqual(movesOf(moment).slice(-3), ['perfect', 'perfect', 'perfect']);
+    moment.pass(moment.kit.abilities.skill1.seconds);
+    assert.equal(moment.combat.abilityFor('attack').id, next);
+  }
+  const better = arena(knight(...three('perfect_moment', 'more_than_perfect')), [target]);
+  better.use('skill1');
+  about(press(better, target), better.kit.perfect.damage * (1 + better.kit.abilities.skill1.harderPct));
+});
+
+test('Knight, Juggernaut: a bash stuns, and a charge runs down whoever was stunned', () => {
+  const [target, behind, aside] = [tank(0, 2), tank(0, 3.5), tank(5, 2)];
+  const fight = arena(knight('walking_fortress'), [target, behind, aside]);
+  swing(fight, target, 2);
+  assert.ok(target.stunTimer > 0);
+  const { damage, vsDazed } = moveOf(fight, 'charge');
+  assert.equal(press(fight, target), damage * vsDazed);
+  assert.deepEqual([lost(behind), lost(aside)], [damage, 0], 'everyone in the way');
+  assert.ok(fight.hero.z > 3.5, 'and out on the other side');
+
+  const row = [tank(0, 2), tank(1.5, 2), tank(0, -2)];
+  const bashAll = (...entries) => {
+    const wide = arena(knight(...entries), row.map((enemy) => Object.assign(enemy, { hp: 1e6 })));
+    swing(wide, row[0], 1);
+    return row.map((enemy) => lost(enemy) > 0);
+  };
+  assert.deepEqual(bashAll('walking_fortress'), [true, false, false]);
+  assert.deepEqual(bashAll('big_shield'), [true, true, false]);
+  assert.deepEqual(bashAll(...three('big_shield', 'barn_door')), [true, true, true]);
+});
+
+test('Knight, Juggernaut: hits against him are weaker, or ring', () => {
+  const attacker = tank(0, 2);
+  const taken = (choice) => {
+    const fight = arena(choice, [attacker], { playerHp: 1000 });
+    fight.combat.hurt('hero', 100);
+    return 1000 - fight.state.playerHp;
+  };
+  const bare = taken(knight());
+  about(taken(knight('walking_fortress')), bare * (1 - arena(knight('walking_fortress'), []).kit.passives.fortress.pct));
+  assert.ok(arena(knight(...three('walking_fortress', 'big_man')), []).state.playerMaxHp > 1.4 * arena(knight(), []).state.playerMaxHp);
+
+  const near = [tank(0, 2), tank(4, 0), tank(0, 12)];
+  const ring = arena(upTo('knight', 'ringing_armor.church_bell'), near);
+  for (let blow = 0; blow < 8; blow += 1) ring.combat.hurt('hero', 1, { attacker: near[0] });
+  assert.equal(ring.count('ringing'), 2);
+  assert.deepEqual(near.map(({ stunTimer }) => stunTimer > 0), [true, true, false]);
+});
+
+test('Knight, Juggernaut: nothing stops a charge, and a crowd makes it worse', () => {
+  const pack = () => [tank(0, 2), tank(0, 3), tank(0, 4)];
+  const row = pack();
+  const steady = arena(upTo('knight', 'unstoppable.through_the_wall'), row);
+  steady.state.combat.step = 2;
+  steady.combat.begin('attack');
+  steady.combat.hurt('hero', 50, { attacker: null });
+  assert.equal(steady.count('shrugged-off'), 1, 'from the first step on');
+  steady.combat.release('attack', row[0]);
+  about(lost(row[1]), moveOf(steady, 'charge').damage * (1 + steady.kit.style.unstoppable.damagePct));
+  steady.pass(steady.kit.style.unstoppable.seconds + 0.5);
+  steady.combat.hurt('hero', 5);
+  assert.equal(steady.count('hero-hit'), 1, 'but not for ever');
+
+  const three_ = pack();
+  const pile = arena(upTo('knight', 'pile_up.that_felt_good'), three_, { playerHp: 50 });
+  pile.state.combat.step = 2;
+  swing(pile, three_[0], 1);
+  about(lost(three_[2]), moveOf(pile, 'charge').damage * (1 + 2 * pile.kit.style.pileUp.pct));
+  assert.ok(pile.state.playerHp > 50);
+});
+
+test('Knight, Juggernaut: there and back again, everyone down in a heap, and the floor shakes', () => {
   const target = tank(0, 3);
-  const judgment = arena(upTo('knight', 'hammer_of_dawn.judgment_day'), [target]);
-  judgment.use('skill3');
-  judgment.pass(judgment.kit.abilities.skill3.impact.again * 2 + 0.2);
-  assert.equal(judgment.count('impact'), 3);
+  const again = arena(upTo('knight', 'charge_again.and_once_more'), [target]);
+  swing(again, target, 6);
+  assert.deepEqual(movesOf(again).slice(0, 6), ['bash1', 'bash2', 'charge', 'charge2', 'charge3', 'bash1']);
 
-  const far = tank(0, 12);
-  const hammer = arena(upTo('knight', 'hammer_of_dawn.thrown_hammer'), [far]);
-  hammer.use('skill3');
-  assert.ok(lost(far) >= hammer.kit.abilities.skill3.impact.damage, 'wherever it is');
+  const [light, heavy] = [tank(0.5, 2), tank(-0.5, 3, { boss: true })];
+  const plow = arena(upTo('knight', 'bulldozer.stay_down'), [light, heavy]);
+  plow.state.combat.step = 2;
+  plow.use('attack', light);
+  assert.ok(light.z > plow.hero.z, 'pushed along');
+  assert.equal(heavy.z, 3, 'but nobody pushes a boss');
+  const before = lost(light);
+  plow.pass(0.4);
+  assert.equal(lost(light) - before, plow.kit.style.plow.damage);
+  assert.ok(light.stunTimer > 0);
+
+  const around = [tank(0, 2), tank(6, 3), tank(0, 20)];
+  const floor = arena(upTo('knight', 'ground_slam'), around);
+  assert.equal(floor.kit.chain.at(-1).id, 'slam');
+  floor.state.combat.step = floor.kit.chain.length - 1;
+  swing(floor, around[0], 1);
+  assert.deepEqual(around.map((enemy) => enemy.stunTimer > 0), [true, false, false]);
+});
+
+test('Knight, Juggernaut: a giant of iron, whatever key 1 does', () => {
+  const [close, side] = [tank(0, 2), tank(3, -2)];
+  for (const style of ['walking_fortress', 'three_stabs', 'holy_wrath']) {
+    const giant = arena(knight(style, 'iron_giant'), [close, side]);
+    side.hp = side.maxHp;
+    assert.equal(giant.use('skill2'), 'used');
+    assert.ok(giant.combat.size() > 1.3);
+    giant.combat.hurt('hero', 500, { attacker: close });
+    assert.equal(giant.state.playerHp, giant.state.playerMaxHp);
+    swing(giant, close, 2);
+    assert.equal(lost(side), 2 * giant.kit.abilities.skill2.tremor.damage, style);
+    assert.ok(side.stunTimer > 0);
+    giant.pass(giant.kit.abilities.skill2.seconds);
+    assert.equal(giant.combat.size(), 1);
+  }
+});
+
+// A Paladin whose shield of light is as full as it gets.
+function paladin(choice, enemies, fields) {
+  const fight = arena(choice, enemies, fields);
+  fight.state.combat.light = Math.round(fight.state.playerMaxHp * fight.kit.style.light.pct) * fight.kit.style.light.layers;
+  return fight;
+}
+
+test('Knight, Paladin: light heals first, and then becomes a shield', () => {
+  const [target, close] = [tank(0, 3), tank(1, 4)];
+  const fight = arena(knight('holy_wrath'), [target, close], { playerHp: 100 });
+  fight.state.combat.step = 2;
+  swing(fight, target, 1);
+  const { damage, mendPct } = moveOf(fight, 'pillar');
+  assert.deepEqual([lost(target), lost(close)], [damage, damage]);
+  assert.equal(fight.state.playerHp, 100 + Math.round(2 * damage * mendPct));
+  assert.equal(fight.state.combat.light, 0, 'nothing to spare');
+
+  fight.state.playerHp = fight.state.playerMaxHp - 5;
+  fight.state.combat.step = 2;
+  swing(fight, target, 1);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp);
+  assert.equal(fight.state.combat.light, Math.round(2 * damage * mendPct) - 5);
+  const { light } = fight.state.combat;
+  fight.combat.hurt('hero', light - 3);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp, 'the light takes it');
+  fight.combat.hurt('hero', 10);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 7, 'until there is none left');
+  for (let time = 0; time < 12; time += 1) {
+    fight.state.combat.step = 2;
+    swing(fight, target, 1);
+  }
+  assert.equal(fight.state.combat.light, Math.round(fight.state.playerMaxHp * fight.kit.style.light.pct), 'and never more than this');
+});
+
+test('Knight, Paladin: a shield that bursts, one layer after the other, and wrath while it holds', () => {
+  const target = tank(0, 3);
+  const burst = paladin(knight(...three('bursting_shield', 'stunning_light')), [target]);
+  burst.combat.hurt('hero', burst.state.combat.light);
+  assert.equal(lost(target), burst.kit.style.bursting.damage);
+  assert.ok(target.stunTimer > 0);
+
+  const layered = paladin(upTo('knight', 'double_shield.triple_shield'), [target]);
+  assert.equal(layered.combat.lightLayers(), 3);
+  const one = Math.round(layered.state.playerMaxHp * layered.kit.style.light.pct);
+  layered.combat.hurt('hero', one);
+  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [2, 1]);
+  layered.combat.hurt('hero', 2 * one);
+  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [0, 3]);
+
+  const angry = paladin(knight(...three('holy_wrath', 'swift_wrath')), [target]);
+  const slow = angry.combat.cooldownFor('attack');
+  about(press(angry, target), moveOf(angry, 'swing1').damage * (1 + angry.kit.style.wrath.pct));
+  angry.state.combat.light = 0;
+  assert.equal(press(angry, target), moveOf(angry, 'swing1').damage);
+  assert.ok(angry.combat.cooldownFor('attack') > slow);
+});
+
+test('Knight, Paladin: guardians strike along, and the light burns and blinds', () => {
+  const [target, close] = [tank(0, 3), tank(1.5, 3.5)];
+  const guarded = paladin(upTo('knight', 'second_angel.fiery_swords'), [target, close]);
+  const { count, damage, harderPct } = guarded.kit.style.guards;
+  assert.equal(guarded.combat.guards(), 2);
+  swing(guarded, target, 1);
+  const before = lost(target);
+  guarded.pass(0.5);
+  assert.equal(count, 2);
+  about(lost(target) - before, 2 * damage * (1 + harderPct) * (1 + (guarded.kit.style.wrath?.pct ?? 0)));
+  guarded.state.combat.light = 0;
+  guarded.events.length = 0;
+  swing(guarded, target, 1);
+  guarded.pass(0.5);
+  assert.equal(guarded.count('guardian-strikes'), 0, 'no light, no guardians');
+
+  const [inside, outside] = [tank(0, 3), tank(0, 9)];
+  const halo = paladin(upTo('knight', 'burning_halo.warm_light'), [inside, outside], { playerHp: 50 });
+  halo.pass(2);
+  about(lost(inside), 4 * halo.kit.style.halo.damage * (1 + (halo.kit.style.wrath?.pct ?? 0)));
+  assert.equal(lost(outside), 0);
+  assert.ok(halo.state.playerHp > 50);
+
+  const attacker = tank(0, 2);
+  const bright = paladin(upTo('knight', 'too_bright.over_their_feet'), [attacker]);
+  for (let blow = 0; blow < 20; blow += 1) {
+    bright.state.combat.light = 1000;
+    bright.combat.hurt('hero', 1, { attacker });
+  }
+  assert.equal(bright.count('blinded'), 9);
+  assert.ok(attacker.stunTimer > 0);
+});
+
+test('Knight, Paladin: a hammer there and back, and a dome that lets nothing in', () => {
+  const [close, far, aside] = [tank(0, 3), tank(0, 10), tank(6, 3)];
+  const fight = arena(upTo('knight', 'hammer_of_light.thunder_hammer'), [close, far, aside]);
+  fight.state.combat.step = 3;
+  fight.use('attack', close);
+  fight.pass(0.2);
+  const { damage } = moveOf(fight, 'hammer');
+  assert.deepEqual([lost(close), lost(far)], [damage, 0], 'on its way');
+  fight.pass(1.2);
+  assert.deepEqual([lost(close), lost(far), lost(aside)], [2 * damage, 2 * damage, 0]);
+  assert.ok(far.stunTimer > 0);
+
+  const foes = [tank(0, 3), tank(0, 9)];
+  const dome = arena(knight(...three('sanctuary', 'house_of_healing')), foes, { playerHp: 60 });
+  assert.equal(dome.use('skill3'), 'used');
+  dome.combat.hurt('hero', 500, { attacker: foes[1] });
+  assert.equal(dome.state.playerHp, 60);
+  dome.pass(dome.kit.abilities.skill3.seconds + 0.1);
+  assert.equal(lost(foes[0]), 10 * dome.kit.abilities.skill3.damage);
+  assert.equal(lost(foes[1]), 0);
+  assert.ok(dome.state.playerHp > 100);
+  dome.combat.hurt('hero', 10);
+  assert.equal(dome.count('hero-hit'), 1, 'and then it is over');
 });
 
 // --- Berserker ---------------------------------------------------------------
 
 // The first `level` levels of a few skills, in this order. One skill of a style is
 // enough to fight with it, and some tests want nothing else in the way.
-const berserker = (...entries) => {
-  assert.deepEqual(normalizeLearned(heroes.roster.berserker, entries), entries, 'nothing that cannot be learned');
-  return { heroId: 'berserker', learned: entries };
-};
-// For numbers that are rounded more than once.
-const about = (value, wanted, message) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${message ?? 'got'} ${value} instead of ${wanted}`);
+const berserker = knows('berserker');
 const block = (entry, ...learned) => learnBlock(heroes.roster.berserker, { learned, points: 99 }, entry);
-const movesOf = (fight) => fight.events.filter(({ type }) => type === 'released').map(({ ability }) => ability.id);
-const three = (id, version) => [id, id, `${id}.${version}`];
 
 test('Berserker: the branch with the most points decides what key 1 does, move by move', () => {
   const target = tank(0, 2);

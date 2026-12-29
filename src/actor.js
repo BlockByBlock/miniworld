@@ -17,10 +17,13 @@ const DOWNSWING = 0.09;
 const CLIP_CONTACT = {
   '1H_Melee_Attack_Chop': { at: 0.59, snap: DOWNSWING },
   '1H_Melee_Attack_Slice_Diagonal': { at: 0.41, snap: DOWNSWING },
+  '1H_Melee_Attack_Slice_Horizontal': { at: 0.28, snap: DOWNSWING },
   '2H_Melee_Attack_Chop': { at: 0.83, snap: DOWNSWING },
   Dualwield_Melee_Attack_Chop: { at: 0.5, snap: DOWNSWING },
   Spellcast_Raise: { at: 0.47, snap: 0 },
   Spellcast_Shoot: { at: 0.24, snap: 0 },
+  Punch_A: { at: 0.31, snap: DOWNSWING },
+  Shield_Bash: { at: 0.31, snap: DOWNSWING },
   Punch: { at: 0.45, snap: DOWNSWING },
   Headbutt: { at: 0.6, snap: DOWNSWING },
   Weapon: { at: 0.42, snap: DOWNSWING },

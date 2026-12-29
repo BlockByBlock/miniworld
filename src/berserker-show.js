@@ -4,8 +4,8 @@ import {
   TAU, ahead, alongLine, at, random, turnOf,
 } from './spell-strokes.js';
 
-// What the moves of a fighting style look like, keyed like the other effects by an
-// ability's `icon`, and what they leave behind. style-props.js moves the axes and the
+// What the moves of a Berserker look like, keyed like the other effects by an ability's
+// `icon`, and what they leave behind. berserker-props.js moves the axes and the
 // rocks themselves; this is the light, the blood, and the dust around them.
 
 const BLOOD = 0xff2f3f;
@@ -13,17 +13,12 @@ const DARK_BLOOD = 0x8a0a14;
 const EMBER = 0xffb46a;
 const CHEST = 1.1;
 
-export function createStyleShow({ sprite, volume }, strokes, { flash }) {
+export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
   const {
-    times, ring, flare, sparks, smoke, flames, rocks, spikes, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak, motes,
+    times, ring, flare, sparks, smoke, flames, rocks, spikes, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak, motes, slash: anySlash,
   } = strokes;
 
-  // One stroke of the axe through the air in front of the hero.
-  function slash(hero, yaw, { size = 3.2, color = 0xffd0c0, fade = BLOOD, side = 1, distance = 1.25, delay = 0, life = 0.2 }) {
-    sprite({
-      tile: TILE.crescent, facing: FACING.floor, ...ahead(hero, yaw, distance, 1.05), delay, life, size: size * 0.62, end: size, turn: yaw + Math.PI / 2 - side * 0.5, spin: side * 5, color, fade, alpha: 0.95,
-    });
-  }
+  const slash = (hero, yaw, look) => anySlash(hero, yaw, { color: 0xffd0c0, fade: BLOOD, ...look });
 
   // Drops that fly in one direction and fall.
   const bleed = (position, count, yaw, { speed = 5, spread = 1.3 } = {}) => sparks(at(position, 1.05), count, 0xff4a4a, { speed, lift: 3, life: 0.5, size: 0.12, yaw, spread, fade: DARK_BLOOD });

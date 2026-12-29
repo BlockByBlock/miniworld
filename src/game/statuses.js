@@ -5,7 +5,7 @@
 export const WOUNDS = Object.freeze(['burn', 'bleed', 'poison']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
-const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'pinWait'];
+const TIMERS = ['frozenTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'pinWait', 'dazeTimer'];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
 // about every wound in every frame.

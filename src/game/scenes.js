@@ -77,7 +77,9 @@ export function sceneSave(name, {
     seals: view.seals,
     archiveKey: view.archiveKey,
     openedChests: view.chests.filter(({ opened }) => opened).map(({ id }) => id),
-    deadEnemies: view.enemies.filter(({ dead, calledBy }) => dead && !calledBy).map(({ id }) => id),
+    // Whoever lives in the room is still standing, also if a hero who strikes back
+    // was quicker than the gate.
+    deadEnemies: view.enemies.filter(({ dead, calledBy, roomId }) => dead && !calledBy && roomId !== name).map(({ id }) => id),
     loot: [],
     gates: view.gates.map(({ corridorId, roomIds }) => {
       const wallRoomId = roomIds.includes(view.room) ? view.room : roomIds[0];

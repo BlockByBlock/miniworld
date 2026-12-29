@@ -323,9 +323,6 @@ export function difficultyMultipliers(difficultyId, difficulties) {
   };
 }
 
-// A target counts as isolated when no other living enemy is this close to it.
-export const ISOLATED_RADIUS = 4.5;
-
 // --- Run objectives / win condition --------------------------------------
 
 const JOURNEY_GOALS = {

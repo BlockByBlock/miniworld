@@ -201,7 +201,7 @@ export function pathTo(hero, skillId, level = 1, version = undefined) {
 // Fills the rows above from the left, and first of all what the skill itself needs.
 function pathThroughRows(hero, branch, skill, level, version) {
   const [basis] = basisOf(hero, skill);
-  let path = basis ? levelsUpTo(basis, 1) : [];
+  let path = basis ? pathThroughRows(hero, branch, basis, 1) : [];
   const others = branch.skills.filter((other) => other !== skill && other.row < skill.row);
   for (const wanted of [1, 2, 3]) {
     for (const other of others) {

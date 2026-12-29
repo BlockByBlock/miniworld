@@ -158,6 +158,10 @@ export function resolveKit(heroes, choice) {
       ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
     };
   }
+  // Whoever knows how to strike a perfect blow can do so in any style.
+  const perfectMove = hero.tree.map((one) => one.style?.moves.perfect).find(Boolean);
+  const perfect = !chain || !perfectMove ? null : chain.find(({ id }) => id === 'perfect')
+    ?? chainOf(sheet.abilities.attack, { perfect: grow(perfectMove, growth.damage) })[0];
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};
@@ -176,6 +180,7 @@ export function resolveKit(heroes, choice) {
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,
+    perfect,
     passives: sheet.passives,
     maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0)) * growth.vitality),
     companions,
@@ -189,7 +194,10 @@ export function hasClearedRoom(enemies) {
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
 }
 
-const AIMED = new Set(['melee', 'bolt', 'blast', 'line', 'pounce', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder']);
+const AIMED = new Set([
+  'melee', 'bolt', 'blast', 'pounce', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
+  'perfect', 'charge', 'slam', 'pillar', 'hammer',
+]);
 
 export function needsTarget(ability) {
   return AIMED.has(ability.kind)

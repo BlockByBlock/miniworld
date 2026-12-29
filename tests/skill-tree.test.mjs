@@ -16,12 +16,12 @@ import {
   arena, foe, heroes, upTo,
 } from './support/arena.mjs';
 
-const { berserker, knight } = heroes.roster;
-const block = (learned, points, entry, hero = knight) => learnBlock(hero, { learned, points }, entry);
+const { beastmaster: hunter, berserker, knight } = heroes.roster;
+const block = (learned, points, entry, hero = hunter) => learnBlock(hero, { learned, points }, entry);
 const everySkill = Object.entries(heroes.roster).flatMap(([heroId, hero]) => hero.tree.flatMap(({ skills }) => skills.map((skill) => ({ heroId, hero, skill }))));
 
 test('kills give experience, and levels give points, vitality, and strength', () => {
-  const enemies = [foe(0, 2, { hp: 1 }), foe(0, 3, { hp: 1 }), foe(0, 3.2, { hp: 1, calledBy: 'somebody' }), foe(4, 4)];
+  const enemies = [foe(0, 2, { hp: 1 }), foe(0, -2, { hp: 1 }), foe(0, -3, { hp: 1, calledBy: 'somebody' }), foe(4, 4)];
   const fight = arena({ heroId: 'knight' }, enemies, { playerHp: 50 });
   const before = fight.kit.abilities.attack.damage;
   fight.use('attack', enemies[0]);
@@ -61,17 +61,17 @@ test('everything a hero does grows with their level, whatever it comes from', ()
 });
 
 test('the first skill of a branch opens the others, one by one', () => {
-  assert.equal(block([], 1, 'cleaving_edge'), null);
-  assert.equal(block([], 99, 'blade_rush'), 'needs-root');
-  assert.equal(block(['cleaving_edge'], 99, 'blade_rush'), 'needs-root', 'one level is not enough');
-  const two = ['cleaving_edge', 'cleaving_edge'];
-  assert.equal(block(two, 3, 'blade_rush'), null);
-  assert.equal(block(two, 2, 'blade_rush'), 'no-points');
-  assert.equal(block(two, 99, 'crushing_blow'), 'needs-root', 'nor the second skill');
-  const three = [...two, 'cleaving_edge.bleeding_cuts'];
-  assert.deepEqual([block(three, 99, 'crushing_blow'), block(three, 99, 'endless_whirlwind')], [null, 'needs-root']);
+  assert.equal(block([], 1, 'second_bite'), null);
+  assert.equal(block([], 99, 'go_for_the_throat'), 'needs-root');
+  assert.equal(block(['second_bite'], 99, 'go_for_the_throat'), 'needs-root', 'one level is not enough');
+  const two = ['second_bite', 'second_bite'];
+  assert.equal(block(two, 3, 'go_for_the_throat'), null);
+  assert.equal(block(two, 2, 'go_for_the_throat'), 'no-points');
+  assert.equal(block(two, 99, 'stampede'), 'needs-root', 'nor the second skill');
+  const three = [...two, 'second_bite.blood_scent'];
+  assert.deepEqual([block(three, 99, 'stampede'), block(three, 99, 'alpha')], [null, 'needs-root']);
   // The last one needs nothing but the first.
-  assert.equal(block([...three, 'cleaving_edge'], 99, 'endless_whirlwind'), null);
+  assert.equal(block([...three, 'second_bite'], 99, 'alpha'), null);
   assert.equal(block([], 99, 'nonsense'), 'unknown-skill');
   for (const { hero, skill } of everySkill) {
     const branch = hero.tree.find(({ skills }) => skills.includes(skill));
@@ -82,26 +82,26 @@ test('the first skill of a branch opens the others, one by one', () => {
 });
 
 test('a skill has five levels, and the third is a choice that stands', () => {
-  const two = ['iron_skin', 'iron_skin'];
-  const [stance, blood] = ['iron_skin.stone_stance', 'iron_skin.thick_blood'];
-  const skill = knight.tree[1].skills[0];
+  const two = ['shared_healing', 'shared_healing'];
+  const [growth, bond] = ['shared_healing.wild_growth', 'shared_healing.life_bond'];
+  const skill = hunter.tree[1].skills[0];
   assert.deepEqual([highestLevel(skill), VERSION_LEVEL], [5, 3]);
-  assert.deepEqual([nextEntries(['iron_skin'], skill), nextEntries(two, skill)], [['iron_skin'], [stance, blood]]);
-  assert.equal(block(two, 99, 'iron_skin'), 'needs-version');
-  assert.equal(block(two, 99, 'iron_skin.nonsense'), 'unknown-version');
-  assert.equal(block(['iron_skin'], 99, stance), 'unknown-version', 'too early');
-  assert.equal(block(two, 99, stance), null);
-  assert.equal(block([...two, stance], 99, blood), 'unknown-version', 'too late');
-  assert.equal(versionOf([...two, stance, 'iron_skin'], skill).id, 'stone_stance');
-  const full = [...two, stance, 'iron_skin', 'iron_skin'];
-  assert.deepEqual([block(full, 99, 'iron_skin'), nextCost(full, skill)], ['highest-level', null]);
-  assert.deepEqual(normalizeLearned(knight, [...two, 'iron_skin', blood, stance, 'iron_skin']), [...two, blood, 'iron_skin']);
+  assert.deepEqual([nextEntries(['shared_healing'], skill), nextEntries(two, skill)], [['shared_healing'], [growth, bond]]);
+  assert.equal(block(two, 99, 'shared_healing'), 'needs-version');
+  assert.equal(block(two, 99, 'shared_healing.nonsense'), 'unknown-version');
+  assert.equal(block(['shared_healing'], 99, growth), 'unknown-version', 'too early');
+  assert.equal(block(two, 99, growth), null);
+  assert.equal(block([...two, growth], 99, bond), 'unknown-version', 'too late');
+  assert.equal(versionOf([...two, growth, 'shared_healing'], skill).id, 'wild_growth');
+  const full = [...two, growth, 'shared_healing', 'shared_healing'];
+  assert.deepEqual([block(full, 99, 'shared_healing'), nextCost(full, skill)], ['highest-level', null]);
+  assert.deepEqual(normalizeLearned(hunter, [...two, 'shared_healing', bond, growth, 'shared_healing']), [...two, bond, 'shared_healing']);
 });
 
 test('the last skills of two branches go together, but only one spell fits on key 5', () => {
   const { mage } = heroes.roster;
-  const [first, second] = knight.tree.map(({ skills }) => skills.at(-1).id);
-  assert.equal(block([...pathTo(knight, first), ...pathTo(knight, second).slice(0, -1)], 99, second), null);
+  const [first, second] = hunter.tree.map(({ skills }) => skills.at(-1).id);
+  assert.equal(block([...pathTo(hunter, first), ...pathTo(hunter, second).slice(0, -1)], 99, second), null);
   const fire = pathTo(mage, 'pyroclasm');
   assert.equal(block([...fire, 'shatter'], 99, 'glacial_nova', mage), 'closed');
   assert.equal(block([...fire, 'clear_mind'], 99, 'gravity_well', mage), 'closed', 'it would change nothing');
@@ -136,7 +136,7 @@ test('the branch with the most points is the way to fight, and the skills of the
   const [blood, thrower] = berserker.tree;
   const skill = (id) => berserker.tree.flatMap(({ skills }) => skills).find((candidate) => candidate.id === id);
   assert.equal(styleBranch(berserker, []), null);
-  assert.equal(styleBranch(knight, ['cleaving_edge']), null, 'not every hero has one yet');
+  assert.equal(styleBranch(hunter, ['second_bite']), null, 'not every hero has one yet');
   assert.equal(styleBranch(berserker, ['fed', 'iron_arm']), blood);
   assert.equal(styleBranch(berserker, ['iron_arm', 'fed']), thrower);
   assert.equal(styleBranch(berserker, ['fed', 'iron_arm', 'iron_arm']), thrower);
@@ -153,18 +153,20 @@ test('the branch with the most points is the way to fight, and the skills of the
 });
 
 test('a skill that improves another one waits for it', () => {
-  const root = pathTo(knight, 'executioners_march', 4);
-  assert.equal(block(root, 99, 'hammer_of_dawn'), 'needs-skill');
-  assert.equal(block([...root, 'war_banner'], 99, 'hammer_of_dawn'), null);
+  const lastRow = [...pathTo(knight, 'burning_halo'), 'double_shield'].filter((entry) => entry !== 'guardian_angel');
+  assert.equal(block(lastRow, 99, 'second_angel', knight), 'needs-skill');
+  assert.equal(block([...lastRow, 'guardian_angel'], 99, 'second_angel', knight), null);
+  const path = pathTo(knight, 'riposte');
+  assert.ok(path.indexOf('parry') >= 0 && path.indexOf('parry') < path.indexOf('riposte'), 'the way to it leads past the other');
 });
 
 test('taking one level back takes whatever needed it, and nothing else', () => {
-  const learned = [...pathTo(knight, 'crushing_blow'), 'iron_skin'];
-  const left = withoutSkill(knight, learned, 'cleaving_edge');
-  assert.deepEqual(left, ['cleaving_edge', 'cleaving_edge', 'iron_skin'], 'the version goes, and what needed the third level');
-  assert.deepEqual(withoutSkill(knight, learned, 'iron_skin'), learned.slice(0, -1));
-  assert.deepEqual(normalizeLearned(knight, ['blade_rush', 'riposte', 'iron_skin', 'nonsense']), ['iron_skin']);
-  assert.deepEqual([normalizeLearned(knight, null), normalizeLearned(knight, [null, 3])], [[], []]);
+  const learned = [...pathTo(hunter, 'stampede'), 'shared_healing'];
+  const left = withoutSkill(hunter, learned, 'second_bite');
+  assert.deepEqual(left, ['second_bite', 'second_bite', 'shared_healing'], 'the version goes, and what needed the third level');
+  assert.deepEqual(withoutSkill(hunter, learned, 'shared_healing'), learned.slice(0, -1));
+  assert.deepEqual(normalizeLearned(hunter, ['go_for_the_throat', 'thick_hide', 'shared_healing', 'nonsense']), ['shared_healing']);
+  assert.deepEqual([normalizeLearned(hunter, null), normalizeLearned(hunter, [null, 3])], [[], []]);
 });
 
 test('every level of every skill changes what the hero can do, and says so', () => {
@@ -210,7 +212,7 @@ test('a run pays for a last skill early on, and never for everything', () => {
     for (const { skills } of hero.tree) assert.ok(pointsSpent(hero, pathTo(hero, skills.at(-1).id)) <= crypt.points / 2, `${heroId} has it long before the first Warden`);
     assert.equal(pointsLeft(hero, [], most.points), most.points);
   }
-  assert.equal(canLearnMore(knight, { learned: [], points: 0 }), false);
-  assert.equal(canLearnMore(knight, { learned: [], points: 1 }), true);
-  assert.equal(canLearnMore(knight, { learned: pathTo(knight, 'iron_skin', 2), points: 4 }), true, 'a version is something to learn, too');
+  assert.equal(canLearnMore(hunter, { learned: [], points: 0 }), false);
+  assert.equal(canLearnMore(hunter, { learned: [], points: 1 }), true);
+  assert.equal(canLearnMore(hunter, { learned: pathTo(hunter, 'shared_healing', 2), points: 4 }), true, 'a version is something to learn, too');
 });

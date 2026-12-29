@@ -227,7 +227,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   // One blow from death, next to an enemy whose fall would bring a level.
   const attacker = foe(0, 1.5, { hp: 1 });
   const other = foe(0, 9, { dead: true });
-  const { combat, events, state, use } = arena(upTo('knight', 'riposte'), [attacker, other], { playerHp: 3 });
+  const { combat, events, state, use } = arena(upTo('knight', 'parry'), [attacker, other], { playerHp: 3 });
   assert.equal(use('interrupt', attacker), 'used');
   Object.assign(attacker, { hp: 1, dead: false });
   use('guard');
@@ -236,7 +236,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   combat.hurt('hero', 999, { attacker });
   assert.equal(state.playerHp, 0);
   assert.equal(attacker.dead, false);
-  assert.deepEqual(['hero-hit', 'hero-down', 'riposte'].map((name) => events.filter(({ type }) => type === name).length), [1, 1, 0]);
+  assert.deepEqual(['hero-hit', 'hero-down', 'parried'].map((name) => events.filter(({ type }) => type === name).length), [1, 1, 0]);
 });
 
 
@@ -247,13 +247,15 @@ test('nothing that a skill started outlives it', () => {
     ['mage', 'meteor_shower', 'signature', 'pyroclasm'], ['mage', 'flame_wall.ring_of_fire', 'skill1'], ['mage', 'blizzard.eye_of_the_storm', 'skill2'],
     ['mage', 'ember_splash.scorched_ground', 'attack'], ['mage', 'echo.your_double', 'signature', 'firestarter', 'pyroclasm'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
-    ['knight', 'war_banner', 'skill3'], ['knight', 'endless_whirlwind', 'signature'], ['knight', 'hammer_of_dawn.judgment_day', 'skill3'],
+    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
     ['beastmaster', 'thorn_snare.hedge', 'skill2'], ['beastmaster', 'volley.hunting_rain', 'skill3'],
   ]) {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
-      combat, count, learn, state, use,
+      combat, count, kit, learn, state, use,
     } = arena({ heroId, learned: [...upTo(heroId, entry).learned, ...others] }, [enemy]);
+    // The move that this skill is about.
+    state.combat.step = Math.max(0, kit.chain?.findIndex(({ flurry, kind }) => flurry || ['charge', 'hammer'].includes(kind)) ?? 0);
     assert.equal(use(slot, enemy), 'used', entry);
     if (state.combat.pending.some(({ type }) => type === 'meteor')) combat.tick(0.4);
     const zones = state.combat.zones.length;
@@ -264,13 +266,14 @@ test('nothing that a skill started outlives it', () => {
     for (let step = 0; step < 60; step += 1) combat.tick(0.05);
     assert.equal(enemy.hp, before, `${entry} went on`);
   }
-  const wall = arena(upTo('knight', 'shield_wall.fortress'), [foe(0, 2)]);
-  wall.use('skill2');
-  wall.learn();
-  assert.deepEqual([wall.state.combat.wall, wall.combat.moveSpeedMult()], [0, 1]);
+  const giant = arena(upTo('knight', 'iron_giant'), [foe(0, 2)]);
+  assert.equal(giant.use('skill2'), 'used');
+  assert.ok(giant.state.combat.giant > 0);
+  giant.learn();
+  assert.equal(giant.state.combat.giant, 0);
   // A wind-up that was under way comes to nothing.
-  wall.combat.release('skill2', null);
-  assert.equal(wall.state.combat.wall, 0);
+  giant.combat.release('skill2', null);
+  assert.equal(giant.state.combat.giant, 0);
 });
 
 // Skills change each other's abilities and beasts, so what works alone can break

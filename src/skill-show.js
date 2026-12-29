@@ -1,16 +1,17 @@
-import { FACING, TILE } from './spell-fx.js';
+import { TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import { createVersionShow } from './version-show.js';
 import {
-  TAU, ahead, alongLine, at, random, spotIn, turnOf,
+  TAU, ahead, at, random, spotIn, turnOf,
 } from './spell-strokes.js';
 
 // What the skills from the hero trees look like, keyed like the other effects by
-// an ability's `icon`. spell-show.js has the abilities every hero starts with.
+// an ability's `icon`. spell-show.js has the abilities every hero starts with, and
+// `zones` are those that belong to a fighting style.
 
-export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash }) {
+export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash, zones }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak, fallingArrow, shards,
+    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, shockwave, burst, gather, streak, fallingArrow, shards,
   } = strokes;
 
   const versions = createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash });
@@ -31,9 +32,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
   }
 
   const CHARGES = {
-    bladeRush: (hero, hand, windup) => gather(hand, windup, 0xffd9a0, { count: 9, tile: TILE.star }),
-    shieldWall: (hero, hand, windup) => gather(at(hero, 1.1), windup, 0xffe08a, { count: 14, reach: 1.5 }),
-    warBanner: (hero, hand, windup) => gather(at(hero, 1.9), windup, 0xffb070, { count: 12, reach: 1.2 }),
     flameWall: (hero, hand, windup) => {
       gather(hand, windup, 0xff8a2c, { tile: TILE.flame, count: 14 });
       underfoot(1.2, SIGIL.fire, 0xff6a1c, { appear: windup * 0.8, life: windup + 0.3, spin: 1.2, alpha: 0.8, core: 0xffe0a0 });
@@ -49,21 +47,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
   };
 
   const RELEASES = {
-    shieldWall({ hero, ability }) {
-      // Five shields of light stand around the hero for as long as it lasts.
-      for (let index = 0; index < 5; index += 1) {
-        const angle = (index / 5) * TAU + 0.3;
-        decal({
-          design: SIGIL.shield, x: Math.sin(angle) * 1.75, y: 1.25, z: Math.cos(angle) * 1.75, upright: true, turn: angle, follow: true,
-          reveal: REVEAL.whole, delay: index * 0.05, life: ability.seconds, size: 0.9, end: 1.95, color: 0xffb93a, core: 0xfff2c8, alpha: 0.8,
-        });
-      }
-      underfoot(2.4, SIGIL.glory, 0xffb93a, { appear: 0.25, life: ability.seconds, spin: 0.4, core: 0xfff0c0, alpha: 0.55 });
-      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.5, end: 3.4, height: 0.7, life: 0.5, coarseness: 3, thickness: 0.7, rim: 1, color: 0xfff0c0, deep: 0xd08a20, alpha: 0.6 });
-      ring(hero, ability.radius * 0.6, 0xffd070, { life: 0.6 });
-      sparks(at(hero, 0.8), 22, 0xffd070, { speed: 6, lift: 4 });
-      flash(at(hero, 1), 0xffc860, 1.4);
-    },
     throat({ hero, target }) {
       const body = at(target, 1);
       times(5, (index) => sprite({
@@ -78,28 +61,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     },
   };
 
-  // Skills that run along the floor, as the lines they follow.
-  const LINES = {
-    bladeRush({ lines: [line] }) {
-      const turn = turnOf(line);
-      streak(line, 0xffe6b8, { life: 0.34, width: 0.8 });
-      streak(line, 0xffffff, { y: 1.3, life: 0.24, width: 0.35 });
-      alongLine(line, 7, (spot, share) => {
-        const side = share * 7 % 2 < 1 ? 1 : -1;
-        sprite({
-          tile: TILE.crescent, x: spot.x, y: 1.1, z: spot.z, delay: share * 0.16, life: 0.26, size: 1.2, end: 2.9, turn: side * random(0.4, 1.2) + (side < 0 ? Math.PI : 0),
-          color: 0xfff4dc, fade: 0xff9a4a,
-        });
-        sparks(at(spot, 0.9), 4, 0xffd090, { speed: 6, lift: 2.5, delay: share * 0.16, yaw: turn, spread: 2.4 });
-        smoke(at(spot, 0.1), 1, 0x9d96b4, { size: 0.9, alpha: 0.3, delay: share * 0.12, push: 1.4 });
-      });
-      const end = { x: line.x1, y: 0, z: line.z1 };
-      ring(end, 1.9, 0xffc070, { life: 0.45, delay: 0.14 });
-      sigil(end, 1.3, SIGIL.cracks, 0xff9a4a, { reveal: REVEAL.spread, appear: 0.1, delay: 0.14, life: 0.9, grow: 1, core: 0xfff0d0, alpha: 0.8 });
-      flash(at(end, 1), 0xffc070, 1.2);
-    },
-  };
-
   // What lies on the floor for a while: `begin` when it appears, and `linger`
   // about twenty times a second after that.
   const wallSpot = (zone, ability, share) => {
@@ -109,6 +70,7 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
   };
   const ZONES = {
     ...versions.ZONES,
+    ...zones,
     flameWall: {
       begin(zone, ability) {
         // Close enough together to leave no gap, however long the wall is.
@@ -196,21 +158,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
         if (Math.random() < 0.35) motes(at(spotIn(zone, ability.radius), 0.2), 1, 0xb6ff8a, { radius: 0.2, rise: 1, tile: TILE.flame, size: 0.16, spin: 3 });
       },
     },
-    warBanner: {
-      begin(zone, ability) {
-        const { radius, seconds } = ability;
-        sigil(zone, radius, SIGIL.glory, 0xff9a4a, { appear: 0.5, life: seconds, spin: 0.18, grow: 1, alpha: 0.6, core: 0xffe6b8 });
-        volume({ x: zone.x, z: zone.z, radius: radius * 0.5, end: radius * 0.99, height: 0.7, top: 1, twist: 0.4, spin: 0.5, rise: 0.8, coarseness: 6, thickness: 0.5, life: seconds, color: 0xffd8a0, deep: 0xd0601c, alpha: 0.4, additive: 0.85 });
-        const spot = { x: zone.x, y: 0, z: zone.z };
-        ring(spot, radius, 0xffc080, { life: 0.7 });
-        rocks(spot, 8, { speed: 3, lift: 4, size: 0.14 });
-        smoke(at(spot, 0.1), 6, 0x9d96b4, { size: 1.2, push: 2.4, alpha: 0.3 });
-        flash(at(spot, 1.6), 0xffa860, 1.3);
-      },
-      linger(zone, ability) {
-        if (Math.random() < 0.6) motes(at(spotIn(zone, ability.radius), 0.2), 1, 0xffd090, { radius: 0.2, rise: 1.6, life: 1.4, tile: TILE.star, size: 0.2, spin: 2 });
-      },
-    },
   };
 
   const { CHARGES: VERSION_CHARGES, RELEASES: VERSION_RELEASES, ZONES: _, ...versionEffects } = versions;
@@ -218,9 +165,6 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     ...versionEffects,
     CHARGES: { ...CHARGES, ...VERSION_CHARGES },
     RELEASES: { ...RELEASES, ...VERSION_RELEASES },
-    lines(look, context) {
-      LINES[look]?.(context);
-    },
     // The axe on its way back to the hand.
     zone(look, zone, ability) {
       ZONES[look]?.begin(zone, ability);

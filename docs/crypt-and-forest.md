@@ -121,12 +121,12 @@ one in its branch, and only that. Two skills that want the same key are `rivals`
 `claims`: whoever has Pyroclasm cannot learn Glacial Nova.
 
 A branch with a `style` is a way to fight. Its `moves` are the chain of key 1, in the order
-of `at`, so a skill can put a new move between two others. `src/game/styles.js` knows what
-they do. The branch with the most points leads (`styleBranch()`), and a hero without one
+of `at`, so a skill can put a new move between two others. `src/game/styles.js` runs the
+chain, and `style-berserker.js` and `style-knight.js` know what the moves do. The branch with the most points leads (`styleBranch()`), and a hero without one
 fights with the `style` of the hero. Its nine skills stand in `row` 0, 1, and 2, which open
 with 0, 4, and 10 points in the branch (`ROW_POINTS`). A skill with `onlyWith` sleeps while
 another branch leads, unless the hero has one of the skills it names. So far only the
-Berserker has such branches.
+Berserker and the Knight have such branches.
 
 `learned` is a list in the order things were learned, such as `['shatter', 'shatter',
 'shatter.deep_freeze']`: one entry per level, and the third says which version it is.

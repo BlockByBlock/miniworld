@@ -164,11 +164,6 @@ const SFX_RECIPES = {
     { tone: { frequency: 196, endFrequency: 98, duration: 0.34, gain: 0.034, type: 'triangle' } },
     { tone: { frequency: 392, endFrequency: 294, duration: 0.4, gain: 0.016, type: 'sine' } },
   ],
-  'war-banner': [
-    { noise: { duration: 0.16, gain: 0.05, frequency: 420 } },
-    { tone: { frequency: 196, endFrequency: 294, duration: 0.42, gain: 0.03, type: 'sawtooth' } },
-    { tone: { frequency: 294, endFrequency: 392, duration: 0.5, gain: 0.018, type: 'triangle' } },
-  ],
   'flame-wall': [
     { noise: { duration: 0.34, gain: 0.04, frequency: 860 } },
     { tone: { frequency: 110, endFrequency: 330, duration: 0.36, gain: 0.024, type: 'sawtooth' } },
@@ -250,6 +245,48 @@ const SFX_RECIPES = {
   volley: [
     { noise: { duration: 0.3, gain: 0.034, frequency: 2800 } },
     { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.014, type: 'triangle' } },
+  ],
+  // A blade that rings, and somebody who will not try again.
+  perfect: [
+    { noise: { duration: 0.06, gain: 0.05, frequency: 3600 } },
+    { tone: { frequency: 1180, endFrequency: 1120, duration: 0.42, gain: 0.022, type: 'triangle' } },
+    { tone: { frequency: 150, endFrequency: 58, duration: 0.2, gain: 0.046, type: 'triangle' } },
+  ],
+  parry: [
+    { noise: { duration: 0.05, gain: 0.036, frequency: 4200 } },
+    { tone: { frequency: 1560, endFrequency: 1420, duration: 0.2, gain: 0.016, type: 'triangle' } },
+  ],
+  moment: [
+    { tone: { frequency: 392, endFrequency: 392, duration: 0.7, gain: 0.024, type: 'sine' } },
+    { tone: { frequency: 588, endFrequency: 588, duration: 0.8, gain: 0.02, type: 'sine' } },
+    { tone: { frequency: 784, endFrequency: 1176, duration: 0.6, gain: 0.014, type: 'triangle' } },
+  ],
+  giant: [
+    { noise: { duration: 0.4, gain: 0.05, frequency: 420 } },
+    { tone: { frequency: 58, endFrequency: 98, duration: 0.8, gain: 0.055, type: 'sawtooth' } },
+    { tone: { frequency: 294, endFrequency: 288, duration: 0.7, gain: 0.02, type: 'triangle' } },
+  ],
+  tremor: [
+    { noise: { duration: 0.2, gain: 0.05, frequency: 260 } },
+    { tone: { frequency: 74, endFrequency: 36, duration: 0.28, gain: 0.05, type: 'triangle' } },
+  ],
+  pillar: [
+    { noise: { duration: 0.24, gain: 0.036, frequency: 2200 } },
+    { tone: { frequency: 660, endFrequency: 330, duration: 0.4, gain: 0.026, type: 'sine' } },
+    { tone: { frequency: 990, endFrequency: 990, duration: 0.5, gain: 0.01, type: 'sine' } },
+  ],
+  light: [
+    { tone: { frequency: 523, endFrequency: 784, duration: 0.3, gain: 0.018, type: 'sine' } },
+  ],
+  'light-hammer': [
+    { noise: { duration: 0.4, gain: 0.04, frequency: 900 } },
+    { tone: { frequency: 130, endFrequency: 260, duration: 0.5, gain: 0.034, type: 'triangle' } },
+    { tone: { frequency: 520, endFrequency: 780, duration: 0.4, gain: 0.012, type: 'sine' } },
+  ],
+  sanctuary: [
+    { tone: { frequency: 262, endFrequency: 262, duration: 1.2, gain: 0.026, type: 'sine' } },
+    { tone: { frequency: 392, endFrequency: 392, duration: 1.2, gain: 0.02, type: 'sine' } },
+    { tone: { frequency: 659, endFrequency: 659, duration: 1, gain: 0.012, type: 'sine' } },
   ],
   // What enemies and the crypt itself do.
   growl: [

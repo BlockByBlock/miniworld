@@ -305,6 +305,12 @@ h1 {
   color: #f8d7ad;
 }
 
+.status-chip.is-light {
+  border-color: rgba(255, 224, 138, 0.55);
+  background: rgba(190, 140, 40, 0.22);
+  color: #ffeeb8;
+}
+
 .minimap-card {
   top: 258px;
   right: 28px;
