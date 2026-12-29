@@ -1,9 +1,11 @@
 import worldJson from './data/world.json' with { type: 'json' };
+import { MOVE_TYPES } from './game/foes.js';
 import {
-  PROGRESSION_GATES,
+  GATE_NEED_IDS,
   gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
+  zoneContains,
 } from './game/world-rules.js';
 import { validateHeroes } from './hero-data.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
@@ -14,27 +16,36 @@ const SECTION_SHAPES = {
   items: 'object',
   enemyProfiles: 'object',
   world: 'object',
+  regions: 'object',
   town: 'object',
   rooms: 'array',
   corridors: 'array',
-  enemySpawns: 'array',
+  encounters: 'object',
   chests: 'array',
+  passages: 'array',
+  bell: 'object',
   player: 'object',
   difficulties: 'object',
   heroes: 'object',
 };
 const TOP_LEVEL_KEYS = new Set(['version', ...Object.keys(SECTION_SHAPES)]);
-const BRANCHES = new Set(['west', 'east', 'north']);
+const BRANCHES = new Set(['west', 'east', 'north', 'forest']);
 const CHEST_KINDS = new Set(['cache', 'seal', 'archive', 'final']);
-const PROFILE_KINDS = new Set(['melee', 'pulse', 'support', 'warden']);
+const STANCES = new Set(['close', 'far']);
+const PASSAGE_NEEDS = new Set(['warden-spoils']);
+// Light, particles, and the rim on characters all know these.
+const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road']);
+const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
+const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
+const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
 const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
 const OPENING_DIRECTIONS = new Set(['north', 'south', 'east', 'west']);
-const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westOssuary', 'eastReliquary', 'northLibrary', 'wardenKeep'];
+const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad'];
 const RESERVED_CHESTS = {
-  'west-seal': { kind: 'seal', roomId: 'westOssuary', branch: 'west' },
-  'east-seal': { kind: 'seal', roomId: 'eastReliquary', branch: 'east' },
+  'west-seal': { kind: 'seal', roomId: 'westCourt', branch: 'west' },
+  'east-seal': { kind: 'seal', roomId: 'eastCourt', branch: 'east' },
   'archive-key': { kind: 'archive', roomId: 'northLibrary', branch: null },
   'warden-spoils': { kind: 'final', roomId: 'wardenKeep', branch: null },
 };
@@ -63,6 +74,8 @@ function createFailureCollector() {
 export function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
+
+const isText = (value) => typeof value === 'string' && value.length > 0;
 
 function validateBounds(path, bounds, errors) {
   if (!isRecord(bounds)) {
@@ -133,7 +146,7 @@ function validateRooms(rooms, errors) {
     const path = `rooms[${index}]`;
     validateBounds(`${path}.bounds`, room.bounds, errors);
     if (room.branch !== null && room.branch !== undefined && !BRANCHES.has(room.branch)) {
-      errors.add(`${path}.branch`, 'must be null or west, east, or north');
+      errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
     }
     if (!isRecord(room.openings)) {
       errors.add(`${path}.openings`, 'expected an object');
@@ -230,14 +243,21 @@ function validateCorridors(corridors, roomsById, errors) {
     }
   }
 
-  for (const { id, fromRoomId, toRoomId } of Object.values(PROGRESSION_GATES)) {
-    const corridor = corridors.find((candidate) => candidate?.id === id);
-    if (!corridor) {
-      errors.add('corridors', `missing progression corridor ${id}`);
-    } else if (!Array.isArray(corridor.connects)
-      || !corridor.connects.includes(fromRoomId) || !corridor.connects.includes(toRoomId)) {
-      errors.add(`corridors (${id}).connects`, `must connect ${fromRoomId} and ${toRoomId}`);
+  for (const [index, corridor] of corridors.entries()) {
+    if (!isRecord(corridor)) continue;
+    const path = `corridors[${index}]`;
+    if (corridor.needs !== undefined && !GATE_NEED_IDS.includes(corridor.needs)) {
+      errors.add(`${path}.needs`, `must be one of ${GATE_NEED_IDS.join(', ')}`);
     }
+    if (corridor.opensFrom !== undefined && !corridor.connects?.includes(corridor.opensFrom)) {
+      errors.add(`${path}.opensFrom`, 'must be one of the rooms it connects');
+    }
+    if (corridor.sign !== undefined && ![corridor.sign?.name, corridor.sign?.detail].every(isText)) {
+      errors.add(`${path}.sign`, 'expected a name and a detail');
+    }
+  }
+  for (const need of GATE_NEED_IDS) {
+    if (!corridors.some((corridor) => corridor?.needs === need)) errors.add('corridors', `no gate needs ${need}`);
   }
 }
 
@@ -287,21 +307,163 @@ function validateItems(items, actions, errors) {
   }
 }
 
-function validateEnemyProfiles(profiles, errors) {
+const MOVE_NUMBERS = ['damage', 'radius', 'inner', 'length', 'width', 'spread', 'count', 'degrees', 'range', 'minRange', 'snare', 'dazed', 'foeDamage', 'heal', 'first', 'phase'];
+// What a move cannot do without.
+const MOVE_SHAPES = {
+  circle: ['radius'], line: ['length', 'width'], ring: ['inner', 'radius'], burst: ['radius'], leap: ['radius'],
+  charge: ['length', 'width'], blink: ['radius'], summon: ['count'], heal: ['heal'], shield: [],
+};
+
+const MOVE_FLAGS = ['interruptible', 'fatal', 'hunts'];
+const MOVE_FIELDS = new Set(['type', 'label', 'color', 'cooldown', 'windup', 'recovery', 'act', 'at', 'calls', ...MOVE_NUMBERS, ...MOVE_FLAGS]);
+
+function validateMove(path, move, phaseCount, profiles, errors) {
+  if (!isRecord(move) || !MOVE_TYPES.includes(move.type)) {
+    errors.add(`${path}.type`, `must be one of ${MOVE_TYPES.join(', ')}`);
+    return;
+  }
+  validatePositiveNumber(`${path}.cooldown`, move.cooldown, errors);
+  for (const field of MOVE_SHAPES[move.type]) validatePositiveNumber(`${path}.${field}`, move[field], errors);
+  for (const field of MOVE_NUMBERS) {
+    if (move[field] !== undefined) validatePositiveNumber(`${path}.${field}`, move[field], errors);
+  }
+  for (const field of MOVE_FLAGS) {
+    if (move[field] !== undefined && typeof move[field] !== 'boolean') errors.add(`${path}.${field}`, 'expected true or false');
+  }
+  for (const field of Object.keys(move)) {
+    if (!MOVE_FIELDS.has(field)) errors.add(`${path}.${field}`, 'unknown field');
+  }
+  if (move.recovery !== undefined) validatePositiveNumber(`${path}.recovery`, move.recovery, errors);
+  if (move.act !== undefined && !MOVE_ACTS.has(move.act)) errors.add(`${path}.act`, `must be one of ${[...MOVE_ACTS].join(', ')}`);
+  if (move.at !== undefined && move.at !== 'self') errors.add(`${path}.at`, 'must be self, or left out');
+  if (move.type === 'ring' && !(move.inner < move.radius)) errors.add(`${path}.inner`, 'must be smaller than the radius');
+  if ((move.phase ?? 0) > phaseCount) errors.add(`${path}.phase`, `there are only ${phaseCount} phases, so this never happens`);
+  if ((move.count ?? 1) > 1 && ['circle', 'line'].includes(move.type)) {
+    validatePositiveNumber(`${path}.${move.type === 'circle' ? 'spread' : 'degrees'}`, move.type === 'circle' ? move.spread : move.degrees, errors);
+  }
+  if (move.type === 'summon' && !hasOwn(profiles, move.calls)) errors.add(`${path}.calls`, `unknown enemy ${move.calls}`);
+  if (['heal', 'shield'].includes(move.type)) return;
+  validatePositiveNumber(`${path}.windup`, move.windup, errors);
+  if (!isText(move.label)) errors.add(`${path}.label`, 'expected a non-empty string');
+  if (!COLOR_PATTERN.test(move.color)) errors.add(`${path}.color`, 'expected a #rrggbb color');
+}
+
+function validateEnemyProfiles(profiles, assets, items, errors) {
   for (const [id, profile] of Object.entries(profiles)) {
     const path = `enemyProfiles.${id}`;
     if (!isRecord(profile)) {
       errors.add(path, 'expected an object');
       continue;
     }
-    if (!PROFILE_KINDS.has(profile.kind)) errors.add(`${path}.kind`, 'must be melee, pulse, support, or warden');
-    for (const field of ['xp', 'damage', 'desiredRange', 'attackRange', 'attackCooldown', 'windup', 'leash']) {
+    if (!STANCES.has(profile.stands)) errors.add(`${path}.stands`, 'must be close or far');
+    if (!isText(profile.name)) errors.add(`${path}.name`, 'expected a non-empty string');
+    if (!hasOwn(assets, profile.assetKey)) errors.add(`${path}.assetKey`, `unknown asset ${profile.assetKey}`);
+    if (!isFiniteNumber(profile.xp) || profile.xp < 0) errors.add(`${path}.xp`, 'expected a non-negative finite number');
+    for (const field of ['height', 'maxHp', 'speed', 'desiredRange', 'attackRange']) {
       validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     }
-    for (const field of ['chaseMult', 'radius', 'heal', 'slamCooldown']) {
+    for (const field of ['shield', 'chaseMult', 'sight', 'floats']) {
       if (profile[field] !== undefined) validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     }
+    // Whoever strikes at arm's length needs to know how hard and how often.
+    if (profile.damage !== undefined) {
+      for (const field of ['damage', 'attackCooldown', 'windup']) validatePositiveNumber(`${path}.${field}`, profile[field], errors);
+    } else if (!profile.moves?.length) errors.add(path, 'can do no harm: give it damage or moves');
+    if (profile.loot !== undefined && !hasOwn(items, profile.loot)) errors.add(`${path}.loot`, `unknown item ${profile.loot}`);
+    if (profile.boss && !isText(profile.title)) errors.add(`${path}.title`, 'a boss needs a title');
+    for (const flag of PROFILE_FLAGS) {
+      if (profile[flag] !== undefined && typeof profile[flag] !== 'boolean') errors.add(`${path}.${flag}`, 'expected true or false');
+    }
+    if (profile.blow !== undefined && !isText(profile.blow)) errors.add(`${path}.blow`, 'expected a non-empty string');
+    const phases = profile.phases ?? [];
+    for (const [index, move] of (profile.moves ?? []).entries()) validateMove(`${path}.moves[${index}]`, move, phases.length, profiles, errors);
+    for (const [index, phase] of phases.entries()) {
+      const at = `${path}.phases[${index}]`;
+      if (!(phase.below > 0 && phase.below < (phases[index - 1]?.below ?? 1))) errors.add(`${at}.below`, 'must be between 0 and the phase before');
+      if (!isText(phase.label)) errors.add(`${at}.label`, 'expected a non-empty string');
+      for (const field of ['haste', 'shield']) {
+        if (phase[field] !== undefined) validatePositiveNumber(`${at}.${field}`, phase[field], errors);
+      }
+    }
   }
+}
+
+// Enemies stand at offsets from the middle of their room.
+function validateEncounters(encounters, roomsById, profiles, errors) {
+  for (const [roomId, groups] of Object.entries(encounters)) {
+    const path = `encounters.${roomId}`;
+    const bounds = roomsById.get(roomId)?.bounds;
+    if (!bounds) {
+      errors.add(path, `unknown room ${roomId}`);
+      continue;
+    }
+    if (!Array.isArray(groups) || groups.length === 0) {
+      errors.add(path, 'expected at least one group');
+      continue;
+    }
+    for (const [index, group] of groups.entries()) {
+      if (!isText(group?.name)) errors.add(`${path}[${index}].name`, 'expected a non-empty string');
+      if (!Array.isArray(group?.foes) || group.foes.length === 0) {
+        errors.add(`${path}[${index}].foes`, 'expected at least one enemy');
+        continue;
+      }
+      for (const [at, [key, x, z, wave = 1]] of group.foes.entries()) {
+        const spot = `${path}[${index}].foes[${at}]`;
+        if (!hasOwn(profiles, key)) errors.add(spot, `unknown enemy ${key}`);
+        if (!isFiniteNumber(x) || !isFiniteNumber(z)
+          || !zoneContains(bounds, (bounds.minX + bounds.maxX) / 2 + x, (bounds.minZ + bounds.maxZ) / 2 + z, 1)) {
+          errors.add(spot, 'must stand inside its room');
+        }
+        if (!Number.isInteger(wave) || wave < 1) errors.add(spot, 'wave must be a whole number from 1');
+      }
+      if (!group.foes.some(([, , , wave = 1]) => wave === 1)) errors.add(`${path}[${index}].foes`, 'nobody is there to begin with');
+    }
+  }
+}
+
+function validateTraps(rooms, errors) {
+  for (const [index, room] of rooms.entries()) {
+    for (const field of ['strength', 'might']) {
+      if (room?.[field] !== undefined) validatePositiveNumber(`rooms[${index}].${field}`, room[field], errors);
+    }
+    if (room?.mood !== undefined && !ROOM_MOODS.has(room.mood)) errors.add(`rooms[${index}].mood`, `unknown mood ${room.mood}`);
+    if (room?.traps !== undefined && !Array.isArray(room.traps)) {
+      errors.add(`rooms[${index}].traps`, 'expected an array');
+      continue;
+    }
+    for (const [at, trap] of (room?.traps ?? []).entries()) {
+      const path = `rooms[${index}].traps[${at}]`;
+      if (!isRecord(trap)) {
+        errors.add(path, 'expected an object');
+        continue;
+      }
+      if (!TRAP_KINDS.has(trap.kind)) errors.add(`${path}.kind`, `must be one of ${[...TRAP_KINDS].join(', ')}`);
+      if (!isText(trap.label)) errors.add(`${path}.label`, 'expected a non-empty string');
+      if (!COLOR_PATTERN.test(trap.color)) errors.add(`${path}.color`, 'expected a #rrggbb color');
+      for (const field of ['radius', 'every', 'warn', 'damage', 'foeDamage']) validatePositiveNumber(`${path}.${field}`, trap[field], errors);
+      if (trap.first !== undefined) validatePositiveNumber(`${path}.first`, trap.first, errors);
+      if (!isRecord(room.bounds) || !zoneContains(room.bounds, trap.x, trap.z, 1)) errors.add(path, 'must lie inside its room');
+    }
+  }
+}
+
+function validatePassages(passages, bell, roomsById, errors) {
+  const inRoom = (roomId, position) => {
+    const bounds = roomsById.get(roomId)?.bounds;
+    return isRecord(bounds) && Array.isArray(position) && position.length === 2 && position.every(isFiniteNumber)
+      && zoneContains(bounds, position[0], position[1]);
+  };
+  for (const [index, passage] of passages.entries()) {
+    const path = `passages[${index}]`;
+    if (!isRecord(passage)) continue;
+    if (!isText(passage.name)) errors.add(`${path}.name`, 'expected a non-empty string');
+    if (!inRoom(passage.roomId, passage.position)) errors.add(`${path}.position`, 'must lie inside its room');
+    if (!inRoom(passage.to?.roomId, passage.to?.position) || passage.to.roomId === passage.roomId) errors.add(`${path}.to`, 'must lead inside another room');
+    if (passage.needs !== undefined && !PASSAGE_NEEDS.has(passage.needs)) errors.add(`${path}.needs`, 'must be warden-spoils');
+  }
+  // The crypt has one way out, and it opens after the Warden.
+  if (!passages.some((passage) => passage?.needs === 'warden-spoils')) errors.add('passages', 'nothing opens with the Warden\'s spoils');
+  if (!inRoom(bell.roomId, bell.position)) errors.add('bell', 'must hang inside its room');
 }
 
 function validateAssetReferences(assets, assetPaths, errors) {
@@ -369,7 +531,8 @@ function validateWorldDataInternal(raw, options, errors) {
   const profiles = isRecord(raw.enemyProfiles) ? raw.enemyProfiles : {};
   const rooms = Array.isArray(raw.rooms) ? raw.rooms : [];
   const corridors = Array.isArray(raw.corridors) ? raw.corridors : [];
-  const enemySpawns = Array.isArray(raw.enemySpawns) ? raw.enemySpawns : [];
+  const encounters = isRecord(raw.encounters) ? raw.encounters : {};
+  const passages = Array.isArray(raw.passages) ? raw.passages : [];
   const chests = Array.isArray(raw.chests) ? raw.chests : [];
   const town = isRecord(raw.town) ? raw.town : null;
   const placements = town?.placements;
@@ -377,14 +540,15 @@ function validateWorldDataInternal(raw, options, errors) {
 
   validateUniqueIds('rooms', rooms, errors);
   validateUniqueIds('corridors', corridors, errors);
-  validateUniqueIds('enemySpawns', enemySpawns, errors);
+  validateUniqueIds('passages', passages, errors);
   validateUniqueIds('chests', chests, errors);
 
   validateActions(actions, errors);
   validateItems(items, actions, errors);
-  validateEnemyProfiles(profiles, errors);
+  validateEnemyProfiles(profiles, assets, items, errors);
   validateDifficulties(raw.difficulties, errors);
   validateBounds('world', raw.world, errors);
+  for (const [id, bounds] of Object.entries(isRecord(raw.regions) ? raw.regions : {})) validateBounds(`regions.${id}`, bounds, errors);
   if (isRecord(raw.town)) validateBounds('town.bounds', town.bounds, errors);
   if (!Array.isArray(placements)) errors.add('town.placements', 'expected an array');
   if (!Array.isArray(npcs)) errors.add('town.npcs', 'expected an array');
@@ -392,13 +556,11 @@ function validateWorldDataInternal(raw, options, errors) {
   const roomsById = new Map(rooms.filter(isRecord).filter((room) => typeof room.id === 'string').map((room) => [room.id, room]));
   validateCorridors(corridors, roomsById, errors);
 
-  for (const [index, spawn] of enemySpawns.entries()) {
-    const path = `enemySpawns[${index}]`;
-    validateActorRecord(path, spawn, assets, errors);
-    if (!isRecord(spawn)) continue;
-    if (typeof spawn.profileKey !== 'string' || !hasOwn(profiles, spawn.profileKey)) errors.add(`${path}.profileKey`, `unknown profile ${spawn.profileKey}`);
-    if (typeof spawn.roomId !== 'string' || !roomsById.has(spawn.roomId)) errors.add(`${path}.roomId`, `unknown room ${spawn.roomId}`);
-    for (const field of ['maxHp', 'speed']) validatePositiveNumber(`${path}.${field}`, spawn[field], errors);
+  validateEncounters(encounters, roomsById, profiles, errors);
+  validateTraps(rooms, errors);
+  validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
+  for (const [index, room] of rooms.entries()) {
+    if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
   }
 
   const chestRoomIds = new Set(roomsById.keys());
@@ -409,7 +571,7 @@ function validateWorldDataInternal(raw, options, errors) {
     validatePosition(`${path}.position`, chest.position, errors);
     if (typeof chest.roomId !== 'string' || !chestRoomIds.has(chest.roomId)) errors.add(`${path}.roomId`, `unknown room ${chest.roomId}`);
     if (!CHEST_KINDS.has(chest.kind)) errors.add(`${path}.kind`, 'must be cache, seal, archive, or final');
-    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, or north');
+    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
     if (chest.kind === 'seal' && !['west', 'east'].includes(chest.branch)) errors.add(`${path}.branch`, 'seal chests require a west or east branch');
     if (chest.kind !== 'seal' && chest.branch !== null && chest.branch !== undefined) errors.add(`${path}.branch`, 'only seal chests may have a branch');
   }

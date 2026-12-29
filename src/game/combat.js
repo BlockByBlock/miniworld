@@ -37,9 +37,11 @@ const ECHO_SECONDS = 0.35;
 const METEOR_FALL_SECONDS = 0.45;
 // Being struck back needs the attacker close by.
 const RIPOSTE_REACH = 4;
+const STAGGER_SECONDS = 0.28;
+const SNARED_PACE = 0.45;
 
-const warden = (enemy) => enemy.profileKey === 'warden';
-const secondsFor = (effect, enemy) => (warden(enemy) ? effect.warden ?? effect.seconds : effect.seconds);
+// Bosses and champions shrug off part of what stops anyone else.
+const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seconds : effect.seconds);
 
 export function createCombatState() {
   return {
@@ -54,6 +56,8 @@ export function createCombatState() {
     empowered: 0,
     spellCount: 0,
     lastStandRoom: null,
+    // Caught in a web, or in someone's curse.
+    snared: 0,
     // What lies on the floor for a while, and what is still about to happen.
     // Both hold plain data only, so a run can be saved in the middle of them.
     zones: [],
@@ -81,6 +85,9 @@ export function createCombat({
 }) {
   // The enemy the hero last struck. Strikers go for it first.
   let focus = null;
+  // Who fell in this burst of ice, and how many bursts are going off inside it.
+  const fallen = [];
+  let bursting = 0;
 
   const abilityFor = (slot) => getKit().abilities[slot];
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
@@ -107,7 +114,7 @@ export function createCombat({
   function moveSpeedMult() {
     const { combat, playerBuffTimer } = getState();
     const surge = combat.surge > 0 ? getKit().passives.killSurge?.speedPct ?? 0 : 0;
-    return (1 + surge) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1);
+    return (1 + surge) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
 
   // How close an enemy has to be for an ability, or null when that never matters.
@@ -162,6 +169,8 @@ export function createCombat({
   function release(slot, target, { echo = false } = {}) {
     const ability = abilityFor(slot);
     const state = getState();
+    // Taken back between the wind-up and now.
+    if (!ability) return;
     if (needsTarget(ability)) {
       const reach = ability.rush ? RUSH_REACH : ability.range + RANGE_GRACE;
       if (!target || target.dead || !canReach(target) || distanceTo(target) > reach) {
@@ -178,7 +187,7 @@ export function createCombat({
       case 'bolt':
         launch(slot, ability, target, () => {
           // A gate may have closed on the target while the bolt was in the air.
-          if (!target.dead && canReach(target)) {
+          if (abilityFor(slot) && !target.dead && canReach(target)) {
             emit('landed', { slot, ability, target });
             strike(slot, target);
           }
@@ -311,10 +320,9 @@ export function createCombat({
     field.moveHero(x1, z1, { how: 'blink' });
     const { combat } = getState();
     combat.summonCount += 1;
-    const image = addCompanion(ability.image.kind, {
+    addCompanion(ability.image.kind, {
       uid: `${ability.image.kind}-${combat.summonCount}`, seconds: ability.image.seconds,
-    });
-    field.putCompanion(image, x, z);
+    }, { x, z });
   }
 
   function placeZone(slot, { x, z }, { seconds, every, turn = 0, follow = false }) {
@@ -496,7 +504,7 @@ export function createCombat({
     if (passives.lowHealthPowerPct) bonus += passives.lowHealthPowerPct * (1 - state.playerHp / state.playerMaxHp);
     const ward = state.playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
     const relic = getRelic()?.damage?.[slot] ?? 1;
-    return (warden(enemy) ? ability.wardenDamage : ability.damage) * (1 + bonus) * ward * relic;
+    return (enemy.boss ? ability.wardenDamage : ability.damage) * (1 + bonus) * ward * relic;
   }
 
   // `tick` marks one of many small hits, from something lying on the floor.
@@ -520,20 +528,46 @@ export function createCombat({
     if (statuses && ability.burn && !enemy.dead) igniteTarget(enemy, ability.burn.damage, ability.burn.seconds);
   }
 
-  // Any hit from an interrupting ability also cancels an ordinary swing.
+  // Any hit from an interrupting ability also cancels an ordinary swing. A leap or
+  // a charge has to be dodged.
   function interrupt(enemy, slot) {
     const attack = enemy.pendingEnemyAttack;
-    if (!attack) return;
+    if (!attack || (attack.kind !== 'melee' && !isInterruptibleAttack(attack))) return;
     enemy.pendingEnemyAttack = null;
     if (isInterruptibleAttack(attack)) emit('interrupted', { enemy, attack, slot });
+  }
+
+  // A shield takes the blow for whoever holds it. Key 2 breaks it at once.
+  function hitShield(enemy, amount, info) {
+    const left = info.slot === 'interrupt' ? 0 : Math.max(0, enemy.shield - amount);
+    const taken = enemy.shield - left;
+    enemy.shield = left;
+    emit(left > 0 ? 'shield-hit' : 'shield-broken', { enemy, amount: taken, ...info });
+  }
+
+  // Something other than the hero hurts an enemy: a trap, or one of their own.
+  const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, Math.round(amount), info);
+
+  function snare(seconds) {
+    const { combat, playerBuffTimer } = getState();
+    if (playerBuffTimer > 0) return;
+    combat.snared = Math.max(combat.snared, seconds);
+    emit('snared', { seconds });
   }
 
   function damageEnemy(enemy, amount, info) {
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
     enemy.awake = true;
+    if (enemy.shield > 0) {
+      hitShield(enemy, amount, info);
+      return;
+    }
     enemy.hp = Math.max(0, enemy.hp - amount);
-    emit('enemy-hit', { enemy, amount, ...info });
+    const staggers = info.source === 'hero' && !info.tick && !enemy.boss && !enemy.champion;
+    // Quick blows stagger briefly, so hammering key 1 cannot hold a foe still.
+    if (staggers) enemy.attackLock = Math.max(enemy.attackLock ?? 0, info.slot === 'attack' ? cooldownFor('attack') * 0.3 : STAGGER_SECONDS);
+    emit('enemy-hit', { enemy, amount, staggers, ...info });
     const state = getState();
     if (info.source === 'hero' && state.combat.lifesteal > 0) {
       healHero(amount * getKit().abilities.guard.lifestealPct, getKit().abilities.guard.name);
@@ -560,14 +594,20 @@ export function createCombat({
     }
     if (passives.frenzyPerKill && state.combat.frenzy > 0) state.combat.frenzy += passives.frenzyPerKill;
     if (info.source === 'hero') for (const slot of passives.readyOnKill ?? []) state.actionCooldowns[slot] = 0;
+    fallen.push(enemy);
     if (passives.icyDeath && wasFrozen) {
       emit('icy-death', { enemy, radius: passives.icyDeath.radius });
+      bursting += 1;
       for (const other of enemiesNear(enemy, passives.icyDeath.radius, enemy)) {
         damageEnemy(other, passives.icyDeath.damage, { source: 'hero', slot: 'interrupt', ability: abilityFor('interrupt') });
       }
+      bursting -= 1;
     }
     syncLevel();
-    if (!listEnemies().some((other) => !other.dead && other.roomId === enemy.roomId)) roomCleared();
+    // One burst can set off the next, and the room is cleared once, after the last.
+    if (bursting > 0) return;
+    const guardian = fallen.splice(0).find(({ calledBy }) => !calledBy);
+    if (guardian && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === guardian.roomId)) roomCleared();
   }
 
   function roomCleared() {
@@ -590,6 +630,20 @@ export function createCombat({
     emit('level-up', { level, gained });
   }
 
+  // Whatever a skill left on the floor, in the air, or on the hero goes with it.
+  function endWhatNobodyKnows({ abilities }) {
+    const { combat } = getState();
+    const needs = {
+      return: 'returnsAfter', aftershock: 'aftershock', meteor: 'meteors', 'meteor-lands': 'meteors',
+    };
+    combat.pending = combat.pending.filter(({ type, slot }) => abilities[slot] && (!needs[type] || abilities[slot][needs[type]]));
+    if (!abilities.key7 || abilities.key7.kind !== 'wall') combat.wall = 0;
+    if (!abilities.key3?.empower) combat.empowered = 0;
+    const over = combat.zones.filter(({ slot, follow }) => !abilities[slot] || (follow && !abilities[slot].spin));
+    combat.zones = combat.zones.filter((zone) => !over.includes(zone));
+    for (const zone of over) emit('zone-over', { zone });
+  }
+
   // After learning or taking back a skill: vitality, beasts, and anything still
   // under way follow the new kit.
   function kitChanged() {
@@ -598,7 +652,7 @@ export function createCombat({
     // Both ways alike, or taking a skill back and forth would heal.
     state.playerHp = Math.max(1, Math.min(state.playerHp + kit.maxHp - state.playerMaxHp, kit.maxHp));
     state.playerMaxHp = kit.maxHp;
-    state.combat.zones = state.combat.zones.filter(({ slot }) => kit.abilities[slot]);
+    endWhatNobodyKnows(kit);
     for (let index = state.companions.length - 1; index >= 0; index -= 1) {
       const companion = state.companions[index];
       if (!kit.companions[companion.kind]) {
@@ -646,6 +700,8 @@ export function createCombat({
   function hurtHero(raw, info) {
     const state = getState();
     const { combat } = state;
+    // Several blows can land in the same moment, and nobody falls twice.
+    if (state.playerHp <= 0) return;
     const { abilities, passives } = getKit();
     const frenzy = combat.frenzy > 0 ? abilities.signature.damageTakenMult ?? 1 : 1;
     const wall = combat.wall > 0 ? abilities.key7.damageTakenMult : 1;
@@ -655,12 +711,15 @@ export function createCombat({
     const saved = state.playerHp <= 0 && survives();
     emit('hero-hit', { amount, absorbed, ...info });
     if (saved) emit('last-stand', {});
+    if (state.playerHp <= 0) {
+      emit('hero-down', info);
+      return;
+    }
     const { attacker } = info;
     if (passives.riposte && (absorbed || combat.wall > 0) && attacker && !attacker.dead && distanceTo(attacker) <= RIPOSTE_REACH) {
       emit('riposte', { enemy: attacker });
       damageEnemy(attacker, passives.riposte, { source: 'hero', slot: 'interrupt', ability: abilities.interrupt });
     }
-    if (state.playerHp <= 0) emit('hero-down', info);
   }
 
   // Whether something keeps the hero alive through a blow that should kill.
@@ -696,14 +755,15 @@ export function createCombat({
     getKit(), kind, difficultyMultipliers(getState().difficulty, difficulties).enemyDamageMult,
   );
 
-  function addCompanion(kind, options) {
+  // Beside the hero, unless they belong somewhere else.
+  function addCompanion(kind, options, spot = null) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
     companion.maxHp = maxHpOf(kind);
     companion.hp = companion.maxHp;
     getState().companions.push(companion);
     placeCompanion(companion);
+    if (spot) field.putCompanion(companion, spot.x, spot.z);
     emit('companion-up', { companion });
-    return companion;
   }
 
   // The companions a hero has at the start of a run, plus any already summoned
@@ -753,7 +813,7 @@ export function createCombat({
     const { companions, passives } = getKit();
     const definition = companions[companion.kind];
     const mark = target === focus ? 1 + (passives.markPct ?? 0) : 1;
-    const damage = warden(target) ? definition.wardenDamage : definition.damage;
+    const damage = target.boss ? definition.wardenDamage : definition.damage;
     damageEnemy(target, Math.round(damage * scale * mark), {
       source: 'companion', companion, definition, label,
     });
@@ -814,7 +874,7 @@ export function createCombat({
     }
     const warded = state.playerBuffTimer > 0;
     state.playerBuffTimer = countDown(state.playerBuffTimer);
-    for (const timer of ['frenzy', 'lifesteal', 'shelter', 'surge', 'packFrenzy', 'wall']) {
+    for (const timer of ['frenzy', 'lifesteal', 'shelter', 'surge', 'packFrenzy', 'wall', 'snared']) {
       state.combat[timer] = countDown(state.combat[timer]);
     }
     if (warded && state.playerBuffTimer === 0) burstWard();
@@ -831,7 +891,7 @@ export function createCombat({
       const { x, z } = positionOf(enemy);
       const distance = Math.hypot(x - hero.x, z - hero.z) || 1;
       damageEnemy(enemy, burst.damage, { source: 'hero', slot: 'guard', ability: abilityFor('guard') });
-      if (!enemy.dead && !warden(enemy)) field.pushEnemy(enemy, ((x - hero.x) / distance) * burst.push, ((z - hero.z) / distance) * burst.push);
+      if (!enemy.dead && !enemy.boss) field.pushEnemy(enemy, ((x - hero.x) / distance) * burst.push, ((z - hero.z) / distance) * burst.push);
     }
   }
 
@@ -840,6 +900,15 @@ export function createCombat({
       const amount = advanceBurn(enemy, delta);
       if (amount > 0) damageEnemy(enemy, amount, { source: 'burn' });
     }
+  }
+
+  // Whatever is on the floor or in the air stays behind when the hero leaves by
+  // the stairs.
+  function leaveBehind() {
+    const { combat } = getState();
+    combat.pending = [];
+    for (const zone of combat.zones.splice(0)) emit('zone-over', { zone });
+    focus = null;
   }
 
   function clearEffects() {
@@ -856,7 +925,9 @@ export function createCombat({
     blockReason,
     clearEffects,
     cooldownFor,
+    leaveBehind,
     hurt,
+    hurtFoe,
     healHero,
     kitChanged,
     moveSpeedMult,
@@ -867,6 +938,7 @@ export function createCombat({
     resetCompanions,
     revive,
     roomCleared,
+    snare,
     syncLevel,
     tick,
     tickBurns,

@@ -187,7 +187,7 @@ const VOLUME_FRAG = /* glsl */ `
     float facing = abs(dot(normalize(vNormal), normalize(vToCamera)));
     // rim 0: a soft body that melts at its outline. rim 1: a thin glassy shell.
     float body = mix(smoothstep(0.0, 0.65, facing), 0.12 + pow(max(1.0 - facing, 0.0), 2.2) * 1.5, vLook.z);
-    float ends = mix(1.0, smoothstep(1.0, 0.45, vHeight) * smoothstep(-0.02, 0.06, vHeight), vLook.w);
+    float ends = mix(1.0, (1.0 - smoothstep(0.45, 1.0, vHeight)) * smoothstep(-0.02, 0.06, vHeight), vLook.w);
     float gone = mix(1.0 - vLook.y, 1.05, vLook.x) + (1.0 - ends) * 0.35;
     float shape = smoothstep(gone * 0.72, gone * 0.72 + 0.24, density) * body * ends;
     float alpha = min(shape * vColor.a, 1.0);

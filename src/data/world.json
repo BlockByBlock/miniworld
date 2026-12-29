@@ -20,6 +20,34 @@
     "skeletonMage": "/assets/models/chars/enemies/skeleton_mage.glb",
     "skeletonRogue": "/assets/models/chars/enemies/skeleton_rogue.glb",
     "skeletonMinion": "/assets/models/chars/enemies/skeleton_minion.glb",
+    "skeletonShield": "/assets/models/chars/enemies/skeleton_warrior.glb",
+    "imp": "/assets/models/chars/enemies/demon.glb",
+    "fiend": "/assets/models/chars/enemies/demonalt.glb",
+    "toad": "/assets/models/chars/enemies/frog.glb",
+    "spitter": "/assets/models/chars/enemies/glubevolved.glb",
+    "wraith": "/assets/models/chars/enemies/ghost.glb",
+    "spider": "/assets/models/chars/enemies/spider.glb",
+    "golem": "/assets/models/chars/enemies/goblin.glb",
+    "raptor": "/assets/models/chars/enemies/velociraptor.glb",
+    "shaman": "/assets/models/chars/enemies/tribal.glb",
+    "ogre": "/assets/models/chars/enemies/orc.glb",
+    "drake": "/assets/models/chars/enemies/dragonevolved.glb",
+    "mimic": "/assets/models/dungeon/chest_mimic.glb",
+    "spikes": "/assets/models/dungeon/floor_tile_big_spikes.glb",
+    "grate": "/assets/models/dungeon/floor_tile_big_grate.glb",
+    "stairs": "/assets/models/dungeon/stairs_wide.glb",
+    "pillar": "/assets/models/dungeon/pillar_decorated.glb",
+    "feastTable": "/assets/models/dungeon/table_long_decorated_a.glb",
+    "candleShelf": "/assets/models/dungeon/shelf_small_candles.glb",
+    "openGrave": "/assets/models/dungeon/floor_dirt_grave.glb",
+    "mushroom": "/assets/models/foliage/mushroom.glb",
+    "rockA": "/assets/models/foliage/rock_1.glb",
+    "rockB": "/assets/models/foliage/rock_2.glb",
+    "rockC": "/assets/models/foliage/rock_3.glb",
+    "tent": "/assets/models/biome/camp_tent.glb",
+    "campfire": "/assets/models/biome/camp_fire_pit.glb",
+    "signpost": "/assets/models/biome/camp_signpost.glb",
+    "bedroll": "/assets/models/biome/camp_bedroll.glb",
     "skeletonStaff": "/assets/models/weapons/skeleton_staff.glb",
     "skeletonAxe": "/assets/models/weapons/skeleton_axe.glb",
     "floorTile": "/assets/models/dungeon/floor_tile_small.glb",
@@ -137,6 +165,34 @@
       "description": "Interrupt cooldown -25%.",
       "cooldown": { "interrupt": 0.75 }
     },
+    "slagHeart": {
+      "name": "Slagheart",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "⬢",
+      "color": "#ff8a3c",
+      "description": "Keys 3, 7 and 8 are ready 25% sooner.",
+      "cooldown": { "key3": 0.75, "key7": 0.75, "key8": 0.75 }
+    },
+    "greedTooth": {
+      "name": "Greedmaw Tooth",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "▼",
+      "color": "#ffc23c",
+      "description": "Main attack damage +35%.",
+      "damage": { "attack": 1.35 }
+    },
+    "broodFang": {
+      "name": "Brood Fang",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "✦",
+      "color": "#a8e08a",
+      "description": "Heal is ready 30% sooner, and keys 3, 7 and 8 hit 15% harder.",
+      "damage": { "key3": 1.15, "key7": 1.15, "key8": 1.15 },
+      "cooldown": { "heal": 0.7 }
+    },
     "wardenRelic": {
       "name": "Warden Relic",
       "kind": "equipment",
@@ -148,67 +204,174 @@
     }
   },
   "enemyProfiles": {
+    "husk": {
+      "stands": "close", "name": "Crypt Husk", "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+    },
     "guard": {
-      "kind": "melee",
-      "xp": 10,
-      "damage": 2,
-      "desiredRange": 1.72,
-      "attackRange": 2.25,
-      "attackCooldown": 1.9,
-      "windup": 0.32,
-      "leash": 9
+      "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+    },
+    "bulwark": {
+      "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "loot": "ossuaryEdge", "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
     },
     "rusher": {
-      "kind": "melee",
-      "xp": 8,
-      "damage": 3,
-      "desiredRange": 1.6,
-      "attackRange": 2.2,
-      "attackCooldown": 1.65,
-      "windup": 0.24,
-      "chaseMult": 1.55,
-      "leash": 10
+      "stands": "close", "name": "Bone Reaver", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
     },
     "pulser": {
-      "kind": "pulse",
-      "xp": 12,
-      "damage": 5,
-      "desiredRange": 5.4,
-      "attackRange": 7.2,
-      "attackCooldown": 3.6,
-      "windup": 1.4,
-      "radius": 1.8,
-      "leash": 8
+      "stands": "far", "name": "Grave Ringer", "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "loot": "frostRune", "desiredRange": 5.4, "attackRange": 7.2,
+      "moves": [
+        {"type": "circle", "label": "DEATH PULSE", "color": "#d57a62", "radius": 1.8, "damage": 6, "windup": 1.4, "cooldown": 3.6, "first": 1.2, "range": 7.2}
+      ]
     },
     "support": {
-      "kind": "support",
-      "xp": 11,
-      "damage": 3,
-      "desiredRange": 5.8,
-      "attackRange": 7.5,
-      "attackCooldown": 4.2,
-      "windup": 1.4,
-      "radius": 1.35,
-      "heal": 10,
-      "leash": 8
+      "stands": "far", "name": "Dust Acolyte", "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "loot": "emberCharm", "desiredRange": 5.8, "attackRange": 7.5,
+      "moves": [
+        {"type": "heal", "heal": 14, "cooldown": 4.4, "first": 3},
+        {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 3, "windup": 1.4, "cooldown": 4.2, "first": 1.6, "range": 7.5}
+      ]
+    },
+    "caller": {
+      "stands": "far", "name": "Bone Caller", "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "loot": "emberCharm", "desiredRange": 6.4, "attackRange": 8,
+      "moves": [
+        {"type": "summon", "label": "RAISE THE DEAD", "color": "#7fd05a", "calls": "husk", "count": 2, "windup": 2.1, "cooldown": 10, "first": 2.2},
+        {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 4, "windup": 1.45, "cooldown": 4, "first": 1, "range": 8}
+      ]
+    },
+    "imp": {
+      "stands": "close", "name": "Cinder Imp", "assetKey": "imp", "height": 1.15, "maxHp": 46, "speed": 1.9, "xp": 5, "floats": 0.35, "desiredRange": 1.4, "attackRange": 1.8,
+      "moves": [
+        {"type": "burst", "label": "BLAZE OUT", "color": "#ff6a1c", "radius": 2.3, "damage": 8, "foeDamage": 95, "fatal": true, "windup": 1.1, "cooldown": 2.4, "first": 0.4, "range": 1.9}
+      ]
+    },
+    "fiend": {
+      "stands": "far", "name": "Ember Fiend", "assetKey": "fiend", "height": 1.7, "maxHp": 180, "speed": 1.0, "xp": 10, "loot": "healingDraft", "desiredRange": 5.6, "attackRange": 8,
+      "moves": [
+        {"type": "line", "label": "FIRE LANCE", "color": "#ff8a3c", "length": 9, "width": 1.2, "damage": 6, "windup": 1.45, "cooldown": 3.6, "first": 1.2, "range": 8}
+      ]
+    },
+    "toad": {
+      "stands": "close", "name": "Mire Toad", "assetKey": "toad", "height": 1.3, "maxHp": 150, "speed": 1.15, "xp": 9, "loot": "healingDraft", "damage": 2, "desiredRange": 1.5, "attackRange": 2.1, "attackCooldown": 1.8, "windup": 0.3,
+      "moves": [
+        {"type": "leap", "label": "POUNCE", "hunts": true, "color": "#3cc6d8", "radius": 1.7, "damage": 6, "windup": 0.9, "cooldown": 4.6, "first": 1.2, "range": 9, "minRange": 2.6, "interruptible": false, "act": "leap"}
+      ]
+    },
+    "spitter": {
+      "stands": "far", "name": "Brine Spitter", "assetKey": "spitter", "height": 1.35, "maxHp": 110, "speed": 1.1, "xp": 8, "loot": "healingDraft", "floats": 0.5, "desiredRange": 6.6, "attackRange": 9.5,
+      "moves": [
+        {"type": "line", "label": "BRINE", "hunts": true, "color": "#6fb4ff", "length": 10.5, "width": 0.9, "damage": 4, "windup": 0.8, "cooldown": 2.7, "first": 1, "range": 9.5, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "wraith": {
+      "stands": "close", "name": "Pale Wraith", "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "loot": "frostRune", "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
+      "moves": [
+        {"type": "blink", "label": "COLD GRASP", "color": "#9a69cf", "radius": 1.5, "damage": 6, "windup": 0.8, "cooldown": 5.6, "first": 2.4, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "spider": {
+      "stands": "close", "name": "Web Crawler", "assetKey": "spider", "height": 0.72, "maxHp": 52, "speed": 1.8, "xp": 4, "damage": 1, "desiredRange": 1.4, "attackRange": 1.95, "attackCooldown": 1.4, "windup": 0.24
+    },
+    "raptor": {
+      "stands": "close", "name": "Thornstalker", "assetKey": "raptor", "height": 1.45, "maxHp": 165, "speed": 1.9, "xp": 10, "loot": "healingDraft", "damage": 3, "desiredRange": 1.8, "attackRange": 2.4, "attackCooldown": 1.7, "windup": 0.26,
+      "moves": [
+        {"type": "charge", "label": "POUNCE", "hunts": true, "color": "#7fd05a", "length": 7.5, "width": 1.3, "damage": 7, "windup": 0.75, "cooldown": 5, "first": 1.4, "range": 8, "minRange": 2.8, "interruptible": false, "act": "leap"}
+      ]
+    },
+    "shaman": {
+      "stands": "far", "name": "Grove Mask", "assetKey": "shaman", "height": 1.65, "maxHp": 200, "speed": 1.0, "xp": 11, "loot": "emberCharm", "floats": 0.3, "desiredRange": 6, "attackRange": 8.5,
+      "moves": [
+        {"type": "heal", "heal": 18, "cooldown": 4.6, "first": 3},
+        {"type": "circle", "label": "TANGLEROOT", "hunts": true, "color": "#7fd05a", "radius": 1.9, "damage": 3, "snare": 1.8, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
+      ]
+    },
+    "ogre": {
+      "stands": "close", "name": "Bramble Ogre", "assetKey": "ogre", "height": 2.35, "maxHp": 400, "speed": 1.0, "xp": 16, "loot": "ossuaryEdge", "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 2.4, "windup": 0.5,
+      "moves": [
+        {"type": "circle", "at": "self", "label": "GROUND SLAM", "color": "#ff8a3c", "radius": 3.1, "damage": 10, "windup": 1.35, "cooldown": 6, "first": 2, "range": 3.4, "act": "slam"}
+      ]
+    },
+    "slagGolem": {
+      "stands": "close", "name": "Slagheart", "title": "a stone giant with a shield of slag", "assetKey": "golem", "height": 2.9, "maxHp": 1150, "shield": 240, "speed": 0.95, "xp": 0, "loot": "slagHeart", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.2, "attackCooldown": 2.6, "windup": 0.55,
+      "moves": [
+        {"type": "shield", "cooldown": 16, "first": 14},
+        {"type": "circle", "at": "self", "label": "QUAKE", "color": "#ff8a3c", "radius": 3.9, "damage": 11, "windup": 1.35, "cooldown": 7, "first": 3, "range": 4.4, "act": "slam"},
+        {"type": "line", "label": "MAGMA RIFTS", "color": "#ff6a1c", "count": 3, "degrees": 32, "length": 11, "width": 1.5, "damage": 8, "windup": 1.45, "cooldown": 8.5, "first": 5.5, "act": "slam"}
+      ]
+    },
+    "greedmaw": {
+      "stands": "close", "name": "Greedmaw", "title": "treasure with teeth", "assetKey": "mimic", "height": 1.5, "maxHp": 1050, "speed": 1.7, "xp": 0, "loot": "greedTooth", "boss": true, "champion": true, "disguised": true, "sight": 4.6, "hops": true, "damage": 5, "desiredRange": 1.9, "attackRange": 2.6, "attackCooldown": 1.8, "windup": 0.3,
+      "moves": [
+        {"type": "leap", "label": "SNAP", "hunts": true, "color": "#ffc23c", "radius": 2.1, "damage": 10, "windup": 0.85, "cooldown": 4.4, "first": 1.4, "range": 11, "minRange": 2.4, "interruptible": false, "act": "leap"},
+        {"type": "line", "label": "COIN VOLLEY", "color": "#ffc23c", "count": 5, "degrees": 26, "length": 10, "width": 1, "damage": 8, "windup": 1.45, "cooldown": 7, "first": 4, "act": "cast"}
+      ]
+    },
+    "broodmother": {
+      "stands": "close", "name": "Broodmother", "title": "mother of every web in the crypt", "assetKey": "spider", "height": 2.1, "maxHp": 1100, "speed": 1.3, "xp": 0, "loot": "broodFang", "boss": true, "champion": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.9, "windup": 0.36,
+      "moves": [
+        {"type": "summon", "label": "HATCH", "color": "#7fd05a", "calls": "spider", "count": 4, "windup": 1.6, "cooldown": 12, "first": 3},
+        {"type": "circle", "label": "WEB", "color": "#d8dcf0", "count": 3, "spread": 3.2, "radius": 1.8, "damage": 4, "snare": 2.2, "windup": 1.45, "cooldown": 6.5, "first": 1.4, "range": 11},
+        {"type": "charge", "label": "SKITTER", "color": "#9a69cf", "length": 10, "width": 2, "damage": 11, "windup": 0.95, "cooldown": 7.5, "first": 5, "minRange": 3, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "tyrant": {
+      "stands": "close", "name": "The Ashen Tyrant", "title": "lord of the burning wing", "assetKey": "fiend", "height": 3.1, "maxHp": 1000, "speed": 1.25, "xp": 30, "loot": "emberCharm", "boss": true, "damage": 5, "desiredRange": 2.5, "attackRange": 3.2, "attackCooldown": 2.1, "windup": 0.45,
+      "phases": [
+        {"below": 0.5, "label": "The Tyrant sets the air on fire!", "haste": 0.15}
+      ],
+      "moves": [
+        {"type": "charge", "label": "INFERNAL CHARGE", "color": "#ff6a1c", "length": 13, "width": 2.2, "damage": 15, "dazed": 2.6, "windup": 1.1, "cooldown": 8, "first": 3, "minRange": 2, "interruptible": false, "act": "strike"},
+        {"type": "summon", "label": "CALL IMPS", "color": "#ff8a3c", "calls": "imp", "count": 3, "windup": 1.6, "cooldown": 15, "first": 8},
+        {"type": "line", "label": "FLAME LANCES", "color": "#ff8a3c", "count": 3, "degrees": 28, "length": 12, "width": 1.3, "damage": 11, "windup": 1.45, "cooldown": 7, "first": 5.5},
+        {"type": "circle", "label": "RAIN OF ASH", "color": "#ff6a1c", "count": 5, "spread": 4, "radius": 1.8, "damage": 11, "windup": 1.45, "cooldown": 7.5, "first": 1.5, "phase": 1}
+      ]
+    },
+    "gulper": {
+      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "loot": "frostRune", "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
+      "phases": [
+        {"below": 0.5, "label": "Old Gulper drinks the flood and hardens!", "haste": 0.15, "shield": 170}
+      ],
+      "moves": [
+        {"type": "leap", "label": "BELLYFLOP", "color": "#3cc6d8", "radius": 2.8, "damage": 15, "windup": 1.05, "cooldown": 4.8, "first": 2, "interruptible": false, "act": "leap"},
+        {"type": "line", "label": "TIDAL SPIT", "color": "#6fb4ff", "count": 5, "degrees": 24, "length": 12, "width": 1.2, "damage": 11, "windup": 1.45, "cooldown": 7.5, "first": 4.5},
+        {"type": "ring", "label": "WHIRLPOOL", "color": "#3cc6d8", "inner": 2.7, "radius": 7.6, "damage": 12, "windup": 1.45, "cooldown": 11, "first": 7, "act": "slam"},
+        {"type": "summon", "label": "CROAK", "color": "#7fd05a", "calls": "toad", "count": 2, "windup": 1.6, "cooldown": 18, "first": 2, "phase": 1}
+      ]
     },
     "warden": {
-      "kind": "warden",
-      "xp": 10,
-      "damage": 5,
-      "desiredRange": 1.9,
-      "attackRange": 2.5,
-      "attackCooldown": 2.15,
-      "windup": 0.38,
-      "leash": 11,
-      "slamCooldown": 6.4
+      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "loot": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
+      "phases": [
+        {"below": 0.55, "label": "The Crypt Warden tears open the dark. Keep moving.", "haste": 0.2}
+      ],
+      "moves": [
+        {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 3.9, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3.5, "range": 5.5, "act": "slam"},
+        {"type": "ring", "label": "BELL TOLL", "color": "#e0509a", "inner": 3, "radius": 9, "damage": 12, "windup": 1.5, "cooldown": 12, "first": 8, "act": "slam"},
+        {"type": "summon", "label": "CALL THRALLS", "color": "#9a69cf", "calls": "rusher", "count": 2, "windup": 1.6, "cooldown": 22, "first": 1, "phase": 1},
+        {"type": "circle", "label": "SOUL COLLAPSE", "color": "#9a69cf", "count": 3, "spread": 3.6, "radius": 2.35, "damage": 16, "windup": 1.48, "cooldown": 5.2, "first": 3, "range": 9, "phase": 1},
+        {"type": "line", "label": "SPOKES OF THE GRAVE", "color": "#e0509a", "count": 6, "degrees": 60, "length": 13, "width": 1.6, "damage": 14, "windup": 1.5, "cooldown": 9, "first": 6, "phase": 1, "act": "slam"}
+      ]
+    },
+    "drake": {
+      "stands": "close", "name": "Gloamwing", "title": "the drake that keeps the old road", "assetKey": "drake", "height": 3.6, "maxHp": 1900, "speed": 1.35, "xp": 40, "loot": "healingDraft", "boss": true, "floats": 0.7, "damage": 6, "desiredRange": 2.8, "attackRange": 3.5, "attackCooldown": 2.0, "windup": 0.42,
+      "phases": [
+        {"below": 0.66, "label": "Gloamwing calls its hunters from the trees!", "haste": 0.1},
+        {"below": 0.33, "label": "Gloamwing burns with rage!", "haste": 0.25}
+      ],
+      "moves": [
+        {"type": "line", "label": "DRAKEFIRE", "color": "#ff6a1c", "length": 14, "width": 3.6, "damage": 16, "windup": 1.45, "cooldown": 7, "first": 3, "act": "cast"},
+        {"type": "leap", "label": "DIVE", "hunts": true, "color": "#ffc23c", "radius": 3.2, "damage": 16, "windup": 1.15, "cooldown": 8, "first": 5.5, "minRange": 3, "interruptible": false, "act": "leap"},
+        {"type": "ring", "label": "WING STORM", "color": "#c8e4a0", "inner": 3.1, "radius": 9.5, "damage": 12, "windup": 1.5, "cooldown": 13, "first": 9, "act": "slam"},
+        {"type": "summon", "label": "HUNTING CRY", "color": "#7fd05a", "calls": "raptor", "count": 2, "windup": 1.6, "cooldown": 24, "first": 0.8, "phase": 1},
+        {"type": "circle", "label": "EMBER RAIN", "color": "#ff6a1c", "count": 6, "spread": 4.6, "radius": 2, "damage": 12, "windup": 1.45, "cooldown": 6.5, "first": 2, "phase": 2}
+      ]
     }
   },
   "world": {
-    "minX": -59,
-    "maxX": 59,
-    "minZ": -51,
+    "minX": -62,
+    "maxX": 66,
+    "minZ": -184,
     "maxZ": 37
+  },
+  "regions": {
+    "crypt": { "minX": -62, "maxX": 66, "minZ": -74, "maxZ": 37 },
+    "forest": { "minX": -26, "maxX": 58, "minZ": -188, "maxZ": -96 }
   },
   "town": {
     "bounds": {
@@ -226,7 +389,7 @@
       { "id": "town-well", "assetKey": "townWell", "position": [0, 3.4], "height": 2.9, "colliderWidth": 2.8, "colliderDepth": 2.8 },
       { "id": "town-archery-range", "assetKey": "townArcheryRange", "position": [5.4, 10.2], "height": 5, "rotationY": 1.5707963267948966 },
       { "id": "town-target", "assetKey": "townTarget", "position": [8.1, 10.2], "height": 1.7, "rotationY": 1.5707963267948966 },
-      { "id": "town-arch-gate", "assetKey": "archGate", "position": [0, 14.2], "width": 4.8, "height": 4.4 },
+      { "id": "town-arch-gate", "assetKey": "archGate", "position": [0, 15.4], "width": 4.8, "height": 4.4 },
       { "id": "town-market-stand-a", "assetKey": "townMarketStandA", "position": [-12.2, 0.8], "height": 2.1, "rotationY": 1.5707963267948966 },
       { "id": "town-market-stand-b", "assetKey": "townMarketStandB", "position": [-9.4, 0.8], "height": 1.9, "rotationY": 1.5707963267948966 },
       { "id": "town-cart", "assetKey": "townCart", "position": [-6.7, -0.8], "height": 2.9, "rotationY": 0, "colliderWidth": 1.8, "colliderDepth": 3.4 },
@@ -245,8 +408,8 @@
       {"id": "town-lamp-north-east", "assetKey": "postLantern", "position": [3.2, -1.6], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
       {"id": "town-lamp-square", "assetKey": "postLantern", "position": [-3.4, 6.9], "height": 3.3, "rotationY": 1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
       {"id": "town-lamp-gate", "assetKey": "postLantern", "position": [3.5, 13.2], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
-      {"id": "town-lantern-gate", "assetKey": "jackOLantern", "position": [-3.1, 13.9], "height": 0.95, "rotationY": 0.5, "colliderWidth": 0.8, "colliderDepth": 0.8},
-      {"id": "town-lantern-gate-east", "assetKey": "jackOLantern", "position": [3.1, 14.5], "height": 0.75, "rotationY": -0.4},
+      {"id": "town-lantern-gate", "assetKey": "jackOLantern", "position": [-3.1, 15.1], "height": 0.95, "rotationY": 0.5, "colliderWidth": 0.8, "colliderDepth": 0.8},
+      {"id": "town-lantern-gate-east", "assetKey": "jackOLantern", "position": [3.1, 15.7], "height": 0.75, "rotationY": -0.4},
       {"id": "town-pumpkin-tavern", "assetKey": "pumpkin", "position": [-3.7, -5.1], "height": 0.7, "rotationY": 0.4, "colliderWidth": 0.8, "colliderDepth": 0.8},
       {"id": "town-pumpkin-tavern-small", "assetKey": "pumpkin", "position": [-4.4, -4.7], "height": 0.45, "rotationY": 1.1},
       {"id": "town-lantern-home-a", "assetKey": "jackOLantern", "position": [-7.5, -4.4], "height": 0.75, "rotationY": 0.6, "colliderWidth": 0.7, "colliderDepth": 0.7},
@@ -318,81 +481,155 @@
     ]
   },
   "rooms": [
-    { "id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": { "minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34 }, "openings": { "north": [[-4, 4]] } },
-    { "id": "hub", "label": "The Bell Hub", "branch": null, "bounds": { "minX": -14, "maxX": 14, "minZ": 2, "maxZ": 18 }, "openings": { "south": [[-4, 4]], "west": [[4, 12]], "east": [[4, 12]], "north": [[-4, 4]] } },
-    { "id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": { "minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16 }, "openings": { "east": [[4, 12]], "west": [[4, 12]] } },
-    { "id": "westBurial", "label": "Ashen Gallery", "branch": "west", "bounds": { "minX": -56, "maxX": -38, "minZ": 2, "maxZ": 16 }, "openings": { "east": [[4, 12]], "north": [[-50, -44]] } },
-    { "id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": { "minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0 }, "openings": { "south": [[-50, -44]] } },
-    { "id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": { "minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16 }, "openings": { "west": [[4, 12]], "east": [[4, 12]] } },
-    { "id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": { "minX": 38, "maxX": 56, "minZ": 2, "maxZ": 16 }, "openings": { "west": [[4, 12]], "north": [[44, 50]] } },
-    { "id": "eastReliquary", "label": "The Reliquary", "branch": "east", "bounds": { "minX": 38, "maxX": 56, "minZ": -16, "maxZ": 0 }, "openings": { "south": [[44, 50]] } },
-    { "id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": { "minX": -12, "maxX": 12, "minZ": -16, "maxZ": -4 }, "openings": { "south": [[-4, 4]], "north": [[-4, 4]] } },
-    { "id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": { "minX": -12, "maxX": 12, "minZ": -32, "maxZ": -18 }, "openings": { "south": [[-4, 4]], "north": [[-4, 4]] } },
-    { "id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": { "minX": -16, "maxX": 16, "minZ": -50, "maxZ": -34 }, "openings": { "south": [[-4, 4]] } }
+    {"id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": {"minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34}, "openings": {"north": [[-4, 4]]}},
+    {"id": "hub", "label": "The Bell Hub", "branch": null, "bounds": {"minX": -14, "maxX": 14, "minZ": -6, "maxZ": 18}, "openings": {"south": [[-4, 4]], "west": [[4, 12], [-6, 0]], "east": [[4, 12], [-6, 0]], "north": [[-4, 4]]}},
+    {"id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16}, "openings": {"east": [[4, 12]], "west": [[4, 12]]}, "strength": 0.85},
+    {"id": "westBurial", "label": "The Ember Nave", "branch": "west", "bounds": {"minX": -58, "maxX": -38, "minZ": 2, "maxZ": 18}, "openings": {"east": [[4, 12]], "north": [[-50, -44]]}, "strength": 0.95, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": 6, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -44, "z": 14, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -54, "z": 13, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0}, "openings": {"south": [[-50, -44]], "east": [[-12, -4]], "north": [[-50, -44]]}, "strength": 1.05},
+    {"id": "westCourt", "label": "The Cinder Court", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": -18, "maxZ": 0}, "openings": {"west": [[-12, -4]], "east": [[-6, 0]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -30, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -22, "z": -13, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "slagPit", "label": "The Slag Pit", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -38, "maxZ": -20}, "openings": {"south": [[-50, -44]]}, "might": 1.2, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": -25, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -42, "z": -33, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": {"minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "east": [[4, 12]]}, "strength": 0.85},
+    {"id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": {"minX": 38, "maxX": 62, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "north": [[52, 58]]}, "strength": 0.95},
+    {"id": "eastCistern", "label": "The Cistern", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -16, "maxZ": 0}, "openings": {"south": [[52, 58]], "west": [[-12, -4]], "north": [[50, 56]]}, "strength": 1.05, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 48, "z": -3.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 58, "z": -12, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 49, "z": -12.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "eastCourt", "label": "The Tidal Court", "branch": "east", "bounds": {"minX": 18, "maxX": 38, "minZ": -18, "maxZ": 0}, "openings": {"east": [[-12, -4]], "west": [[-6, 0]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 23, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 33, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "reliquary", "label": "The Reliquary", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -38, "maxZ": -20}, "openings": {"south": [[50, 56]]}, "might": 1.2, "mood": "reliquary"},
+    {"id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -26, "maxZ": -12}, "openings": {"south": [[-4, 4]], "west": [[-26, -20]], "north": [[-4, 4]]}, "strength": 1.4, "might": 1.35},
+    {"id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": {"minX": -36, "maxX": -18, "minZ": -40, "maxZ": -20}, "openings": {"east": [[-26, -20], [-40, -32]]}, "strength": 1.45, "might": 1.4},
+    {"id": "northEcho", "label": "Hall of Echoes", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -46, "maxZ": -32}, "openings": {"west": [[-40, -32]], "south": [[-4, 4]], "east": [[-44, -36]], "north": [[-4, 4]]}, "strength": 1.5, "might": 1.45, "traps": [{"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": -8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 4}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 0, "z": -42, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "webCellar", "label": "The Web Cellar", "branch": "north", "bounds": {"minX": 18, "maxX": 36, "minZ": -48, "maxZ": -30}, "openings": {"west": [[-44, -36]]}, "strength": 1.25, "might": 1.4},
+    {"id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": {"minX": -16, "maxX": 16, "minZ": -70, "maxZ": -50}, "openings": {"south": [[-4, 4]]}, "strength": 1.35, "might": 1.4, "mood": "warden"},
+    {"id": "forestEdge", "label": "The Gloamwood", "branch": "forest", "bounds": {"minX": -10, "maxX": 10, "minZ": -116, "maxZ": -102}, "openings": {"north": [[-4, 4]]}, "region": "forest", "mood": "forest"},
+    {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "region": "forest", "mood": "forest", "strength": 1.55, "might": 1.5},
+    {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "region": "forest", "mood": "camp", "strength": 1.55, "might": 1.5},
+    {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "region": "forest", "mood": "stones", "strength": 1.3, "might": 1.3},
+    {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"}
   ],
   "corridors": [
-    { "id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": { "minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22 } },
-    { "id": "west-corridor", "connects": ["hub", "westGate"], "bounds": { "minX": -18, "maxX": -14, "minZ": 4, "maxZ": 12 } },
-    { "id": "west-deep-corridor", "connects": ["westGate", "westBurial"], "bounds": { "minX": -38, "maxX": -34, "minZ": 4, "maxZ": 12 } },
-    { "id": "west-drop", "connects": ["westBurial", "westOssuary"], "bounds": { "minX": -50, "maxX": -44, "minZ": -2, "maxZ": 4 } },
-    { "id": "east-corridor", "connects": ["hub", "eastGate"], "bounds": { "minX": 14, "maxX": 18, "minZ": 4, "maxZ": 12 } },
-    { "id": "east-deep-corridor", "connects": ["eastGate", "eastFlooded"], "bounds": { "minX": 34, "maxX": 38, "minZ": 4, "maxZ": 12 } },
-    { "id": "east-drop", "connects": ["eastFlooded", "eastReliquary"], "bounds": { "minX": 44, "maxX": 50, "minZ": -2, "maxZ": 4 } },
-    { "id": "north-corridor", "connects": ["hub", "northHall"], "bounds": { "minX": -4, "maxX": 4, "minZ": -4, "maxZ": 2 } },
-    { "id": "archive-corridor", "connects": ["northHall", "northLibrary"], "bounds": { "minX": -4, "maxX": 4, "minZ": -18, "maxZ": -14 } },
-    { "id": "warden-corridor", "connects": ["northLibrary", "wardenKeep"], "bounds": { "minX": -4, "maxX": 4, "minZ": -34, "maxZ": -30 } }
+    {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
+    {"id": "west-corridor", "connects": ["hub", "westGate"], "bounds": {"minX": -18, "maxX": -14, "minZ": 4, "maxZ": 12}},
+    {"id": "west-deep-corridor", "connects": ["westGate", "westBurial"], "bounds": {"minX": -38, "maxX": -34, "minZ": 4, "maxZ": 12}},
+    {"id": "west-drop", "connects": ["westBurial", "westOssuary"], "bounds": {"minX": -50, "maxX": -44, "minZ": -2, "maxZ": 4}},
+    {"id": "west-court-corridor", "connects": ["westOssuary", "westCourt"], "bounds": {"minX": -38, "maxX": -34, "minZ": -12, "maxZ": -4}},
+    {"id": "west-return", "connects": ["westCourt", "hub"], "bounds": {"minX": -18, "maxX": -14, "minZ": -6, "maxZ": 0}, "opensFrom": "westCourt", "needs": "west-seal"},
+    {"id": "slag-corridor", "connects": ["westOssuary", "slagPit"], "bounds": {"minX": -50, "maxX": -44, "minZ": -20, "maxZ": -16}, "sign": {"name": "Slagheart", "detail": "A stone giant behind a shield. Key 2 breaks it."}},
+    {"id": "east-corridor", "connects": ["hub", "eastGate"], "bounds": {"minX": 14, "maxX": 18, "minZ": 4, "maxZ": 12}},
+    {"id": "east-deep-corridor", "connects": ["eastGate", "eastFlooded"], "bounds": {"minX": 34, "maxX": 38, "minZ": 4, "maxZ": 12}},
+    {"id": "east-drop", "connects": ["eastFlooded", "eastCistern"], "bounds": {"minX": 52, "maxX": 58, "minZ": -2, "maxZ": 4}},
+    {"id": "east-court-corridor", "connects": ["eastCistern", "eastCourt"], "bounds": {"minX": 38, "maxX": 44, "minZ": -12, "maxZ": -4}},
+    {"id": "east-return", "connects": ["eastCourt", "hub"], "bounds": {"minX": 14, "maxX": 18, "minZ": -6, "maxZ": 0}, "opensFrom": "eastCourt", "needs": "east-seal"},
+    {"id": "reliquary-corridor", "connects": ["eastCistern", "reliquary"], "bounds": {"minX": 50, "maxX": 56, "minZ": -20, "maxZ": -16}, "sign": {"name": "Greedmaw", "detail": "Something hungry sits on the gold. It leaps far."}},
+    {"id": "north-corridor", "connects": ["hub", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -12, "maxZ": -6}, "needs": "both-seals"},
+    {"id": "archive-corridor", "connects": ["northHall", "northLibrary"], "bounds": {"minX": -18, "maxX": -14, "minZ": -26, "maxZ": -20}},
+    {"id": "echo-corridor", "connects": ["northLibrary", "northEcho"], "bounds": {"minX": -18, "maxX": -14, "minZ": -40, "maxZ": -32}, "needs": "archive-key"},
+    {"id": "north-return", "connects": ["northEcho", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -32, "maxZ": -26}, "opensFrom": "northEcho"},
+    {"id": "web-corridor", "connects": ["northEcho", "webCellar"], "bounds": {"minX": 14, "maxX": 18, "minZ": -44, "maxZ": -36}, "sign": {"name": "Broodmother", "detail": "A spider that calls her young. Hit many at once."}},
+    {"id": "warden-corridor", "connects": ["northEcho", "wardenKeep"], "bounds": {"minX": -4, "maxX": 4, "minZ": -50, "maxZ": -46}},
+    {"id": "trail-glade", "connects": ["forestEdge", "forestGlade"], "bounds": {"minX": -4, "maxX": 4, "minZ": -122, "maxZ": -116}},
+    {"id": "trail-camp", "connects": ["forestGlade", "forestCamp"], "bounds": {"minX": 18, "maxX": 24, "minZ": -138, "maxZ": -130}},
+    {"id": "trail-stones", "connects": ["forestCamp", "forestStones"], "bounds": {"minX": 32, "maxX": 38, "minZ": -152, "maxZ": -146}},
+    {"id": "trail-home", "connects": ["forestStones", "forestRoad"], "bounds": {"minX": 12, "maxX": 18, "minZ": -176, "maxZ": -168}}
   ],
-  "enemySpawns": [
-    { "id": "boneguard-captain", "name": "Boneguard Captain", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westGate", "position": [-31, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "burial-hall-reaver", "name": "Burial Hall Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "westGate", "position": [-27, 7], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "sepulcher-watch", "name": "Sepulcher Watch", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westGate", "position": [-23, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "dustbound-ringer", "name": "Dustbound Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "westGate", "position": [-20, 7], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "ashen-sentry", "name": "Ashen Sentry", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westBurial", "position": [-54, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "cinderblade", "name": "Cinderblade", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "westBurial", "position": [-50, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "gallery-keeper", "name": "Gallery Keeper", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "westBurial", "position": [-44, 10], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "ember-husk", "name": "Ember Husk", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "westBurial", "position": [-40, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "ossuary-ringer", "name": "Ossuary Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "westOssuary", "position": [-52, -9], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "marrow-guard", "name": "Marrow Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westOssuary", "position": [-43, -9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "bone-collector", "name": "Bone Collector", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "westOssuary", "position": [-50, -3], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "sepulcher-fang", "name": "Sepulcher Fang", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "westOssuary", "position": [-42, -11.5], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "flooded-hall-guard", "name": "Flooded Hall Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [20, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "brine-reaver", "name": "Brine Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "eastGate", "position": [24, 8], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "sunken-watch", "name": "Sunken Watch", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [29, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "tide-ringer", "name": "Tide Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "eastGate", "position": [32, 7], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "drowned-ringer", "name": "Drowned Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "eastFlooded", "position": [40, 10], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "siltwalker", "name": "Siltwalker", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "eastFlooded", "position": [44, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "gallery-acolyte", "name": "Gallery Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "eastFlooded", "position": [50, 10], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "brinebound", "name": "Brinebound", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastFlooded", "position": [54, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "reliquary-acolyte", "name": "Reliquary Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "eastReliquary", "position": [40, -9], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "gilded-guard", "name": "Gilded Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastReliquary", "position": [44, -5], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "vault-reaver", "name": "Vault Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "eastReliquary", "position": [50, -5], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "relic-ringer", "name": "Relic Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "eastReliquary", "position": [54, -10], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "catacomb-pursuer", "name": "Catacomb Pursuer", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "northHall", "position": [-7, -10], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "crossing-guard", "name": "Crossing Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "northHall", "position": [7, -10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "grave-bolt-acolyte", "name": "Grave Bolt Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "northHall", "position": [-5, -6], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "catacomb-ringer", "name": "Catacomb Ringer", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "northHall", "position": [5, -14], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "archive-acolyte", "name": "Archive Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "northLibrary", "position": [-5, -23], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "silent-reaver", "name": "Silent Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "northLibrary", "position": [5, -23], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "index-guard", "name": "Index Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "northLibrary", "position": [-4, -28], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "dust-scribe", "name": "Dust Scribe", "assetKey": "skeletonMinion", "profileKey": "pulser", "roomId": "northLibrary", "position": [4, -20], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "warden-vanguard", "name": "Warden Vanguard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "wardenKeep", "position": [-5, -41], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "warden-reaver", "name": "Warden Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "wardenKeep", "position": [5, -41], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "warden-acolyte", "name": "Warden Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "wardenKeep", "position": [0, -45], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "crypt-warden", "name": "Crypt Warden", "assetKey": "skeletonGolem", "profileKey": "warden", "roomId": "wardenKeep", "position": [0, -40], "height": 2.2, "maxHp": 2000, "speed": 0.72 }
-  ],
+  "encounters": {
+    "westGate": [
+      { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },
+      { "name": "Ringer and blades", "foes": [["pulser", -5.5, 0], ["guard", -2, -3], ["rusher", -2, 3], ["rusher", -4.5, 4], ["husk", 0, 0]] },
+      { "name": "The restless", "foes": [["husk", 0, -3], ["husk", 0, 3], ["husk", -2, 0], ["husk", -4, -4], ["husk", -4, 4], ["guard", -5, -1.5], ["guard", -5, 1.8]] }
+    ],
+    "westBurial": [
+      { "name": "Sparks", "foes": [["imp", -1, -3], ["imp", -1, 3.5], ["imp", -4, 0], ["imp", -7, 3], ["guard", -5, -3], ["fiend", -7.5, 0]] },
+      { "name": "Ash and embers", "foes": [["husk", 0, -2], ["husk", 0, 3], ["husk", -3, 0], ["husk", -5, 4], ["husk", -5, -4], ["guard", -6, 0], ["imp", -7, -4, 2], ["imp", -7, 5, 2]] },
+      { "name": "Lances", "foes": [["fiend", -7, -4], ["fiend", -7, 4.5], ["guard", -3, 0], ["imp", -2, -4, 1], ["imp", -2, 4.5, 1]] }
+    ],
+    "westOssuary": [
+      { "name": "Wall of bone", "foes": [["bulwark", -1, -3], ["bulwark", 2.5, -3], ["support", 0.5, -6], ["rusher", -5, 0]] },
+      { "name": "Two bells", "foes": [["pulser", -6, -4.5], ["pulser", 6, -4.5], ["bulwark", 0, -3], ["rusher", 4, 1]] },
+      { "name": "Bones that rise", "foes": [["husk", -3, -2], ["husk", 3, -2], ["husk", 0, -5], ["husk", -5, 2], ["bulwark", -2, -4, 2], ["fiend", 4, -5, 2], ["husk", 5, 2, 2]] }
+    ],
+    "westCourt": [
+      { "name": "The Ashen Tyrant", "foes": [["tyrant", -1, -3]] }
+    ],
+    "slagPit": [
+      { "name": "Slagheart", "foes": [["slagGolem", 0, -4]] }
+    ],
+    "eastGate": [
+      { "name": "Croaking dark", "foes": [["toad", 2, -3], ["toad", 3, 3.5], ["guard", 4.5, 0], ["husk", 0, 0], ["husk", 6, -4], ["husk", 5.5, 4]] },
+      { "name": "Brine and bone", "foes": [["spitter", 6, -3.5], ["spitter", 6, 4], ["guard", 2, -2], ["guard", 2, 3], ["husk", 0, 0]] },
+      { "name": "Washed ashore", "foes": [["toad", 1, 0], ["spitter", 6, 3], ["guard", 3.5, -3], ["rusher", 4.5, 1], ["husk", 2, 4]] }
+    ],
+    "eastFlooded": [
+      { "name": "Firing line", "foes": [["spitter", 9, -4], ["spitter", 10, 0], ["spitter", 9, 4.5], ["bulwark", 2, 0], ["husk", 5, 2]] },
+      { "name": "Ambush in the shallows", "foes": [["toad", -2, -3.5], ["toad", 0, 4], ["spitter", 9, 0], ["rusher", 5, -2], ["husk", 6, 3]] },
+      { "name": "Bell over water", "foes": [["pulser", 9, 0], ["spitter", 9.5, -4.5], ["spitter", 9.5, 4.8], ["bulwark", 3, 1]] }
+    ],
+    "eastCistern": [
+      { "name": "Leaping pit", "foes": [["toad", -4, -3], ["toad", 4, -3.5], ["toad", 0, -6], ["toad", -2, 1], ["husk", 5, 2]] },
+      { "name": "Holding the drain", "foes": [["support", 0, -6], ["bulwark", -3, -2.5], ["bulwark", 2.5, -2.5], ["spitter", 6, -5.5]] },
+      { "name": "The water rises", "foes": [["husk", -4, -1], ["husk", 0, -3], ["husk", 3, -1], ["husk", -2, -5], ["toad", -5, -5, 2], ["toad", 4, -5, 2], ["spitter", 0, -6.5, 2]] }
+    ],
+    "eastCourt": [
+      { "name": "Old Gulper", "foes": [["gulper", 0, -3]] }
+    ],
+    "reliquary": [
+      { "name": "Greedmaw", "foes": [["greedmaw", 0, -3.5]] }
+    ],
+    "northHall": [
+      { "name": "Cold company", "foes": [["wraith", -6, -2], ["wraith", 7, -3], ["guard", -2, -3], ["pulser", 3, -5]] },
+      { "name": "The old order", "foes": [["wraith", 6, -4], ["bulwark", 0, -2.5], ["rusher", -5, -1], ["support", -2, -5]] },
+      { "name": "Under the webs", "foes": [["spider", -4, -1], ["spider", 4, -1], ["spider", 0, -3], ["spider", -7, -4], ["spider", 7, -4], ["wraith", -3, -5], ["wraith", 4, -5]] }
+    ],
+    "northLibrary": [
+      { "name": "A quiet summons", "foes": [["caller", -6, 2], ["bulwark", -1, 1], ["support", -6, -4], ["husk", 0, -4]] },
+      { "name": "Two voices", "foes": [["caller", -6.5, -5], ["caller", -6.5, 5], ["guard", -1, 0], ["spider", -3, 3]] },
+      { "name": "Restless pages", "foes": [["caller", -6.5, 0], ["pulser", -4, -7], ["wraith", -3, 5], ["spider", 0, -3], ["spider", 0, 3]] }
+    ],
+    "northEcho": [
+      { "name": "Echoes of the fallen", "foes": [["husk", -4, -1], ["husk", 0, -2], ["husk", 4, -1], ["husk", 2, 2], ["husk", 7, 1], ["wraith", 9, -3, 2], ["bulwark", 3, -4, 2]] },
+      { "name": "Second watch", "foes": [["guard", -1, -2], ["guard", 3, 1], ["pulser", 8, -3, 2], ["rusher", 6, 2, 2]] },
+      { "name": "What the dark breeds", "foes": [["spider", -3, -2], ["spider", 1, -3], ["spider", 5, -1], ["spider", 3, 3], ["spider", 8, 2], ["caller", 9, -3, 2], ["rusher", 4, -4, 2]] }
+    ],
+    "webCellar": [
+      { "name": "Broodmother", "foes": [["broodmother", 2, 0]] }
+    ],
+    "wardenKeep": [
+      { "name": "The Warden and his shield", "foes": [["warden", 0, -2], ["bulwark", -6, 1], ["rusher", 6, 1]] },
+      { "name": "The Warden and his choir", "foes": [["warden", 0, -2], ["support", -7, -4], ["rusher", 6, 1]] },
+      { "name": "The Warden and his bells", "foes": [["warden", 0, -2], ["pulser", 8, -4], ["husk", -5, 1], ["husk", 5, 1]] }
+    ],
+    "forestGlade": [
+      { "name": "The pack", "foes": [["raptor", -4, -3], ["raptor", 4, -4], ["raptor", 0, -7], ["shaman", 7, -6]] },
+      { "name": "Nest in the thorns", "foes": [["raptor", -7, -4], ["raptor", 7, -3], ["spider", -3, 0], ["spider", 3, 0], ["spider", 0, -4], ["spider", -5, -7], ["spider", 5, -7]] },
+      { "name": "Hunters behind you", "foes": [["raptor", -3, -4], ["raptor", 4, -3], ["raptor", -10, 3, 2], ["raptor", 10, 2, 2]] }
+    ],
+    "forestCamp": [
+      { "name": "Raiders at rest", "foes": [["ogre", 2, -3], ["shaman", 7, -5], ["raptor", 0, 4], ["spider", 5, 3]] },
+      { "name": "Two brothers", "foes": [["ogre", 1, -4], ["ogre", 4, 3], ["shaman", 8, 0]] },
+      { "name": "A bad place to rest", "foes": [["ogre", 3, -2], ["raptor", 5, 4], ["raptor", -3, -6, 2], ["spider", 7, -6, 2]] }
+    ],
+    "forestStones": [
+      { "name": "Gloamwing", "foes": [["drake", 0, -3]] }
+    ]
+  },
   "chests": [
-    { "id": "hub-cache", "name": "Bell Hub cache", "position": [0, 14.2], "roomId": "hub", "kind": "cache", "branch": null },
-    { "id": "ashen-cache", "name": "Ashen Gallery cache", "position": [-47, 10], "roomId": "westBurial", "kind": "cache", "branch": null },
-    { "id": "west-seal", "name": "Ossuary reliquary", "position": [-47, -13], "roomId": "westOssuary", "kind": "seal", "branch": "west" },
-    { "id": "drowned-cache", "name": "Drowned Gallery cache", "position": [47, 10], "roomId": "eastFlooded", "kind": "cache", "branch": null },
-    { "id": "east-seal", "name": "Reliquary vault", "position": [47, -12.5], "roomId": "eastReliquary", "kind": "seal", "branch": "east" },
-    { "id": "archive-key", "name": "Silent Archive cache", "position": [0, -27], "roomId": "northLibrary", "kind": "archive", "branch": null },
-    { "id": "warden-spoils", "name": "Warden's spoils", "position": [0, -47.5], "roomId": "wardenKeep", "kind": "final", "branch": null }
+    {"id": "hub-cache", "name": "Bell Hub cache", "position": [-10.6, 14.4], "roomId": "hub", "kind": "cache", "branch": null},
+    {"id": "ashen-cache", "name": "Ossuary cache", "position": [-54, -8], "roomId": "westOssuary", "kind": "cache", "branch": null},
+    {"id": "west-seal", "name": "Cinder Court reliquary", "position": [-26, -16], "roomId": "westCourt", "kind": "seal", "branch": "west"},
+    {"id": "slag-cache", "name": "Slag Pit cache", "position": [-47, -36], "roomId": "slagPit", "kind": "cache", "branch": null},
+    {"id": "drowned-cache", "name": "Cistern cache", "position": [60, -8], "roomId": "eastCistern", "kind": "cache", "branch": null},
+    {"id": "east-seal", "name": "Tidal Court reliquary", "position": [28, -16], "roomId": "eastCourt", "kind": "seal", "branch": "east"},
+    {"id": "archive-key", "name": "Silent Archive cache", "position": [-27, -37.6], "roomId": "northLibrary", "kind": "archive", "branch": null},
+    {"id": "brood-cache", "name": "Web Cellar cache", "position": [33.6, -39], "roomId": "webCellar", "kind": "cache", "branch": null},
+    {"id": "warden-spoils", "name": "Warden's spoils", "position": [-6, -67.4], "roomId": "wardenKeep", "kind": "final", "branch": null},
+    {"id": "trail-cache", "name": "Rowan's trail cache", "position": [7, -108], "roomId": "forestEdge", "kind": "cache", "branch": null}
   ],
+  "passages": [
+    {"id": "keep-stairs", "name": "the stairs up to the forest", "roomId": "wardenKeep", "position": [0, -67.2], "to": {"roomId": "forestEdge", "position": [0, -105.4]}, "needs": "warden-spoils"},
+    {"id": "forest-stairs", "name": "the stairs down to the crypt", "roomId": "forestEdge", "position": [0, -103.2], "to": {"roomId": "wardenKeep", "position": [0, -65.6]}}
+  ],
+  "bell": { "roomId": "hub", "position": [0, 6] },
   "player": {
     "name": "Cryptwalker",
-    "x": 0,
-    "z": 12,
+    "x": -1.2,
+    "z": -4.4,
     "speed": 4.2
   },
   "difficulties": {
@@ -412,7 +649,7 @@
   },
   "heroes": {
     "default": "knight",
-    "levels": [16, 38, 64, 94, 128, 164, 202, 242, 284, 328, 372, 418, 466, 516],
+    "levels": [16, 38, 72, 110, 152, 198, 248, 302, 360, 422, 488, 558, 632, 710],
     "heal": {
       "name": "Heal",
       "kind": "heal",
@@ -678,7 +915,7 @@
         "portrait": "/assets/portraits/berserker.webp",
         "assetKey": "barbarian",
         "height": 2.0,
-        "maxHp": 130,
+        "maxHp": 145,
         "weapons": { "main": { "assetKey": "axe" } },
         "passives": { "lowHealthPowerPct": 0.4 },
         "abilities": {
@@ -697,8 +934,8 @@
           },
           "guard": {
             "name": "Bloodthirst", "kind": "lifesteal", "icon": "bloodthirst", "color": "#e06a5f",
-            "description": "For 7 seconds, your hits heal you for 25% of the damage they deal.",
-            "seconds": 7, "lifestealPct": 0.25, "cooldown": 16, "range": 0,
+            "description": "For 7 seconds, your hits heal you for 30% of the damage they deal.",
+            "seconds": 7, "lifestealPct": 0.3, "cooldown": 16, "range": 0,
             "windup": 0.2, "recovery": 0.45, "clip": "Cheer", "clipSpeed": 2.4
           }
         },

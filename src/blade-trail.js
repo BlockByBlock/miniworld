@@ -27,7 +27,7 @@ const FRAG = /* glsl */ `
     float left = 1.0 - clamp(vAt.x, 0.0, 1.0);
     // Bright along the cutting edge, thinning towards the grip as it ages.
     float body = smoothstep(vAt.x * 0.75, 0.55 + vAt.x * 0.45, vAt.y);
-    float edge = smoothstep(0.78, 0.97, vAt.y) * smoothstep(1.0, 0.985, vAt.y);
+    float edge = smoothstep(0.78, 0.97, vAt.y) * (1.0 - smoothstep(0.985, 1.0, vAt.y));
     float alpha = (body * 0.62 * left + edge * left * left * 1.1) * uPower;
     vec3 color = mix(uColor, vec3(1.0, 0.97, 0.9), clamp(edge * left * 0.8 + pow(left, 4.0) * 0.5, 0.0, 1.0));
     gl_FragColor = vec4(color * alpha, 1.0);

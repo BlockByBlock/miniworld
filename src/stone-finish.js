@@ -125,7 +125,12 @@ export function createStoneFinish(shade, { noise, vein = new THREE.Color(0, 0, 0
         new THREE.MeshLambertMaterial(map ? { map } : { vertexColors: true }), shade.uniforms,
       ));
     },
-    // For something that has to stand out in the dark. It shares the shader.
+    // The same props in another color, such as an autumn tree in summer. It shares
+    // the shader, and so does the next one.
+    tinted: ({ map }, color) => remember(`tinted|${map.uuid}|${color}`, () => receiveShade(
+      new THREE.MeshLambertMaterial({ map, color }), shade.uniforms,
+    )),
+    // For something that has to stand out in the dark.
     glowing: ({ map }, color) => remember(`glowing|${map.uuid}|${color}`, () => receiveShade(
       new THREE.MeshLambertMaterial({ map, emissive: color }), shade.uniforms,
     )),

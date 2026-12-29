@@ -3,8 +3,9 @@
 
 export const DEEDS_KEY = 'forgotten-crypt:deeds';
 export const RECAP_LIMIT = 8;
-export const SPEEDRUN_SECONDS = 300;
+export const SPEEDRUN_SECONDS = 600;
 export const INTERRUPT_DEED_TARGET = 3;
+const CHAMPION_DEED_TARGET = 3;
 
 // Winning once with each of these earns the All Heroes deed. Heroes added later
 // do not raise the bar for players who already have it.
@@ -16,7 +17,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'untouched',
     name: 'Untouched',
-    description: 'Clear the crypt without taking a hit from Warden Slam or Soul Collapse.',
+    description: 'Get home without one marked attack of a boss or champion hitting you.',
   }),
   Object.freeze({
     id: 'interruptor',
@@ -26,22 +27,27 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'no_heal',
     name: 'Iron Resolve',
-    description: 'Clear the crypt without using Heal or a Gravebloom Draft.',
+    description: 'Get home without using Heal or a Gravebloom Draft.',
   }),
   Object.freeze({
     id: 'speedrun',
     name: 'Swift Cryptwalker',
-    description: 'Clear the crypt in under 5 minutes.',
+    description: 'Get home in under 10 minutes.',
   }),
   Object.freeze({
     id: 'heroic_clear',
     name: 'Heroic Cryptwalker',
-    description: 'Clear the crypt on Heroic Crypt difficulty.',
+    description: 'Get home on Heroic Crypt difficulty.',
+  }),
+  Object.freeze({
+    id: 'champions',
+    name: 'Every Side Road',
+    description: 'Defeat all three champions in one delve, and get home.',
   }),
   Object.freeze({
     id: 'all_heroes',
     name: 'Four Lanterns',
-    description: 'Clear the crypt with the Knight, Mage, Berserker, and Beastmaster.',
+    description: 'Get home with the Knight, Mage, Berserker, and Beastmaster.',
   }),
   // Can no longer be earned, so it is listed only for players who have it.
   Object.freeze({
@@ -207,7 +213,7 @@ export function createRunTracker() {
     getDeathRecap() {
       return [...recap];
     },
-    evaluateVictoryDeeds(currentElapsed = 0, { difficulty = 'standard' } = {}) {
+    evaluateVictoryDeeds(currentElapsed = 0, { difficulty = 'standard', champions = 0 } = {}) {
       const durationSeconds = this.getDuration(currentElapsed);
       const earned = [];
       if (stats.complete && stats.bossTelegraphHits === 0) earned.push('untouched');
@@ -215,6 +221,7 @@ export function createRunTracker() {
       if (stats.complete && stats.healsUsed === 0) earned.push('no_heal');
       if (stats.complete && durationSeconds > 0 && durationSeconds <= SPEEDRUN_SECONDS) earned.push('speedrun');
       if (difficulty === 'heroic') earned.push('heroic_clear');
+      if (champions >= CHAMPION_DEED_TARGET) earned.push('champions');
       return earned;
     },
   };
@@ -312,37 +319,38 @@ export function recordDeedProgress(storage, {
   return { record: next, newlyUnlocked };
 }
 
+// What the journal says about each enemy: where it lives, and what to do about it.
+const ENEMY_NOTES = {
+  husk: ['Everywhere · Swarm', 'Weak alone, and never alone. Hit many at once.'],
+  guard: ['Everywhere · Fighter', 'Slow and steady. Leave it for last.'],
+  bulwark: ['Everywhere · Shield', 'Its shield takes every blow until key 2 breaks it at once.'],
+  rusher: ['Everywhere · Fighter', 'Fast, and hits harder than a guard.'],
+  pulser: ['Everywhere · Caster', 'Marks the floor under you. Step away, or break the cast with key 2.'],
+  support: ['Everywhere · Healer', 'Mends whoever is hurt most. Defeat it first.'],
+  caller: ['Everywhere · Summoner', 'Raises husks until someone stops it. They fall with it.'],
+  imp: ['West · Burns itself out', 'Runs up and explodes. Step back, and let it hurt its friends.'],
+  fiend: ['West · Caster', 'Throws a lance of fire along a line. Sidestep.'],
+  toad: ['East · Leaper', 'Leaps at whoever is farthest away. Watch for the circle.'],
+  spitter: ['East · Shooter', 'Spits along a line, often, and stays far away.'],
+  wraith: ['North · Ghost', 'Walks through columns and appears behind you.'],
+  spider: ['North and forest · Swarm', 'Quick and small, and comes in numbers.'],
+  raptor: ['Forest · Hunter', 'Runs its prey down in a straight line.'],
+  shaman: ['Forest · Healer', 'Heals the pack and roots you to the spot.'],
+  ogre: ['Forest · Brute', 'Its slam reaches all around. Step out, then hit back.'],
+  slagGolem: ['Champion · Slag Pit', 'Break its shield with key 2 whenever it comes back.'],
+  greedmaw: ['Champion · Reliquary', 'Not every chest is a chest. Stay close, and it cannot leap.'],
+  broodmother: ['Champion · Web Cellar', 'Webs slow you down while her young arrive. Hit many at once.'],
+  tyrant: ['Boss · Cinder Court', 'Stand before a pillar when it charges. Running into stone leaves it dazed.'],
+  gulper: ['Boss · Tidal Court', 'Stand close when the whirlpool rises; only the middle is safe. At half health it hardens: key 2.'],
+  warden: ['Boss · Warden\'s Keep', 'Its casts can all be broken. Past half health, everything gets faster.'],
+  drake: ['Boss · The Old Stones', 'Never stand in front of it for long. It changes twice.'],
+};
+
 export function buildEncounterJournal(worldData) {
   const profiles = worldData.enemyProfiles ?? {};
   const items = worldData.items ?? {};
   return {
-    guardians: [
-      {
-        name: 'Crypt Guard',
-        role: 'Melee Frontline',
-        detail: `Steady ${profiles.guard?.damage ?? 2}-damage strikes. Drops Ossuary Edge (+20% main attack damage).`,
-      },
-      {
-        name: 'Crypt Rusher',
-        role: 'Fast Skirmisher',
-        detail: `Closes quickly (${profiles.rusher?.damage ?? 3} dmg). Drops Gravebloom Drafts (+30 vitality).`,
-      },
-      {
-        name: 'Death Pulser',
-        role: 'Ranged Caster · Interruptible',
-        detail: `Casts Death Pulse (${profiles.pulser?.damage ?? 5} AoE dmg). Use your interrupt (2) while it casts. Drops Rimebound Rune.`,
-      },
-      {
-        name: 'Grave Support',
-        role: 'Healer & Caster · Interruptible',
-        detail: `Restores injured allies (+${profiles.support?.heal ?? 10} HP) and casts Grave Bolt. Defeat it early. Drops Ember Charm.`,
-      },
-      {
-        name: 'The Crypt Warden',
-        role: 'Boss · Two Phases',
-        detail: 'Summons two thralls at 55% HP. At 50% HP enters Phase II, accelerates, and swaps Warden Slam for Soul Collapse (12 dmg), aimed at whoever is closest. Its casts can be interrupted.',
-      },
-    ],
+    guardians: Object.entries(ENEMY_NOTES).map(([id, [role, detail]]) => ({ id, name: profiles[id].name, role, detail })),
     heroes: Object.entries(worldData.heroes.roster).map(([id, hero]) => ({
       id,
       name: hero.name,
@@ -361,8 +369,12 @@ export function buildEncounterJournal(worldData) {
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
       'You start with your main attack and interrupt. Clear a room to earn key 6, and spend the skill points you gain for kills with K.',
-      'Key 2 cancels glowing enemy ground casts.',
-      'Enemies attack whoever is closest. A Beastmaster who loses their beasts is next in line.',
+      'Marks on the floor fill up before the blow lands. Step out, or break a glowing cast with key 2.',
+      'The wing you leave for last grows stronger, so start with the one your hero likes less.',
+      'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',
+      'Traps hurt enemies far more than they hurt you. Lead them over.',
+      'The bell in the hub gives all your skills back, once per run.',
+      'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
       'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',

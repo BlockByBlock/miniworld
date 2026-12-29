@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { runAll } from './in-steps.js';
 
 // Joins the still props of a room or village into one mesh per picture. Every
 // KayKit prop uses the same few pictures, so a room with forty props costs two
@@ -44,9 +45,10 @@ function bake(meshes, textured, inverse) {
   const indexCount = skins.reduce((sum, [{ geometry }]) => (
     sum + (geometry.index?.count ?? geometry.getAttribute('position').count)), 0);
   const positions = new Float32Array(vertexCount * 3);
-  const normals = new Float32Array(vertexCount * 3);
+  // One byte an axis is plenty for a direction, and four align better than three.
+  const normals = new Int8Array(vertexCount * 4);
   const extra = new Float32Array(vertexCount * (textured ? 2 : 3));
-  const indices = new Uint32Array(indexCount);
+  const indices = new (vertexCount > 0xffff ? Uint32Array : Uint16Array)(indexCount);
   const point = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
@@ -61,7 +63,7 @@ function bake(meshes, textured, inverse) {
     for (let index = 0; index < position.count; index += 1) {
       const at = vertex + index;
       point.fromBufferAttribute(position, index).applyMatrix4(matrix).toArray(positions, at * 3);
-      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing).toArray(normals, at * 3);
+      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing * 127).round().toArray(normals, at * 4);
       if (textured) extra.set([uv.getX(index), uv.getY(index)], at * 2);
       else material.color.toArray(extra, at * 3);
     }
@@ -79,7 +81,7 @@ function bake(meshes, textured, inverse) {
   }
   const merged = new THREE.BufferGeometry();
   merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 4, true));
   merged.setAttribute(textured ? 'uv' : 'color', new THREE.BufferAttribute(extra, textured ? 2 : 3));
   merged.setIndex(new THREE.BufferAttribute(indices.slice(0, cursor), 1));
   merged.computeBoundingSphere();
@@ -91,7 +93,10 @@ function bake(meshes, textured, inverse) {
 // square of that many meters, so a large area is still only drawn where seen.
 // `finish` returns the material to draw a prop's own material with. Untextured
 // props all get the same one, with their colors on the vertices.
-export function mergeStatics(group, finish, { keep = new Set(), cell = 0 } = {}) {
+export const mergeStatics = (group, finish, options) => runAll(mergeInSteps(group, finish, options));
+
+// The same, with a pause after every joined mesh.
+export function* mergeInSteps(group, finish, { keep = new Set(), cell = 0 } = {}) {
   group.updateMatrixWorld(true);
   const buckets = new Map();
   const collect = (object) => {
@@ -109,10 +114,12 @@ export function mergeStatics(group, finish, { keep = new Set(), cell = 0 } = {})
   };
   collect(group);
   const inverse = group.matrixWorld.clone().invert();
+  yield;
   for (const { material, textured, meshes } of buckets.values()) {
     const merged = new THREE.Mesh(bake(meshes, textured, inverse), material);
     merged.name = 'merged-statics';
     for (const mesh of meshes) mesh.removeFromParent();
     group.add(merged);
+    yield;
   }
 }

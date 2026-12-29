@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
+import { whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -11,11 +12,45 @@ function freshCore() {
   return core;
 }
 
+function talkToHunter(core) {
+  assert.equal(core.talkTo('Hunter').reason, 'out-of-range', 'nobody starts right in front of the trail');
+  core.moveTo(0, 9);
+  assert.equal(core.talkTo('Hunter').ok, true);
+}
+
 function enterDungeon(core) {
   // Semantic path from New Game into the crypt, no keyboard/mouse involved.
-  assert.equal(core.talkTo('Hunter').ok, true);
+  talkToHunter(core);
   core.tick(1.0);
   assert.equal(core.describe().mode, 'dungeon');
+}
+
+// Into the first room of the western wing, with everyone in it still standing.
+function enterBurialHall(core, x = -26) {
+  enterDungeon(core);
+  core.openGate('entry-corridor');
+  core.moveTo(0, 14);
+  core.openGate('west-corridor');
+  assert.equal(core.moveTo(x, 9).ok, true);
+  assert.equal(core.describe().room, 'westGate');
+}
+
+const guardiansIn = (core, roomId) => core.describe().enemies
+  .filter((enemy) => enemy.roomId === roomId && !enemy.dead && !enemy.calledBy);
+
+// Puts the hero somewhere at once, for tests about one place.
+function placeIn(core, roomId, x, z, changes = {}) {
+  const checkpoint = core.saveCheckpoint();
+  Object.assign(checkpoint.state, {
+    mode: 'dungeon', playerX: x, playerZ: z, currentRoomId: roomId, currentZoneId: roomId, visibleZoneIds: [roomId], ...changes,
+  });
+  core.loadCheckpoint(checkpoint);
+}
+
+function claimSeal(core, branch) {
+  placeIn(core, `${branch}Court`, branch === 'west' ? -26 : 28, -14.4);
+  for (const { id } of WORLD_DATA.map.rooms.filter((room) => room.branch === branch)) core.clearRoom(id);
+  assert.equal(core.interact().chestId, `${branch}-seal`);
 }
 
 test('a new game starts in town with full health and empty packs', () => {
@@ -36,7 +71,7 @@ test('a new game starts in town with full health and empty packs', () => {
 
 test('retrying the hunter interaction preserves the pending departure', () => {
   const core = freshCore();
-  assert.equal(core.talkTo('Hunter').ok, true);
+  talkToHunter(core);
   core.tick(0.8);
   assert.equal(core.describe().mode, 'town');
   assert.equal(core.talkTo('Hunter').reason, 'trail-pending');
@@ -54,6 +89,15 @@ test('movement in town stops at the trail teleport', () => {
   const view = core.describe();
   assert.equal(view.room, 'entrance');
   assert.deepEqual([view.player.x, view.player.z], [0, 26.8]);
+});
+
+test('Rowan answers before anyone who happens to stand closer', () => {
+  const [rowan, elin, vale] = [{ role: 'Hunter', x: 2 }, { role: 'Town guard', x: 1 }, { role: 'Artificer', x: 0.5 }];
+  const ask = (npcs, from = 0) => whoAnswers(npcs, ({ x }) => Math.abs(x - from))?.role;
+  assert.equal(ask([elin, rowan, vale]), 'Hunter');
+  assert.equal(ask([elin, vale]), 'Artificer');
+  assert.equal(ask([elin, rowan], -0.8), 'Town guard', 'Rowan is out of reach');
+  assert.equal(ask([elin, rowan], 9), undefined);
 });
 
 test('evaluateChestBlock wards every kind on its resolved guardian count', async () => {
@@ -83,10 +127,12 @@ test('gates refuse to open while their room holds living guardians', () => {
   assert.equal(core.openGate('entry-corridor').ok, true);
   assert.equal(core.moveTo(0, 10).ok, true); // hub has no spawns either
   assert.equal(core.openGate('west-corridor').ok, true);
-  assert.equal(core.moveTo(-26, 9).ok, true); // westGate holds 4 guardians
+  assert.equal(core.moveTo(-26, 9).ok, true);
+  const guardians = guardiansIn(core, 'westGate').length;
+  assert.ok(guardians > 3);
   const blocked = core.openGate('west-deep-corridor');
   assert.equal(blocked.ok, false);
-  assert.match(blocked.reason, /sealed by 4 remaining guardians/);
+  assert.match(blocked.reason, new RegExp(`sealed by ${guardians} remaining guardians`));
   core.clearRoom('westGate');
   assert.equal(core.openGate('west-deep-corridor').ok, true);
 });
@@ -95,9 +141,10 @@ test('closed gates block headless traversal until opened', () => {
   const core = freshCore();
   enterDungeon(core);
   // Straight shot at the warden keep with every gate still closed.
+  const { elapsed } = core.describe();
   const outcome = core.moveTo(0, -47.5);
   assert.equal(outcome.reason, 'unreachable');
-  assert.ok(core.describe().elapsed < 4);
+  assert.ok(core.describe().elapsed - elapsed < 3);
   assert.equal(core.describe().room, 'entrance');
   // Opening the first gate is what unlocks progression.
   assert.equal(core.openGate('entry-corridor').ok, true);
@@ -148,28 +195,16 @@ test('switching gates reveals only the chosen room and closes after full entry',
   assert.equal(core.describe().gates.some((gate) => gate.open), false);
 });
 
-test('the Keep gate needs an Archive key that can be acquired before entering', () => {
+test('the way out of the Archive needs its key', () => {
   const core = freshCore();
-  const checkpoint = core.saveCheckpoint();
-  Object.assign(checkpoint.state, {
-    mode: 'dungeon',
-    playerX: 0,
-    playerZ: -27,
-    currentRoomId: 'northLibrary',
-    currentZoneId: 'northLibrary',
-    visibleZoneIds: ['northLibrary'],
-  });
-  core.loadCheckpoint(checkpoint);
-  assert.equal(core.openGate('warden-corridor').code, 'warded');
+  placeIn(core, 'northLibrary', -21, -36);
+  assert.equal(core.openGate('echo-corridor').code, 'warded');
   core.clearRoom('northLibrary');
-  assert.equal(core.openGate('warden-corridor').code, 'archive-key-required');
-  assert.match(core.interact().reason, /acolytes stand/);
-
-  core.clearRoom('northHall');
-  assert.equal(core.interact().ok, true);
+  assert.equal(core.openGate('echo-corridor').code, 'archive-key');
+  core.moveTo(-27, -36);
+  assert.equal(core.interact().chestId, 'archive-key');
   assert.equal(core.describe().archiveKey, true);
-  assert.equal(core.describe().enemies.find((enemy) => enemy.id === 'warden-vanguard').dead, false);
-  assert.equal(core.openGate('warden-corridor').ok, true);
+  assert.equal(core.openGate('echo-corridor').ok, true);
 });
 
 test('the north gate requires both seals and can be reached through interact', () => {
@@ -177,69 +212,124 @@ test('the north gate requires both seals and can be reached through interact', (
   enterDungeon(core);
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
-  core.moveTo(4.3, 6);
-  assert.equal(core.moveTo(4.3, -8).reason, 'unreachable');
+  assert.equal(core.moveTo(4.3, -14).reason, 'unreachable');
   assert.equal(core.describe().room, 'hub');
-  core.moveTo(0, 2.2);
-  const checkpoint = core.saveCheckpoint();
-  for (const branch of ['west', 'east']) {
-    const oneSeal = structuredClone(checkpoint);
-    oneSeal.state.seals[branch] = true;
-    core.loadCheckpoint(oneSeal);
-    assert.equal(core.interact().code, 'seals-required');
+  const start = core.saveCheckpoint();
+  for (const [first, second] of [['west', 'east'], ['east', 'west']]) {
+    core.loadCheckpoint(start);
+    claimSeal(core, first);
+    placeIn(core, 'hub', 0, -3.8);
+    assert.equal(core.interact().code, 'both-seals');
+    claimSeal(core, second);
+    placeIn(core, 'hub', 0, -3.8);
+    assert.equal(core.interact().corridorId, 'north-corridor');
   }
-  checkpoint.state.seals = { west: true, east: true };
-  core.loadCheckpoint(checkpoint);
-  assert.equal(core.interact().corridorId, 'north-corridor');
 });
 
-test('an alternate corridor from the hub into the north requires the same seals', () => {
-  const raw = structuredClone(WORLD_DATA.raw);
-  const corridorId = 'north-side-corridor';
-  raw.corridors.push({
-    id: corridorId,
-    connects: ['hub', 'northHall'],
-    bounds: { minX: -11, maxX: -5, minZ: -4, maxZ: 2 },
-  });
-  const core = createGameCore({ worldData: loadWorldData(raw) });
-  enterDungeon(core);
-  assert.equal(core.openGate('entry-corridor').ok, true);
-  assert.equal(core.moveTo(0, 12.5).ok, true);
-  assert.equal(core.openGate(corridorId).code, 'seals-required');
-
-  const checkpoint = core.saveCheckpoint();
-  checkpoint.state.seals = { west: true, east: true };
-  core.loadCheckpoint(checkpoint);
-  assert.equal(core.openGate(corridorId).ok, true);
-  assert.equal(core.moveTo(-8, 3.5).ok, true);
-  assert.equal(core.moveTo(-8, -5.6).ok, true);
-  assert.equal(core.describe().room, 'northHall');
-});
-
-test('seal chests stay warded until their whole branch is cleared', () => {
+test('a wing leads back to the hub through a gate that opens only from its far end', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  // Walk the west branch room-by-room, clearing each chamber on the way.
-  assert.equal(core.moveTo(0, 12.5).ok, true); // hub
-  assert.equal(core.openGate('west-corridor').ok, true);
-  assert.equal(core.moveTo(-26, 9).ok, true); // westGate
-  core.clearRoom('westGate');
-  assert.equal(core.openGate('west-deep-corridor').ok, true);
-  assert.equal(core.moveTo(-47, 9).ok, true); // westBurial
-  core.clearRoom('westBurial');
-  assert.equal(core.openGate('west-drop').ok, true);
-  assert.equal(core.moveTo(-47, -8).ok, true); // westOssuary
-  core.clearRoom('westOssuary');
+  placeIn(core, 'hub', -9, -3);
+  assert.equal(core.openGate('west-return').code, 'other-side');
 
-  // Too far from the chest to interact yet.
-  assert.equal(core.interact().reason, 'nothing-nearby');
-  assert.equal(core.moveTo(-47, -13).ok, true);
+  placeIn(core, 'westCourt', -21, -3);
+  assert.equal(core.openGate('west-return').code, 'warded');
+  for (const roomId of ['westGate', 'westBurial', 'westOssuary', 'westCourt']) core.clearRoom(roomId);
+  assert.equal(core.openGate('west-return').code, 'west-seal', 'nobody leaves the seal behind');
+  core.moveTo(-26, -14.4);
+  assert.equal(core.interact().chestId, 'west-seal');
+  core.moveTo(-21, -3);
+  assert.equal(core.openGate('west-return').ok, true);
+  core.moveTo(-9, -3);
+  assert.equal(core.describe().room, 'hub');
+  assert.equal(core.openGate('west-return').ok, true, 'from now on it works both ways');
+});
+
+test('the wing left for last is stronger, whichever it is', () => {
+  for (const [first, second] of [['west', 'eastGate'], ['east', 'westGate']]) {
+    const core = freshCore();
+    const before = guardiansIn(core, second);
+    const other = guardiansIn(core, 'northHall');
+    claimSeal(core, first);
+    const after = guardiansIn(core, second);
+    after.forEach(({ maxHp, hp }, index) => {
+      assert.equal(maxHp, Math.round(before[index].maxHp * 1.3));
+      assert.equal(hp, maxHp);
+    });
+    assert.deepEqual(guardiansIn(core, 'northHall').map(({ maxHp }) => maxHp), other.map(({ maxHp }) => maxHp));
+  }
+});
+
+test('the stairs to the forest open with the Warden\'s spoils, and lead both ways', () => {
+  const core = freshCore();
+  placeIn(core, 'wardenKeep', 0, -66.6);
+  assert.match(core.interact().reason, /guardians/);
+  core.clearRoom('wardenKeep');
+  assert.match(core.interact().reason, /spoils/);
+  core.moveTo(-6, -65.8);
+  assert.equal(core.interact().chestId, 'warden-spoils');
+  core.moveTo(0, -66.6);
+  assert.equal(core.interact().passageId, 'keep-stairs');
+  assert.equal(core.describe().room, 'forestEdge');
+  assert.equal(core.moveTo(0, -60).reason, 'unreachable', 'nobody walks from one to the other');
+  // Something dropped next to the stairs can still be picked up, and an open gate
+  // does not stay open behind whoever leaves by them.
+  assert.equal(core.openGate('trail-glade').ok, true);
+  core.moveTo(0, -105);
+  assert.equal(core.interact().passageId, 'forest-stairs');
+  assert.equal(core.describe().room, 'wardenKeep');
+  assert.deepEqual(core.describe().gates.filter(({ open }) => open), []);
+  assert.deepEqual(core.describe().visibleZoneIds?.filter((id) => /^(forest|trail)/.test(id)) ?? [], []);
+  assert.equal(core.loadCheckpoint(core.saveCheckpoint()).ok, true);
+});
+
+test('stairs that are still closed leave what lies in front of them within reach', () => {
+  const core = freshCore();
+  placeIn(core, 'wardenKeep', 0, -66.6, { inventory: ['healingDraft', null, null, null, null, null] });
+  assert.equal(core.discard(0).ok, true);
+  assert.equal(core.interact().itemId, 'healingDraft');
+});
+
+test('a checkpoint that is refused leaves the run as it was', () => {
+  const core = freshCore();
+  const broken = core.saveCheckpoint();
+  Object.assign(broken.state, { seed: 99, playerHp: -5 });
+  assert.throws(() => core.loadCheckpoint(broken));
+  core.startNewGame();
+  assert.equal(core.saveCheckpoint().state.seed, 1);
+});
+
+test('the bell takes every skill back once, and the points stay', () => {
+  const core = freshCore();
+  enterBurialHall(core);
+  assert.equal(core.ringBell().ok, false, 'the bell hangs in the hub');
+  core.clearRoom('westGate');
+  assert.equal(core.learnSkill('iron_skin').ok, true);
+  assert.equal(core.learnSkill('shield_wall').ok, true);
+  const { points } = core.describe().hero;
+  core.openGate('west-corridor');
+  core.moveTo(-3, 8);
+  core.moveTo(0, 4.4);
+  assert.equal(core.ringBell().ok, true);
+  const { hero, player, bellRung } = core.describe();
+  assert.deepEqual([hero.learned, hero.points, hero.pointsLeft, bellRung], [[], points, points, true]);
+  assert.equal(player.maxHp, WORLD_DATA.heroes.roster.knight.maxHp, 'Iron Skin is gone');
+  assert.equal(core.learnSkill('cleaving_edge').ok, true);
+  assert.match(core.ringBell().reason, /already rung/);
+});
+
+test('seal chests stay warded until their whole wing is cleared, champions aside', () => {
+  const core = freshCore();
+  placeIn(core, 'westCourt', -26, -14.4);
+  const wing = ['westGate', 'westBurial', 'westOssuary', 'westCourt'];
+  for (const roomId of wing) {
+    assert.match(core.interact().reason, /western seal remains warded/);
+    core.clearRoom(roomId);
+  }
+  assert.equal(guardiansIn(core, 'slagPit').length, 1, 'the champion still stands');
   const outcome = core.interact();
   assert.equal(outcome.ok, true);
   assert.equal(outcome.kind, 'chest');
-  const view = core.describe();
-  assert.equal(view.seals.west, true);
+  assert.equal(core.describe().seals.west, true);
   assert.ok(core.getEvents().some((event) => event.type === 'chest-opened' && event.chestId === 'west-seal'));
 });
 
@@ -277,7 +367,7 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   let exitApproach;
   runDelve(core, {
     onStep(step) {
-      if (step.corridorId === 'entry-corridor' && core.describe().objectives.complete) {
+      if (step.corridorId === 'trail-home') {
         exitApproach = core.saveCheckpoint();
       }
     },
@@ -289,26 +379,38 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   assert.equal(view.seals.west, true);
   assert.equal(view.seals.east, true);
   assert.equal(view.archiveKey, true);
-  assert.equal(view.enemies.every((enemy) => enemy.dead), true);
+  assert.deepEqual(guardiansIn(core, 'westGate'), []);
+  assert.deepEqual(
+    view.enemies.filter(({ dead, calledBy }) => !dead && !calledBy).map(({ profileKey }) => profileKey),
+    ['slagGolem', 'greedmaw', 'broodmother'],
+    'champions may be left alone',
+  );
   assert.ok(core.getEvents().some((event) => event.type === 'run-finished' && event.success));
   const completed = core.saveCheckpoint();
 
   core.loadCheckpoint(exitApproach);
-  assert.equal(core.moveTo(-4, 30).ok, true);
-  assert.equal(core.moveTo(-4, 32.4).ok, true);
-  assert.equal(core.moveTo(4, 32.4).ok, true);
+  assert.equal(core.moveTo(6, -172).ok, true);
+  assert.equal(core.moveTo(-5, -174.4).ok, true);
+  assert.equal(core.describe().finished, false);
+  assert.equal(core.moveTo(-11, -169.8).ok, true);
   assert.equal(core.describe().finished, true, 'crossing the exit en route wins');
 
   for (const milestone of ['west', 'east', 'archiveKey', 'every guardian dead']) {
     const incomplete = structuredClone(exitApproach);
     if (milestone === 'archiveKey') incomplete.state.archiveKey = false;
     else if (milestone === 'every guardian dead') Object.assign(incomplete.state.enemies[0], { dead: false, hp: 1 });
-    else incomplete.state.seals[milestone] = false;
+    else {
+      incomplete.state.seals[milestone] = false;
+      // How strong the living are depends on the seals.
+      for (const enemy of incomplete.state.enemies) enemy.dead = true;
+    }
     core.loadCheckpoint(incomplete);
-    core.moveTo(0, 31.2);
+    core.moveTo(6, -172);
+    core.moveTo(-9, -172);
     assert.equal(core.describe().finished, false, `victory requires ${milestone}`);
   }
   completed.state.seals.east = false;
+  for (const enemy of completed.state.enemies) enemy.dead = true;
   assert.throws(() => core.loadCheckpoint(completed), /Invalid checkpoint outcome/);
   assert.equal(core.describe().finished, false);
 });
@@ -409,22 +511,24 @@ test('subdividing a combat tick preserves hits and vitality', () => {
 
 test('waiting the advertised relic cooldown makes the action ready', () => {
   const core = freshCore();
-  enterDungeon(core);
-  core.openGate('entry-corridor');
-  core.moveTo(0, 12.5);
-  core.openGate('west-corridor');
-  core.moveTo(-23, 9);
+  enterBurialHall(core, -23);
   const checkpoint = core.saveCheckpoint();
   checkpoint.state.inventory[0] = 'frostRune';
   core.loadCheckpoint(checkpoint);
   assert.equal(core.equip(0).ok, true);
-  assert.equal(core.useAction('interrupt', 'sepulcher-watch').ok, true);
+  const [{ id }] = guardiansIn(core, 'westGate').sort((first, second) => second.hp - first.hp);
+  const strike = () => {
+    const { x, z } = core.describe().enemies.find((enemy) => enemy.id === id);
+    core.moveTo(x + 1.2, z);
+    return core.useAction('interrupt', id);
+  };
+  assert.equal(strike().ok, true);
   core.tick(1);
-  const blocked = core.useAction('interrupt', 'sepulcher-watch');
+  const blocked = core.useAction('interrupt', id);
   assert.equal(blocked.reason, 'cooldown');
   assert.equal(blocked.remaining, core.describe().player.cooldowns.interrupt);
   core.tick(blocked.remaining);
-  assert.equal(core.useAction('interrupt', 'sepulcher-watch').ok, true);
+  assert.equal(strike().ok, true);
 });
 
 test('invalid command arguments leave the headless run unchanged', () => {
@@ -436,18 +540,19 @@ test('invalid command arguments leave the headless run unchanged', () => {
   core.moveTo(-23, 9);
   const before = core.saveCheckpoint();
   assert.equal(core.moveTo(NaN, 9).reason, 'invalid-position');
-  assert.equal(core.useAction('toString', 'sepulcher-watch').reason, 'unknown-action');
+  assert.equal(core.useAction('toString', 'westGate:0').reason, 'unknown-action');
   assert.equal(core.tick(NaN).reason, 'invalid-delta');
   assert.deepEqual(core.saveCheckpoint(), before);
 });
 
-test('the walkthrough rejects a pickup that masks its expected seal', () => {
+test('the walkthrough takes whatever fell in front of a chest, and needs a fresh game', () => {
   const raw = structuredClone(WORLD_DATA.raw);
-  raw.enemySpawns.find(({ id }) => id === 'sepulcher-fang').position = [-47, -13];
+  // Someone who falls right in front of the Archive's cache, and drops a draft.
+  for (const { foes } of raw.encounters.northLibrary) foes[0] = ['rusher', 0, -6];
   const core = createGameCore({ worldData: loadWorldData(raw) });
   core.startNewGame();
-  assert.throws(() => runDelve(core), /west seal.*expected chest west-seal, got loot/);
-  assert.equal(core.describe().seals.west, false);
+  runDelve(core);
+  assert.equal(core.describe().finished, true);
   assert.throws(() => runDelve(core), /fresh game/);
 });
 
@@ -455,10 +560,11 @@ test('a duplicate relic yields interact priority to a usable chest and stays man
   const core = freshCore();
   enterDungeon(core);
   core.openGate('entry-corridor');
-  core.moveTo(0, 12.8);
+  core.moveTo(0, 14);
+  core.moveTo(-9.4, 13.6);
   const checkpoint = core.saveCheckpoint();
   checkpoint.state.inventory[0] = 'ossuaryEdge';
-  checkpoint.state.loot.push({ id: 'dup-edge', itemId: 'ossuaryEdge', x: 0, z: 12.8, collected: false });
+  checkpoint.state.loot.push({ id: 'dup-edge', itemId: 'ossuaryEdge', x: -9.4, z: 13.6, collected: false });
   core.loadCheckpoint(checkpoint);
 
   const first = core.interact();
@@ -475,10 +581,10 @@ test('a duplicate relic yields interact priority to a usable chest and stays man
 
 test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () => {
   const core = freshCore();
-  const standardHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').maxHp;
+  const standardHp = core.describe().enemies.find((e) => e.id === 'westGate:0').maxHp;
   assert.equal(core.setDifficulty('heroic').ok, true);
   assert.equal(core.describe().difficulty, 'heroic');
-  const heroicHp = core.describe().enemies.find((e) => e.id === 'sepulcher-watch').maxHp;
+  const heroicHp = core.describe().enemies.find((e) => e.id === 'westGate:0').maxHp;
   assert.equal(heroicHp, Math.round(standardHp * 1.75));
 
   enterDungeon(core);

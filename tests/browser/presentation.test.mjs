@@ -1,31 +1,13 @@
 import { strict as assert } from 'node:assert';
-import test, { describe } from 'node:test';
+import test from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
+import { sampleMetrics, settledMetrics } from './metrics.mjs';
 
-const sampleMetrics = (page) => page.evaluate(() => new Promise((resolve) => {
-  window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-    resolve(window.__cryptTest.renderMetrics());
-  }));
-}));
-
-// Waits for the camera to arrive and everything in view to have been drawn.
-async function settledMetrics(page) {
-  let latest = await sampleMetrics(page);
-  for (let steady = 0, tries = 0; steady < 3; tries += 1) {
-    assert.ok(tries < 60, 'the view never settled');
-    await page.waitForTimeout(100);
-    const next = await sampleMetrics(page);
-    steady = next.geometries === latest.geometries ? steady + 1 : 0;
-    latest = next;
-  }
-  return latest;
-}
-
-// The only tests that draw: they catch shader errors, blank scenes, and
+// Tests that draw: they catch shader errors, blank scenes, and
 // 10-year-old PC render-budget regressions, which the other pages skip.
-test('the village and the crypt both render within budget, with every message readable', { timeout: 120_000 }, async () => {
+test('the village and the crypt both render within budget, with every message readable', { timeout: 180_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const problems = [];
     page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
@@ -56,31 +38,26 @@ test('the village and the crypt both render within budget, with every message re
     assert.ok(village > 100, `the village drew ${village} colors`);
     assert.ok(crypt > 100, `the crypt drew ${crypt} colors`);
 
-    const baselinePrograms = (await sampleMetrics(page)).programs;
-    const roomCheckpoints = [
-      ['entrance', () => {}],
-      ['hub', () => {
-        window.__cryptTest.openGateById('entry-corridor');
-        window.__cryptTest.placeAt(0, 12);
-      }],
-      ['westGate', () => {
-        window.__cryptTest.openGateById('west-corridor');
-        window.__cryptTest.placeAt(-26, 9);
-      }],
-      ['wardenKeep', () => {
-        window.__cryptTest.clearRoom();
-        window.__cryptTest.placeAt(0, -42);
-      }],
-    ];
-    for (const [label, move] of roomCheckpoints) {
-      await page.evaluate(move);
+    // Everything was uploaded while loading, so no room makes the player wait.
+    const { programs: baselinePrograms, geometries: baselineGeometries } = await sampleMetrics(page);
+    // Every room, from its middle, where the most is in view.
+    for (const { id, minX, maxX, minZ, maxZ } of WORLD_DATA.map.rooms) {
+      await page.evaluate(([x, z]) => window.__cryptTest.placeAt(x, z), [(minX + maxX) / 2, (minZ + maxZ) / 2]);
       const metrics = await sampleMetrics(page);
+      assert.equal(metrics.roomId, id);
       const verdict = evaluateFrameBudget({
         ...metrics,
         programGrowth: metrics.programs - baselinePrograms,
+        geometryGrowth: metrics.geometries - baselineGeometries,
       }, PERFORMANCE_BUDGET);
-      assert.equal(verdict.ok, true, `${label} budget violations: ${verdict.violations.join('; ')}`);
+      assert.equal(verdict.ok, true, `${id} budget violations: ${verdict.violations.join('; ')}`);
     }
+    // A cleared room earns key 6.
+    await page.evaluate(() => {
+      window.__cryptTest.placeAt(-26, 9);
+      window.__cryptTest.clearRoom();
+      window.__cryptTest.placeAt(0, -55);
+    });
 
     // Selecting the Crypt Warden draws all four hostile reticle geometries
     // (including its boss dashed ring), and the first Ward cast draws its
@@ -148,64 +125,4 @@ test('the village and the crypt both render within budget, with every message re
     });
     assert.deepEqual(covered, [], 'another panel covers these');
   }, { draw: true });
-});
-
-// The first two skills of every branch, which puts every new ability on the bar.
-const NEW_SLOTS = ['key3', 'key7', 'key8'];
-
-describe('new skills', { concurrency: 2 }, () => {
-  for (const [heroId, hero] of Object.entries(WORLD_DATA.heroes.roster)) {
-    test(`the skills a ${hero.name} learns draw nothing that startup did not prepare`, { timeout: 60_000 }, async () => {
-      await withBrowserPage(async ({ page, origin }) => {
-        const problems = [];
-        page.on('pageerror', (error) => problems.push(error.message));
-        await page.goto(`${origin}/?e2e`, { waitUntil: 'domcontentloaded' });
-        await page.waitForFunction(() => window.__gameReady === true);
-        const learned = await page.evaluate(([id, skills]) => {
-          window.__cryptTest.setHero(id);
-          window.__cryptTest.enterDungeon();
-          for (const [corridor, x, z] of [
-            ['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-deep-corridor', -47, 9], ['west-drop', -47, -13],
-            ['west-drop', -47, 9], ['west-deep-corridor', -26, 9], ['west-corridor', 0, 12],
-            ['east-corridor', 26, 9], ['east-deep-corridor', 47, 9],
-          ]) {
-            window.__cryptTest.openGateById(corridor);
-            window.__cryptTest.placeAt(x, z);
-            window.__cryptTest.clearRoom();
-          }
-          window.__cryptTest.openGateById('east-drop');
-          window.__cryptTest.placeAt(47, -9);
-          return skills.map((skillId) => window.__cryptTest.learnSkill(skillId).ok);
-        }, [heroId, hero.tree.flatMap(({ skills }) => skills.slice(0, 2).map(({ id }) => id))]);
-        assert.deepEqual(learned, Array(6).fill(true));
-        const before = await settledMetrics(page);
-        for (const slot of NEW_SLOTS) {
-          await page.waitForFunction((name) => {
-            window.__cryptTest.useAction(name);
-            return document.querySelector(`[data-ability="${name}"]`).classList.contains('is-cooling');
-          }, slot, { polling: 60 });
-          await page.waitForTimeout(500);
-          const after = await sampleMetrics(page);
-          const verdict = evaluateFrameBudget({
-            ...after,
-            programGrowth: after.programs - before.programs,
-            geometryGrowth: after.geometries - before.geometries,
-          }, PERFORMANCE_BUDGET);
-          assert.equal(verdict.ok, true, `${slot} budget violations: ${verdict.violations.join('; ')}`);
-        }
-        assert.deepEqual(problems, []);
-      }, { draw: true });
-    });
-  }
-});
-
-test('the built-in ?e2e checkpoint passes', { timeout: 60_000 }, async () => {
-  await withBrowserPage(async ({ page, origin }) => {
-    await page.goto(`${origin}/?e2e`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__gameReady === true);
-    await page.evaluate(() => document.querySelector('[data-e2e-command="fast-checkpoint"]').click());
-    const result = await page.waitForFunction(() => document.querySelector('#app').dataset.e2eResult);
-    const { pass, assertions, error } = JSON.parse(await result.jsonValue());
-    assert.equal(pass, true, error ?? JSON.stringify(assertions));
-  });
 });

@@ -10,6 +10,16 @@ export function lineToward({ x, z }, turn, length) {
   return { x0: x, z0: z, x1: end.x, z1: end.z };
 }
 
+// The part of a line that starts inside a room, up to the wall it runs into.
+export function lineWithin({ x0, z0, x1, z1 }, { minX, maxX, minZ, maxZ }) {
+  const share = (from, to, min, max) => {
+    if (to > max) return (max - from) / (to - from);
+    return to < min ? (min - from) / (to - from) : 1;
+  };
+  const kept = Math.max(0, Math.min(share(x0, x1, minX, maxX), share(z0, z1, minZ, maxZ)));
+  return { x0, z0, x1: x0 + (x1 - x0) * kept, z1: z0 + (z1 - z0) * kept };
+}
+
 export function distanceToLine({ x, z }, { x0, z0, x1, z1 }) {
   const dx = x1 - x0;
   const dz = z1 - z0;

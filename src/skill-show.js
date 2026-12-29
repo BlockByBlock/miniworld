@@ -1,35 +1,16 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, at, random,
+  TAU, ahead, alongLine, at, random, turnOf,
 } from './spell-strokes.js';
 
 // What the skills from the hero trees look like, keyed like the other effects by
 // an ability's `icon`. spell-show.js has the abilities every hero starts with.
 
-// Points along a line on the floor, from its start to its end.
-function alongLine({ x0, z0, x1, z1 }, count, visit) {
-  for (let index = 0; index < count; index += 1) {
-    const share = count === 1 ? 1 : index / (count - 1);
-    visit({ x: x0 + (x1 - x0) * share, y: 0, z: z0 + (z1 - z0) * share }, share, index);
-  }
-}
-const turnOf = ({ x0, z0, x1, z1 }) => Math.atan2(x1 - x0, z1 - z0);
-
 export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather,
+    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, fissure, shockwave, burst, gather, streak,
   } = strokes;
-
-  // A blade of light lying along a line.
-  function streak(line, color, { y = 0.9, life = 0.28, width = 0.5, alpha = 1, delay = 0 } = {}) {
-    const turn = turnOf(line);
-    const length = Math.hypot(line.x1 - line.x0, line.z1 - line.z0);
-    sprite({
-      tile: TILE.streak, facing: FACING.travel, x: (line.x0 + line.x1) / 2, y, z: (line.z0 + line.z1) / 2,
-      vx: Math.sin(turn) * 0.02, vz: Math.cos(turn) * 0.02, life, delay, size: width, end: width * 0.3, stretch: length / width, color, alpha,
-    });
-  }
 
   // A small meteor's rock, fire, and tail, on its way down.
   function fall({ x, z }, seconds) {

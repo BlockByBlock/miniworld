@@ -1,15 +1,22 @@
 import * as THREE from 'three';
 import { SIGIL, sheetCell } from './spell-shapes.js';
 
-const BRANCH_PARTICLE_STYLE = {
+// By the room's mood, or else by its wing.
+const PARTICLE_STYLE = {
   hub: { color: 0xf4c882, count: 80, rise: 1.9, life: 5.5, size: 0.42, swirl: 0.25 },
   west: { color: 0xe69e6b, count: 95, rise: 2.1, life: 4.8, size: 0.46, swirl: 0.35 },
   east: { color: 0x7fdcf0, count: 95, rise: 1.5, life: 6.2, size: 0.5, swirl: 0.28 },
   north: { color: 0xb796f5, count: 105, rise: 2.2, life: 5.2, size: 0.48, swirl: 0.45 },
   warden: { color: 0xc292ff, count: 150, rise: 3.1, life: 4.4, size: 0.56, swirl: 0.9 },
+  reliquary: { color: 0xffd27a, count: 95, rise: 1.6, life: 6, size: 0.5, swirl: 0.3 },
+  // Fireflies.
+  forest: { color: 0xb8f07a, count: 90, rise: 1.3, life: 7, size: 0.5, swirl: 0.7 },
+  camp: { color: 0xffb060, count: 80, rise: 2.6, life: 4.6, size: 0.42, swirl: 0.5 },
+  stones: { color: 0xa8b4ff, count: 120, rise: 2.4, life: 5.6, size: 0.5, swirl: 0.6 },
+  road: { color: 0xffe0a0, count: 90, rise: 1.2, life: 7, size: 0.44, swirl: 0.6 },
 };
 
-const MAX_ROOMS = 12;
+const MAX_ROOMS = 24;
 
 function createRng(seed) {
   let s = seed >>> 0;
@@ -19,10 +26,10 @@ function createRng(seed) {
   };
 }
 
-// Single-draw GPU particle field covering all 11 crypt chambers. Visibility per
+// Single-draw GPU particle field covering every room. Visibility per
 // room is driven by a small uniform array so hidden rooms emit zero pixels, and
 // Warden Phase II accelerates and tints the boss chamber vortex on the GPU.
-export function createCryptParticles(scene, rooms, roomBranch) {
+export function createCryptParticles(scene, rooms) {
   const roomIndexById = new Map(rooms.map((room, index) => [room.id, index]));
   const zoneVisible = new Float32Array(MAX_ROOMS);
   const uniforms = {
@@ -42,12 +49,9 @@ export function createCryptParticles(scene, rooms, roomBranch) {
 
   for (const room of rooms) {
     const roomIndex = roomIndexById.get(room.id);
-    if (roomIndex === undefined || roomIndex >= MAX_ROOMS) continue;
+    if (roomIndex >= MAX_ROOMS) throw new Error('More rooms than the particle shader has room for.');
     const isWarden = room.id === 'wardenKeep';
-    const branch = roomBranch[room.id];
-    const style = isWarden
-      ? BRANCH_PARTICLE_STYLE.warden
-      : BRANCH_PARTICLE_STYLE[branch] ?? BRANCH_PARTICLE_STYLE.hub;
+    const style = PARTICLE_STYLE[room.mood ?? room.branch ?? 'hub'];
     tempColor.setHex(style.color);
 
     const centerX = (room.minX + room.maxX) / 2;
@@ -364,7 +368,7 @@ export function createFloorSigils(zoneRenderGroups, rooms, sigils) {
         float axisX = (1.0 - smoothstep(0.012, 0.032, abs(vLocal.y))) * smoothstep(0.36, 0.42, r) * (1.0 - smoothstep(0.84, 0.9, r));
         float axisZ = (1.0 - smoothstep(0.012, 0.032, abs(vLocal.x))) * smoothstep(0.36, 0.42, r) * (1.0 - smoothstep(0.84, 0.9, r));
 
-        float westMask = smoothstep(-0.1, -0.4, vLocal.x);
+        float westMask = (1.0 - smoothstep(-0.4, -0.1, vLocal.x));
         float eastMask = smoothstep(0.1, 0.4, vLocal.x);
         float northMask = smoothstep(0.1, 0.4, vLocal.y);
 

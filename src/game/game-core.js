@@ -18,14 +18,16 @@ import {
   stepActorWithinMap,
 } from '../movement-contracts.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
-import { COMPANION_PADDING, chooseVictim, companionMaxHp, leftBehind } from './companions.js';
+import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
+import { foeStrength, planRun, setStrength } from './crypt-plan.js';
+import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
   ABILITY_SLOTS,
   needsTarget,
   normalizeHeroChoice,
   resolveKit,
 } from './heroes.js';
-import { experienceFrom, learnBlock, pointsSpent, progressFrom } from './skill-tree.js';
+import { learnBlock, pointsSpent, progressOf } from './skill-tree.js';
 import {
   CONSUMABLE_HEAL,
   DUNGEON_ENTRANCE,
@@ -34,6 +36,8 @@ import {
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
+  closeOpenGates,
+  bellBlock,
   computeZoneNeighbors,
   difficultyMultipliers,
   evaluateChestBlock,
@@ -43,14 +47,14 @@ import {
   gateCrossing,
   gateTravelsAlongZ,
   gateWallPosition,
-  isDisabled,
   isRunVictory,
-  lootItemForProfile,
+  lootFor,
+  passageBlock,
   resolveRoomEntry,
   runObjectivesComplete,
   shouldAutoLoot,
-  tickStatuses,
   visibleZoneIdsFor,
+  whoAnswers,
   zoneContains,
 } from './world-rules.js';
 
@@ -60,6 +64,8 @@ const STEP_EPSILON = 1e-9;
 
 export function createGameCore({
   worldData = WORLD_DATA,
+  // Which crypt this is: the same seed always holds the same fights.
+  seed = 1,
 } = {}) {
   const map = worldData.map;
   const zones = [...map.rooms, ...map.corridors];
@@ -89,45 +95,49 @@ export function createGameCore({
     events.push({ t: Number(state.elapsed.toFixed(3)), type, ...payload });
   };
 
-  function makeEnemyList(difficultyId) {
-    const { enemyHpMult } = difficultyMultipliers(difficultyId, worldData.difficulties);
-    return worldData.enemySpawns.map((spawn) => {
+  function makeEnemyList(run) {
+    return planRun(worldData, run.seed).map((spawn) => {
       const profile = worldData.enemyProfiles[spawn.profileKey];
-      const scaledMaxHp = Math.round(spawn.maxHp * enemyHpMult);
-      return {
+      const foe = {
         id: spawn.id,
         name: spawn.name,
-        profileKey: spawn.profileKey,
-        roomId: spawn.roomId,
+        ...createFoeState(spawn, profile),
         x: spawn.position[0],
         z: spawn.position[1],
-        hp: scaledMaxHp,
-        maxHp: scaledMaxHp,
-        dead: false,
+        hp: spawn.maxHp,
+        maxHp: spawn.maxHp,
         lootDropped: false,
-        awake: false,
-        frozenTimer: 0,
-        burnTimer: 0,
-        burnDps: 0,
-        burnTickAccum: 0,
-        burnCarry: 0,
-        stunTimer: 0,
-        slowTimer: 0,
-        // The headless core never fills this in; combat.js looks at it when an
-        // ability interrupts.
-        pendingEnemyAttack: null,
-        // First swing comes after the profile windup, like production.
-        attackTimer: profile?.windup ?? 0,
       };
+      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+      return foe;
     });
   }
 
-  function makeState() {
+  // The health and shield an enemy has before difficulty and wing count.
+  const bodies = new Map();
+  function bodyOf({ id }, runSeed) {
+    if (!bodies.has(runSeed)) {
+      bodies.set(runSeed, new Map(planRun(worldData, runSeed).map((spawn) => [spawn.id, {
+        baseMaxHp: spawn.maxHp, baseShield: worldData.enemyProfiles[spawn.profileKey].shield ?? 0,
+      }])));
+    }
+    return bodies.get(runSeed).get(id);
+  }
+
+  // Claiming a seal wakes the other wing, and so does a change of difficulty.
+  function refreshStrength(run = state) {
+    for (const foe of run.enemies) {
+      if (!foe.dead) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+    }
+  }
+
+  function makeState(runSeed = seed) {
     const choice = normalizeHeroChoice(heroes);
     const { maxHp } = resolveKit(heroes, choice);
+    const run = { seed: runSeed, difficulty: 'standard', seals: { west: false, east: false } };
     return {
+      ...run,
       mode: 'town',
-      difficulty: 'standard',
       started: false,
       finished: false,
       failed: false,
@@ -140,8 +150,8 @@ export function createGameCore({
       companions: [],
       combat: createCombatState(),
       actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
-      seals: { west: false, east: false },
       archiveKey: false,
+      bellRung: false,
       discoveredRooms: ['entrance'],
       currentRoomId: 'entrance',
       currentZoneId: null,
@@ -155,7 +165,7 @@ export function createGameCore({
       trailTimer: 0,
       playerX: worldData.player.x,
       playerZ: worldData.player.z,
-      enemies: makeEnemyList('standard'),
+      enemies: makeEnemyList(run),
       gates: map.corridors.map((corridor) => ({
         corridorId: corridor.id,
         roomIds: [...corridor.connects],
@@ -183,7 +193,7 @@ export function createGameCore({
   // --- queries ---------------------------------------------------------------
 
   function livingEnemiesInRoom(roomId) {
-    return state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId);
+    return state.enemies.filter((enemy) => isGuardian(enemy) && enemy.roomId === roomId);
   }
   const roomAtPosition = (x, z, inset = 0) => findRoomAt(map.rooms, x, z, inset);
   const zoneAtPosition = (x, z) => findZoneAt(zones, x, z);
@@ -208,7 +218,8 @@ export function createGameCore({
     });
   }
 
-  const enemyAccessible = (enemy) => state.visibleZoneIds.includes(enemy.roomId);
+  // A fight begins once the gate has closed behind the hero.
+  const enemyAccessible = (enemy) => enemy.roomId === state.currentRoomId && !enemy.dormant;
   const chestById = (id) => state.chests.find((chest) => chest.id === id) ?? null;
   const gateByCorridor = (corridorId) => state.gates.find((gate) => gate.corridorId === corridorId) ?? null;
 
@@ -223,7 +234,7 @@ export function createGameCore({
     return itemId ? worldData.items[itemId] : null;
   }
 
-  const progress = (run = state) => progressFrom(heroes.levels, experienceFrom(run.enemies, { ...worldData, difficulty: run.difficulty }));
+  const progress = (run = state) => progressOf(run.enemies, worldData, run.difficulty);
 
   const heroPoint = () => ({ x: state.playerX, z: state.playerZ });
 
@@ -261,6 +272,19 @@ export function createGameCore({
     'companion-down': ({ companion }) => ['companion-down', { companion: companion.uid }],
     'companion-hit': ({ companion, amount, from }) => ['companion-damaged', { companion: companion.uid, from, damage: amount }],
     'room-cleared': ({ signatureEarned }) => ['room-cleared', { signatureEarned }],
+    'shield-broken': ({ enemy }) => ['shield-broken', { target: enemy.id }],
+    snared: ({ seconds }) => ['snared', { seconds }],
+    interrupted: ({ enemy, attack }) => ['interrupted', { target: enemy.id, label: attack.label }],
+    threat: ({ foe, attack }) => ['threat', { from: foe?.id ?? null, label: attack.label }],
+    struck: ({ foe, attack, hitHero }) => ['struck', { from: foe?.id ?? null, label: attack.label, hitHero }],
+    dodged: ({ attack }) => ['dodged', { label: attack.label }],
+    dazed: ({ foe }) => ['dazed', { target: foe.id }],
+    phase: ({ foe, phase }) => ['phase', { target: foe.id, phase }],
+    wave: ({ wave, count }) => ['wave', { wave, count }],
+    summoned: ({ foe, called }) => ['summoned', { from: foe.id, count: called.length }],
+  };
+  const report = (type, payload) => {
+    if (Object.hasOwn(eventNames, type)) record(...eventNames[type](payload));
   };
 
   const combat = createCombat({
@@ -293,12 +317,44 @@ export function createGameCore({
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
-      if (Object.hasOwn(eventNames, type)) record(...eventNames[type](payload));
+      report(type, payload);
       if (type === 'hero-down') {
         state.failed = true;
         record('run-finished', { success: false });
       }
     },
+  });
+
+  const foes = createFoes({
+    getState: () => state,
+    profiles: worldData.enemyProfiles,
+    boundsOf: (roomId) => zoneById.get(roomId),
+    trapsIn: (roomId) => zoneById.get(roomId).traps ?? [],
+    listFoes: () => state.enemies,
+    positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
+    combat: {
+      victimsFor: combat.victimsFor,
+      hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
+      hurtFoe: combat.hurtFoe,
+      snare: combat.snare,
+    },
+    host: {
+      move(foe, dx, dz, { ghost = false } = {}) {
+        if (!ghost) return moveWithin(foe, dx, dz, DUNGEON_ACTOR_PADDING);
+        const room = zoneById.get(foe.roomId);
+        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, foe.x + dx));
+        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, foe.z + dz));
+        return Math.hypot(dx, dz);
+      },
+      place(foe, x, z) {
+        const room = zoneById.get(foe.roomId);
+        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
+        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
+      },
+      face() {},
+      act() {},
+    },
+    emit: report,
   });
 
   function cooldownWait(action) {
@@ -363,7 +419,8 @@ export function createGameCore({
   function spawnLoot(enemy) {
     if (enemy.lootDropped) return;
     enemy.lootDropped = true;
-    const itemId = lootItemForProfile(enemy.profileKey);
+    const itemId = lootFor(enemy, worldData.enemyProfiles);
+    if (!itemId) return;
     const drop = {
       id: `${enemy.id}-loot`,
       itemId,
@@ -447,8 +504,9 @@ export function createGameCore({
   function gateOpenVerdict(gate) {
     return evaluateGateOpen({
       gate,
+      corridor: gate ? zoneById.get(gate.corridorId) : null,
       currentRoomId: state.currentRoomId,
-      livingInRoomCount: livingEnemiesInRoom(state.currentRoomId).length,
+      livingIn: (roomId) => livingEnemiesInRoom(roomId).length,
       crossing: gateCrossing({
         x: state.playerX, z: state.playerZ, room: zoneById.get(state.currentRoomId), gates: state.gates,
       }),
@@ -506,7 +564,10 @@ export function createGameCore({
     }
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
-    if (summary.kind === 'seal') combat.revive('seal');
+    if (summary.kind === 'seal') {
+      combat.revive('seal');
+      refreshStrength();
+    }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
     return { ok: true, chestId: chest.id, summary };
   }
@@ -577,6 +638,45 @@ export function createGameCore({
     return { ok: true, skillId };
   }
 
+  // Takes every skill back, once per run, so the points can be spent again.
+  function ringBell() {
+    const { roomId, position: [x, z] } = worldData.bell;
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    if (state.currentRoomId !== roomId || Math.hypot(state.playerX - x, state.playerZ - z) > INTERACT_RADII.bell) {
+      return { ok: false, reason: 'out-of-range' };
+    }
+    const reason = bellBlock(state);
+    if (reason) return { ok: false, reason };
+    state.bellRung = true;
+    state.learned = [];
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    record('bell-rung');
+    return { ok: true };
+  }
+
+  const passageBlockReason = (passage) => passageBlock({
+    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
+  });
+
+  // Stairs join two rooms that no corridor does.
+  function takePassage(passage) {
+    const reason = passageBlockReason(passage);
+    if (reason) return { ok: false, reason };
+    const { roomId, position: [x, z] } = passage.to;
+    closeOpenGates(state.gates);
+    combat.leaveBehind();
+    state.playerX = x;
+    state.playerZ = z;
+    state.currentRoomId = roomId;
+    state.currentZoneId = roomId;
+    if (!state.discoveredRooms.includes(roomId)) state.discoveredRooms.push(roomId);
+    recomputeVisibleZones();
+    state.companions.filter(({ down }) => !down).forEach(placeCompanion);
+    record('passage-taken', { passageId: passage.id, to: roomId });
+    return { ok: true, passageId: passage.id };
+  }
+
   function setDifficulty(difficultyId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode !== 'town') return { ok: false, reason: 'locked-in-dungeon' };
@@ -584,7 +684,7 @@ export function createGameCore({
       return { ok: false, reason: 'unknown-difficulty' };
     }
     state.difficulty = difficultyId;
-    state.enemies = makeEnemyList(difficultyId);
+    refreshStrength();
     record('difficulty-changed', { difficulty: difficultyId });
     return { ok: true, difficulty: difficultyId };
   }
@@ -641,15 +741,8 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      // Production talks to the nearest NPC of any role, not just the hunter.
-      const npc = worldData.town.npcs
-        .map((candidate) => ({
-          candidate,
-          d: Math.hypot(state.playerX - candidate.position[0], state.playerZ - candidate.position[1]),
-        }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (npc && npc.d <= INTERACT_RADII.npc) return talkTo(npc.candidate.role);
-      return { ok: false, reason: 'nothing-nearby' };
+      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z));
+      return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
     const distanceTo = (x, z) => Math.hypot(state.playerX - x, state.playerZ - z);
@@ -681,6 +774,15 @@ export function createGameCore({
         usable: (gate) => gateOpenVerdict(gate).ok,
         act: (gate) => attemptGateOpen(gate),
         lastInteraction: (gate) => ({ kind: 'gate', id: gate.corridorId }),
+      },
+      {
+        kind: 'passage',
+        radius: INTERACT_RADII.passage,
+        items: worldData.passages.filter(({ roomId }) => roomId === state.currentRoomId),
+        position: ({ position: [x, z] }) => ({ x, z }),
+        usable: (passage) => !passageBlockReason(passage),
+        act: takePassage,
+        lastInteraction: ({ id }) => ({ kind: 'passage', id }),
       },
     ];
     for (const { kind, radius, items, position, usable, act, lastInteraction } of targets) {
@@ -722,40 +824,10 @@ export function createGameCore({
       return;
     }
     if (state.mode === 'dungeon' && !state.finished && !state.failed) {
-      for (const enemy of state.enemies) if (!enemy.dead) tickStatuses(enemy, delta);
+      foes.step(delta);
+      if (state.failed) return;
       combat.tickBurns(delta);
       combat.updateCompanions(delta, state.enemies.filter((enemy) => !enemy.dead && enemy.awake && enemyAccessible(enemy)));
-    }
-    simulateEnemyAttacks(delta);
-  }
-
-  // Deterministic defense model: enemies hold their spawn position, wake inside
-  // leash range, and swing on their profile cooldown at whoever is closest once
-  // that victim stands within attack range. A fallen hero fails the run, so the
-  // loss path is exercisable.
-  function simulateEnemyAttacks(delta) {
-    if (state.mode !== 'dungeon' || state.finished || state.failed) return;
-    for (const enemy of state.enemies) {
-      if (enemy.dead || !enemyAccessible(enemy)) continue;
-      const profile = worldData.enemyProfiles[enemy.profileKey];
-      const victim = chooseVictim(
-        enemy,
-        combat.victimsFor(enemy),
-        (entity) => (entity === 'hero' ? heroPoint() : entity),
-      );
-      const point = victim === 'hero' ? heroPoint() : victim;
-      const distance = Math.hypot(point.x - enemy.x, point.z - enemy.z);
-      if (distance > profile.leash) {
-        enemy.awake = false;
-        continue;
-      }
-      enemy.awake = true;
-      if (isDisabled(enemy) || distance > profile.attackRange) continue;
-      enemy.attackTimer -= delta;
-      if (enemy.attackTimer > STEP_EPSILON) continue;
-      enemy.attackTimer += profile.attackCooldown;
-      combat.hurt(victim, profile.damage, { from: enemy.id, attacker: enemy });
-      if (state.failed) return;
     }
   }
 
@@ -818,8 +890,8 @@ export function createGameCore({
       throw new TypeError('Invalid checkpoint state');
     }
     restored.pendingTime ??= 0;
-    restored.difficulty ??= 'standard';
-    const initial = makeState();
+    if (!Number.isInteger(restored.seed)) throw new TypeError('Invalid checkpoint seed');
+    const initial = makeState(restored.seed);
     validateCheckpointShape(restored, {
       ...initial,
       discoveredRooms: [],
@@ -838,7 +910,11 @@ export function createGameCore({
       throw new TypeError('Invalid checkpoint hero');
     }
     const restoredKit = resolveKit(heroes, restored);
-    const { enemyHpMult, enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
+    const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
+    // What each enemy should look like in this run, to compare with.
+    initial.difficulty = restored.difficulty;
+    initial.seals = { ...restored.seals };
+    refreshStrength(initial);
     for (const companion of restored.companions) {
       validateCheckpointShape(companion, {
         uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
@@ -872,10 +948,9 @@ export function createGameCore({
       || restored.pendingTime < 0 || restored.pendingTime >= SIM_STEP_SECONDS
       || ABILITY_SLOTS.some((slot) => restored.actionCooldowns[slot] < 0)
       || restored.enemies.length !== initial.enemies.length || restored.enemies.some((enemy, index) => {
-        const expectedEnemyMaxHp = Math.round(worldData.enemySpawns[index].maxHp * enemyHpMult);
-        return enemy.id !== initial.enemies[index].id || enemy.roomId !== initial.enemies[index].roomId
-          || enemy.profileKey !== initial.enemies[index].profileKey || enemy.maxHp !== expectedEnemyMaxHp
-          || enemy.hp < 0 || enemy.hp > enemy.maxHp;
+        const expected = initial.enemies[index];
+        return enemy.id !== expected.id || enemy.roomId !== expected.roomId || enemy.profileKey !== expected.profileKey
+          || (!enemy.dead && enemy.maxHp !== expected.maxHp) || enemy.hp < 0 || enemy.hp > enemy.maxHp;
       })
       || restored.chests.length !== initial.chests.length || restored.chests.some((chest, index) =>
         chest.id !== initial.chests[index].id || chest.roomId !== initial.chests[index].roomId
@@ -903,10 +978,12 @@ export function createGameCore({
       if (enemy.dead) enemy.hp = 0;
     }
     if (restored.mode === 'dungeon') restored.trailTimer = 0;
+    seed = restored.seed;
     state = restored;
     state.level = progress().level;
     kit = restoredKit;
     events = log;
+    foes.enterRoom();
     return { ok: true };
   }
   // --- structured state / debug representation ---------------------------------------
@@ -916,13 +993,14 @@ export function createGameCore({
       seals: run.seals,
       archiveKey: run.archiveKey,
       wardenSpoilsOpened: run.chests.find((chest) => chest.id === 'warden-spoils')?.opened,
-      livingEnemyCount: run.enemies.filter((enemy) => !enemy.dead).length,
+      enemies: run.enemies,
     });
   }
 
   function describe() {
     return structuredClone({
       mode: state.mode,
+      seed: state.seed,
       difficulty: state.difficulty,
       started: state.started,
       finished: state.finished,
@@ -965,7 +1043,9 @@ export function createGameCore({
       })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
+      bellRung: state.bellRung,
       openedChests: state.openedChests,
+      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -974,6 +1054,12 @@ export function createGameCore({
         hp: enemy.hp,
         maxHp: enemy.maxHp,
         dead: enemy.dead,
+        dormant: enemy.dormant,
+        calledBy: enemy.calledBy,
+        boss: enemy.boss,
+        champion: enemy.champion,
+        shield: enemy.shield,
+        phase: enemy.phase,
         frozenTimer: enemy.frozenTimer,
         stunTimer: enemy.stunTimer,
         burnTimer: enemy.burnTimer,
@@ -1010,11 +1096,13 @@ export function createGameCore({
     setDifficulty,
     setHero,
     learnSkill,
+    ringBell,
+    canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom
     clearRoom(roomId) {
       if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
       const guardians = livingEnemiesInRoom(roomId);
-      for (const enemy of guardians) {
+      for (const enemy of state.enemies.filter((foe) => !foe.dead && foe.roomId === roomId)) {
         enemy.hp = 0;
         enemy.dead = true;
         spawnLoot(enemy);

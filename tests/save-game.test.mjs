@@ -4,8 +4,9 @@ import test from 'node:test';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
 import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
+import { planRun } from '../src/game/crypt-plan.js';
 import {
-  CHECKPOINT_KEY, clearCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, writeCheckpoint,
+  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, writeCheckpoint,
 } from '../src/save-game.js';
 
 function memoryStorage() {
@@ -18,6 +19,9 @@ function memoryStorage() {
 }
 
 const checkpoint = {
+  seed: 7,
+  difficulty: 'standard',
+  bellRung: false,
   roomId: 'westGate',
   position: { x: -26, z: 9 },
   discoveredRooms: ['entrance', 'hub', 'westGate'],
@@ -27,7 +31,7 @@ const checkpoint = {
   seals: { west: false, east: false },
   archiveKey: false,
   openedChests: ['hub-cache'],
-  deadEnemies: ['boneguard-captain'],
+  deadEnemies: ['westGate:0', 'westGate:1'],
   loot: [{ itemId: 'frostRune', x: -24, z: 8 }],
   gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub', visibleFrames: ['entrance', 'hub'] }],
 };
@@ -35,32 +39,29 @@ const checkpoint = {
 test('round-trips a checkpoint and clears it', () => {
   const storage = memoryStorage();
   writeCheckpoint(storage, checkpoint);
-  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...checkpoint, version: 1 });
-  for (const livingWardenThralls of [[], ['warden-thrall-east']]) {
-    const withThralls = { ...checkpoint, livingWardenThralls };
-    writeCheckpoint(storage, withThralls);
-    assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withThralls, version: 1 });
-  }
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...checkpoint, version: CHECKPOINT_VERSION });
   const withStats = { ...checkpoint, runStats: createRunTracker().snapshot(12.5) };
   writeCheckpoint(storage, withStats);
-  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: 1 });
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: CHECKPOINT_VERSION });
   const withHeroAndHeroic = {
     ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', signatureId: 'callThePack', learned: ['second_bite'], companions: ['wolf', 'bull'],
   };
   writeCheckpoint(storage, withHeroAndHeroic);
-  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: 1 });
+  assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: CHECKPOINT_VERSION });
   clearCheckpoint(storage);
   assert.equal(readCheckpoint(storage, WORLD_DATA), null);
 });
 
 test('discards checkpoints that do not match the current world', () => {
   const stale = [
-    { ...checkpoint, version: 0 },
+    { ...checkpoint, version: CHECKPOINT_VERSION - 1 },
+    { ...checkpoint, seed: undefined },
+    { ...checkpoint, seed: 'crypt' },
+    { ...checkpoint, bellRung: 'once' },
+    { ...checkpoint, difficulty: undefined },
     { ...checkpoint, roomId: 'missingRoom' },
     { ...checkpoint, deadEnemies: ['missing-spawn'] },
     { ...checkpoint, openedChests: ['missing-chest'] },
-    { ...checkpoint, livingWardenThralls: ['missing-thrall'] },
-    { ...checkpoint, livingWardenThralls: null },
     { ...checkpoint, equippedSlot: 0 },
     { ...checkpoint, equippedSlot: '1' },
     { ...checkpoint, position: { x: 0, z: 9 } },
@@ -73,7 +74,7 @@ test('discards checkpoints that do not match the current world', () => {
   ];
   for (const value of stale) {
     const storage = memoryStorage();
-    storage.setItem(CHECKPOINT_KEY, JSON.stringify({ ...value, version: value.version ?? 1 }));
+    storage.setItem(CHECKPOINT_KEY, JSON.stringify({ ...value, version: value.version ?? CHECKPOINT_VERSION }));
     assert.equal(readCheckpoint(storage, WORLD_DATA), null, JSON.stringify(value).slice(0, 80));
   }
   const corrupt = memoryStorage();
@@ -81,27 +82,35 @@ test('discards checkpoints that do not match the current world', () => {
   assert.equal(readCheckpoint(corrupt, WORLD_DATA), null);
 });
 
-test('a run saved with an Oath resumes as the matching hero', () => {
+test('a run from the old crypt is noticed, and a broken save is not taken for one', () => {
+  const storage = memoryStorage();
+  assert.equal(hasOutdatedCheckpoint(storage), false);
+  storage.setItem(CHECKPOINT_KEY, JSON.stringify({ ...checkpoint, version: 1 }));
+  assert.equal(hasOutdatedCheckpoint(storage), true);
+  writeCheckpoint(storage, checkpoint);
+  assert.equal(hasOutdatedCheckpoint(storage), false);
+  storage.setItem(CHECKPOINT_KEY, '{not json');
+  assert.equal(hasOutdatedCheckpoint(storage), false);
+});
+
+test('a saved hero comes back with what the fallen enemies of that very crypt pay for', () => {
   const heroFor = (extra) => {
     const storage = memoryStorage();
     writeCheckpoint(storage, { ...checkpoint, ...extra });
     const { heroId, signatureId, learned } = heroChoiceFromCheckpoint(readCheckpoint(storage, WORLD_DATA), WORLD_DATA);
     return [heroId, signatureId, learned];
   };
-  const oath = (id) => ({ skillAllocation: { classId: 'knight', oath: id, ranks: { van_edge: 2 }, choices: {} } });
-  assert.deepEqual(heroFor(oath('vanguard')), ['knight', 'whirlwind', []]);
-  assert.deepEqual(heroFor(oath('pyromancy')), ['mage', 'pyroclasm', []]);
-  assert.deepEqual(heroFor(oath('rimeguard')), ['mage', 'glacialNova', []]);
-  assert.deepEqual(heroFor({}), ['knight', 'whirlwind', []], 'a save from before Oaths');
   // Something removed later costs the choice, never the run.
-  assert.deepEqual(heroFor({ heroId: 'mage', signatureId: 'gone', talentId: 'gone' }), ['mage', 'pyroclasm', []]);
-
-  // A talent from before the trees brings along what now comes before it, and
-  // no save holds more skills than its defeated enemies pay for.
-  const deadEnemies = WORLD_DATA.enemySpawns.slice(0, 12).map(({ id }) => id);
-  assert.deepEqual(heroFor({ heroId: 'mage', talentId: 'ember_splash', deadEnemies }), ['mage', 'pyroclasm', ['firestarter', 'flame_wall', 'ember_splash']]);
+  assert.deepEqual(heroFor({ heroId: 'mage', signatureId: 'gone', learned: ['gone'] }), ['mage', 'pyroclasm', []]);
+  const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
+    .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = ['cleaving_edge', 'iron_skin', 'executioners_march', 'shield_wall', 'war_banner'];
-  assert.deepEqual(heroFor({ heroId: 'knight', learned: greedy, deadEnemies: deadEnemies.slice(0, 4) }), ['knight', 'whirlwind', ['cleaving_edge', 'iron_skin']]);
+  assert.deepEqual(heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate') }), ['knight', 'whirlwind', greedy.slice(0, 2)]);
+  assert.deepEqual(
+    heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
+    ['knight', 'whirlwind', greedy.slice(0, 3)],
+    'a champion pays for one more',
+  );
 });
 
 test('remembers the last hero with their own key 6 spell and skills, and clears retired builds', () => {

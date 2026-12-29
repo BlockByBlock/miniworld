@@ -1,5 +1,6 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
+import { createFoeEffects } from './foe-effects.js';
 import { createSkillShow } from './skill-show.js';
 import {
   FLOOR, TAU, ahead, at, createStrokes, random,
@@ -320,6 +321,7 @@ export function createSpellShow(fx, { flash }) {
 
   return {
     ...skillEffects,
+    ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {
       (CHARGES[look] ?? SKILL_CHARGES[look])?.(hero, ahead(hero, yaw, 0.5, 1.15), windup, target);
@@ -541,11 +543,11 @@ export function createSpellShow(fx, { flash }) {
       sprite({ tile: TILE.glow, facing: FACING.floor, x, y: FLOOR, z, life: 0.95, size: 1.5, end: 1.9, color, alpha: 0.45 });
       motes({ x, y: 0.3, z }, 2, color, { radius: 0.4, rise: 1.3, life: 1.1, tile: TILE.star, size: 0.2, spin: 2 });
     },
-    // The dark that hangs around the Warden. Called about twice a second.
-    looming(position, enraged) {
-      const [light, dark] = enraged ? [0xff6a90, 0x7a0620] : [0xc07aff, 0x32105a];
+    // The air around a boss, in its own colors. Called about twice a second.
+    looming(position, aura, enraged) {
+      const [light, dark] = enraged ? aura.enraged : aura.calm;
       volume({ x: position.x, z: position.z, radius: 1.25, end: 1.05, height: enraged ? 3.4 : 2.7, top: 0.45, bulge: 0.15, twist: 2, spin: enraged ? 3 : 1.4, rise: 0.9, coarseness: 2, thickness: 0.42, life: 1.3, color: light, deep: dark, alpha: enraged ? 0.6 : 0.42, additive: 0.55 });
-      smoke(at(position, 0.1), 2, enraged ? 0x3a0818 : 0x1c1030, { radius: 1.3, size: 1.8, rise: 0.4, push: 0.8, alpha: 0.4, life: 1.6 });
+      smoke(at(position, 0.1), 2, dark, { radius: 1.3, size: 1.8, rise: 0.4, push: 0.8, alpha: 0.4, life: 1.6 });
       motes(at(position, 0.2), enraged ? 5 : 3, light, { radius: 1.4, rise: 1.7, life: 1.4, size: 0.12 });
     },
     // Stars circling a stunned head.

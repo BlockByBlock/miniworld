@@ -51,7 +51,7 @@ test('a hero is chosen in town, earns key 6, and spends skill points', { timeout
     assert.match((await game.view()).toast, /level 3\. you have 2 skill points/i);
     assert.ok((await game.view()).ready.includes('signature'));
 
-    // Four kills make two levels, and the hero button counts the points.
+    // A cleared room makes two levels, and the hero button counts the points.
     const { level, pointsLeft } = (await game.view()).hero;
     assert.deepEqual([level, pointsLeft], [3, 2]);
     assert.equal(await page.locator('#hero-badge').textContent(), '2');
@@ -117,13 +117,14 @@ test('a fallen beast stays down until it is called or the room is clear', { time
     assert.equal(roomId, 'hub');
     assert.ok(Math.hypot(wolf.x, wolf.z - 12) < 3, `the wolf is at (${wolf.x}, ${wolf.z})`);
 
-    // Four guardians against a wolf whose hero only watches.
-    await page.evaluate(() => {
-      window.__cryptTest.openGateById('west-corridor');
-      window.__cryptTest.placeAt(-26, 9);
-    });
-    await page.keyboard.press('w', { delay: 60 });
-    for (let step = 0; step < 130 && !(await game.view()).companions[0].down; step += 1) await game.frames(4);
+    const strikeDown = async (x, z) => {
+      await page.evaluate((spot) => {
+        window.__cryptTest.placeAt(...spot);
+        window.__cryptTest.damageBeasts(900);
+      }, [x, z]);
+      await game.frames(4);
+    };
+    await strikeDown(-26, 9);
     const fallen = await game.view();
     assert.equal(fallen.companions[0].down, true, 'the wolf never fell');
     assert.equal(fallen.failed, false);
@@ -132,15 +133,9 @@ test('a fallen beast stays down until it is called or the room is clear', { time
     assert.equal((await game.view()).companions[0].down, false);
 
     // Call the Pack brings a fallen wolf back at once, and the bull with it.
-    await page.evaluate(() => {
-      window.__cryptTest.openGateById('west-deep-corridor');
-      window.__cryptTest.placeAt(-47, 9);
-    });
-    await page.keyboard.press('w', { delay: 60 });
-    for (let step = 0; step < 40 && !(await game.view()).companions[0].down; step += 1) {
-      await page.keyboard.press('4');
-      await game.frames(20);
-    }
+    await strikeDown(-47, 9);
+    // Nobody comes back by themselves while the room is held.
+    await game.frames(40);
     assert.equal((await game.view()).companions[0].down, true, 'the wolf never fell again');
     await game.pressUntil('6', ({ companions }) => companions.length > 1, 'call the pack');
     const called = (await game.view()).companions.map(({ kind, down }) => [kind, down]);
@@ -183,7 +178,7 @@ test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 6
     await game.chooseHero('mage');
     await page.evaluate(() => {
       window.__cryptTest.enterDungeon();
-      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 26, 9]]) {
+      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 20.6, 8]]) {
         window.__cryptTest.openGateById(corridor);
         window.__cryptTest.placeAt(x, z);
         if (x < 0) window.__cryptTest.clearRoom();
@@ -191,7 +186,9 @@ test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 6
       window.__cryptTest.learnSkill('firestarter');
     });
     await game.frames(2);
-    await page.evaluate(() => window.__cryptTest.selectEnemyByName('Sunken Watch'));
+    const [{ id: targetId }] = (await game.view()).enemies.filter(({ roomId, dormant }) => roomId === 'eastGate' && !dormant)
+      .sort((first, second) => first.x - second.x);
+    await page.evaluate((id) => window.__cryptTest.selectEnemyById(id), targetId);
 
     // From pressing 1 until the Mage can act again, the spell goes off halfway.
     const { position: from, enemies: before } = await game.view();
@@ -202,14 +199,14 @@ test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 6
     const { position: to } = await game.view();
     const walked = Math.hypot(to.x - from.x, to.z - from.z);
     await game.frames(10);
-    const hp = (enemies) => enemies.find(({ id }) => id === 'Sunken Watch').hp;
+    const hp = (enemies) => enemies.find(({ id }) => id === targetId).hp;
     assert.ok(hp((await game.view()).enemies) < hp(before), 'the spell never landed');
     const steps = 0.6 * WORLD_DATA.player.speed;
     assert.ok(walked > steps * 0.85, `the Mage walked ${walked.toFixed(2)} m instead of ${steps.toFixed(2)} m`);
   });
 });
 
-test('the last hero is remembered, and a run saved with an Oath resumes as the matching hero', { timeout: 60_000 }, async () => {
+test('the last hero is remembered, and a run from the old crypt ends with an explanation', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
     const load = async () => {
@@ -226,33 +223,65 @@ test('the last hero is remembered, and a run saved with an Oath resumes as the m
     await load();
     assert.equal(await chosen(), 'Berserker');
 
-    const save = {
-      version: CHECKPOINT_VERSION,
-      roomId: 'hub',
-      position: { x: 0, z: 12 },
-      discoveredRooms: ['entrance', 'hub'],
-      playerHp: 130,
-      inventory: Array(6).fill(null),
-      equippedSlot: null,
-      seals: { west: false, east: false },
-      archiveKey: false,
-      openedChests: [],
-      deadEnemies: [],
-      loot: [],
-      gates: [],
-      skillAllocation: { classId: 'knight', oath: 'rimeguard', ranks: { rime_chill: 2 }, choices: {} },
-    };
-    // Leaving the page saves the run in progress, so write the old save afterwards.
-    await page.route(`${origin}/fixture`, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
-    await page.goto(`${origin}/fixture`);
-    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [CHECKPOINT_KEY, JSON.stringify(save)]);
-    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(([key, version]) => localStorage.setItem(key, JSON.stringify({ version, roomId: 'hub' })), [CHECKPOINT_KEY, CHECKPOINT_VERSION - 1]);
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
-    assert.equal(await chosen(), 'Mage');
-    assert.match(await page.locator('[data-ability="signature"]').getAttribute('aria-label'), /Glacial Nova.*earn/);
-    assert.equal(await page.locator('#health-value').textContent(), '100 / 100');
-    // Resuming an old run is not a new choice.
-    const prefs = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), HERO_PREFS_KEY);
-    assert.equal(prefs.heroId, 'berserker');
+    assert.match(await page.locator('#toast').textContent(), /crypt has been dug anew/i);
+    assert.equal(await page.locator('#area-name').textContent(), 'Ravenrest Village');
+    assert.equal(await chosen(), 'Berserker');
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), CHECKPOINT_KEY), null);
+    assert.equal((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), HERO_PREFS_KEY)).heroId, 'berserker');
+  });
+});
+
+// A fresh run with the first west rooms behind the hero and two skills learned.
+async function enterWith(page, origin, heroId, ...skills) {
+  const game = await openGame(page, `${origin}/?e2e&seed=1`);
+  await game.chooseHero(heroId);
+  const learned = await page.evaluate((ids) => {
+    window.__cryptTest.enterDungeon();
+    window.__cryptTest.openGateById('entry-corridor');
+    for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8]]) {
+      window.__cryptTest.placeAt(x, z);
+      window.__cryptTest.clearRoom();
+    }
+    window.__cryptTest.placeAt(0, 8);
+    return ids.map((id) => window.__cryptTest.learnSkill(id).ok);
+  }, skills);
+  assert.ok(learned.every(Boolean), `${heroId} learned ${learned}`);
+  await game.frames(4);
+  return game;
+}
+
+test('a blink works inside a corridor too', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'mage', 'clear_mind', 'blink');
+    assert.equal(await page.evaluate(() => window.__cryptTest.openGateById('west-corridor')), true);
+    await game.frames(20);
+    await page.evaluate(() => window.__cryptTest.placeAt(-16, 8));
+    await game.frames(2);
+    const from = (await game.view()).position;
+    await page.keyboard.press('8');
+    await game.frames(12);
+    const { companions, position, windowRuntimeErrors } = await game.view();
+    assert.ok(Math.hypot(position.x - from.x, position.z - from.z) > 1.5, 'the blink went nowhere');
+    const image = companions.find(({ kind }) => kind === 'image');
+    assert.ok(Math.hypot(image.x - from.x, image.z - from.z) < 1, 'the image stands where the mage was');
+    assert.deepEqual(windowRuntimeErrors, []);
+  });
+});
+
+test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'knight', 'iron_skin', 'shield_wall');
+    await page.keyboard.press('e');
+    await game.frames(1);
+    await page.keyboard.press('7');
+    await game.frames(1);
+    await page.keyboard.press('e');
+    await game.frames(30);
+    const { bellRung, hero, windowRuntimeErrors } = await game.view();
+    assert.deepEqual([bellRung, hero.learned], [true, []]);
+    assert.deepEqual(windowRuntimeErrors, []);
   });
 });

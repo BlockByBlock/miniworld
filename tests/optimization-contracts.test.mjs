@@ -21,7 +21,6 @@ import {
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
 import {
-  WARDEN_GROUND_CASTS,
   isInterruptibleAttack,
   projectileFlightSeconds,
   shouldAutoLoot,
@@ -311,12 +310,13 @@ test('frame-rate cadence drops stall debt and ignores invalid deltas', () => {
 });
 
 test('every hero has time to react to a cast and interrupt it', () => {
-  const casters = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { kind }]) => kind === 'pulse' || kind === 'support');
-  assert.equal(casters.length, 2);
-  const casts = [
-    ...casters.map(([key, { windup, attackRange }]) => [key, windup, attackRange]),
-    ...Object.entries(WARDEN_GROUND_CASTS).map(([key, { duration, range }]) => [`warden.${key}`, duration, range]),
-  ];
+  const casts = Object.entries(WORLD_DATA.enemyProfiles).flatMap(([key, { moves = [], attackRange }]) => moves
+    .filter(({ type, interruptible }) => !['heal', 'shield'].includes(type) && interruptible !== false)
+    // Whoever casts around themselves can be reached by anyone they can hit, and
+    // whoever is farther away than 8 meters has time to step aside.
+    .map(({ label, windup, range, radius, at, type }) => [`${key}: ${label}`, windup, type === 'burst' ? radius
+      : at === 'self' || type === 'ring' ? attackRange : Math.min(range ?? 8, 8)]));
+  assert.ok(casts.length > 15);
   for (const { name, abilities: { interrupt } } of Object.values(WORLD_DATA.heroes.roster)) {
     for (const [key, seconds, distance] of casts) {
       const flight = interrupt.projectile ? projectileFlightSeconds(interrupt.projectile, distance) : 0;
@@ -328,6 +328,15 @@ test('every hero has time to react to a cast and interrupt it', () => {
   }
 });
 
+// With the edges the wrong way round, some graphics cards answer with nothing.
+test('every smoothstep in a shader has its edges in order', () => {
+  const folder = new URL('../src/', import.meta.url);
+  const backwards = readdirSync(folder).filter((name) => name.endsWith('.js')).flatMap((name) => (
+    [...readFileSync(new URL(name, folder), 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
+      .filter(([, low, high]) => Number(low) >= Number(high)).map(([text]) => `${name}: ${text}`)));
+  assert.deepEqual(backwards, []);
+});
+
 test('auto-loot leaves duplicate relics and never overfills the backpack', () => {
   const inventory = ['ossuaryEdge', 'healingDraft', null, null, null, null];
   assert.equal(shouldAutoLoot({ itemId: 'ossuaryEdge', kind: 'equipment', inventory }), false);
@@ -337,8 +346,9 @@ test('auto-loot leaves duplicate relics and never overfills the backpack', () =>
   assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory: Array(6).fill('healingDraft') }), false);
 });
 
-test('marks only enemy ground casts as interruptible', () => {
-  assert.equal(isInterruptibleAttack({ kind: 'ground', label: 'DEATH PULSE' }), true);
+test('marks only announced casts as interruptible', () => {
+  assert.equal(isInterruptibleAttack({ kind: 'cast', label: 'DEATH PULSE', interruptible: true }), true);
+  assert.equal(isInterruptibleAttack({ kind: 'cast', label: 'POUNCE', interruptible: false }), false);
   assert.equal(isInterruptibleAttack({ kind: 'melee', label: 'STRIKE' }), false);
   assert.equal(isInterruptibleAttack(null), false);
 });

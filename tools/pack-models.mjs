@@ -28,6 +28,10 @@ const ENEMY_CLIPS = [
   'Death_A', 'Hit_A', 'Idle', 'Idle_Combat', 'Running_A', 'Walking_A',
   '1H_Melee_Attack_Chop', '2H_Melee_Attack_Chop', 'Spellcast_Raise',
 ];
+// Quaternius's monsters come in three builds, each with its own clip names.
+const FLYER_CLIPS = ['Death', 'Fast_Flying', 'Flying_Idle', 'Headbutt', 'HitReact', 'Punch'];
+const WALKER_CLIPS = ['Death', 'HitReact', 'Idle', 'Jump', 'Jump_Idle', 'Jump_Land', 'Punch', 'Run', 'Walk', 'Weapon'];
+const SPIDER_CLIPS = ['Spider_Attack', 'Spider_Death', 'Spider_Idle', 'Spider_Jump', 'Spider_Walk'];
 const BEAST_CLIPS = ['Attack', 'Attack_Headbutt', 'Death', 'Gallop', 'Idle_HitReact_Left', 'Walk', 'Idle_2', 'Idle'];
 
 const JOBS = [
@@ -42,6 +46,15 @@ const JOBS = [
   ...[['minion', 'mage'], ['rogue', 'warrior']].map(([name, twin]) => ({
     from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: [], clipsFrom: `chars/enemies/skeleton_${twin}.glb`,
   })),
+  ...['demon', 'ghost', 'glubevolved', 'tribal', 'dragonevolved'].map((name) => ({
+    from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: FLYER_CLIPS,
+  })),
+  ...['demonalt', 'frog', 'orc'].map((name) => ({
+    from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: WALKER_CLIPS,
+  })),
+  { from: 'creatures/spider.glb', to: 'chars/enemies/spider.glb', clips: SPIDER_CLIPS },
+  { from: 'creatures/goblin.glb', to: 'chars/enemies/goblin.glb', clips: ['Attack', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Run', 'Walk'] },
+  { from: 'creatures/velociraptor.glb', to: 'chars/enemies/velociraptor.glb', clips: ['Velociraptor_Attack', 'Velociraptor_Death', 'Velociraptor_Idle', 'Velociraptor_Jump', 'Velociraptor_Run', 'Velociraptor_Walk'] },
   { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
   { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
   { from: 'creatures/stag.glb', to: 'chars/beasts/stag.glb', clips: BEAST_CLIPS },
@@ -54,8 +67,13 @@ const JOBS = [
     'bookcase_double', 'gravestone', 'grave_a', 'shrine_candles', 'plaque_candles', 'post_skull', 'ribcage',
     'banner_patternc_blue', 'banner_patterna_white', 'banner_shield_red', 'sword_shield',
     'coin_stack_large', 'rocks_gold', 'keg_decorated',
+    'chest_mimic', 'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated',
+    'table_long_decorated_a', 'shelf_small_candles', 'floor_dirt_grave',
   ].map((name) => ({ from: `dungeon/${name}.glb`, to: `dungeon/${name}.glb`, clips: [] })),
-  ...['hexr_windmill', 'hexr_church'].map((name) => ({
+  ...['mushroom', 'rock_1', 'rock_2', 'rock_3'].map((name) => ({
+    from: `foliage/${name}.glb`, to: `foliage/${name}.glb`, clips: [],
+  })),
+  ...['hexr_windmill', 'hexr_church', 'camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll'].map((name) => ({
     from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [],
   })),
 ];

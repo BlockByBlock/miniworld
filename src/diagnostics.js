@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CRYPT_STEPS, DELVE_STEPS } from './game/delve-route.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 import { createCryptProfile, waitForProfileTarget } from './optimization-contracts.js';
 import { WORLD_DATA } from './world-data.js';
@@ -48,7 +49,8 @@ export function installDiagnostics(game) {
   };
   let e2eStatus = null;
 
-  function e2eSnapshot() {
+  // `onlyHere` leaves out enemies in other rooms, for a player who looks often.
+  function e2eSnapshot({ onlyHere = false } = {}) {
     return {
       mode: state.mode,
       zoneId: state.currentZoneId,
@@ -71,6 +73,8 @@ export function installDiagnostics(game) {
       })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
+      bellRung: state.bellRung,
+      seed: state.seed,
       chests: state.chests.map((chest) => ({
         id: chest.id,
         roomId: chest.roomId,
@@ -83,12 +87,19 @@ export function installDiagnostics(game) {
         fromRoomId: gate.fromRoomId,
         toRoomId: gate.toRoomId,
       })),
-      enemies: enemies.map((enemy) => ({
-        id: enemy.name,
+      enemies: enemies.filter(({ roomId }) => !onlyHere || roomId === state.currentRoomId).map((enemy) => ({
+        id: enemy.id,
+        name: enemy.name,
         roomId: enemy.roomId,
         dead: enemy.dead,
+        dormant: enemy.dormant,
+        called: enemy.calledBy !== null,
+        boss: enemy.boss,
+        champion: enemy.champion,
         hp: enemy.hp,
         maxHp: enemy.maxHp,
+        shield: enemy.shield,
+        phase: enemy.phase,
         awake: enemy.awake,
         frozen: enemy.frozenTimer > 0,
         stunned: enemy.stunTimer > 0,
@@ -97,6 +108,7 @@ export function installDiagnostics(game) {
         z: enemy.root.position.z,
       })),
       livingEnemies: countLivingEnemies(),
+      threats: game.getThreats().map(({ label, damage, remaining, shapes }) => ({ label, damage, remaining, shapes })),
       loot: lootDrops.map((drop) => ({ itemId: drop.itemId, collected: drop.collected })),
       objectives: {
         complete: runObjectivesComplete(),
@@ -199,86 +211,61 @@ export function installDiagnostics(game) {
     window.__cryptDone = false;
     window.__cryptError = null;
     const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
-    const walkTo = (x, z, threshold = 0.3) => waitForProfileTarget({
+    // Around the furniture, as a player walks.
+    const walkTo = (x, z, threshold = 0.4) => waitForProfileTarget({
       x,
       z,
-      setTarget: (target) => { window.__cryptWalkTarget = target; },
+      setTarget: (target) => { window.__cryptWalkTarget = target && { ...target, around: true }; },
       getPosition: () => game.player.root.position,
       wait,
       threshold,
     });
     const clearProfileRoom = () => clearEnemies((enemy) => enemy.roomId === state.currentRoomId);
-    const openProfileGate = async (corridorId) => {
-      const gate = findGate(corridorId);
-      if (!gate) throw new Error(`Profile route has no gate for ${corridorId}.`);
-      if (gate.open) return;
-      await walkTo(gate.position.x, gate.position.z, 1.2);
-      clearProfileRoom();
-      openGate(gate);
-      if (!gate.open) throw new Error(`Profile route could not open ${corridorId}.`);
-      await wait(100);
-    };
-    try {
-      window.__cryptMark('route:start');
-      if (!instant) {
+    let roomId = null;
+    const play = {
+      talkTo: async () => {
+        if (instant) {
+          enterDungeon();
+          return;
+        }
         const rowan = townNpcs.find((npc) => npc.role === 'Hunter');
-        if (!rowan) throw new Error('Profile route could not find Ranger Rowan.');
         await walkTo(rowan.root.position.x, rowan.root.position.z);
         window.__cryptMark('town:at-rowan');
         talkToTownNpc(rowan);
         window.__cryptWalkTarget = null;
+      },
+      tick: async () => {
         await wait(1400);
         if (state.mode !== 'dungeon') throw new Error('Profile route did not enter the dungeon.');
-      } else {
-        enterDungeon();
-        await wait(400);
+        window.__cryptMark('dungeon:entered');
+      },
+      openGate: async ({ corridorId }) => {
+        const gate = findGate(corridorId);
+        await walkTo(gate.position.x, gate.position.z, 1.2);
+        openGate(gate);
+        if (!gate.open) throw new Error(`Profile route could not open ${corridorId}.`);
+        await wait(100);
+      },
+      moveTo: ({ x, z }) => walkTo(x, z),
+      clearRoom: async () => clearProfileRoom(),
+      fight: async () => clearProfileRoom(),
+      interact: async () => {
+        interact();
+        await wait(100);
+      },
+    };
+    try {
+      window.__cryptMark('route:start');
+      for (const step of DELVE_STEPS) {
+        if (step.champion) continue;
+        await play[step.type](step);
+        if (state.finished) break;
+        if (state.currentRoomId === roomId || state.mode !== 'dungeon') continue;
+        roomId = state.currentRoomId;
+        window.__cryptMark(`room:${roomId}`);
+        // Lets the lights and the first frames of the room settle.
+        await wait(800);
       }
-      window.__cryptMark('dungeon:entered');
-      // Entrance -> hub.
-      await openProfileGate('entry-corridor');
-      await walkTo(3, 16);
-      await walkTo(3, 12.5);
-      await walkTo(-5, 12.5);
-      window.__cryptMark('room:hub');
-      await wait(1200); // let hub lights/shaders settle
-      // West branch: gate corridor -> gate room -> burial -> ossuary.
-      await openProfileGate('west-corridor');
-      await walkTo(-26, 8);
-      window.__cryptMark('room:westGate');
-      await wait(800);
-      await openProfileGate('west-deep-corridor');
-      await walkTo(-47, 8);
-      window.__cryptMark('room:westBurial');
-      await walkTo(-49.3, 8);
-      await walkTo(-49.3, 3.5);
-      await walkTo(-47, 3.5);
-      await openProfileGate('west-drop');
-      await walkTo(-47, -2.5);
-      window.__cryptMark('room:westOssuary');
-      await wait(800);
-      // Return to hub, cross east.
-      await openProfileGate('west-drop');
-      await walkTo(-47, 3.5);
-      await walkTo(-49.3, 3.5);
-      await walkTo(-49.3, 8);
-      await openProfileGate('west-deep-corridor');
-      await walkTo(-26, 8);
-      await openProfileGate('west-corridor');
-      await walkTo(-5, 7.5);
-      await walkTo(5, 7.5);
-      await openProfileGate('east-corridor');
-      await walkTo(26, 8);
-      window.__cryptMark('room:eastGate');
-      await wait(800);
-      await openProfileGate('east-deep-corridor');
-      await walkTo(47, 8);
-      window.__cryptMark('room:eastFlooded');
-      await walkTo(49.3, 8);
-      await walkTo(49.3, 3.2);
-      await walkTo(47, 3.2);
-      await openProfileGate('east-drop');
-      await walkTo(47, -6);
-      window.__cryptMark('room:eastReliquary');
     } catch (error) {
       window.__cryptError = error instanceof Error ? error.message : String(error);
       throw error;
@@ -299,6 +286,11 @@ export function installDiagnostics(game) {
     movementDirection.set(target.x - player.root.position.x, 0, target.z - player.root.position.z);
     const distance = movementDirection.length();
     if (distance <= 0.25) return false;
+    if (target.around) {
+      state.started = true;
+      state.combatStarted = true;
+      return game.walkToward(target, 0.25, player.speed * delta * 1.15, true);
+    }
     movementDirection.normalize();
     const step = player.speed * delta * 1.15;
     moveActorWithinMap(player, movementDirection.x * step, movementDirection.z * step, DUNGEON_ACTOR_PADDING);
@@ -328,13 +320,6 @@ export function installDiagnostics(game) {
     openGate(gate);
     if (!gate.open) throw new Error(`Fast route could not open ${corridorId}.`);
   };
-  const interactChestAt = (id, x, z) => {
-    placeAt(x, z);
-    const chest = chestById(id);
-    if (!chest) throw new Error(`Fast route has no chest for ${id}.`);
-    interact();
-    if (!chest.opened) throw new Error(`Fast route could not open ${id}.`);
-  };
   const runFastCheckpoint = async () => {
     const blocked = diagnosticBlockReason();
     if (blocked) throw new Error(blocked);
@@ -359,58 +344,25 @@ export function installDiagnostics(game) {
       const lootRevealed = lootGroup.visible && lootDrop.phase !== lootPhase && nearestLootDrop(2) === lootDrop;
       interact();
 
-      placeAt(0, 26.8);
-      openFastGate('entry-corridor');
-      placeAt(0, 12);
-      interactChestAt('hub-cache', 0, 14.2);
-
-      openFastGate('west-corridor');
-      placeAt(-26, 9);
-      openFastGate('west-deep-corridor');
-      placeAt(-47, 9);
-      interactChestAt('ashen-cache', -47, 10);
-      openFastGate('west-drop');
-      interactChestAt('west-seal', -47, -13);
+      let gatesOpened = 0;
+      let tooEarly = null;
+      let learned = false;
       const [firstSkill, secondSkill] = WORLD_DATA.heroes.roster[state.heroId].tree[0].skills;
-      const tooEarly = game.learnSkill(secondSkill.id).reason;
-      const learned = game.learnSkill(firstSkill.id).ok;
-
-      openFastGate('west-drop');
-      placeAt(-47, 9);
-      openFastGate('west-deep-corridor');
-      placeAt(-26, 9);
-      openFastGate('west-corridor');
-      placeAt(0, 12);
-      openFastGate('east-corridor');
-      placeAt(26, 9);
-      openFastGate('east-deep-corridor');
-      placeAt(47, 9);
-      interactChestAt('drowned-cache', 47, 10);
-      openFastGate('east-drop');
-      interactChestAt('east-seal', 47, -12.5);
-
-      openFastGate('east-drop');
-      placeAt(47, 9);
-      openFastGate('east-deep-corridor');
-      placeAt(26, 9);
-      openFastGate('east-corridor');
-      placeAt(0, 12);
-      openFastGate('north-corridor');
-      placeAt(0, -10);
-      openFastGate('archive-corridor');
-      placeAt(0, -24);
-      interactChestAt('archive-key', 0, -27);
-      openFastGate('warden-corridor');
-      placeAt(0, -42);
-      interactChestAt('warden-spoils', 0, -47.5);
-      openFastGate('warden-corridor');
-      placeAt(0, -24);
-      openFastGate('archive-corridor');
-      placeAt(0, -10);
-      openFastGate('north-corridor');
-      placeAt(0, 12);
-      openFastGate('entry-corridor');
-      placeAt(0, 32.4);
+      const play = {
+        openGate({ corridorId }) {
+          openFastGate(corridorId);
+          gatesOpened += 1;
+        },
+        moveTo: ({ x, z }) => placeAt(x, z),
+        interact({ kind, id }) {
+          interact();
+          if (state.lastInteraction?.kind !== kind || state.lastInteraction.id !== id) throw new Error(`Fast route could not use ${id}.`);
+          if (id !== 'west-seal') return;
+          tooEarly = game.learnSkill(secondSkill.id).reason;
+          learned = game.learnSkill(firstSkill.id).ok;
+        },
+      };
+      for (const step of CRYPT_STEPS) play[step.type]?.(step);
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
       const snapshot = e2eSnapshot();
@@ -424,8 +376,9 @@ export function installDiagnostics(game) {
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,
-        interacted: snapshot.interactionCount >= requiredChestIds.length + 4,
-        gateTraversal: e2eState.fastGateTransitions === state.gates.length * 2
+        // Those chests, the loot, and the stairs.
+        interacted: snapshot.interactionCount === requiredChestIds.length + 2,
+        gateTraversal: gatesOpened > state.gates.length && e2eState.fastGateTransitions === gatesOpened
           && snapshot.gates.every((gate) => !gate.open),
         objectives: snapshot.objectives.complete,
       };
@@ -527,8 +480,22 @@ export function installDiagnostics(game) {
   addCommand('fast-checkpoint', 'Run fast checkpoint', runFastCheckpoint);
   app.append(panel);
 
+  // How long each step of building the crypt held up the village.
+  const buildSteps = [];
+
   window.__cryptTest = {
     snapshot: e2eSnapshot,
+    getBuildSteps: () => buildSteps,
+    // Preparing a picture takes longer than the rest of a frame. Tests that only
+    // walk and fight do without, but nothing can be clicked in the scene then.
+    closeEyes: () => { game.getRenderer().render = () => {}; },
+    whereabouts: () => ({
+      mode: state.mode,
+      position: { x: game.player.root.position.x, z: game.player.root.position.z },
+      roomId: state.currentRoomId,
+      finished: state.finished,
+      failed: state.failed,
+    }),
     renderMetrics: () => game.getRenderMetrics?.() ?? null,
     getSettings: () => game.getSettings?.() ?? null,
     updateSetting: (patch) => game.updateSetting?.(patch),
@@ -537,9 +504,14 @@ export function installDiagnostics(game) {
     getPracticeSummary: () => game.getPracticeSummary?.() ?? null,
     selectTownDummy: () => game.selectTownDummy?.(),
     selectEnemyByName: (name) => game.selectEnemyByName?.(name) ?? false,
+    selectEnemyById: (id) => game.selectEnemyById(id),
     isClickMoving: () => game.isClickMoving?.() ?? false,
     useAction: (action) => game.useAction?.(action),
+    // For tests that only want to watch a fight.
+    restoreHero: () => { state.playerHp = state.playerMaxHp; },
     damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
+    damageBeasts: (amount) => game.damageBeasts(amount),
+    woundBoss: (share) => game.woundBoss(share),
     createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),
@@ -566,6 +538,7 @@ export function installDiagnostics(game) {
   };
 
   return {
+    noteBuildStep: (milliseconds) => buildSteps.push(milliseconds),
     publish: publishE2eSnapshot,
     onGateTraversal() {
       e2eState.fastGateTransitions += 1;

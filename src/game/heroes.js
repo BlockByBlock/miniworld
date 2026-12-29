@@ -4,7 +4,7 @@
 // have learned merged in, so combat code reads one flat set of abilities and
 // never asks which skills are active.
 
-import { learnedFromTalent, normalizeLearned } from './skill-tree.js';
+import { normalizeLearned } from './skill-tree.js';
 
 // In the order of the action bar. The numbered ones are empty until the hero
 // learns the skill that goes there.
@@ -29,8 +29,8 @@ export function heroById(heroes, heroId) {
 }
 
 // Fills in anything missing or unknown, so an old or edited save always yields
-// a playable choice. `talentId` is how a run was saved before the skill trees.
-export function normalizeHeroChoice(heroes, { heroId, signatureId, learned, talentId } = {}) {
+// a playable choice.
+export function normalizeHeroChoice(heroes, { heroId, signatureId, learned } = {}) {
   const id = heroById(heroes, heroId) ? heroId : heroes.default;
   const hero = heroes.roster[id];
   return {
@@ -38,7 +38,7 @@ export function normalizeHeroChoice(heroes, { heroId, signatureId, learned, tale
     signatureId: hero.signatures.some((signature) => signature.id === signatureId)
       ? signatureId
       : hero.signatures[0].id,
-    learned: normalizeLearned(hero, learned ?? learnedFromTalent(hero, talentId)),
+    learned: normalizeLearned(hero, learned),
   };
 }
 
@@ -69,17 +69,10 @@ export function resolveKit(heroes, choice) {
   };
 }
 
-// Saves from before heroes existed name an Oath instead.
-export function heroChoiceFromOath(oath) {
-  if (oath === 'pyromancy') return { heroId: 'mage', signatureId: 'pyroclasm' };
-  if (oath === 'rimeguard') return { heroId: 'mage', signatureId: 'glacialNova' };
-  return { heroId: 'knight' };
-}
-
 // Key 6 is earned by clearing the first guarded room.
 export function hasClearedRoom(enemies) {
-  return enemies.some((enemy) => enemy.dead
-    && !enemies.some((other) => !other.dead && other.roomId === enemy.roomId));
+  return enemies.some((enemy) => enemy.dead && !enemy.calledBy
+    && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
 }
 
 export function needsTarget(ability) {

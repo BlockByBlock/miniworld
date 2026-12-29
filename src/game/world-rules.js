@@ -4,22 +4,28 @@
 // Keeping one definition here is what guarantees the headless run exercises
 // the same rules as the rendered game.
 
-export const EXIT_POSITION = { x: 0, z: 32.4 };
+// Where the road out of the forest reaches Ravenrest.
+export const EXIT_POSITION = { x: -9, z: -172 };
 export const EXIT_RADIUS = 2.4;
 export const DUNGEON_ENTRANCE = { x: 0, z: 26.8 };
-export const WARDEN_THRALL_SPAWNS = [
-  { id: 'warden-thrall-west', x: -4.2, z: -43 },
-  { id: 'warden-thrall-east', x: 4.2, z: -43 },
-];
 export const ROOM_ENTRY_CLEARANCE = 1.1;
 export const CONSUMABLE_HEAL = 30;
 export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
-export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4 };
+export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
+
+// Who answers in the village: the closest one in reach. But Rowan is who the hero
+// is looking for, so nobody walking past gets in between.
+export function whoAnswers(npcs, distanceTo) {
+  const near = npcs.map((npc) => ({ npc, distance: distanceTo(npc) }))
+    .filter(({ distance }) => distance <= INTERACT_RADII.npc)
+    .sort((first, second) => first.distance - second.distance);
+  return (near.find(({ npc }) => npc.role === 'Hunter') ?? near[0])?.npc ?? null;
+}
 
 export function isInterruptibleAttack(attack) {
-  return Boolean(attack && attack.kind === 'ground');
+  return Boolean(attack?.interruptible);
 }
 
 const PROJECTILE_SPEEDS = { fire: 18, frost: 15, arrow: 24, silence: 22 };
@@ -30,46 +36,48 @@ export function projectileFlightSeconds(projectile, distance) {
   return Math.min(0.58, Math.max(0.18, distance / PROJECTILE_SPEEDS[projectile]));
 }
 
-// Boss interruptible ground casts; durations leave >= 0.4 s of human reaction
-// time before Frostbolt, the slowest interrupt, lands at its maximum range.
-export const WARDEN_GROUND_CASTS = Object.freeze({
-  slam: Object.freeze({ duration: 1.35, range: 5.5 }),
-  soulCollapse: Object.freeze({ duration: 1.48, range: 8.5 }),
-});
-
 // --- Gates ---------------------------------------------------------------
 
-export const PROGRESSION_GATES = {
-  north: { id: 'north-corridor', fromRoomId: 'hub', toRoomId: 'northHall' },
-  keep: { id: 'warden-corridor', fromRoomId: 'northLibrary', toRoomId: 'wardenKeep' },
+// What a corridor in world.json can ask for before its gate opens.
+const GATE_NEEDS = {
+  'both-seals': {
+    met: ({ seals }) => hasBranchSeals(seals),
+    message: 'Claim both branch seals to open the northern way.',
+  },
+  'west-seal': { met: ({ seals }) => seals.west, message: 'Take the western seal before you go.' },
+  'east-seal': { met: ({ seals }) => seals.east, message: 'Take the eastern seal before you go.' },
+  'archive-key': { met: ({ archiveKey }) => archiveKey, message: 'The Archive key opens this gate.' },
 };
+export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));
 
 export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
 
+// `livingIn(roomId)` counts the guardians still standing in a room.
 export function evaluateGateOpen({
-  gate, currentRoomId, livingInRoomCount, crossing, seals, archiveKey,
+  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey,
 }) {
   if (!gate || gate.open) return { ok: false, code: 'unavailable', message: '' };
   if (!gate.roomIds.includes(currentRoomId)) return { ok: false, code: 'wrong-room', message: '' };
   if (crossing) {
     return { ok: false, code: 'crossing', message: 'Finish crossing before opening another gate.' };
   }
-  if (livingInRoomCount > 0) {
+  const living = livingIn(currentRoomId);
+  if (living > 0) {
     return {
       ok: false,
       code: 'warded',
-      message: `The gate is sealed by ${livingInRoomCount} remaining guardian${livingInRoomCount === 1 ? '' : 's'}.`,
+      message: `The gate is sealed by ${living} remaining guardian${living === 1 ? '' : 's'}.`,
     };
   }
-  const { north, keep } = PROGRESSION_GATES;
-  if (currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(seals)) {
-    return { ok: false, code: 'seals-required', message: 'Claim both branch seals to open the northern way.' };
+  // A shortcut stays shut until someone comes through it from the far side.
+  const { opensFrom, needs } = corridor;
+  if (opensFrom && currentRoomId !== opensFrom && livingIn(opensFrom) > 0) {
+    return { ok: false, code: 'other-side', message: 'This gate opens from the other side.' };
   }
-  if (currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !archiveKey) {
-    return { ok: false, code: 'archive-key-required', message: 'The Archive key opens the Warden’s Keep.' };
-  }
+  const need = GATE_NEEDS[needs];
+  if (need && !need.met({ seals, archiveKey })) return { ok: false, code: needs, message: need.message };
   return { ok: true, code: 'opened', message: '' };
 }
 
@@ -100,8 +108,9 @@ export function gateCrossing({ x, z, room, gates }) {
     && !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
 }
 
-export function applyGateOpen(gates, gate, currentRoomId) {
-  // Preserve old endpoints for the rendered doorway frames before closing.
+// Closes whatever stands open, and returns the old endpoints for the rendered
+// doorway frames.
+export function closeOpenGates(gates) {
   const closed = gates.filter((other) => other.open).map((other) => ({
     gate: other, fromRoomId: other.fromRoomId, toRoomId: other.toRoomId,
   }));
@@ -110,6 +119,11 @@ export function applyGateOpen(gates, gate, currentRoomId) {
     other.fromRoomId = null;
     other.toRoomId = null;
   }
+  return closed;
+}
+
+export function applyGateOpen(gates, gate, currentRoomId) {
+  const closed = closeOpenGates(gates);
   gate.open = true;
   gate.fromRoomId = currentRoomId;
   gate.toRoomId = gate.roomIds.find((id) => id !== currentRoomId) ?? null;
@@ -121,27 +135,21 @@ export function applyGateOpen(gates, gate, currentRoomId) {
 // Resolve the warding population here so callers cannot drop scope rules.
 export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   if (!chest || chest.opened) return '';
-  const guardians = enemies.filter((enemy) => !enemy.dead);
+  const guardians = enemies.filter((enemy) => !enemy.dead && !enemy.calledBy);
   if (chest.kind === 'seal') {
-    const count = guardians.filter((enemy) => roomBranch[enemy.roomId] === chest.branch).length;
+    // A champion in a side room guards nobody's seal.
+    const count = guardians.filter((enemy) => roomBranch[enemy.roomId] === chest.branch && !enemy.champion).length;
     if (count > 0) {
       return `The ${chest.branch}ern seal remains warded by ${count} guardian${count === 1 ? '' : 's'}.`;
     }
   }
-  if (chest.kind === 'archive' && guardians.some((enemy) => isArchiveGuardian(enemy, roomBranch))) {
-    return 'The Archive cache remains sealed while its acolytes stand.';
-  }
-  if ((chest.kind === 'final' || chest.kind === 'cache')
+  if (chest.kind !== 'seal'
     && guardians.some((enemy) => enemy.roomId === chest.roomId)) {
     return chest.kind === 'final'
       ? 'The Warden\'s reliquary is still bound to the living dead.'
       : 'Clear this chamber before opening its cache.';
   }
   return '';
-}
-
-export function isArchiveGuardian(enemy, roomBranch) {
-  return roomBranch[enemy.roomId] === 'north' && enemy.roomId !== 'wardenKeep';
 }
 
 // Mutates plain progression state exactly as openChest() does; returns a
@@ -171,12 +179,10 @@ export function applyChestRewards(stateLike, chest) {
 
 // --- Loot ----------------------------------------------------------------
 
-export function lootItemForProfile(profileKey) {
-  if (profileKey === 'warden') return 'wardenRelic';
-  if (profileKey === 'support') return 'emberCharm';
-  if (profileKey === 'pulser') return 'frostRune';
-  if (profileKey === 'guard') return 'ossuaryEdge';
-  return 'healingDraft';
+// What falls from an enemy, or null. Small fry and whatever was called up carry
+// nothing.
+export function lootFor(enemy, profiles) {
+  return enemy.calledBy ? null : profiles[enemy.profileKey].loot ?? null;
 }
 
 // Relics cannot be dropped, so walking over a duplicate must not spend one of
@@ -275,8 +281,27 @@ export function isDisabled(enemy) {
 
 // --- Run objectives / win condition --------------------------------------
 
-export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, livingEnemyCount }) {
-  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened) && livingEnemyCount === 0;
+// Champions may be left alone, so only the guardians on the way count.
+export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, enemies }) {
+  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened)
+    && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion);
+}
+
+// --- Stairs ----------------------------------------------------------------
+
+// Why the hero cannot take these stairs yet, or null when they can.
+// `living` counts the guardians in the hero's room.
+export function passageBlock({ passage, living, isOpened }) {
+  if (living > 0) return 'The stairs are sealed while guardians stand.';
+  return passage.needs && !isOpened(passage.needs) ? 'Take the Warden\'s spoils first. They hold up the stairs.' : null;
+}
+
+// --- The bell --------------------------------------------------------------
+
+// Why the bell cannot take the hero's skills back, or null when it can.
+export function bellBlock({ bellRung, learned }) {
+  if (bellRung) return 'The bell has already rung for you.';
+  return learned.length === 0 ? 'You have no skills to give back yet.' : null;
 }
 
 // --- Zone geometry ---------------------------------------------------------
