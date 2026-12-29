@@ -111,7 +111,7 @@ test('a resumed delve keeps its time and stats, and one without saved stats clai
 
   const storage = createMemoryStorage();
   const { record } = recordDeedProgress(storage, { cleared: true, clearSeconds: null });
-  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1, clearedOaths: [] });
+  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1, clearedHeroes: [] });
 });
 
 test('practice meter computes sliding DPS and resets cleanly', () => {
@@ -129,70 +129,78 @@ test('practice meter computes sliding DPS and resets cleanly', () => {
   assert.deepEqual(meter.summary(7), { dps: 0, hits: 0, lastHit: null });
 });
 
-test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and Oathmaster progress', () => {
+test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero progress', () => {
   const storage = createMemoryStorage();
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedOaths: [] });
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedHeroes: [] });
 
   const first = recordDeedProgress(storage, {
     earnedIds: ['untouched', 'speedrun', 'invalid_id', 'untouched'],
     clearSeconds: 245.67,
-    oathId: 'vanguard',
+    heroId: 'knight',
   });
   assert.deepEqual(first.newlyUnlocked, ['untouched', 'speedrun']);
   assert.deepEqual(first.record, {
     unlocked: ['untouched', 'speedrun'],
     bestClearSeconds: 245.7,
     clears: 1,
-    clearedOaths: ['vanguard'],
+    clearedHeroes: ['knight'],
   });
 
   const second = recordDeedProgress(storage, {
     earnedIds: ['speedrun', 'no_heal'],
     clearSeconds: 198.24,
-    oathId: 'pyromancy',
+    heroId: 'mage',
   });
   assert.deepEqual(second.newlyUnlocked, ['no_heal']);
   assert.deepEqual(second.record, {
     unlocked: ['untouched', 'speedrun', 'no_heal'],
     bestClearSeconds: 198.2,
     clears: 2,
-    clearedOaths: ['vanguard', 'pyromancy'],
+    clearedHeroes: ['knight', 'mage'],
   });
 
-  // Third clear with Rimeguard unlocks Oathmaster automatically.
-  const third = recordDeedProgress(storage, { earnedIds: [], clearSeconds: 310, oathId: 'rimeguard' });
-  assert.equal(third.record.bestClearSeconds, 198.2);
-  assert.equal(third.record.clears, 3);
-  assert.deepEqual(third.newlyUnlocked, ['oathmaster']);
-  assert.equal(third.record.unlocked.includes('oathmaster'), true);
-  assert.deepEqual(third.record.clearedOaths, ['vanguard', 'pyromancy', 'rimeguard']);
+  // The deed arrives with the fourth hero, whatever the order.
+  const third = recordDeedProgress(storage, { clearSeconds: 310, heroId: 'beastmaster' });
+  assert.deepEqual(third.newlyUnlocked, []);
+  const fourth = recordDeedProgress(storage, { clearSeconds: 300, heroId: 'berserker' });
+  assert.equal(fourth.record.bestClearSeconds, 198.2);
+  assert.equal(fourth.record.clears, 4);
+  assert.deepEqual(fourth.newlyUnlocked, ['all_heroes']);
+
+  // Clears and deeds from before heroes existed still count.
+  storage.setItem(DEEDS_KEY, JSON.stringify({ unlocked: ['oathmaster'], clears: 5, clearedOaths: ['vanguard', 'pyromancy', 'rimeguard'] }));
+  assert.deepEqual(readDeeds(storage), {
+    unlocked: ['oathmaster'], bestClearSeconds: null, clears: 5, clearedHeroes: ['knight', 'mage'],
+  });
 
   // Heroic victory evaluates heroic_clear deed cleanly.
   const tracker = createRunTracker();
   tracker.reset(0);
   const standardDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'standard' });
   const heroicDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'heroic' });
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 2 }).includes('champions'), false);
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 3 }).includes('champions'), true);
   assert.equal(standardDeeds.includes('heroic_clear'), false);
   assert.equal(heroicDeeds.includes('heroic_clear'), true);
 
   storage.setItem(DEEDS_KEY, '{corrupt');
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedOaths: [] });
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedHeroes: [] });
   assert.deepEqual(normalizeDeedRecord({ unlocked: ['no_heal'], clears: -2, bestClearSeconds: -1 }), {
     unlocked: ['no_heal'],
     bestClearSeconds: null,
     clears: 0,
-    clearedOaths: [],
+    clearedHeroes: [],
   });
-  assert.equal(DEED_DEFS.length, 6);
+  assert.equal(DEED_DEFS.filter(({ retired }) => !retired).length, 7);
 });
 
-test('builds Encounter Journal directly from WORLD_DATA including Knight Oaths', () => {
+test('builds Encounter Journal directly from WORLD_DATA including the heroes', () => {
   const journal = buildEncounterJournal(WORLD_DATA);
-  assert.equal(journal.oaths.length, 3);
-  assert.ok(journal.oaths.some((entry) => entry.name === 'Vanguard' && entry.signature === 'Whirlwind Cleave'));
-  assert.equal(journal.guardians.length, 5);
+  assert.deepEqual(journal.heroes.map(({ name }) => name), ['Knight', 'Mage', 'Berserker', 'Beastmaster']);
+  assert.equal(journal.heroes[1].signature, 'Pyroclasm or Glacial Nova');
+  assert.deepEqual(journal.guardians.map(({ id }) => id).sort(), Object.keys(WORLD_DATA.enemyProfiles).sort(), 'every enemy is in the journal');
   assert.equal(journal.relics.length, Object.keys(WORLD_DATA.items).length);
-  assert.ok(journal.guardians.some((entry) => entry.name === 'The Crypt Warden'));
+  assert.ok(journal.guardians.some((entry) => entry.name === 'Crypt Warden'));
   assert.ok(journal.relics.some((entry) => entry.name === 'Rimebound Rune'));
   assert.ok(journal.tips.length >= 4);
 });

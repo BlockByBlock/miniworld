@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
+import { createDodger, nextSkill, worthUsing } from '../../src/game/delve-route.js';
+import { resolveKit } from '../../src/game/heroes.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
 
@@ -32,22 +34,31 @@ export async function openGame(page, url) {
   const frames = async (count = 1) => {
     for (let frame = 0; frame < count; frame += 1) await page.clock.fastForward(FRAME_MS);
   };
-  const view = () => page.evaluate(() => {
+  const view = (options) => page.evaluate((only) => {
     const target = document.querySelector('#target-card');
     return {
-      ...window.__cryptTest.snapshot(),
+      ...window.__cryptTest.snapshot(only),
       target: target.classList.contains('is-hidden') ? null : document.querySelector('#target-name').textContent,
       toast: document.querySelector('#toast').textContent,
-      ready: [...document.querySelectorAll('[data-ability]')]
+      ready: [...document.querySelectorAll('[data-ability]:not(.is-hidden)')]
         .filter((slot) => slot.querySelector('strong').textContent === 'READY')
         .map((slot) => slot.dataset.ability),
       draftSlot: [...document.querySelectorAll('[data-inventory-slot]')]
         .findIndex((slot) => slot.getAttribute('aria-label').startsWith('Gravebloom Draft')),
     };
-  });
+  }, options);
+  const whereabouts = () => page.evaluate(() => window.__cryptTest.whereabouts());
 
   async function screenshot(path) {
-    await page.evaluate(() => { window.__skipDrawing = false; });
+    await page.evaluate(() => {
+      // The shadows baked at startup were skipped along with everything else.
+      if (window.__skipDrawing && !window.__shadeDrawn) {
+        window.__skipDrawing = false;
+        window.__cryptTest.restoreShade();
+        window.__shadeDrawn = true;
+      }
+      window.__skipDrawing = false;
+    });
     await frames();
     await page.screenshot({ path });
     await page.evaluate(() => { window.__skipDrawing = true; });
@@ -67,15 +78,16 @@ export async function openGame(page, url) {
   // Walks around furniture to the target, or to the closest standing point
   // when the target is a solid object such as a chest.
   async function walkTo(target) {
-    let state = await view();
-    const path = findPath(walkable, state.position, target);
+    let state = await whereabouts();
+    // The village has wide roads, and whoever asks names a spot on them.
+    const path = state.mode === 'town' ? [{ ...target }] : findPath(walkable, state.position, target);
     const end = path.at(-1);
     assert.ok(
       Math.hypot(end.x - target.x, end.z - target.z) <= INTERACT_RADII.chest,
       `no way on foot from ${state.roomId} to (${target.x}, ${target.z}); furniture blocks it near (${end.x}, ${end.z})`,
     );
     const describe = () => `(${target.x}, ${target.z}) from ${state.roomId} (${state.position.x.toFixed(2)}, ${state.position.z.toFixed(2)})`;
-    for (let budget = 100 + path.length * 6; path.length > 0; budget -= 1) {
+    for (let budget = 200 + path.length * 6; path.length > 0; budget -= 1) {
       assert.ok(budget > 0, `the player got stuck walking to ${describe()}`);
       const [next] = path;
       if (Math.hypot(next.x - state.position.x, next.z - state.position.z) < 0.3) {
@@ -84,7 +96,7 @@ export async function openGame(page, url) {
       }
       await steer(state.position, next);
       await frames();
-      state = await view();
+      state = await whereabouts();
       assert.equal(state.failed, false, `the player died walking to ${describe()}`);
       if (state.finished) break;
     }
@@ -133,33 +145,85 @@ export async function openGame(page, url) {
     }
   }
 
-  // Fights every guardian in the current room to the death.
-  async function fight() {
-    for (let turn = 0; turn < 4000; turn += 1) {
-      const state = await view();
-      assert.equal(state.failed, false, `the player died in ${state.roomId}`);
-      const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
-      const foes = state.enemies.filter(({ roomId, dead }) => roomId === state.roomId && !dead)
-        .sort((first, second) => distanceTo(first) - distanceTo(second));
-      if (foes.length === 0) return hold([]);
-      const foe = foes.find(({ id }) => id === state.target && distanceTo(foes[0]) + 1 > distanceTo(foes.find((other) => other.id === id))) ?? foes[0];
-      const distance = distanceTo(foe);
+  // Opens the skill trees, spends every point the way nextSkill() would, and
+  // goes back to the game.
+  async function spendPoints(branches) {
+    const next = async () => {
+      const { hero } = await view();
+      return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
+    };
+    if (await next() === null) return;
+    await page.keyboard.press('k');
+    for (let skillId = await next(); skillId; skillId = await next()) {
+      await page.locator(`[data-skill="${skillId}"]`).click();
+      assert.ok((await view()).hero.learned.includes(skillId), `could not learn ${skillId}`);
+    }
+    await page.keyboard.press('Escape');
+    await frames(1);
+  }
 
-      if (state.playerHp < 60 && state.draftSlot >= 0) await page.locator(`[data-inventory-slot="${state.draftSlot}"]`).click();
-      if (state.target !== foe.id) await select(foe.id);
-      if (distance > 3) await steer(state.position, findPath(walkable, state.position, foe)[3] ?? foe);
+  async function chooseHero(heroId, { path = null } = {}) {
+    await page.keyboard.press('k');
+    await page.locator(`[data-hero="${heroId}"]`).click();
+    if (path) await page.locator(`[data-signature="${path}"]`).click();
+    await page.keyboard.press('Escape');
+    await frames(2);
+    assert.equal((await view()).hero.id, heroId);
+  }
+
+  // Fights everyone in the current room, stepping out of most marks on the floor.
+  async function fight({ dodges = 2 } = {}) {
+    const dodge = createDodger(dodges);
+    for (let turn = 0; turn < 6000; turn += 1) {
+      const state = await view({ onlyHere: true });
+      assert.equal(state.failed, false, `the ${state.hero.id} died in ${state.roomId}`);
+      const here = state.enemies.filter(({ dead }) => !dead);
+      if (here.every(({ called }) => called)) return hold([]);
+      const { abilities } = resolveKit(WORLD_DATA.heroes, { ...state.hero, heroId: state.hero.id });
+      const distanceTo = ({ x, z }) => Math.hypot(x - state.position.x, z - state.position.z);
+      const [foe] = here.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
+      const health = state.playerHp / state.playerMaxHp;
+      if (health < 0.5 && state.draftSlot >= 0) await page.locator(`[data-inventory-slot="${state.draftSlot}"]`).click();
+
+      const away = dodge(state.position, state.threats, {
+        speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z),
+      });
+      if (away) {
+        await steer(state.position, away);
+        await frames(1);
+        continue;
+      }
+      if (!foe) {
+        await hold([]);
+        await frames(2);
+        continue;
+      }
+      const distance = distanceTo(foe);
+      if (distance > Math.min(abilities.attack.range - 0.4, 6.5)) await steer(state.position, findPath(walkable, state.position, foe)[3] ?? foe);
       else await hold([]);
 
-      const { sword, fire } = WORLD_DATA.actions;
-      if (state.ready.includes('heal') && state.playerHp < 65) await page.keyboard.press('4');
-      else if (state.ready.includes('buff') && state.playerHp < 90) await page.keyboard.press('5');
-      else if (state.ready.includes('fire') && distance < fire.range) await page.keyboard.press('2');
-      else if (state.ready.includes('freeze') && distance < fire.range) await page.keyboard.press('3');
-      else if (distance < sword.range) await page.keyboard.press('1');
+      const ready = (slot) => state.ready.includes(slot);
+      const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], { distance, health });
+      if (ready('heal') && health < 0.6) await page.keyboard.press('4');
+      else if (reaches('guard') && health < 0.85) await page.keyboard.press('5');
+      else if (reaches('signature')) await page.keyboard.press('6');
+      else if (reaches('key3')) await page.keyboard.press('3');
+      else if (reaches('key7')) await page.keyboard.press('7');
+      else if (reaches('key8')) await page.keyboard.press('8');
+      else if (reaches('interrupt')) await page.keyboard.press('2');
+      else if (reaches('attack')) await page.keyboard.press('1');
       await frames(2);
     }
     return assert.fail('the fight did not end');
   }
 
-  return { frames, view, screenshot, walkTo, pressUntil, openGate, openChest, fight };
+  async function takePassage(passageId) {
+    const { position: [x, z], to } = WORLD_DATA.passages.find(({ id }) => id === passageId);
+    await walkTo({ x, z });
+    await pressUntil('e', ({ roomId }) => roomId === to.roomId, `take ${passageId}`);
+  }
+
+  return {
+    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, fight, select, takePassage,
+  };
 }

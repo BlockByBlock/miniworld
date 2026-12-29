@@ -17,69 +17,55 @@ import {
   isWalkablePoint,
   stepActorWithinMap,
 } from '../movement-contracts.js';
+import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
+import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
+import { foeStrength, planRun, setStrength } from './crypt-plan.js';
+import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
-  checkRenewalEcho,
-  cloneAllocation,
-  computeSkillModifiers,
-  consumeEmpowerForAction,
-  createProcState,
-  defaultAllocation,
-  emptyAllocation,
-  evaluateProcEvent,
-  getClassSkillTree,
-  importSkillBuild as parseImportedSkillBuild,
-  pointsSpent,
-  switchOathStaging,
-  tickProcState,
-  validateAllocation,
-} from './skill-tree.js';
+  ABILITY_SLOTS,
+  needsTarget,
+  normalizeHeroChoice,
+  resolveKit,
+} from './heroes.js';
+import { learnBlock, pointsSpent, progressOf } from './skill-tree.js';
 import {
+  CONSUMABLE_HEAL,
   DUNGEON_ENTRANCE,
   EXIT_POSITION,
-  ISOLATED_RADIUS,
+  INTERACT_RADII,
   ROOM_ENTRY_CLEARANCE,
-  advanceBurn,
   applyChestRewards,
   applyGateOpen,
-  attackDamage,
-  canModifySkillsInState,
-  clearBurn,
+  closeOpenGates,
+  bellBlock,
   computeZoneNeighbors,
   difficultyMultipliers,
-  effectiveActionCooldown,
-  effectiveActionRange,
-  effectiveConsumableHeal,
-  effectiveFreezeDuration,
-  effectiveHealAmount,
-  effectiveIncomingDamage,
-  effectiveMaxHp,
-  effectiveMoveSpeed,
-  effectiveRelicDamageMultiplier,
-  effectiveWardDuration,
   evaluateChestBlock,
+  evaluateGateOpen,
   findRoomAt,
   findZoneAt,
-  igniteTarget,
-  evaluateGateOpen,
   gateCrossing,
   gateTravelsAlongZ,
   gateWallPosition,
-  INTERACT_RADII,
   isRunVictory,
-  lootItemForProfile,
-  playerDamage,
+  lootFor,
+  passageBlock,
   resolveRoomEntry,
   runObjectivesComplete,
   shouldAutoLoot,
   visibleZoneIdsFor,
+  whoAnswers,
   zoneContains,
 } from './world-rules.js';
+
 const MOVE_ARRIVE_DISTANCE = 0.35;
 const SIM_STEP_SECONDS = 0.1;
 const STEP_EPSILON = 1e-9;
 
 export function createGameCore({
   worldData = WORLD_DATA,
+  // Which crypt this is: the same seed always holds the same fights.
+  seed = 1,
 } = {}) {
   const map = worldData.map;
   const zones = [...map.rooms, ...map.corridors];
@@ -87,7 +73,7 @@ export function createGameCore({
   const zoneById = new Map(zones.map((zone) => [zone.id, zone]));
   const roomIds = new Set(map.rooms.map((room) => room.id));
   const roomBranch = worldData.roomBranch;
-  const classTree = getClassSkillTree(worldData);
+  const { heroes } = worldData;
 
   // Shared with the rendered game so the two can never drift.
   const zoneNeighbors = computeZoneNeighbors(zones);
@@ -104,63 +90,68 @@ export function createGameCore({
     townStaticColliders: [],
   });
 
-  const actions = worldData.actions;
-  const actionKeys = Object.keys(actions);
-
   let events = [];
   const record = (type, payload = {}) => {
     events.push({ t: Number(state.elapsed.toFixed(3)), type, ...payload });
   };
 
-  let skillMods = computeSkillModifiers(classTree, defaultAllocation(classTree));
-
-  function makeEnemyList(difficultyId) {
-    const { enemyHpMult } = difficultyMultipliers(difficultyId, worldData.difficulties);
-    return worldData.enemySpawns.map((spawn) => {
+  function makeEnemyList(run) {
+    return planRun(worldData, run.seed).map((spawn) => {
       const profile = worldData.enemyProfiles[spawn.profileKey];
-      const scaledMaxHp = Math.round(spawn.maxHp * enemyHpMult);
-      return {
+      const foe = {
         id: spawn.id,
         name: spawn.name,
-        profileKey: spawn.profileKey,
-        roomId: spawn.roomId,
+        ...createFoeState(spawn, profile),
         x: spawn.position[0],
         z: spawn.position[1],
-        hp: scaledMaxHp,
-        maxHp: scaledMaxHp,
-        dead: false,
+        hp: spawn.maxHp,
+        maxHp: spawn.maxHp,
         lootDropped: false,
-        awake: false,
-        frozenTimer: 0,
-        burnTimer: 0,
-        burnDps: 0,
-        burnTickAccum: 0,
-        burnCarry: 0,
-        slowTimer: 0,
-        // First swing comes after the profile windup, like production.
-        attackTimer: profile?.windup ?? 0,
       };
+      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+      return foe;
     });
   }
 
-  function makeState() {
-    const initialAllocation = defaultAllocation(classTree);
-    const initialMods = computeSkillModifiers(classTree, initialAllocation);
-    const maxHp = effectiveMaxHp(worldData.player.maxHp, initialMods);
+  // The health and shield an enemy has before difficulty and wing count.
+  const bodies = new Map();
+  function bodyOf({ id }, runSeed) {
+    if (!bodies.has(runSeed)) {
+      bodies.set(runSeed, new Map(planRun(worldData, runSeed).map((spawn) => [spawn.id, {
+        baseMaxHp: spawn.maxHp, baseShield: worldData.enemyProfiles[spawn.profileKey].shield ?? 0,
+      }])));
+    }
+    return bodies.get(runSeed).get(id);
+  }
+
+  // Claiming a seal wakes the other wing, and so does a change of difficulty.
+  function refreshStrength(run = state) {
+    for (const foe of run.enemies) {
+      if (!foe.dead) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+    }
+  }
+
+  function makeState(runSeed = seed) {
+    const choice = normalizeHeroChoice(heroes);
+    const { maxHp } = resolveKit(heroes, choice);
+    const run = { seed: runSeed, difficulty: 'standard', seals: { west: false, east: false } };
     return {
+      ...run,
       mode: 'town',
-      difficulty: 'standard',
       started: false,
       finished: false,
       failed: false,
       playerHp: maxHp,
       playerMaxHp: maxHp,
       playerBuffTimer: 0,
-      skillAllocation: initialAllocation,
-      procState: createProcState(),
-      actionCooldowns: Object.fromEntries(actionKeys.map((key) => [key, 0])),
-      seals: { west: false, east: false },
+      ...choice,
+      level: 1,
+      signatureUnlocked: false,
+      companions: [],
+      combat: createCombatState(),
+      actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
       archiveKey: false,
+      bellRung: false,
       discoveredRooms: ['entrance'],
       currentRoomId: 'entrance',
       currentZoneId: null,
@@ -174,7 +165,7 @@ export function createGameCore({
       trailTimer: 0,
       playerX: worldData.player.x,
       playerZ: worldData.player.z,
-      enemies: makeEnemyList('standard'),
+      enemies: makeEnemyList(run),
       gates: map.corridors.map((corridor) => ({
         corridorId: corridor.id,
         roomIds: [...corridor.connects],
@@ -197,11 +188,12 @@ export function createGameCore({
   }
 
   let state = makeState();
+  let kit = resolveKit(heroes, state);
 
   // --- queries ---------------------------------------------------------------
 
   function livingEnemiesInRoom(roomId) {
-    return state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId);
+    return state.enemies.filter((enemy) => isGuardian(enemy) && enemy.roomId === roomId);
   }
   const roomAtPosition = (x, z, inset = 0) => findRoomAt(map.rooms, x, z, inset);
   const zoneAtPosition = (x, z) => findZoneAt(zones, x, z);
@@ -226,7 +218,8 @@ export function createGameCore({
     });
   }
 
-  const enemyAccessible = (enemy) => state.visibleZoneIds.includes(enemy.roomId);
+  // A fight begins once the gate has closed behind the hero.
+  const enemyAccessible = (enemy) => enemy.roomId === state.currentRoomId && !enemy.dormant;
   const chestById = (id) => state.chests.find((chest) => chest.id === id) ?? null;
   const gateByCorridor = (corridorId) => state.gates.find((gate) => gate.corridorId === corridorId) ?? null;
 
@@ -236,42 +229,133 @@ export function createGameCore({
     return gateWallPosition(zoneById.get(gate.corridorId), room, adjoiningRoom, gateTravelsAlongZ(room, adjoiningRoom));
   }
 
-  // Equipment & skill rules (mirrors main.js): equipped relics and precomputed
-  // flat skillMods scale damage, cooldowns, ranges, and vitality identically.
   function equippedDefinition() {
     const itemId = state.equippedSlot === null ? null : state.inventory[state.equippedSlot];
     return itemId ? worldData.items[itemId] : null;
   }
-  const itemDamageMultiplier = (action) => effectiveRelicDamageMultiplier(equippedDefinition(), action, skillMods);
-  function baseCooldownFor(action) {
-    if (action === 'signature') return skillMods.signature?.cooldown ?? actions.signature.cooldown;
-    return actions[action].cooldown;
-  }
-  const actionCooldownFor = (action) => effectiveActionCooldown(baseCooldownFor(action), action, equippedDefinition(), skillMods);
-  function actionRangeFor(action) {
-    if (action === 'signature') {
-      const base = skillMods.signature?.range ?? actions.signature.range;
-      return effectiveActionRange(base, 'signature', skillMods);
-    }
-    return effectiveActionRange(actions[action].range, action, skillMods);
+
+  const progress = (run = state) => progressOf(run.enemies, worldData, run.difficulty);
+
+  const heroPoint = () => ({ x: state.playerX, z: state.playerZ });
+
+  function moveWithin(point, dx, dz, padding) {
+    const before = { x: point.x, z: point.z };
+    stepActorWithinMap(point, dx, dz, navigation.modeBounds(), isTraversable, padding);
+    return Math.hypot(point.x - before.x, point.z - before.z);
   }
 
-  function recomputeSkills({ preserveHpRatio = true } = {}) {
-    skillMods = computeSkillModifiers(classTree, state.skillAllocation);
-    const oldMax = Math.max(1, state.playerMaxHp);
-    const nextMax = effectiveMaxHp(worldData.player.maxHp, skillMods);
-    state.playerMaxHp = nextMax;
-    if (preserveHpRatio && state.playerHp > 0) {
-      state.playerHp = Math.min(nextMax, Math.max(1, Math.round((state.playerHp / oldMax) * nextMax)));
-    } else {
-      state.playerHp = Math.min(nextMax, state.playerHp);
-    }
-    for (const key of actionKeys) {
-      if (state.actionCooldowns[key] > 0) {
-        state.actionCooldowns[key] = Math.min(state.actionCooldowns[key], actionCooldownFor(key));
-      }
-    }
+  // In short steps, because collisions only look at where a step ends.
+  function walkInSteps(point, dx, dz) {
+    const steps = Math.ceil(Math.hypot(dx, dz) / 0.3);
+    for (let step = 0; step < steps; step += 1) moveWithin(point, dx / steps, dz / steps, DUNGEON_ACTOR_PADDING);
   }
+
+  function placeCompanion(companion) {
+    companion.x = state.playerX;
+    companion.z = state.playerZ;
+  }
+
+  const eventNames = {
+    'enemy-hit': ({ enemy, amount, slot, source, label }) => ['enemy-damaged', {
+      target: enemy.id, action: slot ?? label ?? source, damage: amount, hp: enemy.hp,
+    }],
+    'level-up': ({ level }) => ['level-up', { level }],
+    'last-stand': () => ['last-stand', {}],
+    'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
+    'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
+    'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
+    warded: ({ seconds }) => ['buff-active', { duration: seconds }],
+    'hero-hit': ({ amount, absorbed, from }) => (absorbed
+      ? ['damage-absorbed', { from }]
+      : ['player-damaged', { from, damage: amount, hp: state.playerHp }]),
+    'companion-up': ({ companion }) => ['companion-up', { companion: companion.uid }],
+    'companion-down': ({ companion }) => ['companion-down', { companion: companion.uid }],
+    'companion-hit': ({ companion, amount, from }) => ['companion-damaged', { companion: companion.uid, from, damage: amount }],
+    'room-cleared': ({ signatureEarned }) => ['room-cleared', { signatureEarned }],
+    'shield-broken': ({ enemy }) => ['shield-broken', { target: enemy.id }],
+    snared: ({ seconds }) => ['snared', { seconds }],
+    interrupted: ({ enemy, attack }) => ['interrupted', { target: enemy.id, label: attack.label }],
+    threat: ({ foe, attack }) => ['threat', { from: foe?.id ?? null, label: attack.label }],
+    struck: ({ foe, attack, hitHero }) => ['struck', { from: foe?.id ?? null, label: attack.label, hitHero }],
+    dodged: ({ attack }) => ['dodged', { label: attack.label }],
+    dazed: ({ foe }) => ['dazed', { target: foe.id }],
+    phase: ({ foe, phase }) => ['phase', { target: foe.id, phase }],
+    wave: ({ wave, count }) => ['wave', { wave, count }],
+    summoned: ({ foe, called }) => ['summoned', { from: foe.id, count: called.length }],
+  };
+  const report = (type, payload) => {
+    if (Object.hasOwn(eventNames, type)) record(...eventNames[type](payload));
+  };
+
+  const combat = createCombat({
+    getState: () => state,
+    getKit: () => kit,
+    getRelic: equippedDefinition,
+    getLevel: () => progress().level,
+    difficulties: worldData.difficulties,
+    listEnemies: () => state.enemies,
+    canReach: enemyAccessible,
+    positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
+    // Bolts land at once here; the rendered game flies them.
+    launch: (slot, ability, target, arrive) => arrive(),
+    companionHost: {
+      move: (companion, dx, dz) => moveWithin(companion, dx, dz, COMPANION_PADDING),
+      warp: placeCompanion,
+      act() {},
+    },
+    placeCompanion,
+    field: {
+      moveHero(x, z) {
+        const point = heroPoint();
+        walkInSteps(point, x - point.x, z - point.z);
+        state.playerX = point.x;
+        state.playerZ = point.z;
+      },
+      pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
+      putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
+      heading: () => null,
+    },
+    emit(type, payload) {
+      if (type === 'enemy-killed') spawnLoot(payload.enemy);
+      report(type, payload);
+      if (type === 'hero-down') {
+        state.failed = true;
+        record('run-finished', { success: false });
+      }
+    },
+  });
+
+  const foes = createFoes({
+    getState: () => state,
+    profiles: worldData.enemyProfiles,
+    boundsOf: (roomId) => zoneById.get(roomId),
+    trapsIn: (roomId) => zoneById.get(roomId).traps ?? [],
+    listFoes: () => state.enemies,
+    positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
+    combat: {
+      victimsFor: combat.victimsFor,
+      hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
+      hurtFoe: combat.hurtFoe,
+      snare: combat.snare,
+    },
+    host: {
+      move(foe, dx, dz, { ghost = false } = {}) {
+        if (!ghost) return moveWithin(foe, dx, dz, DUNGEON_ACTOR_PADDING);
+        const room = zoneById.get(foe.roomId);
+        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, foe.x + dx));
+        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, foe.z + dz));
+        return Math.hypot(dx, dz);
+      },
+      place(foe, x, z) {
+        const room = zoneById.get(foe.roomId);
+        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
+        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
+      },
+      face() {},
+      act() {},
+    },
+    emit: report,
+  });
 
   function cooldownWait(action) {
     const remaining = state.actionCooldowns[action];
@@ -295,6 +379,7 @@ export function createGameCore({
     state.currentZoneId = 'entrance';
     state.discoveredRooms = ['entrance'];
     recomputeVisibleZones();
+    combat.resetCompanions();
     record('dungeon-entered', { position: { x: state.playerX, z: state.playerZ } });
   }
 
@@ -327,13 +412,15 @@ export function createGameCore({
     state.currentRoomId = transition.roomId;
     if (!state.discoveredRooms.includes(transition.roomId)) state.discoveredRooms.push(transition.roomId);
     recomputeVisibleZones();
+    leftBehind(state.companions, zoneById.get(transition.roomId), (companion) => companion).forEach(placeCompanion);
     record('room-entered', { roomId: transition.roomId });
   }
 
   function spawnLoot(enemy) {
     if (enemy.lootDropped) return;
     enemy.lootDropped = true;
-    const itemId = lootItemForProfile(enemy.profileKey);
+    const itemId = lootFor(enemy, worldData.enemyProfiles);
+    if (!itemId) return;
     const drop = {
       id: `${enemy.id}-loot`,
       itemId,
@@ -349,7 +436,7 @@ export function createGameCore({
 
   function startNewGame() {
     state = makeState();
-    skillMods = computeSkillModifiers(classTree, state.skillAllocation);
+    kit = resolveKit(heroes, state);
     events = [];
     record('game-started');
     return { ok: true };
@@ -397,11 +484,7 @@ export function createGameCore({
         checkVictory();
         return { ok: true, steps: stepIndex, position: point };
       }
-      const speed = effectiveMoveSpeed(worldData.player.speed * 1.15, {
-        buffed: state.playerBuffTimer > 0,
-        skillMods,
-        procSpeedPct: state.procState.speedBuff?.speedPct ?? 0,
-      });
+      const speed = worldData.player.speed * 1.15 * combat.moveSpeedMult();
       const step = Math.min(distance, speed * SIM_STEP_SECONDS);
       stepActorWithinMap(point, (dx / distance) * step, (dz / distance) * step,
         navigation.modeBounds(), isTraversable, DUNGEON_ACTOR_PADDING);
@@ -421,8 +504,9 @@ export function createGameCore({
   function gateOpenVerdict(gate) {
     return evaluateGateOpen({
       gate,
+      corridor: gate ? zoneById.get(gate.corridorId) : null,
       currentRoomId: state.currentRoomId,
-      livingInRoomCount: livingEnemiesInRoom(state.currentRoomId).length,
+      livingIn: (roomId) => livingEnemiesInRoom(roomId).length,
       crossing: gateCrossing({
         x: state.playerX, z: state.playerZ, room: zoneById.get(state.currentRoomId), gates: state.gates,
       }),
@@ -479,353 +563,118 @@ export function createGameCore({
       return { ok: false, reason: blockedReason };
     }
     chest.opened = true;
-    const summary = applyChestRewards(state, chest, actionKeys, skillMods);
+    const summary = applyChestRewards(state, chest);
+    if (summary.kind === 'seal') {
+      combat.revive('seal');
+      refreshStrength();
+    }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
     return { ok: true, chestId: chest.id, summary };
   }
 
-  function shaveCooldowns(actionList, seconds) {
-    for (const act of actionList ?? []) {
-      if (state.actionCooldowns[act] !== undefined) {
-        state.actionCooldowns[act] = Math.max(0, state.actionCooldowns[act] - seconds);
-      }
+  // Ends beside the target, or wherever a wall stops the hero.
+  function rushTo(target) {
+    for (let step = 0; step < 60; step += 1) {
+      const dx = target.x - state.playerX;
+      const dz = target.z - state.playerZ;
+      const distance = Math.hypot(dx, dz);
+      if (distance <= RUSH_STOP_DISTANCE) return;
+      const point = heroPoint();
+      const length = Math.min(0.3, distance - RUSH_STOP_DISTANCE);
+      const covered = moveWithin(point, (dx / distance) * length, (dz / distance) * length, DUNGEON_ACTOR_PADDING);
+      state.playerX = point.x;
+      state.playerZ = point.z;
+      if (covered <= STEP_EPSILON) return;
     }
   }
 
-  function healPlayerFlat(amount, source) {
-    if (amount <= 0 || state.playerHp >= state.playerMaxHp) return 0;
-    const restored = Math.min(amount, state.playerMaxHp - state.playerHp);
-    state.playerHp += restored;
-    record('healed', { restored, source });
-    return restored;
-  }
-
-  function applyProcOutcomes(outcomes, context = {}) {
-    for (const out of outcomes) {
-      record('proc-triggered', { procId: out.procId, kind: out.kind });
-      if (out.kind === 'speedAndHeal') {
-        healPlayerFlat(out.healFlat, out.procName);
-      } else if (out.kind === 'healAndShave') {
-        healPlayerFlat(out.healFlat, out.procName);
-        shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      } else if (out.kind === 'reflectAndShave') {
-        if (context.attacker && !context.attacker.dead && out.reflectDamage > 0) {
-          killEnemy(context.attacker, 'riposte', out.reflectDamage);
-        }
-        shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      } else if (out.kind === 'refundAndHeal') {
-        if (context.action && state.actionCooldowns[context.action] > 0) {
-          state.actionCooldowns[context.action] = Math.max(
-            0,
-            state.actionCooldowns[context.action] * (1 - out.refundFraction),
-          );
-        }
-        healPlayerFlat(out.healFlat, out.procName);
-      } else if (out.kind === 'shaveAndEmpower') {
-        shaveCooldowns(out.shaveActions, out.shaveSeconds);
-      }
-    }
-  }
-
-  function isEnemyIsolated(target) {
-    return !state.enemies.some((other) => (
-      other !== target
-      && !other.dead
-      && enemyAccessible(other)
-      && Math.hypot(other.x - target.x, other.z - target.z) <= ISOLATED_RADIUS
-    ));
-  }
-
-  function targetCombatState(target) {
-    return {
-      frozen: target.frozenTimer > STEP_EPSILON,
-      burning: target.burnTimer > STEP_EPSILON,
-      isolated: isEnemyIsolated(target),
-      hpRatio: target.maxHp > 0 ? target.hp / target.maxHp : 1,
-    };
-  }
-
-  function nearbyEnemies(centerX, centerZ, radius, exclude = null) {
-    return state.enemies
-      .filter((enemy) => enemy !== exclude && !enemy.dead && enemyAccessible(enemy))
-      .map((enemy) => ({ enemy, d: Math.hypot(enemy.x - centerX, enemy.z - centerZ) }))
-      .filter(({ d }) => d <= radius)
-      .sort((a, b) => a.d - b.d)
-      .map(({ enemy }) => enemy);
-  }
-
-  function killEnemy(target, action, damage) {
-    const wasBurning = target.burnTimer > STEP_EPSILON;
-    target.hp = Math.max(0, target.hp - damage);
-    record('enemy-damaged', { target: target.id, action, damage, hp: target.hp });
-    if (target.hp > 0) return false;
-    target.dead = true;
-    target.frozenTimer = 0;
-    clearBurn(target);
-    target.slowTimer = 0;
-    record('enemy-killed', { target: target.id, profileKey: target.profileKey });
-    spawnLoot(target);
-    applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'kill' }));
-    if (wasBurning) {
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'killBurning' }));
-    }
-    return true;
-  }
-
-  function triggerGlacialNovaPulse(sig, isFree = false) {
-    const radius = (sig?.radius ?? 4.5) + (skillMods.abilities.signature.radiusFlat ?? 0);
-    const hits = nearbyEnemies(state.playerX, state.playerZ, radius);
-    const empower = isFree ? null : consumeEmpowerForAction(state.procState, 'signature');
-    for (const foe of hits) {
-      const tState = targetCombatState(foe);
-      const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), {
-        buffed: state.playerBuffTimer > 0,
-        itemMultiplier: itemDamageMultiplier('signature'),
-        action: 'signature',
-        skillMods,
-        targetState: tState,
-        empowerDmgPct: empower?.dmgPct ?? 0,
-      });
-      const shattered = tState.frozen && (skillMods.abilities.signature.vsFrozenDmgPct ?? 0) > 0;
-      foe.frozenTimer = Math.max(
-        foe.frozenTimer,
-        effectiveFreezeDuration('signature', foe.profileKey, skillMods, sig),
-      );
-      killEnemy(foe, 'signature', dmg);
-      if (shattered) {
-        applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-      }
-    }
-    const microWard = sig?.microWardDuration ?? 0;
-    if (microWard > 0 && state.playerBuffTimer < microWard) {
-      state.playerBuffTimer = microWard;
-    }
-    return hits.length;
-  }
-
-  function useAction(action, targetId = null) {
+  // Wind-up and recovery belong to animation, so an ability resolves at once.
+  function useAction(slot, targetId = null) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode !== 'dungeon') return { ok: false, reason: 'not-in-dungeon' };
-    if (typeof action !== 'string' || !Object.hasOwn(actions, action)) {
-      return { ok: false, reason: 'unknown-action' };
+    if (!ABILITY_SLOTS.includes(slot)) return { ok: false, reason: 'unknown-action' };
+    const ability = combat.abilityFor(slot);
+    if (!ability) return { ok: false, reason: 'not-learned' };
+    // Without a target, the hero goes for whoever combat.js picks, as in the client.
+    const chosen = targetId === null ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
+    const target = needsTarget(ability) ? chosen : null;
+    const reason = combat.blockReason(slot, target);
+    if (reason === 'cooldown') {
+      const remaining = cooldownWait(slot);
+      record('action-blocked', { action: slot, reason, remaining });
+      return { ok: false, reason, remaining };
     }
-    const sig = skillMods.signature;
-    const isSelfAoeSig = action === 'signature' && sig?.targetMode === 'selfAoe';
-    const selfAction = action === 'heal' || action === 'buff' || isSelfAoeSig;
-    let target = null;
-    if (!selfAction) {
-      target = state.enemies.find((enemy) => enemy.id === targetId) ?? null;
-      if (!target || target.dead || !enemyAccessible(target)) {
-        return { ok: false, reason: 'invalid-target' };
-      }
+    if (reason === 'out-of-range') {
+      return { ok: false, reason, distance: Math.hypot(state.playerX - target.x, state.playerZ - target.z) };
     }
-    const remaining = cooldownWait(action);
-    if (remaining > 0) {
-      record('action-blocked', { action, reason: 'cooldown', remaining });
-      return { ok: false, reason: 'cooldown', remaining };
-    }
-    if (action === 'heal' && state.playerHp >= state.playerMaxHp) {
-      return { ok: false, reason: 'hp-full' };
-    }
-    const effectiveRange = actionRangeFor(action);
-    if (!selfAction) {
-      const distance = Math.hypot(state.playerX - target.x, state.playerZ - target.z);
-      if (distance > effectiveRange) {
-        return { ok: false, reason: 'out-of-range', distance };
-      }
-    }
-
-    // The cooldown starts with the cast, as in the client, so a kill or Shatter
-    // caused by this action can still shorten it.
-    state.actionCooldowns[action] = actionCooldownFor(action);
-
-    if (action === 'heal') {
-      const restored = Math.min(
-        effectiveHealAmount(state.playerMaxHp, skillMods),
-        state.playerMaxHp - state.playerHp,
-      );
-      state.playerHp += restored;
-      record('healed', { restored, source: 'Heal' });
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'healCast' }));
-    } else if (action === 'buff') {
-      const duration = effectiveWardDuration(skillMods);
-      state.playerBuffTimer = duration;
-      record('buff-active', { duration });
-      const buffMod = skillMods.abilities.buff;
-      if (buffMod.wardOtherCooldownShave > 0) {
-        shaveCooldowns(actionKeys.filter((k) => k !== 'buff'), buffMod.wardOtherCooldownShave);
-      }
-      if (buffMod.wardChillRadius > 0 && buffMod.wardChillDuration > 0) {
-        for (const foe of nearbyEnemies(state.playerX, state.playerZ, buffMod.wardChillRadius)) {
-          foe.slowTimer = Math.max(foe.slowTimer, buffMod.wardChillDuration);
-        }
-      }
-    } else if (isSelfAoeSig) {
-      if (sig.id === 'glacialNova') {
-        triggerGlacialNovaPulse(sig, false);
-      } else {
-        // Whirlwind Cleave
-        const sigMod = skillMods.abilities.signature;
-        const radius = sig.radius + (sigMod.radiusFlat ?? 0);
-        const empower = consumeEmpowerForAction(state.procState, 'signature');
-        const hits = nearbyEnemies(state.playerX, state.playerZ, radius);
-        let hitCount = 0;
-        for (const foe of hits) {
-          const tState = targetCombatState(foe);
-          const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), {
-            buffed: state.playerBuffTimer > 0,
-            itemMultiplier: itemDamageMultiplier('signature'),
-            action: 'signature',
-            skillMods,
-            targetState: tState,
-            empowerDmgPct: empower?.dmgPct ?? 0,
-          });
-          const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
-          killEnemy(foe, 'signature', dmg);
-          hitCount += 1;
-          if (shattered) applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-          if (sigMod.doubleStrikePct > 0 && !foe.dead) {
-            const secondDmg = Math.max(1, Math.round(dmg * sigMod.doubleStrikePct));
-            killEnemy(foe, 'signature', secondDmg);
-          }
-        }
-        if (sigMod.extendWardOnMultiHit > 0 && state.playerBuffTimer > 0 && hitCount >= sigMod.multiHitThreshold) {
-          state.playerBuffTimer += sigMod.extendWardOnMultiHit;
-        }
-        if (sigMod.healPerHit > 0 && hitCount > 0) {
-          healPlayerFlat(Math.min(sigMod.healPerHitCap || Infinity, hitCount * sigMod.healPerHit), 'Crimson Tempest');
-        }
-      }
-    } else if (action === 'signature' && sig?.targetMode === 'targetAoe') {
-      // Pyroclasm
-      const sigMod = skillMods.abilities.signature;
-      const radius = sig.radius + (sigMod.radiusFlat ?? 0);
-      const empower = consumeEmpowerForAction(state.procState, 'signature');
-      const blastTargets = [target, ...nearbyEnemies(target.x, target.z, radius, target)];
-      for (const foe of blastTargets) {
-        const tState = targetCombatState(foe);
-        const dmg = playerDamage(attackDamage('signature', foe.profileKey, sig), {
-          buffed: state.playerBuffTimer > 0,
-          itemMultiplier: itemDamageMultiplier('signature'),
-          action: 'signature',
-          skillMods,
-          targetState: tState,
-          empowerDmgPct: empower?.dmgPct ?? 0,
-        });
-        const shattered = tState.frozen && (sigMod.vsFrozenDmgPct ?? 0) > 0;
-        let detonateBonus = 0;
-        if (sigMod.detonateBurnPct > 0 && foe.burnTimer > STEP_EPSILON && foe.burnDps > 0) {
-          detonateBonus = Math.round(foe.burnTimer * foe.burnDps * sigMod.detonateBurnPct);
-          foe.burnTimer = 0;
-        }
-        killEnemy(foe, 'signature', dmg + detonateBonus);
-        if (shattered) applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-        if (!foe.dead) {
-          const burnDmg = Math.max(sig.burnDamage ?? 0, skillMods.abilities.fire.burnDamage ?? 0);
-          const burnDur = sig.burnDuration ?? skillMods.abilities.fire.burnDuration ?? 4;
-          if (burnDmg > 0) igniteTarget(foe, burnDmg, burnDur);
-          if (sigMod.slowDuration > 0) foe.slowTimer = Math.max(foe.slowTimer, sigMod.slowDuration);
-        }
-      }
-    } else {
-      // Sword, Fire, or Frostbolt
-      const empower = consumeEmpowerForAction(state.procState, action);
-      const am = skillMods.abilities[action];
-      const tState = targetCombatState(target);
-      const damage = playerDamage(attackDamage(action, target.profileKey), {
-        buffed: state.playerBuffTimer > 0,
-        itemMultiplier: itemDamageMultiplier(action),
-        action,
-        skillMods,
-        targetState: tState,
-        empowerDmgPct: empower?.dmgPct ?? 0,
-      });
-      const shattered = action !== 'freeze' && tState.frozen && (am?.vsFrozenDmgPct ?? 0) > 0;
-      let detonateBonus = 0;
-      if (action === 'fire' && empower && am.empoweredDetonateBurnPct > 0 && target.burnTimer > STEP_EPSILON) {
-        detonateBonus = Math.round(target.burnTimer * target.burnDps * am.empoweredDetonateBurnPct);
-        target.burnTimer = 0;
-      }
-      if (action === 'freeze') {
-        target.frozenTimer = Math.max(
-          target.frozenTimer,
-          effectiveFreezeDuration('freeze', target.profileKey, skillMods),
-        );
-      }
-      killEnemy(target, action, damage + detonateBonus);
-      if (shattered) applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'shatter' }));
-
-      if (action === 'sword' && am.cleaveCount > 0 && am.cleavePct > 0) {
-        const cleaved = nearbyEnemies(target.x, target.z, am.cleaveRadius || 2.8, target).slice(0, am.cleaveCount);
-        for (const extra of cleaved) {
-          killEnemy(extra, 'sword', Math.max(1, Math.round(damage * am.cleavePct)));
-        }
-      }
-      if (action === 'fire') {
-        if (!target.dead && ((am.burnDamage > 0 && am.burnDuration > 0) || (detonateBonus > 0 && am.reigniteBurn))) {
-          const burnDmg = am.burnDamage > 0 ? am.burnDamage : (skillMods.signature?.burnDamage ?? 20);
-          const burnDur = am.burnDuration > 0 ? am.burnDuration : (skillMods.signature?.burnDuration ?? 4);
-          igniteTarget(target, burnDmg, burnDur);
-        }
-        if (am.splashPct > 0 && am.splashRadius > 0) {
-          const splashed = nearbyEnemies(target.x, target.z, am.splashRadius, target);
-          for (const extra of splashed) {
-            killEnemy(extra, 'fire', Math.max(1, Math.round(damage * am.splashPct)));
-            if (!extra.dead && am.burnDamage > 0 && am.burnDuration > 0) {
-              igniteTarget(extra, am.burnDamage, am.burnDuration);
-            }
-          }
-        }
-      }
-      if (action === 'freeze' && am.freezeSplashCount > 0 && am.freezeSplashRadius > 0) {
-        const extraFrozen = nearbyEnemies(target.x, target.z, am.freezeSplashRadius, target).slice(0, am.freezeSplashCount);
-        for (const extra of extraFrozen) {
-          const dur = effectiveFreezeDuration('freeze', extra.profileKey, skillMods) * (am.freezeSplashDurationPct || 0.5);
-          extra.frozenTimer = Math.max(extra.frozenTimer, dur);
-        }
-      }
-      applyProcOutcomes(evaluateProcEvent(skillMods, state.procState, { type: 'cast', action }));
-    }
-
+    if (reason) return { ok: false, reason };
+    if (ability.rush) rushTo(target);
+    combat.begin(slot);
+    combat.release(slot, target);
     state.started = true;
-    return { ok: true, action };
+    return { ok: true, action: slot };
   }
 
-  function applySkillBuild(allocation) {
+  function setHero(heroId, { signatureId = null } = {}) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    const gate = canModifySkillsInState({
-      mode: state.mode,
-      currentRoomId: state.currentRoomId,
-      enemies: state.enemies,
-    });
-    if (!gate.ok) return { ok: false, reason: gate.reason };
-    const verdict = validateAllocation(classTree, allocation);
-    if (!verdict.ok) {
-      return { ok: false, reason: verdict.errors[0] ?? 'Build has dormant or invalid nodes.' };
+    if (state.mode !== 'town' || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
+    if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
+    Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
+    kit = resolveKit(heroes, state);
+    state.playerMaxHp = kit.maxHp;
+    state.playerHp = kit.maxHp;
+    record('hero-chosen', { heroId, signatureId: state.signatureId });
+    return { ok: true, heroId };
+  }
+
+  function learnSkill(skillId) {
+    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, skillId);
+    if (reason) return { ok: false, reason };
+    state.learned = [...state.learned, skillId];
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    record('skill-learned', { skillId });
+    return { ok: true, skillId };
+  }
+
+  // Takes every skill back, once per run, so the points can be spent again.
+  function ringBell() {
+    const { roomId, position: [x, z] } = worldData.bell;
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    if (state.currentRoomId !== roomId || Math.hypot(state.playerX - x, state.playerZ - z) > INTERACT_RADII.bell) {
+      return { ok: false, reason: 'out-of-range' };
     }
-    const prevIcds = state.mode === 'dungeon' ? { ...(state.procState?.icds ?? {}) } : {};
-    state.skillAllocation = cloneAllocation(allocation);
-    state.procState = createProcState();
-    state.procState.icds = prevIcds;
-    recomputeSkills({ preserveHpRatio: true });
-    record('skills-applied', { oath: state.skillAllocation.oath, spent: pointsSpent(state.skillAllocation) });
-    return { ok: true, oath: state.skillAllocation.oath, spent: pointsSpent(state.skillAllocation) };
+    const reason = bellBlock(state);
+    if (reason) return { ok: false, reason };
+    state.bellRung = true;
+    state.learned = [];
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    record('bell-rung');
+    return { ok: true };
   }
 
-  function setOath(oathId) {
-    const next = switchOathStaging(classTree, state.skillAllocation, oathId);
-    if (next.oath !== oathId) return { ok: false, reason: 'unknown-oath' };
-    return applySkillBuild(next);
-  }
+  const passageBlockReason = (passage) => passageBlock({
+    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
+  });
 
-  function respecSkills() {
-    return applySkillBuild(emptyAllocation(classTree, state.skillAllocation.oath));
-  }
-
-  function importSkillBuild(encoded) {
-    const parsed = parseImportedSkillBuild(encoded, worldData);
-    if (!parsed.ok) return parsed;
-    return applySkillBuild(parsed.allocation);
+  // Stairs join two rooms that no corridor does.
+  function takePassage(passage) {
+    const reason = passageBlockReason(passage);
+    if (reason) return { ok: false, reason };
+    const { roomId, position: [x, z] } = passage.to;
+    closeOpenGates(state.gates);
+    combat.leaveBehind();
+    state.playerX = x;
+    state.playerZ = z;
+    state.currentRoomId = roomId;
+    state.currentZoneId = roomId;
+    if (!state.discoveredRooms.includes(roomId)) state.discoveredRooms.push(roomId);
+    recomputeVisibleZones();
+    state.companions.filter(({ down }) => !down).forEach(placeCompanion);
+    record('passage-taken', { passageId: passage.id, to: roomId });
+    return { ok: true, passageId: passage.id };
   }
 
   function setDifficulty(difficultyId) {
@@ -835,7 +684,7 @@ export function createGameCore({
       return { ok: false, reason: 'unknown-difficulty' };
     }
     state.difficulty = difficultyId;
-    state.enemies = makeEnemyList(difficultyId);
+    refreshStrength();
     record('difficulty-changed', { difficulty: difficultyId });
     return { ok: true, difficulty: difficultyId };
   }
@@ -857,6 +706,21 @@ export function createGameCore({
     return { ok: true, itemId, slot };
   }
 
+  // Puts an item on the floor, where it stays until someone asks for it.
+  function discard(slot) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) return { ok: false, reason: 'invalid-slot' };
+    const itemId = state.inventory[slot];
+    if (!itemId) return { ok: false, reason: 'empty-slot' };
+    state.inventory[slot] = null;
+    if (state.equippedSlot === slot) state.equippedSlot = null;
+    state.loot.push({
+      id: `discarded-${state.loot.length}`, itemId, x: state.playerX, z: state.playerZ, collected: false, discarded: true,
+    });
+    record('item-discarded', { itemId, slot });
+    return { ok: true, itemId, slot };
+  }
+
   function consume(slot) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (!Number.isInteger(slot) || slot < 0 || slot >= state.inventory.length) {
@@ -866,7 +730,7 @@ export function createGameCore({
     const item = itemId ? worldData.items[itemId] : null;
     if (!item || item.kind !== 'consumable') return { ok: false, reason: 'not-consumable' };
     if (state.playerHp >= state.playerMaxHp) return { ok: false, reason: 'hp-full' };
-    const restored = Math.min(effectiveConsumableHeal(skillMods), state.playerMaxHp - state.playerHp);
+    const restored = Math.min(CONSUMABLE_HEAL, state.playerMaxHp - state.playerHp);
     state.playerHp += restored;
     state.inventory[slot] = null;
     record('consumed', { itemId, restored, slot });
@@ -877,15 +741,8 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      // Production talks to the nearest NPC of any role, not just the hunter.
-      const npc = worldData.town.npcs
-        .map((candidate) => ({
-          candidate,
-          d: Math.hypot(state.playerX - candidate.position[0], state.playerZ - candidate.position[1]),
-        }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (npc && npc.d <= INTERACT_RADII.npc) return talkTo(npc.candidate.role);
-      return { ok: false, reason: 'nothing-nearby' };
+      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z));
+      return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
     const distanceTo = (x, z) => Math.hypot(state.playerX - x, state.playerZ - z);
@@ -918,6 +775,15 @@ export function createGameCore({
         act: (gate) => attemptGateOpen(gate),
         lastInteraction: (gate) => ({ kind: 'gate', id: gate.corridorId }),
       },
+      {
+        kind: 'passage',
+        radius: INTERACT_RADII.passage,
+        items: worldData.passages.filter(({ roomId }) => roomId === state.currentRoomId),
+        position: ({ position: [x, z] }) => ({ x, z }),
+        usable: (passage) => !passageBlockReason(passage),
+        act: takePassage,
+        lastInteraction: ({ id }) => ({ kind: 'passage', id }),
+      },
     ];
     for (const { kind, radius, items, position, usable, act, lastInteraction } of targets) {
       const nearest = items
@@ -931,6 +797,7 @@ export function createGameCore({
         itemId: nearest.item.itemId,
         kind: worldData.items[nearest.item.itemId].kind,
         inventory: state.inventory,
+        discarded: nearest.item.discarded,
       })) {
         blockedLoot = nearest.item;
         continue;
@@ -950,93 +817,17 @@ export function createGameCore({
 
   function advanceTimers(delta) {
     state.elapsed += delta;
-    tickProcState(state.procState, delta);
-    for (const action of actionKeys) {
-      const remaining = state.actionCooldowns[action] - delta;
-      state.actionCooldowns[action] = remaining > STEP_EPSILON ? remaining : 0;
-    }
-    const buffRemaining = state.playerBuffTimer - delta;
-    state.playerBuffTimer = buffRemaining > STEP_EPSILON ? buffRemaining : 0;
+    combat.tick(delta);
     if (state.trailTimer > 0) {
       state.trailTimer -= delta;
       if (state.trailTimer <= STEP_EPSILON) enterDungeon();
       return;
     }
     if (state.mode === 'dungeon' && !state.finished && !state.failed) {
-      for (const enemy of state.enemies) {
-        if (enemy.dead) continue;
-        if (enemy.frozenTimer > 0) {
-          enemy.frozenTimer = enemy.frozenTimer - delta > STEP_EPSILON ? enemy.frozenTimer - delta : 0;
-        }
-        if (enemy.slowTimer > 0) {
-          enemy.slowTimer = enemy.slowTimer - delta > STEP_EPSILON ? enemy.slowTimer - delta : 0;
-        }
-        const tickDmg = advanceBurn(enemy, delta);
-        if (tickDmg > 0) killEnemy(enemy, 'burn', tickDmg);
-      }
-    }
-    simulateEnemyAttacks(delta);
-  }
-
-  // Deterministic defense model: enemies hold their spawn position, wake
-  // inside leash range of the player, and swing on their profile cooldown
-  // whenever the player stands within attack range. The ward absorbs hits,
-  // and a fallen player fails the run — so the loss path is exercisable.
-  function simulateEnemyAttacks(delta) {
-    if (state.mode !== 'dungeon' || state.finished || state.failed) return;
-    for (const enemy of state.enemies) {
-      if (enemy.dead || !enemyAccessible(enemy)) continue;
-      const profile = worldData.enemyProfiles[enemy.profileKey];
-      if (!profile) continue;
-      const distance = Math.hypot(state.playerX - enemy.x, state.playerZ - enemy.z);
-      if (distance > (profile.leash ?? Infinity)) {
-        enemy.awake = false;
-        continue;
-      }
-      enemy.awake = true;
-      if (enemy.frozenTimer > STEP_EPSILON) continue;
-      if (distance > profile.attackRange) continue;
-      enemy.attackTimer -= delta;
-      if (enemy.attackTimer > STEP_EPSILON) continue;
-      enemy.attackTimer += profile.attackCooldown;
-      if (state.playerBuffTimer > 0) {
-        record('damage-absorbed', { from: enemy.id });
-        applyProcOutcomes(
-          evaluateProcEvent(skillMods, state.procState, { type: 'wardAbsorb' }),
-          { attacker: enemy },
-        );
-        continue;
-      }
-      const incoming = effectiveIncomingDamage(profile.damage, {
-        difficulty: state.difficulty,
-        difficulties: worldData.difficulties,
-        skillMods,
-      });
-      if (state.playerHp - incoming <= 0) {
-        const cheatOutcomes = evaluateProcEvent(skillMods, state.procState, { type: 'lethalHit' });
-        const cheat = cheatOutcomes.find((out) => out.kind === 'cheatDeath');
-        if (cheat) {
-          state.playerHp = 1;
-          state.playerBuffTimer = Math.max(state.playerBuffTimer, cheat.wardDuration ?? 4);
-          record('cheat-death', { from: enemy.id, procId: cheat.procId });
-          if (cheat.triggerNova && skillMods.signature?.id === 'glacialNova') {
-            triggerGlacialNovaPulse(skillMods.signature, true);
-          }
-          continue;
-        }
-      }
-      state.playerHp = Math.max(0, state.playerHp - incoming);
-      record('player-damaged', { from: enemy.id, damage: incoming, hp: state.playerHp });
-      if (state.playerHp <= 0) {
-        state.failed = true;
-        record('run-finished', { success: false });
-        return;
-      }
-      const echo = checkRenewalEcho(state.procState, state.playerHp, state.playerMaxHp);
-      if (echo) {
-        healPlayerFlat(echo.healFlat, echo.name);
-        record('proc-triggered', { procId: echo.id, kind: 'renewalEchoTriggered' });
-      }
+      foes.step(delta);
+      if (state.failed) return;
+      combat.tickBurns(delta);
+      combat.updateCompanions(delta, state.enemies.filter((enemy) => !enemy.dead && enemy.awake && enemyAccessible(enemy)));
     }
   }
 
@@ -1099,36 +890,41 @@ export function createGameCore({
       throw new TypeError('Invalid checkpoint state');
     }
     restored.pendingTime ??= 0;
-    restored.difficulty ??= 'standard';
-    restored.skillAllocation ??= defaultAllocation(classTree);
-    restored.procState ??= createProcState();
-    if (Array.isArray(restored.enemies)) {
-      for (const enemy of restored.enemies) {
-        if (!enemy || typeof enemy !== 'object') continue;
-        enemy.frozenTimer ??= 0;
-        enemy.burnTimer ??= 0;
-        enemy.burnDps ??= 0;
-        enemy.burnTickAccum ??= 0;
-        enemy.burnCarry ??= 0;
-        enemy.slowTimer ??= 0;
-      }
-    }
-    const initial = makeState();
+    if (!Number.isInteger(restored.seed)) throw new TypeError('Invalid checkpoint seed');
+    const initial = makeState(restored.seed);
     validateCheckpointShape(restored, {
       ...initial,
       discoveredRooms: [],
       visibleZoneIds: [],
-      skillAllocation: null,
-      procState: null,
+      companions: [],
+      heroId: '',
+      signatureId: '',
+      learned: [],
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
     }
-    if (!validateAllocation(classTree, restored.skillAllocation).ok) {
-      throw new TypeError('Invalid checkpoint skill allocation');
+    const choice = normalizeHeroChoice(heroes, restored);
+    if (['heroId', 'signatureId', 'learned'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
+      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points) {
+      throw new TypeError('Invalid checkpoint hero');
     }
-    if (!restored.procState || typeof restored.procState !== 'object' || Array.isArray(restored.procState)) {
-      throw new TypeError('Invalid checkpoint procState');
+    const restoredKit = resolveKit(heroes, restored);
+    const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
+    // What each enemy should look like in this run, to compare with.
+    initial.difficulty = restored.difficulty;
+    initial.seals = { ...restored.seals };
+    refreshStrength(initial);
+    for (const companion of restored.companions) {
+      validateCheckpointShape(companion, {
+        uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
+      }, 'companions');
+      const { kind, hp, maxHp, remaining, cooldown, windup, stuck } = companion;
+      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind, enemyDamageMult)
+        || hp < 0 || hp > maxHp || cooldown < 0 || windup < 0 || stuck < 0
+        || !(remaining === null || (Number.isFinite(remaining) && remaining > 0))) {
+        throw new TypeError('Invalid checkpoint companion');
+      }
     }
     for (const drop of restored.loot) {
       validateCheckpointShape(drop, { id: '', itemId: '', x: 0, z: 0, collected: false }, 'loot');
@@ -1137,9 +933,6 @@ export function createGameCore({
     const log = history ?? [];
     validateCheckpointShape(log, [], 'events');
     for (const event of log) validateCheckpointShape(event, { t: 0, type: '' }, 'event');
-    const restoredMods = computeSkillModifiers(classTree, restored.skillAllocation);
-    const expectedMaxHp = effectiveMaxHp(worldData.player.maxHp, restoredMods);
-    const { enemyHpMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     const equipped = restored.equippedSlot;
     const openGates = restored.gates.filter((gate) => gate.open);
     if (
@@ -1151,14 +944,13 @@ export function createGameCore({
       || !roomIds.has(restored.currentRoomId) || (restored.currentZoneId !== null && !zoneById.has(restored.currentZoneId))
       || Array.from(restored.discoveredRooms).some((id) => !roomIds.has(id))
       || Array.from(restored.visibleZoneIds).some((id) => !zoneById.has(id))
-      || restored.playerMaxHp !== expectedMaxHp || restored.playerHp < 0 || restored.playerHp > restored.playerMaxHp
+      || restored.playerMaxHp !== restoredKit.maxHp || restored.playerHp < 0 || restored.playerHp > restored.playerMaxHp
       || restored.pendingTime < 0 || restored.pendingTime >= SIM_STEP_SECONDS
-      || actionKeys.some((action) => restored.actionCooldowns[action] < 0)
+      || ABILITY_SLOTS.some((slot) => restored.actionCooldowns[slot] < 0)
       || restored.enemies.length !== initial.enemies.length || restored.enemies.some((enemy, index) => {
-        const expectedEnemyMaxHp = Math.round(worldData.enemySpawns[index].maxHp * enemyHpMult);
-        return enemy.id !== initial.enemies[index].id || enemy.roomId !== initial.enemies[index].roomId
-          || enemy.profileKey !== initial.enemies[index].profileKey || enemy.maxHp !== expectedEnemyMaxHp
-          || enemy.hp < 0 || enemy.hp > enemy.maxHp;
+        const expected = initial.enemies[index];
+        return enemy.id !== expected.id || enemy.roomId !== expected.roomId || enemy.profileKey !== expected.profileKey
+          || (!enemy.dead && enemy.maxHp !== expected.maxHp) || enemy.hp < 0 || enemy.hp > enemy.maxHp;
       })
       || restored.chests.length !== initial.chests.length || restored.chests.some((chest, index) =>
         chest.id !== initial.chests[index].id || chest.roomId !== initial.chests[index].roomId
@@ -1186,9 +978,12 @@ export function createGameCore({
       if (enemy.dead) enemy.hp = 0;
     }
     if (restored.mode === 'dungeon') restored.trailTimer = 0;
+    seed = restored.seed;
     state = restored;
-    skillMods = restoredMods;
+    state.level = progress().level;
+    kit = restoredKit;
     events = log;
+    foes.enterRoom();
     return { ok: true };
   }
   // --- structured state / debug representation ---------------------------------------
@@ -1198,13 +993,14 @@ export function createGameCore({
       seals: run.seals,
       archiveKey: run.archiveKey,
       wardenSpoilsOpened: run.chests.find((chest) => chest.id === 'warden-spoils')?.opened,
-      livingEnemyCount: run.enemies.filter((enemy) => !enemy.dead).length,
+      enemies: run.enemies,
     });
   }
 
   function describe() {
     return structuredClone({
       mode: state.mode,
+      seed: state.seed,
       difficulty: state.difficulty,
       started: state.started,
       finished: state.finished,
@@ -1216,20 +1012,20 @@ export function createGameCore({
         hp: state.playerHp,
         maxHp: state.playerMaxHp,
         buffTimer: state.playerBuffTimer,
-        cooldowns: Object.fromEntries(actionKeys.map((action) => [action, cooldownWait(action)])),
+        cooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, cooldownWait(slot)])),
         inventory: [...state.inventory],
         equippedSlot: state.equippedSlot,
       },
-      skills: {
-        oath: state.skillAllocation.oath,
-        signature: skillMods.signature?.id ?? null,
-        spent: pointsSpent(state.skillAllocation),
-        budget: classTree?.pointBudget ?? 15,
-        allocation: cloneAllocation(state.skillAllocation),
-        empower: state.procState.empower ? { ...state.procState.empower } : null,
-        speedBuff: state.procState.speedBuff ? { ...state.procState.speedBuff } : null,
-        echo: state.procState.echo ? { ...state.procState.echo } : null,
+      hero: {
+        id: state.heroId,
+        signatureId: state.signatureId,
+        learned: [...state.learned],
+        signatureUnlocked: state.signatureUnlocked,
+        ...progress(),
+        pointsLeft: progress().points - pointsSpent(kit.hero, state.learned),
       },
+      companions: state.companions.map(({ uid, kind, hp, maxHp, down, x, z }) => ({ uid, kind, hp, maxHp, down, x, z })),
+      effects: { ...state.combat },
       room: state.currentRoomId,
       zone: state.currentZoneId,
       discoveredRooms: [...state.discoveredRooms],
@@ -1247,7 +1043,9 @@ export function createGameCore({
       })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
+      bellRung: state.bellRung,
       openedChests: state.openedChests,
+      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -1256,8 +1054,17 @@ export function createGameCore({
         hp: enemy.hp,
         maxHp: enemy.maxHp,
         dead: enemy.dead,
+        dormant: enemy.dormant,
+        calledBy: enemy.calledBy,
+        boss: enemy.boss,
+        champion: enemy.champion,
+        shield: enemy.shield,
+        phase: enemy.phase,
         frozenTimer: enemy.frozenTimer,
+        stunTimer: enemy.stunTimer,
         burnTimer: enemy.burnTimer,
+        x: enemy.x,
+        z: enemy.z,
       })),
       loot: structuredClone(state.loot.filter((drop) => !drop.collected)),
       objectives: {
@@ -1283,23 +1090,24 @@ export function createGameCore({
     interact,
     openGate,
     useAction,
+    discard,
     equip,
     consume,
     setDifficulty,
-    setOath,
-    applySkillBuild,
-    respecSkills,
-    importSkillBuild,
+    setHero,
+    learnSkill,
+    ringBell,
+    canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom
     clearRoom(roomId) {
       if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
       const guardians = livingEnemiesInRoom(roomId);
-      for (const enemy of guardians) {
+      for (const enemy of state.enemies.filter((foe) => !foe.dead && foe.roomId === roomId)) {
         enemy.hp = 0;
         enemy.dead = true;
         spawnLoot(enemy);
       }
-      if (guardians.length > 0) record('room-cleared', { roomId });
+      if (guardians.length > 0) combat.roomCleared();
       return { ok: true, roomId };
     },
     // time / checkpoints / inspection

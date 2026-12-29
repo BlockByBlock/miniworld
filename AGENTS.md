@@ -5,8 +5,9 @@ simulation. `README.md` covers play, setup, and which file owns what.
 
 ## What the code does not show
 
-- Shared gameplay decisions go in `src/game/world-rules.js`. The client and the
-  headless core both read it, and a rule written in only one of them drifts.
+- Shared gameplay decisions go in `src/game/world-rules.js`, and what abilities and
+  companions do goes in `src/game/combat.js`. The client and the headless core both
+  read them, and a rule written in only one of them drifts.
 - A passing headless delve does not prove that a person can finish the game,
   because the simulation ignores furniture and simplifies combat. Misplaced
   columns once blocked the only way north while every headless check passed.
@@ -41,10 +42,21 @@ the single source of truth and is enforced by
   geometries/materials, scratch vectors/colors, and floating HUD nodes upfront.
   Never call `new THREE.*Geometry`, `new THREE.*Material`, or `.dispose()` on
   every swing, cast, hit, or enemy drop.
+- **Effects go through `src/spell-fx.js` and `src/spell-shapes.js`.** They draw every
+  spark, sigil, and volume in four calls, so a new effect is a few lines in
+  `src/spell-show.js`, never a new mesh. Mind overdraw: many large, overlapping
+  shapes are what slows an integrated GPU.
+- **Still things use the finish from `src/stone-finish.js`,** not the standard
+  material their models come with. It costs less per pixel and shares one shader.
 - **No mid-run shader compilation.** Keep the dungeon point-light pool fixed at
   `DUNGEON_LIGHT_POOL_SIZE = 5` (zero unused intensities instead of removing
-  lights) and prewarm every custom `ShaderMaterial` inside boot-time
-  `compileAsync` so `renderer.info.programs` never grows after startup.
+  lights) and prewarm every custom `ShaderMaterial` before anyone can enter the
+  crypt, so `renderer.info.programs` never grows during a run.
+- **The village opens first.** `buildCrypt()` in `src/main.js` builds everything
+  below the hill while the player is still in the village. It is a generator run by
+  `src/in-steps.js`, a few milliseconds per frame, so `yield` between pieces of
+  work, and add what a run needs there instead of to `buildVillage()`. A model that
+  the village shows has to be listed in `src/asset-order.js`.
 - **No layout-thrashing DOM writes in hot loops.** Position moving HUD overlays
   and nameplates via GPU-composited `transform: translate3d(...)`, never
   `style.left` / `style.top`.

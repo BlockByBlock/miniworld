@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
+import { planRun } from '../../src/game/crypt-plan.js';
 import { createRunTracker } from '../../src/run-tracker.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -7,17 +8,20 @@ import { withBrowserPage } from './harness.mjs';
 
 const save = {
   version: CHECKPOINT_VERSION,
+  seed: 1,
+  bellRung: false,
+  difficulty: 'standard',
   roomId: 'wardenKeep',
-  position: { x: 0, z: -46 },
+  position: { x: -5, z: -65.8 },
   discoveredRooms: WORLD_DATA.rooms.map(({ id }) => id),
-  playerHp: WORLD_DATA.player.maxHp,
+  playerHp: 100,
   inventory: Array(6).fill(null),
   equippedSlot: null,
   seals: { west: true, east: true },
   archiveKey: true,
   openedChests: ['west-seal', 'east-seal', 'archive-key'],
-  deadEnemies: WORLD_DATA.enemySpawns.map(({ id }) => id),
-  livingWardenThralls: ['warden-thrall-east'],
+  // Only the Warden and two guards are left on the way.
+  deadEnemies: planRun(WORLD_DATA, 1).filter(({ roomId, calledBy }) => roomId !== 'wardenKeep' && !calledBy).map(({ id }) => id),
   loot: [],
   gates: WORLD_DATA.corridors.map(({ id, connects }) => ({
     corridorId: id,
@@ -35,14 +39,14 @@ async function seedCheckpoint(page, origin, value) {
 
 const savedRunStats = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).runStats, CHECKPOINT_KEY);
 
-test('reload preserves the surviving Warden Thrall and keeps the spoils warded', { timeout: 60_000 }, async () => {
+test('reload brings back whoever was still standing and keeps the spoils sealed', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     await seedCheckpoint(page, origin, save);
 
     async function assertWard() {
       await page.waitForFunction(() => window.__gameReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#threat-value').textContent(), '1 REMAINS');
+      assert.equal(await page.locator('#threat-value').textContent(), '3 HERE');
       await page.keyboard.press('e');
       assert.match(await page.locator('#toast').textContent(), /bound to the living dead/i);
     }
@@ -51,8 +55,8 @@ test('reload preserves the surviving Warden Thrall and keeps the spoils warded',
     await assertWard();
     await page.reload({ waitUntil: 'domcontentloaded' });
     await assertWard();
-    // This save has no run stats, like one from an earlier version. It resumes,
-    // but the unknown history can never count as a best time.
+    // This save has no run stats. It resumes, but the unknown history can never
+    // count as a best time.
     assert.equal((await savedRunStats(page)).complete, false);
   });
 });
@@ -60,7 +64,7 @@ test('reload preserves the surviving Warden Thrall and keeps the spoils warded',
 test('dying and retrying from a checkpoint keeps the time and stats of the whole delve', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const runStats = { ...createRunTracker().snapshot(1500), healsUsed: 4 };
-    await seedCheckpoint(page, origin, { ...save, position: { x: 2.6, z: -43 }, playerHp: 1, runStats });
+    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, runStats });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__gameReady === true);
     await page.locator('#loading').waitFor({ state: 'hidden' });
@@ -79,5 +83,64 @@ test('dying and retrying from a checkpoint keeps the time and stats of the whole
     assert.equal(afterRetry.healsUsed, 4);
     assert.equal(afterRetry.damageTaken, afterDeath.damageTaken);
     assert.equal(afterRetry.complete, true);
+  });
+});
+
+test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const load = async () => {
+      await page.waitForFunction(() => window.__gameReady === true);
+      await page.locator('#loading').waitFor({ state: 'hidden' });
+    };
+    const learned = () => page.locator('.skill.is-learned').evaluateAll((skills) => skills.map(({ dataset }) => dataset.skill));
+    // Almost everyone is dead, so there are points for almost everything.
+    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, heroId: 'berserker', learned: ['blood_price'] });
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price']);
+    await page.locator('[data-skill="war_cry"]').click();
+    await page.locator('[data-skill="finish_them"]').click();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.equal(await page.locator('.skill-undo').count(), 0, 'a reload settles what was learned');
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('d', { delay: 100 });
+    await page.locator('#end-screen').waitFor({ state: 'visible' });
+    await page.locator('#restart-button').click();
+    await load();
+    await page.keyboard.press('k');
+    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    await page.keyboard.press('Escape');
+
+    // A new game starts fresh and remembers what was learned.
+    await page.keyboard.press('p');
+    await page.locator('#pause-new-game-button').click();
+    await load();
+    await page.keyboard.press('k');
+    assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('.skill .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill').dataset.skill)), ['blood_price', 'war_cry', 'finish_them']);
+  });
+});
+
+test('a resumed run finds the same crypt, the open stairs, and the silent bell', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const { deadEnemies } = save;
+    const keep = planRun(WORLD_DATA, 1).filter(({ roomId, calledBy }) => roomId === 'wardenKeep' && !calledBy).map(({ id }) => id);
+    await seedCheckpoint(page, origin, {
+      ...save, position: { x: 0, z: -65.6 }, deadEnemies: [...deadEnemies, ...keep], openedChests: [...save.openedChests, 'warden-spoils'], bellRung: true,
+    });
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__gameReady === true);
+    await page.locator('#loading').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator('#objective').textContent(), 'Climb out of the crypt');
+    await page.waitForFunction(() => /take the stairs up to the forest/i.test(document.querySelector('#interaction').textContent));
+    await page.keyboard.press('e');
+    await page.waitForFunction(() => document.querySelector('#area-name').textContent === 'The Gloamwood');
+    const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
+    assert.deepEqual([stored.roomId, stored.seed, stored.bellRung], ['forestEdge', 1, true]);
   });
 });

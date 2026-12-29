@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { SKILL_ICONS } from './skill-icons.js';
 
-// Crisp cross-platform fantasy vector icons for the 5 abilities and 5 items,
-// replacing OS-dependent Unicode symbols with zero image requests.
+// Vector icons named by world.json, so the action bar needs no image requests and
+// looks the same on every system.
 export const ABILITY_ICONS = {
+  ...SKILL_ICONS,
   sword: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M19.5 3.5L13.2 5.4L6.4 12.2L11.8 17.6L18.6 10.8L20.5 4.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M18.2 5.8L9.6 14.4" stroke="#fff7e2" stroke-width="1.3" stroke-linecap="round"/>
@@ -23,19 +25,15 @@ export const ABILITY_ICONS = {
     <path d="M9.5 3.8H14.5V9.5H20.2V14.5H14.5V20.2H9.5V14.5H3.8V9.5H9.5Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M12 7.2V16.8M7.2 12H16.8" stroke="#ecfff3" stroke-width="1.5" stroke-linecap="round"/>
   </svg>`,
-  buff: `<svg viewBox="0 0 24 24" aria-hidden="true">
+  ward: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 2.8L19.4 5.8V11.8C19.4 16.5 16.1 19.8 12 21.3C7.9 19.8 4.6 16.5 4.6 11.8V5.8L12 2.8Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M12 7.2L13.7 10.6L17.2 12L13.7 13.4L12 16.8L10.3 13.4L6.8 12L10.3 10.6Z" fill="#f5ebff"/>
   </svg>`,
-  signature: `<svg viewBox="0 0 24 24" aria-hidden="true">
+  whirlwind: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4.5 13.5C5.2 17.5 8.5 20 12.6 20C16.8 20 19.8 17.1 19.8 13.2C19.8 9.7 17.3 7.2 13.8 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>
     <path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
-};
-
-export const SIGNATURE_ICONS = {
-  whirlwind: ABILITY_ICONS.signature,
   pyroclasm: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="13.5" r="7.2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
     <path d="M12 3L14.3 9.2L20.5 10.5L15.4 14.3L16.8 20.4L12 17L7.2 20.4L8.6 14.3L3.5 10.5L9.7 9.2Z" fill="currentColor" fill-opacity="0.34" stroke="#ffe5b5" stroke-width="1.35" stroke-linejoin="round"/>
@@ -45,45 +43,23 @@ export const SIGNATURE_ICONS = {
     <path d="M12 3.2V20.8M3.2 12H20.8M5.8 5.8L18.2 18.2M18.2 5.8L5.8 18.2" stroke="#e8f9ff" stroke-width="1.45" stroke-linecap="round"/>
     <polygon points="12,8 16,12 12,16 8,12" fill="currentColor" stroke="#fff" stroke-width="1.1"/>
   </svg>`,
-};
-
-export const OATH_ICONS = {
-  vanguard: ABILITY_ICONS.sword,
-  pyromancy: ABILITY_ICONS.fire,
-  rimeguard: ABILITY_ICONS.freeze,
-};
-
-export const SKILL_NODE_ICONS = {
-  vigor: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2C12 20.2 4.5 15.2 4.5 9.6C4.5 6.8 6.6 4.8 9.1 4.8C10.7 4.8 11.6 5.7 12 6.6C12.4 5.7 13.3 4.8 14.9 4.8C17.4 4.8 19.5 6.8 19.5 9.6C19.5 15.2 12 20.2 12 20.2Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
   stride: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5L11 11L9 7.5L15.5 4.5L14 10.5L19.5 9.5L13 19.5L13.5 14L4.5 15.5Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
-  relic: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.8 19.6,12 12,21.2 4.4,12" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.4" fill="#fff5df"/></svg>`,
-  cadence: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.2V12.2L15.6 14.4" stroke="#fff3d6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  stance: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2L18.8 6.4V12.2C18.8 16.4 15.8 19.5 12 20.8C8.2 19.5 5.2 16.4 5.2 12.2V6.4L12 3.2Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.2V20.8" stroke="#fff1cf" stroke-width="1.3"/></svg>`,
-  conduit: ABILITY_ICONS.buff,
   cleave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5C7 10 12.5 5.5 19.5 4.5C18.5 11.5 14 17 5.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 15.5L16.5 7.5" stroke="#fff5df" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  sword: ABILITY_ICONS.sword,
-  rhythm: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17L10 12L14 16L19.5 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.5" cy="7.5" r="2" fill="#fff3d6"/></svg>`,
   march: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H18M13 6L19.5 12L13 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 8L10.5 12L6.5 16" fill="none" stroke="#fff3d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  tempo: SIGNATURE_ICONS.whirlwind,
-  riposte: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L18.5 6V11.8C18.5 15.8 15.6 19 12 20.4C8.4 19 5.5 15.8 5.5 11.8V6L12 3Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 15.5L15.5 8.5M12.5 8.5H15.5V11.5" fill="none" stroke="#fff3d6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   execute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M18 18L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.3" stroke="#ffe4c4" stroke-width="1.4"/></svg>`,
-  keystone_vanguard: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 20.5,7.1 20.5,16.9 12,21.8 3.5,16.9 3.5,7.1" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 16.5L16.5 7.5M16.5 16.5L7.5 7.5" stroke="#fff5de" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  burn: ABILITY_ICONS.fire,
   splash: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><path d="M12 3V6.2M12 17.8V21M3 12H6.2M17.8 12H21M5.6 5.6L7.9 7.9M16.1 16.1L18.4 18.4M18.4 5.6L16.1 7.9M7.9 16.1L5.6 18.4" stroke="#ffe7bd" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  haste: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5.5 13.5H12L11 21L18.5 10.5H12L13 3Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
   surge: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16C7.5 9.5 11.5 6 19 5C17.5 12.5 14 17 7.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="2.2" fill="#fff0bf"/></svg>`,
-  flame: SIGNATURE_ICONS.pyroclasm,
-  cauterize: ABILITY_ICONS.heal,
-  overload: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.2L14 10.2L19 12L14 13.8L12 18.8L10 13.8L5 12L10 10.2Z" fill="#fff0c8"/></svg>`,
-  keystone_pyromancy: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 20.5,7.1 20.5,16.9 12,21.8 3.5,16.9 3.5,7.1" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6"/><path d="M12.4 5.8C13.6 8.6 16.4 10.2 16.4 13.6C16.4 16.3 14.5 18.2 12 18.2C9.5 18.2 7.6 16.3 7.6 13.6C7.6 11.4 8.9 9.7 10.3 8.6C10.2 10 10.9 10.9 11.6 11.2C11.1 9.2 11.6 7.1 12.4 5.8Z" fill="#fff0be"/></svg>`,
   shatter: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 17,9 14,20 7,15 8,8" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3L11 11L17 9M11 11L7 15" stroke="#e9faff" stroke-width="1.3"/></svg>`,
-  interrupt: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 16.5L16.5 7.5M12 7.5V12.5" stroke="#fff3c4" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-  frost: ABILITY_ICONS.freeze,
-  aegis: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L19 6.2V12C19 16.4 16 19.6 12 21C8 19.6 5 16.4 5 12V6.2L12 3Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V16.5M8.2 9.8L15.8 14.2M15.8 9.8L8.2 14.2" stroke="#e8f9ff" stroke-width="1.3" stroke-linecap="round"/></svg>`,
-  heart: ABILITY_ICONS.heal,
-  fortress: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V7H8V10H10.5V7H13.5V10H16V7H19V19H5Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 19V14.5H14V19" stroke="#e9faff" stroke-width="1.4"/></svg>`,
-  snap: SIGNATURE_ICONS.glacialNova,
-  keystone_rimeguard: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.2 20.5,7.1 20.5,16.9 12,21.8 3.5,16.9 3.5,7.1" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.2L16.5 8.5V12.6C16.5 15.6 14.5 17.7 12 18.8C9.5 17.7 7.5 15.6 7.5 12.6V8.5L12 6.2Z" fill="#e8f9ff" fill-opacity="0.88"/></svg>`,
+  bash: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-2 7 2v6c0 5-3 8-7 10-4-2-7-5-7-10z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 8l2-1M20.5 12H23M20 16l2 1" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  axe: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4c4-1.5 7 0 8 3.5-2.500.2-4 1.300-5 3.500l-5-5z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M15 6l3 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  skullcrack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c4.500 0 7 3 7 6.500 0 2.500-1.200 4-2.500 5V19h-9v-3.500C6.200 14.500 5 13 5 10.500 5 7 7.500 4 12 4z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 4l-1 4 2.500 2-1.500 4" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  bloodthirst: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v6M9 14h6" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  frenzy: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1.500 9L19 10h-6z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6l2.500 1.500M3 18l2.500-1.500" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  leap: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C6 9 13 6 19 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 5l5 4-5.500 3z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 21h7" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  crossbow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6c5-3 11 3 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 6l9 9M4 20L19 5" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/><path d="M15.500 4.500H20V9z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  silence: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 17L17 7M9 10h.01M15 10h.01" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  pack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L4 4l4 2.500h8L20 4l-1 5c.500 5-3 10-7 11-4-1-7.500-6-7-11z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 11.500h.01M15 11.500h.01M10.500 15.500h3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  bite: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c5 3 11 3 16 0-1 4-1.500 5-1.500 5l-2.500-2-2 3.500-2-3-2 3-2-3.500-2.500 2S5 10 4 6z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 19l2-3 3 2.500 3-2.500 2 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
 };
 
 export const ITEM_ICONS = {
@@ -112,14 +88,6 @@ export const ITEM_ICONS = {
     <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
   </svg>`,
 };
-
-export function hydrateAbilityIcons(abilitySlots) {
-  for (const slot of abilitySlots) {
-    const iconHost = slot.querySelector('.ability-icon');
-    const svg = ABILITY_ICONS[slot.dataset.ability];
-    if (iconHost && svg) iconHost.innerHTML = svg;
-  }
-}
 
 // Fixed DOM node pool for floating combat text using GPU-composited translate3d
 // (zero layout thrash and zero per-hit DOM allocations).

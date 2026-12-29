@@ -64,21 +64,13 @@ const SFX_RECIPES = {
     { noise: { duration: 0.09, gain: 0.035, frequency: 1800 } },
     { tone: { frequency: 210, endFrequency: 105, duration: 0.1, gain: 0.018, type: 'triangle' } },
   ],
-  fire: [
-    { noise: { duration: 0.2, gain: 0.025, frequency: 1400 } },
-    { tone: { frequency: 180, endFrequency: 420, duration: 0.18, gain: 0.026, type: 'sawtooth' } },
-  ],
   'cast-fire': [{ tone: { frequency: 180, endFrequency: 520, duration: 0.24, gain: 0.018, type: 'sawtooth' } }],
   'fire-launch': [{ noise: { duration: 0.08, gain: 0.018, frequency: 1800 } }],
   'fire-impact': [
     { noise: { duration: 0.16, gain: 0.03, frequency: 1200 } },
     { tone: { frequency: 260, endFrequency: 90, duration: 0.18, gain: 0.022, type: 'triangle' } },
   ],
-  freeze: [
-    { tone: { frequency: 740, endFrequency: 290, duration: 0.28, gain: 0.026, type: 'sine' } },
-    { tone: { frequency: 980, endFrequency: 520, duration: 0.2, gain: 0.014, type: 'triangle' } },
-  ],
-  'cast-freeze': [{ tone: { frequency: 420, endFrequency: 980, duration: 0.3, gain: 0.018, type: 'sine' } }],
+  'cast-frost': [{ tone: { frequency: 420, endFrequency: 980, duration: 0.3, gain: 0.018, type: 'sine' } }],
   'frost-launch': [{ tone: { frequency: 960, endFrequency: 620, duration: 0.12, gain: 0.014, type: 'triangle' } }],
   'frost-impact': [
     { tone: { frequency: 1080, endFrequency: 260, duration: 0.24, gain: 0.022, type: 'sine' } },
@@ -86,13 +78,14 @@ const SFX_RECIPES = {
   ],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
-  'cast-buff': [{ tone: { frequency: 220, endFrequency: 740, duration: 0.28, gain: 0.018, type: 'triangle' } }],
+  'cast-ward': [{ tone: { frequency: 220, endFrequency: 740, duration: 0.28, gain: 0.018, type: 'triangle' } }],
   'ward-impact': [{ tone: { frequency: 360, endFrequency: 180, duration: 0.24, gain: 0.022, type: 'triangle' } }],
   hurt: [
     { noise: { duration: 0.13, gain: 0.045, frequency: 520 } },
     { tone: { frequency: 120, endFrequency: 70, duration: 0.16, gain: 0.03, type: 'square' } },
   ],
   pickup: [{ tone: { frequency: 410, endFrequency: 760, duration: 0.16, gain: 0.026, type: 'sine' } }],
+  drop: [{ tone: { frequency: 420, endFrequency: 210, duration: 0.16, gain: 0.024, type: 'triangle' } }],
   equip: [{ tone: { frequency: 270, endFrequency: 430, duration: 0.14, gain: 0.025, type: 'triangle' } }],
   room: [{ tone: { frequency: 130, endFrequency: 190, duration: 0.3, gain: 0.012, type: 'sine' } }],
   step: [{ noise: { duration: 0.045, gain: 0.012, frequency: 260 } }],
@@ -102,10 +95,6 @@ const SFX_RECIPES = {
     { tone: { frequency: 92, endFrequency: 38, duration: 0.5, gain: 0.032, type: 'sawtooth' } },
     { tone: { frequency: 180, endFrequency: 72, duration: 0.36, gain: 0.022, type: 'triangle' } },
   ],
-  'warden-collapse': [
-    { noise: { duration: 0.12, gain: 0.026, frequency: 680 } },
-    { tone: { frequency: 120, endFrequency: 420, duration: 0.34, gain: 0.022, type: 'square' } },
-  ],
   interrupt: [
     { tone: { frequency: 660, endFrequency: 1180, duration: 0.16, gain: 0.026, type: 'triangle' } },
     { tone: { frequency: 990, endFrequency: 1480, duration: 0.22, gain: 0.018, type: 'sine' } },
@@ -114,16 +103,40 @@ const SFX_RECIPES = {
     { noise: { duration: 0.06, gain: 0.028, frequency: 920 } },
     { tone: { frequency: 170, endFrequency: 95, duration: 0.09, gain: 0.02, type: 'triangle' } },
   ],
-  'skill-allocate': [
-    { tone: { frequency: 440, endFrequency: 660, duration: 0.09, gain: 0.022, type: 'triangle' } },
-  ],
-  'skill-keystone': [
+  'hero-chosen': [
     { tone: { frequency: 330, endFrequency: 660, duration: 0.22, gain: 0.028, type: 'triangle' } },
     { tone: { frequency: 660, endFrequency: 990, duration: 0.26, gain: 0.02, type: 'sine' } },
   ],
-  'skill-respec': [
-    { tone: { frequency: 520, endFrequency: 240, duration: 0.16, gain: 0.02, type: 'sine' } },
+  earned: [
+    { tone: { frequency: 440, endFrequency: 880, duration: 0.24, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 1320, duration: 0.3, gain: 0.018, type: 'sine' } },
   ],
+  axe: [
+    { noise: { duration: 0.16, gain: 0.045, frequency: 900 } },
+    { tone: { frequency: 130, endFrequency: 58, duration: 0.18, gain: 0.03, type: 'triangle' } },
+  ],
+  bash: [
+    { noise: { duration: 0.08, gain: 0.045, frequency: 1300 } },
+    { tone: { frequency: 300, endFrequency: 120, duration: 0.12, gain: 0.03, type: 'square' } },
+  ],
+  frenzy: [
+    { noise: { duration: 0.3, gain: 0.03, frequency: 500 } },
+    { tone: { frequency: 90, endFrequency: 210, duration: 0.36, gain: 0.034, type: 'sawtooth' } },
+  ],
+  howl: [
+    { tone: { frequency: 260, endFrequency: 520, duration: 0.32, gain: 0.03, type: 'sine' } },
+    { tone: { frequency: 392, endFrequency: 640, duration: 0.42, gain: 0.016, type: 'triangle' } },
+  ],
+  bite: [
+    { noise: { duration: 0.06, gain: 0.03, frequency: 1500 } },
+    { tone: { frequency: 180, endFrequency: 90, duration: 0.08, gain: 0.02, type: 'square' } },
+  ],
+  'arrow-launch': [{ noise: { duration: 0.07, gain: 0.026, frequency: 2600 } }],
+  'arrow-impact': [
+    { noise: { duration: 0.06, gain: 0.03, frequency: 1700 } },
+    { tone: { frequency: 240, endFrequency: 130, duration: 0.08, gain: 0.016, type: 'triangle' } },
+  ],
+  'beast-down': [{ tone: { frequency: 300, endFrequency: 110, duration: 0.4, gain: 0.026, type: 'sine' } }],
   whirlwind: [
     { noise: { duration: 0.22, gain: 0.04, frequency: 1600 } },
     { tone: { frequency: 240, endFrequency: 110, duration: 0.24, gain: 0.026, type: 'sawtooth' } },
@@ -142,13 +155,142 @@ const SFX_RECIPES = {
     { noise: { duration: 0.12, gain: 0.036, frequency: 3200 } },
     { tone: { frequency: 1380, endFrequency: 540, duration: 0.16, gain: 0.026, type: 'triangle' } },
   ],
-  'proc-empower': [
-    { tone: { frequency: 540, endFrequency: 880, duration: 0.14, gain: 0.018, type: 'sine' } },
+  'blade-rush': [
+    { noise: { duration: 0.2, gain: 0.044, frequency: 2200 } },
+    { tone: { frequency: 520, endFrequency: 150, duration: 0.2, gain: 0.02, type: 'sawtooth' } },
   ],
-  'cheat-death': [
-    { tone: { frequency: 220, endFrequency: 660, duration: 0.34, gain: 0.032, type: 'triangle' } },
-    { tone: { frequency: 660, endFrequency: 990, duration: 0.32, gain: 0.022, type: 'sine' } },
-    { noise: { duration: 0.18, gain: 0.028, frequency: 2200 } },
+  'shield-wall': [
+    { noise: { duration: 0.1, gain: 0.05, frequency: 700 } },
+    { tone: { frequency: 196, endFrequency: 98, duration: 0.34, gain: 0.034, type: 'triangle' } },
+    { tone: { frequency: 392, endFrequency: 294, duration: 0.4, gain: 0.016, type: 'sine' } },
+  ],
+  'war-banner': [
+    { noise: { duration: 0.16, gain: 0.05, frequency: 420 } },
+    { tone: { frequency: 196, endFrequency: 294, duration: 0.42, gain: 0.03, type: 'sawtooth' } },
+    { tone: { frequency: 294, endFrequency: 392, duration: 0.5, gain: 0.018, type: 'triangle' } },
+  ],
+  'flame-wall': [
+    { noise: { duration: 0.34, gain: 0.04, frequency: 860 } },
+    { tone: { frequency: 110, endFrequency: 330, duration: 0.36, gain: 0.024, type: 'sawtooth' } },
+  ],
+  meteor: [
+    { noise: { duration: 0.18, gain: 0.036, frequency: 620 } },
+    { tone: { frequency: 170, endFrequency: 48, duration: 0.24, gain: 0.03, type: 'triangle' } },
+  ],
+  blizzard: [
+    { noise: { duration: 0.35, gain: 0.036, frequency: 3000 } },
+    { tone: { frequency: 880, endFrequency: 330, duration: 0.5, gain: 0.016, type: 'sine' } },
+    { tone: { frequency: 1320, endFrequency: 660, duration: 0.42, gain: 0.01, type: 'triangle' } },
+  ],
+  blink: [
+    { tone: { frequency: 300, endFrequency: 1560, duration: 0.14, gain: 0.024, type: 'sine' } },
+    { tone: { frequency: 1560, endFrequency: 520, duration: 0.22, gain: 0.014, type: 'triangle' } },
+    { noise: { duration: 0.08, gain: 0.018, frequency: 3400 } },
+  ],
+  'ward-burst': [
+    { noise: { duration: 0.2, gain: 0.04, frequency: 1100 } },
+    { tone: { frequency: 620, endFrequency: 140, duration: 0.3, gain: 0.028, type: 'triangle' } },
+  ],
+  'war-cry': [
+    { noise: { duration: 0.34, gain: 0.048, frequency: 640 } },
+    { tone: { frequency: 150, endFrequency: 92, duration: 0.44, gain: 0.036, type: 'sawtooth' } },
+    { tone: { frequency: 226, endFrequency: 138, duration: 0.4, gain: 0.02, type: 'square' } },
+  ],
+  'thrown-axe': [
+    { noise: { duration: 0.24, gain: 0.04, frequency: 1150 } },
+    { tone: { frequency: 210, endFrequency: 140, duration: 0.26, gain: 0.024, type: 'triangle' } },
+  ],
+  earthsplitter: [
+    { noise: { duration: 0.35, gain: 0.055, frequency: 360 } },
+    { tone: { frequency: 82, endFrequency: 34, duration: 0.46, gain: 0.04, type: 'sawtooth' } },
+  ],
+  throat: [
+    { noise: { duration: 0.16, gain: 0.04, frequency: 820 } },
+    { tone: { frequency: 140, endFrequency: 72, duration: 0.3, gain: 0.034, type: 'sawtooth' } },
+    { tone: { frequency: 330, endFrequency: 180, duration: 0.16, gain: 0.014, type: 'square' } },
+  ],
+  'thorn-snare': [
+    { noise: { duration: 0.14, gain: 0.036, frequency: 1500 } },
+    { tone: { frequency: 120, endFrequency: 260, duration: 0.24, gain: 0.024, type: 'triangle' } },
+    { tone: { frequency: 180, endFrequency: 90, duration: 0.12, gain: 0.018, type: 'square' } },
+  ],
+  volley: [
+    { noise: { duration: 0.3, gain: 0.034, frequency: 2800 } },
+    { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.014, type: 'triangle' } },
+  ],
+  // What enemies and the crypt itself do.
+  growl: [
+    { noise: { duration: 0.5, gain: 0.04, frequency: 300 } },
+    { tone: { frequency: 88, endFrequency: 52, duration: 0.6, gain: 0.036, type: 'sawtooth' } },
+    { tone: { frequency: 131, endFrequency: 70, duration: 0.5, gain: 0.018, type: 'square' } },
+  ],
+  crash: [
+    { noise: { duration: 0.26, gain: 0.055, frequency: 380 } },
+    { tone: { frequency: 96, endFrequency: 36, duration: 0.34, gain: 0.04, type: 'triangle' } },
+  ],
+  charge: [
+    { noise: { duration: 0.3, gain: 0.05, frequency: 700 } },
+    { tone: { frequency: 120, endFrequency: 260, duration: 0.2, gain: 0.026, type: 'sawtooth' } },
+  ],
+  lance: [
+    { noise: { duration: 0.18, gain: 0.044, frequency: 1900 } },
+    { tone: { frequency: 460, endFrequency: 120, duration: 0.24, gain: 0.026, type: 'sawtooth' } },
+  ],
+  toll: [
+    { tone: { frequency: 220, endFrequency: 214, duration: 0.9, gain: 0.034, type: 'sine' } },
+    { tone: { frequency: 523, endFrequency: 512, duration: 0.6, gain: 0.014, type: 'sine' } },
+    { noise: { duration: 0.2, gain: 0.03, frequency: 500 } },
+  ],
+  erupt: [
+    { noise: { duration: 0.18, gain: 0.04, frequency: 760 } },
+    { tone: { frequency: 150, endFrequency: 62, duration: 0.26, gain: 0.028, type: 'triangle' } },
+  ],
+  blaze: [
+    { noise: { duration: 0.3, gain: 0.046, frequency: 1100 } },
+    { tone: { frequency: 90, endFrequency: 190, duration: 0.3, gain: 0.022, type: 'sawtooth' } },
+  ],
+  grasp: [
+    { noise: { duration: 0.12, gain: 0.03, frequency: 2100 } },
+    { tone: { frequency: 620, endFrequency: 180, duration: 0.3, gain: 0.02, type: 'sine' } },
+  ],
+  ghost: [
+    { tone: { frequency: 380, endFrequency: 720, duration: 0.32, gain: 0.018, type: 'sine' } },
+    { tone: { frequency: 570, endFrequency: 300, duration: 0.4, gain: 0.012, type: 'sine' } },
+  ],
+  spikes: [
+    { noise: { duration: 0.09, gain: 0.044, frequency: 3000 } },
+    { tone: { frequency: 880, endFrequency: 420, duration: 0.12, gain: 0.018, type: 'square' } },
+  ],
+  splash: [
+    { noise: { duration: 0.34, gain: 0.05, frequency: 1500 } },
+    { tone: { frequency: 300, endFrequency: 90, duration: 0.28, gain: 0.018, type: 'sine' } },
+  ],
+  rise: [
+    { noise: { duration: 0.35, gain: 0.034, frequency: 340 } },
+    { tone: { frequency: 70, endFrequency: 150, duration: 0.42, gain: 0.026, type: 'triangle' } },
+  ],
+  stagger: [
+    { tone: { frequency: 520, endFrequency: 260, duration: 0.34, gain: 0.022, type: 'triangle' } },
+    { noise: { duration: 0.16, gain: 0.04, frequency: 480 } },
+  ],
+  'shield-struck': [
+    { noise: { duration: 0.07, gain: 0.034, frequency: 1500 } },
+    { tone: { frequency: 440, endFrequency: 330, duration: 0.16, gain: 0.02, type: 'triangle' } },
+  ],
+  stairs: [
+    { noise: { duration: 0.5, gain: 0.03, frequency: 420 } },
+    { tone: { frequency: 147, endFrequency: 294, duration: 0.7, gain: 0.02, type: 'sine' } },
+  ],
+  bell: [
+    { tone: { frequency: 196, endFrequency: 194, duration: 2.6, gain: 0.05, type: 'sine' } },
+    { tone: { frequency: 466, endFrequency: 462, duration: 1.8, gain: 0.022, type: 'sine' } },
+    { tone: { frequency: 784, endFrequency: 776, duration: 1.1, gain: 0.012, type: 'triangle' } },
+    { noise: { duration: 0.06, gain: 0.03, frequency: 2400 } },
+  ],
+  'level-up': [
+    { tone: { frequency: 392, endFrequency: 392, duration: 0.2, gain: 0.024, type: 'triangle' } },
+    { tone: { frequency: 523, endFrequency: 784, duration: 0.4, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 784, endFrequency: 1568, duration: 0.55, gain: 0.018, type: 'sine' } },
   ],
 };
 

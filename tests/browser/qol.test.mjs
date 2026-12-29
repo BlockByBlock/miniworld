@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
+import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
 
@@ -12,7 +13,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
       if (message.type() === 'error') errors.push(message.text());
     });
 
-    const game = await openGame(page, `${origin}/?e2e`);
+    // In this crypt, a Grave Ringer waits in the first room.
+    const game = await openGame(page, `${origin}/?e2e&seed=7`);
 
     // 1. Click-to-move in town (right-click ground) + WASD cancel.
     const startPos = (await game.view()).position;
@@ -21,12 +23,14 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const afterWalkPos = (await game.view()).position;
     const walkedDist = Math.hypot(afterWalkPos.x - startPos.x, afterWalkPos.z - startPos.z);
     assert.ok(walkedDist > 0.25, `expected right-click walk to move player, moved ${walkedDist.toFixed(3)}`);
+    // The view opens on the hero, so a click beside them is a short walk.
+    assert.ok(walkedDist < 1.2, `the camera was still on its way, and the walk went ${walkedDist.toFixed(3)}`);
     await page.keyboard.down('w');
     await game.frames(2);
     await page.keyboard.up('w');
     assert.equal(await page.evaluate(() => window.__cryptTest.isClickMoving()), false, 'WASD must cancel click-to-move');
 
-    // 2. Town Practice Target (select, test Sword + Fire for live DPS, then clean handoff into crypt).
+    // 2. Town Practice Target (select, test key 1 + key 2 for live DPS, then clean handoff into crypt).
     await page.evaluate(() => {
       window.__cryptTest.placeAt(6.2, 10.2);
       window.__cryptTest.selectTownDummy();
@@ -51,6 +55,16 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const practice = await page.evaluate(() => window.__cryptTest.getPracticeSummary());
     assert.ok(practice.hits >= 2 && practice.dps > 0, `expected practice hits and DPS, got ${JSON.stringify(practice)}`);
 
+    // From across the yard, with nothing selected, one press is enough.
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__cryptTest.placeAt(0, 12));
+    await game.frames(2);
+    await page.keyboard.press('1');
+    await game.frames(50);
+    const { target, position: beside } = await game.view();
+    assert.equal(target, 'Archery Target');
+    assert.ok(Math.hypot(beside.x - 8.1, beside.z - 10.2) < 4, `the hero stopped at (${beside.x}, ${beside.z})`);
+
     // 3. Pause modal tabs (Settings / Journal / Deeds) and low-compute toggles.
     await page.keyboard.press('p');
     assert.equal(await page.locator('#pause-screen').isVisible(), true);
@@ -70,12 +84,13 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
 
     await page.locator('[data-pause-tab="journal"]').click();
     const journalText = await page.locator('#journal-content').textContent();
-    assert.match(journalText, /The Crypt Warden/);
+    assert.match(journalText, /Crypt Warden/);
+    assert.match(journalText, /Gloamwing/);
     assert.match(journalText, /Rimebound Rune/);
-    assert.match(journalText, /Vanguard/);
+    assert.match(journalText, /Berserker/);
 
     await page.locator('[data-pause-tab="deeds"]').click();
-    assert.equal(await page.locator('#deeds-list .deed-item').count(), 6);
+    assert.equal(await page.locator('#deeds-list .deed-item').count(), 7);
 
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#pause-screen').isHidden(), true);
@@ -86,7 +101,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const afterEnter = await game.view();
     assert.equal(afterEnter.mode, 'dungeon');
     assert.equal(afterEnter.target, null);
-    assert.equal(afterEnter.ready.includes('fire'), true, 'practice cooldowns must reset upon entering the crypt');
+    assert.equal(afterEnter.ready.includes('interrupt'), true, 'practice cooldowns must reset upon entering the crypt');
 
     // 5. Walk-over Auto-Loot collects drops after AUTO_LOOT_DELAY without pressing E.
     await page.evaluate(() => {
@@ -111,7 +126,8 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     // A skipped duplicate relic on the floor must not block opening a nearby chest with E.
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
-      window.__cryptTest.placeAt(0, 12.8);
+      window.__cryptTest.placeAt(0, 14);
+      window.__cryptTest.placeAt(-9.4, 13.6);
       window.__cryptTest.createLootAtPlayer('ossuaryEdge');
     });
     await game.frames(12);
@@ -128,19 +144,19 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     );
     assert.equal(uncollectedDuplicates.length, 2, 'duplicate relics should remain uncollected when opening the cache');
 
-    // 6. Interruptible cast bar + Frostbolt interrupt feedback in westGate.
+    // 6. Interruptible cast bar + interrupt feedback in westGate.
     await page.evaluate(() => {
       window.__cryptTest.placeAt(0, 12);
       window.__cryptTest.openGateById('west-corridor');
-      window.__cryptTest.placeAt(-20, 9.2);
+      window.__cryptTest.placeAt(-26.5, 9.2);
     });
-    // Advance frames so westGate enemies become visible, then select Dustbound Ringer.
+    // Advance frames so westGate enemies become visible, then select the Ringer.
     await game.frames(2);
-    const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Dustbound Ringer'));
-    assert.equal(selected, true, 'expected to select Dustbound Ringer');
+    const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Grave Ringer'));
+    assert.equal(selected, true, 'expected to select Grave Ringer');
     await game.frames(1);
     let sawInterruptible = false;
-    for (let step = 0; step < 120; step += 1) {
+    for (let step = 0; step < 220; step += 1) {
       await game.frames(1);
       const hasInterruptChip = await page.locator('#target-status .status-chip.is-interruptible').count();
       const hasInterruptBar = await page.locator('.enemy-cast.is-interruptible:not(.is-hidden)').count();
@@ -149,17 +165,17 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
         break;
       }
     }
-    assert.equal(sawInterruptible, true, 'expected Dustbound Ringer to show interruptible cast highlight');
+    assert.equal(sawInterruptible, true, 'expected Grave Ringer to show interruptible cast highlight');
     // A person needs about 0.3 s to notice the prompt and press the key.
     await game.frames(6);
-    await page.keyboard.press('3');
+    await page.keyboard.press('2');
     await game.frames(20);
     const statsAfterInterrupt = await page.evaluate(() => window.__cryptTest.getRunStats());
-    assert.ok(statsAfterInterrupt.castsInterrupted >= 1, `expected Frostbolt interrupt count >= 1, got ${JSON.stringify(statsAfterInterrupt)}`);
+    assert.ok(statsAfterInterrupt.castsInterrupted >= 1, `expected interrupt count >= 1, got ${JSON.stringify(statsAfterInterrupt)}`);
 
     // 7. Death Recap & End-of-Run Breakdown on defeat.
     await page.evaluate(() => {
-      window.__cryptTest.damagePlayer(20, 'Dustbound Ringer', { attackLabel: 'DEATH PULSE', isBossTelegraph: false });
+      window.__cryptTest.damagePlayer(20, 'Grave Ringer', { attackLabel: 'DEATH PULSE', isBossTelegraph: false });
       window.__cryptTest.damagePlayer(150, 'Crypt Warden', { attackLabel: 'WARDEN SLAM', isBossTelegraph: true });
     });
     await game.frames(2);
@@ -170,5 +186,82 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.match(recapText, /WARDEN SLAM/);
     assert.match(recapText, /INTERRUPTED/);
     assert.deepEqual(errors, []);
+  });
+});
+
+test('one press finds an enemy, walks there, and strikes, and holding the key goes on', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    await page.evaluate(() => window.__cryptTest.enterDungeon());
+    await page.keyboard.press('1');
+    await game.frames(2);
+    assert.match((await game.view()).toast, /no enemy here/i);
+    await page.evaluate(() => {
+      window.__cryptTest.openGateById('entry-corridor');
+      window.__cryptTest.placeAt(0, 12);
+      window.__cryptTest.openGateById('west-corridor');
+      window.__cryptTest.placeAt(-20.5, 9);
+    });
+    await game.frames(4);
+    const hurt = async () => (await game.view()).enemies.filter(({ roomId, hp, maxHp }) => roomId === 'westGate' && hp < maxHp);
+    assert.equal((await game.view()).target, null);
+    await page.keyboard.press('1');
+    for (let step = 0; step < 30 && (await hurt()).length === 0; step += 1) await game.frames(4);
+    const [first] = await hurt();
+    assert.ok(first, 'one press never reached an enemy');
+    assert.equal((await game.view()).target, first.name);
+
+    // Holding the key keeps hitting, about as fast as the ability allows.
+    await page.keyboard.down('1');
+    await game.frames(60);
+    await page.keyboard.up('1');
+    const { attack } = WORLD_DATA.heroes.roster.knight.abilities;
+    const wounded = await hurt();
+    const lost = wounded.reduce((sum, { hp, maxHp }) => sum + maxHp - hp, 0);
+    assert.ok(lost > attack.damage * 5, `three seconds of holding did ${lost} damage`);
+
+    // Letting go stops, and steering away calls off a walk to an enemy.
+    await game.frames(20);
+    const after = (await hurt()).map(({ hp }) => hp);
+    await game.frames(20);
+    assert.deepEqual((await hurt()).map(({ hp }) => hp), after);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('a full backpack can be emptied, and what was dropped stays on the floor until asked for', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    const items = () => page.evaluate(() => [...document.querySelectorAll('[data-inventory-slot]')].map((slot) => slot.getAttribute('aria-label').split('.')[0]));
+    await page.evaluate(() => window.__cryptTest.enterDungeon());
+    await page.keyboard.press('s');
+    await page.evaluate(() => {
+      for (const itemId of ['ossuaryEdge', 'emberCharm', 'frostRune', 'healingDraft', 'healingDraft', 'healingDraft', 'healingDraft']) {
+        window.__cryptTest.createLootAtPlayer(itemId);
+      }
+    });
+    await game.frames(30);
+    assert.equal((await items()).filter((item) => item.startsWith('Empty')).length, 0, 'the backpack is not full');
+    await page.keyboard.press('e');
+    await game.frames(2);
+    assert.match((await game.view()).toast, /backpack is full.*drop/i);
+
+    // The equipped relic goes too, and the waiting draft takes its place.
+    await page.locator('[data-inventory-slot="0"]').click();
+    assert.match(await page.locator('#equipped-item').textContent(), /Ossuary Edge/);
+    await page.locator('[data-drop-slot="0"]').click();
+    assert.match((await game.view()).toast, /Ossuary Edge dropped/);
+    assert.match(await page.locator('#equipped-item').textContent(), /No relic/);
+    await game.frames(30);
+    assert.deepEqual((await items())[0], 'Gravebloom Draft');
+
+    // A right-click drops as well. Nothing comes back by itself, but E takes one.
+    await page.locator('[data-inventory-slot="1"]').click({ button: 'right' });
+    await game.frames(40);
+    assert.match((await items())[1], /^Empty/);
+    await page.keyboard.press('e');
+    await game.frames(4);
+    assert.match((await items())[1], /Ember Charm|Ossuary Edge/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });

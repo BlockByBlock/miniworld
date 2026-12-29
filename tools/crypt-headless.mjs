@@ -7,11 +7,11 @@
 // deterministic: the same commands always produce the same run.
 //
 // Ordinary rooms are cleared with clearRoom(), an accelerated test
-// affordance that stands in for room combat; the Warden itself is fought
-// through semantic useAction() calls.
+// affordance that stands in for room combat; every boss is fought through
+// semantic useAction() calls.
 //
 // Usage:
-//   node tools/crypt-headless.mjs [--quiet]
+//   node tools/crypt-headless.mjs [--quiet] [--seed 7]
 
 import { parseArgs } from 'node:util';
 import { createGameCore } from '../src/game/game-core.js';
@@ -20,12 +20,14 @@ import { runDelve } from '../src/game/delve-route.js';
 const { values } = parseArgs({
   options: {
     quiet: { type: 'boolean', default: false },
+    // Which crypt to delve into. The same seed always holds the same fights.
+    seed: { type: 'string', default: '1' },
   },
 });
 
 const log = (...args) => { if (!values.quiet) console.log(...args); };
 
-const core = createGameCore();
+const core = createGameCore({ seed: Number(values.seed) });
 core.startNewGame();
 const seenRooms = new Set();
 runDelve(core, {
@@ -38,10 +40,10 @@ runDelve(core, {
       }
     } else if (step.type === 'openGate') {
       log(`# gate ${step.corridorId} open`);
-    } else if (step.type === 'kill') {
-      log(`# warden down`);
-    } else if (step.type === 'interact' && step.label) {
-      log(`# ${step.label}`);
+    } else if (step.type === 'fight') {
+      log(`# ${step.roomId} won`);
+    } else if (step.type === 'interact') {
+      log(`# ${step.id}`);
     }
   },
 });

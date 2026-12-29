@@ -42,3 +42,28 @@ export function fitStaticVisual(visual, { width, depth, height, stretch = false 
   visual.position.y -= tempBox.min.y;
   visual.updateMatrixWorld(true);
 }
+
+// Models packed by tools/pack-models.mjs name the model that holds their picture
+// or their clips instead of carrying another copy.
+export function linkSharedParts(urls) {
+  const modelByUrl = new Map(Object.entries(urls).map(([key, url]) => [url, assets.get(key)]));
+  const mapByUrl = new Map();
+  const borrowers = [];
+  for (const [url, model] of modelByUrl) {
+    const { clipsFrom } = model.asset?.extras ?? {};
+    if (clipsFrom) {
+      model.animations = modelByUrl.get(clipsFrom)?.animations;
+      if (!model.animations?.length) throw new Error(`No clips found in ${clipsFrom}.`);
+    }
+    model.scene.traverse(({ material }) => {
+      if (!material) return;
+      if (material.map) mapByUrl.set(url, material.map);
+      else if (material.userData.mapFrom) borrowers.push(material);
+    });
+  }
+  for (const material of borrowers) {
+    material.map = mapByUrl.get(material.userData.mapFrom);
+    if (!material.map) throw new Error(`No picture found in ${material.userData.mapFrom}.`);
+    material.needsUpdate = true;
+  }
+}

@@ -17,15 +17,20 @@ export const PERFORMANCE_BUDGET = Object.freeze({
   // Fixed shader pools & per-frame GPU ceilings.
   dungeonLightPoolSize: 5,
   maxBlobShadows: 64,
+  // Draw calls stay low because each one costs CPU time, which a dual-core PC
+  // has least of. Triangles are cheaper: Meta recommends 350,000 to 500,000 a
+  // frame at 72 FPS for the Quest 1, a 2019 mobile chip in the same class as the
+  // graphics targeted here. This stays under that range for our lighting.
   maxDrawCallsPerFrame: 150,
-  maxTrianglesPerFrame: 95_000,
+  maxTrianglesPerFrame: 285_000,
   maxShaderPrograms: 36,
   maxActiveDungeonLights: 5,
   maxRuntimeProgramGrowth: 0,
   maxCombatGeometryGrowth: 0,
 
-  // Bundled GLB asset ceilings (disk size, per-model geometry, textures).
-  maxTotalAssetBytes: 8 * 1024 * 1024,
+  // Bundled GLB asset ceilings (disk size, per-model geometry, textures). The
+  // total stays under the 20 MB that web game portals accept for mobile.
+  maxTotalAssetBytes: 16 * 1024 * 1024,
   maxSingleAssetBytes: 1024 * 1024,
   maxSingleModelTriangles: 10_000,
   maxEmbeddedTextures: 64,
@@ -78,6 +83,60 @@ export function createFrameCadence() {
         ? 0
         : Math.max(0, creditMs - interval) % interval;
       return frameMs;
+    },
+  };
+}
+
+const HICCUP_SECONDS = 0.25;
+const AWAY_SECONDS = 1.5;
+
+// Averages the frame time over a while. One long frame is a hiccup and says
+// nothing about the computer, but several in a row do. After a gap as long as
+// `AWAY_SECONDS`, the page was simply not running.
+export function createFrameSampler(sampleSeconds = PERFORMANCE_BUDGET.resolutionSampleSeconds) {
+  let seconds = 0;
+  let frames = 0;
+  let longInRow = 0;
+  const reset = () => {
+    seconds = 0;
+    frames = 0;
+  };
+  return {
+    reset() {
+      reset();
+      longInRow = 0;
+    },
+    // Returns the average in milliseconds each time a sample is complete.
+    add(frameSeconds) {
+      longInRow = frameSeconds > HICCUP_SECONDS ? longInRow + 1 : 0;
+      if (frameSeconds > AWAY_SECONDS || longInRow === 1 || longInRow === 2) {
+        reset();
+        return null;
+      }
+      seconds += frameSeconds;
+      frames += 1;
+      if (seconds < sampleSeconds) return null;
+      const average = (seconds * 1000) / frames;
+      reset();
+      return average;
+    },
+  };
+}
+
+// Some computers stay slow even at the lowest resolution. After a few seconds of
+// that, the scenery that is only decoration goes, and stays away for this visit.
+const STRUGGLING_SAMPLES = 4;
+
+export function createSceneryWatch(budget = PERFORMANCE_BUDGET) {
+  let struggling = 0;
+  return {
+    // Returns true once, when it is time to drop the decoration.
+    sample({ averageFrameMs, currentScale, fpsCap = 'auto' }) {
+      if (struggling >= STRUGGLING_SAMPLES) return false;
+      const slowMs = Math.max(budget.resolutionDownshiftMs, frameIntervalMsForCap(fpsCap) * 1.15);
+      const slow = currentScale <= budget.minResolutionScale + 0.001 && averageFrameMs > slowMs;
+      struggling = slow ? struggling + 1 : 0;
+      return struggling >= STRUGGLING_SAMPLES;
     },
   };
 }

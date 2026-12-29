@@ -10,27 +10,6 @@ function easeOutCubic(t) {
   return 1 - u * u * u;
 }
 
-function createFrostGlowTexture(size = 64) {
-  if (typeof document === 'undefined') return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  const half = size / 2;
-  const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-  gradient.addColorStop(0.38, 'rgba(255, 255, 255, 0.56)');
-  gradient.addColorStop(0.72, 'rgba(255, 255, 255, 0.18)');
-  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 // Merge multiple faceted crystal cones into one static BufferGeometry so each
 // frost cage renders all 12 shards in a single draw call.
 function buildMergedShardGeometry() {
@@ -113,9 +92,6 @@ export function createFrostCagePool(scene) {
   const shardGeometry = buildMergedShardGeometry();
   const rimGeometry = new THREE.TorusGeometry(0.84, 0.038, 6, 24);
   rimGeometry.rotateX(Math.PI / 2);
-  const haloGeometry = new THREE.PlaneGeometry(2.75, 2.75);
-  haloGeometry.rotateX(-Math.PI / 2);
-  const haloTexture = createFrostGlowTexture();
 
   const baseMaterial = new THREE.MeshStandardMaterial({
     color: 0x67ccff,
@@ -146,17 +122,6 @@ export function createFrostCagePool(scene) {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  const haloMaterial = new THREE.MeshBasicMaterial({
-    map: haloTexture,
-    color: 0x76dcff,
-    transparent: true,
-    opacity: 0.46,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-  });
-
   const pool = [];
   const activeByActor = new Map();
 
@@ -164,11 +129,6 @@ export function createFrostCagePool(scene) {
     const root = new THREE.Group();
     root.name = `frost-cage-${index}`;
     root.visible = false;
-
-    const halo = new THREE.Mesh(haloGeometry, haloMaterial);
-    halo.position.y = 0.172;
-    halo.renderOrder = 1;
-    root.add(halo);
 
     const crystalGroup = new THREE.Group();
     const base = new THREE.Mesh(baseGeometry, baseMaterial);
@@ -191,7 +151,6 @@ export function createFrostCagePool(scene) {
     pool.push({
       root,
       crystalGroup,
-      halo,
       actor: null,
       reveal: 0,
       baseScale: 1,
@@ -262,8 +221,6 @@ export function createFrostCagePool(scene) {
         slot.baseScale * (0.08 + 0.92 * pop),
         slot.baseScale * (0.72 + 0.28 * pop) * shimmer,
       );
-      const haloScale = slot.baseScale * (0.65 + 0.35 * pop) * (0.96 + Math.sin(elapsed * 3.5 + slot.rotationY) * 0.04);
-      slot.halo.scale.set(haloScale, 1, haloScale);
     }
   }
 

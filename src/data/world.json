@@ -5,11 +5,51 @@
     "ranger": "/assets/models/chars/players/ranger.glb",
     "rogue": "/assets/models/chars/players/rogue.glb",
     "sword": "/assets/models/weapons/sword_1handed.glb",
+    "shield": "/assets/models/weapons/shield_square.glb",
+    "staff": "/assets/models/weapons/staff.glb",
+    "axe": "/assets/models/weapons/axe_2handed.glb",
+    "crossbow": "/assets/models/weapons/crossbow_2handed.glb",
+    "heroClips": "/assets/models/chars/players/hero_clips.glb",
+    "mage": "/assets/models/chars/players/mage.glb",
+    "barbarian": "/assets/models/chars/players/barbarian.glb",
+    "wolf": "/assets/models/chars/beasts/wolf.glb",
+    "bull": "/assets/models/chars/beasts/bull.glb",
+    "stag": "/assets/models/chars/beasts/stag.glb",
     "skeletonWarrior": "/assets/models/chars/enemies/skeleton_warrior.glb",
     "skeletonGolem": "/assets/models/chars/enemies/skeleton_golem.glb",
     "skeletonMage": "/assets/models/chars/enemies/skeleton_mage.glb",
     "skeletonRogue": "/assets/models/chars/enemies/skeleton_rogue.glb",
     "skeletonMinion": "/assets/models/chars/enemies/skeleton_minion.glb",
+    "skeletonShield": "/assets/models/chars/enemies/skeleton_warrior.glb",
+    "imp": "/assets/models/chars/enemies/demon.glb",
+    "fiend": "/assets/models/chars/enemies/demonalt.glb",
+    "toad": "/assets/models/chars/enemies/frog.glb",
+    "spitter": "/assets/models/chars/enemies/glubevolved.glb",
+    "wraith": "/assets/models/chars/enemies/ghost.glb",
+    "spider": "/assets/models/chars/enemies/spider.glb",
+    "golem": "/assets/models/chars/enemies/goblin.glb",
+    "raptor": "/assets/models/chars/enemies/velociraptor.glb",
+    "shaman": "/assets/models/chars/enemies/tribal.glb",
+    "ogre": "/assets/models/chars/enemies/orc.glb",
+    "drake": "/assets/models/chars/enemies/dragonevolved.glb",
+    "mimic": "/assets/models/dungeon/chest_mimic.glb",
+    "spikes": "/assets/models/dungeon/floor_tile_big_spikes.glb",
+    "grate": "/assets/models/dungeon/floor_tile_big_grate.glb",
+    "stairs": "/assets/models/dungeon/stairs_wide.glb",
+    "pillar": "/assets/models/dungeon/pillar_decorated.glb",
+    "feastTable": "/assets/models/dungeon/table_long_decorated_a.glb",
+    "candleShelf": "/assets/models/dungeon/shelf_small_candles.glb",
+    "openGrave": "/assets/models/dungeon/floor_dirt_grave.glb",
+    "mushroom": "/assets/models/foliage/mushroom.glb",
+    "rockA": "/assets/models/foliage/rock_1.glb",
+    "rockB": "/assets/models/foliage/rock_2.glb",
+    "rockC": "/assets/models/foliage/rock_3.glb",
+    "tent": "/assets/models/biome/camp_tent.glb",
+    "campfire": "/assets/models/biome/camp_fire_pit.glb",
+    "signpost": "/assets/models/biome/camp_signpost.glb",
+    "bedroll": "/assets/models/biome/camp_bedroll.glb",
+    "skeletonStaff": "/assets/models/weapons/skeleton_staff.glb",
+    "skeletonAxe": "/assets/models/weapons/skeleton_axe.glb",
     "floorTile": "/assets/models/dungeon/floor_tile_small.glb",
     "archGate": "/assets/models/dungeon/arch_gate.glb",
     "torch": "/assets/models/dungeon/torch_lit.glb",
@@ -25,6 +65,7 @@
     "boneB": "/assets/models/dungeon/bone_B.glb",
     "boneC": "/assets/models/dungeon/bone_c.glb",
     "bookcase": "/assets/models/dungeon/bookcase_double_decorateda.glb",
+    "bookcaseEmpty": "/assets/models/dungeon/bookcase_double.glb",
     "candleTriple": "/assets/models/dungeon/candle_triple.glb",
     "coffin": "/assets/models/dungeon/coffin_decorated.glb",
     "crateStack": "/assets/models/dungeon/crates_stacked.glb",
@@ -36,7 +77,6 @@
     "skullCandle": "/assets/models/dungeon/skull_candle.glb",
     "brokenTable": "/assets/models/dungeon/table_long_broken.glb",
     "cobweb": "/assets/models/biome/dungeon_cobweb.glb",
-    "coins": "/assets/models/biome/dungeon_coins.glb",
     "horseStatue": "/assets/models/biome/dungeon_statue_horse.glb",
     "woodSupport": "/assets/models/biome/dungeon_wood_support.glb",
     "townHomeA": "/assets/models/biome/hex_home_a.glb",
@@ -47,62 +87,46 @@
     "townWell": "/assets/models/biome/hex_well.glb",
     "townArcheryRange": "/assets/models/biome/hexr_archeryrange.glb",
     "townTarget": "/assets/models/biome/hex_target.glb",
-    "townGrassTile": "/assets/models/biome/hex_tile_grass.glb",
-    "townRoadTile": "/assets/models/biome/hex_tile_road.glb",
     "townBarrel": "/assets/models/biome/kcas_barrel.glb",
     "townBench": "/assets/models/biome/kcas_bench.glb",
     "townCart": "/assets/models/props/cart.glb",
     "townFence": "/assets/models/props/fence.glb",
     "townMarketStandA": "/assets/models/props/market_stand_1.glb",
     "townMarketStandB": "/assets/models/props/market_stand_2.glb",
-    "townVillageWell": "/assets/models/props/well.glb"
+    "pineOrange": "/assets/models/dungeon/tree_pine_orange_large.glb",
+    "pineYellow": "/assets/models/dungeon/tree_pine_yellow_large.glb",
+    "pineYellowMedium": "/assets/models/dungeon/tree_pine_yellow_medium.glb",
+    "deadTree": "/assets/models/dungeon/tree_dead_large.glb",
+    "pumpkin": "/assets/models/dungeon/pumpkin_orange.glb",
+    "jackOLantern": "/assets/models/dungeon/pumpkin_orange_jackolantern.glb",
+    "postLantern": "/assets/models/dungeon/post_lantern.glb",
+    "scarecrow": "/assets/models/dungeon/scarecrow.glb",
+    "haybale": "/assets/models/dungeon/haybale.glb",
+    "gravestone": "/assets/models/dungeon/gravestone.glb",
+    "graveCross": "/assets/models/dungeon/grave_a.glb",
+    "shrine": "/assets/models/dungeon/shrine_candles.glb",
+    "plaque": "/assets/models/dungeon/plaque_candles.glb",
+    "postSkull": "/assets/models/dungeon/post_skull.glb",
+    "ribcage": "/assets/models/dungeon/ribcage.glb",
+    "bannerBlue": "/assets/models/dungeon/banner_patternc_blue.glb",
+    "bannerWhite": "/assets/models/dungeon/banner_patterna_white.glb",
+    "bannerShield": "/assets/models/dungeon/banner_shield_red.glb",
+    "swordShield": "/assets/models/dungeon/sword_shield.glb",
+    "coinStack": "/assets/models/dungeon/coin_stack_large.glb",
+    "goldRocks": "/assets/models/dungeon/rocks_gold.glb",
+    "keg": "/assets/models/dungeon/keg_decorated.glb",
+    "townWindmill": "/assets/models/biome/hexr_windmill.glb",
+    "townChurch": "/assets/models/biome/hexr_church.glb"
   },
   "actions": {
-    "sword": {
-      "name": "Sword",
-      "cooldown": 0.7,
-      "range": 3.45,
-      "keys": ["Digit1", "Numpad1"]
-    },
-    "fire": {
-      "name": "Fire",
-      "cooldown": 3.8,
-      "range": 8.5,
-      "keys": ["Digit2", "Numpad2"],
-      "spellColor": "#ff7a2a",
-      "castTime": 0.32
-    },
-    "freeze": {
-      "name": "Frostbolt",
-      "cooldown": 7.5,
-      "range": 8.5,
-      "keys": ["Digit3", "Numpad3"],
-      "spellColor": "#9fd8f0",
-      "castTime": 0.48
-    },
-    "heal": {
-      "name": "Heal",
-      "cooldown": 14,
-      "range": 0,
-      "keys": ["Digit4", "Numpad4"],
-      "spellColor": "#8ed9a8",
-      "castTime": 0.44
-    },
-    "buff": {
-      "name": "Ward",
-      "cooldown": 18,
-      "range": 0,
-      "keys": ["Digit5", "Numpad5"],
-      "spellColor": "#c9a6ff",
-      "castTime": 0.36
-    },
-    "signature": {
-      "name": "Whirlwind Cleave",
-      "cooldown": 10,
-      "range": 3.6,
-      "keys": ["Digit6", "Numpad6"],
-      "spellColor": "#e59866"
-    }
+    "attack": { "name": "Attack", "keys": ["Digit1", "Numpad1"] },
+    "interrupt": { "name": "Interrupt", "keys": ["Digit2", "Numpad2"] },
+    "key3": { "name": "Skill", "keys": ["Digit3", "Numpad3"] },
+    "heal": { "name": "Heal", "keys": ["Digit4", "Numpad4"] },
+    "guard": { "name": "Guard", "keys": ["Digit5", "Numpad5"] },
+    "signature": { "name": "Signature", "keys": ["Digit6", "Numpad6"] },
+    "key7": { "name": "Skill", "keys": ["Digit7", "Numpad7"] },
+    "key8": { "name": "Skill", "keys": ["Digit8", "Numpad8"] }
   },
   "items": {
     "healingDraft": {
@@ -119,8 +143,8 @@
       "rarity": "uncommon",
       "glyph": "⚔",
       "color": "#8fc8bd",
-      "description": "Sword damage +20%.",
-      "damage": { "sword": 1.2 }
+      "description": "Main attack damage +20%.",
+      "damage": { "attack": 1.2 }
     },
     "emberCharm": {
       "name": "Ember Charm",
@@ -128,8 +152,9 @@
       "rarity": "rare",
       "glyph": "✹",
       "color": "#d68b65",
-      "description": "Fire damage +25%.",
-      "damage": { "fire": 1.25 }
+      "description": "Key 6 is ready 20% sooner and hits 25% harder.",
+      "damage": { "signature": 1.25 },
+      "cooldown": { "signature": 0.8 }
     },
     "frostRune": {
       "name": "Rimebound Rune",
@@ -137,8 +162,36 @@
       "rarity": "rare",
       "glyph": "❄",
       "color": "#87c8e8",
-      "description": "Frostbolt cooldown -25%.",
-      "cooldown": { "freeze": 0.75 }
+      "description": "Interrupt cooldown -25%.",
+      "cooldown": { "interrupt": 0.75 }
+    },
+    "slagHeart": {
+      "name": "Slagheart",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "⬢",
+      "color": "#ff8a3c",
+      "description": "Keys 3, 7 and 8 are ready 25% sooner.",
+      "cooldown": { "key3": 0.75, "key7": 0.75, "key8": 0.75 }
+    },
+    "greedTooth": {
+      "name": "Greedmaw Tooth",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "▼",
+      "color": "#ffc23c",
+      "description": "Main attack damage +35%.",
+      "damage": { "attack": 1.35 }
+    },
+    "broodFang": {
+      "name": "Brood Fang",
+      "kind": "equipment",
+      "rarity": "epic",
+      "glyph": "✦",
+      "color": "#a8e08a",
+      "description": "Heal is ready 30% sooner, and keys 3, 7 and 8 hit 15% harder.",
+      "damage": { "key3": 1.15, "key7": 1.15, "key8": 1.15 },
+      "cooldown": { "heal": 0.7 }
     },
     "wardenRelic": {
       "name": "Warden Relic",
@@ -147,66 +200,178 @@
       "glyph": "◆",
       "color": "#c49ae6",
       "description": "All damage +12%.",
-      "damage": { "sword": 1.12, "fire": 1.12, "freeze": 1.12, "signature": 1.12 }
+      "damage": { "attack": 1.12, "interrupt": 1.12, "key3": 1.12, "signature": 1.12, "key7": 1.12, "key8": 1.12 }
     }
   },
   "enemyProfiles": {
+    "husk": {
+      "stands": "close", "name": "Crypt Husk", "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+    },
     "guard": {
-      "kind": "melee",
-      "damage": 2,
-      "desiredRange": 1.72,
-      "attackRange": 2.25,
-      "attackCooldown": 1.9,
-      "windup": 0.32,
-      "leash": 9
+      "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+    },
+    "bulwark": {
+      "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "loot": "ossuaryEdge", "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
     },
     "rusher": {
-      "kind": "melee",
-      "damage": 3,
-      "desiredRange": 1.6,
-      "attackRange": 2.2,
-      "attackCooldown": 1.65,
-      "windup": 0.24,
-      "chaseMult": 1.55,
-      "leash": 10
+      "stands": "close", "name": "Bone Reaver", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
     },
     "pulser": {
-      "kind": "pulse",
-      "damage": 5,
-      "desiredRange": 5.4,
-      "attackRange": 7.2,
-      "attackCooldown": 3.6,
-      "windup": 1.4,
-      "radius": 1.8,
-      "leash": 8
+      "stands": "far", "name": "Grave Ringer", "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "loot": "frostRune", "desiredRange": 5.4, "attackRange": 7.2,
+      "moves": [
+        {"type": "circle", "label": "DEATH PULSE", "color": "#d57a62", "radius": 1.8, "damage": 6, "windup": 1.4, "cooldown": 3.6, "first": 1.2, "range": 7.2}
+      ]
     },
     "support": {
-      "kind": "support",
-      "damage": 3,
-      "desiredRange": 5.8,
-      "attackRange": 7.5,
-      "attackCooldown": 4.2,
-      "windup": 1.4,
-      "radius": 1.35,
-      "heal": 10,
-      "leash": 8
+      "stands": "far", "name": "Dust Acolyte", "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "loot": "emberCharm", "desiredRange": 5.8, "attackRange": 7.5,
+      "moves": [
+        {"type": "heal", "heal": 14, "cooldown": 4.4, "first": 3},
+        {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 3, "windup": 1.4, "cooldown": 4.2, "first": 1.6, "range": 7.5}
+      ]
+    },
+    "caller": {
+      "stands": "far", "name": "Bone Caller", "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "loot": "emberCharm", "desiredRange": 6.4, "attackRange": 8,
+      "moves": [
+        {"type": "summon", "label": "RAISE THE DEAD", "color": "#7fd05a", "calls": "husk", "count": 2, "windup": 2.1, "cooldown": 10, "first": 2.2},
+        {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 4, "windup": 1.45, "cooldown": 4, "first": 1, "range": 8}
+      ]
+    },
+    "imp": {
+      "stands": "close", "name": "Cinder Imp", "assetKey": "imp", "height": 1.15, "maxHp": 46, "speed": 1.9, "xp": 5, "floats": 0.35, "desiredRange": 1.4, "attackRange": 1.8,
+      "moves": [
+        {"type": "burst", "label": "BLAZE OUT", "color": "#ff6a1c", "radius": 2.3, "damage": 8, "foeDamage": 95, "fatal": true, "windup": 1.1, "cooldown": 2.4, "first": 0.4, "range": 1.9}
+      ]
+    },
+    "fiend": {
+      "stands": "far", "name": "Ember Fiend", "assetKey": "fiend", "height": 1.7, "maxHp": 180, "speed": 1.0, "xp": 10, "loot": "healingDraft", "desiredRange": 5.6, "attackRange": 8,
+      "moves": [
+        {"type": "line", "label": "FIRE LANCE", "color": "#ff8a3c", "length": 9, "width": 1.2, "damage": 6, "windup": 1.45, "cooldown": 3.6, "first": 1.2, "range": 8}
+      ]
+    },
+    "toad": {
+      "stands": "close", "name": "Mire Toad", "assetKey": "toad", "height": 1.3, "maxHp": 150, "speed": 1.15, "xp": 9, "loot": "healingDraft", "damage": 2, "desiredRange": 1.5, "attackRange": 2.1, "attackCooldown": 1.8, "windup": 0.3,
+      "moves": [
+        {"type": "leap", "label": "POUNCE", "hunts": true, "color": "#3cc6d8", "radius": 1.7, "damage": 6, "windup": 0.9, "cooldown": 4.6, "first": 1.2, "range": 9, "minRange": 2.6, "interruptible": false, "act": "leap"}
+      ]
+    },
+    "spitter": {
+      "stands": "far", "name": "Brine Spitter", "assetKey": "spitter", "height": 1.35, "maxHp": 110, "speed": 1.1, "xp": 8, "loot": "healingDraft", "floats": 0.5, "desiredRange": 6.6, "attackRange": 9.5,
+      "moves": [
+        {"type": "line", "label": "BRINE", "hunts": true, "color": "#6fb4ff", "length": 10.5, "width": 0.9, "damage": 4, "windup": 0.8, "cooldown": 2.7, "first": 1, "range": 9.5, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "wraith": {
+      "stands": "close", "name": "Pale Wraith", "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "loot": "frostRune", "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
+      "moves": [
+        {"type": "blink", "label": "COLD GRASP", "color": "#9a69cf", "radius": 1.5, "damage": 6, "windup": 0.8, "cooldown": 5.6, "first": 2.4, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "spider": {
+      "stands": "close", "name": "Web Crawler", "assetKey": "spider", "height": 0.72, "maxHp": 52, "speed": 1.8, "xp": 4, "damage": 1, "desiredRange": 1.4, "attackRange": 1.95, "attackCooldown": 1.4, "windup": 0.24
+    },
+    "raptor": {
+      "stands": "close", "name": "Thornstalker", "assetKey": "raptor", "height": 1.45, "maxHp": 165, "speed": 1.9, "xp": 10, "loot": "healingDraft", "damage": 3, "desiredRange": 1.8, "attackRange": 2.4, "attackCooldown": 1.7, "windup": 0.26,
+      "moves": [
+        {"type": "charge", "label": "POUNCE", "hunts": true, "color": "#7fd05a", "length": 7.5, "width": 1.3, "damage": 7, "windup": 0.75, "cooldown": 5, "first": 1.4, "range": 8, "minRange": 2.8, "interruptible": false, "act": "leap"}
+      ]
+    },
+    "shaman": {
+      "stands": "far", "name": "Grove Mask", "assetKey": "shaman", "height": 1.65, "maxHp": 200, "speed": 1.0, "xp": 11, "loot": "emberCharm", "floats": 0.3, "desiredRange": 6, "attackRange": 8.5,
+      "moves": [
+        {"type": "heal", "heal": 18, "cooldown": 4.6, "first": 3},
+        {"type": "circle", "label": "TANGLEROOT", "hunts": true, "color": "#7fd05a", "radius": 1.9, "damage": 3, "snare": 1.8, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
+      ]
+    },
+    "ogre": {
+      "stands": "close", "name": "Bramble Ogre", "assetKey": "ogre", "height": 2.35, "maxHp": 400, "speed": 1.0, "xp": 16, "loot": "ossuaryEdge", "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 2.4, "windup": 0.5,
+      "moves": [
+        {"type": "circle", "at": "self", "label": "GROUND SLAM", "color": "#ff8a3c", "radius": 3.1, "damage": 10, "windup": 1.35, "cooldown": 6, "first": 2, "range": 3.4, "act": "slam"}
+      ]
+    },
+    "slagGolem": {
+      "stands": "close", "name": "Slagheart", "title": "a stone giant with a shield of slag", "assetKey": "golem", "height": 2.9, "maxHp": 1150, "shield": 240, "speed": 0.95, "xp": 0, "loot": "slagHeart", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.2, "attackCooldown": 2.6, "windup": 0.55,
+      "moves": [
+        {"type": "shield", "cooldown": 16, "first": 14},
+        {"type": "circle", "at": "self", "label": "QUAKE", "color": "#ff8a3c", "radius": 3.9, "damage": 11, "windup": 1.35, "cooldown": 7, "first": 3, "range": 4.4, "act": "slam"},
+        {"type": "line", "label": "MAGMA RIFTS", "color": "#ff6a1c", "count": 3, "degrees": 32, "length": 11, "width": 1.5, "damage": 8, "windup": 1.45, "cooldown": 8.5, "first": 5.5, "act": "slam"}
+      ]
+    },
+    "greedmaw": {
+      "stands": "close", "name": "Greedmaw", "title": "treasure with teeth", "assetKey": "mimic", "height": 1.5, "maxHp": 1050, "speed": 1.7, "xp": 0, "loot": "greedTooth", "boss": true, "champion": true, "disguised": true, "sight": 4.6, "hops": true, "damage": 5, "desiredRange": 1.9, "attackRange": 2.6, "attackCooldown": 1.8, "windup": 0.3,
+      "moves": [
+        {"type": "leap", "label": "SNAP", "hunts": true, "color": "#ffc23c", "radius": 2.1, "damage": 10, "windup": 0.85, "cooldown": 4.4, "first": 1.4, "range": 11, "minRange": 2.4, "interruptible": false, "act": "leap"},
+        {"type": "line", "label": "COIN VOLLEY", "color": "#ffc23c", "count": 5, "degrees": 26, "length": 10, "width": 1, "damage": 8, "windup": 1.45, "cooldown": 7, "first": 4, "act": "cast"}
+      ]
+    },
+    "broodmother": {
+      "stands": "close", "name": "Broodmother", "title": "mother of every web in the crypt", "assetKey": "spider", "height": 2.1, "maxHp": 1100, "speed": 1.3, "xp": 0, "loot": "broodFang", "boss": true, "champion": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.9, "windup": 0.36,
+      "moves": [
+        {"type": "summon", "label": "HATCH", "color": "#7fd05a", "calls": "spider", "count": 4, "windup": 1.6, "cooldown": 12, "first": 3},
+        {"type": "circle", "label": "WEB", "color": "#d8dcf0", "count": 3, "spread": 3.2, "radius": 1.8, "damage": 4, "snare": 2.2, "windup": 1.45, "cooldown": 6.5, "first": 1.4, "range": 11},
+        {"type": "charge", "label": "SKITTER", "color": "#9a69cf", "length": 10, "width": 2, "damage": 11, "windup": 0.95, "cooldown": 7.5, "first": 5, "minRange": 3, "interruptible": false, "act": "strike"}
+      ]
+    },
+    "tyrant": {
+      "stands": "close", "name": "The Ashen Tyrant", "title": "lord of the burning wing", "assetKey": "fiend", "height": 3.1, "maxHp": 1000, "speed": 1.25, "xp": 30, "loot": "emberCharm", "boss": true, "damage": 5, "desiredRange": 2.5, "attackRange": 3.2, "attackCooldown": 2.1, "windup": 0.45,
+      "phases": [
+        {"below": 0.5, "label": "The Tyrant sets the air on fire!", "haste": 0.15}
+      ],
+      "moves": [
+        {"type": "charge", "label": "INFERNAL CHARGE", "color": "#ff6a1c", "length": 13, "width": 2.2, "damage": 15, "dazed": 2.6, "windup": 1.1, "cooldown": 8, "first": 3, "minRange": 2, "interruptible": false, "act": "strike"},
+        {"type": "summon", "label": "CALL IMPS", "color": "#ff8a3c", "calls": "imp", "count": 3, "windup": 1.6, "cooldown": 15, "first": 8},
+        {"type": "line", "label": "FLAME LANCES", "color": "#ff8a3c", "count": 3, "degrees": 28, "length": 12, "width": 1.3, "damage": 11, "windup": 1.45, "cooldown": 7, "first": 5.5},
+        {"type": "circle", "label": "RAIN OF ASH", "color": "#ff6a1c", "count": 5, "spread": 4, "radius": 1.8, "damage": 11, "windup": 1.45, "cooldown": 7.5, "first": 1.5, "phase": 1}
+      ]
+    },
+    "gulper": {
+      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "loot": "frostRune", "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
+      "phases": [
+        {"below": 0.5, "label": "Old Gulper drinks the flood and hardens!", "haste": 0.15, "shield": 170}
+      ],
+      "moves": [
+        {"type": "leap", "label": "BELLYFLOP", "color": "#3cc6d8", "radius": 2.8, "damage": 15, "windup": 1.05, "cooldown": 4.8, "first": 2, "interruptible": false, "act": "leap"},
+        {"type": "line", "label": "TIDAL SPIT", "color": "#6fb4ff", "count": 5, "degrees": 24, "length": 12, "width": 1.2, "damage": 11, "windup": 1.45, "cooldown": 7.5, "first": 4.5},
+        {"type": "ring", "label": "WHIRLPOOL", "color": "#3cc6d8", "inner": 2.7, "radius": 7.6, "damage": 12, "windup": 1.45, "cooldown": 11, "first": 7, "act": "slam"},
+        {"type": "summon", "label": "CROAK", "color": "#7fd05a", "calls": "toad", "count": 2, "windup": 1.6, "cooldown": 18, "first": 2, "phase": 1}
+      ]
     },
     "warden": {
-      "kind": "warden",
-      "damage": 5,
-      "desiredRange": 1.9,
-      "attackRange": 2.5,
-      "attackCooldown": 2.15,
-      "windup": 0.38,
-      "leash": 11,
-      "slamCooldown": 6.4
+      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "loot": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
+      "phases": [
+        {"below": 0.55, "label": "The Crypt Warden tears open the dark. Keep moving.", "haste": 0.2}
+      ],
+      "moves": [
+        {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 3.9, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3.5, "range": 5.5, "act": "slam"},
+        {"type": "ring", "label": "BELL TOLL", "color": "#e0509a", "inner": 3, "radius": 9, "damage": 12, "windup": 1.5, "cooldown": 12, "first": 8, "act": "slam"},
+        {"type": "summon", "label": "CALL THRALLS", "color": "#9a69cf", "calls": "rusher", "count": 2, "windup": 1.6, "cooldown": 22, "first": 1, "phase": 1},
+        {"type": "circle", "label": "SOUL COLLAPSE", "color": "#9a69cf", "count": 3, "spread": 3.6, "radius": 2.35, "damage": 16, "windup": 1.48, "cooldown": 5.2, "first": 3, "range": 9, "phase": 1},
+        {"type": "line", "label": "SPOKES OF THE GRAVE", "color": "#e0509a", "count": 6, "degrees": 60, "length": 13, "width": 1.6, "damage": 14, "windup": 1.5, "cooldown": 9, "first": 6, "phase": 1, "act": "slam"}
+      ]
+    },
+    "drake": {
+      "stands": "close", "name": "Gloamwing", "title": "the drake that keeps the old road", "assetKey": "drake", "height": 3.6, "maxHp": 1900, "speed": 1.35, "xp": 40, "loot": "healingDraft", "boss": true, "floats": 0.7, "damage": 6, "desiredRange": 2.8, "attackRange": 3.5, "attackCooldown": 2.0, "windup": 0.42,
+      "phases": [
+        {"below": 0.66, "label": "Gloamwing calls its hunters from the trees!", "haste": 0.1},
+        {"below": 0.33, "label": "Gloamwing burns with rage!", "haste": 0.25}
+      ],
+      "moves": [
+        {"type": "line", "label": "DRAKEFIRE", "color": "#ff6a1c", "length": 14, "width": 3.6, "damage": 16, "windup": 1.45, "cooldown": 7, "first": 3, "act": "cast"},
+        {"type": "leap", "label": "DIVE", "hunts": true, "color": "#ffc23c", "radius": 3.2, "damage": 16, "windup": 1.15, "cooldown": 8, "first": 5.5, "minRange": 3, "interruptible": false, "act": "leap"},
+        {"type": "ring", "label": "WING STORM", "color": "#c8e4a0", "inner": 3.1, "radius": 9.5, "damage": 12, "windup": 1.5, "cooldown": 13, "first": 9, "act": "slam"},
+        {"type": "summon", "label": "HUNTING CRY", "color": "#7fd05a", "calls": "raptor", "count": 2, "windup": 1.6, "cooldown": 24, "first": 0.8, "phase": 1},
+        {"type": "circle", "label": "EMBER RAIN", "color": "#ff6a1c", "count": 6, "spread": 4.6, "radius": 2, "damage": 12, "windup": 1.45, "cooldown": 6.5, "first": 2, "phase": 2}
+      ]
     }
   },
   "world": {
-    "minX": -59,
-    "maxX": 59,
-    "minZ": -51,
+    "minX": -62,
+    "maxX": 66,
+    "minZ": -184,
     "maxZ": 37
+  },
+  "regions": {
+    "crypt": { "minX": -62, "maxX": 66, "minZ": -74, "maxZ": 37 },
+    "forest": { "minX": -26, "maxX": 58, "minZ": -188, "maxZ": -96 }
   },
   "town": {
     "bounds": {
@@ -224,7 +389,7 @@
       { "id": "town-well", "assetKey": "townWell", "position": [0, 3.4], "height": 2.9, "colliderWidth": 2.8, "colliderDepth": 2.8 },
       { "id": "town-archery-range", "assetKey": "townArcheryRange", "position": [5.4, 10.2], "height": 5, "rotationY": 1.5707963267948966 },
       { "id": "town-target", "assetKey": "townTarget", "position": [8.1, 10.2], "height": 1.7, "rotationY": 1.5707963267948966 },
-      { "id": "town-arch-gate", "assetKey": "archGate", "position": [0, 14.2], "width": 4.8, "height": 4.4 },
+      { "id": "town-arch-gate", "assetKey": "archGate", "position": [0, 15.4], "width": 4.8, "height": 4.4 },
       { "id": "town-market-stand-a", "assetKey": "townMarketStandA", "position": [-12.2, 0.8], "height": 2.1, "rotationY": 1.5707963267948966 },
       { "id": "town-market-stand-b", "assetKey": "townMarketStandB", "position": [-9.4, 0.8], "height": 1.9, "rotationY": 1.5707963267948966 },
       { "id": "town-cart", "assetKey": "townCart", "position": [-6.7, -0.8], "height": 2.9, "rotationY": 0, "colliderWidth": 1.8, "colliderDepth": 3.4 },
@@ -238,7 +403,40 @@
       { "id": "town-fence-north-west", "assetKey": "townFence", "position": [-15, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
       { "id": "town-fence-north-inner", "assetKey": "townFence", "position": [-11, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
       { "id": "town-fence-north-inner-east", "assetKey": "townFence", "position": [11, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
-      { "id": "town-fence-north-east", "assetKey": "townFence", "position": [15, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 }
+      { "id": "town-fence-north-east", "assetKey": "townFence", "position": [15, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+      {"id": "town-lamp-north-west", "assetKey": "postLantern", "position": [-3.2, -1.6], "height": 3.3, "rotationY": 1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+      {"id": "town-lamp-north-east", "assetKey": "postLantern", "position": [3.2, -1.6], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+      {"id": "town-lamp-square", "assetKey": "postLantern", "position": [-3.4, 6.9], "height": 3.3, "rotationY": 1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+      {"id": "town-lamp-gate", "assetKey": "postLantern", "position": [3.5, 13.2], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+      {"id": "town-lantern-gate", "assetKey": "jackOLantern", "position": [-3.1, 15.1], "height": 0.95, "rotationY": 0.5, "colliderWidth": 0.8, "colliderDepth": 0.8},
+      {"id": "town-lantern-gate-east", "assetKey": "jackOLantern", "position": [3.1, 15.7], "height": 0.75, "rotationY": -0.4},
+      {"id": "town-pumpkin-tavern", "assetKey": "pumpkin", "position": [-3.7, -5.1], "height": 0.7, "rotationY": 0.4, "colliderWidth": 0.8, "colliderDepth": 0.8},
+      {"id": "town-pumpkin-tavern-small", "assetKey": "pumpkin", "position": [-4.4, -4.7], "height": 0.45, "rotationY": 1.1},
+      {"id": "town-lantern-home-a", "assetKey": "jackOLantern", "position": [-7.5, -4.4], "height": 0.75, "rotationY": 0.6, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-lantern-home-b", "assetKey": "jackOLantern", "position": [7.5, -4.4], "height": 0.75, "rotationY": -0.3, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-keg", "assetKey": "keg", "position": [4, -5.1], "height": 1.1, "rotationY": -0.5, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-hay-c", "assetKey": "haybale", "position": [14.6, -1.4], "height": 0.95, "rotationY": 1.4, "colliderWidth": 1.2, "colliderDepth": 1.7},
+      {"id": "town-hay-d", "assetKey": "haybale", "position": [15.6, 0.2], "height": 0.95, "rotationY": 0.3, "colliderWidth": 1.7, "colliderDepth": 1.0},
+      {"id": "town-hay-a", "assetKey": "haybale", "position": [14.4, 7.2], "height": 0.95, "rotationY": 0.2, "colliderWidth": 1.7, "colliderDepth": 1},
+      {"id": "town-hay-b", "assetKey": "haybale", "position": [16, 8], "height": 0.95, "rotationY": 1.2, "colliderWidth": 1.2, "colliderDepth": 1.2},
+      {"id": "town-scarecrow", "assetKey": "scarecrow", "position": [14.6, 12.4], "height": 2.3, "rotationY": -0.5, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-patch-a", "assetKey": "pumpkin", "position": [13.1, 11.5], "height": 0.6, "rotationY": 0.2, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-patch-b", "assetKey": "pumpkin", "position": [15.9, 11], "height": 0.72, "rotationY": 1.4, "colliderWidth": 0.8, "colliderDepth": 0.8},
+      {"id": "town-patch-c", "assetKey": "pumpkin", "position": [13, 13.3], "height": 0.5, "rotationY": 2.2},
+      {"id": "town-patch-d", "assetKey": "pumpkin", "position": [16, 13.4], "height": 0.62, "rotationY": 0.9, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-patch-e", "assetKey": "jackOLantern", "position": [14.4, 10.3], "height": 0.7, "rotationY": -0.2, "colliderWidth": 0.7, "colliderDepth": 0.7},
+      {"id": "town-shrine", "assetKey": "shrine", "position": [-14.8, 10.6], "height": 1.9, "rotationY": 0.6, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-grave-a", "assetKey": "gravestone", "position": [-16.4, 12.2], "height": 1.15, "rotationY": 0.25, "colliderWidth": 1, "colliderDepth": 0.5},
+      {"id": "town-grave-b", "assetKey": "graveCross", "position": [-14.4, 13.2], "height": 1.5, "rotationY": 0.1, "colliderWidth": 1, "colliderDepth": 0.5},
+      {"id": "town-grave-c", "assetKey": "gravestone", "position": [-12.6, 13], "height": 1, "rotationY": -0.2, "colliderWidth": 0.9, "colliderDepth": 0.5},
+      {"id": "town-grave-d", "assetKey": "graveCross", "position": [-16.8, 9.2], "height": 1.3, "rotationY": 0.5, "colliderWidth": 0.9, "colliderDepth": 0.6},
+      {"id": "town-plaque", "assetKey": "plaque", "position": [-13, 10.6], "height": 0.55, "rotationY": 0.3},
+      {"id": "town-forge-arms", "assetKey": "swordShield", "position": [12.9, 5.9], "height": 1.3, "rotationY": 0.2},
+      {"id": "town-pine-yard-a", "assetKey": "pineYellowMedium", "position": [-16.2, -9.6], "height": 5.2, "rotationY": 0.4, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-pine-yard-b", "assetKey": "pineOrange", "position": [16.2, -9.8], "height": 5.6, "rotationY": 1.3, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-pine-yard-c", "assetKey": "pineYellowMedium", "position": [5.2, -12.4], "height": 5, "rotationY": 2, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-pine-yard-d", "assetKey": "pineOrange", "position": [-5.3, -12.6], "height": 5.6, "rotationY": 0.9, "colliderWidth": 1, "colliderDepth": 1},
+      {"id": "town-pine-yard-e", "assetKey": "pineOrange", "position": [-16.4, 6.7], "height": 5, "rotationY": 2.2, "colliderWidth": 1, "colliderDepth": 1}
     ],
     "npcs": [
       {
@@ -283,1158 +481,735 @@
     ]
   },
   "rooms": [
-    { "id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": { "minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34 }, "openings": { "north": [[-4, 4]] } },
-    { "id": "hub", "label": "The Bell Hub", "branch": null, "bounds": { "minX": -14, "maxX": 14, "minZ": 2, "maxZ": 18 }, "openings": { "south": [[-4, 4]], "west": [[4, 12]], "east": [[4, 12]], "north": [[-4, 4]] } },
-    { "id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": { "minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16 }, "openings": { "east": [[4, 12]], "west": [[4, 12]] } },
-    { "id": "westBurial", "label": "Ashen Gallery", "branch": "west", "bounds": { "minX": -56, "maxX": -38, "minZ": 2, "maxZ": 16 }, "openings": { "east": [[4, 12]], "north": [[-50, -44]] } },
-    { "id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": { "minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0 }, "openings": { "south": [[-50, -44]] } },
-    { "id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": { "minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16 }, "openings": { "west": [[4, 12]], "east": [[4, 12]] } },
-    { "id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": { "minX": 38, "maxX": 56, "minZ": 2, "maxZ": 16 }, "openings": { "west": [[4, 12]], "north": [[44, 50]] } },
-    { "id": "eastReliquary", "label": "The Reliquary", "branch": "east", "bounds": { "minX": 38, "maxX": 56, "minZ": -16, "maxZ": 0 }, "openings": { "south": [[44, 50]] } },
-    { "id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": { "minX": -12, "maxX": 12, "minZ": -16, "maxZ": -4 }, "openings": { "south": [[-4, 4]], "north": [[-4, 4]] } },
-    { "id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": { "minX": -12, "maxX": 12, "minZ": -32, "maxZ": -18 }, "openings": { "south": [[-4, 4]], "north": [[-4, 4]] } },
-    { "id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": { "minX": -16, "maxX": 16, "minZ": -50, "maxZ": -34 }, "openings": { "south": [[-4, 4]] } }
+    {"id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": {"minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34}, "openings": {"north": [[-4, 4]]}},
+    {"id": "hub", "label": "The Bell Hub", "branch": null, "bounds": {"minX": -14, "maxX": 14, "minZ": -6, "maxZ": 18}, "openings": {"south": [[-4, 4]], "west": [[4, 12], [-6, 0]], "east": [[4, 12], [-6, 0]], "north": [[-4, 4]]}},
+    {"id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16}, "openings": {"east": [[4, 12]], "west": [[4, 12]]}, "strength": 0.85},
+    {"id": "westBurial", "label": "The Ember Nave", "branch": "west", "bounds": {"minX": -58, "maxX": -38, "minZ": 2, "maxZ": 18}, "openings": {"east": [[4, 12]], "north": [[-50, -44]]}, "strength": 0.95, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": 6, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -44, "z": 14, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -54, "z": 13, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0}, "openings": {"south": [[-50, -44]], "east": [[-12, -4]], "north": [[-50, -44]]}, "strength": 1.05},
+    {"id": "westCourt", "label": "The Cinder Court", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": -18, "maxZ": 0}, "openings": {"west": [[-12, -4]], "east": [[-6, 0]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -30, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -22, "z": -13, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "slagPit", "label": "The Slag Pit", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -38, "maxZ": -20}, "openings": {"south": [[-50, -44]]}, "might": 1.2, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": -25, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -42, "z": -33, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": {"minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "east": [[4, 12]]}, "strength": 0.85},
+    {"id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": {"minX": 38, "maxX": 62, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "north": [[52, 58]]}, "strength": 0.95},
+    {"id": "eastCistern", "label": "The Cistern", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -16, "maxZ": 0}, "openings": {"south": [[52, 58]], "west": [[-12, -4]], "north": [[50, 56]]}, "strength": 1.05, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 48, "z": -3.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 58, "z": -12, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 49, "z": -12.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "eastCourt", "label": "The Tidal Court", "branch": "east", "bounds": {"minX": 18, "maxX": 38, "minZ": -18, "maxZ": 0}, "openings": {"east": [[-12, -4]], "west": [[-6, 0]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 23, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 33, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "reliquary", "label": "The Reliquary", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -38, "maxZ": -20}, "openings": {"south": [[50, 56]]}, "might": 1.2, "mood": "reliquary"},
+    {"id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -26, "maxZ": -12}, "openings": {"south": [[-4, 4]], "west": [[-26, -20]], "north": [[-4, 4]]}, "strength": 1.4, "might": 1.35},
+    {"id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": {"minX": -36, "maxX": -18, "minZ": -40, "maxZ": -20}, "openings": {"east": [[-26, -20], [-40, -32]]}, "strength": 1.45, "might": 1.4},
+    {"id": "northEcho", "label": "Hall of Echoes", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -46, "maxZ": -32}, "openings": {"west": [[-40, -32]], "south": [[-4, 4]], "east": [[-44, -36]], "north": [[-4, 4]]}, "strength": 1.5, "might": 1.45, "traps": [{"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": -8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 4}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 0, "z": -42, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "webCellar", "label": "The Web Cellar", "branch": "north", "bounds": {"minX": 18, "maxX": 36, "minZ": -48, "maxZ": -30}, "openings": {"west": [[-44, -36]]}, "strength": 1.25, "might": 1.4},
+    {"id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": {"minX": -16, "maxX": 16, "minZ": -70, "maxZ": -50}, "openings": {"south": [[-4, 4]]}, "strength": 1.35, "might": 1.4, "mood": "warden"},
+    {"id": "forestEdge", "label": "The Gloamwood", "branch": "forest", "bounds": {"minX": -10, "maxX": 10, "minZ": -116, "maxZ": -102}, "openings": {"north": [[-4, 4]]}, "region": "forest", "mood": "forest"},
+    {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "region": "forest", "mood": "forest", "strength": 1.55, "might": 1.5},
+    {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "region": "forest", "mood": "camp", "strength": 1.55, "might": 1.5},
+    {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "region": "forest", "mood": "stones", "strength": 1.3, "might": 1.3},
+    {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"}
   ],
   "corridors": [
-    { "id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": { "minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22 } },
-    { "id": "west-corridor", "connects": ["hub", "westGate"], "bounds": { "minX": -18, "maxX": -14, "minZ": 4, "maxZ": 12 } },
-    { "id": "west-deep-corridor", "connects": ["westGate", "westBurial"], "bounds": { "minX": -38, "maxX": -34, "minZ": 4, "maxZ": 12 } },
-    { "id": "west-drop", "connects": ["westBurial", "westOssuary"], "bounds": { "minX": -50, "maxX": -44, "minZ": -2, "maxZ": 4 } },
-    { "id": "east-corridor", "connects": ["hub", "eastGate"], "bounds": { "minX": 14, "maxX": 18, "minZ": 4, "maxZ": 12 } },
-    { "id": "east-deep-corridor", "connects": ["eastGate", "eastFlooded"], "bounds": { "minX": 34, "maxX": 38, "minZ": 4, "maxZ": 12 } },
-    { "id": "east-drop", "connects": ["eastFlooded", "eastReliquary"], "bounds": { "minX": 44, "maxX": 50, "minZ": -2, "maxZ": 4 } },
-    { "id": "north-corridor", "connects": ["hub", "northHall"], "bounds": { "minX": -4, "maxX": 4, "minZ": -4, "maxZ": 2 } },
-    { "id": "archive-corridor", "connects": ["northHall", "northLibrary"], "bounds": { "minX": -4, "maxX": 4, "minZ": -18, "maxZ": -14 } },
-    { "id": "warden-corridor", "connects": ["northLibrary", "wardenKeep"], "bounds": { "minX": -4, "maxX": 4, "minZ": -34, "maxZ": -30 } }
+    {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
+    {"id": "west-corridor", "connects": ["hub", "westGate"], "bounds": {"minX": -18, "maxX": -14, "minZ": 4, "maxZ": 12}},
+    {"id": "west-deep-corridor", "connects": ["westGate", "westBurial"], "bounds": {"minX": -38, "maxX": -34, "minZ": 4, "maxZ": 12}},
+    {"id": "west-drop", "connects": ["westBurial", "westOssuary"], "bounds": {"minX": -50, "maxX": -44, "minZ": -2, "maxZ": 4}},
+    {"id": "west-court-corridor", "connects": ["westOssuary", "westCourt"], "bounds": {"minX": -38, "maxX": -34, "minZ": -12, "maxZ": -4}},
+    {"id": "west-return", "connects": ["westCourt", "hub"], "bounds": {"minX": -18, "maxX": -14, "minZ": -6, "maxZ": 0}, "opensFrom": "westCourt", "needs": "west-seal"},
+    {"id": "slag-corridor", "connects": ["westOssuary", "slagPit"], "bounds": {"minX": -50, "maxX": -44, "minZ": -20, "maxZ": -16}, "sign": {"name": "Slagheart", "detail": "A stone giant behind a shield. Key 2 breaks it."}},
+    {"id": "east-corridor", "connects": ["hub", "eastGate"], "bounds": {"minX": 14, "maxX": 18, "minZ": 4, "maxZ": 12}},
+    {"id": "east-deep-corridor", "connects": ["eastGate", "eastFlooded"], "bounds": {"minX": 34, "maxX": 38, "minZ": 4, "maxZ": 12}},
+    {"id": "east-drop", "connects": ["eastFlooded", "eastCistern"], "bounds": {"minX": 52, "maxX": 58, "minZ": -2, "maxZ": 4}},
+    {"id": "east-court-corridor", "connects": ["eastCistern", "eastCourt"], "bounds": {"minX": 38, "maxX": 44, "minZ": -12, "maxZ": -4}},
+    {"id": "east-return", "connects": ["eastCourt", "hub"], "bounds": {"minX": 14, "maxX": 18, "minZ": -6, "maxZ": 0}, "opensFrom": "eastCourt", "needs": "east-seal"},
+    {"id": "reliquary-corridor", "connects": ["eastCistern", "reliquary"], "bounds": {"minX": 50, "maxX": 56, "minZ": -20, "maxZ": -16}, "sign": {"name": "Greedmaw", "detail": "Something hungry sits on the gold. It leaps far."}},
+    {"id": "north-corridor", "connects": ["hub", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -12, "maxZ": -6}, "needs": "both-seals"},
+    {"id": "archive-corridor", "connects": ["northHall", "northLibrary"], "bounds": {"minX": -18, "maxX": -14, "minZ": -26, "maxZ": -20}},
+    {"id": "echo-corridor", "connects": ["northLibrary", "northEcho"], "bounds": {"minX": -18, "maxX": -14, "minZ": -40, "maxZ": -32}, "needs": "archive-key"},
+    {"id": "north-return", "connects": ["northEcho", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -32, "maxZ": -26}, "opensFrom": "northEcho"},
+    {"id": "web-corridor", "connects": ["northEcho", "webCellar"], "bounds": {"minX": 14, "maxX": 18, "minZ": -44, "maxZ": -36}, "sign": {"name": "Broodmother", "detail": "A spider that calls her young. Hit many at once."}},
+    {"id": "warden-corridor", "connects": ["northEcho", "wardenKeep"], "bounds": {"minX": -4, "maxX": 4, "minZ": -50, "maxZ": -46}},
+    {"id": "trail-glade", "connects": ["forestEdge", "forestGlade"], "bounds": {"minX": -4, "maxX": 4, "minZ": -122, "maxZ": -116}},
+    {"id": "trail-camp", "connects": ["forestGlade", "forestCamp"], "bounds": {"minX": 18, "maxX": 24, "minZ": -138, "maxZ": -130}},
+    {"id": "trail-stones", "connects": ["forestCamp", "forestStones"], "bounds": {"minX": 32, "maxX": 38, "minZ": -152, "maxZ": -146}},
+    {"id": "trail-home", "connects": ["forestStones", "forestRoad"], "bounds": {"minX": 12, "maxX": 18, "minZ": -176, "maxZ": -168}}
   ],
-  "enemySpawns": [
-    { "id": "boneguard-captain", "name": "Boneguard Captain", "assetKey": "skeletonMinion", "profileKey": "guard", "roomId": "westGate", "position": [-31, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "burial-hall-reaver", "name": "Burial Hall Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "westGate", "position": [-27, 7], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "sepulcher-watch", "name": "Sepulcher Watch", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westGate", "position": [-23, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "dustbound-ringer", "name": "Dustbound Ringer", "assetKey": "skeletonMage", "profileKey": "pulser", "roomId": "westGate", "position": [-20, 7], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "ashen-sentry", "name": "Ashen Sentry", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westBurial", "position": [-54, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "cinderblade", "name": "Cinderblade", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "westBurial", "position": [-50, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "gallery-keeper", "name": "Gallery Keeper", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "westBurial", "position": [-44, 10], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "ember-husk", "name": "Ember Husk", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "westBurial", "position": [-40, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "ossuary-ringer", "name": "Ossuary Ringer", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "westOssuary", "position": [-52, -9], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "marrow-guard", "name": "Marrow Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "westOssuary", "position": [-43, -9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "bone-collector", "name": "Bone Collector", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "westOssuary", "position": [-50, -3], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "sepulcher-fang", "name": "Sepulcher Fang", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "westOssuary", "position": [-42, -11.5], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "flooded-hall-guard", "name": "Flooded Hall Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [20, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "brine-reaver", "name": "Brine Reaver", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "eastGate", "position": [24, 8], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "sunken-watch", "name": "Sunken Watch", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastGate", "position": [29, 10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "tide-ringer", "name": "Tide Ringer", "assetKey": "skeletonMage", "profileKey": "pulser", "roomId": "eastGate", "position": [32, 7], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "drowned-ringer", "name": "Drowned Ringer", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "eastFlooded", "position": [40, 10], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "siltwalker", "name": "Siltwalker", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "eastFlooded", "position": [44, 9], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "gallery-acolyte", "name": "Gallery Acolyte", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "eastFlooded", "position": [50, 10], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "brinebound", "name": "Brinebound", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastFlooded", "position": [54, 9], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "reliquary-acolyte", "name": "Reliquary Acolyte", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "eastReliquary", "position": [40, -9], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "gilded-guard", "name": "Gilded Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "eastReliquary", "position": [44, -5], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "vault-reaver", "name": "Vault Reaver", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "eastReliquary", "position": [50, -5], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "relic-ringer", "name": "Relic Ringer", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "eastReliquary", "position": [54, -10], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "catacomb-pursuer", "name": "Catacomb Pursuer", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "northHall", "position": [-7, -10], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "crossing-guard", "name": "Crossing Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "northHall", "position": [7, -10], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "grave-bolt-acolyte", "name": "Grave Bolt Acolyte", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "northHall", "position": [-5, -6], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "catacomb-ringer", "name": "Catacomb Ringer", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "northHall", "position": [5, -14], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "archive-acolyte", "name": "Archive Acolyte", "assetKey": "skeletonMage", "profileKey": "support", "roomId": "northLibrary", "position": [-5, -23], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "silent-reaver", "name": "Silent Reaver", "assetKey": "skeletonRogue", "profileKey": "rusher", "roomId": "northLibrary", "position": [5, -23], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "index-guard", "name": "Index Guard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "northLibrary", "position": [-4, -28], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "dust-scribe", "name": "Dust Scribe", "assetKey": "skeletonWarrior", "profileKey": "pulser", "roomId": "northLibrary", "position": [4, -20], "height": 1.8, "maxHp": 300, "speed": 0.9 },
-    { "id": "warden-vanguard", "name": "Warden Vanguard", "assetKey": "skeletonWarrior", "profileKey": "guard", "roomId": "wardenKeep", "position": [-5, -41], "height": 1.8, "maxHp": 250, "speed": 1.05 },
-    { "id": "warden-reaver", "name": "Warden Reaver", "assetKey": "skeletonWarrior", "profileKey": "rusher", "roomId": "wardenKeep", "position": [5, -41], "height": 1.8, "maxHp": 200, "speed": 1.18 },
-    { "id": "warden-acolyte", "name": "Warden Acolyte", "assetKey": "skeletonWarrior", "profileKey": "support", "roomId": "wardenKeep", "position": [0, -45], "height": 1.8, "maxHp": 280, "speed": 0.92 },
-    { "id": "crypt-warden", "name": "Crypt Warden", "assetKey": "skeletonGolem", "profileKey": "warden", "roomId": "wardenKeep", "position": [0, -40], "height": 2.2, "maxHp": 2000, "speed": 0.72 }
-  ],
+  "encounters": {
+    "westGate": [
+      { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },
+      { "name": "Ringer and blades", "foes": [["pulser", -5.5, 0], ["guard", -2, -3], ["rusher", -2, 3], ["rusher", -4.5, 4], ["husk", 0, 0]] },
+      { "name": "The restless", "foes": [["husk", 0, -3], ["husk", 0, 3], ["husk", -2, 0], ["husk", -4, -4], ["husk", -4, 4], ["guard", -5, -1.5], ["guard", -5, 1.8]] }
+    ],
+    "westBurial": [
+      { "name": "Sparks", "foes": [["imp", -1, -3], ["imp", -1, 3.5], ["imp", -4, 0], ["imp", -7, 3], ["guard", -5, -3], ["fiend", -7.5, 0]] },
+      { "name": "Ash and embers", "foes": [["husk", 0, -2], ["husk", 0, 3], ["husk", -3, 0], ["husk", -5, 4], ["husk", -5, -4], ["guard", -6, 0], ["imp", -7, -4, 2], ["imp", -7, 5, 2]] },
+      { "name": "Lances", "foes": [["fiend", -7, -4], ["fiend", -7, 4.5], ["guard", -3, 0], ["imp", -2, -4, 1], ["imp", -2, 4.5, 1]] }
+    ],
+    "westOssuary": [
+      { "name": "Wall of bone", "foes": [["bulwark", -1, -3], ["bulwark", 2.5, -3], ["support", 0.5, -6], ["rusher", -5, 0]] },
+      { "name": "Two bells", "foes": [["pulser", -6, -4.5], ["pulser", 6, -4.5], ["bulwark", 0, -3], ["rusher", 4, 1]] },
+      { "name": "Bones that rise", "foes": [["husk", -3, -2], ["husk", 3, -2], ["husk", 0, -5], ["husk", -5, 2], ["bulwark", -2, -4, 2], ["fiend", 4, -5, 2], ["husk", 5, 2, 2]] }
+    ],
+    "westCourt": [
+      { "name": "The Ashen Tyrant", "foes": [["tyrant", -1, -3]] }
+    ],
+    "slagPit": [
+      { "name": "Slagheart", "foes": [["slagGolem", 0, -4]] }
+    ],
+    "eastGate": [
+      { "name": "Croaking dark", "foes": [["toad", 2, -3], ["toad", 3, 3.5], ["guard", 4.5, 0], ["husk", 0, 0], ["husk", 6, -4], ["husk", 5.5, 4]] },
+      { "name": "Brine and bone", "foes": [["spitter", 6, -3.5], ["spitter", 6, 4], ["guard", 2, -2], ["guard", 2, 3], ["husk", 0, 0]] },
+      { "name": "Washed ashore", "foes": [["toad", 1, 0], ["spitter", 6, 3], ["guard", 3.5, -3], ["rusher", 4.5, 1], ["husk", 2, 4]] }
+    ],
+    "eastFlooded": [
+      { "name": "Firing line", "foes": [["spitter", 9, -4], ["spitter", 10, 0], ["spitter", 9, 4.5], ["bulwark", 2, 0], ["husk", 5, 2]] },
+      { "name": "Ambush in the shallows", "foes": [["toad", -2, -3.5], ["toad", 0, 4], ["spitter", 9, 0], ["rusher", 5, -2], ["husk", 6, 3]] },
+      { "name": "Bell over water", "foes": [["pulser", 9, 0], ["spitter", 9.5, -4.5], ["spitter", 9.5, 4.8], ["bulwark", 3, 1]] }
+    ],
+    "eastCistern": [
+      { "name": "Leaping pit", "foes": [["toad", -4, -3], ["toad", 4, -3.5], ["toad", 0, -6], ["toad", -2, 1], ["husk", 5, 2]] },
+      { "name": "Holding the drain", "foes": [["support", 0, -6], ["bulwark", -3, -2.5], ["bulwark", 2.5, -2.5], ["spitter", 6, -5.5]] },
+      { "name": "The water rises", "foes": [["husk", -4, -1], ["husk", 0, -3], ["husk", 3, -1], ["husk", -2, -5], ["toad", -5, -5, 2], ["toad", 4, -5, 2], ["spitter", 0, -6.5, 2]] }
+    ],
+    "eastCourt": [
+      { "name": "Old Gulper", "foes": [["gulper", 0, -3]] }
+    ],
+    "reliquary": [
+      { "name": "Greedmaw", "foes": [["greedmaw", 0, -3.5]] }
+    ],
+    "northHall": [
+      { "name": "Cold company", "foes": [["wraith", -6, -2], ["wraith", 7, -3], ["guard", -2, -3], ["pulser", 3, -5]] },
+      { "name": "The old order", "foes": [["wraith", 6, -4], ["bulwark", 0, -2.5], ["rusher", -5, -1], ["support", -2, -5]] },
+      { "name": "Under the webs", "foes": [["spider", -4, -1], ["spider", 4, -1], ["spider", 0, -3], ["spider", -7, -4], ["spider", 7, -4], ["wraith", -3, -5], ["wraith", 4, -5]] }
+    ],
+    "northLibrary": [
+      { "name": "A quiet summons", "foes": [["caller", -6, 2], ["bulwark", -1, 1], ["support", -6, -4], ["husk", 0, -4]] },
+      { "name": "Two voices", "foes": [["caller", -6.5, -5], ["caller", -6.5, 5], ["guard", -1, 0], ["spider", -3, 3]] },
+      { "name": "Restless pages", "foes": [["caller", -6.5, 0], ["pulser", -4, -7], ["wraith", -3, 5], ["spider", 0, -3], ["spider", 0, 3]] }
+    ],
+    "northEcho": [
+      { "name": "Echoes of the fallen", "foes": [["husk", -4, -1], ["husk", 0, -2], ["husk", 4, -1], ["husk", 2, 2], ["husk", 7, 1], ["wraith", 9, -3, 2], ["bulwark", 3, -4, 2]] },
+      { "name": "Second watch", "foes": [["guard", -1, -2], ["guard", 3, 1], ["pulser", 8, -3, 2], ["rusher", 6, 2, 2]] },
+      { "name": "What the dark breeds", "foes": [["spider", -3, -2], ["spider", 1, -3], ["spider", 5, -1], ["spider", 3, 3], ["spider", 8, 2], ["caller", 9, -3, 2], ["rusher", 4, -4, 2]] }
+    ],
+    "webCellar": [
+      { "name": "Broodmother", "foes": [["broodmother", 2, 0]] }
+    ],
+    "wardenKeep": [
+      { "name": "The Warden and his shield", "foes": [["warden", 0, -2], ["bulwark", -6, 1], ["rusher", 6, 1]] },
+      { "name": "The Warden and his choir", "foes": [["warden", 0, -2], ["support", -7, -4], ["rusher", 6, 1]] },
+      { "name": "The Warden and his bells", "foes": [["warden", 0, -2], ["pulser", 8, -4], ["husk", -5, 1], ["husk", 5, 1]] }
+    ],
+    "forestGlade": [
+      { "name": "The pack", "foes": [["raptor", -4, -3], ["raptor", 4, -4], ["raptor", 0, -7], ["shaman", 7, -6]] },
+      { "name": "Nest in the thorns", "foes": [["raptor", -7, -4], ["raptor", 7, -3], ["spider", -3, 0], ["spider", 3, 0], ["spider", 0, -4], ["spider", -5, -7], ["spider", 5, -7]] },
+      { "name": "Hunters behind you", "foes": [["raptor", -3, -4], ["raptor", 4, -3], ["raptor", -10, 3, 2], ["raptor", 10, 2, 2]] }
+    ],
+    "forestCamp": [
+      { "name": "Raiders at rest", "foes": [["ogre", 2, -3], ["shaman", 7, -5], ["raptor", 0, 4], ["spider", 5, 3]] },
+      { "name": "Two brothers", "foes": [["ogre", 1, -4], ["ogre", 4, 3], ["shaman", 8, 0]] },
+      { "name": "A bad place to rest", "foes": [["ogre", 3, -2], ["raptor", 5, 4], ["raptor", -3, -6, 2], ["spider", 7, -6, 2]] }
+    ],
+    "forestStones": [
+      { "name": "Gloamwing", "foes": [["drake", 0, -3]] }
+    ]
+  },
   "chests": [
-    { "id": "hub-cache", "name": "Bell Hub cache", "position": [0, 14.2], "roomId": "hub", "kind": "cache", "branch": null },
-    { "id": "ashen-cache", "name": "Ashen Gallery cache", "position": [-47, 10], "roomId": "westBurial", "kind": "cache", "branch": null },
-    { "id": "west-seal", "name": "Ossuary reliquary", "position": [-47, -13], "roomId": "westOssuary", "kind": "seal", "branch": "west" },
-    { "id": "drowned-cache", "name": "Drowned Gallery cache", "position": [47, 10], "roomId": "eastFlooded", "kind": "cache", "branch": null },
-    { "id": "east-seal", "name": "Reliquary vault", "position": [47, -12.5], "roomId": "eastReliquary", "kind": "seal", "branch": "east" },
-    { "id": "archive-key", "name": "Silent Archive cache", "position": [0, -27], "roomId": "northLibrary", "kind": "archive", "branch": null },
-    { "id": "warden-spoils", "name": "Warden's spoils", "position": [0, -47.5], "roomId": "wardenKeep", "kind": "final", "branch": null }
+    {"id": "hub-cache", "name": "Bell Hub cache", "position": [-10.6, 14.4], "roomId": "hub", "kind": "cache", "branch": null},
+    {"id": "ashen-cache", "name": "Ossuary cache", "position": [-54, -8], "roomId": "westOssuary", "kind": "cache", "branch": null},
+    {"id": "west-seal", "name": "Cinder Court reliquary", "position": [-26, -16], "roomId": "westCourt", "kind": "seal", "branch": "west"},
+    {"id": "slag-cache", "name": "Slag Pit cache", "position": [-47, -36], "roomId": "slagPit", "kind": "cache", "branch": null},
+    {"id": "drowned-cache", "name": "Cistern cache", "position": [60, -8], "roomId": "eastCistern", "kind": "cache", "branch": null},
+    {"id": "east-seal", "name": "Tidal Court reliquary", "position": [28, -16], "roomId": "eastCourt", "kind": "seal", "branch": "east"},
+    {"id": "archive-key", "name": "Silent Archive cache", "position": [-27, -37.6], "roomId": "northLibrary", "kind": "archive", "branch": null},
+    {"id": "brood-cache", "name": "Web Cellar cache", "position": [33.6, -39], "roomId": "webCellar", "kind": "cache", "branch": null},
+    {"id": "warden-spoils", "name": "Warden's spoils", "position": [-6, -67.4], "roomId": "wardenKeep", "kind": "final", "branch": null},
+    {"id": "trail-cache", "name": "Rowan's trail cache", "position": [7, -108], "roomId": "forestEdge", "kind": "cache", "branch": null}
   ],
+  "passages": [
+    {"id": "keep-stairs", "name": "the stairs up to the forest", "roomId": "wardenKeep", "position": [0, -67.2], "to": {"roomId": "forestEdge", "position": [0, -105.4]}, "needs": "warden-spoils"},
+    {"id": "forest-stairs", "name": "the stairs down to the crypt", "roomId": "forestEdge", "position": [0, -103.2], "to": {"roomId": "wardenKeep", "position": [0, -65.6]}}
+  ],
+  "bell": { "roomId": "hub", "position": [0, 6] },
   "player": {
-    "assetKey": "knight",
     "name": "Cryptwalker",
-    "x": 0,
-    "z": 12,
-    "height": 1.85,
-    "maxHp": 100,
+    "x": -1.2,
+    "z": -4.4,
     "speed": 4.2
   },
   "difficulties": {
     "standard": {
       "name": "Standard",
-      "description": "Balanced for any Cryptwalker build.",
+      "description": "Balanced for every hero.",
       "enemyHpMult": 1,
       "enemyDamageMult": 1
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +75% health and +50% damage. Built for honed 15-point builds.",
+      "description": "Enemies gain +75% health and +50% damage, and give +50% experience.",
       "enemyHpMult": 1.75,
-      "enemyDamageMult": 1.5
+      "enemyDamageMult": 1.5,
+      "xpMult": 1.5
     }
   },
-  "skillTree": {
-    "version": 1,
-    "defaultClass": "knight",
-    "classes": {
+  "heroes": {
+    "default": "knight",
+    "levels": [16, 38, 72, 110, 152, 198, 248, 302, 360, 422, 488, 558, 632, 710],
+    "heal": {
+      "name": "Heal",
+      "kind": "heal",
+      "description": "Restore 30% of your vitality.",
+      "icon": "heal",
+      "color": "#8ed9a8",
+      "cooldown": 14,
+      "range": 0,
+      "windup": 0.44,
+      "recovery": 0.65,
+      "clip": "Spellcast_Raise",
+      "clipSpeed": 4.8,
+      "healPct": 0.3
+    },
+    "roster": {
       "knight": {
-        "name": "Cryptwalker",
-        "pointBudget": 15,
-        "defaultPreset": "vanguard",
-        "tierGates": [0, 2, 4, 7, 9],
-        "oaths": {
-          "vanguard": {
-            "id": "vanguard",
-            "name": "Vanguard",
-            "title": "Steel & Momentum",
-            "color": "#e59866",
-            "icon": "vanguard",
-            "description": "Frontline blade specialist combining sweeping melee cleave, aggressive tempo, and Ward counter-strikes.",
-            "mastery": {
-              "name": "Steelborn Momentum",
-              "description": "Sword deals +12% damage and gains +0.4m melee reach.",
-              "effect": {
-                "abilities": {
-                  "sword": { "dmgPct": 0.12, "rangeFlat": 0.4 }
-                }
-              }
-            },
-            "signature": {
-              "id": "whirlwind",
-              "name": "Whirlwind Cleave",
-              "description": "Instant 360-degree blade sweep hitting all enemies within 3.6m for 34 damage (26 vs. Warden).",
-              "cooldown": 10,
-              "range": 3.6,
-              "radius": 3.6,
-              "damage": 34,
-              "wardenDamage": 26,
-              "targetMode": "selfAoe",
-              "spellColor": "#e59866",
-              "icon": "whirlwind"
-            }
+        "name": "Knight",
+        "tagline": "Holds the front line and hits whole groups.",
+        "color": "#e8806f",
+        "portrait": "/assets/portraits/knight.webp",
+        "assetKey": "knight",
+        "height": 1.85,
+        "maxHp": 125,
+        "weapons": {
+          "main": { "assetKey": "sword", "stow": { "position": [0.06, 0.18, -0.18], "rotation": [1.5708, 0, -0.18] } },
+          "off": { "assetKey": "shield" }
+        },
+        "abilities": {
+          "attack": {
+            "name": "Sword", "kind": "melee", "icon": "sword", "color": "#f4ddb0",
+            "description": "Fast swings up close.",
+            "damage": 14, "wardenDamage": 11, "cooldown": 0.42, "range": 3.45,
+            "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Chop", "sound": "sword"
           },
-          "pyromancy": {
-            "id": "pyromancy",
-            "name": "Pyromancy",
-            "title": "Ash & Meltdown",
-            "color": "#ff7a3d",
-            "icon": "pyromancy",
-            "description": "High-heat spellblade spreading deterministic Burning DoTs, AoE fire eruptions, and burn detonations.",
-            "mastery": {
-              "name": "Kindled Mastery",
-              "description": "Fire and Pyroclasm deal +15% damage and spell projectiles fly 20% faster.",
-              "effect": {
-                "abilities": {
-                  "fire": { "dmgPct": 0.15, "projectileSpeedPct": 0.2 },
-                  "signature": { "dmgPct": 0.15 }
-                }
-              }
-            },
-            "signature": {
-              "id": "pyroclasm",
-              "name": "Pyroclasm",
-              "description": "Call a 3.2m fiery eruption at the target for 44 damage (32 vs. Warden) and ignite every foe hit.",
-              "cooldown": 12,
-              "range": 8.5,
-              "radius": 3.2,
-              "castTime": 0.42,
-              "damage": 44,
-              "wardenDamage": 32,
-              "burnDamage": 20,
-              "burnDuration": 4,
-              "targetMode": "targetAoe",
-              "spellColor": "#ff7a3d",
-              "icon": "pyroclasm"
-            }
+          "interrupt": {
+            "name": "Shield Bash", "kind": "melee", "icon": "bash", "color": "#f2c65a",
+            "description": "Rush at an enemy, stun it and interrupt its cast.",
+            "damage": 14, "wardenDamage": 10, "cooldown": 7, "range": 6.5, "rush": true,
+            "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.8 },
+            "windup": 0.26, "recovery": 0.6, "clip": "Block", "clipSpeed": 1.6, "sound": "bash"
           },
-          "rimeguard": {
-            "id": "rimeguard",
-            "name": "Rimeguard",
-            "title": "Frost & Bastion",
-            "color": "#7ecdf2",
-            "icon": "rimeguard",
-            "description": "Tactical frostwarden pairing AoE crowd control, interrupt rewards, Shatter bursts, and unbreakable defense.",
-            "mastery": {
-              "name": "Winter's Ward",
-              "description": "Frostbolt and Glacial Nova freeze +1.0s longer (+0.5s vs. Warden) and Ward lasts +1.0s.",
-              "effect": {
-                "abilities": {
-                  "freeze": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
-                  "signature": { "freezeDurationFlat": 1.0, "freezeWardenDurationFlat": 0.5 },
-                  "buff": { "wardDurationFlat": 1 }
-                }
-              }
-            },
-            "signature": {
-              "id": "glacialNova",
-              "name": "Glacial Nova",
-              "description": "Unleash a 4.5m frost ring dealing 18 damage (12 vs. Warden), interrupting and freezing nearby foes for 3.5s (2.5s vs. Warden), and pulsing a 1.5s micro-Ward.",
-              "cooldown": 14,
-              "range": 4.5,
-              "radius": 4.5,
-              "damage": 18,
-              "wardenDamage": 12,
-              "freezeDuration": 3.5,
-              "wardenFreezeDuration": 2.5,
-              "microWardDuration": 1.5,
-              "targetMode": "selfAoe",
-              "spellColor": "#7ecdf2",
-              "icon": "glacialNova"
-            }
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
           }
         },
-        "branches": [
+        "signatures": [
           {
-            "id": "core",
-            "name": "Cryptwalker Core",
-            "subtitle": "Utility & Defense",
-            "oathId": null,
-            "color": "#d4c39c",
-            "tiers": 3
-          },
-          {
-            "id": "vanguard",
-            "name": "Vanguard",
-            "subtitle": "Steel & Momentum",
-            "oathId": "vanguard",
-            "color": "#e59866",
-            "tiers": 5
-          },
-          {
-            "id": "pyromancy",
-            "name": "Pyromancy",
-            "subtitle": "Ash & Meltdown",
-            "oathId": "pyromancy",
-            "color": "#ff7a3d",
-            "tiers": 5
-          },
-          {
-            "id": "rimeguard",
-            "name": "Rimeguard",
-            "subtitle": "Frost & Bastion",
-            "oathId": "rimeguard",
-            "color": "#7ecdf2",
-            "tiers": 5
+            "id": "whirlwind", "name": "Whirlwind Cleave", "short": "Whirlwind", "kind": "burst", "icon": "whirlwind", "color": "#e59866",
+            "description": "Strike every enemy around you.",
+            "damage": 38, "wardenDamage": 28, "cooldown": 9, "range": 3.8, "radius": 3.8,
+            "windup": 0.14, "recovery": 0.46, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.35, "sound": "whirlwind"
           }
         ],
-        "nodes": [
+        "tree": [
           {
-            "id": "core_vigor",
-            "branch": "core",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Graveborn Vigor",
-            "icon": "vigor",
-            "rankDescriptions": [
-              "Gain +15 maximum vitality and +20% Gravebloom Draft healing.",
-              "Gain +30 maximum vitality and +40% Gravebloom Draft healing."
-            ],
-            "rankEffects": [
-              { "stats": { "maxHpFlat": 15, "consumableHealPct": 0.2 } },
-              { "stats": { "maxHpFlat": 30, "consumableHealPct": 0.4 } }
-            ]
-          },
-          {
-            "id": "core_stride",
-            "branch": "core",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Cryptstride",
-            "icon": "stride",
-            "rankDescriptions": [
-              "Increase base movement speed by 8%.",
-              "Increase base movement speed by 16%."
-            ],
-            "rankEffects": [
-              { "stats": { "moveSpeedPct": 0.08 } },
-              { "stats": { "moveSpeedPct": 0.16 } }
-            ]
-          },
-          {
-            "id": "core_relic",
-            "branch": "core",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["core_vigor"],
-            "name": "Relic Attunement",
-            "icon": "relic",
-            "rankDescriptions": [
-              "Your equipped relic's damage or cooldown bonus is 40% stronger.",
-              "Your equipped relic's damage or cooldown bonus is 80% stronger."
-            ],
-            "rankEffects": [
-              { "stats": { "relicPowerPct": 0.4 } },
-              { "stats": { "relicPowerPct": 0.8 } }
-            ]
-          },
-          {
-            "id": "core_cadence",
-            "branch": "core",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["core_stride"],
-            "name": "Battle Flow",
-            "icon": "cadence",
-            "rankDescriptions": [
-              "Heal cooldown -8%, Ward cooldown -5%, and crypt caches restore +10 extra vitality.",
-              "Heal cooldown -16%, Ward cooldown -10%, and crypt caches restore +20 extra vitality."
-            ],
-            "rankEffects": [
-              { "stats": { "cacheHealFlat": 10 }, "abilities": { "heal": { "cooldownPct": -0.08 }, "buff": { "cooldownPct": -0.05 } } },
-              { "stats": { "cacheHealFlat": 20 }, "abilities": { "heal": { "cooldownPct": -0.16 }, "buff": { "cooldownPct": -0.1 } } }
-            ]
-          },
-          {
-            "id": "core_choice_defense",
-            "branch": "core",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": false,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["core_relic"],
-            "name": "Crypt Stance",
-            "icon": "stance",
-            "options": [
+            "name": "Blade",
+            "skills": [
               {
-                "id": "ironhide_resolve",
-                "name": "Ironhide Resolve",
-                "description": "Reduce all unabsorbed damage taken from enemy strikes and ground casts by 15%.",
-                "icon": "shield",
-                "effect": { "stats": { "damageTakenReductionPct": 0.15 } }
+                "id": "cleaving_edge", "name": "Cleaving Edge", "icon": "cleave",
+                "description": "Sword also hits two nearby enemies for 70% damage.",
+                "effect": { "abilities": { "attack": { "cleave": { "count": 2, "pct": 0.7, "radius": 2.8 } } } }
               },
               {
-                "id": "swift_recovery",
-                "name": "Swift Recovery",
-                "description": "Heal casts 40% faster and restores +10% more maximum vitality (40% total).",
-                "icon": "heal",
-                "effect": { "abilities": { "heal": { "castTimePct": -0.4, "healFractionBonus": 0.1 } } }
-              }
-            ]
-          },
-          {
-            "id": "core_ward_surge",
-            "branch": "core",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 1,
-            "requires": ["core_cadence"],
-            "name": "Arcane Conduit",
-            "icon": "conduit",
-            "rankDescriptions": [
-              "Casting Ward immediately shaves 2.0s off all other cooldowns and boosts Ward's damage bonus to +50%."
-            ],
-            "rankEffects": [
-              { "abilities": { "buff": { "wardOtherCooldownShave": 2.0, "wardDamageMultBonus": 0.1 } } }
-            ]
-          },
-
-          {
-            "id": "van_cleave",
-            "branch": "vanguard",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Cleaving Edge",
-            "icon": "cleave",
-            "rankDescriptions": [
-              "Sword cleaves 1 additional nearby enemy within 2.8m for 50% damage.",
-              "Sword cleaves up to 2 additional nearby enemies within 2.8m for 70% damage."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "cleaveCount": 1, "cleavePct": 0.5, "cleaveRadius": 2.8 } } },
-              { "abilities": { "sword": { "cleaveCount": 2, "cleavePct": 0.7, "cleaveRadius": 2.8 } } }
-            ]
-          },
-          {
-            "id": "van_edge",
-            "branch": "vanguard",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Honed Steel",
-            "icon": "sword",
-            "rankDescriptions": [
-              "Sword damage +8%.",
-              "Sword damage +16%.",
-              "Sword damage +24%."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "dmgPct": 0.08 } } },
-              { "abilities": { "sword": { "dmgPct": 0.16 } } },
-              { "abilities": { "sword": { "dmgPct": 0.24 } } }
-            ]
-          },
-          {
-            "id": "van_sunder",
-            "branch": "vanguard",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_cleave"],
-            "name": "Sundering Rhythm",
-            "icon": "rhythm",
-            "rankDescriptions": [
-              "Every 3rd Sword hit empowers your next Fire or Signature for +15% damage (8s window).",
-              "Every 3rd Sword hit empowers your next Fire or Signature for +30% damage (8s window)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "sundering_rhythm",
-                    "name": "Sundering Rhythm",
-                    "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.15, "duration": 8 }
-                  }
-                ]
+                "id": "blade_rush", "name": "Blade Rush", "icon": "bladeRush",
+                "description": "Dash through a line of enemies and cut every one of them.",
+                "effect": { "abilities": { "key3": { "name": "Blade Rush", "kind": "line", "icon": "bladeRush", "color": "#ffd9a0", "description": "Dash through a line of enemies and cut every one of them.", "damage": 34, "wardenDamage": 25, "cooldown": 8, "range": 7, "length": 8.5, "width": 2.6, "dash": true, "windup": 0.16, "recovery": 0.46, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.2, "sound": "blade-rush" } } }
               },
               {
-                "procs": [
-                  {
-                    "id": "sundering_rhythm",
-                    "name": "Sundering Rhythm",
-                    "trigger": { "on": "castNth", "n": 3, "actions": ["sword"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.3, "duration": 8 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "van_warstride",
-            "branch": "vanguard",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_edge"],
-            "name": "Executioner's March",
-            "icon": "march",
-            "rankDescriptions": [
-              "Defeating an enemy grants +15% movement speed for 4s and restores 6 vitality.",
-              "Defeating an enemy grants +25% movement speed for 4s and restores 12 vitality."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "executioners_march",
-                    "name": "Executioner's March",
-                    "trigger": { "on": "kill" },
-                    "response": { "kind": "speedAndHeal", "speedPct": 0.15, "duration": 4, "healFlat": 6 }
-                  }
-                ]
+                "id": "crushing_blow", "name": "Crushing Blow", "icon": "execute",
+                "description": "Sword deals 35% more damage to enemies with no allies nearby.",
+                "effect": { "abilities": { "attack": { "vsIsolatedPct": 0.35 } } }
               },
               {
-                "procs": [
-                  {
-                    "id": "executioners_march",
-                    "name": "Executioner's March",
-                    "trigger": { "on": "kill" },
-                    "response": { "kind": "speedAndHeal", "speedPct": 0.25, "duration": 4, "healFlat": 12 }
-                  }
-                ]
+                "id": "endless_whirlwind", "name": "Endless Whirlwind", "icon": "endlessWhirl", "cost": 2,
+                "description": "Whirlwind Cleave keeps spinning for 3 seconds while you walk.",
+                "effect": { "abilities": { "signature": { "spin": { "seconds": 3, "every": 0.5, "pct": 0.4 } } } }
               }
             ]
           },
           {
-            "id": "van_choice_tempo",
-            "branch": "vanguard",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["van_sunder"],
-            "name": "Duelist's Form",
-            "icon": "tempo",
-            "options": [
+            "name": "Shield",
+            "skills": [
               {
-                "id": "relentless_flurry",
-                "name": "Relentless Flurry",
-                "description": "Whirlwind Cleave cooldown -2.5s and extends an active Ward by +1.0s when hitting 2+ foes.",
-                "icon": "whirlwind",
-                "effect": {
-                  "abilities": {
-                    "signature": { "cooldownFlat": -2.5, "extendWardOnMultiHit": 1, "multiHitThreshold": 2 }
-                  }
-                }
+                "id": "iron_skin", "name": "Iron Skin", "icon": "ironSkin",
+                "description": "You have 20% more vitality.",
+                "effect": { "passives": { "maxHpPct": 0.2 } }
               },
               {
-                "id": "crushing_blow",
-                "name": "Crushing Blow",
-                "description": "Sword deals +30% bonus damage against isolated enemies with no allies within 4.5m.",
-                "icon": "sword",
-                "effect": {
-                  "abilities": {
-                    "sword": { "vsIsolatedDmgPct": 0.3 }
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "id": "van_riposte",
-            "branch": "vanguard",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_warstride"],
-            "name": "Riposte Ward",
-            "icon": "riposte",
-            "rankDescriptions": [
-              "Each hit absorbed by Ward reflects 10 damage to the attacker and shaves 0.8s off Fire & Whirlwind Cleave.",
-              "Each hit absorbed by Ward reflects 20 damage to the attacker and shaves 1.5s off Fire & Whirlwind Cleave."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "riposte_ward",
-                    "name": "Riposte Ward",
-                    "trigger": { "on": "wardAbsorb" },
-                    "response": { "kind": "reflectAndShave", "reflectDamage": 10, "shaveActions": ["fire", "signature"], "shaveSeconds": 0.8 }
-                  }
-                ]
+                "id": "shield_wall", "name": "Shield Wall", "icon": "shieldWall",
+                "description": "For 4 seconds nearby enemies must attack you, but you take 60% less damage and hit 40% harder.",
+                "effect": { "abilities": { "key7": { "name": "Shield Wall", "kind": "wall", "icon": "shieldWall", "color": "#ffe08a", "description": "For 4 seconds nearby enemies must attack you, but you take 60% less damage and hit 40% harder.", "seconds": 4, "damageTakenMult": 0.4, "damagePct": 0.4, "radius": 8, "cooldown": 14, "range": 0, "windup": 0.16, "recovery": 0.4, "clip": "Block", "clipSpeed": 1.6, "sound": "shield-wall" } } }
               },
               {
-                "procs": [
-                  {
-                    "id": "riposte_ward",
-                    "name": "Riposte Ward",
-                    "trigger": { "on": "wardAbsorb" },
-                    "response": { "kind": "reflectAndShave", "reflectDamage": 20, "shaveActions": ["fire", "signature"], "shaveSeconds": 1.5 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "van_bleed",
-            "branch": "vanguard",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["van_choice_tempo", "van_riposte"],
-            "requiresMode": "any",
-            "name": "Rending Blade",
-            "icon": "execute",
-            "rankDescriptions": [
-              "Sword and Whirlwind Cleave deal +15% bonus damage to enemies below 40% health.",
-              "Sword and Whirlwind Cleave deal +30% bonus damage to enemies below 40% health."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.15 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.15 }
-                }
+                "id": "riposte", "name": "Riposte", "icon": "riposte",
+                "description": "While Ward or Shield Wall holds, whoever strikes you is struck back.",
+                "effect": { "passives": { "riposte": 32 } }
               },
               {
-                "abilities": {
-                  "sword": { "executeThreshold": 0.4, "executeDmgPct": 0.3 },
-                  "signature": { "executeThreshold": 0.4, "executeDmgPct": 0.3 }
-                }
+                "id": "last_stand", "name": "Last Stand", "icon": "lastStand", "cost": 2,
+                "description": "Once per room, a blow that would kill you leaves you at 1 vitality behind a short Ward.",
+                "effect": { "passives": { "lastStandSeconds": 3 } }
               }
             ]
           },
           {
-            "id": "van_keystone",
-            "branch": "vanguard",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["van_bleed"],
-            "name": "Crimson Tempest",
-            "icon": "keystone_vanguard",
-            "rankDescriptions": [
-              "Whirlwind Cleave strikes a second time for 50% damage and heals you for 8 vitality per enemy hit (up to 24)."
-            ],
-            "rankEffects": [
+            "name": "Banner",
+            "skills": [
               {
-                "abilities": {
-                  "signature": { "doubleStrikePct": 0.5, "healPerHit": 8, "healPerHitCap": 24 }
-                }
-              }
-            ]
-          },
-
-          {
-            "id": "pyro_burn",
-            "branch": "pyromancy",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Cinderbrand",
-            "icon": "burn",
-            "rankDescriptions": [
-              "Fire ignites the target, dealing 8 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 16 deterministic Burning damage over 4s.",
-              "Fire ignites the target, dealing 24 deterministic Burning damage over 4s."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "burnDamage": 8, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 16, "burnDuration": 4 } } },
-              { "abilities": { "fire": { "burnDamage": 24, "burnDuration": 4 } } }
-            ]
-          },
-          {
-            "id": "pyro_splash",
-            "branch": "pyromancy",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Ember Splash",
-            "icon": "splash",
-            "rankDescriptions": [
-              "Fire impacts splash 35% damage to all nearby enemies within 3.0m.",
-              "Fire impacts splash 60% damage to all nearby enemies within 3.0m."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "splashPct": 0.35, "splashRadius": 3.0 } } },
-              { "abilities": { "fire": { "splashPct": 0.6, "splashRadius": 3.0 } } }
-            ]
-          },
-          {
-            "id": "pyro_haste",
-            "branch": "pyromancy",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_burn"],
-            "name": "Kindled Cadence",
-            "icon": "haste",
-            "rankDescriptions": [
-              "Fire cooldown -12% and Fire cast time -15%.",
-              "Fire cooldown -22% and Fire cast time -30%."
-            ],
-            "rankEffects": [
-              { "abilities": { "fire": { "cooldownPct": -0.12, "castTimePct": -0.15 } } },
-              { "abilities": { "fire": { "cooldownPct": -0.22, "castTimePct": -0.3 } } }
-            ]
-          },
-          {
-            "id": "pyro_stoke",
-            "branch": "pyromancy",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_splash"],
-            "name": "Thermal Surge",
-            "icon": "surge",
-            "rankDescriptions": [
-              "Sword and Fire deal +10% bonus damage to Burning targets.",
-              "Sword and Fire deal +20% bonus damage to Burning targets."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.1 }, "fire": { "vsBurningDmgPct": 0.1 } } },
-              { "abilities": { "sword": { "vsBurningDmgPct": 0.2 }, "fire": { "vsBurningDmgPct": 0.2 } } }
-            ]
-          },
-          {
-            "id": "pyro_choice_cast",
-            "branch": "pyromancy",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["pyro_haste"],
-            "name": "Flame Discipline",
-            "icon": "flame",
-            "options": [
-              {
-                "id": "firestarter",
-                "name": "Firestarter",
-                "description": "Fire and Pyroclasm can be cast while moving without interrupting your stride.",
-                "icon": "stride",
-                "effect": {
-                  "abilities": {
-                    "fire": { "castWhileMoving": true },
-                    "signature": { "castWhileMoving": true }
-                  }
-                }
+                "id": "executioners_march", "name": "Executioner's March", "icon": "march",
+                "description": "Each kill restores 12 vitality and makes you 25% faster for 4 seconds.",
+                "effect": { "passives": { "killSurge": { "heal": 12, "speedPct": 0.25, "seconds": 4 } } }
               },
               {
-                "id": "seared_earth",
-                "name": "Seared Earth",
-                "description": "Pyroclasm blast radius grows by +1.0m (4.2m total) and slows hit foes by 30% for 3s.",
-                "icon": "pyroclasm",
-                "effect": {
-                  "abilities": {
-                    "signature": { "radiusFlat": 1.0, "slowPct": 0.3, "slowDuration": 3 }
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "id": "pyro_siphon",
-            "branch": "pyromancy",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_stoke"],
-            "name": "Cauterize",
-            "icon": "cauterize",
-            "rankDescriptions": [
-              "Defeating a Burning enemy restores 8 vitality and shaves 1.0s off Pyroclasm.",
-              "Defeating a Burning enemy restores 15 vitality and shaves 2.0s off Pyroclasm."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "cauterize",
-                    "name": "Cauterize",
-                    "trigger": { "on": "killBurning" },
-                    "response": { "kind": "healAndShave", "healFlat": 8, "shaveActions": ["signature"], "shaveSeconds": 1.0 }
-                  }
-                ]
+                "id": "war_banner", "name": "War Banner", "icon": "warBanner",
+                "description": "Plant a banner. Near it you hit 30% harder and slowly heal, for 8 seconds.",
+                "effect": { "abilities": { "key8": { "name": "War Banner", "kind": "zone", "at": "hero", "icon": "warBanner", "color": "#ff9a6a", "description": "Plant a banner. Near it you hit 30% harder and slowly heal, for 8 seconds.", "seconds": 8, "radius": 4.2, "every": 0.5, "healPct": 0.015, "empowerPct": 0.3, "cooldown": 18, "range": 0, "windup": 0.24, "recovery": 0.5, "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "war-banner" } } }
               },
               {
-                "procs": [
-                  {
-                    "id": "cauterize",
-                    "name": "Cauterize",
-                    "trigger": { "on": "killBurning" },
-                    "response": { "kind": "healAndShave", "healFlat": 15, "shaveActions": ["signature"], "shaveSeconds": 2.0 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "pyro_overload",
-            "branch": "pyromancy",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["pyro_choice_cast", "pyro_siphon"],
-            "requiresMode": "any",
-            "name": "Molten Cascade",
-            "icon": "overload",
-            "rankDescriptions": [
-              "Every 2nd Fire cast empowers your next Fire or Pyroclasm for +25% damage (10s window).",
-              "Every 2nd Fire cast empowers your next Fire or Pyroclasm for +45% damage (10s window)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "molten_cascade",
-                    "name": "Molten Cascade",
-                    "trigger": { "on": "castNth", "n": 2, "actions": ["fire"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.25, "duration": 10 }
-                  }
-                ]
+                "id": "quick_bash", "name": "Quick Bash", "icon": "quickBash",
+                "description": "Shield Bash is ready 3 seconds sooner.",
+                "effect": { "abilities": { "interrupt": { "cooldown": 4 } } }
               },
               {
-                "procs": [
-                  {
-                    "id": "molten_cascade",
-                    "name": "Molten Cascade",
-                    "trigger": { "on": "castNth", "n": 2, "actions": ["fire"] },
-                    "response": { "kind": "empowerNext", "actions": ["fire", "signature"], "dmgPct": 0.45, "duration": 10 }
-                  }
-                ]
+                "id": "hammer_of_dawn", "name": "Hammer of Dawn", "icon": "hammerOfDawn", "cost": 2,
+                "description": "The banner lands with a pillar of light that hurts and stuns everyone around it.",
+                "effect": { "abilities": { "key8": { "impact": { "damage": 50, "wardenDamage": 36, "stun": { "seconds": 2, "warden": 1 } } } } }
               }
             ]
+          }
+        ]
+      },
+      "mage": {
+        "name": "Mage",
+        "tagline": "Burns groups or freezes them solid, from a safe distance.",
+        "color": "#a78bf0",
+        "portrait": "/assets/portraits/mage.webp",
+        "assetKey": "mage",
+        "height": 1.95,
+        "maxHp": 100,
+        "weapons": { "main": { "assetKey": "staff" } },
+        "abilities": {
+          "attack": {
+            "name": "Fire", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
+            "description": "A quick bolt of fire from range.",
+            "damage": 15, "wardenDamage": 10, "cooldown": 0.55, "range": 8.5,
+            "windup": 0.2, "recovery": 0.5, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
+          },
+          "interrupt": {
+            "name": "Frostbolt", "kind": "bolt", "icon": "freeze", "color": "#9fd8f0", "projectile": "frost",
+            "description": "Freeze an enemy for 6 seconds and interrupt its cast.",
+            "damage": 10, "wardenDamage": 7, "cooldown": 7.5, "range": 8.5,
+            "interrupts": true, "freeze": { "seconds": 6, "warden": 3.5 },
+            "windup": 0.48, "recovery": 0.78, "clip": "Spellcast_Raise", "clipSpeed": 4.3
+          },
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
+          }
+        },
+        "signatures": [
+          {
+            "id": "pyroclasm", "name": "Pyroclasm", "path": "Fire", "kind": "blast", "icon": "pyroclasm", "color": "#ff7a3d",
+            "description": "Blow up an area and set every enemy in it on fire.",
+            "damage": 44, "wardenDamage": 32, "cooldown": 12, "range": 8.5, "radius": 3.2,
+            "burn": { "damage": 24, "seconds": 4 },
+            "windup": 0.42, "recovery": 0.72, "clip": "Spellcast_Shoot", "clipSpeed": 2.1, "sound": "pyroclasm"
           },
           {
-            "id": "pyro_keystone",
-            "branch": "pyromancy",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["pyro_overload"],
-            "name": "Ashen Conduit",
-            "icon": "keystone_pyromancy",
-            "rankDescriptions": [
-              "Pyroclasm and empowered Fire casts detonate active Burning for 150% of its remaining damage instantly, then re-ignite the target."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "signature": { "detonateBurnPct": 1.5, "reigniteBurn": true },
-                  "fire": { "empoweredDetonateBurnPct": 1.5, "reigniteBurn": true }
-                }
-              }
-            ]
-          },
-
-          {
-            "id": "rime_shatter",
-            "branch": "rimeguard",
-            "tier": 1,
-            "col": 0,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "active",
-            "maxRank": 3,
-            "requires": [],
-            "name": "Shatter",
-            "icon": "shatter",
-            "rankDescriptions": [
-              "Sword, Fire, and Signature deal +12% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +24% bonus damage to Frozen enemies.",
-              "Sword, Fire, and Signature deal +36% bonus damage to Frozen enemies."
-            ],
-            "rankEffects": [
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.12 }, "fire": { "vsFrozenDmgPct": 0.12 }, "signature": { "vsFrozenDmgPct": 0.12 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.24 }, "fire": { "vsFrozenDmgPct": 0.24 }, "signature": { "vsFrozenDmgPct": 0.24 } } },
-              { "abilities": { "sword": { "vsFrozenDmgPct": 0.36 }, "fire": { "vsFrozenDmgPct": 0.36 }, "signature": { "vsFrozenDmgPct": 0.36 } } }
-            ]
-          },
-          {
-            "id": "rime_breaker",
-            "branch": "rimeguard",
-            "tier": 1,
-            "col": 1,
-            "pointsGate": 0,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": [],
-            "name": "Spellbreaker's Focus",
-            "icon": "interrupt",
-            "rankDescriptions": [
-              "Interrupting an enemy cast refunds 30% of that ability's cooldown and restores 8 vitality.",
-              "Interrupting an enemy cast refunds 55% of that ability's cooldown and restores 15 vitality."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "spellbreakers_focus",
-                    "name": "Spellbreaker's Focus",
-                    "trigger": { "on": "interrupt" },
-                    "response": { "kind": "refundAndHeal", "refundFraction": 0.3, "healFlat": 8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "spellbreakers_focus",
-                    "name": "Spellbreaker's Focus",
-                    "trigger": { "on": "interrupt" },
-                    "response": { "kind": "refundAndHeal", "refundFraction": 0.55, "healFlat": 15 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "rime_reach",
-            "branch": "rimeguard",
-            "tier": 2,
-            "col": 0,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_shatter"],
-            "name": "Biting Cold",
-            "icon": "frost",
-            "rankDescriptions": [
-              "Frostbolt cooldown -12% and Frostbolt cast time -15%.",
-              "Frostbolt cooldown -24% and Frostbolt cast time -30%."
-            ],
-            "rankEffects": [
-              { "abilities": { "freeze": { "cooldownPct": -0.12, "castTimePct": -0.15 } } },
-              { "abilities": { "freeze": { "cooldownPct": -0.24, "castTimePct": -0.3 } } }
-            ]
-          },
-          {
-            "id": "rime_aegis",
-            "branch": "rimeguard",
-            "tier": 2,
-            "col": 1,
-            "pointsGate": 2,
-            "oathOnly": false,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_breaker"],
-            "name": "Glacial Aegis",
-            "icon": "aegis",
-            "rankDescriptions": [
-              "Ward lasts +0.5s longer and chills enemies within 4.0m (30% slow for 4s).",
-              "Ward lasts +1.0s longer and chills enemies within 4.0m (30% slow for 4s)."
-            ],
-            "rankEffects": [
-              { "abilities": { "buff": { "wardDurationFlat": 0.5, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } },
-              { "abilities": { "buff": { "wardDurationFlat": 1.0, "wardChillRadius": 4.0, "wardChillSlowPct": 0.3, "wardChillDuration": 4 } } }
-            ]
-          },
-          {
-            "id": "rime_choice_sustain",
-            "branch": "rimeguard",
-            "tier": 3,
-            "col": 0,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "choice",
-            "maxRank": 1,
-            "requires": ["rime_reach"],
-            "name": "Frozen Heart",
-            "icon": "heart",
-            "options": [
-              {
-                "id": "permafrost_spread",
-                "name": "Permafrost Spread",
-                "description": "Frostbolt splashes 50% duration Freeze to 1 additional nearby enemy within 3.2m.",
-                "icon": "glacialNova",
-                "effect": {
-                  "abilities": {
-                    "freeze": { "freezeSplashCount": 1, "freezeSplashDurationPct": 0.5, "freezeSplashRadius": 3.2 }
-                  }
-                }
-              },
-              {
-                "id": "renewal_echo",
-                "name": "Renewal Echo",
-                "description": "Casting Heal leaves a 12s Echo that erupts for +28 vitality if your health drops below 40%.",
-                "icon": "heal",
-                "effect": {
-                  "procs": [
-                    {
-                      "id": "renewal_echo",
-                      "name": "Renewal Echo",
-                      "trigger": { "on": "healCast" },
-                      "response": { "kind": "renewalEcho", "duration": 12, "hpThreshold": 0.4, "healFlat": 28 }
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "id": "rime_fortress",
-            "branch": "rimeguard",
-            "tier": 3,
-            "col": 1,
-            "pointsGate": 4,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_aegis"],
-            "name": "Icebound Bulwark",
-            "icon": "fortress",
-            "rankDescriptions": [
-              "Gain +15 maximum vitality, and Frostbolt & Glacial Nova deal +30% damage while Ward is active.",
-              "Gain +30 maximum vitality, and Frostbolt & Glacial Nova deal +60% damage while Ward is active."
-            ],
-            "rankEffects": [
-              { "stats": { "maxHpFlat": 15 }, "abilities": { "freeze": { "whileWardDmgPct": 0.3 }, "signature": { "whileWardDmgPct": 0.3 } } },
-              { "stats": { "maxHpFlat": 30 }, "abilities": { "freeze": { "whileWardDmgPct": 0.6 }, "signature": { "whileWardDmgPct": 0.6 } } }
-            ]
-          },
-          {
-            "id": "rime_snap",
-            "branch": "rimeguard",
-            "tier": 4,
-            "col": 0.5,
-            "pointsGate": 7,
-            "oathOnly": true,
-            "shape": "passive",
-            "maxRank": 2,
-            "requires": ["rime_choice_sustain", "rime_fortress"],
-            "requiresMode": "any",
-            "name": "Flash Freeze",
-            "icon": "snap",
-            "rankDescriptions": [
-              "Shattering a Frozen enemy shaves 1.0s off Glacial Nova and empowers your next Sword or Fire for +20% damage (6s ICD).",
-              "Shattering a Frozen enemy shaves 2.0s off Glacial Nova and empowers your next Sword or Fire for +35% damage (6s ICD)."
-            ],
-            "rankEffects": [
-              {
-                "procs": [
-                  {
-                    "id": "flash_freeze",
-                    "name": "Flash Freeze",
-                    "trigger": { "on": "shatter", "icd": 6 },
-                    "response": { "kind": "shaveAndEmpower", "shaveActions": ["signature"], "shaveSeconds": 1.0, "empowerActions": ["sword", "fire"], "dmgPct": 0.2, "duration": 8 }
-                  }
-                ]
-              },
-              {
-                "procs": [
-                  {
-                    "id": "flash_freeze",
-                    "name": "Flash Freeze",
-                    "trigger": { "on": "shatter", "icd": 6 },
-                    "response": { "kind": "shaveAndEmpower", "shaveActions": ["signature"], "shaveSeconds": 2.0, "empowerActions": ["sword", "fire"], "dmgPct": 0.35, "duration": 8 }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "rime_keystone",
-            "branch": "rimeguard",
-            "tier": 5,
-            "col": 0.5,
-            "pointsGate": 9,
-            "oathOnly": true,
-            "shape": "keystone",
-            "maxRank": 1,
-            "requires": ["rime_snap"],
-            "name": "Undying Bastion",
-            "icon": "keystone_rimeguard",
-            "rankDescriptions": [
-              "A lethal blow leaves you at 1 vitality and triggers a free 4s Ward & Glacial Nova pulse (90s ICD); Glacial Nova deals +80% bonus damage to Frozen enemies."
-            ],
-            "rankEffects": [
-              {
-                "abilities": {
-                  "signature": { "vsFrozenDmgPct": 0.8 }
-                },
-                "procs": [
-                  {
-                    "id": "undying_bastion",
-                    "name": "Undying Bastion",
-                    "trigger": { "on": "lethalHit", "icd": 90 },
-                    "response": { "kind": "cheatDeath", "wardDuration": 4, "triggerNova": true }
-                  }
-                ]
-              }
-            ]
+            "id": "glacialNova", "name": "Glacial Nova", "path": "Frost", "kind": "burst", "icon": "glacialNova", "color": "#7ecdf2",
+            "description": "Freeze and interrupt every enemy around you, and gain a brief Ward.",
+            "damage": 24, "wardenDamage": 17, "cooldown": 12, "range": 4.5, "radius": 4.5,
+            "interrupts": true, "freeze": { "seconds": 3.5, "warden": 2.5 }, "wardSeconds": 1.5,
+            "windup": 0.14, "recovery": 0.52, "clip": "Spellcast_Raise", "clipSpeed": 3.4, "sound": "glacial-nova"
           }
         ],
-        "presets": {
-          "vanguard": {
-            "name": "Vanguard Duelist",
-            "description": "Cleaving Sword tempo, Crimson Tempest double-Whirlwind, and Cinderbrand Fire splash.",
-            "oath": "vanguard",
-            "ranks": {
-              "core_vigor": 2,
-              "core_relic": 1,
-              "van_cleave": 2,
-              "van_edge": 2,
-              "van_sunder": 2,
-              "van_choice_tempo": 1,
-              "van_bleed": 2,
-              "van_keystone": 1,
-              "pyro_burn": 2
-            },
-            "choices": {
-              "van_choice_tempo": "relentless_flurry"
-            }
+        "tree": [
+          {
+            "name": "Fire",
+            "skills": [
+              {
+                "id": "firestarter", "name": "Firestarter", "icon": "stride",
+                "description": "Cast Fire and your key 6 spell while moving, and Fire hits 15% harder.",
+                "effect": { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.15 }, "signature": { "castWhileMoving": true } } }
+              },
+              {
+                "id": "flame_wall", "name": "Flame Wall", "icon": "flameWall",
+                "description": "Draw a burning wall. Whoever stands in it catches fire, for 6 seconds.",
+                "effect": { "abilities": { "key3": { "name": "Flame Wall", "kind": "zone", "at": "target", "icon": "flameWall", "color": "#ff7a2a", "description": "Draw a burning wall. Whoever stands in it catches fire, for 6 seconds.", "damage": 7, "wardenDamage": 5, "seconds": 6, "radius": 1.3, "length": 7, "every": 0.5, "burn": { "damage": 15, "seconds": 3 }, "cooldown": 12, "range": 8.5, "windup": 0.3, "recovery": 0.56, "clip": "Spellcast_Shoot", "clipSpeed": 2.4, "sound": "flame-wall" } } }
+              },
+              {
+                "id": "ember_splash", "name": "Ember Splash", "icon": "splash",
+                "description": "Fire also hits enemies near the target for 60% damage.",
+                "effect": { "abilities": { "attack": { "splash": { "pct": 0.6, "radius": 3 } } } }
+              },
+              {
+                "id": "meteor_shower", "name": "Meteor Shower", "icon": "meteorShower", "cost": 2,
+                "description": "Your key 6 spell is followed by five small meteors.",
+                "effect": { "abilities": { "signature": { "meteors": { "count": 5, "pct": 0.45, "radius": 2.2, "every": 0.35 } } } }
+              }
+            ]
           },
-          "pyromancy": {
-            "name": "Ashen Pyromancer",
-            "description": "Mobile Firestarter casts, Ashen Conduit burn detonations, and Frost Shatter burst.",
-            "oath": "pyromancy",
-            "ranks": {
-              "core_stride": 2,
-              "pyro_burn": 3,
-              "pyro_splash": 1,
-              "pyro_haste": 2,
-              "pyro_choice_cast": 1,
-              "pyro_overload": 2,
-              "pyro_keystone": 1,
-              "rime_shatter": 2,
-              "rime_breaker": 1
-            },
-            "choices": {
-              "pyro_choice_cast": "firestarter"
-            }
+          {
+            "name": "Frost",
+            "skills": [
+              {
+                "id": "shatter", "name": "Shatter", "icon": "shatter",
+                "description": "Fire and your key 6 spell deal 50% more damage to frozen enemies.",
+                "effect": { "abilities": { "attack": { "vsFrozenPct": 0.5 }, "signature": { "vsFrozenPct": 0.5 } } }
+              },
+              {
+                "id": "blizzard", "name": "Blizzard", "icon": "blizzard",
+                "description": "A snowstorm slows and hurts everyone inside it for 5 seconds.",
+                "effect": { "abilities": { "key7": { "name": "Blizzard", "kind": "zone", "at": "target", "icon": "blizzard", "color": "#9fdcff", "description": "A snowstorm slows and hurts everyone inside it for 5 seconds.", "damage": 7, "wardenDamage": 5, "seconds": 5, "radius": 3.8, "every": 0.5, "slowSeconds": 0.8, "cooldown": 14, "range": 9, "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 4.3, "sound": "blizzard" } } }
+              },
+              {
+                "id": "cold_snap", "name": "Cold Snap", "icon": "coldSnap",
+                "description": "Frostbolt also freezes the enemies next to its target.",
+                "effect": { "abilities": { "interrupt": { "splash": { "pct": 0.6, "radius": 2.8, "statuses": true } } } }
+              },
+              {
+                "id": "icy_death", "name": "Icy Death", "icon": "icyDeath", "cost": 2,
+                "description": "A frozen enemy bursts when it dies and hurts everyone close by.",
+                "effect": { "passives": { "icyDeath": { "damage": 45, "radius": 3.6 } } }
+              }
+            ]
           },
-          "rimeguard": {
-            "name": "Rimeguard Tactician",
-            "description": "Permafrost freeze chains, Shatter combos, Undying Bastion cheat-death, and Cleaving Edge.",
-            "oath": "rimeguard",
-            "ranks": {
-              "core_vigor": 2,
-              "core_relic": 1,
-              "rime_shatter": 3,
-              "rime_breaker": 1,
-              "rime_reach": 2,
-              "rime_choice_sustain": 1,
-              "rime_snap": 2,
-              "rime_keystone": 1,
-              "van_cleave": 2
-            },
-            "choices": {
-              "rime_choice_sustain": "permafrost_spread"
-            }
+          {
+            "name": "Arcane",
+            "skills": [
+              {
+                "id": "clear_mind", "name": "Clear Mind", "icon": "clearMind",
+                "description": "All your abilities are ready 20% sooner.",
+                "effect": { "passives": { "cooldownPct": 0.2 } }
+              },
+              {
+                "id": "blink", "name": "Blink", "icon": "blink",
+                "description": "Jump 6 metres away and leave a mirror image that enemies attack.",
+                "effect": { "abilities": { "key8": { "name": "Blink", "kind": "blink", "icon": "blink", "color": "#c9a6ff", "description": "Jump 6 metres away and leave a mirror image that enemies attack.", "distance": 6, "image": { "kind": "image", "seconds": 5 }, "cooldown": 11, "range": 0, "windup": 0.08, "recovery": 0.26, "clip": "Spellcasting", "clipSpeed": 2.4, "sound": "blink" } }, "companions": ["image"] }
+              },
+              {
+                "id": "unstable_ward", "name": "Unstable Ward", "icon": "unstableWard",
+                "description": "When Ward ends, it bursts and throws enemies back.",
+                "effect": { "passives": { "wardBurst": { "damage": 40, "radius": 4.5, "push": 3 } } }
+              },
+              {
+                "id": "echo", "name": "Echo", "icon": "echo", "cost": 2,
+                "description": "Every fourth spell is cast a second time by itself.",
+                "effect": { "passives": { "echoEvery": 4 } }
+              }
+            ]
           }
-        }
+        ]
+      },
+      "berserker": {
+        "name": "Berserker",
+        "tagline": "Gets more dangerous the closer to death.",
+        "color": "#f08a45",
+        "portrait": "/assets/portraits/berserker.webp",
+        "assetKey": "barbarian",
+        "height": 2.0,
+        "maxHp": 145,
+        "weapons": { "main": { "assetKey": "axe" } },
+        "passives": { "lowHealthPowerPct": 0.4 },
+        "abilities": {
+          "attack": {
+            "name": "Axe Swing", "kind": "melee", "icon": "axe", "color": "#f0b27a",
+            "description": "Slow and heavy. Hits everyone in front of you.",
+            "damage": 19, "wardenDamage": 13, "cooldown": 0.6, "range": 3.5, "arcDegrees": 130,
+            "windup": 0.2, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "axe"
+          },
+          "interrupt": {
+            "name": "Skullcrack", "kind": "melee", "icon": "skullcrack", "color": "#f2c65a",
+            "description": "Charge in with a headbutt that stuns and interrupts a cast.",
+            "damage": 18, "wardenDamage": 13, "cooldown": 7, "range": 6.5, "rush": true,
+            "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.8 },
+            "windup": 0.24, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.6, "sound": "bash"
+          },
+          "guard": {
+            "name": "Bloodthirst", "kind": "lifesteal", "icon": "bloodthirst", "color": "#e06a5f",
+            "description": "For 7 seconds, your hits heal you for 30% of the damage they deal.",
+            "seconds": 7, "lifestealPct": 0.3, "cooldown": 16, "range": 0,
+            "windup": 0.2, "recovery": 0.45, "clip": "Cheer", "clipSpeed": 2.4
+          }
+        },
+        "signatures": [
+          {
+            "id": "bloodFrenzy", "name": "Blood Frenzy", "short": "Frenzy", "kind": "frenzy", "icon": "frenzy", "color": "#e5533f",
+            "description": "Attack 45% faster for 7 seconds, but take 25% more damage.",
+            "seconds": 7, "attackTimeMult": 0.55, "damageTakenMult": 1.25, "cooldown": 17, "range": 0,
+            "windup": 0.2, "recovery": 0.4, "clip": "Cheer", "clipSpeed": 2.4, "sound": "frenzy"
+          }
+        ],
+        "tree": [
+          {
+            "name": "Rage",
+            "skills": [
+              {
+                "id": "blood_price", "name": "Blood Price", "icon": "surge",
+                "description": "Missing health makes you up to 80% stronger instead of 40%.",
+                "effect": { "passives": { "lowHealthPowerPct": 0.8 } }
+              },
+              {
+                "id": "war_cry", "name": "War Cry", "icon": "warCry",
+                "description": "A roar makes nearby enemies cower for 2 seconds, and your next five swings hit 40% harder.",
+                "effect": { "abilities": { "key3": { "name": "War Cry", "kind": "burst", "icon": "warCry", "color": "#ff8a5c", "description": "A roar makes nearby enemies cower for 2 seconds, and your next five swings hit 40% harder.", "damage": 8, "wardenDamage": 6, "cooldown": 13, "range": 5.5, "radius": 5.5, "interrupts": true, "stun": { "seconds": 2, "warden": 0.8 }, "empower": { "hits": 5, "pct": 0.4 }, "windup": 0.2, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2.4, "sound": "war-cry" } } }
+              },
+              {
+                "id": "red_mist", "name": "Red Mist", "icon": "redMist",
+                "description": "Each kill makes Blood Frenzy last 3 seconds longer.",
+                "effect": { "passives": { "frenzyPerKill": 3 } }
+              },
+              {
+                "id": "undying_rage", "name": "Undying Rage", "icon": "undyingRage", "cost": 2,
+                "description": "You cannot die while Blood Frenzy lasts.",
+                "effect": { "passives": { "undyingFrenzy": true } }
+              }
+            ]
+          },
+          {
+            "name": "Axe",
+            "skills": [
+              {
+                "id": "finish_them", "name": "Finish Them", "icon": "execute",
+                "description": "Axe Swing deals 70% more damage to enemies below 35% health.",
+                "effect": { "abilities": { "attack": { "execute": { "below": 0.35, "pct": 0.7 } } } }
+              },
+              {
+                "id": "thrown_axe", "name": "Thrown Axe", "icon": "thrownAxe",
+                "description": "The axe flies out and comes back, and hits everyone on its way both times.",
+                "effect": { "abilities": { "key7": { "name": "Thrown Axe", "kind": "line", "icon": "thrownAxe", "color": "#ffb46a", "description": "The axe flies out and comes back, and hits everyone on its way both times.", "damage": 26, "wardenDamage": 19, "cooldown": 9, "range": 8.5, "length": 9.5, "width": 2.2, "returnsAfter": 0.55, "windup": 0.22, "recovery": 0.5, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "thrown-axe" } } }
+              },
+              {
+                "id": "full_circle", "name": "Full Circle", "icon": "fullCircle",
+                "description": "Axe Swing hits all around you, not only in front.",
+                "effect": { "abilities": { "attack": { "arcDegrees": 360 } } }
+              },
+              {
+                "id": "no_rest", "name": "No Rest", "icon": "noRest", "cost": 2,
+                "description": "A kill makes Thrown Axe and Skullcrack ready at once.",
+                "effect": { "passives": { "readyOnKill": ["interrupt", "key7"] } }
+              }
+            ]
+          },
+          {
+            "name": "Earth",
+            "skills": [
+              {
+                "id": "vaulting_leap", "name": "Vaulting Leap", "icon": "leap",
+                "description": "Skullcrack reaches 8.5m and slams everyone where you land.",
+                "effect": { "abilities": { "interrupt": { "range": 8.5, "splash": { "pct": 1, "radius": 3 } } } }
+              },
+              {
+                "id": "earthsplitter", "name": "Earthsplitter", "icon": "earthsplitter",
+                "description": "A crack races along the floor, hurting and slowing everyone above it.",
+                "effect": { "abilities": { "key8": { "name": "Earthsplitter", "kind": "line", "icon": "earthsplitter", "color": "#ff8f4a", "description": "A crack races along the floor, hurting and slowing everyone above it.", "damage": 40, "wardenDamage": 29, "cooldown": 11, "range": 9, "length": 10.5, "width": 2.4, "slowSeconds": 3, "windup": 0.3, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.25, "sound": "earthsplitter" } } }
+              },
+              {
+                "id": "aftershock", "name": "Aftershock", "icon": "aftershock",
+                "description": "Where Skullcrack lands, the ground strikes again a second later.",
+                "effect": { "abilities": { "interrupt": { "aftershock": { "after": 1, "pct": 1.4, "radius": 3.2 } } } }
+              },
+              {
+                "id": "three_fissures", "name": "Three Fissures", "icon": "threeFissures", "cost": 2,
+                "description": "Earthsplitter runs in three directions and leaves the cracks burning.",
+                "effect": { "abilities": { "key8": { "fan": { "count": 3, "degrees": 28 }, "burn": { "damage": 24, "seconds": 4 } } } }
+              }
+            ]
+          }
+        ]
+      },
+      "beastmaster": {
+        "name": "Beastmaster",
+        "tagline": "Fights from range while beasts hold enemies up close.",
+        "color": "#74c8a0",
+        "portrait": "/assets/portraits/beastmaster.webp",
+        "assetKey": "ranger",
+        "height": 1.9,
+        "maxHp": 100,
+        "weapons": { "main": { "assetKey": "crossbow" } },
+        "companions": ["wolf", "bull"],
+        "abilities": {
+          "attack": {
+            "name": "Crossbow Shot", "short": "Crossbow", "kind": "bolt", "icon": "crossbow", "color": "#f0e2c4", "projectile": "arrow",
+            "description": "Steady damage from range.",
+            "damage": 10, "wardenDamage": 8, "cooldown": 0.5, "range": 8.5,
+            "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5
+          },
+          "interrupt": {
+            "name": "Silencing Shot", "short": "Silence", "kind": "bolt", "icon": "silence", "color": "#8fe0c4", "projectile": "silence",
+            "description": "Interrupt a cast from range and stun the enemy.",
+            "damage": 12, "wardenDamage": 9, "cooldown": 7.5, "range": 9,
+            "interrupts": true, "stun": { "seconds": 1.6, "warden": 0.8 },
+            "windup": 0.24, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.7
+          },
+          "guard": {
+            "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage to you for 8 seconds and hit 40% harder.",
+            "seconds": 8, "cooldown": 18, "range": 0,
+            "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
+          }
+        },
+        "signatures": [
+          {
+            "id": "callThePack", "name": "Call the Pack", "short": "The Pack", "kind": "pack", "icon": "pack", "color": "#74c8a0",
+            "description": "Summon the bull, bring back fallen beasts and send them all into a frenzy for 6 seconds.",
+            "seconds": 6, "cooldown": 14, "range": 0,
+            "windup": 0.3, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2, "sound": "howl"
+          }
+        ],
+        "tree": [
+          {
+            "name": "Pack",
+            "skills": [
+              {
+                "id": "second_bite", "name": "Second Bite", "icon": "bite",
+                "description": "Every sixth Crossbow Shot, your beasts strike that enemy too.",
+                "effect": { "passives": { "packStrikeEvery": 6 } }
+              },
+              {
+                "id": "go_for_the_throat", "name": "Go for the Throat", "icon": "throat",
+                "description": "All your beasts leap at your target at once.",
+                "effect": { "abilities": { "key3": { "name": "Go for the Throat", "short": "Throat", "kind": "pounce", "icon": "throat", "color": "#8fe0b0", "description": "All your beasts leap at your target at once.", "beastPct": 2, "cooldown": 10, "range": 11, "windup": 0.2, "recovery": 0.42, "clip": "Cheer", "clipSpeed": 2.4, "sound": "throat" } } }
+              },
+              {
+                "id": "stampede", "name": "Stampede", "icon": "pack",
+                "description": "Call the Pack also brings two more wolves for 6 seconds.",
+                "effect": { "abilities": { "signature": { "extraBeasts": { "kind": "wolf", "count": 2, "seconds": 6 } } } }
+              },
+              {
+                "id": "alpha", "name": "Alpha", "icon": "alpha", "cost": 2,
+                "description": "Your wolf grows: 60% tougher, 25% stronger, and hard to miss.",
+                "effect": { "companionStats": { "wolf": { "name": "Alpha", "height": 1.6, "maxHp": 77, "damage": 10, "wardenDamage": 10 } } }
+              }
+            ]
+          },
+          {
+            "name": "Forest",
+            "skills": [
+              {
+                "id": "shared_healing", "name": "Shared Healing", "icon": "heal",
+                "description": "Heal also restores your beasts, and you all take 30% less damage for 4 seconds.",
+                "effect": { "passives": { "sharedHealing": { "damageTakenMult": 0.7, "seconds": 4 } } }
+              },
+              {
+                "id": "thorn_snare", "name": "Thorn Snare", "icon": "thornSnare",
+                "description": "Thorns burst from the floor and hold up to three enemies for 4 seconds.",
+                "effect": { "abilities": { "key7": { "name": "Thorn Snare", "kind": "zone", "at": "target", "icon": "thornSnare", "color": "#7fd08a", "description": "Thorns burst from the floor and hold up to three enemies for 4 seconds.", "damage": 5, "wardenDamage": 4, "seconds": 5, "radius": 2.3, "every": 0.5, "snare": { "count": 3, "seconds": 4, "warden": 1.5 }, "cooldown": 13, "range": 9, "windup": 0.24, "recovery": 0.5, "clip": "Spellcast_Raise", "clipSpeed": 4.3, "sound": "thorn-snare" } } }
+              },
+              {
+                "id": "thick_hide", "name": "Thick Hide", "icon": "thickHide",
+                "description": "Your beasts have 40% more health.",
+                "effect": { "passives": { "beastHpPct": 0.4 } }
+              },
+              {
+                "id": "forest_guardian", "name": "Forest Guardian", "icon": "stag", "cost": 2,
+                "description": "A stag joins the pack and heals whoever is hurt.",
+                "effect": { "companions": ["stag"] }
+              }
+            ]
+          },
+          {
+            "name": "Hunt",
+            "skills": [
+              {
+                "id": "long_shot", "name": "Long Shot", "icon": "longShot",
+                "description": "Crossbow Shot reaches 2m farther and hits 15% harder.",
+                "effect": { "abilities": { "attack": { "range": 10.5, "damagePct": 0.15 } } }
+              },
+              {
+                "id": "volley", "name": "Volley", "icon": "volley",
+                "description": "Bolts rain on one spot for 3 seconds.",
+                "effect": { "abilities": { "key8": { "name": "Volley", "kind": "zone", "at": "target", "icon": "volley", "color": "#f0e2c4", "description": "Bolts rain on one spot for 3 seconds.", "damage": 9, "wardenDamage": 7, "seconds": 3, "radius": 2.9, "every": 0.3, "cooldown": 12, "range": 10, "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.4, "sound": "volley" } } }
+              },
+              {
+                "id": "piercing_bolt", "name": "Piercing Bolt", "icon": "piercingBolt",
+                "description": "Your shots go through and hit the enemies behind.",
+                "effect": { "abilities": { "attack": { "pierce": { "length": 5, "width": 2, "pct": 0.75 } } } }
+              },
+              {
+                "id": "hunters_mark", "name": "Hunter's Mark", "icon": "huntersMark", "cost": 2,
+                "description": "Your target takes 25% more damage from you and your beasts.",
+                "effect": { "passives": { "markPct": 0.25 } }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "companions": {
+      "wolf": {
+        "name": "Wolf",
+        "role": "striker",
+        "description": "Attacks whatever you attack.",
+        "assetKey": "wolf",
+        "height": 1.15,
+        "color": "#b9c4d6",
+        "maxHp": 48,
+        "damage": 8,
+        "wardenDamage": 8,
+        "speed": 4.9,
+        "attackRange": 1.7,
+        "attackCooldown": 1.1,
+        "windup": 0.3,
+        "from": "start",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "bull": {
+        "name": "Bull",
+        "role": "protector",
+        "description": "Stands between you and the nearest enemy.",
+        "assetKey": "bull",
+        "height": 1.5,
+        "color": "#d9a27c",
+        "maxHp": 85,
+        "damage": 9,
+        "wardenDamage": 8,
+        "speed": 4.2,
+        "attackRange": 2,
+        "attackCooldown": 2,
+        "windup": 0.4,
+        "from": "signature",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "stag": {
+        "name": "Stag",
+        "role": "healer",
+        "description": "Stays close and heals whoever is hurt.",
+        "assetKey": "stag",
+        "height": 1.95,
+        "color": "#d8c79a",
+        "maxHp": 60,
+        "healPct": 0.08,
+        "speed": 4.6,
+        "attackCooldown": 3,
+        "windup": 0.4,
+        "from": "start",
+        "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
+      "image": {
+        "name": "Mirror Image",
+        "role": "decoy",
+        "description": "Stands in for you while enemies attack it.",
+        "assetKey": "mage",
+        "height": 1.95,
+        "color": "#b79aff",
+        "maxHp": 60,
+        "speed": 1,
+        "attackCooldown": 1,
+        "windup": 0.1,
+        "from": "skill",
+        "returns": "summon",
+        "clips": { "idle": "Spellcasting", "walk": "Spellcasting", "run": "Spellcasting", "attack": "Spellcasting", "hit": "Hit_A", "death": "Death_A" }
       }
     }
   }

@@ -4,73 +4,80 @@
 // Keeping one definition here is what guarantees the headless run exercises
 // the same rules as the rendered game.
 
-export const EXIT_POSITION = { x: 0, z: 32.4 };
+// Where the road out of the forest reaches Ravenrest.
+export const EXIT_POSITION = { x: -9, z: -172 };
 export const EXIT_RADIUS = 2.4;
 export const DUNGEON_ENTRANCE = { x: 0, z: 26.8 };
-export const WARDEN_THRALL_SPAWNS = [
-  { id: 'warden-thrall-west', x: -4.2, z: -43 },
-  { id: 'warden-thrall-east', x: 4.2, z: -43 },
-];
 export const ROOM_ENTRY_CLEARANCE = 1.1;
-export const HEAL_FRACTION = 0.3;
 export const CONSUMABLE_HEAL = 30;
 export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
-export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4 };
+export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
+
+// Who answers in the village: the closest one in reach. But Rowan is who the hero
+// is looking for, so nobody walking past gets in between.
+export function whoAnswers(npcs, distanceTo) {
+  const near = npcs.map((npc) => ({ npc, distance: distanceTo(npc) }))
+    .filter(({ distance }) => distance <= INTERACT_RADII.npc)
+    .sort((first, second) => first.distance - second.distance);
+  return (near.find(({ npc }) => npc.role === 'Hunter') ?? near[0])?.npc ?? null;
+}
 
 export function isInterruptibleAttack(attack) {
-  return Boolean(attack && attack.kind === 'ground');
+  return Boolean(attack?.interruptible);
 }
 
-// Seconds a projectile spell spends in the air. Interrupting a cast takes
-// Frostbolt's cast time plus this, so enemy windups have to leave room for both.
-export function spellFlightSeconds(action, distance, speedPct = 0) {
-  const baseSpeed = action === 'fire' ? 18 : 15;
-  const speed = baseSpeed * Math.max(0.5, 1 + speedPct);
-  return Math.min(0.58, Math.max(0.18, distance / speed));
-}
+const PROJECTILE_SPEEDS = { fire: 18, frost: 15, arrow: 24, silence: 22 };
 
-// Boss interruptible ground casts; durations leave >= 0.4 s of human reaction
-// time before Frostbolt's cast and flight finish at maximum cast range.
-export const WARDEN_GROUND_CASTS = Object.freeze({
-  slam: Object.freeze({ duration: 1.35, range: 5.5 }),
-  soulCollapse: Object.freeze({ duration: 1.48, range: 8.5 }),
-});
+// Seconds a bolt spends in the air. Interrupting a cast from range takes the
+// ability's wind-up plus this, so enemy windups have to leave room for both.
+export function projectileFlightSeconds(projectile, distance) {
+  return Math.min(0.58, Math.max(0.18, distance / PROJECTILE_SPEEDS[projectile]));
+}
 
 // --- Gates ---------------------------------------------------------------
 
-export const PROGRESSION_GATES = {
-  north: { id: 'north-corridor', fromRoomId: 'hub', toRoomId: 'northHall' },
-  keep: { id: 'warden-corridor', fromRoomId: 'northLibrary', toRoomId: 'wardenKeep' },
+// What a corridor in world.json can ask for before its gate opens.
+const GATE_NEEDS = {
+  'both-seals': {
+    met: ({ seals }) => hasBranchSeals(seals),
+    message: 'Claim both branch seals to open the northern way.',
+  },
+  'west-seal': { met: ({ seals }) => seals.west, message: 'Take the western seal before you go.' },
+  'east-seal': { met: ({ seals }) => seals.east, message: 'Take the eastern seal before you go.' },
+  'archive-key': { met: ({ archiveKey }) => archiveKey, message: 'The Archive key opens this gate.' },
 };
+export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));
 
 export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
 
+// `livingIn(roomId)` counts the guardians still standing in a room.
 export function evaluateGateOpen({
-  gate, currentRoomId, livingInRoomCount, crossing, seals, archiveKey,
+  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey,
 }) {
   if (!gate || gate.open) return { ok: false, code: 'unavailable', message: '' };
   if (!gate.roomIds.includes(currentRoomId)) return { ok: false, code: 'wrong-room', message: '' };
   if (crossing) {
     return { ok: false, code: 'crossing', message: 'Finish crossing before opening another gate.' };
   }
-  if (livingInRoomCount > 0) {
+  const living = livingIn(currentRoomId);
+  if (living > 0) {
     return {
       ok: false,
       code: 'warded',
-      message: `The gate is sealed by ${livingInRoomCount} remaining guardian${livingInRoomCount === 1 ? '' : 's'}.`,
+      message: `The gate is sealed by ${living} remaining guardian${living === 1 ? '' : 's'}.`,
     };
   }
-  const { north, keep } = PROGRESSION_GATES;
-  if (currentRoomId === north.fromRoomId && gate.roomIds.includes(north.toRoomId) && !hasBranchSeals(seals)) {
-    return { ok: false, code: 'seals-required', message: 'Claim both branch seals to open the northern way.' };
+  // A shortcut stays shut until someone comes through it from the far side.
+  const { opensFrom, needs } = corridor;
+  if (opensFrom && currentRoomId !== opensFrom && livingIn(opensFrom) > 0) {
+    return { ok: false, code: 'other-side', message: 'This gate opens from the other side.' };
   }
-  if (currentRoomId === keep.fromRoomId && gate.roomIds.includes(keep.toRoomId) && !archiveKey) {
-    return { ok: false, code: 'archive-key-required', message: 'The Archive key opens the Warden’s Keep.' };
-  }
+  const need = GATE_NEEDS[needs];
+  if (need && !need.met({ seals, archiveKey })) return { ok: false, code: needs, message: need.message };
   return { ok: true, code: 'opened', message: '' };
 }
 
@@ -101,8 +108,9 @@ export function gateCrossing({ x, z, room, gates }) {
     && !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
 }
 
-export function applyGateOpen(gates, gate, currentRoomId) {
-  // Preserve old endpoints for the rendered doorway frames before closing.
+// Closes whatever stands open, and returns the old endpoints for the rendered
+// doorway frames.
+export function closeOpenGates(gates) {
   const closed = gates.filter((other) => other.open).map((other) => ({
     gate: other, fromRoomId: other.fromRoomId, toRoomId: other.toRoomId,
   }));
@@ -111,6 +119,11 @@ export function applyGateOpen(gates, gate, currentRoomId) {
     other.fromRoomId = null;
     other.toRoomId = null;
   }
+  return closed;
+}
+
+export function applyGateOpen(gates, gate, currentRoomId) {
+  const closed = closeOpenGates(gates);
   gate.open = true;
   gate.fromRoomId = currentRoomId;
   gate.toRoomId = gate.roomIds.find((id) => id !== currentRoomId) ?? null;
@@ -122,17 +135,15 @@ export function applyGateOpen(gates, gate, currentRoomId) {
 // Resolve the warding population here so callers cannot drop scope rules.
 export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   if (!chest || chest.opened) return '';
-  const guardians = enemies.filter((enemy) => !enemy.dead);
+  const guardians = enemies.filter((enemy) => !enemy.dead && !enemy.calledBy);
   if (chest.kind === 'seal') {
-    const count = guardians.filter((enemy) => roomBranch[enemy.roomId] === chest.branch).length;
+    // A champion in a side room guards nobody's seal.
+    const count = guardians.filter((enemy) => roomBranch[enemy.roomId] === chest.branch && !enemy.champion).length;
     if (count > 0) {
       return `The ${chest.branch}ern seal remains warded by ${count} guardian${count === 1 ? '' : 's'}.`;
     }
   }
-  if (chest.kind === 'archive' && guardians.some((enemy) => isArchiveGuardian(enemy, roomBranch))) {
-    return 'The Archive cache remains sealed while its acolytes stand.';
-  }
-  if ((chest.kind === 'final' || chest.kind === 'cache')
+  if (chest.kind !== 'seal'
     && guardians.some((enemy) => enemy.roomId === chest.roomId)) {
     return chest.kind === 'final'
       ? 'The Warden\'s reliquary is still bound to the living dead.'
@@ -141,13 +152,9 @@ export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   return '';
 }
 
-export function isArchiveGuardian(enemy, roomBranch) {
-  return roomBranch[enemy.roomId] === 'north' && enemy.roomId !== 'wardenKeep';
-}
-
 // Mutates plain progression state exactly as openChest() does; returns a
 // summary so callers can layer presentation (text/audio/effects) on top.
-export function applyChestRewards(stateLike, chest, actionKeys, skillMods = null) {
+export function applyChestRewards(stateLike, chest) {
   stateLike.openedChests += 1;
   const summary = { kind: chest.kind ?? 'cache', healed: 0, cooldownRefresh: 0 };
   if (chest.kind === 'seal') {
@@ -156,14 +163,14 @@ export function applyChestRewards(stateLike, chest, actionKeys, skillMods = null
   } else if (chest.kind === 'archive') {
     stateLike.archiveKey = true;
   } else if (chest.kind !== 'final') {
-    summary.healed = 12 + (skillMods?.stats?.cacheHealFlat ?? 0);
+    summary.healed = 12;
     summary.cooldownRefresh = 1.5;
   }
   if (summary.healed > 0) {
     stateLike.playerHp = Math.min(stateLike.playerMaxHp, stateLike.playerHp + summary.healed);
   }
   if (summary.cooldownRefresh > 0) {
-    for (const action of actionKeys) {
+    for (const action of Object.keys(stateLike.actionCooldowns)) {
       stateLike.actionCooldowns[action] = Math.max(0, stateLike.actionCooldowns[action] - summary.cooldownRefresh);
     }
   }
@@ -172,19 +179,17 @@ export function applyChestRewards(stateLike, chest, actionKeys, skillMods = null
 
 // --- Loot ----------------------------------------------------------------
 
-export function lootItemForProfile(profileKey) {
-  if (profileKey === 'warden') return 'wardenRelic';
-  if (profileKey === 'support') return 'emberCharm';
-  if (profileKey === 'pulser') return 'frostRune';
-  if (profileKey === 'guard') return 'ossuaryEdge';
-  return 'healingDraft';
+// What falls from an enemy, or null. Small fry and whatever was called up carry
+// nothing.
+export function lootFor(enemy, profiles) {
+  return enemy.calledBy ? null : profiles[enemy.profileKey].loot ?? null;
 }
 
 // Relics cannot be dropped, so walking over a duplicate must not spend one of
 // the six slots, and a duplicate on the floor yields E-key priority to usable
 // chests and gates. Collecting it by hand stays the player's choice.
-export function shouldAutoLoot({ itemId, kind, inventory }) {
-  return inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
+export function shouldAutoLoot({ itemId, kind, inventory, discarded = false }) {
+  return !discarded && inventory.includes(null) && (kind !== 'equipment' || !inventory.includes(itemId));
 }
 
 // --- World geometry -------------------------------------------------------
@@ -206,7 +211,7 @@ export function computeZoneNeighbors(zones) {
   }));
 }
 
-// --- Shared Skill, Relic, Combat & Difficulty Math -----------------------
+// --- Difficulty and status effects ---------------------------------------
 
 export function difficultyMultipliers(difficultyId, difficulties) {
   const def = difficulties?.[difficultyId] ?? difficulties?.standard;
@@ -215,78 +220,8 @@ export function difficultyMultipliers(difficultyId, difficulties) {
     name: def?.name ?? 'Standard',
     enemyHpMult: def?.enemyHpMult ?? 1,
     enemyDamageMult: def?.enemyDamageMult ?? 1,
+    xpMult: def?.xpMult ?? 1,
   };
-}
-
-export function effectiveRelicDamageMultiplier(equippedItem, action, skillMods = null) {
-  const base = equippedItem?.damage?.[action] ?? 1;
-  if (base === 1) return 1;
-  const relicScale = 1 + (skillMods?.stats?.relicPowerPct ?? 0);
-  return 1 + (base - 1) * relicScale;
-}
-
-export function effectiveRelicCooldownMultiplier(equippedItem, action, skillMods = null) {
-  const base = equippedItem?.cooldown?.[action] ?? 1;
-  if (base === 1) return 1;
-  const relicScale = 1 + (skillMods?.stats?.relicPowerPct ?? 0);
-  return Math.max(0.35, 1 - (1 - base) * relicScale);
-}
-
-export function effectiveActionCooldown(baseCooldown, action, equippedItem = null, skillMods = null) {
-  const am = skillMods?.abilities?.[action];
-  const cdPct = Math.max(0.35, 1 + (am?.cooldownPct ?? 0));
-  const relicCd = effectiveRelicCooldownMultiplier(equippedItem, action, skillMods);
-  const flat = am?.cooldownFlat ?? 0;
-  return Math.max(0.3, baseCooldown * cdPct * relicCd + flat);
-}
-
-export function effectiveCastTime(baseCastTime, action, skillMods = null) {
-  if (!Number.isFinite(baseCastTime) || baseCastTime <= 0) return 0;
-  const am = skillMods?.abilities?.[action];
-  return Math.max(0.12, baseCastTime * Math.max(0.35, 1 + (am?.castTimePct ?? 0)));
-}
-
-export function effectiveActionRange(baseRange, action, skillMods = null) {
-  const am = skillMods?.abilities?.[action];
-  return Math.max(0, baseRange + (am?.rangeFlat ?? 0));
-}
-
-export function effectiveMaxHp(baseMaxHp, skillMods = null) {
-  return Math.max(1, Math.round(baseMaxHp + (skillMods?.stats?.maxHpFlat ?? 0)));
-}
-
-export function effectiveMoveSpeed(baseSpeed, { buffed = false, skillMods = null, procSpeedPct = 0 } = {}) {
-  const passiveSpeed = 1 + (skillMods?.stats?.moveSpeedPct ?? 0) + (procSpeedPct ?? 0);
-  return baseSpeed * passiveSpeed * (buffed ? 1.25 : 1);
-}
-
-export function effectiveHealAmount(maxHp, skillMods = null) {
-  const fraction = HEAL_FRACTION + (skillMods?.abilities?.heal?.healFractionBonus ?? 0);
-  return Math.round(maxHp * fraction);
-}
-
-export function effectiveConsumableHeal(skillMods = null) {
-  return Math.round(CONSUMABLE_HEAL * (1 + (skillMods?.stats?.consumableHealPct ?? 0)));
-}
-
-export function effectiveWardDuration(skillMods = null) {
-  return 8 + (skillMods?.abilities?.buff?.wardDurationFlat ?? 0);
-}
-
-export function effectiveFreezeDuration(action, targetProfileKey, skillMods = null, signatureDef = null) {
-  const warden = targetProfileKey === 'warden';
-  const am = skillMods?.abilities?.[action];
-  const base = action === 'signature'
-    ? (warden ? (signatureDef?.wardenFreezeDuration ?? 2.5) : (signatureDef?.freezeDuration ?? 3.5))
-    : (warden ? 3.5 : 6);
-  const bonus = warden ? (am?.freezeWardenDurationFlat ?? 0) : (am?.freezeDurationFlat ?? 0);
-  return base + bonus;
-}
-
-export function effectiveIncomingDamage(rawDamage, { difficulty = 'standard', difficulties = null, skillMods = null } = {}) {
-  const { enemyDamageMult } = difficultyMultipliers(difficulty, difficulties);
-  const reduction = Math.min(0.6, Math.max(0, skillMods?.stats?.damageTakenReductionPct ?? 0));
-  return Math.max(1, Math.round(rawDamage * enemyDamageMult * (1 - reduction)));
 }
 
 // A target counts as isolated when no other living enemy is this close to it.
@@ -330,57 +265,43 @@ export function advanceBurn(target, delta) {
   return damage;
 }
 
-export function canModifySkillsInState({ mode, currentRoomId, enemies }) {
-  if (mode !== 'dungeon') return { ok: true, reason: '' };
-  const awakeInRoom = enemies.some((enemy) => !enemy.dead && enemy.roomId === currentRoomId && enemy.awake);
-  if (awakeInRoom) {
-    return { ok: false, reason: 'Cannot change skills while guardians are engaged in this chamber.' };
-  }
-  return { ok: true, reason: '' };
+// Counts down the effects that keep an enemy from acting normally.
+export function tickStatuses(enemy, delta) {
+  enemy.frozenTimer = Math.max(0, enemy.frozenTimer - delta);
+  enemy.stunTimer = Math.max(0, enemy.stunTimer - delta);
+  enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - delta);
 }
 
-export function playerDamage(baseDamage, {
-  buffed = false,
-  itemMultiplier = 1,
-  action = null,
-  skillMods = null,
-  targetState = null,
-  empowerDmgPct = 0,
-} = {}) {
-  const am = action ? skillMods?.abilities?.[action] : null;
-  const wardMult = buffed ? (1.4 + (skillMods?.abilities?.buff?.wardDamageMultBonus ?? 0)) : 1;
-  let bonusPct = (am?.dmgPct ?? 0) + (empowerDmgPct ?? 0);
-  if (buffed) bonusPct += am?.whileWardDmgPct ?? 0;
-  if (targetState?.frozen) bonusPct += am?.vsFrozenDmgPct ?? 0;
-  if (targetState?.burning) bonusPct += am?.vsBurningDmgPct ?? 0;
-  if (targetState?.isolated) bonusPct += am?.vsIsolatedDmgPct ?? 0;
-  if (
-    targetState?.hpRatio !== undefined
-    && am?.executeThreshold > 0
-    && targetState.hpRatio < am.executeThreshold
-  ) {
-    bonusPct += am.executeDmgPct ?? 0;
-  }
-  return Math.round(baseDamage * (1 + bonusPct) * wardMult * itemMultiplier);
-}
+// How fast a slowed enemy walks.
+export const SLOWED_PACE = 0.45;
 
-// Base damage per action/target mirroring applyPlayerAction() and the spell
-// impact rules. `warden` targets take reduced damage.
-export function attackDamage(action, targetProfileKey, signatureDef = null) {
-  const warden = targetProfileKey === 'warden';
-  switch (action) {
-    case 'sword': return warden ? 16 : 22;
-    case 'fire': return warden ? 24 : 34;
-    case 'freeze': return warden ? 7 : 10;
-    case 'signature': return signatureDef ? (warden ? signatureDef.wardenDamage : signatureDef.damage) : 0;
-    default: return 0;
-  }
+export function isDisabled(enemy) {
+  return enemy.frozenTimer > 0 || enemy.stunTimer > 0;
 }
 
 // --- Run objectives / win condition --------------------------------------
 
-export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, livingEnemyCount }) {
-  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened) && livingEnemyCount === 0;
+// Champions may be left alone, so only the guardians on the way count.
+export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, enemies }) {
+  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened)
+    && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion);
+}
+
+// --- Stairs ----------------------------------------------------------------
+
+// Why the hero cannot take these stairs yet, or null when they can.
+// `living` counts the guardians in the hero's room.
+export function passageBlock({ passage, living, isOpened }) {
+  if (living > 0) return 'The stairs are sealed while guardians stand.';
+  return passage.needs && !isOpened(passage.needs) ? 'Take the Warden\'s spoils first. They hold up the stairs.' : null;
+}
+
+// --- The bell --------------------------------------------------------------
+
+// Why the bell cannot take the hero's skills back, or null when it can.
+export function bellBlock({ bellRung, learned }) {
+  if (bellRung) return 'The bell has already rung for you.';
+  return learned.length === 0 ? 'You have no skills to give back yet.' : null;
 }
 
 // --- Zone geometry ---------------------------------------------------------

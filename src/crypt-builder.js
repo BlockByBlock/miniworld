@@ -1,8 +1,33 @@
 import * as THREE from 'three';
+import { withoutUndersides } from './static-merge.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { brickWallCornerRotation, brickWallDimensions } from './crypt-wall-geometry.js';
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
+import { footprint } from './movement-contracts.js';
 import { assets, fitStaticVisual } from './models.js';
+
+// Props with a flame of their own.
+const GLOWING_PROPS = new Set(['candleTriple', 'skullCandle', 'postLantern', 'campfire']);
+
+// Hide over the tent's poles: two slopes that hang down to the ground, and a back.
+function createTentCloth() {
+  const [half, ridge, foot, sag] = [1.62, 2.72, 1.5, 0.14];
+  const corners = [];
+  const slope = (side) => {
+    const rows = [[0, ridge], [side * foot * 0.5 - side * sag, ridge * 0.5], [side * foot, 0.06]];
+    for (let row = 1; row < rows.length; row += 1) {
+      const [[x0, y0], [x1, y1]] = [rows[row - 1], rows[row]];
+      corners.push(x0, y0, -half, x1, y1, -half, x0, y0, half, x0, y0, half, x1, y1, -half, x1, y1, half);
+    }
+  };
+  slope(-1);
+  slope(1);
+  corners.push(-foot, 0.06, -half, foot, 0.06, -half, 0, ridge, -half);
+  const cloth = new THREE.BufferGeometry();
+  cloth.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+  cloth.computeVertexNormals();
+  return cloth;
+}
 
 // World-building helpers for static models, walls, floors, and room dressing.
 // Objects land in the zone group currently being built, so each room or
@@ -14,11 +39,13 @@ export function createWorldBuilder({
   recordZoneLight,
   recordFlameSite = null,
   getWaterMaterial = null,
+  finishFloor = (material) => material,
 }) {
   const tempBox = new THREE.Box3();
   const tempSize = new THREE.Vector3();
   const tempCenter = new THREE.Vector3();
   let activeWorldGroup = null;
+  let floorTileGeometry = null;
 
   function addWorldObject(object, parent = null) {
     (parent ?? activeWorldGroup ?? scene).add(object);
@@ -62,14 +89,7 @@ export function createWorldBuilder({
     root.rotation.y = rotationY;
     addWorldObject(root, parent);
     if (colliderWidth > 0 && colliderDepth > 0) {
-      const quarterTurn = Math.abs(Math.sin(rotationY)) > 0.5;
-      const collider = {
-        root,
-        minX: x - (quarterTurn ? colliderDepth : colliderWidth) / 2,
-        maxX: x + (quarterTurn ? colliderDepth : colliderWidth) / 2,
-        minZ: z - (quarterTurn ? colliderWidth : colliderDepth) / 2,
-        maxZ: z + (quarterTurn ? colliderWidth : colliderDepth) / 2,
-      };
+      const collider = { root, ...footprint({ x, z, rotationY, colliderWidth, colliderDepth }) };
       root.userData.staticCollider = collider;
       colliders.push(collider);
     }
@@ -169,16 +189,19 @@ export function createWorldBuilder({
     fitStaticVisual(template, { width: 1.92, depth: 1.92 });
     template.updateMatrixWorld(true);
 
-    const translation = new THREE.Matrix4();
-    const instanceMatrix = new THREE.Matrix4();
+    const placement = new THREE.Matrix4();
     template.traverse((child) => {
       if (!child.isMesh) return;
-      const tiles = new THREE.InstancedMesh(child.geometry, child.material, placements.length);
+      floorTileGeometry ??= withoutUndersides(child.geometry, child.matrixWorld);
+      const tiles = new THREE.InstancedMesh(floorTileGeometry, finishFloor(child.material), placements.length);
       tiles.name = 'instanced-floor-tiles';
+      tiles.userData.castsNoShade = true;
       placements.forEach(({ x, z }, index) => {
-        translation.makeTranslation(x, 0, z);
-        instanceMatrix.multiplyMatrices(translation, child.matrixWorld);
-        tiles.setMatrixAt(index, instanceMatrix);
+        // Turned and settled a little differently, so the pattern does not repeat.
+        const turn = Math.abs(Math.round(x * 7.3 + z * 11.9)) % 4;
+        const settled = (Math.abs(Math.sin(x * 12.99 + z * 78.23)) - 0.5) * 0.03;
+        placement.makeRotationY((turn * Math.PI) / 2).setPosition(x, settled, z);
+        tiles.setMatrixAt(index, placement);
       });
       tiles.instanceMatrix.needsUpdate = true;
       tiles.computeBoundingSphere();
@@ -422,6 +445,8 @@ export function createWorldBuilder({
 
   const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x244e61, roughness: 0.42, metalness: 0.14 });
   const waterGeometryCache = new Map();
+  const tentCloth = createTentCloth();
+  const tentMaterial = new THREE.MeshStandardMaterial({ color: 0x8a4a38, side: THREE.DoubleSide });
 
   // Decoration ops are data (src/game/room-decorations.js); this is the
   // interpreter that maps each op onto the world-building helpers.
@@ -431,7 +456,7 @@ export function createWorldBuilder({
     torch: (room, { wall, along }) => addWallTorch(room, wall, along),
     decoration: (room, { asset, x, z, ...options }) => {
       const root = addDecoration(asset, x, z, options);
-      if (recordFlameSite && (asset === 'candleTriple' || asset === 'skullCandle')) {
+      if (recordFlameSite && GLOWING_PROPS.has(asset)) {
         root.updateMatrixWorld(true);
         tempBox.setFromObject(root);
         tempBox.getCenter(tempCenter);
@@ -450,9 +475,17 @@ export function createWorldBuilder({
       }
       return root;
     },
+    // Rough blocks somebody stood on end long ago.
+    standingStone: (_, { x, z, rotationY = 0 }) => createStatic('rockB', {
+      x, z, y: -0.2, rotationY, width: 1.7, depth: 1.15, height: 3.5, stretch: true, colliderWidth: 1.5, colliderDepth: 1.2,
+    }),
+    tent: (_, { x, z, rotationY = 0 }) => {
+      const root = createStatic('tent', { x, z, rotationY, width: 3.2, colliderWidth: 2.8, colliderDepth: 2.8 });
+      root.add(new THREE.Mesh(tentCloth, tentMaterial));
+      return root;
+    },
     brokenFloor: (_, { asset, x, z, rotationY }) => addBrokenFloor(asset, x, z, rotationY),
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
-    zoneLight: (room, { x, z, color, intensity }) => recordZoneLight(room.id, { x, z, color, intensity }),
     box: (_, spec) => addBox(spec),
     water: (_, { x, z, width = 5.5, depth = 4.2 }) => {
       const material = getWaterMaterial?.() ?? waterMaterial;
@@ -468,22 +501,6 @@ export function createWorldBuilder({
       sheet.position.set(x, 0.165, z);
       sheet.renderOrder = 1;
       addWorldObject(sheet);
-    },
-    bookcases: () => {
-      for (const z of [-21, -25, -29]) {
-        addDecoration('bookcase', -10.4, z, {
-          height: 2.35,
-          rotationY: Math.PI / 2,
-          colliderWidth: 0.75,
-          colliderDepth: 1.65,
-        });
-        addDecoration('bookcase', 10.4, z, {
-          height: 2.35,
-          rotationY: -Math.PI / 2,
-          colliderWidth: 0.75,
-          colliderDepth: 1.65,
-        });
-      }
     },
   };
 
@@ -501,6 +518,14 @@ export function createWorldBuilder({
         if (rotations) placement.rotationY = rotations[index];
         operation(room, placement);
       });
+    }
+    // Every trap shows where it is, so nobody is caught by bare floor.
+    for (const { kind, x, z, radius } of room.traps ?? []) {
+      // Both models reach far below the floor. Only the grate, or the tips of the
+      // spikes, may show.
+      const width = radius * 1.5;
+      if (kind === 'spikes') addDecoration('spikes', x, z, { y: 0.3 - width * 0.525, width });
+      else addDecoration('grate', x, z, { y: 0.215 - width * 0.2625, width });
     }
   }
 

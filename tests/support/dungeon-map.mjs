@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { createWorldBuilder } from '../../src/crypt-builder.js';
+import { createLandmarks } from '../../src/landmarks.js';
 import { gateOpeningWidth, gateTravelsAlongZ, zoneContains } from '../../src/game/world-rules.js';
 import { assets } from '../../src/models.js';
-import { DUNGEON_ACTOR_PADDING, createNavigationContext, isWalkablePoint } from '../../src/movement-contracts.js';
+import {
+  DUNGEON_ACTOR_PADDING, createNavigationContext, findWalkPath, isWalkablePoint,
+} from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 
 const { rooms, corridors } = WORLD_DATA.map;
-const CELL = 0.25;
 
 // Builds the shipped rooms with unit cubes standing in for the glTF models.
 // Collider sizes come from the placement data, so they match the real game.
@@ -30,6 +32,14 @@ export function buildRooms() {
   for (const { position: [x, z] } of WORLD_DATA.chests) {
     builder.createStatic('chest', { x, z, width: 1.35, height: 1.05, colliderWidth: 1.25, colliderDepth: 0.9 });
   }
+  createLandmarks({
+    world: WORLD_DATA,
+    createStatic: builder.createStatic,
+    applyFinish: (root) => root,
+    zoneRenderGroups,
+    colliders: staticColliders,
+    finishFor: () => ({ plain: () => new THREE.MeshBasicMaterial() }),
+  });
   return { staticColliders, zoneRenderGroups };
 }
 
@@ -64,27 +74,4 @@ export function createWalkable(padding = DUNGEON_ACTOR_PADDING) {
   };
 }
 
-// Breadth-first walk over a grid. Returns the path to the target, or to the
-// closest point on foot when the target sits inside furniture such as a chest.
-export function findPath(walkable, from, to) {
-  const cell = ({ x, z }) => ({ x: Math.round(x / CELL) * CELL, z: Math.round(z / CELL) * CELL });
-  const key = ({ x, z }) => `${x},${z}`;
-  const distance = ({ x, z }) => Math.hypot(x - to.x, z - to.z);
-  const start = cell(from);
-  const cameFrom = new Map([[key(start), null]]);
-  const queue = [start];
-  let closest = start;
-  for (const point of queue) {
-    if (distance(point) < distance(closest)) closest = point;
-    if (distance(point) <= CELL) break;
-    for (const [dx, dz] of [[CELL, 0], [-CELL, 0], [0, CELL], [0, -CELL]]) {
-      const next = { x: point.x + dx, z: point.z + dz };
-      if (cameFrom.has(key(next)) || !walkable(next.x, next.z)) continue;
-      cameFrom.set(key(next), point);
-      queue.push(next);
-    }
-  }
-  const path = [];
-  for (let point = closest; point; point = cameFrom.get(key(point))) path.unshift(point);
-  return path;
-}
+export const findPath = findWalkPath;

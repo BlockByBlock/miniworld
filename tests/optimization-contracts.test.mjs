@@ -10,6 +10,8 @@ import {
   computeAdaptiveResolution,
   createCryptProfile,
   createFrameCadence,
+  createFrameSampler,
+  createSceneryWatch,
   createSlotPool,
   detectSoftwareRenderer,
   evaluateAssetBudget,
@@ -19,10 +21,9 @@ import {
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
 import {
-  WARDEN_GROUND_CASTS,
   isInterruptibleAttack,
+  projectileFlightSeconds,
   shouldAutoLoot,
-  spellFlightSeconds,
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
@@ -180,12 +181,15 @@ test('frame and asset budget evaluators catch 10-year-old PC regressions', () =>
   assert.equal(badAssets.violations.length, 4);
 });
 
-test('bundled GLB assets stay within the 10-year-old PC asset budget', () => {
+test('bundled assets stay within the 10-year-old PC asset budget', () => {
   const assetsDir = fileURLToPath(new URL('../public/assets', import.meta.url));
   const glbs = collectFiles(assetsDir, '.glb').map(inspectGlb);
   assert.ok(glbs.length > 0, 'expected bundled GLB models under public/assets');
 
-  const report = evaluateAssetBudget(glbs, PERFORMANCE_BUDGET);
+  const images = collectFiles(assetsDir, '.webp').map((path) => ({ name: path, bytes: statSync(path).size }));
+  assert.ok(images.length > 0, 'expected portraits and effect sheets under public/assets');
+
+  const report = evaluateAssetBudget([...glbs, ...images], PERFORMANCE_BUDGET);
   assert.equal(report.ok, true, `Asset budget violations:\n${report.violations.join('\n')}`);
 });
 
@@ -240,6 +244,31 @@ test('frame-rate cap cadence handles auto, 60 FPS, and 30 FPS with vsync jitter 
   assert.deepEqual(cap30Slow, { nextScale: 0.9, fastSamples: 0, changed: true });
 });
 
+test('decoration goes only when a computer stays slow at the lowest resolution', () => {
+  const slow = { averageFrameMs: 40, currentScale: PERFORMANCE_BUDGET.minResolutionScale };
+  const watch = createSceneryWatch();
+  const answers = (samples) => samples.map((sample) => watch.sample(sample));
+  assert.deepEqual(answers([slow, slow, slow]), [false, false, false]);
+  // One good second starts the count again.
+  assert.deepEqual(answers([{ ...slow, averageFrameMs: 15 }, slow, slow, slow, slow, slow]), [false, false, false, false, true, false]);
+  const steady = createSceneryWatch();
+  for (const sample of [{ ...slow, currentScale: 1 }, { ...slow, averageFrameMs: 34, fpsCap: '30' }]) {
+    for (let second = 0; second < 10; second += 1) assert.equal(steady.sample(sample), false);
+  }
+});
+
+test('a hiccup is not a slow computer, but a very slow computer still is', () => {
+  const feed = (sampler, frames) => frames.map((seconds) => sampler.add(seconds)).filter((average) => average !== null);
+  const smooth = Array(70).fill(1 / 60);
+  for (const hiccup of [[0.4], [0.4, 0.4], [30], [2, 0.3]]) {
+    const sampler = createFrameSampler(1);
+    const [average, ...more] = feed(sampler, [...smooth.slice(0, 40), ...hiccup, ...smooth]);
+    assert.ok(Math.abs(average - 1000 / 60) < 1 && more.length === 0, `${hiccup} spoiled the sample: ${average}`);
+  }
+  const crawling = feed(createFrameSampler(1), Array(12).fill(0.4));
+  assert.ok(crawling.length >= 2 && crawling.every((average) => Math.abs(average - 400) < 1), 'under three frames a second goes unnoticed');
+});
+
 test('a frame-rate cap holds its rate on common displays without lowering resolution', () => {
   for (const [fpsCap, refreshRates] of [['60', [60, 75, 90, 100, 120, 144, 165, 240]], ['30', [50, 60, 72, 75, 100, 144]]]) {
     for (const hz of refreshRates) {
@@ -280,17 +309,32 @@ test('frame-rate cadence drops stall debt and ignores invalid deltas', () => {
   assert.equal(cadence.advance(1000 / 144, '30'), null);
 });
 
-test('interruptible enemy and boss casts leave time to react and land a Frostbolt', () => {
-  const casters = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { kind }]) => kind === 'pulse' || kind === 'support');
-  assert.equal(casters.length, 2);
-  for (const [key, { windup, attackRange }] of casters) {
-    const spare = windup - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', attackRange);
-    assert.ok(spare >= 0.4, `${key} leaves ${spare.toFixed(2)} s to react at full range`);
+test('every hero has time to react to a cast and interrupt it', () => {
+  const casts = Object.entries(WORLD_DATA.enemyProfiles).flatMap(([key, { moves = [], attackRange }]) => moves
+    .filter(({ type, interruptible }) => !['heal', 'shield'].includes(type) && interruptible !== false)
+    // Whoever casts around themselves can be reached by anyone they can hit, and
+    // whoever is farther away than 8 meters has time to step aside.
+    .map(({ label, windup, range, radius, at, type }) => [`${key}: ${label}`, windup, type === 'burst' ? radius
+      : at === 'self' || type === 'ring' ? attackRange : Math.min(range ?? 8, 8)]));
+  assert.ok(casts.length > 15);
+  for (const { name, abilities: { interrupt } } of Object.values(WORLD_DATA.heroes.roster)) {
+    for (const [key, seconds, distance] of casts) {
+      const flight = interrupt.projectile ? projectileFlightSeconds(interrupt.projectile, distance) : 0;
+      // Some have to take a few steps before they can reach the caster.
+      const walk = Math.max(0, distance - interrupt.range) / WORLD_DATA.player.speed;
+      const spare = seconds - interrupt.windup - flight - walk;
+      assert.ok(spare >= 0.4, `${key} leaves the ${name} ${spare.toFixed(2)} s to react at its full range`);
+    }
   }
-  for (const [key, { duration, range }] of Object.entries(WARDEN_GROUND_CASTS)) {
-    const spare = duration - WORLD_DATA.actions.freeze.castTime - spellFlightSeconds('freeze', range);
-    assert.ok(spare >= 0.4, `warden.${key} leaves ${spare.toFixed(2)} s to react at full range`);
-  }
+});
+
+// With the edges the wrong way round, some graphics cards answer with nothing.
+test('every smoothstep in a shader has its edges in order', () => {
+  const folder = new URL('../src/', import.meta.url);
+  const backwards = readdirSync(folder).filter((name) => name.endsWith('.js')).flatMap((name) => (
+    [...readFileSync(new URL(name, folder), 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
+      .filter(([, low, high]) => Number(low) >= Number(high)).map(([text]) => `${name}: ${text}`)));
+  assert.deepEqual(backwards, []);
 });
 
 test('auto-loot leaves duplicate relics and never overfills the backpack', () => {
@@ -298,11 +342,13 @@ test('auto-loot leaves duplicate relics and never overfills the backpack', () =>
   assert.equal(shouldAutoLoot({ itemId: 'ossuaryEdge', kind: 'equipment', inventory }), false);
   assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory }), true);
   assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory }), true);
+  assert.equal(shouldAutoLoot({ itemId: 'healingDraft', kind: 'consumable', inventory, discarded: true }), false);
   assert.equal(shouldAutoLoot({ itemId: 'wardenRelic', kind: 'equipment', inventory: Array(6).fill('healingDraft') }), false);
 });
 
-test('marks only enemy ground casts as interruptible', () => {
-  assert.equal(isInterruptibleAttack({ kind: 'ground', label: 'DEATH PULSE' }), true);
+test('marks only announced casts as interruptible', () => {
+  assert.equal(isInterruptibleAttack({ kind: 'cast', label: 'DEATH PULSE', interruptible: true }), true);
+  assert.equal(isInterruptibleAttack({ kind: 'cast', label: 'POUNCE', interruptible: false }), false);
   assert.equal(isInterruptibleAttack({ kind: 'melee', label: 'STRIKE' }), false);
   assert.equal(isInterruptibleAttack(null), false);
 });
