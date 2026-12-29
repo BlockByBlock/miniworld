@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { runAll } from './in-steps.js';
 
 // Joins the still props of a room or village into one mesh per picture. Every
 // KayKit prop uses the same few pictures, so a room with forty props costs two
@@ -92,7 +93,10 @@ function bake(meshes, textured, inverse) {
 // square of that many meters, so a large area is still only drawn where seen.
 // `finish` returns the material to draw a prop's own material with. Untextured
 // props all get the same one, with their colors on the vertices.
-export function mergeStatics(group, finish, { keep = new Set(), cell = 0 } = {}) {
+export const mergeStatics = (group, finish, options) => runAll(mergeInSteps(group, finish, options));
+
+// The same, with a pause after every joined mesh.
+export function* mergeInSteps(group, finish, { keep = new Set(), cell = 0 } = {}) {
   group.updateMatrixWorld(true);
   const buckets = new Map();
   const collect = (object) => {
@@ -110,10 +114,12 @@ export function mergeStatics(group, finish, { keep = new Set(), cell = 0 } = {})
   };
   collect(group);
   const inverse = group.matrixWorld.clone().invert();
+  yield;
   for (const { material, textured, meshes } of buckets.values()) {
     const merged = new THREE.Mesh(bake(meshes, textured, inverse), material);
     merged.name = 'merged-statics';
     for (const mesh of meshes) mesh.removeFromParent();
     group.add(merged);
+    yield;
   }
 }

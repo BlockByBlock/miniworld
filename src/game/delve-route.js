@@ -20,9 +20,15 @@ const chest = (chestId) => ({ type: 'interact', kind: 'chest', id: chestId });
 // Champions may be skipped, and so may the way to them and back.
 const champion = (...steps) => steps.map((step) => ({ ...step, champion: true }));
 
-export const DELVE_STEPS = [
+// From the tavern, around the well, down to the archery yard, and into the crypt.
+const VILLAGE_STEPS = [
+  move(-3, 0), move(-3, 6), move(0.8, 9.6),
   { type: 'talkTo', role: 'Hunter' },
   { type: 'tick', delta: 1.0 },
+];
+
+// Everything after that.
+export const CRYPT_STEPS = [
   gate('entry-corridor'), move(0, 14),
 
   // West: out through the Burial Hall, and back through the Cinder Court.
@@ -57,6 +63,8 @@ export const DELVE_STEPS = [
   gate('trail-stones'), move(35, -157), boss('forestStones'), move(22, -172),
   gate('trail-home'), move(6, -172), move(-9, -172),
 ];
+
+export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS];
 
 // How far away a foe can be for this ability to be worth using. One the hero
 // casts on themselves is worth it as soon as a foe is near.

@@ -15,6 +15,15 @@ export const AUTO_LOOT_DELAY = 0.35;
 // Interaction reach per target kind, shared so both surfaces agree.
 export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
 
+// Who answers in the village: the closest one in reach. But Rowan is who the hero
+// is looking for, so nobody walking past gets in between.
+export function whoAnswers(npcs, distanceTo) {
+  const near = npcs.map((npc) => ({ npc, distance: distanceTo(npc) }))
+    .filter(({ distance }) => distance <= INTERACT_RADII.npc)
+    .sort((first, second) => first.distance - second.distance);
+  return (near.find(({ npc }) => npc.role === 'Hunter') ?? near[0])?.npc ?? null;
+}
+
 export function isInterruptibleAttack(attack) {
   return Boolean(attack?.interruptible);
 }

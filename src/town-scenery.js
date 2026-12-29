@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STAMP } from './baked-shade.js';
+import { runAll } from './in-steps.js';
 import { createMeadow, createRandom } from './meadow.js';
 import { FACING, TILE } from './spell-fx.js';
 
@@ -135,7 +136,7 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
   shade.stamp({ x: 9.4, z: 6.2, width: 7, shape: STAMP.glow, pool: 0.8 });
 
   const ravens = createRavens();
-  const meadow = createMeadow({
+  const meadow = runAll(createMeadow({
     shade,
     noise,
     area: TOWN_GROUND,
@@ -154,7 +155,7 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
       west: -34, east: 26, north: -32, south: 26, square: 13, tufts: 580, seed: 311, blossoms: BLOSSOMS,
       grow: (x, z) => (onPath(x, z) || blockers.some((box) => x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ) ? 0 : 1),
     },
-  });
+  }));
   group.add(meadow.ground, meadow.grass, ravens.mesh);
 
   // Lamps and chimneys are measured in the world, not from the lowered effects.

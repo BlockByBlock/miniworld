@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DELVE_STEPS } from './game/delve-route.js';
+import { CRYPT_STEPS, DELVE_STEPS } from './game/delve-route.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 import { createCryptProfile, waitForProfileTarget } from './optimization-contracts.js';
 import { WORLD_DATA } from './world-data.js';
@@ -362,7 +362,7 @@ export function installDiagnostics(game) {
           learned = game.learnSkill(firstSkill.id).ok;
         },
       };
-      for (const step of DELVE_STEPS) play[step.type]?.(step);
+      for (const step of CRYPT_STEPS) play[step.type]?.(step);
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
       await new Promise((resolve) => window.requestAnimationFrame(resolve));
       const snapshot = e2eSnapshot();
@@ -480,9 +480,14 @@ export function installDiagnostics(game) {
   addCommand('fast-checkpoint', 'Run fast checkpoint', runFastCheckpoint);
   app.append(panel);
 
+  // How long each step of building the crypt held up the village.
+  const buildSteps = [];
+
   window.__cryptTest = {
     snapshot: e2eSnapshot,
+    getBuildSteps: () => buildSteps,
     whereabouts: () => ({
+      mode: state.mode,
       position: { x: game.player.root.position.x, z: game.player.root.position.z },
       roomId: state.currentRoomId,
       finished: state.finished,
@@ -529,6 +534,7 @@ export function installDiagnostics(game) {
   };
 
   return {
+    noteBuildStep: (milliseconds) => buildSteps.push(milliseconds),
     publish: publishE2eSnapshot,
     onGateTraversal() {
       e2eState.fastGateTransitions += 1;

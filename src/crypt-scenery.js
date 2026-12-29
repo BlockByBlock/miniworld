@@ -236,13 +236,14 @@ function layFooting(facets, { minX, maxX, minZ, maxZ }) {
   }
 }
 
-function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
+function* buildCavern({ zones, zoneRenderGroups, world, toLight }) {
   const random = createRandom(97);
   const [minX, minZ] = [world.minX - MARGIN, world.minZ - MARGIN];
   const columns = Math.ceil((world.maxX + 14 - minX) / CELL);
   const rows = Math.ceil((world.maxZ + 10 - minZ) / CELL);
   const corner = [];
   for (let row = 0; row <= rows; row += 1) {
+    yield;
     for (let column = 0; column <= columns; column += 1) {
       const x = minX + (column + (lattice(column, row) - 0.5) * 0.55) * CELL;
       const z = minZ + (row + (lattice(row + 31, column) - 0.5) * 0.55) * CELL;
@@ -255,6 +256,7 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
   const crystals = [];
   const spires = [];
   for (let tries = 0; tries < 6000 && crystals.length + spires.length < 230; tries += 1) {
+    if (tries % 200 === 0) yield;
     const [x, y, z] = at(1 + Math.floor(random() * (columns - 2)), 1 + Math.floor(random() * (rows - 2)));
     const distance = zones.reduce((least, zone) => Math.min(least, distanceTo(zone, x, z)), Infinity);
     if (distance < 1.6 || distance > 17 || y < -4.4) continue;
@@ -287,6 +289,7 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
     const footing = createFacets(toLight);
     layFooting(footing, zone);
     add(footing, zoneRenderGroups.get(zone.id));
+    yield;
   }
   // In squares, so only the rock near the hero is drawn.
   const block = 20;
@@ -299,6 +302,7 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
         && z > minZ + (rowStart - 3) * CELL && z < minZ + (rowStart + block + 3) * CELL)
         .map((lamp) => ({ ...lamp, y: lamp.y + lamp.size * 0.5 })));
       for (let row = rowStart; row < Math.min(rowStart + block, rows); row += 1) {
+        if (row % 4 === 0) yield;
         for (let column = columnStart; column < Math.min(columnStart + block, columns); column += 1) {
           const [northWest, northEast] = [at(column, row), at(column + 1, row)];
           const [southWest, southEast] = [at(column, row + 1), at(column + 1, row + 1)];
@@ -306,8 +310,11 @@ function buildCavern({ zones, zoneRenderGroups, world, toLight }) {
           facets.face(northEast, southWest, southEast);
         }
       }
+      yield;
       for (const { x, y, z, size } of crystals.filter(inBlock)) growCrystals(facets, random, x, y, z, size);
+      yield;
       for (const { x, y, z, height } of spires.filter(inBlock)) growSpire(facets, random, x, y, z, height);
+      yield;
       add(facets);
     }
   }
@@ -389,7 +396,8 @@ function createBeams(toLight, noise) {
   };
 }
 
-export function createCryptScenery({ scene, shade, zones, rooms, zoneRenderGroups, world, toLight, noise }) {
+// Every `yield` is a place to pause, because this is built while the village is open.
+export function* createCryptScenery({ scene, shade, zones, rooms, zoneRenderGroups, world, toLight, noise }) {
   const windowTurn = -Math.atan2(-toLight.x, toLight.z);
   for (const room of rooms) {
     for (const [x, z, size] of MOONLIGHT[room.id] ?? []) {
@@ -398,7 +406,7 @@ export function createCryptScenery({ scene, shade, zones, rooms, zoneRenderGroup
     }
     for (const [x, z, width, vein] of VEINS[room.id] ?? []) shade.stamp({ x, z, width, shape: STAMP.patch, vein });
   }
-  const cavern = buildCavern({ zones, zoneRenderGroups, world, toLight });
+  const cavern = yield* buildCavern({ zones, zoneRenderGroups, world, toLight });
   scene.add(cavern);
   const beams = createBeams(toLight, noise);
   for (const room of rooms) {

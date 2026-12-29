@@ -631,8 +631,8 @@
   "bell": { "roomId": "hub", "position": [0, 6] },
   "player": {
     "name": "Cryptwalker",
-    "x": 0,
-    "z": 12,
+    "x": -1.2,
+    "z": -4.4,
     "speed": 4.2
   },
   "difficulties": {

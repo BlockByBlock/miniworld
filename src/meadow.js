@@ -115,7 +115,7 @@ function createGround(uniforms, { minX, maxX, minZ, maxZ }) {
 // Tufts sway together as gusts cross the field. The vertex shader hides those
 // that would stand on a path. `grow(x, z)` says how tall grass gets at a spot,
 // where 1 is usual and 0 is none.
-function createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: toZ, square, tufts, seed, blossoms: petals, grow }) {
+function* createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: toZ, square, tufts, seed, blossoms: petals, grow }) {
   const random = createRandom(seed);
   const corners = [];
   const isHead = [];
@@ -216,14 +216,16 @@ function createGrass(uniforms, { west: fromX, east: toX, north: fromZ, south: to
       const field = new THREE.Mesh(geometry, material);
       field.userData.castsNoShade = true;
       group.add(field);
+      yield;
     }
   }
   return group;
 }
 
 // `palette` holds linear colors: three for grass, two each for fallen leaves, bare
-// earth, and paving. `light` holds the sky, the sun or moon, and the lamps.
-export function createMeadow({ shade, noise, area, light, palette, field }) {
+// earth, and paving. `light` holds the sky, the sun or moon, and the lamps. Every
+// `yield` is a place to pause.
+export function* createMeadow({ shade, noise, area, light, palette, field }) {
   const time = { value: 0 };
   const colors = (list) => ({ value: list.map((color) => new THREE.Vector3(...color)) });
   const uniforms = {
@@ -239,9 +241,12 @@ export function createMeadow({ shade, noise, area, light, palette, field }) {
     uEarth: colors(palette.earth),
     uStone: colors(palette.stone),
   };
+  const ground = createGround(uniforms, area);
+  yield;
+  const grass = yield* createGrass(uniforms, field);
   return {
-    ground: createGround(uniforms, area),
-    grass: createGrass(uniforms, field),
+    ground,
+    grass,
     sway(elapsed) {
       time.value = elapsed;
     },

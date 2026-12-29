@@ -28,7 +28,11 @@ describe('the whole delve', { concurrency: 2 }, () => {
         await game.chooseHero(heroId);
         const clear = () => page.evaluate(() => window.__cryptTest.clearRoom());
         const play = {
-          talkTo: () => game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === 'Ranger Rowan', 'speak with Rowan'),
+          // He may be at the far end of his round when the hero arrives.
+          talkTo: async () => {
+            for (let wait = 0; wait < 60 && !/Rowan/.test(await page.locator('#interaction').textContent()); wait += 1) await game.frames(4);
+            await game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === 'Ranger Rowan', 'speak with Rowan');
+          },
           tick: ({ delta }) => game.frames(delta * 20),
           openGate: ({ corridorId }) => game.openGate(corridorId),
           moveTo: (target) => game.walkTo(target),

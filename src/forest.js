@@ -3,7 +3,7 @@ import { STAMP } from './baked-shade.js';
 import { cameraCeiling, distanceTo } from './crypt-scenery.js';
 import { createMeadow, createRandom } from './meadow.js';
 import { FACING, TILE } from './spell-fx.js';
-import { mergeStatics } from './static-merge.js';
+import { mergeInSteps } from './static-merge.js';
 
 // The Gloamwood, between the crypt and Ravenrest. Its clearings and trails follow
 // the same rules as rooms and corridors, but nobody built walls here: trees,
@@ -43,7 +43,7 @@ const SQUARE = 21;
 // this wide and stretched a little to fit.
 const BRAMBLE_WIDTH = 4;
 
-function growBrambles(height) {
+function* growBrambles(height) {
   const random = createRandom(77);
   const spread = (reach) => (random() - 0.5) * 2 * reach;
   const positions = [];
@@ -62,6 +62,7 @@ function growBrambles(height) {
   const shade = (hex) => color.setHex(hex).multiplyScalar(0.8 + random() * 0.45).clone();
 
   for (let vine = 0; vine < 22; vine += 1) {
+    if (vine % 6 === 0) yield;
     // Each climbs from the ground and bends over its neighbors.
     const start = (-0.5 + (vine + random()) / 22) * BRAMBLE_WIDTH;
     const lean = spread(1) + (start < 0 ? 0.55 : -0.55);
@@ -160,7 +161,8 @@ function growBush(seed) {
   return group;
 }
 
-export function createForest({
+// Every `yield` is a place to pause, because this grows while the village is open.
+export function* createForest({
   scene, rooms, corridors, region, zoneRenderGroups, colliders, createStatic, shade, finish, noise,
 }) {
   const zones = [...rooms, ...corridors];
@@ -189,7 +191,7 @@ export function createForest({
 
   const light = { sky: new THREE.Color(), sun: new THREE.Color(), lamp: new THREE.Color(0xff8a34).multiplyScalar(1.3) };
   const area = { minX: region.minX - MARGIN, maxX: region.maxX + MARGIN, minZ: region.minZ - MARGIN, maxZ: region.maxZ + MARGIN };
-  const meadow = createMeadow({
+  const meadow = yield* createMeadow({
     shade, noise, area, light, palette: PALETTE,
     field: {
       west: region.minX - 6, east: region.maxX + 4, north: region.minZ - 4, south: region.maxZ + 4, square: 20, tufts: 1150, seed: 97, blossoms: BLOSSOMS,
@@ -203,6 +205,7 @@ export function createForest({
   });
   meadow.ground.position.y = -0.02;
   group.add(meadow.ground, meadow.grass);
+  yield;
 
   // --- trees, rocks, and undergrowth
   const props = new THREE.Group();
@@ -254,9 +257,11 @@ export function createForest({
         } else if (kind < 0.93) addBush(x, z, low ? 0.85 + random() * 0.3 : 1.1 + random() * 0.8);
         else createStatic('mushroom', { x, z, height: 0.35 + random() * 0.4, rotationY: random() * 6, parent: lit });
       }
+      yield;
     }
   }
   for (let tries = 0; tries < 9000; tries += 1) {
+    if (tries % 250 === 0) yield;
     const x = area.minX + 2 + random() * (area.maxX - area.minX - 4);
     const z = area.minZ + 2 + random() * (area.maxZ - area.minZ - 4);
     const distance = nearest(x, z);
@@ -281,12 +286,13 @@ export function createForest({
   }
 
   const tints = { green: 0x3f8a5a, teal: 0x2c7f86, autumn: 0xc8a088 };
-  mergeStatics(props, finish.like, { cell: SQUARE });
-  for (const [name, stand] of Object.entries(stands)) mergeStatics(stand, (material) => finish.tinted(material, tints[name]), { cell: SQUARE });
-  mergeStatics(lit, (material) => finish.glowing(material, 0x3a8a9a), { cell: SQUARE });
+  yield* mergeInSteps(props, finish.like, { cell: SQUARE });
+  for (const [name, stand] of Object.entries(stands)) yield* mergeInSteps(stand, (material) => finish.tinted(material, tints[name]), { cell: SQUARE });
+  yield* mergeInSteps(lit, (material) => finish.glowing(material, 0x3a8a9a), { cell: SQUARE });
 
   // --- trails and their gates
-  const thorns = growBrambles(2.5);
+  const thorns = yield* growBrambles(2.5);
+  yield;
 
   // Stands in for the walls beside a trail. The undergrowth above is what is seen.
   function addHedge({ x, z, colliderWidth, colliderDepth, parent }) {
@@ -346,8 +352,8 @@ export function createForest({
     addHedge,
     createBrambleGate,
     // Joins what stands beside the trails, once every gate is in place.
-    finishTrails() {
-      for (const { id } of corridors) mergeStatics(zoneRenderGroups.get(id), finish.like);
+    * finishTrails() {
+      for (const { id } of corridors) yield* mergeInSteps(zoneRenderGroups.get(id), finish.like);
     },
     lighten() {
       meadow.grass.visible = false;

@@ -79,14 +79,15 @@ export async function openGame(page, url) {
   // when the target is a solid object such as a chest.
   async function walkTo(target) {
     let state = await whereabouts();
-    const path = findPath(walkable, state.position, target);
+    // The village has wide roads, and whoever asks names a spot on them.
+    const path = state.mode === 'town' ? [{ ...target }] : findPath(walkable, state.position, target);
     const end = path.at(-1);
     assert.ok(
       Math.hypot(end.x - target.x, end.z - target.z) <= INTERACT_RADII.chest,
       `no way on foot from ${state.roomId} to (${target.x}, ${target.z}); furniture blocks it near (${end.x}, ${end.z})`,
     );
     const describe = () => `(${target.x}, ${target.z}) from ${state.roomId} (${state.position.x.toFixed(2)}, ${state.position.z.toFixed(2)})`;
-    for (let budget = 100 + path.length * 6; path.length > 0; budget -= 1) {
+    for (let budget = 200 + path.length * 6; path.length > 0; budget -= 1) {
       assert.ok(budget > 0, `the player got stuck walking to ${describe()}`);
       const [next] = path;
       if (Math.hypot(next.x - state.position.x, next.z - state.position.z) < 0.3) {

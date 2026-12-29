@@ -50,8 +50,13 @@ the single source of truth and is enforced by
   material their models come with. It costs less per pixel and shares one shader.
 - **No mid-run shader compilation.** Keep the dungeon point-light pool fixed at
   `DUNGEON_LIGHT_POOL_SIZE = 5` (zero unused intensities instead of removing
-  lights) and prewarm every custom `ShaderMaterial` inside boot-time
-  `compileAsync` so `renderer.info.programs` never grows after startup.
+  lights) and prewarm every custom `ShaderMaterial` before anyone can enter the
+  crypt, so `renderer.info.programs` never grows during a run.
+- **The village opens first.** `buildCrypt()` in `src/main.js` builds everything
+  below the hill while the player is still in the village. It is a generator run by
+  `src/in-steps.js`, a few milliseconds per frame, so `yield` between pieces of
+  work, and add what a run needs there instead of to `buildVillage()`. A model that
+  the village shows has to be listed in `src/asset-order.js`.
 - **No layout-thrashing DOM writes in hot loops.** Position moving HUD overlays
   and nameplates via GPU-composited `transform: translate3d(...)`, never
   `style.left` / `style.top`.

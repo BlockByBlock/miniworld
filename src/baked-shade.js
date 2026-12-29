@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { runAll } from './in-steps.js';
 
 // Soft shadows that cost one picture lookup. At startup, every wall and prop is
 // projected onto the ground from many directions and the results are added up in
@@ -12,12 +13,15 @@ import * as THREE from 'three';
 const SUN_PASSES = 11;
 const SKY_PASSES = 21;
 const SUN_SPREAD = 0.075;
+// How much is done before the game gets a turn.
+const VERTICES_PER_PIECE = 24_000;
+const PASSES_PER_STEP = 3;
 
 const projectionMaterial = () => new THREE.ShaderMaterial({
   name: 'shade-projection',
   side: THREE.DoubleSide,
   // Every direction sits at its own depth, nearer than the last, and only a nearer
-  // fragment is kept. That counts each spot once per direction, in a single draw.
+  // fragment is kept. That counts each spot once per direction.
   depthFunc: THREE.LessDepth,
   blending: THREE.CustomBlending,
   blendSrc: THREE.OneFactor,
@@ -28,20 +32,22 @@ const projectionMaterial = () => new THREE.ShaderMaterial({
   uniforms: {
     uShadeArea: { value: new THREE.Vector4() },
     uGround: { value: 0 },
+    uSlope: { value: new THREE.Vector3() },
+    uAmount: { value: new THREE.Vector2() },
   },
   vertexShader: /* glsl */ `
-    // One instance is one direction: its slope, its depth, and what it adds.
-    attribute vec3 aSlope;
-    attribute vec2 aAmount;
+    // One direction: its slope, its depth, and what it adds.
+    uniform vec3 uSlope;
+    uniform vec2 uAmount;
     uniform float uGround;
     uniform vec4 uShadeArea;
     varying float vRise;
     varying vec2 vAmount;
     void main() {
       vRise = position.y - uGround;
-      vAmount = aAmount;
-      vec2 ground = position.xz - aSlope.xy * vRise;
-      gl_Position = vec4((ground - uShadeArea.xy) * uShadeArea.zw * 2.0 - 1.0, aSlope.z, 1.0);
+      vAmount = uAmount;
+      vec2 ground = position.xz - uSlope.xy * vRise;
+      gl_Position = vec4((ground - uShadeArea.xy) * uShadeArea.zw * 2.0 - 1.0, uSlope.z, 1.0);
     }
   `,
   fragmentShader: /* glsl */ `
@@ -135,32 +141,47 @@ function sunSlopes(toLight, count) {
   });
 }
 
-// Every solid shape under `roots`, standing where it stands, as one geometry
-// drawn once per direction.
-function joinCasters(roots, passes) {
+// Shared by every picture. Whoever draws the last one lets go of them.
+let shaders = null;
+
+export function releaseShadeShaders() {
+  shaders?.projection.dispose();
+  shaders?.stamping.dispose();
+  shaders = null;
+}
+
+// Every solid shape under `roots`, standing where it stands, in pieces small
+// enough to send to the graphics card between two frames.
+function* joinCasters(roots) {
   const casters = [];
-  let vertexCount = 0;
-  let indexCount = 0;
   for (const root of roots) {
     root.updateMatrixWorld(true);
     // Hidden parts, such as the wall that replaces a moved gate, shade nothing.
     root.traverseVisible((object) => {
       if (!object.isMesh || object.isSkinnedMesh || object.userData.castsNoShade || object.material.transparent) return;
-      const { index, attributes: { position } } = object.geometry;
-      const copies = object.isInstancedMesh ? object.count : 1;
-      casters.push({ object, index, position, copies });
-      vertexCount += position.count * copies;
-      indexCount += (index?.count ?? position.count) * copies;
+      for (let copy = 0; copy < (object.isInstancedMesh ? object.count : 1); copy += 1) casters.push({ object, copy });
     });
+    yield;
   }
-  const positions = new Float32Array(vertexCount * 3);
-  const indices = new Uint32Array(indexCount);
+  const pieces = [];
   const place = new THREE.Matrix4();
   const point = new THREE.Vector3();
-  let vertex = 0;
-  let cursor = 0;
-  for (const { object, index, position, copies } of casters) {
-    for (let copy = 0; copy < copies; copy += 1) {
+  for (let first = 0; first < casters.length;) {
+    let vertexCount = 0;
+    let indexCount = 0;
+    let last = first;
+    while (last < casters.length && vertexCount < VERTICES_PER_PIECE) {
+      const { index, attributes: { position } } = casters[last].object.geometry;
+      vertexCount += position.count;
+      indexCount += index?.count ?? position.count;
+      last += 1;
+    }
+    const positions = new Float32Array(vertexCount * 3);
+    const indices = new Uint32Array(indexCount);
+    let vertex = 0;
+    let cursor = 0;
+    for (const { object, copy } of casters.slice(first, last)) {
+      const { index, attributes: { position } } = object.geometry;
       if (object.isInstancedMesh) {
         object.getMatrixAt(copy, place);
         place.premultiply(object.matrixWorld);
@@ -175,16 +196,14 @@ function joinCasters(roots, passes) {
       vertex += position.count;
       cursor += count;
     }
+    const piece = new THREE.BufferGeometry();
+    piece.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    piece.setIndex(new THREE.BufferAttribute(indices, 1));
+    pieces.push(piece);
+    first = last;
+    yield;
   }
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  geometry.setAttribute('aSlope', new THREE.InstancedBufferAttribute(new Float32Array(
-    passes.flatMap(({ slope }, at) => [...slope, 0.95 - (1.9 * at) / passes.length]),
-  ), 3));
-  geometry.setAttribute('aAmount', new THREE.InstancedBufferAttribute(new Float32Array(passes.flatMap(({ amount }) => amount)), 2));
-  geometry.instanceCount = passes.length;
-  return geometry;
+  return pieces;
 }
 
 // `toLight` points from the ground to the sun or moon, and `ground` is the
@@ -197,70 +216,92 @@ export function createBakedShade({ minX, maxX, minZ, maxZ, width, height, toLigh
   const [sunPasses, skyPasses] = [SUN_PASSES, SKY_PASSES].map((passes) => Math.ceil(passes * detail));
   const stamps = [];
   let shadows = null;
+  let passes = [];
 
-  function render(renderer) {
-    const projection = projectionMaterial();
-    const stamping = stampMaterial();
+  // Draws a few directions at a time. The picture stays as it is in between.
+  function* render(renderer) {
+    shaders ??= { projection: projectionMaterial(), stamping: stampMaterial() };
+    const { projection, stamping } = shaders;
     projection.uniforms.uShadeArea.value = area;
     projection.uniforms.uGround.value = ground;
     stamping.uniforms.uShadeArea.value = area;
     const stage = new THREE.Scene();
     const eye = new THREE.Camera();
-    const cast = new THREE.Mesh(shadows, projection);
-    cast.frustumCulled = false;
-    stage.add(cast);
+    for (const piece of shadows) {
+      const cast = new THREE.Mesh(piece, projection);
+      cast.frustumCulled = false;
+      stage.add(cast);
+    }
 
-    const previousTarget = renderer.getRenderTarget();
-    const previousClear = renderer.getClearColor(new THREE.Color());
-    const previousAlpha = renderer.getClearAlpha();
-    const { autoClear } = renderer;
-    renderer.setRenderTarget(target);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear();
-    renderer.autoClear = false;
-
-    renderer.render(stage, eye);
+    const onTarget = (draw) => {
+      const previousTarget = renderer.getRenderTarget();
+      const previousClear = renderer.getClearColor(new THREE.Color());
+      const previousAlpha = renderer.getClearAlpha();
+      const { autoClear } = renderer;
+      renderer.setRenderTarget(target);
+      renderer.setClearColor(0x000000, 0);
+      renderer.autoClear = false;
+      draw();
+      renderer.autoClear = autoClear;
+      renderer.setRenderTarget(previousTarget);
+      renderer.setClearColor(previousClear, previousAlpha);
+    };
+    onTarget(() => renderer.clear());
+    // The first time a piece is drawn, it goes to the graphics card.
+    const casts = [...stage.children];
+    projection.uniforms.uAmount.value.set(0, 0);
+    projection.uniforms.uSlope.value.set(0, 0, 0.99);
+    for (const cast of casts) {
+      for (const other of casts) other.visible = other === cast;
+      onTarget(() => renderer.render(stage, eye));
+      yield;
+    }
+    for (const cast of casts) cast.visible = true;
+    for (const [at, { slope, amount }] of passes.entries()) {
+      projection.uniforms.uSlope.value.set(...slope, 0.95 - (1.9 * at) / passes.length);
+      projection.uniforms.uAmount.value.set(...amount);
+      onTarget(() => renderer.render(stage, eye));
+      if (at % PASSES_PER_STEP === PASSES_PER_STEP - 1) yield;
+    }
     stage.clear();
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), stamping);
     quad.frustumCulled = false;
     stage.add(quad);
-    for (const { x, z, width: across, depth = across, turn = 0, shape = STAMP.glow, pool = 0, vein = 0, shadow = 0 } of stamps) {
-      quad.position.set(x, 0, z);
-      quad.scale.set(across / 2, 1, depth / 2);
-      quad.rotation.y = turn;
-      stamping.uniforms.uShape.value = shape;
-      stamping.uniforms.uAmount.value.set(shadow, shadow, pool, vein);
-      stamping.uniformsNeedUpdate = true;
-      renderer.render(stage, eye);
-    }
-
-    renderer.autoClear = autoClear;
-    renderer.setRenderTarget(previousTarget);
-    renderer.setClearColor(previousClear, previousAlpha);
+    onTarget(() => {
+      for (const { x, z, width: across, depth = across, turn = 0, shape = STAMP.glow, pool = 0, vein = 0, shadow = 0 } of stamps) {
+        quad.position.set(x, 0, z);
+        quad.scale.set(across / 2, 1, depth / 2);
+        quad.rotation.y = turn;
+        stamping.uniforms.uShape.value = shape;
+        stamping.uniforms.uAmount.value.set(shadow, shadow, pool, vein);
+        stamping.uniformsNeedUpdate = true;
+        renderer.render(stage, eye);
+      }
+    });
     quad.geometry.dispose();
-    projection.dispose();
-    stamping.dispose();
   }
 
   return {
     uniforms,
     texture: target.texture,
     stamp: (spec) => stamps.push(spec),
-    bake(renderer, roots) {
-      shadows = joinCasters(roots, [
+    * bake(renderer, roots) {
+      passes = [
         ...sunSlopes(toLight, sunPasses).map((slope) => ({ slope, amount: [1 / sunPasses, 0] })),
         ...skySlopes(skyPasses).map((slope) => ({ slope, amount: [0, 1 / skyPasses] })),
-      ]);
-      render(renderer);
+      ];
+      shadows = yield* joinCasters(roots);
+      yield;
+      yield* render(renderer);
       // The shapes are needed again only if the context is lost.
-      shadows.dispose();
+      for (const piece of shadows) piece.dispose();
     },
     // The picture lives only on the graphics card, so draw it again after a
     // lost context.
     restore(renderer) {
       if (!shadows) return;
-      render(renderer);
-      shadows.dispose();
+      runAll(render(renderer));
+      for (const piece of shadows) piece.dispose();
     },
   };
 }

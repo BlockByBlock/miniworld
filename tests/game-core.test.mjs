@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { runDelve } from '../src/game/delve-route.js';
+import { whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -11,9 +12,15 @@ function freshCore() {
   return core;
 }
 
+function talkToHunter(core) {
+  assert.equal(core.talkTo('Hunter').reason, 'out-of-range', 'nobody starts right in front of the trail');
+  core.moveTo(0, 9);
+  assert.equal(core.talkTo('Hunter').ok, true);
+}
+
 function enterDungeon(core) {
   // Semantic path from New Game into the crypt, no keyboard/mouse involved.
-  assert.equal(core.talkTo('Hunter').ok, true);
+  talkToHunter(core);
   core.tick(1.0);
   assert.equal(core.describe().mode, 'dungeon');
 }
@@ -64,7 +71,7 @@ test('a new game starts in town with full health and empty packs', () => {
 
 test('retrying the hunter interaction preserves the pending departure', () => {
   const core = freshCore();
-  assert.equal(core.talkTo('Hunter').ok, true);
+  talkToHunter(core);
   core.tick(0.8);
   assert.equal(core.describe().mode, 'town');
   assert.equal(core.talkTo('Hunter').reason, 'trail-pending');
@@ -82,6 +89,15 @@ test('movement in town stops at the trail teleport', () => {
   const view = core.describe();
   assert.equal(view.room, 'entrance');
   assert.deepEqual([view.player.x, view.player.z], [0, 26.8]);
+});
+
+test('Rowan answers before anyone who happens to stand closer', () => {
+  const [rowan, elin, vale] = [{ role: 'Hunter', x: 2 }, { role: 'Town guard', x: 1 }, { role: 'Artificer', x: 0.5 }];
+  const ask = (npcs, from = 0) => whoAnswers(npcs, ({ x }) => Math.abs(x - from))?.role;
+  assert.equal(ask([elin, rowan, vale]), 'Hunter');
+  assert.equal(ask([elin, vale]), 'Artificer');
+  assert.equal(ask([elin, rowan], -0.8), 'Town guard', 'Rowan is out of reach');
+  assert.equal(ask([elin, rowan], 9), undefined);
 });
 
 test('evaluateChestBlock wards every kind on its resolved guardian count', async () => {
@@ -125,9 +141,10 @@ test('closed gates block headless traversal until opened', () => {
   const core = freshCore();
   enterDungeon(core);
   // Straight shot at the warden keep with every gate still closed.
+  const { elapsed } = core.describe();
   const outcome = core.moveTo(0, -47.5);
   assert.equal(outcome.reason, 'unreachable');
-  assert.ok(core.describe().elapsed < 4);
+  assert.ok(core.describe().elapsed - elapsed < 3);
   assert.equal(core.describe().room, 'entrance');
   // Opening the first gate is what unlocks progression.
   assert.equal(core.openGate('entry-corridor').ok, true);

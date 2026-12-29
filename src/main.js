@@ -23,6 +23,7 @@ import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
 import { createForest } from './forest.js';
+import { createJob, runAll } from './in-steps.js';
 import { createFrostCagePool } from './frost-cage.js';
 import { actFoe, dressFoe, moveFoeBody } from './foe-bodies.js';
 import { createFoeShow } from './foe-show.js';
@@ -39,8 +40,9 @@ import { createGhostPack } from './ghost-pack.js';
 import { mergeCharacter } from './character-merge.js';
 import { createMinimap } from './minimap.js';
 import { assets, linkSharedParts } from './models.js';
-import { mergeStatics } from './static-merge.js';
-import { createBakedShade } from './baked-shade.js';
+import { mergeInSteps, mergeStatics } from './static-merge.js';
+import { createBakedShade, releaseShadeShaders } from './baked-shade.js';
+import { villageAssets } from './asset-order.js';
 import { createStoneFinish } from './stone-finish.js';
 import { createCryptScenery } from './crypt-scenery.js';
 import { DUSK, EFFECT_DROP, TOWN_GROUND, createTownScenery, forestSpots } from './town-scenery.js';
@@ -131,6 +133,7 @@ import {
   shouldAutoLoot,
   tickStatuses,
   visibleZoneIdsFor,
+  whoAnswers,
   zoneContains,
 } from './game/world-rules.js';
 import './style.css';
@@ -139,7 +142,8 @@ const $ = (selector) => document.querySelector(selector);
 
 const canvas = $('#scene');
 const app = $('#app');
-const E2E_ENABLED = new URLSearchParams(window.location.search).has('e2e');
+const pageParams = new URLSearchParams(window.location.search);
+const E2E_ENABLED = pageParams.has('e2e');
 const loadingScreen = $('#loading');
 const loadingFill = $('#loading-fill');
 const loadingLabel = $('#loading-label');
@@ -268,7 +272,7 @@ let kit = resolveKit(HEROES, initialChoice);
 // and every other run finds the rooms filled anew.
 const savedRun = readCheckpoint(saveStorage, WORLD_DATA);
 const runSeed = savedRun?.seed ?? (E2E_ENABLED
-  ? Number(new URLSearchParams(window.location.search).get('seed') ?? 1)
+  ? Number(pageParams.get('seed') ?? 1)
   : 1 + Math.floor(Math.random() * 1e9));
 
 const state = {
@@ -558,6 +562,14 @@ let noiseTexture = null;
 let cryptShade = null;
 let cryptFinish = null;
 let cryptScenery = null;
+// Building the crypt, a little in every frame, while the hero is in the village.
+let cryptJob = null;
+let cryptReady = false;
+let cryptHurried = false;
+let awaitingCrypt = false;
+const BUILD_MS_PER_FRAME = 6;
+// Where every frame takes long anyway, a little more hardly shows.
+const BUILD_SHARE = 0.25;
 let forest = null;
 let forestShade = null;
 let forestFinish = null;
@@ -1193,7 +1205,8 @@ function applyAdaptiveResolutionScale(nextScale) {
 }
 
 function updateAdaptiveQuality(frameDelta) {
-  if (!isRunActive() || document.hidden || frameDelta <= 0) {
+  // Frames that also build the crypt say little about this computer.
+  if (!isRunActive() || document.hidden || frameDelta <= 0 || !cryptReady) {
     frameSampler.reset();
     return;
   }
@@ -1268,7 +1281,7 @@ function updateBlobShadows() {
 }
 
 const finishFor = (zoneId) => (isForest(zoneId) ? forestFinish : cryptFinish);
-function buildCrypt() {
+function* buildCryptRooms() {
   // Dark mortar under the tiles of every room.
   const mortar = cryptFinish.plain(0x252839);
 
@@ -1285,7 +1298,8 @@ function buildCrypt() {
       buildRoomWalls(room);
       decorateRoom(room);
     });
-    mergeStatics(zoneRenderGroups.get(room.id), cryptFinish.like, { cell: 17 });
+    yield;
+    yield* mergeInSteps(zoneRenderGroups.get(room.id), cryptFinish.like, { cell: 17 });
   }
   for (const corridor of cryptOnly(MAP.corridors)) {
     buildZoneRenderGroup(corridor, () => {
@@ -1302,13 +1316,17 @@ function buildCrypt() {
       tileZone(corridor, floorPlacements);
       createFloorTiles(floorPlacements);
     });
+    yield;
   }
 }
 
 // Clearings hold only what stands in them. The forest around them is one piece.
-function buildForestRooms() {
-  for (const zone of forestOnly(MAP.zones)) buildZoneRenderGroup(zone, () => { if (ROOM_IDS.has(zone.id)) decorateRoom(zone); });
-  for (const { id } of forestOnly(MAP.rooms)) mergeStatics(zoneRenderGroups.get(id), forestFinish.like);
+function* buildForestRooms() {
+  for (const zone of forestOnly(MAP.zones)) {
+    buildZoneRenderGroup(zone, () => { if (ROOM_IDS.has(zone.id)) decorateRoom(zone); });
+    yield;
+  }
+  for (const { id } of forestOnly(MAP.rooms)) yield* mergeInSteps(zoneRenderGroups.get(id), forestFinish.like);
 }
 
 function spawnActor({
@@ -1484,78 +1502,85 @@ function buildGateCorridorWalls({ corridor, endpointPositions, travelsAlongZ, op
   return wallRoots;
 }
 
-function buildGates() {
-  state.gates = MAP.corridors.map((corridor) => {
-    const roomIds = (ZONE_NEIGHBORS.get(corridor.id) ?? []).filter((id) => ROOM_IDS.has(id));
-    if (roomIds.length !== 2) {
-      throw new Error(`Corridor ${corridor.id} must connect exactly two rooms.`);
-    }
-    const [firstRoom, secondRoom] = roomIds.map((id) => ZONE_BY_ID.get(id));
-    const travelsAlongZ = gateTravelsAlongZ(firstRoom, secondRoom);
-    const wallPositions = new Map([
-      [firstRoom.id, gateWallPosition(corridor, firstRoom, secondRoom, travelsAlongZ)],
-      [secondRoom.id, gateWallPosition(corridor, secondRoom, firstRoom, travelsAlongZ)],
-    ]);
-    // MAP room order follows progression, so mount the gate on the wall of the
-    // first connected room until the player opens it.
-    const { x, z } = wallPositions.get(firstRoom.id);
-    const openingWidth = gateOpeningWidth(corridor, travelsAlongZ);
-    const parent = zoneRenderGroups.get(corridor.id);
-    // Bridge the two room wall planes along the corridor so the side walls do
-    // not leave a visible strip of corridor tiles between the sections.
-    buildGateCorridorWalls({
-      corridor,
-      endpointPositions: [...wallPositions.values()],
-      travelsAlongZ,
-      openingWidth,
-    });
-    const wallFrames = new Map([...wallPositions].map(([roomId, position]) => [roomId, buildGateWallFrame({
-      corridor,
-      position,
-      travelsAlongZ,
-      openingWidth,
-    })]));
-    wallFrames.get(roomIds[1]).forEach((root) => {
-      root.visible = false;
-    });
-
-    const root = (isForest(corridor.id) ? forest.createBrambleGate : createGateStatic)({
-      x,
-      z,
-      travelsAlongZ,
-      span: openingWidth,
-      height: 3.2,
-      parent,
-    });
-    return {
-      id: `${corridor.id}-gate`,
-      corridorId: corridor.id,
-      corridor,
-      roomIds,
-      travelsAlongZ,
-      position: new THREE.Vector3(x, 0, z),
-      wallRoomId: firstRoom.id,
-      wallPositions,
-      root,
-      blocker: root.userData.gateBlocker ?? null,
-      doors: root.userData.gateDoors ?? null,
-      brambles: root.userData.gateBrambles ?? null,
-      barrier: gateFx.attachBarrier(root, { span: openingWidth, height: 3.2 }),
-      wallFrames,
-      open: false,
-      openProgress: 0,
-      swingSign: 1,
-      fromRoomId: null,
-      toRoomId: null,
-    };
-  });
+function* buildGates() {
+  const gates = [];
+  for (const corridor of MAP.corridors) {
+    gates.push(buildGate(corridor));
+    yield;
+  }
+  state.gates = gates;
 }
 
-function buildActors() {
-  buildCompanionActors();
-  buildHeroActors();
-  showHeroActor();
-  for (const spawn of planRun(WORLD_DATA, state.seed)) enemies.push(buildFoe(spawn));
+function buildGate(corridor) {
+  const roomIds = (ZONE_NEIGHBORS.get(corridor.id) ?? []).filter((id) => ROOM_IDS.has(id));
+  if (roomIds.length !== 2) {
+    throw new Error(`Corridor ${corridor.id} must connect exactly two rooms.`);
+  }
+  const [firstRoom, secondRoom] = roomIds.map((id) => ZONE_BY_ID.get(id));
+  const travelsAlongZ = gateTravelsAlongZ(firstRoom, secondRoom);
+  const wallPositions = new Map([
+    [firstRoom.id, gateWallPosition(corridor, firstRoom, secondRoom, travelsAlongZ)],
+    [secondRoom.id, gateWallPosition(corridor, secondRoom, firstRoom, travelsAlongZ)],
+  ]);
+  // MAP room order follows progression, so mount the gate on the wall of the
+  // first connected room until the player opens it.
+  const { x, z } = wallPositions.get(firstRoom.id);
+  const openingWidth = gateOpeningWidth(corridor, travelsAlongZ);
+  const parent = zoneRenderGroups.get(corridor.id);
+  // Bridge the two room wall planes along the corridor so the side walls do
+  // not leave a visible strip of corridor tiles between the sections.
+  buildGateCorridorWalls({
+    corridor,
+    endpointPositions: [...wallPositions.values()],
+    travelsAlongZ,
+    openingWidth,
+  });
+  const wallFrames = new Map([...wallPositions].map(([roomId, position]) => [roomId, buildGateWallFrame({
+    corridor,
+    position,
+    travelsAlongZ,
+    openingWidth,
+  })]));
+  wallFrames.get(roomIds[1]).forEach((root) => {
+    root.visible = false;
+  });
+
+  const root = (isForest(corridor.id) ? forest.createBrambleGate : createGateStatic)({
+    x,
+    z,
+    travelsAlongZ,
+    span: openingWidth,
+    height: 3.2,
+    parent,
+  });
+  return {
+    id: `${corridor.id}-gate`,
+    corridorId: corridor.id,
+    corridor,
+    roomIds,
+    travelsAlongZ,
+    position: new THREE.Vector3(x, 0, z),
+    wallRoomId: firstRoom.id,
+    wallPositions,
+    root,
+    blocker: root.userData.gateBlocker ?? null,
+    doors: root.userData.gateDoors ?? null,
+    brambles: root.userData.gateBrambles ?? null,
+    barrier: gateFx.attachBarrier(root, { span: openingWidth, height: 3.2 }),
+    wallFrames,
+    open: false,
+    openProgress: 0,
+    swingSign: 1,
+    fromRoomId: null,
+    toRoomId: null,
+  };
+}
+
+function* buildFoes() {
+  for (const spawn of planRun(WORLD_DATA, state.seed)) {
+    enemies.push(buildFoe(spawn));
+    yield;
+  }
 }
 
 function buildFoe(spawn) {
@@ -1851,17 +1876,11 @@ function buildFinishes() {
   townFinish = createStoneFinish(townShade, { noise: noiseTexture });
 }
 
-function bakeShade() {
-  const groupsOf = (zones) => zones.map(({ id }) => zoneRenderGroups.get(id));
-  cryptShade.bake(renderer, groupsOf(cryptOnly(MAP.zones)));
-  forestShade.bake(renderer, [...groupsOf(forestOnly(MAP.zones)), forest.group]);
-  townShade.bake(renderer, [townWorldGroup]);
-}
-
 function restoreShade() {
   cryptShade?.restore(renderer);
   forestShade?.restore(renderer);
   townShade?.restore(renderer);
+  if (cryptReady) releaseShadeShaders();
 }
 
 // For what stands apart from the merged props: gates, chests, and sails.
@@ -1874,7 +1893,9 @@ function applyFinish(root, finish) {
   return root;
 }
 
-function buildWorld() {
+// Ravenrest, the heroes, and everything they can show in front of the practice
+// target. Enough to start playing.
+function buildVillage() {
   buildDungeonLightPool();
   moodLighting = createMoodLighting(dungeonScene, MOON_DIRECTION);
   buildFinishes();
@@ -1916,8 +1937,27 @@ function buildWorld() {
   buildClickMoveMarkers();
   hitFlash = createHitFlashController();
   hostileReticle = createHostileReticle(dungeonScene);
-  buildCrypt();
-  forest = createForest({
+  runAll(buildCompanionActors({ early: true }));
+  buildHeroActors();
+  showHeroActor();
+  buildTown();
+  buildBlobShadows();
+  syncHeroPresentation();
+  aimCameraAtHero();
+  combat.resetCompanions();
+  renderEncounterJournal();
+  renderDeedsPanel();
+  syncRimMood();
+  updateHealthUi();
+  updateQuestUi();
+}
+
+// Everything below the hill and beyond it, in steps short enough to walk around
+// the village meanwhile.
+function* buildCrypt() {
+  yield* loadCryptModels();
+  yield* buildCryptRooms();
+  forest = yield* createForest({
     scene: dungeonScene,
     rooms: forestOnly(MAP.rooms),
     corridors: forestOnly(MAP.corridors),
@@ -1929,17 +1969,21 @@ function buildWorld() {
     finish: forestFinish,
     noise: noiseTexture,
   });
-  buildForestRooms();
+  yield* buildForestRooms();
   cryptParticles.finalize();
+  yield;
   floorSigils = createFloorSigils(zoneRenderGroups, MAP.rooms, spellTextures.sigils);
+  yield;
   buildChests();
-  buildGates();
-  forest.finishTrails();
+  yield* buildGates();
+  yield* forest.finishTrails();
   for (const { id } of MAP.corridors) applyFinish(zoneRenderGroups.get(id), finishFor(id));
+  yield;
   landmarks = createLandmarks({
     world: WORLD_DATA, createStatic, applyFinish, zoneRenderGroups, colliders: staticColliders, finishFor,
   });
-  cryptScenery = createCryptScenery({
+  yield;
+  cryptScenery = yield* createCryptScenery({
     scene: dungeonScene,
     shade: cryptShade,
     zones: cryptOnly(MAP.zones),
@@ -1949,18 +1993,16 @@ function buildWorld() {
     toLight: MOON_DIRECTION,
     noise: noiseTexture,
   });
-  buildActors();
-  buildTown();
-  buildBlobShadows();
-  syncHeroPresentation();
-  aimCameraAtHero();
-  combat.resetCompanions();
+  yield;
+  yield* buildCompanionActors({ early: false });
+  yield* buildFoes();
   refreshStrength();
-  renderEncounterJournal();
-  renderDeedsPanel();
-  syncRimMood();
-  updateHealthUi();
-  updateQuestUi();
+  const groupsOf = (zones) => zones.map(({ id }) => zoneRenderGroups.get(id));
+  yield* cryptShade.bake(renderer, groupsOf(cryptOnly(MAP.zones)));
+  yield* forestShade.bake(renderer, [...groupsOf(forestOnly(MAP.zones)), forest.group]);
+  releaseShadeShaders();
+  yield* prepareCryptGraphics();
+  cryptReady = true;
 }
 
 function countLivingEnemies() {
@@ -2047,21 +2089,44 @@ function updateModeUi() {
   }
 }
 
-function nearestTownNpc(maxDistance = Infinity) {
-  let nearest = null;
-  let nearestDistance = maxDistance;
-  for (const npc of townNpcs) {
-    const distance = player.root.position.distanceTo(npc.root.position);
-    if (distance < nearestDistance) {
-      nearest = npc;
-      nearestDistance = distance;
-    }
+const npcInReach = () => whoAnswers(townNpcs, (npc) => player.root.position.distanceTo(npc.root.position));
+
+// Nothing else happens meanwhile, so all the time goes into the crypt.
+async function hurryCrypt() {
+  cryptHurried = true;
+  try {
+    await cryptJob.finish();
+  } finally {
+    cryptHurried = false;
   }
-  return nearest;
+}
+
+// Whoever is at the door before the crypt is done waits for the rest of it.
+async function waitForCrypt() {
+  if (awaitingCrypt) return;
+  awaitingCrypt = true;
+  setLoading(0.6, 'Opening the crypt');
+  loadingScreen.classList.remove('is-hidden');
+  canvas.style.visibility = 'hidden';
+  try {
+    await hurryCrypt();
+  } catch {
+    // start() has written it to the console.
+    showLoadingFailure();
+    return;
+  }
+  awaitingCrypt = false;
+  loadingScreen.classList.add('is-hidden');
+  canvas.style.visibility = '';
+  enterDungeon();
 }
 
 function enterDungeon(checkpoint = null) {
   if (!canPlay() || state.mode === 'dungeon') return;
+  if (!cryptReady || awaitingCrypt) {
+    waitForCrypt();
+    return;
+  }
   window.clearTimeout(trailTimeout);
   trailTimeout = null;
   clearClickMove();
@@ -3058,7 +3123,7 @@ function updateInteractionUi() {
     return;
   }
   if (state.mode === 'town') {
-    const nearbyNpc = nearestTownNpc(INTERACT_RADII.npc);
+    const nearbyNpc = npcInReach();
     if (state.teleporting) {
       interaction.classList.remove('is-hidden');
       interaction.textContent = 'The hunter is opening the crypt path…';
@@ -3838,7 +3903,8 @@ function showImpact(projectile, position) {
 
 // Enough actors for every beast that can be out at once, built at startup so
 // summoning one never compiles a shader or uploads a model during a fight.
-function buildCompanionActors() {
+// In the village, only beasts that need no skill and no call are ever seen.
+function* buildCompanionActors({ early }) {
   const visitors = {};
   const used = new Set(Object.values(HEROES.roster).flatMap((hero) => hero.companions ?? []));
   for (const { effect } of Object.values(HEROES.roster).flatMap((hero) => hero.tree).flatMap((branch) => branch.skills)) {
@@ -3846,7 +3912,9 @@ function buildCompanionActors() {
     if (beasts) visitors[beasts.kind] = Math.max(visitors[beasts.kind] ?? 0, beasts.count);
     for (const kind of effect.companions ?? []) used.add(kind);
   }
+  const first = Object.values(HEROES.roster).flatMap((hero) => hero.companions ?? []).filter((kind) => HEROES.companions[kind].from === 'start');
   for (const kind of used) {
+    if (first.includes(kind) !== early) continue;
     const {
       assetKey, name, height, role, color,
     } = HEROES.companions[kind];
@@ -3870,6 +3938,7 @@ function buildCompanionActors() {
       if (isImage) installCharacterRimGlow(actor.visual);
       actor.root.visible = false;
       companionActors.push(actor);
+      yield;
     }
   }
 }
@@ -4526,7 +4595,7 @@ function ringBell() {
 function interact() {
   if (!canPlay()) return;
   if (state.mode === 'town') {
-    const nearbyNpc = nearestTownNpc(INTERACT_RADII.npc);
+    const nearbyNpc = npcInReach();
     if (nearbyNpc && !state.teleporting) {
       state.interactionCount += 1;
       state.lastInteraction = { kind: 'npc', id: nearbyNpc.name };
@@ -4697,8 +4766,11 @@ async function loadTextures() {
   spellTextures = { particles, sigils, noise };
 }
 
-async function loadAssets() {
-  const entries = Object.entries(ASSETS);
+const VILLAGE_ASSETS = villageAssets(WORLD_DATA);
+const assetsOf = (keys) => Object.fromEntries(keys.map((key) => [key, ASSETS[key]]));
+
+async function loadVillageModels() {
+  const entries = Object.entries(assetsOf([...VILLAGE_ASSETS]));
   let loadedCount = 0;
   let failed = false;
   setLoading(0.08, 'Calling the cryptwalker');
@@ -4711,15 +4783,37 @@ async function loadAssets() {
     }
     loadedCount += 1;
     // After one model fails, start() shows the error; later loads keep it.
-    if (!failed) setLoading(0.08 + (loadedCount / entries.length) * 0.82, `Raising the crypt (${loadedCount}/${entries.length})`);
+    if (!failed) setLoading(0.08 + (loadedCount / entries.length) * 0.82, `Raising Ravenrest (${loadedCount}/${entries.length})`);
   })]);
+  linkSharedParts(assetsOf([...VILLAGE_ASSETS]));
+  for (const { scene: model } of assets.values()) mergeCharacter(model);
+}
+
+const MODELS_PER_STEP = 4;
+
+// All of them are fetched at once, and unpacked a few at a time.
+function* loadCryptModels() {
+  const entries = Object.entries(ASSETS).filter(([key]) => !VILLAGE_ASSETS.has(key));
+  const files = entries.map(async ([, url]) => {
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`${url} answered ${answer.status}.`);
+    return answer.arrayBuffer();
+  });
+  // Whoever waits for a file hears that it failed. The others need no one to listen.
+  for (const file of files) file.catch(() => {});
+  const unpack = async ([key], index) => assets.set(key, await loader.parseAsync(await files[index], ''));
+  for (let first = 0; first < entries.length; first += MODELS_PER_STEP) {
+    yield Promise.all(entries.slice(first, first + MODELS_PER_STEP).map((entry, at) => unpack(entry, first + at)));
+  }
   linkSharedParts(ASSETS);
   // Put in their hands before the parts are joined, so arms cost no draw call.
   for (const [holder, weapon, hand] of [
     ['skeletonMage', 'skeletonStaff', 'handslot.r'], ['skeletonMinion', 'skeletonAxe', 'handslot.r'], ['skeletonShield', 'shield', 'handslot.l'],
   ]) attachEquipment(assets.get(holder).scene, weapon, hand);
-  for (const { scene: model } of assets.values()) mergeCharacter(model);
-  setLoading(0.96, 'Lighting the last room');
+  for (const [key] of entries) {
+    mergeCharacter(assets.get(key).scene);
+    yield;
+  }
 }
 
 function onKeyDown(event) {
@@ -4868,11 +4962,16 @@ function updateHoverCursor(clientX, clientY) {
   }
 }
 
+// Well within reach, or they would stop just too far away to talk.
+const POLITE_DISTANCE = INTERACT_RADII.npc - 0.3;
+
 function updateTownActors(delta) {
   for (const animal of townAnimals) animal.update(delta);
   for (const npc of townNpcs) {
     npc.update(delta);
-    if (!updateTownNpcPatrol(npc, delta)) {
+    // Whoever the hero walks up to stops and turns to them.
+    const met = player.root.position.distanceTo(npc.root.position) < POLITE_DISTANCE;
+    if (met || !updateTownNpcPatrol(npc, delta)) {
       npc.face(player.root.position);
       npc.play(['idle', 'idle_combat']);
     }
@@ -4882,7 +4981,8 @@ function updateTownActors(delta) {
 function animate() {
   requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
-  if (renderingPaused) return;
+  if (renderingPaused || cryptHurried) return;
+  if (state.loaded && !cryptReady) cryptJob?.run(Math.max(BUILD_MS_PER_FRAME, rawDelta * 1000 * BUILD_SHARE));
   const frameMs = frameCadence.advance(rawDelta * 1000, settings.fpsCap);
   if (frameMs === null) return;
   const frameDelta = frameMs / 1000;
@@ -5126,40 +5226,137 @@ function createLootSamples() {
   return samples;
 }
 
-// compileAsync prepares shaders only; geometry reaches the GPU the first time
-// it is drawn. Draw everything once at startup, parked at y = -100, so neither a
-// new room nor the first cast or drop makes anyone wait.
-function uploadGeometries() {
-  const warmupCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 20);
-  warmupCamera.position.set(0, -98, 6);
-  warmupCamera.lookAt(0, -100, 0);
+// Shows or hides what waits for its moment, parked at y = -100.
+function parkHeroEffects(visible) {
+  for (const pool of [bladeTrail, ghostPack, skillProps, projectilePool]) pool.setPrewarmVisible(visible);
+  wardDome.mesh.position.set(0, -100, 0);
+  wardDome.mesh.visible = visible;
+}
+
+function parkFoeEffects(visible) {
+  for (const pool of [frostCages, telegraphPool, hostileReticle]) pool.setPrewarmVisible(visible);
+  gateFx.setPrewarmVisible(state.gates, visible);
+}
+
+function parkMarker(marker, visible) {
+  marker.position.set(0, -100, 0);
+  marker.visible = visible;
+}
+
+const warmupCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 20);
+warmupCamera.position.set(0, -98, 6);
+warmupCamera.lookAt(0, -100, 0);
+const fullViewport = new THREE.Vector4();
+
+// Draws what is parked into a corner. The next frame covers it.
+function drawParked(place) {
+  renderer.getViewport(fullViewport);
+  renderer.setViewport(0, 0, 32, 32);
+  renderer.render(place, warmupCamera);
+  renderer.setViewport(fullViewport);
+}
+
+// Everything the village shows, and every effect of the heroes.
+async function prepareVillageGraphics() {
+  const { handWeapon, weaponSparks } = player;
+  const shown = [handWeapon, weaponSparks?.object].filter(Boolean).map((object) => [object, object.visible]);
+  for (const [object] of shown) object.visible = true;
+  townScene.add(combatFxRoot);
+  parkHeroEffects(true);
+  parkMarker(clickMoveMarkerTown, true);
+  await renderer.compileAsync(townScene, camera);
+  drawParked(townScene);
+  parkMarker(clickMoveMarkerTown, false);
+  parkHeroEffects(false);
+  for (const [object, visible] of shown) object.visible = visible;
+  // Village ground is level with everyone's feet; crypt tiles stand higher.
+  combatFxRoot.position.y = -EFFECT_DROP;
+}
+
+// How much geometry goes to the graphics card before the game gets a turn.
+const BYTES_PER_STEP = 1_000_000;
+const bytesOf = ({ attributes, index }) => Object.values(attributes).reduce((sum, { array }) => sum + (array?.byteLength ?? 0), index?.array.byteLength ?? 0);
+
+// Shaders first, then shapes, so neither a new room nor the first cast or drop
+// makes anyone wait.
+function* prepareCryptGraphics() {
+  const lootSamples = createLootSamples();
+  scene.add(lootSamples);
+  const meshes = [];
+  for (const root of [scene, combatFxRoot, player.root]) root.traverse((object) => { if (object.material) meshes.push(object); });
+  yield;
+  const compiled = new Set();
+  const ready = [];
+  for (const mesh of meshes) {
+    const { geometry, material } = mesh;
+    const key = `${[material].flat().map(({ uuid }) => uuid)}|${mesh.type}|${Boolean(mesh.instanceColor)}|${Object.keys(geometry.attributes)}`;
+    if (compiled.has(key)) continue;
+    compiled.add(key);
+    ready.push(renderer.compileAsync(mesh, camera, scene));
+    yield;
+  }
+  for (const { geometry } of meshes) {
+    if (geometry.boundingSphere) continue;
+    geometry.computeBoundingSphere();
+    yield;
+  }
+  yield Promise.all(ready);
+
   const still = new THREE.Group();
   still.position.y = -100;
+  scene.add(still);
+  // Everything else in the crypt is far from this camera.
+  const drawStep = () => {
+    drawParked(scene);
+    still.clear();
+  };
+  drawStep();
+  yield;
+  parkFoeEffects(true);
+  parkMarker(clickMoveMarkerDungeon, true);
+  cryptParticles.update(0, new Set(['entrance', 'hub']), false);
+  drawStep();
+  parkMarker(clickMoveMarkerDungeon, false);
+  parkFoeEffects(false);
+  yield;
+
   const seen = new Set();
-  scene.traverse((object) => {
-    const { geometry, material } = object;
-    if (!object.isMesh || object.isSkinnedMesh || object.isInstancedMesh || seen.has(geometry)) return;
+  let bytes = 0;
+  for (const mesh of meshes) {
+    const { geometry, material } = mesh;
+    if (!mesh.isMesh || mesh.isSkinnedMesh || mesh.isInstancedMesh || seen.has(geometry)) continue;
     seen.add(geometry);
     const sample = new THREE.Mesh(geometry, material);
     sample.frustumCulled = false;
     still.add(sample);
-  });
+    bytes += bytesOf(geometry);
+    if (bytes < BYTES_PER_STEP) continue;
+    bytes = 0;
+    drawStep();
+    yield;
+  }
+  drawStep();
+  still.removeFromParent();
+  lootSamples.removeFromParent();
+  yield;
+
   // Beasts and called enemies first appear in the middle of a fight. One of each
   // kind is enough, because the others share its shape.
   const kinds = new Map(enemies.map((enemy) => [enemy.assetKey, enemy]));
-  const living = [...companionActors.filter((actor) => !actor.companion), ...kinds.values()];
-  const homes = living.map(({ root }) => root.position.clone());
-  for (const { root } of living) {
+  for (const { root } of [...companionActors.filter((actor) => !actor.companion), ...kinds.values()]) {
+    const home = root.position.clone();
     root.position.set(0, -100, 0);
     root.visible = true;
-  }
-  scene.add(still);
-  renderer.render(scene, warmupCamera);
-  still.removeFromParent();
-  living.forEach(({ root }, index) => {
-    root.position.copy(homes[index]);
+    drawParked(scene);
+    root.position.copy(home);
     root.visible = false;
-  });
+    yield;
+  }
+}
+
+function showLoadingFailure() {
+  loadingLabel.textContent = 'Something could not be loaded. Check your connection and reload the page.';
+  loadingFill.style.background = '#b5656b';
 }
 
 async function start() {
@@ -5175,55 +5372,17 @@ async function start() {
   canvas.addEventListener('webglcontextrestored', resumeRendering);
   try {
     animate();
-    await loadAssets();
-    buildWorld();
-    setLoading(0.98, 'Settling the shadows');
-    bakeShade();
-    frostCages?.setPrewarmVisible(true);
-    telegraphPool?.setPrewarmVisible(true);
-    bladeTrail.setPrewarmVisible(true);
-    ghostPack.setPrewarmVisible(true);
-    skillProps.setPrewarmVisible(true);
-    projectilePool?.setPrewarmVisible(true);
-    wardDome.mesh.position.set(0, -100, 0);
-    wardDome.mesh.visible = true;
-    hostileReticle?.setPrewarmVisible(true);
-    gateFx?.setPrewarmVisible(state.gates, true);
-    if (clickMoveMarkerDungeon) {
-      clickMoveMarkerDungeon.position.set(0, -100, 0);
-      clickMoveMarkerDungeon.visible = true;
+    await loadVillageModels();
+    setLoading(0.92, 'Lighting the lanterns');
+    buildVillage();
+    runAll(townShade.bake(renderer, [townWorldGroup]));
+    await prepareVillageGraphics();
+    cryptJob = createJob(buildCrypt(), { onStep: diagnostics?.noteBuildStep });
+    // Someone in the middle of a run has nothing to do in the village.
+    if (savedRun) {
+      setLoading(0.96, 'Finding the way back down');
+      await hurryCrypt();
     }
-    cryptParticles?.update(0, new Set(['entrance', 'hub']), false);
-    const lootSamples = createLootSamples();
-    scene.add(lootSamples);
-    await renderer.compileAsync(scene, camera);
-    uploadGeometries();
-    lootSamples.removeFromParent();
-    if (clickMoveMarkerDungeon) clickMoveMarkerDungeon.visible = false;
-    frostCages?.setPrewarmVisible(false);
-    telegraphPool?.setPrewarmVisible(false);
-    bladeTrail.setPrewarmVisible(false);
-    ghostPack.setPrewarmVisible(false);
-    skillProps.setPrewarmVisible(false);
-    projectilePool?.setPrewarmVisible(false);
-    wardDome.mesh.visible = false;
-    hostileReticle?.setPrewarmVisible(false);
-    gateFx?.setPrewarmVisible(state.gates, false);
-    const prevHandVisible = player.handWeapon?.visible ?? false;
-    const prevSparksVisible = player.weaponSparks?.object.visible ?? false;
-    if (player.handWeapon) player.handWeapon.visible = true;
-    if (player.weaponSparks) player.weaponSparks.object.visible = true;
-    if (clickMoveMarkerTown) {
-      clickMoveMarkerTown.position.set(0, -100, 0);
-      clickMoveMarkerTown.visible = true;
-    }
-    await renderer.compileAsync(townScene, camera);
-    if (clickMoveMarkerTown) clickMoveMarkerTown.visible = false;
-    if (player.weaponSparks) player.weaponSparks.object.visible = prevSparksVisible;
-    if (player.handWeapon) player.handWeapon.visible = prevHandVisible;
-    townScene.add(combatFxRoot);
-    // Village ground is level with everyone's feet; crypt tiles stand higher.
-    combatFxRoot.position.y = -EFFECT_DROP;
     state.loaded = true;
     applySettingsEffects();
     updateModeUi();
@@ -5231,18 +5390,20 @@ async function start() {
     updateInventoryUi();
     updateMinimap(0, true);
     setLoading(1, 'Ravenrest is awake');
-    window.setTimeout(() => loadingScreen.classList.add('is-hidden'), 420);
+    window.setTimeout(() => { if (!awaitingCrypt) loadingScreen.classList.add('is-hidden'); }, 420);
     if (savedRun) enterDungeon(savedRun);
     else if (hasOutdatedCheckpoint(saveStorage)) {
       clearCheckpoint(saveStorage);
       setToast('The crypt has been dug anew, so your last run cannot go on. Your records and your hero are safe.', 6000);
     } else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
+    window.__villageReady = true;
+    // Tests have no use for a stroll, unless they ask for one.
+    await (diagnostics && !pageParams.has('stroll') ? hurryCrypt() : cryptJob.done);
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {
     console.error(error);
-    loadingLabel.textContent = 'The asset bundle could not be opened. Check the browser console.';
-    loadingFill.style.background = '#b5656b';
+    showLoadingFailure();
   }
 }
 

@@ -53,6 +53,7 @@ import {
   runObjectivesComplete,
   shouldAutoLoot,
   visibleZoneIdsFor,
+  whoAnswers,
   zoneContains,
 } from './world-rules.js';
 
@@ -735,15 +736,8 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      // Production talks to the nearest NPC of any role, not just the hunter.
-      const npc = worldData.town.npcs
-        .map((candidate) => ({
-          candidate,
-          d: Math.hypot(state.playerX - candidate.position[0], state.playerZ - candidate.position[1]),
-        }))
-        .sort((a, b) => a.d - b.d)[0];
-      if (npc && npc.d <= INTERACT_RADII.npc) return talkTo(npc.candidate.role);
-      return { ok: false, reason: 'nothing-nearby' };
+      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z));
+      return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
     const distanceTo = (x, z) => Math.hypot(state.playerX - x, state.playerZ - z);
