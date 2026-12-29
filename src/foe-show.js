@@ -109,7 +109,7 @@ export function createFoeShow({
       playSfx('growl');
     },
     phase({ foe, label }) {
-      show.transformed(place(foe), 0xff6a90, foe.height);
+      show.transformed(place(foe), foe.body.aura.enraged[0], foe.height);
       playSfx('warden-phase');
       shakeNear(place(foe), 0.4);
       toast(label, 2800);

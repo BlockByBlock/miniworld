@@ -33,25 +33,29 @@ const BUILD = {
 
 export const clipsFor = (assetKey) => CLIPS[BUILD[assetKey] ?? 'skeleton'];
 
-// A color laid over the model's own, and light it gives off by itself.
+// A color laid over the model's own, light it gives off by itself, and the light
+// and dark of the air around a boss, before and after it is enraged.
+// Champions never are.
 const LOOKS = {
   imp: { tint: 0xffb878, glow: 0xff4a10, power: 0.2 },
   fiend: { tint: 0xd8886c, glow: 0xff3a08, power: 0.06 },
-  tyrant: { tint: 0x8c4a44, glow: 0xff2a08, power: 0.075 },
+  tyrant: { tint: 0x8c4a44, glow: 0xff2a08, power: 0.075, aura: { calm: [0xff8a3a, 0x5a1204], enraged: [0xffd048, 0x8a1c04] } },
   toad: { tint: 0x5cc89c, glow: 0x0a5a50, power: 0.22 },
-  gulper: { tint: 0x74c8c0, glow: 0x0a5a78, power: 0.2 },
+  gulper: { tint: 0x74c8c0, glow: 0x0a5a78, power: 0.2, aura: { calm: [0x58d8d0, 0x063c4a], enraged: [0x7affc0, 0x04504a] } },
   spitter: { tint: 0x9adcff, glow: 0x1a78c8, power: 0.4 },
-  wraith: { tint: 0xd8ccff, glow: 0x6a44f0, power: 0.55 },
+  wraith: { tint: 0xffffff, glow: 0xa8c0ff, power: 0.2 },
   spider: { tint: 0xa890c8, glow: 0x34125a, power: 0.45 },
-  broodmother: { tint: 0xb880e8, glow: 0x6010a0, power: 0.42 },
-  slagGolem: { tint: 0x948078, glow: 0xff4008, power: 0.08 },
+  broodmother: { tint: 0xc890f0, glow: 0x6010a0, power: 0.26, aura: { calm: [0xc070ff, 0x2c0a4c] } },
+  slagGolem: { tint: 0x948078, glow: 0xff4008, power: 0.08, aura: { calm: [0xffa048, 0x4a1604] } },
   caller: { tint: 0xc8ffd8, glow: 0x18a048, power: 0.14 },
-  raptor: { tint: 0x9cd070, glow: 0x1c4a08, power: 0.32 },
+  raptor: { tint: 0xc8f088, glow: 0x3a6a10, power: 0.3 },
   shaman: { tint: 0xffffff, glow: 0x207818, power: 0.12 },
   ogre: { tint: 0xc4d08c, glow: 0x243808, power: 0.14 },
-  drake: { tint: 0xffb884, glow: 0xff4a08, power: 0.16 },
+  greedmaw: { aura: { calm: [0xffd060, 0x4a2c04] } },
+  drake: { tint: 0xe8b090, glow: 0xff5a18, power: 0.035, aura: { calm: [0xffa850, 0x5c2408], enraged: [0xff6030, 0x7a1004] } },
 };
 
+const PLAIN_AURA = { calm: [0xc07aff, 0x32105a], enraged: [0xff6a90, 0x7a0620] };
 const BOB = { reach: 0.09, pace: 2.3 };
 const LEAP_CROUCH = 0.22;
 const SLIDE_SECONDS = 0.2;
@@ -87,6 +91,7 @@ export function dressFoe(actor, profile) {
     hops: profile.hops === true,
     jaw: visual.getObjectByName('chest_mimic_lid') ?? null,
     phase: Math.random() * 6,
+    aura: LOOKS[profileKey]?.aura ?? PLAIN_AURA,
     act: 'idle',
     slide: null,
     rising: 0,
@@ -94,7 +99,7 @@ export function dressFoe(actor, profile) {
     shiftX: 0,
     shiftZ: 0,
   };
-  if (LOOKS[profileKey]) {
+  if (LOOKS[profileKey]?.tint) {
     visual.traverse((part) => {
       if (part.isMesh && part.material.isMeshStandardMaterial) part.material = dyed(part.material, profileKey);
     });

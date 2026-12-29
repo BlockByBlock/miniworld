@@ -51,7 +51,7 @@ begins, and twelve at the end. Champions add three more, and all fifteen fill th
   test keeps the groups of a room within four experience of each other, and another
   walks to everyone in it.
 - **An enemy.** Add a profile to `enemyProfiles`, a model to `assets`, and, if the
-  model is new, its clips in `src/foe-bodies.js`. Moves are described at the top of
+  model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
 - **A trap.** Add it to its room's `traps`. It warns first, and hurts enemies more

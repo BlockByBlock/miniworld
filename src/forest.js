@@ -39,44 +39,101 @@ const MARGIN = 15;
 // color, so each square costs three draws: trees, undergrowth, and mushrooms.
 const SQUARE = 21;
 
-// Thorns that draw back into the ground. All four gates share one shape.
+// Thorns that draw back into the ground. All four gates share one shape, grown
+// this wide and stretched a little to fit.
+const BRAMBLE_WIDTH = 4;
+
 function growBrambles(height) {
   const random = createRandom(77);
+  const spread = (reach) => (random() - 0.5) * 2 * reach;
   const positions = [];
+  const normals = [];
   const colors = [];
   const color = new THREE.Color();
-  const push = (points, tone) => {
-    color.setHex(tone).multiplyScalar(0.75 + random() * 0.5);
-    for (const point of points) {
-      positions.push(point.x, point.y, point.z);
-      colors.push(color.r, color.g, color.b);
-    }
+  const point = (at, normal, tone) => {
+    positions.push(at.x, at.y, at.z);
+    normals.push(normal.x, normal.y, normal.z);
+    colors.push(tone.r, tone.g, tone.b);
   };
-  for (let vine = 0; vine < 18; vine += 1) {
-    const start = -0.5 + (vine + random()) / 18;
-    const arch = 0.5 + random() * 0.5;
+  const flat = (a, b, c, tone) => {
+    const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    for (const at of [a, b, c]) point(at, normal, tone);
+  };
+  const shade = (hex) => color.setHex(hex).multiplyScalar(0.8 + random() * 0.45).clone();
+
+  for (let vine = 0; vine < 22; vine += 1) {
+    // Each climbs from the ground and bends over its neighbors.
+    const start = (-0.5 + (vine + random()) / 22) * BRAMBLE_WIDTH;
+    const lean = spread(1) + (start < 0 ? 0.55 : -0.55);
+    const top = height * (0.55 + random() * 0.45);
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(start, -0.1, (random() - 0.5) * 0.7),
-      new THREE.Vector3(start + (random() - 0.5) * 0.3, height * arch * 0.6, (random() - 0.5) * 0.9),
-      new THREE.Vector3(start + (random() - 0.5) * 0.55, height * arch, (random() - 0.5) * 0.7),
-      new THREE.Vector3(start + (random() - 0.5) * 0.9, height * arch * 0.45, (random() - 0.5) * 0.9),
-    ]);
-    const tube = new THREE.TubeGeometry(curve, 8, 0.05 + random() * 0.045, 3, false);
-    const { position } = tube.attributes;
-    const corner = (index) => new THREE.Vector3().fromBufferAttribute(position, tube.index.getX(index));
-    for (let index = 0; index < tube.index.count; index += 3) push([corner(index), corner(index + 1), corner(index + 2)], 0x5a4636);
-    for (let thorn = 0; thorn < 8; thorn += 1) {
-      const foot = curve.getPoint(random());
-      const tip = new THREE.Vector3((random() - 0.5) * 0.07, 0.05 + random() * 0.2, (random() - 0.5) * 0.4);
-      const side = new THREE.Vector3(0.014, 0.02, 0);
-      push([foot.clone().sub(side), foot.clone().add(side), foot.clone().add(tip)], thorn < 3 ? 0x5f8a4a : 0x8a7458);
-      push([foot.clone().add(side), foot.clone().sub(side), foot.clone().add(tip)], thorn < 3 ? 0x5f8a4a : 0x8a7458);
+      new THREE.Vector3(start, -0.15, spread(0.3)),
+      new THREE.Vector3(start + lean * 0.15, top * 0.55, spread(0.4)),
+      new THREE.Vector3(start + lean * 0.65, top, spread(0.4)),
+      new THREE.Vector3(start + lean * 1.25, top * 0.72, spread(0.5)),
+      new THREE.Vector3(start + lean * 1.6, top * 0.3, spread(0.5)),
+    ].map((at) => at.setX(THREE.MathUtils.clamp(at.x, -BRAMBLE_WIDTH / 2, BRAMBLE_WIDTH / 2))));
+    const bark = shade(vine % 3 === 0 ? 0x7c5644 : 0x5c4844);
+    const thick = 0.055 + random() * 0.055;
+    const tube = new THREE.TubeGeometry(curve, 16, thick, 5, false);
+    const at = new THREE.Vector3();
+    const normal = new THREE.Vector3();
+    for (let index = 0; index < tube.index.count; index += 1) {
+      const corner = tube.index.getX(index);
+      point(at.fromBufferAttribute(tube.attributes.position, corner), normal.fromBufferAttribute(tube.attributes.normal, corner), bark);
+    }
+    tube.dispose();
+
+    // Thorns stand out from the vine, pale at the tip.
+    const thornTone = shade(0xb09a80);
+    for (let thorn = 0; thorn < 11; thorn += 1) {
+      const along = 0.05 + (thorn + random()) / 12;
+      const foot = curve.getPoint(along);
+      const forward = curve.getTangent(along);
+      const out = new THREE.Vector3(spread(1), spread(1), spread(1)).cross(forward).normalize();
+      const side = out.clone().cross(forward).multiplyScalar(0.035);
+      const tip = foot.clone().addScaledVector(out, thick + 0.12 + random() * 0.1).addScaledVector(forward, 0.05);
+      const a = foot.clone().add(side);
+      const b = foot.clone().sub(side);
+      const c = foot.clone().addScaledVector(forward, 0.07);
+      flat(a, b, tip, thornTone);
+      flat(b, c, tip, thornTone);
+      flat(c, a, tip, thornTone);
+    }
+
+    // Leaves in small bunches, folded along the middle, and a few dark roses.
+    for (let bunch = 0; bunch < 5; bunch += 1) {
+      const center = curve.getPoint(0.12 + random() * 0.85);
+      const green = shade([0x4f9a58, 0x3a8a70, 0x78a850][bunch % 3]);
+      for (let leaf = 0; leaf < 5; leaf += 1) {
+        const out = new THREE.Vector3(spread(1), 0.2 + spread(0.7), spread(1)).normalize();
+        const side = new THREE.Vector3(-out.z, 0, out.x).normalize().multiplyScalar(0.095);
+        const foot = center.clone().addScaledVector(out, thick * 0.7);
+        const tip = foot.clone().addScaledVector(out, 0.24 + random() * 0.12);
+        const middle = foot.clone().lerp(tip, 0.45);
+        const fold = new THREE.Vector3(0, 0.05, 0);
+        // Seen from both sides.
+        for (const half of [side, side.clone().negate()]) {
+          const edge = middle.clone().add(half).add(fold);
+          flat(foot, tip, edge, green);
+          flat(tip, foot, edge, green);
+        }
+      }
+    }
+    if (vine % 2 === 0) {
+      const heart = curve.getPoint(0.35 + random() * 0.4);
+      heart.z += (random() < 0.5 ? -1 : 1) * (thick + 0.05);
+      const petals = new THREE.IcosahedronGeometry(0.1 + random() * 0.04, 0).toNonIndexed();
+      const red = shade(0xb02848);
+      const corner = (index) => new THREE.Vector3().fromBufferAttribute(petals.attributes.position, index).add(heart);
+      for (let index = 0; index < petals.attributes.position.count; index += 3) flat(corner(index), corner(index + 1), corner(index + 2), red);
+      petals.dispose();
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
   return geometry;
 }
 
@@ -267,7 +324,7 @@ export function createForest({
     root.rotation.y = travelsAlongZ ? 0 : Math.PI / 2;
     const brambles = new THREE.Mesh(thorns, finish.like({}));
     brambles.name = 'brambles';
-    brambles.scale.x = span * 0.94;
+    brambles.scale.x = span * 0.94 / BRAMBLE_WIDTH;
     brambles.userData.height = 2.7;
     brambles.userData.castsNoShade = true;
     const blocker = new THREE.Object3D();

@@ -3242,7 +3242,7 @@ function updateSlowEffects(delta) {
     if (!drop.collected && visibleZoneIds.has(drop.zoneId)) spellShow.glimmer(drop.position, ITEM_DEFS[drop.itemId].color);
   }
   for (const enemy of enemies) {
-    if (enemy.boss && !enemy.dead && enemy.root.visible) spellShow.looming(enemy.root.position, enemy.phase > 0);
+    if (enemy.boss && !enemy.dead && enemy.root.visible) spellShow.looming(enemy.root.position, enemy.body.aura, enemy.phase > 0);
   }
 }
 

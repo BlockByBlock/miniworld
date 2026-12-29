@@ -224,12 +224,13 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   const swing = damageOf('berserker', 'attack');
   assert.deepEqual(front.map(lost), [swing, swing, 0], 'the swing hits the front, not the back');
 
+  const { maxHp, passives, abilities: { guard } } = heroes.roster.berserker;
   const enemy = foe(0, 2);
-  const hurt = arena({ heroId: 'berserker' }, [enemy], { playerHp: 13 });
+  const hurt = arena({ heroId: 'berserker' }, [enemy], { playerHp: 15 });
   hurt.use('guard');
   hurt.use('attack', enemy);
-  assert.equal(lost(enemy), Math.round(swing * 1.36), '90% of 130 vitality missing');
-  assert.equal(hurt.state.playerHp, 13 + Math.round(lost(enemy) * 0.25));
+  assert.equal(lost(enemy), Math.round(swing * (1 + passives.lowHealthPowerPct * (1 - 15 / maxHp))), 'most of the vitality is missing');
+  assert.equal(hurt.state.playerHp, 15 + Math.round(lost(enemy) * guard.lifestealPct));
 
   const calm = hurt.combat.cooldownFor('attack');
   hurt.use('signature');
