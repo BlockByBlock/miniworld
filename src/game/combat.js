@@ -85,6 +85,9 @@ export function createCombat({
 }) {
   // The enemy the hero last struck. Strikers go for it first.
   let focus = null;
+  // Who fell in this burst of ice, and how many bursts are going off inside it.
+  const fallen = [];
+  let bursting = 0;
 
   const abilityFor = (slot) => getKit().abilities[slot];
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
@@ -166,6 +169,8 @@ export function createCombat({
   function release(slot, target, { echo = false } = {}) {
     const ability = abilityFor(slot);
     const state = getState();
+    // Taken back between the wind-up and now.
+    if (!ability) return;
     if (needsTarget(ability)) {
       const reach = ability.rush ? RUSH_REACH : ability.range + RANGE_GRACE;
       if (!target || target.dead || !canReach(target) || distanceTo(target) > reach) {
@@ -182,7 +187,7 @@ export function createCombat({
       case 'bolt':
         launch(slot, ability, target, () => {
           // A gate may have closed on the target while the bolt was in the air.
-          if (!target.dead && canReach(target)) {
+          if (abilityFor(slot) && !target.dead && canReach(target)) {
             emit('landed', { slot, ability, target });
             strike(slot, target);
           }
@@ -315,10 +320,9 @@ export function createCombat({
     field.moveHero(x1, z1, { how: 'blink' });
     const { combat } = getState();
     combat.summonCount += 1;
-    const image = addCompanion(ability.image.kind, {
+    addCompanion(ability.image.kind, {
       uid: `${ability.image.kind}-${combat.summonCount}`, seconds: ability.image.seconds,
-    });
-    field.putCompanion(image, x, z);
+    }, { x, z });
   }
 
   function placeZone(slot, { x, z }, { seconds, every, turn = 0, follow = false }) {
@@ -589,14 +593,20 @@ export function createCombat({
     }
     if (passives.frenzyPerKill && state.combat.frenzy > 0) state.combat.frenzy += passives.frenzyPerKill;
     if (info.source === 'hero') for (const slot of passives.readyOnKill ?? []) state.actionCooldowns[slot] = 0;
+    fallen.push(enemy);
     if (passives.icyDeath && wasFrozen) {
       emit('icy-death', { enemy, radius: passives.icyDeath.radius });
+      bursting += 1;
       for (const other of enemiesNear(enemy, passives.icyDeath.radius, enemy)) {
         damageEnemy(other, passives.icyDeath.damage, { source: 'hero', slot: 'interrupt', ability: abilityFor('interrupt') });
       }
+      bursting -= 1;
     }
     syncLevel();
-    if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared();
+    // One burst can set off the next, and the room is cleared once, after the last.
+    if (bursting > 0) return;
+    const guardian = fallen.splice(0).find(({ calledBy }) => !calledBy);
+    if (guardian && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === guardian.roomId)) roomCleared();
   }
 
   function roomCleared() {
@@ -619,6 +629,20 @@ export function createCombat({
     emit('level-up', { level, gained });
   }
 
+  // Whatever a skill left on the floor, in the air, or on the hero goes with it.
+  function endWhatNobodyKnows({ abilities }) {
+    const { combat } = getState();
+    const needs = {
+      return: 'returnsAfter', aftershock: 'aftershock', meteor: 'meteors', 'meteor-lands': 'meteors',
+    };
+    combat.pending = combat.pending.filter(({ type, slot }) => abilities[slot] && (!needs[type] || abilities[slot][needs[type]]));
+    if (!abilities.key7 || abilities.key7.kind !== 'wall') combat.wall = 0;
+    if (!abilities.key3?.empower) combat.empowered = 0;
+    const over = combat.zones.filter(({ slot, follow }) => !abilities[slot] || (follow && !abilities[slot].spin));
+    combat.zones = combat.zones.filter((zone) => !over.includes(zone));
+    for (const zone of over) emit('zone-over', { zone });
+  }
+
   // After learning or taking back a skill: vitality, beasts, and anything still
   // under way follow the new kit.
   function kitChanged() {
@@ -627,7 +651,7 @@ export function createCombat({
     // Both ways alike, or taking a skill back and forth would heal.
     state.playerHp = Math.max(1, Math.min(state.playerHp + kit.maxHp - state.playerMaxHp, kit.maxHp));
     state.playerMaxHp = kit.maxHp;
-    state.combat.zones = state.combat.zones.filter(({ slot }) => kit.abilities[slot]);
+    endWhatNobodyKnows(kit);
     for (let index = state.companions.length - 1; index >= 0; index -= 1) {
       const companion = state.companions[index];
       if (!kit.companions[companion.kind]) {
@@ -675,6 +699,8 @@ export function createCombat({
   function hurtHero(raw, info) {
     const state = getState();
     const { combat } = state;
+    // Several blows can land in the same moment, and nobody falls twice.
+    if (state.playerHp <= 0) return;
     const { abilities, passives } = getKit();
     const frenzy = combat.frenzy > 0 ? abilities.signature.damageTakenMult ?? 1 : 1;
     const wall = combat.wall > 0 ? abilities.key7.damageTakenMult : 1;
@@ -684,12 +710,15 @@ export function createCombat({
     const saved = state.playerHp <= 0 && survives();
     emit('hero-hit', { amount, absorbed, ...info });
     if (saved) emit('last-stand', {});
+    if (state.playerHp <= 0) {
+      emit('hero-down', info);
+      return;
+    }
     const { attacker } = info;
     if (passives.riposte && (absorbed || combat.wall > 0) && attacker && !attacker.dead && distanceTo(attacker) <= RIPOSTE_REACH) {
       emit('riposte', { enemy: attacker });
       damageEnemy(attacker, passives.riposte, { source: 'hero', slot: 'interrupt', ability: abilities.interrupt });
     }
-    if (state.playerHp <= 0) emit('hero-down', info);
   }
 
   // Whether something keeps the hero alive through a blow that should kill.
@@ -725,14 +754,15 @@ export function createCombat({
     getKit(), kind, difficultyMultipliers(getState().difficulty, difficulties).enemyDamageMult,
   );
 
-  function addCompanion(kind, options) {
+  // Beside the hero, unless they belong somewhere else.
+  function addCompanion(kind, options, spot = null) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
     companion.maxHp = maxHpOf(kind);
     companion.hp = companion.maxHp;
     getState().companions.push(companion);
     placeCompanion(companion);
+    if (spot) field.putCompanion(companion, spot.x, spot.z);
     emit('companion-up', { companion });
-    return companion;
   }
 
   // The companions a hero has at the start of a run, plus any already summoned

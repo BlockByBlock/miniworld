@@ -67,7 +67,7 @@ export function createFoeState(spawn, profile) {
   };
 }
 
-// getState()       { currentRoomId, companions, traps }
+// getState()       { currentRoomId, companions, playerHp }
 // profiles         world.json enemyProfiles
 // boundsOf(roomId) { minX, maxX, minZ, maxZ }
 // trapsIn(roomId)  what lies in wait in a room's floor
@@ -180,10 +180,12 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       case 'charge': {
         const [line] = attack.shapes;
         const before = { x: positionOf(foe).x, z: positionOf(foe).z };
-        const steps = Math.ceil(move.length / CHARGE_STEP);
+        // The wall may have cut the way short.
+        const way = Math.hypot(line.x1 - line.x0, line.z1 - line.z0);
+        const steps = Math.max(1, Math.ceil(way / CHARGE_STEP));
         for (let step = 0; step < steps; step += 1) {
           const covered = host.move(foe, (line.x1 - line.x0) / steps, (line.z1 - line.z0) / steps, {});
-          if (covered < CHARGE_STEP * 0.3) break;
+          if (covered < (way / steps) * 0.3) break;
         }
         const covered = distanceBetween(before, positionOf(foe));
         const after = positionOf(foe);
@@ -198,7 +200,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       }
       case 'burst':
         strikeShapes(attack, foe);
-        if (move.fatal && !foe.dead) combat.hurtFoe(foe, foe.hp + foe.shield, { source: 'foe', by: foe });
+        if (move.fatal && !foe.dead) {
+          foe.shield = 0;
+          combat.hurtFoe(foe, foe.hp, { source: 'foe', by: foe });
+        }
         break;
       case 'summon':
         summon(foe, move);
@@ -472,7 +477,9 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       const foes = living();
       if (foes.length === 0 && !listFoes().some((foe) => foe.roomId === roomId && isGuardian(foe))) return;
       sinceEntry += delta;
-      for (const foe of foes) if (!foe.dead) stepFoe(foe, delta);
+      const heroFell = () => getState().playerHp <= 0;
+      for (const foe of foes) if (!foe.dead && !heroFell()) stepFoe(foe, delta);
+      if (heroFell()) return;
       callWaves();
       stepTraps(delta);
     },

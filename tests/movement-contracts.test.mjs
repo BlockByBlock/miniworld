@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import {
+  createWalker,
+  findWalkPath,
   cameraRelativeDirection,
   createNavigationContext,
   isWalkablePoint,
@@ -122,4 +124,17 @@ test('traverses a room, doorway corridor, and destination room without axis seam
     stepActorWithinMap(point, target.x - point.x, target.z - point.z, navigation.worldBounds, (x, z, padding) => walkable({ x, z, padding }));
     assert.deepEqual(point, target);
   }
+});
+
+test('a walk to somewhere out of reach is given up after a while, close to it', () => {
+  // A wide field with a wall across it that has no gap.
+  let asked = 0;
+  const walkable = (x, z) => {
+    asked += 1;
+    return Math.abs(x) < 60 && Math.abs(z) < 60 && Math.abs(z - 10) > 0.5;
+  };
+  const next = createWalker(walkable).next({ x: 0, z: 0 }, { x: 0, z: 20 });
+  assert.ok(asked < 9000, `looked at ${asked} spots`);
+  assert.ok(next.z > 0, 'and still walks up to the wall');
+  assert.ok(findWalkPath(walkable, { x: 0, z: 0 }, { x: 40, z: -50 }).length > 200, 'a long way in the open is no trouble');
 });

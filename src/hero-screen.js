@@ -66,7 +66,7 @@ export function createHeroScreen({
     const fill = element('i');
     fill.style.width = `${progress.share * 100}%`;
     track.append(fill);
-    const next = heroes.levels[progress.points];
+    const { next } = progress;
     const note = element('strong', 'hero-points', refusal
       ?? (pointsLeft > 0 ? `${countOf(pointsLeft)} to spend` : 'No points to spend'));
     note.setAttribute('role', 'status');

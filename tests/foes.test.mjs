@@ -12,7 +12,7 @@ const BOUNDS = { minX: -10, maxX: 10, minZ: -10, maxZ: 10 };
 
 // One room around the origin, with plain points for bodies. Nothing here has
 // furniture, so whoever moves covers the whole way unless the wall is reached.
-function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profiles = enemyProfiles } = {}) {
+function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profiles = enemyProfiles, playerHp = Infinity } = {}) {
   const events = [];
   const list = [];
   const add = (profileKey, x, z, fields = {}) => {
@@ -26,7 +26,7 @@ function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profi
   };
   kinds.forEach((entry) => add(...entry));
   const hurt = [];
-  const state = { currentRoomId: 'room', companions };
+  const state = { currentRoomId: 'room', companions, playerHp };
   const inside = (value) => Math.min(9.4, Math.max(-9.4, value));
   const foes = createFoes({
     getState: () => state,
@@ -37,8 +37,15 @@ function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profi
     positionOf: (entity) => (entity === 'hero' ? hero : entity),
     combat: {
       victimsFor: () => ['hero', ...companions.filter(({ down }) => !down)],
-      hurt: (victim, amount, info) => hurt.push({ victim, amount, ...info }),
+      hurt(victim, amount, info) {
+        hurt.push({ victim, amount, ...info });
+        if (victim === 'hero') state.playerHp -= amount;
+      },
       hurtFoe(foe, amount) {
+        if (foe.shield > 0) {
+          foe.shield = Math.max(0, foe.shield - amount);
+          return;
+        }
         foe.hp = Math.max(0, foe.hp - amount);
         if (foe.hp === 0) foe.dead = true;
       },
@@ -130,6 +137,17 @@ test('an imp takes its own kind along when it blazes out', () => {
   assert.equal(imp.dead, true);
   assert.equal(husk.dead, true);
   assert.ok(hurt.some(({ label }) => label === 'BLAZE OUT'));
+
+  const guarded = room([['imp', 0, 1.5, { awake: true, shield: 50, maxShield: 50 }]]);
+  guarded.pass(2.5);
+  assert.equal(guarded.list[0].dead, true, 'no shield saves it from itself');
+});
+
+test('the fight stops the moment the hero falls', () => {
+  const trap = { kind: 'vent', label: 'FIRE VENT', color: '#ff6a1c', x: 0, z: 0, radius: 1.7, every: 5, warn: 0.5, damage: 5, foeDamage: 45, first: 0.1 };
+  const { hurt, pass } = room([[-1, 0], [1, 0], [0, 1]].map(([x, z]) => ['guard', x, z, { awake: true }]), { traps: [trap], playerHp: 1 });
+  pass(3);
+  assert.equal(hurt.length, 1);
 });
 
 test('a charge that runs into something leaves the charger dazed', () => {
@@ -142,6 +160,14 @@ test('a charge that runs into something leaves the charger dazed', () => {
   assert.equal(named('dazed').length, 1);
   assert.ok(tyrant.stunTimer > 1);
   assert.equal(named('dodged').length, 1);
+});
+
+test('a charge at someone with their back to the wall still goes all the way', () => {
+  const { list: [tyrant], hurt, named, pass } = room([['tyrant', 0, 6.8, { awake: true, moveTimers: [0, 99, 99, 99] }]], { hero: { x: 0, z: 9.2 } });
+  pass(1.3);
+  assert.equal(named('charged').length, 1);
+  assert.ok(tyrant.z > 9, `stopped at ${tyrant.z.toFixed(2)}`);
+  assert.equal(hurt[0]?.label, 'INFERNAL CHARGE');
 });
 
 test('called creatures come when called, fall with their caller, and can come again', () => {

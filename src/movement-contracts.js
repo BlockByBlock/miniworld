@@ -77,11 +77,14 @@ export function isWalkablePoint({ x, z, padding = 0.55, navigation }) {
 // before settling for the closest one.
 const FRUITLESS_CELLS = 1200;
 const NEXT_TO_TARGET = 3;
+// Behind a closed gate there is nothing to find, however long someone looks. A
+// walk of 45 meters around everything in the way takes fewer cells than this.
+const WALKER_CELLS = 7000;
 
 // The shortest walk over a grid. Returns the path to the target, or to the
 // closest point on foot when the target sits inside furniture such as a chest.
 // Cells that lead straight on are looked at first, so open floor costs little.
-export function findWalkPath(walkable, from, to, cellSize = 0.25) {
+export function findWalkPath(walkable, from, to, { cellSize = 0.25, mostCells = Infinity } = {}) {
   const cellAt = (column, row) => ({ column, row, x: column * cellSize, z: row * cellSize });
   const key = ({ column, row }) => (column + 0x8000) * 0x10000 + row + 0x8000;
   const distance = ({ x, z }) => Math.hypot(x - to.x, z - to.z);
@@ -115,7 +118,7 @@ export function findWalkPath(walkable, from, to, cellSize = 0.25) {
       closest = here;
       fruitless = 0;
     }
-    if (distance(here.point) <= cellSize || (!canArrive && fruitless > FRUITLESS_CELLS && distance(closest.point) < NEXT_TO_TARGET)) break;
+    if (distance(here.point) <= cellSize || found.size > mostCells || (!canArrive && fruitless > FRUITLESS_CELLS && distance(closest.point) < NEXT_TO_TARGET)) break;
     const { column, row } = here.point;
     for (const next of [cellAt(column + 1, row), cellAt(column - 1, row), cellAt(column, row + 1), cellAt(column, row - 1)]) {
       const known = found.get(key(next));
@@ -158,7 +161,7 @@ export function createWalker(walkable) {
       // Someone who moved a little is still found by the same way.
       if (!goal || Math.hypot(goal.x - to.x, goal.z - to.z) > 0.8) {
         goal = { x: to.x, z: to.z };
-        path = findWalkPath(walkable, from, to);
+        path = findWalkPath(walkable, from, to, { mostCells: WALKER_CELLS });
       }
       while (path.length > 1 && (isClearWalk(walkable, from, path[1])
         || Math.hypot(path[0].x - from.x, path[0].z - from.z) < 0.05)) path.shift();

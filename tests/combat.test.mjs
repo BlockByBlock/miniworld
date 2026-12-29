@@ -74,7 +74,8 @@ function arena(choice, enemies, fields = {}, { launch = (slot, ability, target, 
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       heading: () => null,
     },
-    emit: (type, payload) => events.push({ type, ...payload }),
+    // Whoever arrives or strikes moves on, so note where they were.
+    emit: (type, payload) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),
   });
   combat.resetCompanions();
   const use = (slot, target) => {
@@ -406,9 +407,10 @@ test('kills give experience, levels give points and vitality, and points open th
   const worth = (difficulty) => experienceFrom(enemies.map((enemy) => ({ ...enemy, dead: true })), { ...WORLD_DATA, difficulty });
   assert.deepEqual([worth('standard'), worth('heroic')], [30, 45], 'whoever was called up teaches nothing');
 
-  assert.deepEqual(progressFrom([10, 30], 20), { experience: 20, level: 2, points: 1, champions: 0, share: 0.5 });
-  assert.equal(progressFrom([10, 30], 99).share, 1);
-  assert.equal(progressFrom([10, 30], 20, 2).points, 3, 'a champion is worth a point, but no level');
+  assert.deepEqual(progressFrom([10, 30], 20), { experience: 20, level: 2, points: 1, champions: 0, share: 0.5, next: 30 });
+  assert.deepEqual([progressFrom([10, 30], 99).share, progressFrom([10, 30], 99).next], [1, null]);
+  const { points, next } = progressFrom([10, 30], 20, 2);
+  assert.deepEqual([points, next], [3, 30], 'a champion is worth a point, but no level');
   const block = (learned, points, id) => learnBlock(knight, { learned, points }, id);
   assert.equal(block([], 1, 'cleaving_edge'), null);
   assert.equal(block([], 9, 'blade_rush'), 'needs-previous');
@@ -477,6 +479,57 @@ test('Knight, Shield: tougher, drawing every blow, striking back, and refusing t
   assert.equal(wall.events.some(({ type }) => type === 'hero-down'), true, 'once per room');
 });
 
+test('whoever fell does not strike back, and cannot fall twice', () => {
+  // One blow from death, next to an enemy whose fall would bring a level.
+  const attacker = foe(0, 1.5, { hp: 1 });
+  const other = foe(0, 9, { dead: true });
+  const { combat, events, state, use } = arena(upTo('knight', 'riposte'), [attacker, other], { playerHp: 3 });
+  use('key7');
+  combat.hurt('hero', 999, { attacker });
+  combat.hurt('hero', 999, { attacker });
+  assert.equal(state.playerHp, 0);
+  assert.equal(attacker.dead, false);
+  assert.deepEqual(['hero-hit', 'hero-down', 'riposte'].map((name) => events.filter(({ type }) => type === name).length), [1, 1, 0]);
+});
+
+// The bell can take a skill back at any moment, also while it is at work.
+test('nothing that a skill started outlives it', () => {
+  const left = (events) => events.filter(({ type }) => type === 'zone-over').length;
+  const wall = arena(upTo('knight', 'shield_wall'), [foe(0, 2)]);
+  wall.use('key7');
+  wall.learn();
+  assert.equal(wall.state.combat.wall, 0);
+  wall.combat.hurt('hero', 10, { attacker: foe(0, 2) });
+  assert.equal(wall.use('attack', foe(0, 2)), 'used');
+  // A wind-up that was under way comes to nothing.
+  wall.combat.release('key7', null);
+  assert.equal(wall.state.combat.wall, 0);
+
+  const spin = arena(upTo('knight', 'endless_whirlwind'), [foe(0, 1.5, { hp: 9999, maxHp: 9999 })]);
+  spin.use('signature');
+  assert.equal(spin.state.combat.zones.length, 1);
+  spin.learn();
+  assert.deepEqual([spin.state.combat.zones.length, left(spin.events)], [0, 1]);
+
+  const dummy = () => foe(0, 5, { hp: 9999, maxHp: 9999 });
+  for (const [heroId, skill, slot] of [
+    ['mage', 'meteor_shower', 'signature'], ['mage', 'flame_wall', 'key3'], ['mage', 'blizzard', 'key7'],
+    ['berserker', 'aftershock', 'key8'], ['berserker', 'thrown_axe', 'key7'], ['knight', 'war_banner', 'key8'],
+  ]) {
+    const enemy = dummy();
+    const { combat, events, learn, state, use } = arena(upTo(heroId, skill), [enemy]);
+    assert.equal(use(slot, enemy), 'used', skill);
+    if (state.combat.pending.some(({ type }) => type === 'meteor')) pass(combat, 0.4);
+    const zones = state.combat.zones.length;
+    learn();
+    assert.equal(state.combat.pending.length, 0, skill);
+    assert.deepEqual([state.combat.zones.length, left(events)], [0, zones], skill);
+    const before = enemy.hp;
+    pass(combat, 3);
+    assert.equal(enemy.hp, before, `${skill} went on`);
+  }
+});
+
 test('Knight, Banner: a place to fight, and a hammer from above', () => {
   const target = foe(0, 2, { hp: 999, maxHp: 999 });
   const { combat, events, hero, state, use } = arena(upTo('knight', 'war_banner'), [target], { playerHp: 40 });
@@ -542,6 +595,18 @@ test('Mage, Frost: a storm that slows, a freeze that spreads, and ice that burst
   snap.use('attack', group[1]);
   assert.equal(group[1].dead, true);
   assert.equal(lost(group[0]) - before, 45);
+
+  // One after the other bursts, and the room is cleared once.
+  const row = [0, 1.5, 3].map((x) => foe(x, 6, { hp: 1, frozenTimer: 9 }));
+  const chain = arena(upTo('mage', 'icy_death'), row);
+  chain.use('attack', row[0]);
+  assert.ok(row.every(({ dead }) => dead));
+  assert.equal(chain.events.filter(({ type }) => type === 'room-cleared').length, 1);
+  // Also when someone who was called up is the last to burst.
+  const called = [foe(0, 6, { hp: 1, frozenTimer: 9 }), foe(1.5, 6, { hp: 1, frozenTimer: 9, calledBy: 'somebody' })];
+  const last = arena(upTo('mage', 'icy_death'), called);
+  last.use('attack', called[0]);
+  assert.equal(last.events.filter(({ type }) => type === 'room-cleared').length, 1);
 });
 
 test('Mage, Arcane: faster, gone in a blink, a ward that bursts, and spells that echo', () => {
@@ -553,6 +618,7 @@ test('Mage, Arcane: faster, gone in a blink, a ward that bursts, and spells that
   assert.ok(Math.abs(hero.z + 6) < 1e-9, 'away from the enemy');
   const [image] = state.companions;
   assert.deepEqual([image.kind, image.x, image.z], ['image', 0, 0]);
+  assert.deepEqual(events.find(({ type }) => type === 'companion-up').at, { x: 0, z: 0 }, 'the image appears where the hero was');
   assert.equal(chooseVictim(near, combat.victimsFor(near), (entity) => (entity === 'hero' ? hero : entity)), image);
   for (let step = 0; step < 60; step += 1) combat.updateCompanions(0.1, [near]);
   assert.equal(state.companions.length, 0);

@@ -775,6 +775,8 @@ let undecided = new Set();
 function changeSkills(learned) {
   state.learned = learned;
   kit = resolveKit(HEROES, state);
+  // A wind-up ends with the skill it belongs to.
+  if (player.pendingAction && !kit.abilities[player.pendingAction]) stopHeroAction();
   combat.kitChanged();
   syncHeroPresentation();
   saveCheckpoint();
@@ -4159,10 +4161,19 @@ function walkInSteps(actor, dx, dz, padding = DUNGEON_ACTOR_PADDING) {
 }
 
 // The farthest spot along this direction where the hero can stand, in the same
-// room, so nothing between here and there can be a wall.
+// room, so nothing between here and there can be a wall. A corridor has nothing
+// to leap over, so from there it is as far as the way is clear.
 function clearSpot(from, turn, reach) {
   const room = ZONE_BY_ID.get(state.currentRoomId);
-  if (!zoneContains(room, from.x, from.z)) return null;
+  if (!zoneContains(room, from.x, from.z)) {
+    let farthest = null;
+    for (let distance = 0.3; distance <= reach; distance += 0.3) {
+      const spot = pointAlong(from, turn, distance);
+      if (!isWalkable(spot.x, spot.z, DUNGEON_ACTOR_PADDING)) break;
+      farthest = { ...spot, distance };
+    }
+    return farthest;
+  }
   for (let distance = reach; distance > 0.5; distance -= 0.4) {
     const spot = pointAlong(from, turn, distance);
     if (isWalkable(spot.x, spot.z, DUNGEON_ACTOR_PADDING) && zoneContains(room, spot.x, spot.z)) return { ...spot, distance };
@@ -4502,6 +4513,7 @@ function ringBell() {
   state.bellRung = true;
   const { length } = state.learned;
   undecided = new Set();
+  stopHeroAction();
   changeSkills([]);
   landmarks.ringBell();
   spellShow.bellRung(player.root.position);

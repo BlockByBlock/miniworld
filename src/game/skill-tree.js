@@ -30,6 +30,8 @@ export function progressFrom(levels, experience, champions = 0) {
     champions,
     // How far along the current level is, from 0 to 1.
     share: to === null ? 1 : (experience - from) / (to - from),
+    // The experience it takes to reach the next one, or null at the top.
+    next: to,
   };
 }
 

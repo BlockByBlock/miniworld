@@ -233,3 +233,55 @@ test('the last hero is remembered, and a run from the old crypt ends with an exp
     assert.equal((await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), HERO_PREFS_KEY)).heroId, 'berserker');
   });
 });
+
+// A fresh run with the first west rooms behind the hero and two skills learned.
+async function enterWith(page, origin, heroId, ...skills) {
+  const game = await openGame(page, `${origin}/?e2e&seed=1`);
+  await game.chooseHero(heroId);
+  const learned = await page.evaluate((ids) => {
+    window.__cryptTest.enterDungeon();
+    window.__cryptTest.openGateById('entry-corridor');
+    for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8]]) {
+      window.__cryptTest.placeAt(x, z);
+      window.__cryptTest.clearRoom();
+    }
+    window.__cryptTest.placeAt(0, 8);
+    return ids.map((id) => window.__cryptTest.learnSkill(id).ok);
+  }, skills);
+  assert.ok(learned.every(Boolean), `${heroId} learned ${learned}`);
+  await game.frames(4);
+  return game;
+}
+
+test('a blink works inside a corridor too', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'mage', 'clear_mind', 'blink');
+    assert.equal(await page.evaluate(() => window.__cryptTest.openGateById('west-corridor')), true);
+    await game.frames(20);
+    await page.evaluate(() => window.__cryptTest.placeAt(-16, 8));
+    await game.frames(2);
+    const from = (await game.view()).position;
+    await page.keyboard.press('8');
+    await game.frames(12);
+    const { companions, position, windowRuntimeErrors } = await game.view();
+    assert.ok(Math.hypot(position.x - from.x, position.z - from.z) > 1.5, 'the blink went nowhere');
+    const image = companions.find(({ kind }) => kind === 'image');
+    assert.ok(Math.hypot(image.x - from.x, image.z - from.z) < 1, 'the image stands where the mage was');
+    assert.deepEqual(windowRuntimeErrors, []);
+  });
+});
+
+test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'knight', 'iron_skin', 'shield_wall');
+    await page.keyboard.press('e');
+    await game.frames(1);
+    await page.keyboard.press('7');
+    await game.frames(1);
+    await page.keyboard.press('e');
+    await game.frames(30);
+    const { bellRung, hero, windowRuntimeErrors } = await game.view();
+    assert.deepEqual([bellRung, hero.learned], [true, []]);
+    assert.deepEqual(windowRuntimeErrors, []);
+  });
+});
