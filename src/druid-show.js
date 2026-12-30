@@ -87,6 +87,12 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     rexRoar: (hero, hand, windup) => gather(at(hero, 2.6), windup, EMBER, { count: 16, reach: 2.6 }),
     rexStomp: (hero, hand, windup) => ring(hero, 6, EMBER, { life: windup, from: 1.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
+    hoofStomp: (hero, hand, windup) => ring(hero, 4, BONE, { life: windup, from: 1.3 }),
+    standGround: (hero, hand, windup) => gather(at(hero, 0.8), windup, 0xffd890, { count: 10, reach: 1.6 }),
+    hornCharge: (hero, hand, windup) => {
+      gather(at(hero, 0.9), windup, 0xff9a5a, { count: 12, reach: 1.6 });
+      smoke(at(hero, 0.1), 6, DUST, { size: 1.3, push: 2.8, alpha: 0.38, delay: windup * 0.2 });
+    },
     pounce: (hero, hand, windup) => smoke(at(hero, 0.1), 2, DUST, { size: 0.8, push: 1.8, alpha: 0.3, delay: windup * 0.4 }),
     hornRush: (hero, hand, windup) => {
       gather(at(hero, 0.9), windup, BONE, { count: 8, reach: 1.2 });
@@ -186,6 +192,22 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.6, 0), 0.1), 1, DUST, { size: 1.8, push: 2.4, alpha: 0.4 }));
       flash(at(hero, 0.8), 0xffb060, 1.8);
     },
+    hoofStomp({ hero, ability }) {
+      const { radius } = ability;
+      sigil(hero, radius, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.08, life: 0.9, grow: 1, core: BONE });
+      shockwave(hero, radius, BONE, 0x7a5a30, { height: 1.2, life: 0.42 });
+      rocks(hero, 12, { speed: radius, lift: 6, size: 0.18, color: 0x6a5a48 });
+      times(6, (index) => smoke(at(ahead(hero, (index * TAU) / 6, radius * 0.55, 0), 0.1), 1, DUST, { size: 1.4, push: 2, alpha: 0.36 }));
+    },
+    standGround({ hero }) {
+      shockwave(hero, 1.8, 0xffe0a0, 0x7a5a30, { height: 0.7, life: 0.3 });
+      sparks(at(hero, 0.8), 6, 0xffd890, { speed: 3, lift: 3 });
+    },
+    hornCharge({ hero }) {
+      ring(hero, 2.4, 0xffc080, { life: 0.35 });
+      shockwave(hero, 2.4, BONE, 0x9a5a2c, { height: 0.9, life: 0.35 });
+      smoke(at(hero, 0.1), 7, DUST, { size: 1.6, push: 3, alpha: 0.4 });
+    },
     rexDevour({ hero, target }) {
       shockwave(target ?? hero, 2.2, 0xffb080, 0x7a1008, { height: 0.8, life: 0.3 });
       sparks(at(target ?? hero, 1), 8, 0xff8a5a, { speed: 5, lift: 3 });
@@ -274,6 +296,20 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       shockwave(position, 3, 0xffa070, 0x7a1008, { height: 1.4 });
       if (isWhole) burst(at(position, 1), 1.6, 0xffe0c0, 0xc02a10, { life: 0.3, from: 1, additive: 0.7 });
       flash(at(position, 1.2), 0xff7a4a, 1.8);
+    },
+    // Hooves deep in the floor, and light that gathers with every second.
+    planted(position, seconds) {
+      underfoot(2, SIGIL.cracks, 0xe0a050, { appear: 0.15, life: seconds, core: 0xffe0a0 });
+      rocks(position, 8, { speed: 2.6, lift: 4, size: 0.16, color: 0x6a5a48 });
+      volume({ x: position.x, z: position.z, radius: 1.5, end: 1.3, height: 2, top: 0.8, spin: 1.5, rise: 0.8, coarseness: 3, thickness: 0.4, life: seconds, color: 0xffd890, deep: 0x8a4a18, alpha: 0.45 });
+    },
+    // Everything they did to it, all at once.
+    paidBack(position, radius, share) {
+      shockwave(position, radius, 0xffe0a0, 0xb03a10, { height: 1.1 + share * 1.4, life: 0.5 });
+      ring(position, radius, BONE, { life: 0.4 });
+      burst(at(position, 1), 1.4 + share * 1.6, 0xfff0c8, 0xd0481c, { life: 0.36, from: 0.4, additive: 0.7 });
+      rocks(position, 10 + Math.round(share * 12), { speed: radius, lift: 7, size: 0.2, color: 0x6a5a48 });
+      flash(at(position, 1), 0xffa050, 1 + share * 1.4);
     },
     clawed: raked,
     // On top of somebody who cannot get up.

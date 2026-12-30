@@ -310,6 +310,63 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
   assert.ok(hurt('raptor', 3) < hurt('raptor', 20), 'whoever is close is afraid');
 });
 
+test('a bull stomps, charges through a whole line, and gives back every blow it took', () => {
+  const [near, far] = [strong(0, 3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } }), strong(0, 12)];
+  const fight = changed('bull', [near, far], { side: 'guardian' });
+  assert.equal(fight.use('interrupt'), 'used');
+  assert.deepEqual([near.stunTimer > 1, near.pendingEnemyAttack, far.stunTimer], [true, null, 0]);
+  assert.equal(fight.use('signature', near), 'used');
+  assert.ok(lost(far) > 0, 'all the way, and not only to the one it was meant for');
+  assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [near.id, far.id]);
+  const payback = (blows) => {
+    const enemy = strong(0, 2);
+    const { combat, hero, pass, state, use } = changed('bull', [enemy], { side: 'guardian' });
+    use('guard');
+    assert.equal(combat.moveSpeedMult(), 0, 'it does not move');
+    assert.equal(use('attack', enemy), 'under-way');
+    const before = state.playerHp;
+    for (let blow = 0; blow < blows; blow += 1) combat.hurt('hero', 20, { attacker: enemy });
+    const taken = before - state.playerHp;
+    Object.assign(hero, { x: 0, z: 0 });
+    pass(2.6);
+    assert.equal(combat.moveSpeedMult(), 1);
+    return { dealt: lost(enemy), taken };
+  };
+  const [none, some, many] = [0, 3, 99].map(payback);
+  assert.ok(none.dealt > 0 && some.dealt > none.dealt + 60);
+  assert.ok(some.taken < 3 * 20 * 0.4);
+  assert.ok(many.dealt < 1200, 'but not without end');
+});
+
+test('a bull sees red, never tires, and is hardest to hurt when it is nearly down', () => {
+  const attacker = strong(0, 2);
+  const fight = changed('bull', [attacker], { side: 'guardian' });
+  const { combat, state } = fight;
+  const blow = () => {
+    state.actionCooldowns.attack = 0;
+    state.combat.step = 0;
+    const before = lost(attacker);
+    fight.use('attack', attacker);
+    return lost(attacker) - before;
+  };
+  const calm = blow();
+  const hurt = (share) => {
+    state.playerHp = Math.round(state.playerMaxHp * share);
+    const before = state.playerHp;
+    combat.hurt('hero', 60, { attacker });
+    return before - state.playerHp;
+  };
+  assert.ok(hurt(0.4) < hurt(1) * 0.85);
+  assert.ok(blow() > calm);
+  for (let index = 0; index < 12; index += 1) hurt(1);
+  assert.equal(state.combat.red, fight.kit.passives.seeingRed.most);
+  state.playerHp = Math.round(state.playerMaxHp / 2);
+  const before = state.playerHp;
+  fight.pass(6);
+  assert.equal(state.combat.red, 0, 'it calms down again');
+  assert.ok(state.playerHp > before && state.playerHp < before + state.playerMaxHp * 0.08);
+});
+
 test('Horn Rush plows through everyone ahead, and a Triceratops through more of them', () => {
   const through = (body) => {
     const enemies = [strong(0, 3), strong(0, 7), strong(2.6, 5), strong(0, -4)];

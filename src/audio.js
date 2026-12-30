@@ -562,6 +562,14 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.16, gain: 0.09, frequency: 800 } },
     { tone: { frequency: 130, endFrequency: 40, duration: 0.5, gain: 0.09, type: 'sawtooth' } },
   ],
+  'hoof-stomp': [
+    { tone: { frequency: 90, endFrequency: 34, duration: 0.42, gain: 0.1, type: 'sine' } },
+    { noise: { duration: 0.24, gain: 0.07, frequency: 340 } },
+  ],
+  'stand-ground': [
+    { tone: { frequency: 110, endFrequency: 82, duration: 0.5, gain: 0.05, type: 'sawtooth' } },
+    { noise: { duration: 0.3, gain: 0.04, frequency: 300 } },
+  ],
   'pack-howl': [
     { tone: { frequency: 330, endFrequency: 560, duration: 0.9, gain: 0.04, type: 'sine' } },
     { tone: { frequency: 248, endFrequency: 415, duration: 1.1, gain: 0.026, type: 'triangle' } },

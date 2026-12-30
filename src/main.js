@@ -2531,6 +2531,7 @@ function updateHealthUi() {
   const timed = [
     ['frenzy', kit.abilities.signature?.name ?? '', 'is-danger'],
     ['rage', 'Frenzy', 'is-danger'],
+    ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
     ['lifesteal', kit.abilities.guard?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],

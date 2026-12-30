@@ -21,14 +21,18 @@ export const createDruidState = () => ({
   // How long the wolf still raves, and how many blows it has landed toward the next time.
   rage: 0,
   rageHits: 0,
+  // Hooves in the ground: { left, stored, slot }, and how often the bull was hit lately.
+  stand: null,
+  red: 0,
+  redTimer: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
 export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
-  // Key 1 has to wait until the last leap.
-  const isBusy = () => Boolean(now().hunt);
+  // Key 1 has to wait until the last leap, or until the hooves are out of the ground.
+  const isBusy = () => Boolean(now().hunt || now().stand);
 
   // --- the pounce ------------------------------------------------------------------
 
@@ -60,6 +64,8 @@ export function createDruidStyles({
   }
 
   function tick(delta) {
+    if (now().redTimer === 0) now().red = 0;
+    tickStand(delta);
     if (now().chainTimer === 0) now().rageHits = 0;
     const { hunt } = now();
     if (!hunt) return;
@@ -124,6 +130,42 @@ export function createDruidStyles({
     return distanceBetween(positionOf('hero'), positionOf(attacker)) <= primalFear.radius ? primalFear.pct : 0;
   }
 
+  // --- what the bull knows ---------------------------------------------------------
+
+  // It does not move, hardly feels a thing, and remembers every blow.
+  function stand({ slot, ability }) {
+    now().stand = { left: ability.seconds, stored: 0, slot };
+    emit('planted', { ability });
+  }
+  const standing = () => now().stand && fight.abilityFor(now().stand.slot);
+  const isPlanted = () => now().stand !== null;
+
+  function hurtBy(amount) {
+    const { seeingRed } = passives();
+    const combat = now();
+    if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
+    // As hard as it would have been.
+    if (standing()) combat.stand.stored += amount / (1 - standing().armorPct);
+  }
+
+  function tickStand(delta) {
+    const { stand: planted } = now();
+    if (!planted) return;
+    planted.left -= delta;
+    if (planted.left > EPSILON) return;
+    const cast = castOf({ slot: planted.slot });
+    now().stand = null;
+    if (!cast.ability) return;
+    const { payback, most, radius } = cast.ability;
+    const plus = Math.min(planted.stored * payback, getState().playerMaxHp * most);
+    emit('paid-back', { ability: cast.ability, share: plus / (getState().playerMaxHp * most) });
+    for (const enemy of fight.enemiesNear('hero', radius)) fight.hit(cast, enemy, { plus });
+  }
+
+  // The closer to its end, the harder to hurt.
+  const stubborn = () => (passives().stubborn?.armorPct ?? 0) * (1 - getState().playerHp / getState().playerMaxHp);
+  const seesRed = () => (passives().seeingRed?.pct ?? 0) * now().red;
+
   // --- the roots -------------------------------------------------------------------
 
   // They close over everyone around the enemy, and what they press out heals the hero.
@@ -135,7 +177,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { pounce, crush };
+  const MOVES = { pounce, stand, crush };
 
   const EVENTS = {
     'leap-lands'(cast, { targetId }) {
@@ -149,21 +191,24 @@ export function createDruidStyles({
   function forget() {
     const { hunt } = now();
     if (hunt && !fight.abilityFor(hunt.slot, hunt.move)?.count) now().hunt = null;
+    if (now().stand && fight.abilityFor(now().stand.slot)?.kind !== 'stand') now().stand = null;
   }
 
   return {
     EVENTS,
     MOVES,
-    armorPct: () => 1 - (1 - lone('armorPct')) * (1 - (passives().ancientScales?.armorPct ?? 0)),
+    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), standing()?.armorPct ?? 0].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     // How quick key 1 can get, or null for no quicker than usual.
     fastest: () => (isRaving() ? passives().rage.fastest : null),
     forget,
     hastePct: () => (isRaving() ? passives().rage.hastePct : 0),
+    hurtBy,
     isBusy,
+    isPlanted,
     killed,
-    power: () => lone('damagePct'),
+    power: () => lone('damagePct') + seesRed(),
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),
     tick,

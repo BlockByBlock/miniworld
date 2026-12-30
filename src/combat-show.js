@@ -271,7 +271,7 @@ export function createCombatShow({
 
     // The same rush, behind a shield or behind horns.
     charge({ ability, line, count }) {
-      if (ability.icon === 'hornRush') show.hornsWentThrough(line, ability.width, count);
+      if (['hornRush', 'hornCharge'].includes(ability.icon)) show.hornsWentThrough(line, ability.width, count);
       else show.ranThrough(line, ability.width, count);
       if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
       shake(0.14 + Math.min(5, count) * 0.03, 1.5);
@@ -646,6 +646,19 @@ export function createCombatShow({
     raving() {
       shout('FRENZY!', '#ff7a60', 0.9, 'boss');
       playSfx('frenzy');
+    },
+
+    planted({ ability }) {
+      show.planted(at(), ability.seconds);
+      shout('COME ON!', ability.color, 0.9, 'boss');
+      shake(0.1, 1);
+    },
+
+    'paid-back'({ ability, share }) {
+      show.paidBack(at(), ability.radius, share);
+      shout('PAYBACK!', '#ff8a5a', 0.9, 'boss');
+      playSfx('rex-stomp');
+      shake(0.18 + share * 0.2, 2);
     },
 
     // Whoever is swallowed is simply gone.

@@ -69,7 +69,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage',
+  'swift', 'changeWait', 'rage', 'redTimer',
 ];
 
 export function createCombatState() {
@@ -237,7 +237,7 @@ export function createCombat({
   const recoveryFor = (slot) => abilityFor(slot).recovery * swingMult(slot);
 
   // Inside the ice nothing gets through, and nobody walks.
-  const isRooted = () => getState().combat.shell > 0 || ultimate.isPosing();
+  const isRooted = () => getState().combat.shell > 0 || styles.isPlanted() || ultimate.isPosing();
 
   // The relic that changes an ability in this way, if the hero wears one.
   const twistOf = (effect) => (getGear().twist?.effect === effect ? getGear().twist : null);
@@ -906,7 +906,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, red: 0, redTimer: 0 });
     renewKit();
     kitChanged();
     state.playerHp = Math.max(1, Math.round(state.playerMaxHp * share));
@@ -1299,7 +1299,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

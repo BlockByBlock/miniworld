@@ -108,6 +108,13 @@ const ABILITY_FIELDS = {
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
   damageTakenMult: isPositive,
+  // How much less every blow hurts for as long as it lasts, how much of it all comes back
+  // at the end, and up to how much of the hero's vitality.
+  armorPct: isShare,
+  payback: isPositive,
+  most: isPositive,
+  // A charge that goes as far as it can and throws everyone into the air.
+  tosses: isFlag,
   extraBeasts: shape({ kind: isText, count: isCount, seconds: isPositive }),
   // The moves of a style, see styles.js. A family is what other skills call them.
   family: (value) => ['cut', 'axe', 'bash', 'jump', 'shot'].includes(value),
@@ -181,6 +188,7 @@ const KIND_NEEDS = {
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
   pounce: ['damage', 'wardenDamage', 'count', 'every', 'radius'],
   cry: ['radius'],
+  stand: ['damage', 'wardenDamage', 'seconds', 'armorPct', 'payback', 'most', 'radius'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
   giant: ['seconds', 'tremor'],
@@ -300,6 +308,9 @@ const PASSIVE_FIELDS = {
   // Always harder, more so with little health left, and most of all against whoever is down.
   // A boss never is, so it counts as down for some seconds after key 2 or 5 has hit it.
   ancientHunter: shape({ pct: isPositive, below: isShare, lowPct: isPositive, downPct: isPositive, bossSeconds: isPositive, most: isPositive }),
+  // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
+  seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
+  stubborn: shape({ armorPct: isShare }),
   // Nothing slows it or takes hold of it, and key 1 hits bosses this much harder.
   tooBig: isFlag,
   kingSlayer: shape({ pct: isPositive }),
