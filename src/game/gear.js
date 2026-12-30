@@ -38,6 +38,8 @@ export const GEAR_EFFECTS = Object.freeze({
   swiftDraft: { kinds: ['relic'], needs: ['seconds'], sign: '+', unit: '%' },
 });
 export const NAMES_SLOTS = Object.freeze(['damage', 'cooldown']);
+// These take a share away, and must leave something over.
+export const TAKES_AWAY = Object.freeze(['cooldown', 'shelter']);
 
 export const emptyGear = () => ({ weapon: null, armour: null, relic: null });
 
@@ -193,6 +195,11 @@ export function findIn(world, { seed, roomId, enemies, kit }) {
 
 export const isDraftCount = (count) => Number.isInteger(count) && count >= 0 && count <= MOST_DRAFTS;
 
+// Whether this is an item of a strength that does no harm. Not held to its min and max,
+// so new numbers for an item never cost a player their run.
+export const isFind = (find, items) => Object.hasOwn(items, find?.itemId ?? '')
+  && Number.isFinite(find.value) && find.value >= 0
+  && (!TAKES_AWAY.includes(items[find.itemId].effect) || find.value < 1);
+
 // Whether this is something the hero can wear there, or nothing at all.
-export const isPiece = (piece, kind, items) => piece === null
-  || (Object.hasOwn(items, piece?.itemId ?? '') && items[piece.itemId].kind === kind && Number.isFinite(piece.value));
+export const isPiece = (piece, kind, items) => piece === null || (isFind(piece, items) && items[piece.itemId].kind === kind);

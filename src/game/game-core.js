@@ -22,7 +22,7 @@ import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
-  GEAR_KINDS, emptyGear, findIn, isDraftCount, isPiece, lootFor, pullOf, resolveGear, takeUp,
+  GEAR_KINDS, emptyGear, findIn, isDraftCount, isFind, isPiece, lootFor, pullOf, resolveGear, takeUp,
 } from './gear.js';
 import {
   ABILITY_SLOTS,
@@ -976,7 +976,7 @@ export function createGameCore({
     }
     for (const drop of restored.loot) {
       validateCheckpointShape(drop, { id: '', itemId: '', value: 0, x: 0, z: 0, collected: false, discarded: false }, 'loot');
-      if (!Object.hasOwn(items, drop.itemId)) throw new TypeError('Invalid checkpoint loot item');
+      if (!isFind(drop, items)) throw new TypeError('Invalid checkpoint loot item');
     }
     const log = history ?? [];
     validateCheckpointShape(log, [], 'events');

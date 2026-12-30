@@ -3,7 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { planRun } from './game/crypt-plan.js';
-import { GEAR_KINDS, isDraftCount, isPiece } from './game/gear.js';
+import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
 import { normalizeHeroChoice } from './game/heroes.js';
 import {
   ULTIMATE_LEVEL, pointsSpent, progressOf, withoutSkill,
@@ -96,7 +96,7 @@ export function isValidCheckpoint(value, world) {
     // How full the bar for the ultimate is.
     && (value.charge === undefined || (isFiniteNumber(value.charge) && value.charge >= 0 && value.charge <= 1))
     && Array.isArray(value.loot)
-    && value.loot.every((drop) => Object.hasOwn(items, drop?.itemId ?? '') && isFiniteNumber(drop.value) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
+    && value.loot.every((drop) => isFind(drop, items) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)
     && value.gates.every((gate) => corridorIds.has(gate?.corridorId)
       && roomIds.has(gate.wallRoomId)

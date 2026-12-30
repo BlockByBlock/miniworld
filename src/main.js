@@ -972,8 +972,9 @@ function getHeroState() {
 
 function setHeroScreenOpen(open, { unlocks = false } = {}) {
   if (open === state.heroScreenOpen || !runInProgress()) return;
-  if (open) setGearScreenOpen(false);
+  // Set before the other screen closes, or closing it would let the game run on.
   state.heroScreenOpen = open;
+  if (open) setGearScreenOpen(false);
   if (open && state.paused) setPaused(false);
   settled = state.learned.length;
   if (open) {
@@ -2490,7 +2491,7 @@ function updateCastBar() {
 }
 
 const gearCard = createGearCard({
-  slots: gearSlots, draftSlot, draftCount: $('#draft-count'), items: ITEM_DEFS,
+  slots: gearSlots, draftSlot, draftCount: $('#draft-count'), items: ITEM_DEFS, isCalm: () => settings.reducedMotion,
 });
 $('#draft-icon').innerHTML = ITEM_ICONS.healingDraft;
 draftSlot.style.setProperty('--item-color', ITEM_DEFS.healingDraft.color);
@@ -2529,11 +2530,14 @@ function drinkDraft() {
 
 function setGearScreenOpen(open) {
   if (open === state.gearScreenOpen || !runInProgress()) return;
-  if (open) setHeroScreenOpen(false);
+  // Set before the other screen closes, or closing it would let the game run on.
   state.gearScreenOpen = open;
+  if (open) setHeroScreenOpen(false);
   if (open && state.paused) setPaused(false);
   if (open) {
+    // What it said about gear is on this screen, and about points on the button for K.
     toast.classList.remove('is-visible');
+    waitingToasts.length = 0;
     gearScreen ??= createGearScreen({
       root: gearScreenRoot,
       items: ITEM_DEFS,
@@ -2541,7 +2545,6 @@ function setGearScreenOpen(open) {
       onDrink: drinkDraft,
       onClose: () => setGearScreenOpen(false),
     });
-    gearScreen.refresh();
   }
   coverGame(gearScreenRoot, open);
   if (open) gearScreen.refresh({ focus: true });

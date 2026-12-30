@@ -1,7 +1,7 @@
 import worldJson from './data/world.json' with { type: 'json' };
 import { MOVE_TYPES } from './game/foes.js';
 import {
-  GEAR_EFFECTS, GEAR_KINDS, NAMES_SLOTS, STAGES,
+  GEAR_EFFECTS, GEAR_KINDS, NAMES_SLOTS, STAGES, TAKES_AWAY,
 } from './game/gear.js';
 import {
   CHAPTERS,
@@ -328,7 +328,8 @@ function validateBonus(path, item, actions, errors) {
   const { needs, unit } = GEAR_EFFECTS[effect];
   for (const field of ['min', 'max', ...needs]) validatePositiveNumber(`${path}.${field}`, item[field], errors);
   if (!(min < max)) errors.add(`${path}.max`, 'must be more than min');
-  if (['cooldown', 'shelter'].includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
+  if (TAKES_AWAY.includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
+  if (needs.includes('every') && !(Number.isInteger(item.every) && item.every >= 2)) errors.add(`${path}.every`, 'expected a whole number of at least 2');
   // The player has to be able to read what it does.
   const blank = unit === '%' ? '{value%}' : '{value}';
   if (!String(description).includes(blank)) errors.add(`${path}.description`, `expected ${blank} in it`);

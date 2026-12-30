@@ -21,7 +21,9 @@ const isSame = (piece, other) => piece?.itemId === other?.itemId && piece?.value
 
 // The slots in the corner. Each says how strong its piece is, and the draft how many
 // are left.
-export function createGearCard({ slots, draftSlot, draftCount, items }) {
+export function createGearCard({
+  slots, draftSlot, draftCount, items, isCalm,
+}) {
   const shown = new Map(slots.map((slot) => {
     const icon = itemIcon(null, slot.dataset.gear);
     const number = element('b', '', '');
@@ -43,7 +45,7 @@ export function createGearCard({ slots, draftSlot, draftCount, items }) {
     const text = item ? `${item.name}. ${pieceText(item, piece.value)}` : NOTHING[kind];
     view.slot.title = text;
     setLabel(view.slot, `${KIND_NAMES[kind]}: ${text} Press I to look at your gear.`);
-    if (isNew) view.slot.animate?.([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    if (isNew && !isCalm()) view.slot.animate?.([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
   }
 
   return {
@@ -126,7 +128,7 @@ export function createGearScreen({
         const node = describePiece(items, gear[kind], kind);
         node.prepend(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()));
         const item = gear[kind] && items[gear[kind].itemId];
-        if (item) node.append(element('small', 'gear-range', `Any ${item.name.replace(/^The /, '')}: ${itemText(item)}`));
+        if (item) node.append(element('small', 'gear-range', `Range: ${itemText(item)}`));
         return node;
       }));
       drafts.textContent = `${items.healingDraft.name} ×${left}`;

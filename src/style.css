@@ -883,6 +883,11 @@ kbd {
   display: none;
 }
 
+/* A message beside it, in the middle of the window, stops short of the card. */
+#app:has(> .find-card:not(.is-hidden)) .toast {
+  max-width: min(440px, calc(100vw - 712px));
+}
+
 .find-side {
   padding: 10px 14px 12px;
 }
@@ -2939,6 +2944,10 @@ button.skill.is-ready:hover {
     width: min(285px, calc(100vw - 26px));
   }
 
+  #app:has(> .find-card:not(.is-hidden)) .toast {
+    max-width: min(440px, calc(100vw - 612px));
+  }
+
   .cast-bar {
     bottom: 92px;
     width: 204px;
@@ -2980,11 +2989,15 @@ button.skill.is-ready:hover {
 @media (max-width: 880px) {
   .find-card {
     right: 13px;
-    bottom: 292px;
+    bottom: 304px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: auto;
     max-width: 520px;
+  }
+
+  #app:has(> .find-card:not(.is-hidden)) .toast {
+    max-width: min(440px, calc(100vw - 40px));
   }
 
   .find-side {
@@ -3048,7 +3061,7 @@ button.skill.is-ready:hover {
   }
 
   .find-card {
-    bottom: 330px;
+    bottom: 344px;
   }
 
   .dialogue-card {
