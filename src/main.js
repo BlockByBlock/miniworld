@@ -2541,7 +2541,9 @@ function setGearScreenOpen(open) {
     gearScreen ??= createGearScreen({
       root: gearScreenRoot,
       items: ITEM_DEFS,
-      getContext: () => ({ gear: state.gear, drafts: state.drafts, drinkBlock: drinkBlock() }),
+      getContext: () => ({
+        hero: kit.hero, gear: state.gear, drafts: state.drafts, drinkBlock: drinkBlock(),
+      }),
       onDrink: drinkDraft,
       onClose: () => setGearScreenOpen(false),
     });

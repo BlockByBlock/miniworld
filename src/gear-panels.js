@@ -7,6 +7,8 @@ import { ITEM_ICONS, KIND_ICONS } from './hud-fx.js';
 // the gear screen.
 
 export const KIND_NAMES = { weapon: 'Weapon', armour: 'Armour', relic: 'Relic' };
+// What hangs to the left of the hero on the gear screen. Everything else is to the right.
+const ON_THE_LEFT = ['weapon'];
 const NOTHING = { weapon: 'Bare steel', armour: 'Plain clothes', relic: 'No relic' };
 
 // The picture of an item, or the outline of what could be worn there.
@@ -93,7 +95,7 @@ export function createFindCard({ root, items }) {
   };
 }
 
-// Everything the hero wears, with room to read, while the game waits.
+// Everything the hero wears, around a picture of them, while the game waits.
 export function createGearScreen({
   root, items, getContext, onDrink, onClose,
 }) {
@@ -106,7 +108,14 @@ export function createGearScreen({
   const close = button('hero-close', 'Close', onClose);
   const title = element('h2', '', 'Your gear');
   title.id = 'gear-screen-title';
-  const pieces = element('div', 'gear-pieces');
+  const left = element('div', 'gear-side');
+  const right = element('div', 'gear-side');
+  const portrait = element('img');
+  // The name below says who it is.
+  portrait.alt = '';
+  [portrait.width, portrait.height] = [525, 570];
+  const heroName = element('strong');
+  const figure = element('div', 'gear-hero', null, portrait, heroName);
   const drink = button('gear-drink', 'Drink one', onDrink);
   const drafts = element('strong');
   const note = element('small', 'gear-drink-note');
@@ -115,23 +124,31 @@ export function createGearScreen({
     element('header', 'hero-header', null, element('div', '', null, title, element(
       'p', '', 'Every room you clear leaves one piece. Better weapons and armour go on by themselves. Relics are your choice: stand next to one and press E to swap.',
     )), close),
-    pieces,
+    element('div', 'gear-pieces', null, left, figure, right),
     element('div', 'gear-drafts', null, itemIcon('healingDraft'), element(
       'div', '', null, drafts, element('p', '', `${items.healingDraft.description} You can carry ${MOST_DRAFTS}. Press Q to drink one at any time in a fight.`),
     ), element('div', 'gear-drink-side', null, drink, note)),
   ));
 
+  function pieceCard(kind, piece) {
+    const node = describePiece(items, piece, kind);
+    node.prepend(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()));
+    if (piece) node.append(element('small', 'gear-range', `Range: ${itemText(items[piece.itemId])}`));
+    return node;
+  }
+
   return {
     refresh({ focus = false } = {}) {
-      const { gear, drafts: left, drinkBlock } = getContext();
-      pieces.replaceChildren(...GEAR_KINDS.map((kind) => {
-        const node = describePiece(items, gear[kind], kind);
-        node.prepend(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()));
-        const item = gear[kind] && items[gear[kind].itemId];
-        if (item) node.append(element('small', 'gear-range', `Range: ${itemText(item)}`));
-        return node;
-      }));
-      drafts.textContent = `${items.healingDraft.name} ×${left}`;
+      const { hero, gear, drafts: draftsLeft, drinkBlock } = getContext();
+      if (heroName.textContent !== hero.name) {
+        heroName.textContent = hero.name;
+        portrait.src = hero.portrait;
+        figure.style.setProperty('--hero-color', hero.color);
+      }
+      const cards = (isHere) => GEAR_KINDS.filter(isHere).map((kind) => pieceCard(kind, gear[kind]));
+      left.replaceChildren(...cards((kind) => ON_THE_LEFT.includes(kind)));
+      right.replaceChildren(...cards((kind) => !ON_THE_LEFT.includes(kind)));
+      drafts.textContent = `${items.healingDraft.name} ×${draftsLeft}`;
       drink.disabled = drinkBlock !== null;
       note.textContent = drinkBlock ?? '';
       if (focus) close.focus({ preventScroll: true });

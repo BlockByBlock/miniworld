@@ -938,10 +938,40 @@ kbd {
   flex-wrap: nowrap;
 }
 
+/* The hero in the middle, and what they wear on both sides. */
 .gear-pieces {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 12px;
+}
+
+.gear-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.gear-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0 14px;
+  border-radius: 12px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hero-color) 38%, transparent), transparent);
+}
+
+.gear-hero img {
+  display: block;
+  width: 100%;
+  height: min(330px, 46vh);
+  object-fit: contain;
+}
+
+.gear-hero strong {
+  color: #fff6e6;
+  font-size: 18px;
 }
 
 .gear-pieces .gear-piece {
@@ -3011,6 +3041,16 @@ button.skill.is-ready:hover {
 }
 
 @media (max-width: 760px) {
+  /* One below the other, the hero first. */
+  .gear-hero {
+    order: -1;
+    padding: 0 0 8px;
+  }
+
+  .gear-hero img {
+    height: min(170px, 26vh);
+  }
+
   .gear-drafts {
     grid-template-columns: auto minmax(0, 1fr);
   }
