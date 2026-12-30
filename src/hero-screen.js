@@ -608,6 +608,7 @@ export function createHeroScreen({
     if (canChooseHero) return tile;
     tile.classList.toggle('is-learned', isMine);
     tile.classList.toggle('is-waiting', !isMine && blockOf(context, body) !== null);
+    tile.classList.toggle('is-calling', kit.learned.length === 0 && blockOf(context, body) === null);
     return tile;
   }
 

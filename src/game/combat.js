@@ -1092,9 +1092,10 @@ export function createCombat({
       const { shelter: area } = companions[companion.kind];
       return area && isActive(companion) && distanceTo(victim, companion) <= area.radius ? Math.max(most, area.pct) : most;
     }, 0);
-    // A beast has as much health at any level, so only the hero feels all of it.
+    // A beast has as much health at any level, so only the hero feels all of it. The most
+    // that one blow can take goes by the human, or a bigger body would bring bigger wounds.
     const blow = victim === 'hero' && attacker?.fury
-      ? Math.min(raw * attacker.fury, state.playerMaxHp * mostFromOneBlow(attacker)) : raw;
+      ? Math.min(raw * attacker.fury, getKit().humanMaxHp * mostFromOneBlow(attacker)) : raw;
     return blow * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
   }
 

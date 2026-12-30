@@ -91,7 +91,7 @@ The hero is locked once a run starts. Key `5` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
 Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts fresh.
 
-The Druid (100) starts on two feet, with thorns, roots, and healing. Two of the three branches
+The Druid (130) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
 
 | Branch | First animal, one point | Ancient animal, an egg of 16 points | Ultimate, a level after the egg hatched |

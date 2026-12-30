@@ -4480,7 +4480,7 @@
         "name": "Druid",
         "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
         "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
-        "maxHp": 100, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
+        "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
         "forms": {
           "wolf": {
             "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -4533,13 +4533,13 @@
           "attack": {
             "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 17,
-            "wardenDamage": 10
+            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 22,
+            "wardenDamage": 13
           },
           "interrupt": {
             "name": "Entangle", "kind": "burst", "icon": "entangle", "color": "#8fdc4a",
             "description": "Roots shoot up all around you. They deal {damage} damage to everyone near you, stop their spells, stun them for {stun.seconds} second, and hold them for {pin.seconds}.",
-            "damage": 14, "wardenDamage": 9, "radius": 6.5, "cooldown": 9, "range": 0, "interrupts": true,
+            "damage": 18, "wardenDamage": 12, "radius": 6.5, "cooldown": 9, "range": 0, "interrupts": true,
             "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3.5, "warden": 1 }, "windup": 0.36,
             "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
           },
@@ -4547,7 +4547,7 @@
             "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
             "at": "hero",
             "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
-            "damage": 4, "wardenDamage": 3, "healPct": 0.03, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
+            "damage": 5, "wardenDamage": 4, "healPct": 0.035, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
             "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
             "clipSpeed": 2.4, "sound": "grove"
           },
@@ -4555,7 +4555,7 @@
             "name": "Thorn Hedge", "short": "Hedge", "kind": "zone", "icon": "thornHedge", "color": "#f0606a",
             "at": "hero",
             "description": "A hedge of thorns shoots up around you for {seconds} seconds. Whoever wants to reach you has to come through: it holds them for {snags.seconds} seconds, and tears at them for {damage/s} damage each second.",
-            "damage": 11, "wardenDamage": 7, "snags": { "seconds": 1.6, "warden": 0.4 }, "slowSeconds": 0.7,
+            "damage": 14, "wardenDamage": 9, "snags": { "seconds": 1.6, "warden": 0.4 }, "slowSeconds": 0.7,
             "inner": 3.4, "radius": 5.2, "seconds": 9, "every": 0.4, "cooldown": 16, "range": 0, "windup": 0.3,
             "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "hedge"
           }
@@ -4567,17 +4567,17 @@
             "thorn1": {
               "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
               "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-              "clipSpeed": 2.9, "damage": 17, "wardenDamage": 11
+              "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
             },
             "thorn2": {
               "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
               "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-              "clipSpeed": 2.9, "damage": 17, "wardenDamage": 11
+              "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
             },
             "brambles": {
               "at": 3, "name": "Brambles", "kind": "blast", "icon": "brambles", "color": "#c08af0", "cooldown": 0.7,
               "range": 8.5, "windup": 0.24, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.8,
-              "damage": 26, "wardenDamage": 17, "radius": 2.8, "sound": "brambles"
+              "damage": 34, "wardenDamage": 22, "radius": 2.8, "sound": "brambles"
             }
           }
         },
@@ -4586,22 +4586,22 @@
             "name": "Nature",
             "style": {
               "name": "Nature",
-              "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
+              "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
               "moves": {
                 "thorn1": {
                   "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 29, "wardenDamage": 19
+                  "clipSpeed": 2.9, "damage": 61, "wardenDamage": 40
                 },
                 "thorn2": {
                   "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 29, "wardenDamage": 19
+                  "clipSpeed": 2.9, "damage": 61, "wardenDamage": 40
                 },
                 "crush": {
                   "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
-                  "color": "#e0b070", "damage": 58, "wardenDamage": 38, "radius": 3.2,
-                  "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.05, "cooldown": 0.75, "range": 9,
+                  "color": "#e0b070", "damage": 122, "wardenDamage": 80, "interrupts": true, "radius": 3.2,
+                  "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.08, "cooldown": 0.75, "range": 9,
                   "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
                 }
               }
@@ -4659,7 +4659,7 @@
                   {
                     "id": "hard_goodbye", "name": "Hard Goodbye",
                     "text": "When a human turns into an animal, roots crush everyone within {partingRoots.radius} metres for {partingRoots.blow.damage} damage and hold them for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
-                    "levels": [{ "passives": { "partingRoots": { "blow": { "damage": 42, "wardenDamage": 28 } } } }]
+                    "levels": [{ "passives": { "partingRoots": { "blow": { "damage": 55, "wardenDamage": 36 } } } }]
                   }
                 ]
               },
@@ -4687,19 +4687,19 @@
                 "id": "held_tight", "name": "Held Tight", "icon": "heldTight", "row": 1,
                 "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
                 "levels": [
-                  { "passives": { "heldTight": { "pct": 0.15 } } },
-                  { "passives": { "heldTight": { "pct": 0.25 } } }
+                  { "passives": { "heldTight": { "pct": 0.25 } } },
+                  { "passives": { "heldTight": { "pct": 0.4 } } }
                 ],
                 "versions": [
                   {
                     "id": "strangled", "name": "Strangled",
                     "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
-                    "levels": [{ "passives": { "heldTight": { "pct": 0.45 } } }]
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.7 } } }]
                   },
                   {
                     "id": "still_sore", "name": "Still Sore",
                     "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in, and for {heldTight.after} seconds after they get free.",
-                    "levels": [{ "passives": { "heldTight": { "pct": 0.3, "after": 4 } } }]
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.5, "after": 4 } } }]
                   }
                 ]
               },
@@ -4727,19 +4727,19 @@
                 "id": "in_bloom", "name": "In Bloom", "icon": "inBloom", "row": 1,
                 "text": "Your Healing Grove reaches {heal.radius} metres, and gives you back {heal.healPct/s%} of your vitality each second.",
                 "levels": [
-                  { "abilities": { "heal": { "radius": 5.2, "healPct": 0.038 } } },
-                  { "abilities": { "heal": { "radius": 6, "healPct": 0.046 } } }
+                  { "abilities": { "heal": { "radius": 5.2, "healPct": 0.044 } } },
+                  { "abilities": { "heal": { "radius": 6, "healPct": 0.053 } } }
                 ],
                 "versions": [
                   {
                     "id": "great_garden", "name": "The Great Garden",
                     "text": "Your Healing Grove reaches {heal.radius} metres, stays for {heal.seconds} seconds, and gives you back {heal.healPct/s%} of your vitality each second.",
-                    "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.052 } } }]
+                    "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
                   },
                   {
                     "id": "walking_garden", "name": "Walking Garden",
                     "text": "Your Healing Grove reaches {heal.radius} metres, moves along with you, and gives you back {heal.healPct/s%} of your vitality each second.",
-                    "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.05 } } }]
+                    "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.057 } } }]
                   }
                 ]
               },
@@ -4785,7 +4785,7 @@
                           "evergreen": {
                             "healPct": 0.5,
                             "burst": {
-                              "damage": 90, "wardenDamage": 60, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
+                              "damage": 117, "wardenDamage": 78, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
                             }
                           }
                         }
@@ -4807,11 +4807,11 @@
                   "chomp": {
                     "at": 1, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
                     "color": "#ff9a5a", "cooldown": 0.7, "range": 5, "windup": 0.3, "recovery": 0.62, "clip": "attack",
-                    "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 110, "wardenDamage": 18
+                    "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 127, "wardenDamage": 21
                   },
                   "devour": {
                     "at": 2, "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
-                    "wardenDamage": 32, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
+                    "wardenDamage": 37, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
                     "clip": "attack", "clipSpeed": 1, "sound": "devour"
                   }
                 }
@@ -4844,7 +4844,7 @@
             },
             "forms": [
               {
-                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.4,
+                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
                 "abilities": {
                   "interrupt": {
                     "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
@@ -4874,7 +4874,7 @@
               },
               {
                 "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
-                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2,
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
                 "style": {
                   "name": "Raptor",
                   "text": "Claw, claw, Tail Swipe. A claw hits everyone in front of you for {moves.claw1.damage} damage. Your tail hits everyone around you for {moves.tail.damage}, and stuns them for {moves.tail.stun.seconds} seconds.",
@@ -4977,17 +4977,17 @@
                     "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
                     "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
                     "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
-                    "wardenDamage": 9
+                    "wardenDamage": 10
                   },
                   "tail2": {
                     "at": 2, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
                     "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
                     "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
-                    "wardenDamage": 9
+                    "wardenDamage": 10
                   },
                   "impale": {
                     "at": 3, "name": "Impale", "kind": "impale", "icon": "impale", "color": "#ff9a6a", "damage": 90,
-                    "wardenDamage": 20, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
+                    "wardenDamage": 23, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
                     "range": 9, "windup": 0.34, "recovery": 0.8, "clip": "attack", "clipSpeed": 1.1, "sound": "impale"
                   }
                 }
@@ -5026,7 +5026,7 @@
             },
             "forms": [
               {
-                "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1,
+                "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
                 "abilities": {
                   "interrupt": {
                     "name": "Horn Charge", "short": "Charge", "kind": "ram", "icon": "hornCharge", "color": "#ffb070",
@@ -5057,7 +5057,7 @@
               },
               {
                 "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
-                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 1.9,
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
                 "style": {
                   "name": "Triceratops",
                   "text": "Tri-Horn, Tri-Horn, Horn Slam. Tri-Horn hits everyone in front of you for {moves.horns1.damage} damage. Horn Slam breaks the ground open in a long line. Everyone on it takes {moves.slam.damage}, is stunned for {moves.slam.stun.seconds} seconds, and stops casting.",

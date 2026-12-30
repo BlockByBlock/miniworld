@@ -179,7 +179,7 @@ in the data says how much comes back after a fight and how long a fallen one res
 a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
-the Beastmaster, 100 for the Druid, and 80 for the Mage. A test plays the whole run with every branch first,
+the Beastmaster, 130 for the Druid, and 80 for the Mage. A test plays the whole run with every branch first,
 and fails if somebody falls or if the slowest takes 1.75 times as long as the fastest.
 
 ## Adding things
