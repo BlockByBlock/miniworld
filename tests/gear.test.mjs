@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  DRAFT_HEAL_PCT, GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+  DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
 import { ITEM_ICONS } from '../src/hud-fx.js';
@@ -68,6 +68,34 @@ test('bosses give up their treasure, and never the poor end of it', () => {
     assert.equal(find.itemId, treasure);
     assert.ok(find.value >= min + (max - min) * 0.69, `${treasure} of ${find.value}`);
   }
+});
+
+test('by the shore no room holds anything worse than what the hero wears, and one ordinary room in four holds a treasure', () => {
+  const rarityOf = (piece) => RARITIES.indexOf(items[piece.itemId].rarity);
+  const [ordinary, lucky] = [[], []];
+  for (let seed = 1; seed <= 60; seed += 1) {
+    for (const kit of kits) {
+      const carrier = { gear: emptyGear(), drafts: 0 };
+      const enemies = planRun(WORLD_DATA, seed).map((spawn) => ({ ...spawn, boss: enemyProfiles[spawn.profileKey].boss === true, dead: false }));
+      for (const { id: roomId } of WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id])) {
+        for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
+        const context = { seed, roomId, enemies, kit, gear: carrier.gear };
+        const find = findIn(WORLD_DATA, context);
+        if (!find) continue;
+        const worn = carrier.gear[items[find.itemId].kind];
+        const verdict = verdictOn(find, carrier, items);
+        if (WORLD_DATA.roomBranch[roomId] === 'shore') {
+          assert.ok(verdict === 'take' || (verdict === 'ask' && rarityOf(find) >= rarityOf(worn)), `${roomId}: ${JSON.stringify([worn, find])}`);
+          assert.ok(find.value >= items[find.itemId].min && find.value <= items[find.itemId].max && isOfUse(items[find.itemId], kit), JSON.stringify(find));
+          assert.deepEqual(findIn(WORLD_DATA, context), find, 'the same hero finds the same');
+          if (!enemies.some((enemy) => enemy.roomId === roomId && enemy.boss)) (rarityOf(find) >= RARITIES.indexOf('epic') ? lucky : ordinary).push(find);
+        } else assert.deepEqual(findIn(WORLD_DATA, { ...context, gear: undefined }), find, 'gear changes nothing anywhere else');
+        if (verdict === 'take' || (verdict === 'ask' && rarityOf(find) >= rarityOf(worn))) takeUp(carrier, find, items);
+      }
+    }
+  }
+  const share = lucky.length / (lucky.length + ordinary.length);
+  assert.ok(share > 0.18 && share < 0.33, `${share} of the ordinary rooms`);
 });
 
 test('each kind gets better from one part of the run to the next, and pieces differ', () => {

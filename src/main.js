@@ -934,7 +934,6 @@ function showHeroActor() {
   }
   player = actor;
   (state.mode === 'town' ? townScene : scene).add(player.root);
-  player.setWeaponColor(weaponColor());
   player.setWeaponSheathed(true);
   player.play(['idle'], { force: true });
 }
@@ -2835,12 +2834,12 @@ $('#draft-icon').innerHTML = ITEM_ICONS.healingDraft;
 draftSlot.style.setProperty('--item-color', ITEM_DEFS.healingDraft.color);
 const findCard = createFindCard({ root: findCardRoot, items: ITEM_DEFS });
 
-// The hero's weapon glows in the color of the one they found.
+// The slash of a main attack has the color of the weapon they found. The hero looks the same
+// in any gear.
 const weaponColor = () => (state.gear.weapon ? ITEM_DEFS[state.gear.weapon.itemId].color : null);
 
 function refreshGear() {
   gearBonuses = resolveGear(state.gear, ITEM_DEFS);
-  player.setWeaponColor(weaponColor());
   showGear();
 }
 
@@ -2982,7 +2981,7 @@ function spawnLootDrop(enemy) {
 // What the room holds for whoever has cleared it lies where the last enemy fell.
 function spawnFind(enemy) {
   const find = findIn(WORLD_DATA, {
-    seed: state.seed, roomId: enemy.roomId, enemies: [...behind.foes, ...enemies], kit,
+    seed: state.seed, roomId: enemy.roomId, enemies: [...behind.foes, ...enemies], kit, gear: state.gear,
   });
   if (!find) return;
   const { name, color } = ITEM_DEFS[find.itemId];
@@ -5480,7 +5479,6 @@ function animate() {
         combat.tickWounds(delta);
         updateAbilityVisuals(delta);
         hitFlash?.update(delta);
-        player.weaponSparks?.update(state.elapsed);
         updateLootDrops(delta);
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
@@ -5748,8 +5746,7 @@ function drawParked(place) {
 
 // Everything the village shows, and every effect of the heroes.
 async function prepareVillageGraphics() {
-  const { handWeapon, weaponSparks } = player;
-  const shown = [handWeapon, weaponSparks?.object].filter(Boolean).map((object) => [object, object.visible]);
+  const shown = [player.handWeapon].filter(Boolean).map((object) => [object, object.visible]);
   for (const [object] of shown) object.visible = true;
   townScene.add(combatFxRoot);
   parkHeroEffects(true);

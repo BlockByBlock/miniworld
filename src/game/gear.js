@@ -10,6 +10,8 @@ import { draw } from './crypt-plan.js';
 import { fillText } from './heroes.js';
 
 export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
+// From the plainest to the best.
+export const RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'epic', 'legendary']);
 export const MOST_DRAFTS = 6;
 // The share of their health that a draft gives back to the hero and to every beast.
 export const DRAFT_HEAL_PCT = 0.35;
@@ -146,10 +148,17 @@ export function takeUp(carrier, { itemId, value }, items) {
 
 const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 // Keeps the choices about one room apart from each other, and from who waits in it.
-const [ORDER, KIND, ITEM, VALUE] = [1000, 2000, 3000, 4000];
+const [ORDER, KIND, ITEM, VALUE, LUCKY] = [1000, 2000, 3000, 4000, 5000];
 const FINE = 1000;
-// Bosses and champions never carry the poor end of anything.
+// A treasure is never the poor end of anything, whoever leaves it, and neither is what has
+// to be better than something good.
 const TREASURE_FLOOR = 0.7;
+// By the shore most skills are learned, and gear is what is left to look forward to. There
+// a room never holds anything worse than what the hero wears, and one in so many ordinary
+// rooms holds a piece that only bosses carry elsewhere.
+const GENEROUS = 'shore';
+const LUCKY_ONE_IN = 4;
+const isGrand = ({ rarity }) => RARITIES.indexOf(rarity) >= RARITIES.indexOf('epic');
 
 export function countCleared(enemies) {
   const rooms = new Map();
@@ -160,22 +169,47 @@ export function countCleared(enemies) {
 // Which items turn up in a branch of the map.
 export const itemsIn = (items, branch) => Object.keys(items).filter((id) => items[id].found?.includes(STAGES[stageOf(branch)]));
 
-// How strong a piece is, from its luck between 0 and 1. An item that turns up in
-// several stages gets better from one to the next.
-function valueOf({ effect, found, min, max }, branch, luck) {
+// How strong a piece is, from its luck between 0 and 1. An item that turns up in several
+// stages gets better from one to the next.
+function valueOf(item, branch, luck) {
+  const { found, min, max } = item;
   const stage = found?.indexOf(STAGES[stageOf(branch)]) ?? -1;
   const share = stage < 0 ? luck : (stage + luck) / found.length;
+  return rounded(item, min + (max - min) * share);
+}
+
+// A number the way it reads.
+function rounded({ effect }, value) {
   const digits = GEAR_EFFECTS[effect].unit === '%' ? 1000 : 10;
-  return Math.round((min + (max - min) * share) * digits) / digits;
+  return Math.round(value * digits) / digits;
+}
+
+// The same, but always better than what the hero wears, or null if it cannot be. One that
+// has to be stronger than usual there is only a little better. Two different relics have
+// no number in common, so there the rarer one counts.
+function betterValueOf(itemId, worn, items, branch, luck) {
+  const item = items[itemId];
+  if (!worn) return valueOf(item, branch, luck);
+  if (item.kind === 'relic' && worn.itemId !== itemId) {
+    return RARITIES.indexOf(item.rarity) < RARITIES.indexOf(items[worn.itemId].rarity) ? null : valueOf(item, branch, luck);
+  }
+  // Nobody is glad of a tenth of a percent.
+  const usual = valueOf(item, branch, luck);
+  if (usual >= worn.value + (item.max - item.min) / 10) return usual;
+  const most = valueOf(item, branch, 1);
+  const top = most > worn.value ? most : (worn.value + item.max) / 2;
+  const value = rounded(item, worn.value + (top - worn.value) * Math.max(TREASURE_FLOOR, luck));
+  return value > worn.value ? value : null;
 }
 
 const lastFight = ({ rooms, encounters }) => rooms.filter(({ id }) => encounters[id]).at(-1).id;
 
 // The one piece that a room holds for whoever has just cleared it, or null after the
 // last fight of a run, when nobody is left to use it on. The same hero who clears the
-// same rooms always finds the same. `enemies` is everyone in the run. The lesson at the
-// bell holds one of its own, too poor to last, and leaves every other find as it is.
-export function findIn(world, { seed, roomId, enemies, kit }) {
+// same rooms always finds the same, though by the shore it also depends on the `gear` they
+// wear. `enemies` is everyone in the run. The lesson at the bell holds one of its own, too
+// poor to last, and leaves every other find as it is.
+export function findIn(world, { seed, roomId, enemies, kit, gear = emptyGear() }) {
   const { items, enemyProfiles } = world;
   const isLesson = ({ profileKey }) => enemyProfiles[profileKey].teaches;
   const index = world.rooms.findIndex(({ id }) => id === roomId);
@@ -195,9 +229,25 @@ export function findIn(world, { seed, roomId, enemies, kit }) {
   const owner = enemies.find((enemy) => enemy.roomId === roomId && enemy.boss);
   const treasure = owner && enemyProfiles[owner.profileKey].treasure;
   const isTreasure = treasure && isWanted(treasure) && (nth > GEAR_KINDS.length || items[treasure].kind === kind);
-  const choice = itemsIn(items, branch).filter((id) => items[id].kind === kind && isWanted(id));
-  const itemId = isTreasure ? treasure : choice[draw(seed, ITEM + index, choice.length)];
-  return { itemId, value: valueOf(items[itemId], branch, owner ? TREASURE_FLOOR + (1 - TREASURE_FLOOR) * luck : luck) };
+  const isLucky = branch === GENEROUS && draw(seed, LUCKY + index, LUCKY_ONE_IN) === 0;
+  const share = owner || isLucky ? TREASURE_FLOOR + (1 - TREASURE_FLOOR) * luck : luck;
+  if (branch !== GENEROUS) {
+    const choice = itemsIn(items, branch).filter((id) => items[id].kind === kind && isWanted(id));
+    const itemId = isTreasure ? treasure : choice[draw(seed, ITEM + index, choice.length)];
+    return { itemId, value: valueOf(items[itemId], branch, share) };
+  }
+
+  // Of the kind that is due, or of another if the hero has the best of that already.
+  const pick = (ids) => {
+    const better = ids.filter(isWanted)
+      .map((itemId) => ({ itemId, value: betterValueOf(itemId, gear[items[itemId].kind], items, branch, share) }))
+      .filter(({ value }) => value !== null);
+    const due = [kind, ...GEAR_KINDS].find((one) => better.some(({ itemId }) => items[itemId].kind === one));
+    const choice = better.filter(({ itemId }) => items[itemId].kind === due);
+    return choice[draw(seed, ITEM + index, Math.max(1, choice.length))] ?? null;
+  };
+  const grand = Object.keys(items).filter((id) => isGrand(items[id]));
+  return (isTreasure ? pick([treasure]) : null) ?? (owner || isLucky ? pick(grand) : pick(itemsIn(items, branch))) ?? pick(grand);
 }
 
 // --- Saved runs ---------------------------------------------------------------------

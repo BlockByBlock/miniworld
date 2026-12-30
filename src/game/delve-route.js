@@ -8,7 +8,7 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
-import { verdictOn } from './gear.js';
+import { RARITIES, verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
 import { formsOpen, giantAhead, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
@@ -305,8 +305,6 @@ function rest(core) {
   core.tick(1);
   while (drinkBelow(core, 0.75));
 }
-
-const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 // What someone goes by who has to choose between two relics.
 function worthOf({ itemId, value }) {

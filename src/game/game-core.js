@@ -481,7 +481,7 @@ export function createGameCore({
 
   // What the room holds for whoever cleared it.
   function spawnFind(enemy) {
-    const find = findIn(worldData, { seed: state.seed, roomId: enemy.roomId, enemies: state.enemies, kit });
+    const find = findIn(worldData, { seed: state.seed, roomId: enemy.roomId, enemies: state.enemies, kit, gear: state.gear });
     if (find) layDown(find, enemy);
   }
 

@@ -1,14 +1,10 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { installCharacterRimGlow } from './character-fx.js';
-import { measureBlade } from './blade-trail.js';
-import { createRelicBladeSparks } from './combat-vfx.js';
 import { element } from './dom.js';
 import { VisibilityGroup } from './visibility-group.js';
 import { clearStatuses, tickStatuses } from './game/statuses.js';
 import { alignVisualToGround, assets } from './models.js';
-
-const UP = new THREE.Vector3(0, 1, 0);
 
 // When the blow or the spell goes off in each clip, in seconds from the clip's
 // start, and how much of the time before it is always fast: a weapon comes down
@@ -131,17 +127,10 @@ export class Actor {
     installCharacterRimGlow(this.visual);
     this.handWeapon = null;
     this.backWeapon = null;
-    this.weaponSparks = null;
     this.weaponSheathed = false;
     if (weapons?.main) {
       const { assetKey: weaponKey, stow } = weapons.main;
       this.handWeapon = attachEquipment(this.visual, weaponKey, 'handslot.r');
-      if (this.handWeapon) {
-        this.weaponSparks = createRelicBladeSparks();
-        // The sparks climb their own y axis, and not every weapon points that way.
-        this.weaponSparks.object.quaternion.setFromUnitVectors(UP, measureBlade(this.handWeapon).tip.normalize());
-        this.handWeapon.add(this.weaponSparks.object);
-      }
       // Only a weapon with somewhere to go is put away between fights.
       if (stow) {
         this.backWeapon = attachEquipment(this.visual, weaponKey, 'chest', { scale: 1.05, ...stow });
@@ -248,22 +237,6 @@ export class Actor {
     this.weaponSheathed = sheathed;
     if (this.handWeapon) this.handWeapon.visible = !sheathed;
     this.backWeapon.visible = sheathed;
-  }
-
-  setWeaponColor(color) {
-    const tint = new THREE.Color(color ?? '#d8c6a5');
-    for (const weapon of [this.handWeapon, this.backWeapon]) {
-      weapon?.traverse((child) => {
-        if (!child.isMesh) return;
-        const materials = Array.isArray(child.material) ? child.material : [child.material];
-        for (const material of materials) {
-          if (!material) continue;
-          if ('emissive' in material) material.emissive.copy(tint).multiplyScalar(color ? 0.55 : 0);
-          if ('emissiveIntensity' in material) material.emissiveIntensity = color ? 1.15 : 0;
-        }
-      });
-    }
-    this.weaponSparks?.setColor(color);
   }
 
   actionFor(clip) {

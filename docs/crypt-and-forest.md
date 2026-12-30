@@ -197,7 +197,9 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   to react, which a test checks.
 - **A piece of gear.** Add it to `items`: a kind, an `effect` from `src/game/gear.js`, and
   the weakest and strongest it can be. `found` says where it turns up; without one, it is
-  the `treasure` of a boss or champion. It needs a picture in `src/hud-fx.js`. Nothing it
+  the `treasure` of a boss or champion. An epic or legendary one also turns up in one of four
+  ordinary rooms on the shore, where no room holds anything worse than what the hero wears
+  (`findIn()`). No piece changes how the hero looks. It needs a picture in `src/hud-fx.js`. Nothing it
   does may let one hero win much faster than another, which
   `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`

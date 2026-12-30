@@ -28,7 +28,7 @@ This plan records the **13 low-compute visual upgrades** (across 6 areas) distil
   Replace flat `MeshBasicMaterial` discs in `spawnTelegraph` with pooled 2-triangle GLSL quads rendering a cast-progress radial fill, bright wavefront, and crisp outer rim.
   * *Budget:* `+0` draw calls, `−46` tris/telegraph, `+~0.07 ms` iGPU (during cast), net faster CPU, `~15 KB`.
 * **#8b — Sword Slash Arc & Relic Blade Feedback (`Strong Yes`):**
-  Pooled curved `STEEL_SWEEP_GLSL` slash arc on melee swings tinted by the equipped relic, plus bright blade glow and ~16 sparse blade sparks.
+  Pooled curved `STEEL_SWEEP_GLSL` slash arc on melee swings tinted by the weapon the hero found. (The glow and sparks on the weapon itself are gone: gear does not change how the hero looks.)
   * *Budget:* `+1–2` draw calls (0.22s burst), `+~48` tris, `+~0.07 ms` iGPU (on swing), `+~0.01 ms` CPU, `~20 KB`.
 * **#8c — 3D Frost Cage (`Strong Yes`):**
   Pooled translucent faceted ice base + erupting crystal shards encasing frozen enemies while `frozenTimer > 0`, trembling before thaw and shattering into frost particles on expiry/death.
