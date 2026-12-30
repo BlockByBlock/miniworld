@@ -37,6 +37,7 @@ import {
 } from './dom.js';
 import { createJob, runAll } from './in-steps.js';
 import { createStoryPicture } from './story-picture.js';
+import { colorOf, createBossCard } from './boss-card.js';
 import { createFrostCages } from './frost-cage.js';
 import {
   actFoe, dressFoe, moveFoeBody, tossFoe,
@@ -249,6 +250,13 @@ const gateSign = $('#gate-sign');
 const gateSignName = $('#gate-sign-name');
 const bossBar = $('#boss-bar');
 const bossPortrait = $('#boss-portrait');
+const bossCard = createBossCard({
+  root: $('#boss-card'),
+  picture: (src) => showPicture($('#boss-card-picture'), src),
+  name: $('#boss-card-name'),
+  title: $('#boss-card-title'),
+  pictureOf: ({ profileKey }) => `/assets/bosses/large/${profileKey}.webp`,
+});
 const bossName = $('#boss-name');
 const bossFill = $('#boss-fill');
 const bossShield = $('#boss-shield');
@@ -396,8 +404,9 @@ const CALM_PACE = 0.2;
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
 // Whether a screen covers the game, which waits behind it.
 const isCovered = () => state.paused || state.heroScreenOpen || state.gearScreenOpen;
-// Nor does anything go on behind the picture of a journey that is still being built.
-const isRunActive = () => runInProgress() && !isCovered() && !isAwaitingJourney;
+// Nor does anything go on behind the picture of a journey that is still being built, or
+// behind the card of a boss.
+const isRunActive = () => runInProgress() && !isCovered() && !isAwaitingJourney && !bossCard.isOpen();
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
 let isAwaitingJourney = false;
@@ -2020,6 +2029,7 @@ function arriveInDungeon(checkpoint = null) {
   gateFrames.mountAll(state.gates, state.currentRoomId);
   foes.enterRoom();
   foeShow.clear();
+  if (showsPictures()) bossCard.prepare(enemies.filter(({ boss, champion, dead }) => (boss || champion) && !dead));
   checkpointPosition = { x: entry.x, z: entry.z };
   visibleZoneIds.clear();
   updateZoneVisibility(state.currentRoomId, true);
@@ -3742,7 +3752,8 @@ function updateBossBar() {
       playSfx('growl');
       bossName.textContent = boss.name;
       showPicture(bossPortrait, portraitOf(boss));
-      const { phases = [] } = ENEMY_PROFILES[boss.profileKey];
+      const { title, moves, phases = [] } = ENEMY_PROFILES[boss.profileKey];
+      if (showsPictures()) bossCard.show({ id: boss.id, profileKey: boss.profileKey, name: boss.name, title, color: colorOf({ moves }) });
       // A stripe where each phase begins.
       bossBar.querySelectorAll('i').forEach((mark, index) => {
         mark.classList.toggle('is-hidden', !phases[index]);
@@ -5302,6 +5313,11 @@ function onKeyDown(event) {
     toggleMuted();
     return;
   }
+  if (bossCard.isOpen()) {
+    if (shortcut) bossCard.skip();
+    // Whoever keeps walking still walks when it is gone.
+    if (bossCard.isOpen() && MOVE_KEYS.includes(pressed)) keys.add(pressed);
+  }
   if (!canPlay()) return;
   if (target instanceof Element) {
     if (typingInField) return;
@@ -5439,6 +5455,8 @@ function animate() {
   const frameDelta = frameMs / 1000;
   updateAdaptiveQuality(frameDelta);
   const delta = Math.min(frameDelta, 0.05);
+  if (isCovered()) bossCard.close();
+  bossCard.update(delta);
   if (isRunActive()) {
     state.elapsed += delta;
     state.ambientTime += delta * (settings.reducedMotion ? CALM_PACE : 1);
@@ -5525,7 +5543,7 @@ function animate() {
     updateTargetMarker(delta);
   }
   // Outside the run check, so the last blow finishes its effect behind the end screen.
-  if (state.loaded && !isCovered()) {
+  if (state.loaded && !isCovered() && !bossCard.isOpen()) {
     dungeonLights.updateFlash(delta);
     spellFx.update(delta, player.root.position);
   }
@@ -5566,6 +5584,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', saveCheckpoint);
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
 canvas.addEventListener('pointerdown', (event) => {
+  bossCard.skip();
   if (!canPlay() || (event.button !== 0 && event.button !== 2)) return;
   initAudio();
   if (pointerPress) return;

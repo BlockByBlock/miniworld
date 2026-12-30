@@ -489,10 +489,13 @@ test('no two skills, versions, or ultimates of a hero share a name', () => {
   }
 });
 
-test('every boss and champion has a picture for the health bar, and no picture is left over', () => {
-  const grand = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss || champion).map(([key]) => `${key}.webp`);
-  const pictures = readdirSync(publicPath('/assets/bosses')).filter((name) => name.endsWith('.webp'));
-  assert.deepEqual(pictures.sort(), grand.sort());
+test('every boss and champion has a title, and a picture for the health bar and for the card, and no picture is left over', () => {
+  const grand = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss || champion);
+  for (const [key, { title }] of grand) assert.ok(title, `${key} has no title`);
+  for (const folder of ['/assets/bosses', '/assets/bosses/large']) {
+    const pictures = readdirSync(publicPath(folder)).filter((name) => name.endsWith('.webp'));
+    assert.deepEqual(pictures.sort(), grand.map(([key]) => `${key}.webp`).sort(), folder);
+  }
 });
 
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
