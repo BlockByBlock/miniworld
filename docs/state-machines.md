@@ -304,7 +304,7 @@ Headless enemies hold spawn positions. Their states are dormant, awake outside a
 | Pooled burst | Active | Life reaches zero | Hide, release to the pool and remove the active record |
 | Spell visual or floating text | Active | Life reaches zero | Dispose the visual or remove the DOM node and delete the active record |
 | Adaptive resolution | Sampling | Invalid or hidden frame | Discard the current frame sample |
-| Adaptive resolution | Sampling, cooldown expired | One-second sample above 20 ms, or two qualifying samples below 17.2 ms | Adjust scale by −0.10 or +0.05 respectively, clamp, and start 1.5 s cooldown |
+| Adaptive resolution | Sampling, cooldown expired | One-second sample above 20 ms, or two qualifying samples below 17.2 ms | Adjust scale by −0.10 or +0.05 respectively, clamp, and start 1.5 s cooldown. The canvas keeps its size; a smaller corner of it is drawn and stretched |
 | Web Audio | Uninitialized or suspended | Keyboard or pointer gesture | Initialize context and noise buffer once. Request resume when suspended |
 | Web Audio | Running | Play cue | Start scheduled nodes and stop them at their deadlines. In other context states, or while muted, playback is skipped |
 | Sound preference | On or muted | `M` or the pause screen's sound button | Toggle mute and store the choice in `localStorage` |

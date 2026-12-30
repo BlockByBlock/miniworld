@@ -38,7 +38,8 @@ takes about half an hour.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the
 rooms the hero can see. An adaptive quality controller lowers or restores render
-resolution using averaged frame time; a computer that stays slow at the lowest
+resolution using averaged frame time. The canvas keeps its size and only a corner of it is
+drawn, because a canvas that changes its size can flash black. A computer that stays slow at the lowest
 resolution also loses grass and moonbeams, which are only decoration. Still things
 are shaded once while loading, and characters by a single instanced blob-shadow pass.
 The village and the crypt are fetched and built behind the first loading card, so nothing
