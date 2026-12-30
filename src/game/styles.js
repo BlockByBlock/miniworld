@@ -78,7 +78,7 @@ export function createStyles(host) {
     if (beastmaster.isBowUp()) return 'pierce';
     if (druid.prey()) return 'shred';
     const { id } = chain[now().step % chain.length];
-    return mage.isPutOff(id) ? chain[0].id : id;
+    return mage.isPutOff(id) || druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
   }
 
   // The hero sets out on a move, and may take their time for it. Whatever happens on
@@ -87,7 +87,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null, harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
     knight.setOut(fight.abilityFor('attack', combat.taken.move));
   }
   const moveTaken = () => now().taken?.move ?? null;
@@ -170,6 +170,8 @@ export function createStyles(host) {
     calmDown: druid.calmDown,
     cling: druid.cling,
     letGo: druid.letGo,
+    promiseCrit: druid.promiseCrit,
+    takeCrit: druid.takeCrit,
     prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,

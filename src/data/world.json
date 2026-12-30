@@ -4791,46 +4791,32 @@
               "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
               "style": {
                 "name": "T. rex",
-                "text": "Bite, bite, and a crushing bite. Each of them goes through the whole room as well.",
+                "text": "Big Bite, Big Bite, Devour. Every bite goes through the whole room as well. Devour swallows an ordinary enemy whole, and keeps you a T. rex {moves.devour.seconds} seconds longer, up to 18 in all. Champions and bosses take a huge bite instead, for {moves.devour.wardenDamage} damage.",
                 "moves": {
                   "chomp1": {
-                    "at": 1, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.7,
-                    "range": 3.6, "windup": 0.3, "recovery": 0.62, "clip": "attack", "clipSpeed": 1.4,
-                    "sound": "wolf-bite", "damage": 20, "wardenDamage": 14
+                    "at": 1, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
+                    "color": "#ff9a5a", "cooldown": 0.7, "range": 3.6, "windup": 0.3, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 38, "wardenDamage": 14
                   },
                   "chomp2": {
-                    "at": 2, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.7,
-                    "range": 3.6, "windup": 0.3, "recovery": 0.62, "clip": "attack", "clipSpeed": 1.4,
-                    "sound": "wolf-bite", "damage": 20, "wardenDamage": 14
+                    "at": 2, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
+                    "color": "#ff9a5a", "cooldown": 0.7, "range": 3.6, "windup": 0.3, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 38, "wardenDamage": 14
                   },
-                  "crunch": {
-                    "at": 3, "name": "Crushing Bite", "short": "Crush", "kind": "melee", "icon": "rexDevour",
-                    "color": "#ffb27a", "cooldown": 0.8, "range": 3.6, "windup": 0.3, "recovery": 0.72,
-                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 40, "wardenDamage": 29,
-                    "arcDegrees": 140, "stun": { "seconds": 0.6, "warden": 0.1 }
+                  "devour": {
+                    "at": 3, "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
+                    "wardenDamage": 36, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
+                    "clip": "attack", "clipSpeed": 1, "sound": "devour"
                   }
                 }
               },
               "abilities": {
                 "interrupt": {
-                  "name": "Roar", "kind": "cry", "icon": "rexRoar", "color": "#ffc27a",
-                  "description": "Your roar shakes the whole room and stuns everyone for {stun.seconds} seconds. A boss takes {bossExpose.pct%} more damage from you for the next {bossExpose.seconds} seconds.",
-                  "radius": 40, "interrupts": true, "stun": { "seconds": 1.2, "warden": 0.5 },
-                  "bossExpose": { "pct": 0.3, "seconds": 6, "warden": 6 }, "cooldown": 9, "range": 0, "windup": 0.24,
-                  "recovery": 0.7, "clip": "attack", "clipSpeed": 0.9, "sound": "rex-roar"
-                },
-                "guard": {
-                  "name": "Stomp", "kind": "burst", "icon": "rexStomp", "color": "#e8b070",
-                  "description": "Your foot comes down with all your weight, right in front of you and no farther. It deals {damage} damage and stuns for {stun.seconds} second.",
-                  "damage": 120, "wardenDamage": 50, "radius": 4.6, "stun": { "seconds": 1, "warden": 0.3 },
-                  "cooldown": 5, "range": 0, "windup": 0.26, "recovery": 0.6, "clip": "attack", "clipSpeed": 1,
-                  "sound": "rex-stomp"
-                },
-                "signature": {
-                  "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
-                  "description": "You swallow an enemy whole, however strong it is, and stay a T. rex {seconds} seconds longer, up to 18 in all. Only bosses are too big, and take your biggest bite, for {wardenDamage} damage.",
-                  "wardenDamage": 120, "seconds": 1.5, "cooldown": 10, "range": 7, "windup": 0.3, "recovery": 1.5,
-                  "clip": "attack", "clipSpeed": 1, "sound": "devour"
+                  "name": "King's Roar", "short": "Roar", "kind": "cry", "icon": "rexRoar", "color": "#ffc27a",
+                  "description": "Your roar stuns the whole room for {stun.seconds} seconds, stops every spell, and breaks all shields. For {expose.seconds} seconds everyone takes {expose.pct%} more damage. Your next bite is critical, and hits {crit} times as hard.",
+                  "radius": 40, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.6 },
+                  "expose": { "pct": 0.3, "seconds": 6, "warden": 6 }, "crit": 2, "cooldown": 9, "range": 0,
+                  "windup": 0.24, "recovery": 0.7, "clip": "attack", "clipSpeed": 0.9, "sound": "rex-roar"
                 }
               },
               "traits": [

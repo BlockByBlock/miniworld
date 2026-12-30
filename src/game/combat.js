@@ -268,8 +268,9 @@ export function createCombat({
   }
 
   // Swings reach through the whole room in the shape some ultimates give the hero.
+  // Whoever is to be swallowed has to be near, though.
   const rangeFor = (slot, ability = abilityFor(slot)) => (
-    slot === 'attack' && ultimate.form() ? ACROSS_THE_ROOM : ability.range + styles.reachOf(ability));
+    slot === 'attack' && ultimate.form() && ability.kind !== 'devour' ? ACROSS_THE_ROOM : ability.range + styles.reachOf(ability));
 
   // How close an enemy has to be for an ability, or null when that never matters.
   function reachFor(slot) {
@@ -349,7 +350,7 @@ export function createCombat({
       }
     }
     const cast = {
-      slot, move: slot === 'attack' && getKit().chain ? ability.id : null, ability, echo, power,
+      slot, move: slot === 'attack' && getKit().chain ? ability.id : null, ability, echo, power: isOwnMove ? power * styles.takeCrit(target) : power,
     };
     emit('released', { slot, ability, target, echo });
     if (!echo) countUse(cast, target);
@@ -567,15 +568,18 @@ export function createCombat({
   }
 
   // A swing or a bolt reaches its target.
+  // What comes with every blow of key 1, whatever it does.
+  function countBlow(cast, target) {
+    countSwing(target);
+    ultimate.sweep(facing(target));
+    if (!target.dead) ringKnell(cast, target);
+  }
+
   function strike(cast, target) {
     const { slot, echo } = cast;
     focus = target;
-    if (slot === 'attack' && !echo) {
-      countSwing(target);
-      ultimate.sweep(facing(target));
-    }
+    if (slot === 'attack' && !echo) countBlow(cast, target);
     if (target.dead) return;
-    if (slot === 'attack' && !echo) ringKnell(cast, target);
     // Work out who else is hit before anyone dies or moves.
     const forked = forkedFrom(cast, target);
     strikeAll(cast, target);
@@ -1025,7 +1029,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, prey: null, hide: 0, hideTimer: 0, plates: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1230,16 +1234,18 @@ export function createCombat({
       enemy.awake = true;
       breakShield(enemy, { slot, ability });
       leaveStatuses(slot, enemy, ability);
-      if (ability.bossExpose && enemy.boss) expose(enemy, ability.bossExpose);
+      if (ability.expose) expose(enemy, ability.expose);
     }
+    if (ability.crit) styles.promiseCrit(ability.crit);
   }
 
-  // Swallows an enemy whole, champions too. Only a boss is too big for that. The hero stays
+  // Swallows an enemy whole. Only a boss or a champion is too big for that. The hero stays
   // in the body of their ultimate for as long as the swallowing takes on top.
   function devour(cast, target) {
     const { slot, ability } = cast;
     const { ultimate: under } = getState().combat;
-    const isWhole = !target.boss || target.champion;
+    const isWhole = !target.boss;
+    countBlow(cast, target);
     emit('devoured', { ability, target, isWhole });
     breakShield(target, { slot, ability });
     if (!isWhole) {

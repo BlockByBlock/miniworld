@@ -45,6 +45,8 @@ export const createDruidState = () => ({
   ram: null,
   hide: 0,
   hideTimer: 0,
+  // How many times as hard the next bite is, or 0 for no harder than usual.
+  crit: 0,
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
   // and `left` is how long the hero still holds on without another one.
   prey: null,
@@ -132,6 +134,23 @@ export function createDruidStyles({
     const { pct, below, lowPct, downPct, most } = ancientHunter;
     const { playerHp, playerMaxHp } = getState();
     return Math.min(most, pct + (playerHp < playerMaxHp * below ? lowPct : 0) + (isDown(enemy) ? downPct : 0));
+  }
+
+  // Nobody is swallowed from across the room. That waits, and until then it bites.
+  const isPutOff = ({ kind, range }) => kind === 'devour' && fight.enemiesNear('hero', range).length === 0;
+
+  function promiseCrit(times) {
+    now().crit = times;
+    emit('crit-waits', { times });
+  }
+
+  // How many times as hard this one is. It is gone with the first bite, whoever that hits.
+  function takeCrit(target) {
+    const { crit } = now();
+    if (!(crit > 0)) return 1;
+    now().crit = 0;
+    if (target) emit('critical', { target });
+    return crit;
   }
 
   function weaknessOf(attacker) {
@@ -530,15 +549,18 @@ export function createDruidStyles({
     growBack,
     isInFront,
     isPlanted,
+    isPutOff,
     isSprout,
     pastCrest,
     killed,
     letGo,
     mostFromOneBlow,
+    promiseCrit,
     power: () => lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
     prey,
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),
+    takeCrit,
     tick,
     weaknessOf,
   };

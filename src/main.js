@@ -2771,13 +2771,13 @@ function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.rage > 0 || state.combat.prey !== null))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.rage > 0 || state.combat.prey !== null || state.combat.crit > 0))
       || (action === 'guard' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
     // How often the claws have gone in, because every time makes them faster.
-    setText(label, action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    setText(label, action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }

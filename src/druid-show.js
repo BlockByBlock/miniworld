@@ -145,7 +145,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     tailSwipe: (hero, hand, windup) => ring(hero, 2.6, BONE, { life: windup, from: 1.3 }),
     pinDown: (hero, hand, windup, target) => { if (target) ring(target, 1.6, 0xff9a70, { life: windup, from: 1.5 }); },
     rexRoar: (hero, hand, windup) => gather(at(hero, 1.9), windup, EMBER, { count: 16, reach: 2.2 }),
-    rexStomp: (hero, hand, windup) => ring(hero, 6, EMBER, { life: windup, from: 1.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
     tailHammer: (hero, hand, windup) => ring(hero, 8, 0xffd08a, { life: windup, from: 1.2 }),
     hardPlates: (hero, hand, windup) => ring(hero, 3, BONE, { life: windup, from: 1.4 }),
@@ -229,14 +228,12 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       rocks(hero, 10, { speed: 6, lift: 7, size: 0.18, color: 0x5a4a3c });
       flash(at(hero, 1.7), EMBER, 2);
     },
-    rexStomp({ hero, ability }) {
-      const { radius } = ability;
-      sigil(hero, radius, SIGIL.cracks, 0xffa050, { reveal: REVEAL.spread, appear: 0.1, life: 1.2, grow: 1, core: 0xffe0a0 });
-      shockwave(hero, radius, 0xffd8a0, 0x7a3a12, { height: 1.8, life: 0.5 });
-      ring(hero, radius, BONE, { life: 0.45 });
-      rocks(hero, 18, { speed: radius, lift: 8, size: 0.24, color: 0x5a4a3c });
-      times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.6, 0), 0.1), 1, DUST, { size: 1.8, push: 2.4, alpha: 0.4 }));
-      flash(at(hero, 0.8), 0xffb060, 1.8);
+    // Jaws as big as whoever is between them.
+    bigBite({ hero, yaw, target }) {
+      const spot = target ?? ahead(hero, yaw, 3, 0);
+      teeth(spot, { size: 2.6, fade: 0xff5a24 });
+      sparks(at(spot, CHEST), 12, 0xe03a28, { speed: 6, lift: 4, life: 0.42, fade: 0x5a0808 });
+      shockwave(spot, 2.2, BONE, 0x9a5a2c, { height: 0.8, life: 0.28, alpha: 0.7 });
     },
     spikedTail({ hero, yaw, ability }) {
       slash(hero, yaw, { size: ability.range * 1.5, side: 1, color: 0xffffff, fade: 0xe0a050, life: 0.28 });
@@ -413,6 +410,14 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     leapLanded(position) {
       teeth(position, { size: 1.4 });
       ring(position, 1.3, 0xffc890, { life: 0.28 });
+    },
+    // Gold, so nobody takes it for an ordinary one.
+    critical(position) {
+      teeth(position, { size: 3.6, color: 0xffffff, fade: 0xffb020 });
+      teeth(position, { size: 2.8, color: 0xffe08a, fade: 0xff5a10, delay: 0.06 });
+      shockwave(position, 5, 0xfff0c0, 0xd06010, { height: 1.8, life: 0.45 });
+      sparks(at(position, 1.2), 30, 0xffc040, { speed: 9, lift: 7, life: 0.6, fade: 0xc02a08 });
+      flash(at(position, 1.4), 0xffc060, 2.4);
     },
     devoured(position, isWhole) {
       for (const [size, delay] of [[3, 0], [2.4, 0.08], [1.8, 0.16]]) teeth(position, { size, color: 0xffffff, fade: 0xff4a24, delay });

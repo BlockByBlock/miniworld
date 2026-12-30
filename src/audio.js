@@ -552,6 +552,11 @@ export const SFX_RECIPES = {
     { tone: { frequency: 110, endFrequency: 44, duration: 1.3, gain: 0.12, type: 'sawtooth' } },
     { noise: { duration: 1.1, gain: 0.08, frequency: 420 } },
   ],
+  'critical-bite': [
+    { noise: { duration: 0.12, gain: 0.1, frequency: 2200 } },
+    { tone: { frequency: 220, endFrequency: 36, duration: 0.6, gain: 0.12, type: 'sawtooth' } },
+    { tone: { frequency: 880, endFrequency: 440, duration: 0.3, gain: 0.04, type: 'triangle' } },
+  ],
   'rex-stomp': [
     { tone: { frequency: 70, endFrequency: 26, duration: 0.7, gain: 0.13, type: 'sine' } },
     { noise: { duration: 0.4, gain: 0.08, frequency: 260 } },

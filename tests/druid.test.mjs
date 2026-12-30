@@ -174,36 +174,72 @@ test('there is one ultimate for all bodies, and a giant comes a level after its 
   assert.deepEqual([fight.state.combat.ultimate, fight.kit.form.body], [null, 'wolf'], 'and then it is a wolf again');
 });
 
-test('a T. rex stuns the room, breaks the ground, and swallows anyone but a boss, for a longer time', () => {
-  const [near, far, champion, boss] = [strong(0, 3), strong(0, 15), strong(2, 3, { boss: true, champion: true }), strong(-2, 3, { boss: true })];
-  const start = () => {
-    const fight = changed('raptor', [near, far, champion, boss]);
+test('every third bite of a T. rex swallows somebody whole, but no champion and no boss', () => {
+  const start = (...enemies) => {
+    const fight = changed('raptor', enemies);
     fight.state.combat.charge = 1;
-    fight.use('ultimate', near);
+    fight.use('ultimate', enemies[0]);
     fight.pass(1);
+    fight.state.combat.step = 2;
     return fight;
   };
-  const fight = start();
-  assert.equal(fight.use('interrupt'), 'used');
-  assert.ok([near, far, champion, boss].every(({ stunTimer }) => stunTimer > 0) && far.stunTimer > boss.stunTimer);
-  const before = [near, far].map(lost);
-  assert.equal(fight.use('guard'), 'used');
-  assert.deepEqual([near, far].map((enemy, index) => lost(enemy) > before[index]), [true, false]);
-  assert.equal(fight.use('signature', champion), 'used');
-  assert.ok(champion.dead, 'champions, too');
-  assert.equal(fight.use('signature', near), 'cooldown');
-  fight.pass(fight.kit.abilities.signature.cooldown);
-  assert.equal(fight.use('signature', boss), 'used');
-  assert.ok(!boss.dead && lost(boss) > 100);
+  const [near, far] = [strong(0, 3), strong(0, 15)];
+  const fight = start(near, far);
+  assert.equal(fight.combat.abilityFor('attack').name, 'Devour');
+  assert.equal(fight.use('attack', near), 'used');
+  assert.ok(near.dead && lost(far) > 0, 'and the rest of the room feels it');
+  fight.state.combat.step = 2;
+  assert.equal(fight.combat.abilityFor('attack').name, 'Big Bite', 'nobody is near enough');
+  fight.pass(1);
+  fight.use('attack', far);
+  assert.equal(fight.state.combat.step, 2, 'so it waits');
+  for (const fields of [{ boss: true }, { boss: true, champion: true }]) {
+    const big = strong(0, 3, fields);
+    const bite = start(big);
+    const before = lost(big);
+    assert.equal(bite.use('attack', big), 'used');
+    assert.ok(!big.dead && lost(big) - before > 50);
+  }
   const lasts = (swallows) => {
-    Object.assign(near, { dead: false, hp: 1e4 });
-    const other = start();
-    if (swallows) other.use('signature', near);
+    const meals = Array.from({ length: 30 }, (_, index) => strong(index % 3, 3));
+    const other = start(strong(0, 16), ...meals);
     let seconds = 0;
-    for (; other.kit.form.body === 'trex'; seconds += 0.05) other.pass(0.05);
+    for (; other.kit.form.body === 'trex'; seconds += 0.05) {
+      other.state.combat.step = 2;
+      if (meals.filter(({ dead }) => dead).length < swallows) other.use('attack', meals.find(({ dead }) => !dead));
+      other.pass(0.05);
+    }
     return seconds;
   };
-  assert.ok(Math.abs(lasts(true) - lasts(false) - 1.5) < 0.11);
+  const [none, two, many] = [0, 2, 30].map(lasts);
+  assert.ok(Math.abs(two - none - 1) < 0.11);
+  assert.ok(many - none <= 6.1, 'but never for more than 18 seconds');
+});
+
+test("King's Roar stuns the room and breaks its shields, and only the next bite is critical", () => {
+  const caster = strong(0, 12, { shield: 500, maxShield: 500, pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } });
+  const [near, boss] = [strong(0, 3), strong(-9, 3, { boss: true })];
+  const fight = changed('raptor', [near, caster, boss]);
+  fight.state.combat.charge = 1;
+  fight.use('ultimate', near);
+  fight.pass(1);
+  Object.assign(caster, { shield: 500, pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } });
+  const bitten = () => {
+    Object.assign(fight.state.combat, { step: 0 });
+    fight.state.combat.ultimate.sweptAt = fight.state.combat.ultimate.time;
+    fight.state.actionCooldowns.attack = 0;
+    const before = lost(near);
+    fight.use('attack', near);
+    return lost(near) - before;
+  };
+  const plain = bitten();
+  assert.equal(fight.use('interrupt'), 'used');
+  assert.deepEqual([caster.shield, caster.pendingEnemyAttack], [0, null]);
+  assert.ok([near, caster, boss].every(({ stunTimer, exposeTimer }) => stunTimer > 0 && exposeTimer > 4) && near.stunTimer > boss.stunTimer);
+  const [critical, after] = [bitten(), bitten()];
+  assert.ok(Math.abs(critical / plain - 2.6) < 0.1, 'twice as hard, on somebody who takes more');
+  assert.ok(Math.abs(after / plain - 1.3) < 0.1);
+  assert.equal(fight.count('critical'), 1);
 });
 
 test('nothing slows a T. rex, and its bites are worst for bosses', () => {
@@ -805,12 +841,11 @@ test('a T. rex is for bosses, and a Stegosaurus for a crowd', () => {
   const [boss, small] = [strong(0, 3, { boss: true }), strong(2, 3)];
   const fight = great(predator, [boss, small]);
   assert.equal(fight.use('interrupt'), 'used');
-  assert.ok(boss.exposeTimer > 4 && small.exposeTimer === 0);
+  assert.ok(boss.exposeTimer > 4 && small.exposeTimer > 4);
   assert.ok(small.stunTimer > 0 && small.stunTimer < 2);
   const [rex, stego] = [predator, guardian].map(({ great: { abilities } }) => abilities);
-  assert.ok(rex.guard.radius < stego.interrupt.radius);
-  assert.ok(stego.interrupt.stun.seconds > Math.max(rex.interrupt.stun.seconds, rex.guard.stun.seconds));
-  assert.ok(rex.signature.wardenDamage > stego.signature.wardenDamage);
+  assert.ok(stego.interrupt.stun.seconds > rex.interrupt.stun.seconds);
+  assert.ok(predator.great.style.moves.devour.wardenDamage > guardian.great.style.moves.tail.wardenDamage * 3);
 });
 
 test('whatever reaches for an enemy is aimed at one', () => {

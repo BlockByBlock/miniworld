@@ -72,7 +72,7 @@ export function fillText(text, source) {
     if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (perSecond) value /= holder.every;
     if (percent) value = (percent === '-%' ? 1 - value : value) * 100;
-    else if (keys.at(-1) === 'damage') return String(Math.round(value));
+    else if (['damage', 'wardenDamage'].includes(keys.at(-1))) return String(Math.round(value));
     const places = value < 1 ? 100 : 10;
     return `${Math.round(value * places) / places}${percent ? '%' : ''}`;
   });

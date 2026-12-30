@@ -670,6 +670,16 @@ export function createCombatShow({
       shake(0.2, 1.6);
     },
 
+    'crit-waits'() {
+      shout('NEXT BITE IS CRITICAL', '#ffd070', 0.9, 'boss');
+    },
+    critical({ target }) {
+      show.critical(target.root.position);
+      text(target.root.position, 'CRITICAL!', '#ffd070', target.height + 1.2, 'boss');
+      playSfx('critical-bite');
+      shake(0.36, 2.2);
+    },
+
     planted({ ability }) {
       show.planted(at(), ability.seconds);
       shout('COME ON!', ability.color, 0.9, 'boss');

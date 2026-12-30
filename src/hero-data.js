@@ -132,8 +132,8 @@ const ABILITY_FIELDS = {
   // them go for the hero.
   crash: blow({ radius: isPositive, width: isPositive, stun: optional(statusEffect) }),
   lure: shape({ seconds: isPositive }),
-  // What only a boss takes from a roar: more of every blow, for a while.
-  bossExpose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive) }),
+  // How many times as hard the next blow with key 1 is.
+  crit: isPositive,
   // How much harder the last of several stabs is, and what the wall does to somebody.
   last: isPositive,
   wall: blow({ stun: optional(statusEffect) }),
