@@ -578,6 +578,11 @@ export const SFX_RECIPES = {
     { tone: { frequency: 180, endFrequency: 320, duration: 0.6, gain: 0.05, type: 'triangle' } },
     { noise: { duration: 0.2, gain: 0.05, frequency: 1400 } },
   ],
+  'primal-challenge': [
+    { tone: { frequency: 110, endFrequency: 26, duration: 0.7, gain: 0.12, type: 'sine' } },
+    { tone: { frequency: 300, endFrequency: 80, duration: 0.24, gain: 0.05, type: 'sawtooth' } },
+    { noise: { duration: 0.4, gain: 0.09, frequency: 420 } },
+  ],
   impale: [
     { tone: { frequency: 420, endFrequency: 140, duration: 0.2, gain: 0.06, type: 'sawtooth' } },
     { noise: { duration: 0.22, gain: 0.07, frequency: 800 } },

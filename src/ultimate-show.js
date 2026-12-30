@@ -883,9 +883,13 @@ export function createUltimateShow({
         upheaval(hero, reach, 0x8a7450);
         quake(1.1);
       },
-      // The tail goes all the way around.
-      sweep({ turn, enemies }) {
+      // The tail goes all the way around. What it does to somebody big is in druid-show.js.
+      sweep({ turn, enemies, isSingle }) {
         const { hero, reach } = now;
+        if (isSingle) {
+          shake(0.34, 2.2);
+          return;
+        }
         for (const [height, delay] of [[0.5, 0], [1, 0.06]]) {
           sprite({ tile: TILE.crescent, facing: FACING.floor, x: hero.x, y: height, z: hero.z, delay, life: 0.4, size: reach * 0.7, end: reach * 1.9, turn: turn + 2.2, spin: 11, color: 0xfff0d0, fade: 0xd8842c });
         }

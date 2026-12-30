@@ -170,6 +170,8 @@ export function createStyles(host) {
     cling: druid.cling,
     letGo: druid.letGo,
     isUnseen: druid.isUnseen,
+    isCowed: druid.isCowed,
+    meantFor: druid.meantFor,
     stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
     takeCrit: druid.takeCrit,

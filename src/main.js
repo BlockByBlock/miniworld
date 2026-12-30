@@ -3847,8 +3847,8 @@ const COMBAT_EFFECTS = {
     ultimateShow.blow({ part, index, enemies: enemies.map(({ root }) => root.position) });
   },
 
-  'ultimate-sweep'({ turn, enemies }) {
-    ultimateShow.sweep({ turn, enemies: enemies.map(({ root }) => root.position) });
+  'ultimate-sweep'({ turn, enemies, isSingle }) {
+    ultimateShow.sweep({ turn, isSingle, enemies: enemies.map(({ root }) => root.position) });
   },
 
   'ultimate-over'() {

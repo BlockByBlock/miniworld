@@ -327,8 +327,8 @@ const PASSIVE_FIELDS = {
   primalFear: shape({ pct: isShare, radius: isPositive }),
   // What every hit gives back, and how much of it in a second at most.
   feast: shape({ healPct: isShare, most: isShare }),
-  // How often somebody who falls leaves a potion, and a boss with every hit.
-  rip: shape({ chance: isShare, bossChance: isShare }),
+  // How often somebody who falls leaves a potion, and a boss with every hit, up to so many.
+  rip: shape({ chance: isShare, bossChance: isShare, most: isCount }),
   // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
   seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
   stubborn: shape({ below: isShare, armorPct: isShare }),
@@ -336,9 +336,12 @@ const PASSIVE_FIELDS = {
   // break, except for a boss's. And each blow in a row hurts less than the last.
   // A body that lasts longer with every blow it takes, that hurts whoever comes close to
   // land one, and that no single blow does much to.
-  longDay: shape({ seconds: isPositive }),
-  spikedBack: blow({ radius: isPositive }),
-  thickAsStone: shape({ pct: isShare }),
+  // Nobody who fights up close dares to come near, but for bosses.
+  impressiveScale: isFlag,
+  // What key 1 becomes against a boss, instead of a blow for the whole room, and how much
+  // longer the hero stays in this body for every blow of a boss.
+  primalChallenge: shape({ times: isPositive, stays: isPositive, name: isText, icon: isText, color: isText, sound: isText }),
+  wellPlated: shape({ pct: isShare }),
   // What a hero with several bodies knows in all of them: how soon they can change again, and
   // hit harder after it, roots left behind, toughness that is left over, a second life in every
   // fight, and flowers where somebody fell.
@@ -703,6 +706,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
       if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
+      if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
       // An animal may do it with key 1.
       if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');

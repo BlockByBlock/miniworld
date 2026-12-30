@@ -368,6 +368,7 @@ export function createGameCore({
     positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
     combat: {
       victimsFor: combat.victimsFor,
+      isCowed: combat.isCowed,
       paceOf: combat.paceOf,
       restPaceOf: combat.restPaceOf,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),

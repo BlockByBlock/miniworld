@@ -264,7 +264,7 @@ test('nothing slows a T. rex, and its bites are worst for bosses', () => {
   };
   const asKing = bitten();
   delete fight.kit.passives.apexPredator;
-  assert.ok(Math.abs(asKing / bitten() - 1.15) < 0.05);
+  assert.ok(Math.abs(asKing / bitten() - 1.25) < 0.05);
 });
 
 test('a boss takes its time under the eyes of a T. rex, and nobody else does', () => {
@@ -367,7 +367,7 @@ test('Pin Down holds an enemy, and key 1 shreds it faster and harder until it is
     }
     fight.pass(0.05);
   }
-  assert.ok(blows.at(-1) > blows[0] * 1.6 && blows.at(-1) < blows[0] * 2, 'harder, but not without end');
+  assert.ok(blows.at(-1) > blows[0] * 1.6 && blows.at(-1) < blows[0] * 2.3, 'harder, but not without end');
   assert.ok(waits.at(-1) < waits[0] * 0.75 && waits.at(-1) >= 0.2);
   assert.ok(held.stunTimer > 0.5, 'it does not get up');
   assert.deepEqual([lost(other), state.combat.step], [0, step], 'and the chain waits');
@@ -430,22 +430,24 @@ test('a raptor gets a little back with every hit, now and then a potion, and sca
     fight.pass(0.05);
   }
   assert.ok(spent < fight.events.length && gained() < feast.most * 2.2);
-  // One in five leaves a potion behind.
+  // Two in five leave a potion behind.
   const small = Array.from({ length: 50 }, (_, index) => foe(index % 3, 2, { hp: 1, awake: true }));
   const hunt = changed('raptor', small);
   for (const enemy of small) hunt.combat.hurtFoe(enemy, 5, { source: 'hero', slot: 'attack', ability: hunt.kit.chain[0] });
   assert.ok(small.every(({ dead }) => dead));
   assert.ok(Math.abs(hunt.count('ripped-loose') / 50 - rip.chance) < 0.05);
-  // A boss may lose one with every hit.
+  // A boss may lose one with every hit, but no more than six.
   const boss = strong(0, 2, { hp: 1e7, maxHp: 1e7, boss: true });
   const long = changed('raptor', [boss]);
-  for (let blow = 0; blow < 300; blow += 1) {
+  let sixth = 0;
+  for (let blow = 0; blow < 400; blow += 1) {
     long.state.actionCooldowns.attack = 0;
     long.use('attack', boss);
     long.pass(0.05);
+    if (sixth === 0 && long.count('ripped-loose') === 6) sixth = long.state.combat.ripHits;
   }
-  const { ripHits } = long.state.combat;
-  assert.ok(ripHits > 100 && Math.abs(long.count('ripped-loose') / ripHits - rip.bossChance) < 0.011);
+  assert.equal(long.count('ripped-loose'), rip.most);
+  assert.ok(Math.abs(rip.most / sixth - rip.bossChance) < 0.015);
 
   const hurt = (body, z) => {
     const attacker = strong(0, z);
@@ -601,22 +603,65 @@ test('blood plates halve every blow, heal, and hide the hero from all but the bi
   assert.ok(Math.abs(whole - halved * 2) <= 1);
 });
 
-test('every blow keeps a Stegosaurus here for longer, and none does much to it', () => {
-  const lasts = (blows) => {
-    const attacker = strong(0, 12);
-    const fight = great(guardian, [attacker]);
-    for (let blow = 0; blow < blows; blow += 1) fight.combat.hurt('hero', 5, { attacker });
-    let seconds = 1.6;
-    for (; fight.state.combat.animal === 'stegosaurus' && seconds < 60; seconds += 0.1) fight.pass(0.1);
-    return seconds;
-  };
-  const [none, some, many] = [0, 5, 200].map(lasts);
-  assert.ok(some > none + 2 && some < none + 4);
-  assert.ok(many > none + 5 && many < none + 7, 'but not forever');
-  const { combat, state } = great(guardian, [strong(0, 3)]);
+test('nobody who fights up close dares to touch a Stegosaurus, and no blow does much to it', () => {
+  const up = (fields = {}) => strong(0, 3, { stands: 'close', ...fields });
+  const attack = { pendingEnemyAttack: { kind: 'melee', victim: 'hero', damage: 5, remaining: 9 } };
+  const [guard, champion, boss, archer] = [up(), up({ boss: true, champion: true }), up({ boss: true }), strong(0, 9, { stands: 'far' })];
+  const everyone = [guard, champion, boss, archer];
+  const { combat, count, state } = great(guardian, everyone);
+  assert.equal(count('awed'), 1);
+  assert.deepEqual(everyone.map(combat.isCowed), [true, true, false, false]);
+  assert.deepEqual(everyone.map(combat.victimsFor), [[], [], ['hero'], ['hero']]);
   state.playerHp = state.playerMaxHp;
   combat.hurt('hero', 5000, {});
   assert.ok(state.playerHp >= state.playerMaxHp * 0.96);
+  // Back on two feet, nobody is impressed.
+  state.combat.ultimate.time = 100;
+  combat.tick(0.05);
+  assert.deepEqual(everyone.map(combat.victimsFor), everyone.map(() => ['hero']));
+
+  const swinging = up(attack);
+  const fight = arena({ heroId: 'druid', learned: paid('triceratops'), level: 13, ultimateId: 'stegosaurus' }, [swinging]);
+  fight.state.combat.charge = 1;
+  fight.use('ultimate');
+  assert.equal(swinging.pendingEnemyAttack, null, 'and whoever was about to strike thinks better of it');
+});
+
+test('every blow of a boss keeps a Stegosaurus here for longer, and nobody else does', () => {
+  const lasts = (blows, fields = {}) => {
+    const attacker = strong(0, 6, fields);
+    const fight = great(guardian, [attacker]);
+    let seconds = 1.6;
+    for (let step = 0; fight.state.combat.animal === 'stegosaurus' && step < 600; step += 1) {
+      if (step < blows) fight.combat.hurt('hero', 5, { attacker });
+      fight.pass(0.1);
+      seconds += 0.1;
+    }
+    return seconds;
+  };
+  const boss = { boss: true };
+  const [none, fly, one, sting, many] = [lasts(0, boss), lasts(200), lasts(1, boss), lasts(9, boss), lasts(200, boss)];
+  assert.ok(Math.abs(fly - none) < 0.05);
+  assert.ok(one > none + 0.8 && one < none + 1.2);
+  assert.ok(Math.abs(sting - one) < 0.15, 'something that goes on hurting counts once in a while');
+  assert.ok(many > none + 5.8 && many < none + 6.2, 'but not forever');
+});
+
+test('against a boss, the tail of a Stegosaurus is one mighty blow, and nobody else feels it', () => {
+  const [boss, near, far] = [strong(0, 4, { boss: true }), strong(1, 4), strong(-5, -5)];
+  const fight = great(guardian, [boss, near, far]);
+  bite(fight, near, 1);
+  assert.ok(lost(boss) > 0 && lost(near) > 0 && lost(far) > 0, 'the whole room');
+  const before = [lost(near), lost(far)];
+  fight.state.combat.step = 0;
+  bite(fight, boss, 1);
+  assert.deepEqual([lost(near), lost(far)], before);
+  // Without what the ultimate itself takes with every swing.
+  const [tail, mighty] = fight.events.filter(({ type, enemy, slot }) => type === 'enemy-hit' && enemy === boss && slot === 'attack').map(({ amount }) => amount);
+  assert.ok(Math.abs(mighty / tail - fight.kit.passives.primalChallenge.times) < 0.2);
+  const { ability } = fight.events.filter(({ type }) => type === 'released').at(-1);
+  assert.equal(ability.icon, 'primalChallenge');
+  assert.equal(fight.state.combat.step, 1, 'and the chain goes on');
 });
 
 // Whoever has learned all of Nature, or only this part of it. Later rows need points.

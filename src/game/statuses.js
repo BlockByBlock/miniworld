@@ -33,6 +33,8 @@ export function clearStatuses(target) {
   target.held = 0;
   // Whether the hero has cut it before, or frozen it.
   target.wasCut = false;
+  // How many potions a raptor has had out of it.
+  target.ripped = 0;
   // Pinned to its spot for good.
   target.impaled = false;
   target.frostbitten = false;

@@ -4822,7 +4822,7 @@
                 {
                   "name": "Apex Predator", "icon": "apexPredator",
                   "text": "Your bites deal {apexPredator.pct%} more damage to bosses.",
-                  "passives": { "apexPredator": { "pct": 0.15 } }
+                  "passives": { "apexPredator": { "pct": 0.25 } }
                 },
                 {
                   "name": "Staredown", "icon": "staredown",
@@ -4894,7 +4894,7 @@
                     "stun": { "seconds": 3, "warden": 0.3 }, "flurry": { "count": 4, "every": 0.18 },
                     "shred": {
                       "name": "Shred", "kind": "shred", "icon": "shred", "color": "#ff5a3a", "damage": 22,
-                      "wardenDamage": 14, "harderPct": 0.08, "hastePct": 0.06, "most": 8, "fastest": 0.2, "grip": 1.2,
+                      "wardenDamage": 14, "harderPct": 0.14, "hastePct": 0.11, "most": 8, "fastest": 0.2, "grip": 1.2,
                       "cooldown": 0.4, "range": 4.2, "windup": 0.12, "recovery": 0.34, "clip": "attack",
                       "clipSpeed": 1.6, "sound": "claws"
                     },
@@ -4915,8 +4915,8 @@
                   },
                   {
                     "name": "Rip", "icon": "rip",
-                    "text": "Every enemy you bring down has a {rip.chance%} chance to leave a healing potion. Out of a boss, every hit has a {rip.bossChance%} chance to rip one, as often as it happens.",
-                    "passives": { "rip": { "chance": 0.2, "bossChance": 0.02 } }
+                    "text": "Every enemy you bring down has a {rip.chance%} chance to leave a healing potion. Out of a boss, every hit has a {rip.bossChance%} chance to rip one, up to {rip.most} times.",
+                    "passives": { "rip": { "chance": 0.4, "bossChance": 0.04, "most": 6 } }
                   }
                 ]
               }
@@ -4976,7 +4976,7 @@
                   },
                   "impale": {
                     "at": 3, "name": "Impale", "kind": "impale", "icon": "impale", "color": "#ff9a6a", "damage": 90,
-                    "wardenDamage": 40, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
+                    "wardenDamage": 20, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
                     "range": 9, "windup": 0.34, "recovery": 0.8, "clip": "attack", "clipSpeed": 1.1, "sound": "impale"
                   }
                 }
@@ -4992,19 +4992,24 @@
               },
               "traits": [
                 {
-                  "name": "Long Day", "icon": "longDay",
-                  "text": "Every blow you take keeps you a Stegosaurus {longDay.seconds} seconds longer, up to 18 seconds in all.",
-                  "passives": { "longDay": { "seconds": 0.6 } }
+                  "name": "Impressive Scale", "icon": "impressiveScale",
+                  "text": "Whoever fights up close dares not attack you, champions included. Only shooters, casters, and bosses still do.",
+                  "passives": { "impressiveScale": true }
                 },
                 {
-                  "name": "Spiked Back", "icon": "spikedBack",
-                  "text": "Whoever hits you up close runs into your spikes and takes {spikedBack.damage} damage.",
-                  "passives": { "spikedBack": { "damage": 30, "wardenDamage": 5, "radius": 6 } }
+                  "name": "Primal Challenge", "icon": "primalChallenge",
+                  "text": "Against a champion or a boss, Spiked Tail becomes one mighty blow. It hits {primalChallenge.times} times as hard, and nobody else feels it. Every blow a boss lands on you keeps you a Stegosaurus {primalChallenge.stays|one second|two seconds} longer, up to 18 in all.",
+                  "passives": {
+                    "primalChallenge": {
+                      "times": 3, "stays": 1, "name": "Primal Challenge", "icon": "primalChallenge",
+                      "color": "#ffb060", "sound": "primal-challenge"
+                    }
+                  }
                 },
                 {
-                  "name": "Thick as Stone", "icon": "thickAsStone",
-                  "text": "No single blow can take more than {thickAsStone.pct%} of your vitality, however strong it is.",
-                  "passives": { "thickAsStone": { "pct": 0.02 } }
+                  "name": "Well Plated", "icon": "wellPlated",
+                  "text": "No single blow can take more than {wellPlated.pct%} of your vitality, however strong it is.",
+                  "passives": { "wellPlated": { "pct": 0.02 } }
                 }
               ]
             },
@@ -5121,7 +5126,7 @@
               "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.08 }, "first": 0.9,
               "form": { "seconds": 12, "every": 0.9, "size": 1, "longest": 18 },
               "again": { "after": 0.1, "pct": 0.3 }, "slowSeconds": 1.2,
-              "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Every swing of your spiked tail hits the whole room and slows everyone in it. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+              "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Your spiked tail hits the whole room and slows everyone in it, or strikes one boss with all its might. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
             },
             "skills": []
           }

@@ -238,6 +238,17 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       for (const side of [1, -1]) slash(hero, yaw + (side - 1) * (Math.PI / 2), { size: 8, side, color: 0xffffff, fade: 0xe0a050, life: 0.28 });
       shockwave(hero, 5, BONE, 0x9a6a2c, { height: 0.8, life: 0.3, alpha: 0.6 });
     },
+    // All of it for one: the tail comes down, and the floor breaks under whoever it hits.
+    primalChallenge({ hero, yaw, target }) {
+      const spot = target ?? ahead(hero, yaw, 4, 0);
+      streak({ x0: hero.x, z0: hero.z, x1: spot.x, z1: spot.z }, 0xffd090, { y: 1.6, life: 0.24, width: 1.6 });
+      slash(hero, yaw, { size: 9, side: 1, color: 0xffffff, fade: 0xff8a30, life: 0.3 });
+      burst(at(spot, 1.2), 2.4, 0xfff4d8, 0xd06018, { life: 0.36, from: 0.4, additive: 0.7 });
+      shockwave(spot, 4.2, 0xffe0b0, 0x8a3a10, { height: 1.8, life: 0.45 });
+      sigil(spot, 2.6, SIGIL.cracks, 0xff9a40, { reveal: REVEAL.spread, appear: 0.08, life: 1, turn: random(0, TAU), grow: 1, core: 0xffe8c0 });
+      rocks(spot, 14, { speed: 6, lift: 8, size: 0.24, color: 0x7a6248 });
+      flash(at(spot, 1.2), 0xffa040, 1.8);
+    },
     bloodPlates({ hero }) {
       shockwave(hero, 3.4, 0xff9a80, 0x7a1008, { height: 1.2, life: 0.4 });
       pillar(hero, BLOOD, { height: 5, width: 2, life: 0.6, alpha: 0.5 });
@@ -449,10 +460,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     // Drops of light go up, now and then.
     regrowing(position) {
       if (Math.random() < 0.22) motes(at(position, 0.4), 1, BLOOD, { radius: 1.1, rise: 1.8, life: 0.8, size: 0.2, fade: DEEP_BLOOD });
-    },
-    spiked(position) {
-      spikes(position, 4, 0.5, { height: 1.2, width: 0.18, life: 0.35, color: BONE });
-      sparks(at(position, 0.8), 6, 0xe03a28, { speed: 4, lift: 3, life: 0.36, fade: 0x5a0808 });
     },
     impaled(position) {
       spikes(position, 5, 0.6, { height: 2.4, width: 0.24, life: 0.4, color: BONE });

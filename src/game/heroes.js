@@ -192,6 +192,15 @@ export function resolveKit(heroes, choice) {
   // On top of somebody, key 1 is another one for a while.
   const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
   if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
+  // And against a boss, too.
+  const { primalChallenge } = sheet.passives;
+  if (primalChallenge) {
+    const { times, name, icon, color, sound } = primalChallenge;
+    const { arcDegrees, ...tail } = chain.find((move) => move.arcDegrees);
+    loaned.challenge = {
+      ...tail, name, icon, color, sound, id: 'challenge', damage: tail.damage * times, wardenDamage: tail.wardenDamage * times,
+    };
+  }
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};

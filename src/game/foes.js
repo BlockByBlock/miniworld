@@ -29,6 +29,8 @@ const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
 // Moves that carry whoever makes them across the room.
 // How close whoever is mad at the hero comes.
+// How far away from somebody huge it stays.
+const RESPECT = 6;
 const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
 const CHARGE_BLOCKED = 0.62;
@@ -51,6 +53,7 @@ export function createFoeState(spawn, profile) {
     calledBy: spawn.calledBy ?? null,
     boss: profile.boss === true,
     champion: profile.champion === true,
+    stands: profile.stands,
     tough: profile.maxHp >= TOUGH_HP,
     dead: false,
     awake: false,
@@ -311,17 +314,17 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
 
   // --- one enemy -------------------------------------------------------------
 
-  function walk(foe, aim, sign, delta, speed) {
-    if (isHeld(foe)) {
-      host.act(foe, 'idle');
-      return;
-    }
+  function stride(foe, aim, sign, delta, speed) {
     const self = positionOf(foe);
     const distance = distanceBetween(self, aim) || 1;
     const step = speed * (foe.slowTimer > 0 ? SLOWED_PACE : 1) * delta * sign;
     const profile = profileOf(foe);
     host.move(foe, ((aim.x - self.x) / distance) * step, ((aim.z - self.z) / distance) * step, { ghost: profile.ghost === true });
-    host.act(foe, 'run');
+  }
+
+  function walk(foe, aim, sign, delta, speed) {
+    if (!isHeld(foe)) stride(foe, aim, sign, delta, speed);
+    host.act(foe, isHeld(foe) ? 'idle' : 'run');
   }
 
   function notice(foe, distance) {
@@ -350,6 +353,16 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   const awayFrom = (from, self) => ({ x: 2 * self.x - from.x, z: 2 * self.z - from.z });
+
+  // Step by step away from somebody huge, without turning its back.
+  function shyAway(foe, self, delta, speed) {
+    const hero = positionOf('hero');
+    const { x, z } = self;
+    if (!isHeld(foe) && distanceBetween(self, hero) < RESPECT) stride(foe, hero, -1, delta, speed);
+    // Nor does it run against a wall.
+    host.act(foe, distanceBetween({ x, z }, positionOf(foe)) > speed * delta * 0.3 ? 'run' : 'idle');
+    host.face(foe, hero);
+  }
 
   function stepFoe(foe, seconds) {
     const profile = profileOf(foe);
@@ -397,6 +410,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     if (foe.attackLock > 0) {
       host.face(foe, aim);
+      return;
+    }
+    if (!victim && combat.isCowed(foe)) {
+      shyAway(foe, self, delta, profile.speed);
       return;
     }
     if (!victim) {

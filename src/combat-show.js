@@ -710,8 +710,8 @@ export function createCombatShow({
       for (const enemy of blind) text(enemy.root.position, '?', '#ffd0c0', enemy.height + 0.6);
       shake(0.12, 1);
     },
-    spiked({ attacker }) {
-      show.spiked(attacker.root.position);
+    awed({ enemies }) {
+      for (const enemy of enemies) text(enemy.root.position, '!', '#ffe0a0', enemy.height + 0.6);
     },
 
     impales({ target }) {

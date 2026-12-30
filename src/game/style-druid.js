@@ -18,6 +18,8 @@ const RAM_STEP = 0.3;
 const MET_WALL = 0.5;
 // How often blood plates heal, in seconds.
 const PULSE = 1;
+// How often the blows of a boss make a Stegosaurus stay for longer, in seconds.
+const CHALLENGE_PAUSE = 1;
 // A stampede that gets less far than this share of a step turns away from the wall, and
 // how often it leaves a mark on the floor.
 const AGAINST_A_WALL = 0.5;
@@ -56,6 +58,7 @@ export const createDruidState = () => ({
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
   // and `left` is how long the hero still holds on without another one.
   prey: null,
+  challengeWait: 0,
   // What blood plates do for the hero in any body: { left, pulse, armorPct, healPct }.
   plates: null,
   // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, and
@@ -111,9 +114,11 @@ export function createDruidStyles({
       combat.feasted += share;
       fight.trickle(getState().playerMaxHp * share, 'Feast');
     }
-    if (!rip || !isBoss(enemy)) return;
+    if (!rip || !isBoss(enemy) || enemy.ripped >= rip.most) return;
     combat.ripHits += 1;
-    if (comesUp(combat.ripHits, rip.bossChance)) emit('ripped-loose', { enemy, itemId: 'healingDraft' });
+    if (!comesUp(combat.ripHits, rip.bossChance)) return;
+    enemy.ripped += 1;
+    emit('ripped-loose', { enemy, itemId: 'healingDraft' });
   }
 
   // A champion is one of the others here.
@@ -211,9 +216,8 @@ export function createDruidStyles({
     const combat = now();
     if (ancientHide) Object.assign(combat, { hide: Math.min(ancientHide.most, combat.hide + 1), hideTimer: ancientHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
-    stayOn();
+    if (attacker?.boss) stayOn();
     if (isSpell || isBossTelegraph) letGo({ isThrown: true });
-    if (attacker && !attacker.dead) throwBack(attacker, isSpell);
   }
 
   function stubborn() {
@@ -357,19 +361,28 @@ export function createDruidStyles({
 
   // --- what the Stegosaurus knows --------------------------------------------------
 
-  // Every blow keeps the hero in this body for longer.
-  function stayOn() {
-    const { longDay } = passives();
-    const { ultimate } = now();
-    if (longDay && ultimate) ultimate.extra = Math.min(fight.mostExtra(), ultimate.extra + longDay.seconds);
+  // Those who fight up close dare not come near. A boss does.
+  const isCowed = (enemy) => passives().impressiveScale === true && enemy.stands === 'close' && !isBoss(enemy);
+
+  // Whatever they were up to, they think better of it.
+  function awe() {
+    const enemies = fight.living().filter(isCowed);
+    if (enemies.length === 0) return;
+    for (const enemy of enemies) enemy.pendingEnemyAttack = null;
+    emit('awed', { enemies });
   }
 
-  // Whoever strikes up close runs into the spikes.
-  function throwBack(attacker, isSpell) {
-    const { spikedBack } = passives();
-    if (!spikedBack || isSpell || attacker.dead || distanceBetween(heroSpot(), positionOf(attacker)) > spikedBack.radius) return;
-    emit('spiked', { attacker });
-    fight.hit(castOf({ slot: 'attack' }), attacker, { blow: spikedBack, statuses: false, tick: true });
+  // A tail that goes through the whole room is one mighty blow for somebody big.
+  const meantFor = (ability, target) => (target?.boss && ability?.arcDegrees && getKit().loaned.challenge) || ability;
+
+  // A boss that fights back keeps the hero in this body for longer. Something that goes on
+  // hurting counts once in a while.
+  function stayOn() {
+    const { primalChallenge } = passives();
+    const { ultimate, challengeWait } = now();
+    if (!primalChallenge || !ultimate || challengeWait > 0) return;
+    now().challengeWait = CHALLENGE_PAUSE;
+    ultimate.extra = Math.min(fight.mostExtra(), ultimate.extra + primalChallenge.stays);
   }
 
   // They belong to the hero, and not to the body.
@@ -394,7 +407,7 @@ export function createDruidStyles({
   // Only the big ones still see the hero.
   const isUnseen = (enemy) => now().plates !== null && !enemy.boss;
 
-  const mostFromOneBlow = () => (passives().thickAsStone ? getState().playerMaxHp * passives().thickAsStone.pct : Infinity);
+  const mostFromOneBlow = () => (passives().wellPlated ? getState().playerMaxHp * passives().wellPlated.pct : Infinity);
 
   // One spike is enough for anybody, so the next one is for the biggest of the others.
   function impale(cast, target) {
@@ -417,6 +430,7 @@ export function createDruidStyles({
     const { partingRoots, quickChange, thickSkinned } = passives();
     if (animal === before) return;
     countCrowd();
+    awe();
     if (quickChange?.opener) combat.openerTimer = quickChange.opener.seconds;
     if (animal === null && thickSkinned) combat.thickTimer = thickSkinned.seconds;
     if (animal === null || before !== null || !partingRoots || combat.partingWait > 0) return;
@@ -545,6 +559,8 @@ export function createDruidStyles({
     isPutOff,
     isSprout,
     isUnseen,
+    isCowed,
+    meantFor,
     pastCrest,
     killed,
     letGo,

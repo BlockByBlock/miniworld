@@ -185,7 +185,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     return ability.form;
   }
 
-  function sweep(turn, target = null) {
+  function sweep(turn, target = null, { isSingle = false } = {}) {
     const shape = form();
     const { ultimate } = getState().combat;
     if (!shape || ultimate.time < ultimate.sweptAt + shape.every - EPSILON) return;
@@ -194,8 +194,8 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const share = Math.min(ultimate.time - ultimate.sweptAt, shape.every * SLOW_SWING) / (shape.seconds - ultimate.extra);
     const pct = share * (1 - (ability.again?.pct ?? 0));
     ultimate.sweptAt = ultimate.time;
-    const enemies = shape.single ? [target].filter(Boolean) : fight.living();
-    emit('ultimate-sweep', { ability, turn, enemies });
+    const enemies = shape.single || isSingle ? [target].filter(Boolean) : fight.living();
+    emit('ultimate-sweep', { ability, turn, enemies, isSingle });
     if (now().isRehearsal) return;
     for (const enemy of enemies) strike(enemy, ability, pct * (1 + fight.bonusAgainst(enemy, 'attack')), { tick: true });
     if (shape.healPct) fight.healEveryone(shape.healPct, ability.name, { onlyHero: true });

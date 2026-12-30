@@ -72,7 +72,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait',
+  'swift', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
 
 export function createCombatState() {
@@ -348,7 +348,8 @@ export function createCombat({
     // Key 1 stays the move the hero set out on.
     const isOwnMove = slot === 'attack' && !echo;
     if (isOwnMove) styles.setOut();
-    const ability = abilityFor(slot, isOwnMove ? styles.moveTaken() : move);
+    const plain = abilityFor(slot, isOwnMove ? styles.moveTaken() : move);
+    const ability = isOwnMove ? styles.meantFor(plain, target) : plain;
     // Taken back between the wind-up and now.
     if (!ability) return;
     if (needsTarget(ability) && !LANDS_ANYWAY.has(ability.kind)) {
@@ -581,7 +582,7 @@ export function createCombat({
   // What comes with every blow of key 1, whatever it does.
   function countBlow(cast, target) {
     countSwing(target);
-    ultimate.sweep(facing(target), target);
+    ultimate.sweep(facing(target), target, { isSingle: cast.move === 'challenge' });
     if (!target.dead) ringKnell(cast, target);
   }
 
@@ -1108,7 +1109,7 @@ export function createCombat({
     if (heard.length > 0) return heard;
     const reach = styles.guardReach();
     if (reach > 0 && others.some((companion) => distanceTo(enemy, companion) <= reach)) return others;
-    return styles.isUnseen(enemy) ? others : ['hero', ...others];
+    return styles.isUnseen(enemy) || styles.isCowed(enemy) ? others : ['hero', ...others];
   }
 
   // `victim` is 'hero' or a companion. `info.attacker` is the enemy who struck.
@@ -1505,6 +1506,7 @@ export function createCombat({
     healHero,
     kitChanged,
     halt,
+    isCowed: styles.isCowed,
     moveSpeedMult,
     pickTarget,
     reachFor,
