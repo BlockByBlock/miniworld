@@ -68,14 +68,24 @@ the single source of truth and is enforced by
 
 ## Checks
 
-- While working, run `npm run test:changed`. It skips every test file that passed
-  before and uses nothing that changed since. Add a path to narrow it down, such
-  as `-- tests/browser`.
+- While working, run `npm run test:changed -- tests/*.test.mjs`. It runs only the
+  quick tests that something changed for. The stop check runs the same, and the build.
+- Of the browser tests, run only the files for what you touched, such as
+  `node --test tests/browser/gates.test.mjs`:
+  - `heroes` and `skills`: heroes, their skills, and the hero screen
+  - `bosses`: bosses and their attacks
+  - `gates`: gates and corridors
+  - `delve`: rooms, spawns, and the way through them
+  - `story`: Wren's notes and the people who are rescued
+  - `village`: the village, and loading what comes after it
+  - `checkpoint`: saves and reloads
+  - `qol`: controls, settings, loot, and chests
+  - `presentation`: graphics, layout, and the performance budget
 - To look at one part of the game, open its scene: `npm run scene -- shoreHarbor`.
   `src/game/scenes.js` says how scenes work.
-- When done, run `bash scripts/check.sh` once. It runs everything
-  except `npm run test:playthrough`, which fights every room; run that too when
-  combat, rooms, or spawns change.
+- Start a full run (`bash scripts/check.sh` or `npm run test:playthrough`) only when
+  the owner asks for one. Say when one is due, such as before a merge or after a
+  change that reaches many areas.
 - For anything a player can see or do, follow `.claude/skills/verify/SKILL.md`.
   Tests check few panels, at one window size, and never judge how it looks.
 - For documentation-only changes, `git diff --check` is enough.
@@ -83,4 +93,5 @@ the single source of truth and is enforced by
   fails and what you could not check.
 
 Commit, push, deploy, or publish only when asked, because the repo is public and
-nothing on GitHub checks a push, to a pull request or to `main`. Leave unrelated work as you found it.
+nothing on GitHub checks a push, to a pull request or to `main`. Leave unrelated work
+as you found it.

@@ -75,5 +75,5 @@ JS
 3. Open the screenshot and look at it. Report what you saw, the printed state,
    and anything you could not check.
 
-Then run `bash scripts/check.sh`. If the change touches combat, rooms, or
-spawns, run `npm run test:playthrough` too.
+Then run the browser tests of that area, as `AGENTS.md` says. A full run waits until
+the owner asks for one.
