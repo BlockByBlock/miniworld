@@ -1,5 +1,7 @@
 # Forgotten Crypt
 
+![Forgotten Crypt — Knight, Mage, Berserker, and Beastmaster standing before the mossy crypt archway and golden crown](public/assets/key-art.jpg)
+
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
 Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
 defeat its Warden, and walk home through the forest. But the dead still walk, so the

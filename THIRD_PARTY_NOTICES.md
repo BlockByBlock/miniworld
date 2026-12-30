@@ -32,9 +32,10 @@ other heroes.
 ## Pictures made for this game
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
-`public/assets/scenes/`, and `public/assets/npcs/` were made for this game with
-Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts. The portraits and
-ultimate cards also started from pictures of the hero and animal models above, so
+`public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`, and
+`public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
+(`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
+key art also started from pictures of the hero and animal models above, so
 their characters resemble those that Kay Lousberg and Quaternius designed and
 dedicated to the public domain under CC0 1.0.
 

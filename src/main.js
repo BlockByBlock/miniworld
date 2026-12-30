@@ -238,6 +238,7 @@ const minimap = $('#minimap');
 const gateSign = $('#gate-sign');
 const gateSignName = $('#gate-sign-name');
 const bossBar = $('#boss-bar');
+const bossPortrait = $('#boss-portrait');
 const bossName = $('#boss-name');
 const bossFill = $('#boss-fill');
 const bossShield = $('#boss-shield');
@@ -1401,7 +1402,7 @@ const tales = createTales({
   hero: () => player,
   glint: (spot) => spellShow.glinted(spot),
   say({ name, kind, gift, told }, line) {
-    showDialogue(name, line, 3000 + line.length * 55);
+    showDialogue(name, line, 3000 + line.length * 55, [], { note: kind === 'note' });
     if (kind === 'note') playSfx('pickup');
     if (!gift || told > 0) return;
     playSfx('earned');
@@ -1703,7 +1704,7 @@ const NPC_PORTRAITS = {
   'Tinker Vale': '/assets/npcs/vale.webp',
 };
 
-function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false } = {}) {
+function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false, note = false } = {}) {
   // Nobody is there to talk any more.
   if (isAwaitingJourney) return;
   const portrait = NPC_PORTRAITS[npcName];
@@ -1713,13 +1714,17 @@ function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = fa
   } else {
     dialoguePortrait.classList.add('is-hidden');
   }
-  if (chart) {
-    showPicture(dialogueChart, '/assets/scenes/chart.webp');
+  const picture = chart ? '/assets/scenes/chart.webp' : note ? '/assets/scenes/torn-note.webp' : null;
+  if (picture) {
+    showPicture(dialogueChart, picture);
+    dialogueChart.alt = chart
+      ? "Wren's chart marking the Old Harbor and a split crown"
+      : "Wren's torn parchment note with a wax seal and a ripped sketch of a crown";
     dialogueChart.classList.remove('is-hidden');
   } else {
     dialogueChart.classList.add('is-hidden');
   }
-  dialogueCard.classList.toggle('has-chart', chart);
+  dialogueCard.classList.toggle('has-chart', Boolean(picture));
   dialogueName.textContent = npcName;
   dialogueCopy.textContent = copy;
   if (dialogueActions) {
@@ -2986,6 +2991,11 @@ const DEFEATS = {
   shore: { title: 'The sea keeps you', last: 'The tide comes in.' },
   ravenrest: { title: 'Ravenrest falls', last: 'The last window goes dark.' },
 };
+const DEFEAT_ART = {
+  crypt: '/assets/scenes/defeat-crypt.webp',
+  shore: '/assets/scenes/defeat-shore.webp',
+  ravenrest: '/assets/scenes/defeat-ravenrest.webp',
+};
 const OUTCOMES = [
   {
     when: () => state.finished,
@@ -3508,6 +3518,14 @@ function updateCombatTexts(delta) {
   combatTextPool.update(delta, camera, viewport);
 }
 
+const BOSS_PORTRAITS = {
+  warden: '/assets/bosses/warden.webp',
+  drake: '/assets/bosses/drake.webp',
+  fathom: '/assets/bosses/fathom.webp',
+  captain: '/assets/bosses/captain.webp',
+  risenWarden: '/assets/bosses/risenWarden.webp',
+};
+
 let bossShown = null;
 
 // A boss or champion who has seen the hero gets a bar of their own.
@@ -3521,6 +3539,13 @@ function updateBossBar() {
     if (boss) {
       playSfx('growl');
       bossName.textContent = boss.name;
+      const portrait = BOSS_PORTRAITS[boss.profileKey];
+      if (portrait) {
+        showPicture(bossPortrait, portrait);
+        bossPortrait.classList.remove('is-hidden');
+      } else {
+        bossPortrait.classList.add('is-hidden');
+      }
       const { phases = [] } = ENEMY_PROFILES[boss.profileKey];
       // A stripe where each phase begins.
       bossBar.querySelectorAll('i').forEach((mark, index) => {
@@ -4746,7 +4771,8 @@ function finishRun(success) {
     ['Attacks Dodged', stats.attacksDodged],
   ]);
   if (success) {
-    if (!endArt.getAttribute('src')) endArt.src = '/assets/scenes/dawn.webp';
+    showPicture(endArt, '/assets/scenes/dawn.webp');
+    endArt.alt = 'Morning dawn over Ravenrest with the rejoined crown resting on a mossy stone monument';
     endArt.classList.remove('is-hidden');
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
     endTitle.textContent = 'The crown is back.';
@@ -4765,7 +4791,9 @@ function finishRun(success) {
     showRecap([]);
     showDeeds(sessionDeedRecord);
   } else {
-    endArt.classList.add('is-hidden');
+    showPicture(endArt, DEFEAT_ART[state.chapter]);
+    endArt.alt = `${DEFEATS[state.chapter].title}: ${DEFEATS[state.chapter].last}`;
+    endArt.classList.remove('is-hidden');
     endEyebrow.textContent = DEFEATS[state.chapter].title.toUpperCase();
     endTitle.textContent = DEFEATS[state.chapter].last;
     endCopy.textContent = checkpoint

@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080a12" />
+    <meta property="og:title" content="Forgotten Crypt" />
+    <meta property="og:description" content="Choose a hero in Ravenrest Village, delve below the hill, cross Saltgrave Shore, and return the Warden's crown." />
+    <meta property="og:image" content="/assets/key-art.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/assets/key-art.jpg" />
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <title>Forgotten Crypt · Three.js preview</title>
   </head>
@@ -64,9 +69,12 @@
       </aside>
 
       <div id="boss-bar" class="boss-bar is-hidden" aria-live="polite">
-        <strong id="boss-name"></strong>
-        <div class="boss-track"><span id="boss-fill"></span><b id="boss-shield"></b><i class="is-hidden"></i><i class="is-hidden"></i><i class="is-hidden"></i></div>
-        <small id="boss-note"></small>
+        <img id="boss-portrait" class="boss-portrait is-hidden" alt="" width="256" height="256" />
+        <div class="boss-bar-body">
+          <strong id="boss-name"></strong>
+          <div class="boss-track"><span id="boss-fill"></span><b id="boss-shield"></b><i class="is-hidden"></i><i class="is-hidden"></i><i class="is-hidden"></i></div>
+          <small id="boss-note"></small>
+        </div>
       </div>
 
       <div id="gate-sign" class="gate-sign is-hidden">
