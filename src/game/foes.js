@@ -269,7 +269,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     if (move.type === 'heal') {
       const ally = weakestAlly(foe);
       if (!ally) return false;
-      const restored = Math.min(Math.round(move.heal * foe.might), ally.maxHp - ally.hp);
+      // It grows only half as fast, or a room with two healers would never be cleared.
+      const restored = Math.min(Math.round((move.heal * (1 + foe.might)) / 2), ally.maxHp - ally.hp);
       ally.hp += restored;
       foe.attackLock = 0.75;
       host.face(foe, positionOf(ally));

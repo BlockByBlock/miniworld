@@ -207,7 +207,7 @@ test('an enemy grown with the hero hits the hero harder, but not a beast', () =>
     combat.hurt(victim, 10, { attacker });
     return before - health();
   };
-  assert.deepEqual([1, 2].map((fury) => lostTo(fury, () => 'hero')), [10, 20]);
+  assert.deepEqual([1, 1.5].map((fury) => lostTo(fury, () => 'hero')), [10, 15]);
   // Not even the strongest takes everything at once.
   const { playerMaxHp } = arena({ heroId: 'beastmaster' }, []).state;
   for (const boss of [false, true]) assert.equal(lostTo(50, () => 'hero', boss), Math.round(playerMaxHp * mostFromOneBlow({ boss })));

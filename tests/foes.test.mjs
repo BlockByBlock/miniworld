@@ -339,6 +339,15 @@ test('ordinary enemies attack more often after level 4, but heal no faster', () 
   assert.ok(fight('support', 7).healed <= fight('support', 4).healed);
 });
 
+test('a grown healer heals half as much more', () => {
+  const mended = (might) => {
+    const { pass, named } = room([['support', 1.5, 0, { might }], ['guard', 1.5, 1, { hp: 1, maxHp: 1e4, attackLock: Infinity }]]);
+    pass(4);
+    return named('mended-foe')[0].restored;
+  };
+  assert.equal(mended(7), mended(1) * 4);
+});
+
 test('what a grown enemy marks on the floor hurts more, and its other blows do not', () => {
   const blows = (kind, marks) => {
     const { list, pass, hurt } = room([[kind, 1.5, 0]]);
@@ -357,6 +366,9 @@ test('strength keeps the share of health someone has left', () => {
   const strengthOf = (roomId, boss, difficulty = 'standard', foeLevel = 12) => foeStrength(WORLD_DATA, { roomId, boss }, { difficulty, foeLevel });
   assert.equal(strengthOf('eastGate', false, 'heroic').hp, strengthOf('eastGate', false).hp * WORLD_DATA.difficulties.heroic.enemyHpMult);
   assert.deepEqual(strengthOf('eastGate', false), strengthOf('shoreHold', false), 'the hero counts, and not the room');
+  // Whoever is called again and again gains half as much health, and hits as hard.
+  const called = foeStrength(WORLD_DATA, { roomId: 'eastGate', boss: false, calledBy: 'caller' }, { difficulty: 'standard', foeLevel: 12 });
+  assert.deepEqual(called, { ...strengthOf('eastGate', false), hp: (1 + strengthOf('eastGate', false).hp) / 2 });
   // The last fight has numbers of its own.
   const { strength, might } = WORLD_DATA.roomById.get('ravenSquare');
   for (const level of [20, 30]) assert.deepEqual(strengthOf('ravenSquare', true, 'standard', level), { hp: strength, fury: might, might });

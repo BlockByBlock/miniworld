@@ -1078,7 +1078,7 @@
       966, 1020, 1075, 1131, 1188, 1250
     ],
     "growth": { "vitality": 0.04, "damage": 0.04 },
-    "charge": { "foe": 0.22, "tough": 0.4, "boss": 1.5, "hurt": 0.3 },
+    "charge": { "foe": 0.06, "tough": 0.11, "boss": 0.35, "hurt": 0.08 },
     "pointsPerLevel": 2,
     "heal": {
       "name": "Heal",

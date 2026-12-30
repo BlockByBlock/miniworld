@@ -46,11 +46,13 @@ export function planRun(world, seed) {
 
 // How strong an enemy is against a hero of this level, compared to its numbers in
 // `enemyProfiles`. In a room with a `strength` and a `might` of its own nobody grows.
-export function foeStrength(world, { roomId, boss }, { difficulty, foeLevel }) {
+// Whoever is called again and again gains only half as much health, or some fights would
+// never end.
+export function foeStrength(world, { roomId, boss, calledBy }, { difficulty, foeLevel }) {
   const { enemyHpMult } = difficultyMultipliers(difficulty, world.difficulties);
   const { strength, might } = world.roomById.get(roomId);
   const { hp, ...growth } = strength ? { hp: strength, fury: might, might } : foeGrowth(boss, foeLevel);
-  return { hp: hp * enemyHpMult, ...growth };
+  return { hp: (calledBy && !strength ? (1 + hp) / 2 : hp) * enemyHpMult, ...growth };
 }
 
 // Gives an enemy its health and strength. One who is already hurt keeps the

@@ -98,7 +98,7 @@ test('for show it hits nobody, costs nothing, and stops when somebody comes', ()
   }
 });
 
-test('fighting fills the bar, about once per room, and nothing else does', () => {
+test('fighting fills the bar, about once in three rooms, and nothing else does', () => {
   const pack = Array.from({ length: 6 }, (_, index) => foe(index - 3, 2, { hp: 1 }));
   const { combat, count, state, use } = arena(having('mage', 'skyFalls'), [...pack, foe(0, 9)]);
   assert.deepEqual([state.combat.charge, use('ultimate')], [0, 'not-charged']);

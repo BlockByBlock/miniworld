@@ -125,10 +125,11 @@ their health, what a blow costs the hero, what it costs a beast, whose health ne
 how often they attack, and how much harder still they hit with marks on the floor. The first
 four levels are gentle, and between the fifth and the seventh ordinary enemies catch up with
 the hero's skills. From then on a fight should cost about half of the hero's health, and some
-of the beasts. One blow never takes more than a quarter of the hero's health, or two fifths
+of the beasts. One blow never takes more than a fifth of the hero's health, or two fifths
 if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. On the Heroic Crypt
 the test below lets a hero who falls try the same room again, three times at most. An enemy takes its strength from the hero's level at the moment the
-hero walks into a room, so nobody grows in the middle of a fight. That also makes the
+hero walks into a room, so nobody grows in the middle of a fight. What makes fights endless grows half as fast:
+the health of whoever is called again and again, and how much healers heal. That also makes the
 second wing harder than the first, whichever it is. A room with a `strength` (health) and a
 `might` (damage) of its own does not grow. Only the last one, the Well Square, has them.
 
@@ -153,7 +154,9 @@ has one of the skills it names.
 Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
 in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
 With one open it unlocks by itself once the room is quiet; with more, the player says which.
-Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
+Its bar starts full. After that about three fights fill it again, whichever hero it is: `charge` in
+`world.json` has the share that a whole ordinary enemy, a big one, a boss, and all of the hero's
+own health are worth. Unlocked, it goes off once for show, which hurts nobody. `share` in its data says how
 much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
 like in `src/ultimate-show.js`.

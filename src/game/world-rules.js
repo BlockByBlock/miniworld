@@ -314,7 +314,7 @@ export function difficultyMultipliers(difficultyId, difficulties) {
 // levels, and in between for those between them. The first levels are for learning.
 //   hp         its health
 //   fury       how hard it hits the hero
-//   might      how hard it hits a beast, whose health never grows, and how much it heals
+//   might      how hard it hits a beast, whose health never grows; it heals half as much more
 //   marks      how much harder still it hits with what it marks on the floor
 //   haste      how much sooner it strikes again
 //   markHaste  how much sooner it marks the floor again
@@ -328,8 +328,8 @@ const GROWTH = {
     markHaste: [[4, 1], [7, 1.8], [30, 2.4]],
   },
   boss: {
-    hp: [[1, 1.2], [5, 1.6], [9, 2.6], [18, 4.3], [30, 7.5]],
-    fury: [[1, 1.35], [5, 1.5], [9, 2.5], [18, 3.6], [30, 6.2]],
+    hp: [[1, 1.2], [5, 1.6], [9, 2.5], [18, 4], [30, 7]],
+    fury: [[1, 1.35], [5, 1.5], [9, 2.3], [18, 3], [30, 4.6]],
     might: [[1, 1.15], [5, 1.3], [9, 3], [30, 8]],
     marks: [[1, 1]],
     haste: [[5, 1], [9, 1.15]],
