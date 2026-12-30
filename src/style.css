@@ -450,10 +450,60 @@ kbd {
 .dialogue-card {
   bottom: 225px;
   left: 28px;
-  width: min(310px, calc(100vw - 56px));
+  width: min(330px, calc(100vw - 56px));
   padding: 12px 14px 13px;
   border-color: rgba(226, 201, 144, 0.28);
   border-radius: 11px;
+}
+
+.dialogue-card.has-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  align-items: center;
+  gap: 12px 14px;
+  width: min(560px, calc(100vw - 56px));
+}
+
+.dialogue-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.dialogue-portrait {
+  display: block;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 1px solid rgba(226, 201, 144, 0.42);
+  border-radius: 9px;
+  background: #141726;
+  object-fit: cover;
+}
+
+.dialogue-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.dialogue-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 9px;
+  border: 1px solid rgba(226, 201, 144, 0.3);
+  border-radius: 8px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.dialogue-card.has-chart .dialogue-chart {
+  margin-top: 0;
+}
+
+.dialogue-card.has-chart .dialogue-actions {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }
 
 .dialogue-card .eyebrow {
@@ -1420,6 +1470,25 @@ kbd {
   pointer-events: auto;
 }
 
+.loading-card.has-art {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.loading-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid rgba(235, 217, 179, 0.2);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.loading-body {
+  padding: 20px 28px 26px;
+}
+
 .loading-card .eyebrow {
   color: #e1bb83;
 }
@@ -1431,9 +1500,7 @@ kbd {
 }
 
 .loading-track span {
-  width: 8%;
   background: linear-gradient(90deg, #bd7a72, #e6bd7d);
-  transition: width 220ms ease;
 }
 
 .loading-card p {
@@ -1447,6 +1514,18 @@ kbd {
   pointer-events: auto;
   max-height: calc(100vh - 36px);
   overflow-y: auto;
+}
+
+.end-art {
+  display: block;
+  width: calc(100% + 64px);
+  max-width: none;
+  height: auto;
+  margin: -30px -32px 18px;
+  border-radius: 17px 17px 0 0;
+  border-bottom: 1px solid rgba(235, 217, 179, 0.22);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
 .end-card button {
@@ -3036,6 +3115,11 @@ button.skill.is-ready:hover {
   .dialogue-card {
     bottom: 282px;
     left: 13px;
+    width: min(285px, calc(100vw - 26px));
+  }
+
+  .dialogue-card.has-chart {
+    grid-template-columns: minmax(0, 1fr);
     width: min(285px, calc(100vw - 26px));
   }
 
