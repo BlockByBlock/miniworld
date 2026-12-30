@@ -2,10 +2,10 @@
 
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
 Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
-defeat its Warden, and walk home through the forest. But the dead still walk, and they
-all say the same thing, so the coast road leads on to Saltgrave Shore and to the last
-hero who went below. By the time the two come home, the dead are in the village, and
-they want something put back. A run takes about half an hour.
+defeat its Warden, and walk home through the forest. But the dead still walk, so the
+coast road leads on to Saltgrave Shore and to the last hero who went below. By the time
+the two come home, the dead are in the village, and they want something returned. A run
+takes about half an hour.
 
 - **Four heroes** play the same run differently: the Knight, Mage, Berserker, and
   Beastmaster each have their own model, weapon, abilities, vitality, and skill tree.

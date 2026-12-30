@@ -2912,7 +2912,7 @@ const RAVENREST_LADDER = [
   },
   {
     when: () => !isOpened('crown-rest'),
-    title: 'Put it back',
+    title: 'Return the crown',
     detail: () => 'The Warden\'s grave lies open in the middle of the square. Lay both halves of the crown in it.',
   },
   {
