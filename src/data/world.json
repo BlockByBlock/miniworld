@@ -746,7 +746,7 @@
     {"id": "ravenStreet", "label": "Hearth Street", "branch": "ravenrest", "bounds": {"minX": -14, "maxX": 14, "minZ": -408, "maxZ": -383}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "west": [[-399, -391]], "east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
     {"id": "ravenMarket", "label": "The Buried Market", "branch": "ravenrest", "bounds": {"minX": -43, "maxX": -19, "minZ": -406, "maxZ": -384}, "openings": {"east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
     {"id": "ravenForge", "label": "Vale's Forge", "branch": "ravenrest", "bounds": {"minX": 19, "maxX": 42, "minZ": -406, "maxZ": -384}, "openings": {"west": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenSquare", "label": "The Well Square", "branch": "ravenrest", "bounds": {"minX": -18, "maxX": 18, "minZ": -442, "maxZ": -413}, "openings": {"south": [[-4, 4]]}, "strength": 5.3, "might": 3.65, "region": "ravenrest", "mood": "risen"}
+    {"id": "ravenSquare", "label": "The Well Square", "branch": "ravenrest", "bounds": {"minX": -18, "maxX": 18, "minZ": -442, "maxZ": -413}, "openings": {"south": [[-4, 4]]}, "strength": 9.3, "might": 5.5, "region": "ravenrest", "mood": "risen"}
   ],
   "corridors": [
     {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
