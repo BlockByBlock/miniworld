@@ -1868,7 +1868,7 @@ async function hurryJourney(from, label) {
 // How the hero sets out on each journey: what the screen says meanwhile, and which
 // way they look when they arrive.
 const DEPARTURES = {
-  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0, art: '/assets/scenes/ravenrest.webp' },
+  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0, art: '/assets/scenes/crypt.webp' },
   shore: { eyebrow: 'LEAVING RAVENREST', title: 'Down to the shore…', label: 'Clearing the coast road', back: 'Finding the way back to the shore', facing: -Math.PI / 2, art: '/assets/scenes/shore.webp' },
   ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI, art: '/assets/scenes/overrun.webp' },
 };
@@ -1894,12 +1894,23 @@ function showDeparture(progress, { eyebrow, title, art }, label) {
 // Tests look at pictures only if they ask for it, see tests/browser/village.test.mjs.
 const showsPictures = () => !diagnostics || pageParams.has('pictures');
 
+// In the village the picture of the next journey is already on its way, so that it is there
+// as soon as the hero sets out.
+let nextPicture = null;
+function expectDeparture() {
+  const departure = DEPARTURES[state.chapter];
+  if (state.mode !== 'town' || !departure || !showsPictures()) return;
+  nextPicture ??= new Image();
+  nextPicture.src = departure.art;
+}
+
 // The game is back once there is something to see, or it would come back black.
 function uncoverGame() {
   frameWatchers.push(() => {
     if (isAwaitingJourney) return;
     loadingScreen.classList.add('is-hidden');
     canvas.style.visibility = '';
+    expectDeparture();
   });
 }
 
