@@ -66,7 +66,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
-  'wild', 'alpha', 'bow', 'rayWait', 'podWait', 'zapWait',
+  'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait',
   'swift',
 ];
 

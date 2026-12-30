@@ -1,3 +1,4 @@
+import { DIVE_METERS } from './sea-props.js';
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
@@ -6,7 +7,7 @@ import {
 
 // What the skills of an Aqua Master look like, keyed like the other effects by an ability's
 // `icon`, and what they leave behind. sea-props.js moves the ray, the shark, and the
-// dolphins; this is the water they come out of and the lightning on them.
+// dolphin; this is the water they come out of and the lightning on them.
 
 const SPARK = 0xe8fbff;
 const BOLT = 0x7fe8ff;
@@ -175,12 +176,36 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
       flash(at(hero, 3), BOLT, 0.6);
     },
 
-    // --- the dolphins ---
+    // --- the dolphin ---
 
+    // The floor turns to water on the side of whoever it is after that it comes `from`.
+    dolphinRose(from, prey) {
+      const turn = Math.atan2(prey.x - from.x, prey.z - from.z);
+      const spot = ahead({ x: prey.x, y: 0, z: prey.z }, turn, -DIVE_METERS, 0);
+      splash(spot, 0.9);
+      sigil(spot, 1.2, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.08, life: 0.6, turn: random(0, TAU), core: 0xffffff });
+    },
     dolphinLanded(position, radius) {
-      splash(position, radius > 0 ? radius * 0.55 : 0.75);
+      splash(position, radius * 0.5);
+      shockwave(position, radius, SPARK, DEEP_BOLT, { height: 1.2 });
+      ring(position, radius, BOLT, { life: 0.4 });
+      times(4, (index) => {
+        const turn = (index / 4) * TAU + random(-0.4, 0.4);
+        effects.arc(position, { x: position.x + Math.sin(turn) * radius * 0.85, y: 0, z: position.z + Math.cos(turn) * radius * 0.85 });
+      });
       effects.shocked(position);
-      if (radius > 0) shockwave(position, radius, SPARK, DEEP_BOLT, { height: 1.2 });
+      flash(at(position, 0.9), BOLT, 0.9);
+    },
+
+    // Water runs down whoever takes more damage, and a blue light stands around their feet.
+    // About 20 times a second for each of them.
+    soaked(position, height) {
+      if (Math.random() < 0.4) {
+        const { x, z } = spotIn(position, 0.45);
+        sprite({ tile: TILE.streak, facing: FACING.travel, x, y: random(0.4, 0.95) * height, z, vy: -1.6, gravity: 5, life: 0.36, size: 0.12, end: 0.07, stretch: 2.6, color: FOAM, fade: WATER });
+      }
+      if (Math.random() < 0.2) floorGlow(position, 0.95, WATER, { life: 0.4, alpha: 0.5 });
+      if (Math.random() < 0.08) sprite({ tile: TILE.arcs, ...at(position, height * 0.55), life: 0.2, size: 0.6, end: 1.1, turn: random(0, TAU), color: BOLT, fade: DEEP_BOLT });
     },
 
     // --- the trident ---

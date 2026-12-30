@@ -1507,7 +1507,7 @@ test('Beastmaster, Aqua Master: the Storm Ray lasts longer with every Charge, an
   const strikes = (choice, charges) => {
     const enemies = [tank(0, 5, { awake: true }), tank(-14, 11, { awake: true })];
     const fight = alone(choice, enemies);
-    Object.assign(fight.state.combat, { charges, rayWait: Infinity, podWait: Infinity });
+    Object.assign(fight.state.combat, { charges, rayWait: Infinity, diveWait: Infinity });
     assert.equal(fight.use('skill2', enemies[0]), 'used');
     assert.equal(fight.state.combat.charges, 0);
     fight.pass(14);
@@ -1575,22 +1575,56 @@ test('Beastmaster, Aqua Master: now and then a shot is a shark that goes through
   near(lost(great.row[2]), great.torpedo.damage, 'a wide one');
 });
 
-test('Beastmaster, Aqua Master: the pod leaps by itself, each dolphin at somebody else', () => {
-  const leap = (entry) => {
-    const enemies = [tank(0, 5, { awake: true }), tank(2, 5, { awake: true }), tank(9, 9, { awake: true })];
-    const fight = alone(upTo('beastmaster', entry), enemies);
-    fight.pass(1.2);
-    return { enemies, fight, pod: fight.kit.passives.pod };
+test('Beastmaster, Aqua Master: a dolphin dives into the biggest crowd by itself', () => {
+  const dive = (entry) => {
+    const [close, ...crowd] = [[0, 4], [8, 8], [9.5, 8], [8, 9.5], [13, 8]].map(([x, z]) => tank(x, z, { awake: true }));
+    const fight = alone(upTo('beastmaster', entry), [close, ...crowd]);
+    fight.state.combat.rayWait = Infinity;
+    return { close, crowd, fight, passive: fight.kit.passives.dive };
   };
-  const { enemies, fight, pod } = leap('dolphin_pod');
-  assert.deepEqual(enemies.map((enemy) => Math.round(lost(enemy) / pod.damage)), [1, 1, 0]);
-  fight.pass(pod.every);
-  assert.equal(fight.count('dolphin-lands'), 4);
-  const family = leap('dolphin_pod.big_family');
-  assert.equal(family.fight.count('dolphin-lands'), 4);
-  assert.ok(lost(family.enemies[2]) > 0);
-  const big = leap('dolphin_pod.big_splash');
-  assert.deepEqual(big.enemies.map((enemy) => Math.round(lost(enemy) / big.pod.damage)), [2, 2, 0], 'and everyone close by');
+  const { close, crowd, fight, passive } = dive('dolphin_dive');
+  fight.pass(0.4);
+  assert.deepEqual([fight.count('dolphin-dives'), lost(crowd[0])], [1, 0], 'it is still in the air');
+  // It comes down on whoever it is after, even if they have moved on.
+  for (const enemy of crowd) enemy.z += 1;
+  fight.pass(0.4);
+  assert.deepEqual([close, ...crowd].map((enemy) => Math.round(lost(enemy) / passive.damage)), [0, 1, 1, 1, 0]);
+  assert.equal(crowd[0].shocks, 0, 'nobody counts shocks without Overload');
+  fight.pass(passive.every);
+  assert.equal(fight.count('dolphin-lands'), 2, 'again and again');
+  // Nobody is left where it was going, so it only makes a splash.
+  const gone = dive('dolphin_dive');
+  gone.fight.pass(0.3);
+  gone.crowd.forEach((enemy) => { enemy.dead = true; });
+  gone.fight.pass(0.5);
+  assert.deepEqual([gone.fight.count('dolphin-lands'), lost(gone.close)], [1, 0]);
+  // Whoever is soaked takes more from everything, a boss included.
+  const boss = tank(0, 5, { awake: true, boss: true, tough: true });
+  const wet = alone(upTo('beastmaster', 'dolphin_dive'), [boss]);
+  Object.assign(wet.state.combat, { rayWait: Infinity });
+  const dry = press(wet, boss);
+  wet.pass(0.7);
+  const { expose } = wet.kit.passives.dive;
+  about(press(wet, boss), dry * (1 + expose.pct));
+  wet.pass(expose.seconds);
+  wet.state.combat.step = 0;
+  about(press(wet, boss), dry, 'and is dry again');
+  const through = dive('dolphin_dive.soaked_through').passive.expose;
+  assert.ok(through.pct > expose.pct && through.seconds > expose.seconds);
+
+  const second = dive('dolphin_dive.second_dive');
+  second.fight.pass(0.7);
+  assert.deepEqual([second.fight.count('dolphin-lands'), lost(second.close)], [1, 0]);
+  second.fight.pass(0.6);
+  assert.equal(second.fight.count('dolphin-lands'), 2);
+  near(lost(second.close) + lost(second.crowd[3]), second.passive.damage, 'somebody who was still dry');
+  second.fight.pass(2);
+  assert.equal(second.fight.count('dolphin-lands'), 2, 'and no third time');
+  // It is an animal of the sea, too.
+  const shocked = alone(hunter('stun_ray', 'dolphin_dive', 'dolphin_dive', 'overload'), [tank(0, 5, { awake: true })]);
+  shocked.state.combat.rayWait = Infinity;
+  shocked.pass(shocked.kit.passives.dive.every * 2 + 1.5);
+  assert.equal(shocked.count('overloads'), 1);
 });
 
 test('Beastmaster, Aqua Master: the third shock on the same enemy explodes', () => {
@@ -1599,7 +1633,7 @@ test('Beastmaster, Aqua Master: the third shock on the same enemy explodes', () 
     for (const enemy of [target, close, away]) Object.assign(enemy, { hp: enemy.maxHp, shocks: 0 });
     const fight = alone(upTo('beastmaster', entry), [target, close, away]);
     // Every row above it leads past other animals, so only the bites count here.
-    Object.assign(fight.state.combat, { rayWait: Infinity, podWait: Infinity, zapWait: Infinity, dryShots: -99 });
+    Object.assign(fight.state.combat, { rayWait: Infinity, diveWait: Infinity, zapWait: Infinity, dryShots: -99 });
     return {
       fight,
       bite(times) {
@@ -1629,7 +1663,7 @@ test('Beastmaster, Aqua Master: Charges make every blow harder, and take it thro
   const shot = (entry, charges, shield = 0) => {
     const enemy = tank(0, 5, { shield, maxShield: shield });
     const fight = alone(upTo('beastmaster', entry), [enemy]);
-    Object.assign(fight.state.combat, { charges, rayWait: Infinity, podWait: Infinity, dryShots: -99 });
+    Object.assign(fight.state.combat, { charges, rayWait: Infinity, diveWait: Infinity, dryShots: -99 });
     swing(fight, enemy, 1);
     return { amount: lost(enemy), charged: fight.kit.passives.charged, fight };
   };
@@ -1648,7 +1682,7 @@ test('Beastmaster, Aqua Master: a small ray zaps whoever comes close', () => {
   const zaps = (entry) => {
     for (const enemy of [close, away]) enemy.hp = enemy.maxHp;
     const fight = alone(upTo('beastmaster', entry), [close, away]);
-    Object.assign(fight.state.combat, { rayWait: Infinity, podWait: Infinity });
+    Object.assign(fight.state.combat, { rayWait: Infinity, diveWait: Infinity });
     fight.pass(2.5);
     return { fight, guard: fight.kit.passives.rayGuard };
   };
@@ -1669,7 +1703,7 @@ test('Beastmaster, Aqua Master: the sharks grow with everyone who falls, and swa
     const enemy = tank(0, 4, fields);
     const gone = Array.from({ length: fallen }, () => foe(0, 50, { hp: 0, dead: true }));
     const fight = alone(upTo('beastmaster', entry), [enemy, ...gone]);
-    Object.assign(fight.state.combat, { step: 2, rayWait: Infinity, podWait: Infinity, dryShots: -99 });
+    Object.assign(fight.state.combat, { step: 2, rayWait: Infinity, diveWait: Infinity, dryShots: -99 });
     const before = lost(enemy);
     swing(fight, enemy, 1);
     fight.pass(0.4);
@@ -1697,7 +1731,7 @@ test('Beastmaster, Aqua Master: after so many attacks a trident falls out of the
   const fall = (entry, presses) => {
     for (const enemy of [target, close, away]) enemy.hp = enemy.maxHp;
     const fight = alone(upTo('beastmaster', entry), [target, close, away]);
-    Object.assign(fight.state.combat, { rayWait: Infinity, podWait: Infinity, zapWait: Infinity, dryShots: -99 });
+    Object.assign(fight.state.combat, { rayWait: Infinity, diveWait: Infinity, zapWait: Infinity, dryShots: -99 });
     for (let press = 0; press < presses; press += 1) {
       fight.state.combat.step = 0;
       swing(fight, target, 1);

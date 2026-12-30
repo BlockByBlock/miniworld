@@ -2463,7 +2463,7 @@ function statusChips(enemy) {
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
-  if (exposed > 0) chips.push(`<span class="status-chip is-danger">TAKES +${Math.round(exposed * 100)}%</span>`);
+  if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
   if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
   return [...counted, ...chips];
 }
@@ -3312,7 +3312,8 @@ function updateLastingEffects(delta) {
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.rootTimer > 0) spellShow.heldFast(enemy.root.position);
-    if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
+    if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
+    else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
@@ -3422,7 +3423,7 @@ function updateAbilityVisuals(delta) {
   updateWhirl(delta);
   updateHop(delta);
   ghostPack.update(delta, spellShow.haunted);
-  ultimateShow.update(delta);
+  ultimateShow.update(delta, state.combat.ultimate?.middle);
   growToward(player.root, sizeOfHero(), delta);
   berserkerProps.setStones(state.combat.stones);
   berserkerProps.update(delta, player.root.position);
@@ -3434,7 +3435,7 @@ function updateAbilityVisuals(delta) {
     isBowUp: state.combat.bow > 0,
   });
   seaProps.update(delta, player.root, {
-    dolphins: kit.passives.pod?.count ?? 0, guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius,
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);

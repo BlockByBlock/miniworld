@@ -100,7 +100,7 @@ next move of a chain, which the dots on the key count:
 | Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
-| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark, a ray, and dolphins fight for you. Every attack leaves a Charge, and the Storm Ray spends them. |
+| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark, a ray, and a dolphin fight for you. Every attack leaves a Charge, and the Storm Ray spends them. |
 | Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of

@@ -16,7 +16,7 @@ export const WHIRL_SECONDS = 0.5;
 
 // `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
 // hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
-// bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphins. `spin` turns the
+// bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
 // hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
   show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
@@ -589,15 +589,17 @@ export function createCombatShow({
       playSfx('spark');
     },
 
-    'dolphin-leaps'({ target, index, delay, seconds }) {
-      sea.leap({ target, index, delay, seconds });
-      if (index === 0 && saysAgain('dolphin')) playSfx('dolphin');
+    'dolphin-dives'({ target, from, seconds }) {
+      sea.dive({ target, from, seconds });
+      show.dolphinRose(from, target.root.position);
+      playSfx('dolphin');
     },
 
-    'dolphin-lands'({ target, radius }) {
-      show.dolphinLanded(target.root.position, radius);
+    'dolphin-lands'({ x, z, radius, enemies }) {
+      show.dolphinLanded({ x, y: 0, z }, radius);
+      if (enemies.length > 0 && saysAgain('soaked')) text({ x, y: 0, z }, 'SOAKED!', '#8fdcff', 2.4);
       playSfx('splash');
-      if (radius > 0) shake(0.08, 0.8);
+      shake(0.12, 1.1);
     },
 
     'storm-ray'({ ability, charges, comes, seconds }) {

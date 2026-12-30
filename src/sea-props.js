@@ -4,15 +4,16 @@ import {
   createLightMesh, join, paintLight, rod,
 } from './ultimate-props.js';
 
-// The electric animals of an Aqua Master: a manta ray, a shark, and dolphins, and the
+// The electric animals of an Aqua Master: a manta ray, a shark, and a dolphin, and the
 // trident that falls out of the sky. Each animal is one shape that swims, and everyone of
-// its kind swims in time, so a whole pod is two draw calls: its back and its belly.
+// its kind swims in time, so all of them are two draw calls: their backs and their bellies.
 // Nothing here affects a fight: style-aqua.js says who gets hit.
 
 // The swimming clip is kept as this many still poses, and what is drawn is between two.
 const POSES = 8;
-const HOVER = 1.1;
 const TAU = Math.PI * 2;
+// How far a dolphin leaps.
+export const DIVE_METERS = 4.5;
 
 const LOOKS = {
   ray: { color: 0x5fa8ff, deep: 0x123a94, vein: 0xaef2ff, veins: 0.4, solid: 1, grain: 1.6 },
@@ -31,7 +32,7 @@ const LOOKS = {
 const KINDS = {
   ray: { across: 'x', most: 8, pace: 0.7 },
   shark: { across: 'z', most: 8, pace: 1.9 },
-  dolphin: { across: 'z', most: 8, pace: 1.7 },
+  dolphin: { across: 'z', most: 4, pace: 1.7 },
 };
 
 // Three points down, as tall as two men, with its points on y = 0.
@@ -95,13 +96,7 @@ export function createSeaProps({ parent, noise }) {
   const swims = Array.from({ length: 12 }, () => ({ kind: null, age: Infinity, life: 0, pose: null }));
   const storm = { age: Infinity, comes: 1, life: 0 };
   const tridents = Array.from({ length: 2 }, () => ({ age: Infinity, x: 0, z: 0, seconds: 1, size: 1 }));
-  // Where each dolphin of the pod is, and what it is up to: it swims beside the hero, or it
-  // leaps at `prey` and comes back.
-  const pod = Array.from({ length: 4 }, () => ({
-    size: 0, turn: 0, age: Infinity, seconds: 1, prey: null, spot: new THREE.Vector3(), from: new THREE.Vector3(), aim: new THREE.Vector3(),
-  }));
   let guardSize = 0;
-  const goal = new THREE.Vector3();
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
 
@@ -148,46 +143,6 @@ export function createSeaProps({ parent, noise }) {
       one.pose(place, one.age);
       put(one.kind);
     }
-  }
-
-  // From where it swims in a high arc onto its prey, and back along the floor.
-  function drawPod(delta, hero, count) {
-    pod.forEach((dolphin, index) => {
-      dolphin.size = Math.min(1, Math.max(0, dolphin.size + (index < count ? delta : -delta) * 3));
-      dolphin.age += delta;
-      if (dolphin.size === 0) return;
-      // Two on each side, and the second pair farther back.
-      const side = index % 2 === 0 ? 1 : -1;
-      const back = index < 2 ? -0.35 : -1.75;
-      const yaw = hero.rotation.y;
-      const bob = Math.sin(time.value * 2.6 + index * 1.7);
-      const out = side * (index < 2 ? 1.5 : 1.15);
-      goal.set(
-        hero.position.x + Math.cos(yaw) * out + Math.sin(yaw) * back, hero.position.y + HOVER + bob * 0.2, hero.position.z - Math.sin(yaw) * out + Math.cos(yaw) * back,
-      );
-      // The hero has gone through a gate or up the stairs.
-      if (dolphin.spot.distanceToSquared(goal) > 400) dolphin.spot.copy(goal);
-      const share = dolphin.age / dolphin.seconds;
-      let pitch = -Math.cos(time.value * 2.6 + index * 1.7) * 0.22;
-      if (share >= 0 && share < 1) {
-        if (dolphin.prey && !dolphin.prey.dead) dolphin.aim.copy(dolphin.prey.root.position);
-        dolphin.spot.lerpVectors(dolphin.from, dolphin.aim, share);
-        dolphin.spot.y += Math.sin(share * Math.PI) * 2.3 + 0.6 * share;
-        dolphin.turn = Math.atan2(dolphin.aim.x - dolphin.from.x, dolphin.aim.z - dolphin.from.z);
-        pitch = -Math.cos(share * Math.PI) * 0.95;
-      } else {
-        if (share < 0) dolphin.from.copy(dolphin.spot);
-        const [dx, dz] = [goal.x - dolphin.spot.x, goal.z - dolphin.spot.z];
-        const isFar = dx * dx + dz * dz > 1.5;
-        const wanted = isFar ? Math.atan2(dx, dz) : yaw;
-        dolphin.turn += Math.atan2(Math.sin(wanted - dolphin.turn), Math.cos(wanted - dolphin.turn)) * Math.min(1, delta * 7);
-        dolphin.spot.lerp(goal, Math.min(1, delta * 5));
-      }
-      place.position.copy(dolphin.spot);
-      place.rotation.set(pitch, dolphin.turn, 0);
-      place.scale.setScalar(1.85 * dolphin.size);
-      put('dolphin');
-    });
   }
 
   // They circle around the hero as far out as they can reach.
@@ -288,12 +243,20 @@ export function createSeaProps({ parent, noise }) {
         spot.scale.setScalar(width * Math.min(1, 0.2 + age * 4, (seconds - age) * 5));
       });
     },
-    // `index` is which one of the pod goes, after `delay` seconds.
-    leap({ target, index, delay, seconds }) {
-      const dolphin = pod[index];
-      dolphin.from.copy(dolphin.spot);
-      dolphin.aim.copy(target.root.position);
-      Object.assign(dolphin, { age: -delay, seconds, prey: target });
+    // Out of the floor on that side of its prey, high over everyone, and down on it
+    // after so many seconds, wherever it is by then. The floor swallows it.
+    dive({ target, from, seconds }) {
+      const { x, z } = target.root.position;
+      const turn = Math.atan2(x - from.x, z - from.z);
+      const start = { x: x - Math.sin(turn) * DIVE_METERS, z: z - Math.cos(turn) * DIVE_METERS };
+      const aim = { x, z };
+      swim('dolphin', seconds * 1.25, (spot, age) => {
+        const share = age / seconds;
+        if (share < 1 && !target.dead) Object.assign(aim, { x: target.root.position.x, z: target.root.position.z });
+        spot.position.set(start.x + (aim.x - start.x) * share, Math.sin(share * Math.PI) * 3 - 0.2, start.z + (aim.z - start.z) * share);
+        spot.rotation.set(-Math.cos(Math.min(1, share) * Math.PI) * 1.15, Math.atan2(aim.x - start.x, aim.z - start.z), 0);
+        spot.scale.setScalar(1.85);
+      });
     },
     hover({ comes, seconds }) {
       Object.assign(storm, { age: 0, comes, life: seconds });
@@ -306,15 +269,13 @@ export function createSeaProps({ parent, noise }) {
     swim,
     clear() {
       for (const one of [...swims, storm, ...tridents]) one.age = Infinity;
-      for (const dolphin of pod) Object.assign(dolphin, { size: 0, age: Infinity, prey: null });
       guardSize = 0;
       for (const mesh of meshes) show(mesh, 0);
     },
-    // `pod` and `guards` are how many dolphins and small rays are with the hero.
-    update(delta, hero, { dolphins, guards, guardRadius = 0 }) {
+    // `guards` is how many small rays are with the hero.
+    update(delta, hero, { guards, guardRadius = 0 }) {
       time.value += delta;
       for (const animal of Object.values(animals)) animal.count = 0;
-      drawPod(delta, hero, dolphins);
       drawGuards(delta, hero, guards, guardRadius);
       drawSwims(delta);
       drawStorm(delta, hero);

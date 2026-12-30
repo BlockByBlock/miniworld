@@ -275,7 +275,9 @@ const PASSIVE_FIELDS = {
   wall: shape({ hpPct: isPositive, reach: isPositive, shelterPct: optional(isShare) }),
   stunRay: blow({ every: isPositive, width: isPositive, stun: statusEffect }),
   torpedo: blow({ every: isCount, length: isPositive, width: isPositive }),
-  pod: blow({ count: isCount, every: isPositive, radius: optional(isPositive) }),
+  dive: blow({
+    every: isPositive, radius: isPositive, dives: optional(isCount), expose: shape({ pct: isPositive, seconds: isPositive, warden: isPositive }),
+  }),
   overload: blow({ after: isCount, radius: isPositive }),
   charged: shape({ pct: isPositive, through: isShare, most: optional(isCount) }),
   rayGuard: blow({ every: isPositive, radius: isPositive, count: isCount, armorPct: optional(isShare) }),

@@ -3943,7 +3943,7 @@
                 },
                 "bite": {
                   "at": 3, "name": "Shark Bite", "short": "Shark", "kind": "sharkBite", "icon": "sharkBite", "color": "#7fe4ff",
-                  "damage": 26, "wardenDamage": 16, "length": 9, "width": 3.2, "cooldown": 0.7, "range": 8.5, "windup": 0.18,
+                  "damage": 23, "wardenDamage": 14, "length": 9, "width": 3.2, "cooldown": 0.7, "range": 8.5, "windup": 0.18,
                   "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 1.8, "sound": "shark-rises"
                 }
               }
@@ -3990,8 +3990,8 @@
                 "id": "shark_torpedo", "name": "Shark Torpedo", "icon": "sharkTorpedo", "row": 0,
                 "text": "Every fifth shot is an electric shark instead. It tears through everyone in its way for {torpedo.damage} damage.",
                 "levels": [
-                  { "passives": { "torpedo": { "damage": 31, "wardenDamage": 19, "every": 5, "length": 24, "width": 2 } } },
-                  { "passives": { "torpedo": { "damage": 45, "wardenDamage": 27 } } }
+                  { "passives": { "torpedo": { "damage": 28, "wardenDamage": 17, "every": 5, "length": 24, "width": 2 } } },
+                  { "passives": { "torpedo": { "damage": 40, "wardenDamage": 24 } } }
                 ],
                 "versions": [
                   {
@@ -4002,27 +4002,37 @@
                   {
                     "id": "great_white", "name": "Great White",
                     "text": "Every fifth shot is an electric great white shark instead. It tears through everyone on a path {torpedo.width} metres wide for {torpedo.damage} damage.",
-                    "levels": [{ "passives": { "torpedo": { "damage": 113, "wardenDamage": 68, "width": 4.5 } } }]
+                    "levels": [{ "passives": { "torpedo": { "damage": 100, "wardenDamage": 60, "width": 4.5 } } }]
                   }
                 ]
               },
               {
-                "id": "dolphin_pod", "name": "Pod", "icon": "dolphinPod", "row": 0,
-                "text": "{pod.count|One dolphin swims|Two dolphins swim|Three dolphins swim|Four dolphins swim} beside you. Every {pod.every} seconds each of them leaps at an enemy by itself, for {pod.damage} damage.",
+                "id": "dolphin_dive", "name": "Dolphin Dive", "icon": "dolphinDive", "row": 0,
+                "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
                 "levels": [
-                  { "passives": { "pod": { "damage": 6, "wardenDamage": 3, "count": 2, "every": 3 } } },
-                  { "passives": { "pod": { "damage": 8, "wardenDamage": 5, "every": 2.6 } } }
+                  {
+                    "passives": {
+                      "dive": { "damage": 10, "wardenDamage": 6, "every": 7, "radius": 3, "expose": { "pct": 0.12, "seconds": 4, "warden": 4 } }
+                    }
+                  },
+                  {
+                    "passives": {
+                      "dive": { "damage": 14, "wardenDamage": 8, "every": 6, "expose": { "pct": 0.16, "seconds": 4, "warden": 4 } }
+                    }
+                  }
                 ],
                 "versions": [
                   {
-                    "id": "big_family", "name": "Big Family",
-                    "text": "{pod.count|One dolphin swims|Two dolphins swim|Three dolphins swim|Four dolphins swim} beside you. Every {pod.every} seconds each of them leaps at an enemy by itself, for {pod.damage} damage.",
-                    "levels": [{ "passives": { "pod": { "damage": 9, "wardenDamage": 5, "count": 4 } } }]
+                    "id": "soaked_through", "name": "Soaked Through",
+                    "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
+                    "levels": [
+                      { "passives": { "dive": { "damage": 17, "wardenDamage": 10, "expose": { "pct": 0.3, "seconds": 6, "warden": 6 } } } }
+                    ]
                   },
                   {
-                    "id": "big_splash", "name": "Big Splash",
-                    "text": "{pod.count|One dolphin swims|Two dolphins swim|Three dolphins swim|Four dolphins swim} beside you. Every {pod.every} seconds each of them leaps at an enemy by itself, and hits everyone within {pod.radius} metres for {pod.damage} damage.",
-                    "levels": [{ "passives": { "pod": { "damage": 13, "wardenDamage": 8, "radius": 3 } } }]
+                    "id": "second_dive", "name": "Second Dive",
+                    "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and leaps on into the next one straight away. Each dive hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
+                    "levels": [{ "passives": { "dive": { "damage": 20, "wardenDamage": 12, "dives": 2 } } }]
                   }
                 ]
               },

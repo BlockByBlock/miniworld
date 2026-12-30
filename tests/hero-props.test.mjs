@@ -104,10 +104,10 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   const props = createSeaProps({ parent, noise: new THREE.Texture() });
   const hero = new THREE.Group();
   const swim = (seconds, crew = {}) => {
-    for (let time = 0; time < seconds - 1e-9; time += 0.02) props.update(0.02, hero, { dolphins: 0, guards: 0, ...crew });
+    for (let time = 0; time < seconds - 1e-9; time += 0.02) props.update(0.02, hero, { guards: 0, ...crew });
   };
   // In the village the models are still on their way.
-  swim(0.1, { dolphins: 2, guards: 1, guardRadius: 3.5 });
+  swim(0.1, { guards: 1, guardRadius: 3.5 });
   props.setPrewarmVisible(true);
   props.setPrewarmVisible(false);
   props.clear();
@@ -124,9 +124,9 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   const widest = (isAhead) => Math.max(...Array.from({ length: count }, (_, at) => (Math.abs(array[at * 3 + 2] - (isAhead ? 0.25 : -0.25)) < 0.06 ? Math.abs(array[at * 3]) : 0)));
   assert.ok(widest(true) > widest(false), 'it looks along z');
 
-  swim(1, { dolphins: 2, guards: 3, guardRadius: 6 });
+  swim(1, { guards: 3, guardRadius: 6 });
   assert.deepEqual(props.count(), {
-    rays: 3, sharks: 0, dolphins: 2, tridents: 0,
+    rays: 3, sharks: 0, dolphins: 0, tridents: 0,
   });
   const line = {
     x0: 0, z0: 0, x1: 0, z1: 9,
@@ -152,23 +152,24 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   });
   swim(0.1);
   assert.deepEqual(props.count(), {
-    rays: 2, sharks: 2, dolphins: 2, tridents: 1,
-  }, 'the pod needs a moment to go');
+    rays: 2, sharks: 2, dolphins: 0, tridents: 1,
+  });
   swim(5);
   const nobody = {
     rays: 0, sharks: 0, dolphins: 0, tridents: 0,
   };
   assert.deepEqual(props.count(), nobody);
-  // A dolphin that leaps comes down on its prey, even if that has moved on.
+  // A dolphin comes down on its prey, even if that has moved on, and then it is gone.
   const target = { root: new THREE.Group(), dead: false };
   target.root.position.set(0, 0, 6);
-  swim(1, { dolphins: 1 });
-  props.leap({
-    target, index: 0, delay: 0.1, seconds: 0.4,
-  });
-  target.root.position.set(3, 0, 6);
-  swim(0.48, { dolphins: 1 });
-  assert.ok(whereIs('dolphin').distanceTo(target.root.position) < 1.2);
+  props.dive({ target, from: { x: 0, z: 0 }, seconds: 0.6 });
+  swim(0.3);
+  assert.ok(whereIs('dolphin').y > 2, 'high over everyone');
+  target.root.position.set(1, 0, 6);
+  swim(0.28);
+  assert.ok(whereIs('dolphin').distanceTo(target.root.position) < 1);
+  swim(0.3);
+  assert.deepEqual(props.count(), nobody);
   props.hover({ comes: 0.5, seconds: 3 });
   props.clear();
   swim(0.02);

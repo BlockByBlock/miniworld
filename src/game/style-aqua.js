@@ -1,5 +1,5 @@
 // The Aqua Master, one of the Beastmaster's three ways to fight: an electric ray that stuns,
-// a shark that bites, and dolphins that leap at enemies by themselves. Every attack with key 1
+// a shark that bites, and a dolphin that dives into a crowd. Every attack with key 1
 // leaves the hero with a Charge, and the Storm Ray spends them all. styles.js says which
 // move comes next, and combat.js owns the rules of a single blow. No THREE, no DOM.
 
@@ -16,9 +16,8 @@ const GLIDE_SPEED = 16;
 // How far a ray glides, and how far behind the hero it comes from.
 const GLIDE_METERS = 22;
 const GLIDE_BEHIND = 5;
-const LEAP_SECONDS = 0.45;
-// Between one dolphin of the pod and the next.
-const NEXT_LEAP_SECONDS = 0.16;
+// From the moment a dolphin breaks out of the ground until it comes down.
+const DIVE_SECONDS = 0.6;
 // Between the last shock and the explosion.
 const OVERLOAD_SECONDS = 0.12;
 const FALL_SECONDS = 0.32;
@@ -30,9 +29,9 @@ const BIGGEST_SHARK = 1.9;
 export const createAquaState = () => ({
   // Gathered with key 1, and spent by the Storm Ray.
   charges: 0,
-  // Until the next ray, the next leap of the pod, and the next zap.
+  // Until the next ray, the next dolphin, and the next zap.
   rayWait: 0,
-  podWait: 0,
+  diveWait: 0,
   zapWait: 0,
   // Shots since the last one that was a shark, and attacks since the last trident.
   dryShots: 0,
@@ -161,17 +160,20 @@ export function createAquaStyles({
     }
   }
 
-  // --- the dolphins ---------------------------------------------------------------------
+  // --- the dolphin ----------------------------------------------------------------------
 
-  // Each at somebody else, as long as there are enough.
-  function leap(enemies) {
-    const { pod } = passives();
-    for (let index = 0; index < pod.count; index += 1) {
-      const target = enemies[index % enemies.length];
-      const delay = index * NEXT_LEAP_SECONDS;
-      emit('dolphin-leaps', { target, index, delay, seconds: LEAP_SECONDS });
-      fight.later('dolphin-lands', seaCast(), delay + LEAP_SECONDS, { targetId: target.id });
+  // Onto whoever has the most others around them, or else whoever is closest. It starts
+  // `from` the hero's side, or from where it has just come down.
+  function dive(enemies, { from = heroSpot(), number = 1 } = {}) {
+    const { dive: { radius } } = passives();
+    let [target, most] = [null, 0];
+    for (const enemy of enemies) {
+      const crowd = fight.enemiesNear(enemy, radius).length;
+      if (crowd > most) [target, most] = [enemy, crowd];
     }
+    const { x, z } = positionOf(target);
+    emit('dolphin-dives', { target, from: { x: from.x, z: from.z }, seconds: DIVE_SECONDS });
+    fight.later('dolphin-lands', seaCast(), DIVE_SECONDS, { targetId: target.id, x, z, number });
   }
 
   // --- the trident ----------------------------------------------------------------------
@@ -197,8 +199,8 @@ export function createAquaStyles({
   // What the animals do by themselves, as long as there is somebody to fight.
   function swimOn() {
     const combat = now();
-    const { stunRay, pod, rayGuard } = passives();
-    if (!stunRay && !pod && !rayGuard) return;
+    const { stunRay, dive: diving, rayGuard } = passives();
+    if (!stunRay && !diving && !rayGuard) return;
     const enemies = awake();
     if (enemies.length === 0) return;
     if (stunRay && combat.rayWait === 0) {
@@ -206,9 +208,9 @@ export function createAquaStyles({
       // Whoever the hero is fighting, or else whoever is closest.
       glide(enemies.find(({ id }) => id === combat.streakId) ?? enemies[0]);
     }
-    if (pod && combat.podWait === 0) {
-      combat.podWait = pod.every;
-      leap(enemies);
+    if (diving && combat.diveWait === 0) {
+      combat.diveWait = diving.every;
+      dive(enemies);
     }
     if (rayGuard && combat.zapWait === 0) {
       const near = enemies.filter((enemy) => distanceBetween(heroSpot(), positionOf(enemy)) <= rayGuard.radius);
@@ -252,12 +254,20 @@ export function createAquaStyles({
       emit('ray-passes', { target });
       shock(cast, target, { blow: stunRay, tick: true });
     },
-    'dolphin-lands'(cast, { targetId }) {
-      const { pod } = passives();
-      const target = byId(targetId) ?? awake()[0];
-      if (!pod || !target) return;
-      emit('dolphin-lands', { target, radius: pod.radius ?? 0 });
-      for (const enemy of pod.radius ? fight.enemiesNear(target, pod.radius) : [target]) shock(cast, enemy, { blow: pod, tick: true });
+    'dolphin-lands'(cast, { targetId, x, z, number }) {
+      const { dive: landing } = passives();
+      if (!landing) return;
+      // It follows whoever it is after, and comes down where they were if they are gone.
+      const target = byId(targetId);
+      const spot = target ? positionOf(target) : { x, z };
+      const wet = fight.enemiesNear({ x: spot.x, z: spot.z }, landing.radius);
+      emit('dolphin-lands', { x: spot.x, z: spot.z, radius: landing.radius, enemies: wet });
+      for (const enemy of wet) shock(cast, enemy, { blow: landing, tick: true });
+      if (number >= (landing.dives ?? 1)) return;
+      // On to those who are still dry, if there are any.
+      const left = awake();
+      const dry = left.filter((enemy) => !wet.includes(enemy));
+      if (left.length > 0) dive(dry.length > 0 ? dry : left, { from: { x: spot.x, z: spot.z }, number: number + 1 });
     },
     'storm-ray-strikes'(cast, { index }) {
       const enemies = fight.living();

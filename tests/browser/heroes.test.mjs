@@ -448,7 +448,7 @@ test('with two branches open, a click unlocks one and the other goes dark', { ti
     }
     assert.match((await game.view()).toast, /the bell gives back/i);
     const learned = await page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), [
-      'second_wolf', 'up_again', 'never_enough', 'stun_ray', 'dolphin_pod', 'overload',
+      'second_wolf', 'up_again', 'never_enough', 'stun_ray', 'dolphin_dive', 'overload',
     ].flatMap((id) => [id, id]));
     assert.ok(learned.every(Boolean), `learned ${learned}`);
     await page.keyboard.press('r');
