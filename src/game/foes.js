@@ -6,14 +6,19 @@
 // reports what happened through `emit`; the callers move bodies and draw things.
 
 import { isActive, chooseVictim } from './companions.js';
-import { distanceToLine, lineToward, lineWithin, pointAlong } from './lines.js';
-import { SLOWED_PACE, isDisabled, tickStatuses } from './world-rules.js';
+import {
+  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, lineWithin, pointAlong, turnToward,
+} from './lines.js';
+import {
+  SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
+} from './statuses.js';
 
 export const MOVE_TYPES = Object.freeze([
   'circle', 'line', 'ring', 'burst', 'leap', 'charge', 'blink', 'summon', 'heal', 'shield',
 ]);
 
-const BODY_RADIUS = 0.45;
+// Ogres and their like, which even an ultimate does not fell at once.
+const TOUGH_HP = 300;
 // Enemies notice the hero one by one, and all of them after a while.
 const SIGHT = 7.5;
 const PACK_SIGHT = 4.5;
@@ -22,6 +27,8 @@ const PATIENCE = 5;
 const WAVE_LEFT = 1;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
+// Moves that carry whoever makes them across the room.
+const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
 const CHARGE_BLOCKED = 0.62;
 
@@ -43,6 +50,7 @@ export function createFoeState(spawn, profile) {
     calledBy: spawn.calledBy ?? null,
     boss: profile.boss === true,
     champion: profile.champion === true,
+    tough: profile.maxHp >= TOUGH_HP,
     dead: false,
     awake: false,
     // Something in disguise shows its teeth once.
@@ -57,13 +65,7 @@ export function createFoeState(spawn, profile) {
     attackLock: 0,
     moveTimers: (profile.moves ?? []).map((move) => move.first ?? move.cooldown * 0.5),
     moveCount: 0,
-    frozenTimer: 0,
-    stunTimer: 0,
-    slowTimer: 0,
-    burnTimer: 0,
-    burnDps: 0,
-    burnTickAccum: 0,
-    burnCarry: 0,
+    ...clearStatuses({}),
     pendingEnemyAttack: null,
     victim: null,
   };
@@ -75,7 +77,7 @@ export function createFoeState(spawn, profile) {
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included
 // positionOf(e)    { x, z } of 'hero', a companion, or an enemy
-// combat           { victimsFor, hurt, hurtFoe, snare, mightOf }
+// combat           { victimsFor, paceOf, walkPace, hurt, hurtFoe, snare, mightOf }
 // host             { move(foe, dx, dz, { ghost }) -> distance covered,
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
@@ -83,8 +85,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   let sinceEntry = 0;
   let traps = [];
 
-  const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.z - second.z);
-  const living = () => listFoes().filter((foe) => foe.roomId === roomId && !foe.dead && !foe.dormant);
+  const isHere = (foe) => foe.roomId === roomId && !foe.dead && !foe.dormant;
+  const living = () => listFoes().filter(isHere);
   const profileOf = (foe) => profiles[foe.profileKey];
 
   // --- attacks ---------------------------------------------------------------
@@ -92,7 +94,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   function shapesFor(foe, move, victim) {
     const self = positionOf(foe);
     const aim = positionOf(victim);
-    const turn = Math.atan2(aim.x - self.x, aim.z - self.z);
+    const turn = turnToward(self, aim);
     const count = move.count ?? 1;
     switch (move.type) {
       case 'circle': case 'leap': {
@@ -157,11 +159,13 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       }
     }
     emit('struck', { foe, attack, hitHero: caught.includes('hero') });
+    // Whatever comes from someone who keeps away is an arrow or a spell.
+    const isMissile = Boolean(foe) && profileOf(foe).stands === 'far';
     for (const victim of caught) {
-      if (victim === 'hero' && move.snare) combat.snare(move.snare);
+      if (victim === 'hero' && move.snare) combat.snare(move.snare, { isMissile });
       if (attack.damage > 0) {
         combat.hurt(victim, attack.damage * might, {
-          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true,
+          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isMissile,
         });
       }
     }
@@ -230,9 +234,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function wake(foe) {
-    Object.assign(foe, {
-      dead: false, dormant: false, hp: foe.maxHp, attackCooldown: 0.8, attackLock: 0.6,
-      pendingEnemyAttack: null, frozenTimer: 0, stunTimer: 0, slowTimer: 0, burnTimer: 0,
+    Object.assign(clearStatuses(foe), {
+      dead: false, dormant: false, hp: foe.maxHp, attackCooldown: 0.8, attackLock: 0.6, pendingEnemyAttack: null,
     });
   }
 
@@ -257,6 +260,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   // Starts a move if it makes sense now. Returns whether it did.
   function tryMove(foe, move, victim, distance) {
     if ((move.phase ?? 0) > foe.phase) return false;
+    // Nobody leaps with a bolt through their foot.
+    if (foe.rootTimer > 0 && CROSSINGS.has(move.type)) return false;
     if (move.type === 'heal') {
       const ally = weakestAlly(foe);
       if (!ally) return false;
@@ -287,7 +292,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       const aim = positionOf(prey);
       const from = positionOf(foe);
       if (distanceBetween(from, aim) < 3) return false;
-      const turn = Math.atan2(aim.x - from.x, aim.z - from.z);
+      const turn = turnToward(from, aim);
       const left = { x: from.x, z: from.z };
       const spot = pointAlong(aim, turn, 1.3);
       host.place(foe, spot.x, spot.z);
@@ -305,6 +310,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   // --- one enemy -------------------------------------------------------------
 
   function walk(foe, aim, sign, delta, speed) {
+    if (foe.rootTimer > 0) {
+      host.act(foe, 'idle');
+      return;
+    }
     const self = positionOf(foe);
     const distance = distanceBetween(self, aim) || 1;
     const step = speed * (foe.slowTimer > 0 ? SLOWED_PACE : 1) * delta * sign;
@@ -314,7 +323,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function notice(foe, distance) {
-    const seesFriend = () => living().some((other) => other.awake && other !== foe
+    // Not living(), which would make a new list for every sleeper in every step.
+    const seesFriend = () => listFoes().some((other) => isHere(other) && other.awake && other !== foe
       && distanceBetween(positionOf(other), positionOf(foe)) < PACK_SIGHT);
     const sight = profileOf(foe).sight ?? SIGHT;
     // Something in disguise waits for its prey to come close.
@@ -337,9 +347,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     emit('phase', { foe, phase: foe.phase, label: next.label });
   }
 
-  function stepFoe(foe, delta) {
+  function stepFoe(foe, seconds) {
     const profile = profileOf(foe);
-    tickStatuses(foe, delta);
+    tickStatuses(foe, seconds);
+    // Time may pass more slowly for some of them.
+    const delta = seconds * combat.paceOf(foe);
     foe.attackCooldown = Math.max(0, foe.attackCooldown - delta);
     foe.attackLock = Math.max(0, foe.attackLock - delta);
     const self = positionOf(foe);
@@ -387,7 +399,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     const speed = profile.speed * swift;
     if (distance > profile.desiredRange) {
-      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1));
+      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1) * combat.walkPace());
       return;
     }
     if (profile.stands === 'far' && distance < profile.desiredRange - 1.6) {
@@ -453,9 +465,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   function callWaves() {
+    // Most steps have no later wave to think about, and then this makes no lists.
+    if (!listFoes().some((foe) => foe.roomId === roomId && foe.dormant && isGuardian(foe))) return;
     const guardians = listFoes().filter((foe) => foe.roomId === roomId && isGuardian(foe));
     const waiting = guardians.filter(({ dormant }) => dormant);
-    if (waiting.length === 0 || guardians.length - waiting.length > WAVE_LEFT) return;
+    if (guardians.length - waiting.length > WAVE_LEFT) return;
     const next = Math.min(...waiting.map(({ wave }) => wave));
     const arriving = waiting.filter(({ wave }) => wave === next);
     for (const foe of arriving) {

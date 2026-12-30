@@ -5,13 +5,24 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
 import { clipsFor } from '../src/foe-bodies.js';
+import { ultimatePicture } from '../src/game/heroes.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
+// Makes each mistake in a fresh copy of the data, which must then be refused with
+// the message beside it. `part` picks what the mistakes are about.
+function refuses(mistakes, part = (copy) => copy) {
+  for (const [spoil, message] of mistakes) {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(part(copy));
+    assert.throws(() => validateWorldData(copy), message);
+  }
+}
+
 test('loads the canonical registry and derives runtime maps', () => {
-  assert.equal(WORLD_DATA.rooms.length, 22);
-  assert.equal(WORLD_DATA.corridors.length, 23);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 116);
+  assert.equal(WORLD_DATA.rooms.length, 44);
+  assert.equal(WORLD_DATA.corridors.length, 43);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 135);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -20,17 +31,18 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 8);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 23);
-  assert.equal(Object.keys(WORLD_DATA.encounters).length, 18);
-  assert.equal(WORLD_DATA.chests.length, 10);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 13);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
+  assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
+  assert.equal(WORLD_DATA.chests.length, 20);
   assert.equal(WORLD_DATA.town.placements.length, 56);
-  assert.equal(WORLD_DATA.town.npcs.length, 3);
+  assert.equal(WORLD_DATA.town.npcs.length, 4);
+  assert.equal(WORLD_DATA.tales.length, 7);
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
-  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit6');
+  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit5');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
     { ...WORLD_DATA.raw.rooms[0].bounds, id: 'entrance', label: 'Entrance Vault', branch: null, openings: { north: [[-4, 4]] } },
@@ -41,7 +53,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'key3', 'heal', 'guard', 'signature', 'key7', 'key8']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
   assert.deepEqual(Object.keys(WORLD_DATA.items), [
     'healingDraft',
     'ossuaryEdge',
@@ -51,20 +63,26 @@ test('exposes the runtime content contracts', () => {
     'greedTooth',
     'broodFang',
     'wardenRelic',
+    'tidecutter',
+    'barnacleShell',
+    'powderHorn',
+    'widowLamp',
+    'fathomPearl',
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
-  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake']);
+  assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
     .filter(([, groups]) => groups.some(({ foes }) => foes.some(([id]) => bosses.includes(id)))).map(([id]) => id);
-  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones']);
+  assert.deepEqual(homes, ['westCourt', 'eastCourt', 'wardenKeep', 'forestStones', 'shoreCamp', 'shoreHarbor', 'shoreWreck', 'ravenSquare']);
   assert.equal(WORLD_DATA.chests.some(({ id }) => id === 'warden-spoils'), true);
   assert.deepEqual(WORLD_DATA.town.npcs.map(({ name }) => name), [
     'Ranger Rowan',
     'Guard Elin',
     'Tinker Vale',
+    'Wren',
   ]);
 });
 
@@ -152,11 +170,7 @@ test('rejects gates, stairs, and bells that would trap a player', () => {
     [(copy) => { copy.encounters.westGate[0].foes[0][1] = 40; }, /encounters\.westGate/],
     [(copy) => { copy.encounters.nowhere = copy.encounters.westGate; }, /encounters\.nowhere/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes);
 });
 
 test('rejects enemies that would break or quietly do nothing in a fight', () => {
@@ -183,11 +197,7 @@ test('rejects enemies that would break or quietly do nothing in a fight', () => 
     [(profiles) => { profiles.warden.blow = 7; }, /warden\.blow/],
     [(profiles) => { profiles.guard.loot = 'crown'; }, /unknown item crown/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy.enemyProfiles);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes, ({ enemyProfiles }) => enemyProfiles);
 });
 
 test('a champion waits behind a sign, and nothing else does', () => {
@@ -211,6 +221,25 @@ test('loading bounds preserves the validated progression corridor identity and e
   assert.deepEqual(world.corridorById.get('north-corridor')?.connects, ['hub', 'northHall']);
 });
 
+test('the shore stands on its own: no way in from the crypt, and no room that nobody can reach', () => {
+  const corridor = (copy, id) => copy.corridors.find((candidate) => candidate.id === id);
+  const room = (copy, id) => copy.rooms.find((candidate) => candidate.id === id);
+  const mistakes = [
+    [(copy) => { copy.passages[0].to = { roomId: 'shoreLanding', position: [28, -219] }; }, /passages\[0\]\.to: must not join two journeys/],
+    [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'coast-hold')), 1); }, /no way leads to shoreHold/],
+    [(copy) => { delete corridor(copy, 'coast-road').needs; }, /no gate needs both-halves/],
+    [(copy) => { room(copy, 'shoreDunes').region = 'forest'; }, /rooms\[\d+\]\.region/],
+    [(copy) => { room(copy, 'ravenYard').region = 'shore'; }, /rooms\[\d+\]\.region: a room of the ravenrest journey/],
+    [(copy) => { corridor(copy, 'raven-gate').connects[0] = 'shoreRoad'; }, /must not join two journeys/],
+    [(copy) => { copy.corridors.splice(copy.corridors.indexOf(corridor(copy, 'raven-forge')), 1); }, /no way leads to ravenForge/],
+    [(copy) => { delete corridor(copy, 'raven-square').needs; }, /no gate needs everyone-safe/],
+    [(copy) => { copy.chests.find(({ id }) => id === 'crown-rest').roomId = 'ravenStreet'; }, /crown-rest/],
+    [(copy) => { room(copy, 'shoreRoad').bounds.minX = -60; }, /shore journey starts and ends inside shoreRoad/],
+    [(copy) => { copy.chests.find(({ id }) => id === 'captain-chest').roomId = 'shoreHold'; }, /captain-chest/],
+  ];
+  refuses(mistakes);
+});
+
 test('rejects malformed town placements', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.town.placements = null;
@@ -221,6 +250,43 @@ test('rejects malformed town NPCs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   delete copy.town.npcs;
   assert.throws(() => validateWorldData(copy), /town\.npcs.*array/i);
+});
+
+test('somebody in the village can always move the story on', () => {
+  const villager = (copy, name) => copy.town.npcs.find((npc) => npc.name === name);
+  const mistakes = [
+    [(copy) => { villager(copy, 'Wren').chapter = 'shore'; }, /nobody is the Lost hero in chapter home/],
+    [(copy) => { villager(copy, 'Guard Elin').chapter = 'crypt'; }, /nobody is the Town guard in chapter shore/],
+    [(copy) => { villager(copy, 'Ranger Rowan').role = 'Baker'; }, /nobody is the Hunter in chapter crypt/],
+    [(copy) => { villager(copy, 'Wren').chapter = 'encore'; }, /town\.npcs\[3\]\.chapter/],
+    [(copy) => { villager(copy, 'Wren').tint = 'blue'; }, /town\.npcs\[3\]\.tint/],
+  ];
+  refuses(mistakes);
+});
+
+test('rejects notes and strangers that nobody could read or meet', () => {
+  const giver = (copy) => copy.tales.find(({ gift }) => gift);
+  const mistakes = [
+    [(copy) => { delete copy.tales; }, /tales: is required/],
+    [(copy) => { copy.tales[0].position = [99, 0]; }, /tales\[0\]\.position/],
+    [(copy) => { copy.tales[0].roomId = 'attic'; }, /tales\[0\]\.position/],
+    [(copy) => { copy.tales[0].lines = []; }, /tales\[0\]\.lines/],
+    [(copy) => { copy.tales[0].lines = ['']; }, /tales\[0\]\.lines/],
+    [(copy) => { copy.tales[0].kind = 'song'; }, /tales\[0\]\.kind/],
+    [(copy) => { copy.tales[1].id = copy.tales[0].id; }, /tales.*duplicate/i],
+    [(copy) => { copy.tales[1] = null; }, /tales\[1\]/],
+    [(copy) => { copy.tales[2].assetKey = 'nobody'; }, /tales\[2\]\.assetKey/],
+    [(copy) => { copy.tales[2].from = [0, 0]; }, /tales\[2\]\.from/],
+    [(copy) => { delete copy.tales[2].height; }, /tales\[2\]\.height/],
+    [(copy) => { giver(copy).gift = 'arrows'; }, /tales\[4\]\.gift/],
+    [(copy) => { giver(copy).gift.effect = 'luck'; }, /tales\[4\]\.gift\.effect/],
+    [(copy) => { giver(copy).gift.amount = 12; }, /tales\[4\]\.gift\.amount/],
+    [(copy) => { delete giver(copy).gift.text; }, /tales\[4\]\.gift\.text/],
+    [(copy) => { delete copy.encounters.ravenYard; }, /tales\[4\]\.gift: nobody guards the room/],
+    [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
+    [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
+  ];
+  refuses(mistakes);
 });
 
 test('rejects reserved progression chest mismatches', () => {
@@ -261,6 +327,14 @@ test('all canonical asset files exist under public', () => {
   };
   collectFiles(fileURLToPath(new URL('../public/assets/', import.meta.url)), '/assets');
   validateWorldData(WORLD_DATA.raw, { assetPaths: publicAssetPaths });
+  // An ultimate has its picture under its own name.
+  const unseen = new Set(publicAssetPaths);
+  unseen.delete('/assets/ultimates/timeStop.webp');
+  assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
+  // Pictures that the page and the code name themselves.
+  const named = ['../index.html', '../src/main.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  assert.ok(named.length >= 10, `found ${named}`);
+  for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 
   const copy = structuredClone(WORLD_DATA.raw);
   copy.heroes.roster.mage.portrait = '/assets/portraits/wizard.webp';
@@ -281,17 +355,64 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
     [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
-    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 skills each/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].effect = {}; }, /does nothing/],
-    [({ roster }) => { roster.knight.tree[0].skills[3].cost = 1.5; }, /whole number of points/],
-    [({ roster }) => { delete roster.knight.tree[0].skills[1].effect.abilities.key3.width; }, /blade_rush.*width.*required/],
-    [({ roster }) => { roster.mage.tree[2].skills[1].effect.companions = []; }, /unknown companion image/],
-    [({ roster }) => { roster.mage.tree[2].skills[3].effect.companionStats = { wolf: { height: 2 } }; }, /does not have/],
+    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels[1] = {}; }, /second_wolf\.levels\[1\].*does nothing/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with one more each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with one more each/],
+    [({ roster }) => { const [first, second] = roster.beastmaster.tree[0].skills[0].versions; second.id = first.id; }, /versions.*need different ids/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[1].id = 'big.bite'; }, /without a dot/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[3].improves = 'up_again'; }, /improves.*earlier skill of the same branch/],
+    // Words that promise what the ability does not have, or leave out what changed.
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'Bites for {interrupt.damag} more.'; }, /has a number it cannot find/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'It hurts.'; }, /says the same at level 2/],
+    [(heroes) => { heroes.pointsPerLevel = 0; }, /pointsPerLevel.*whole number/],
+    // Whoever can have everything has nothing to choose.
+    [(heroes) => { heroes.pointsPerLevel = 9; }, /could learn everything/],
+    [(heroes) => { delete heroes.growth.damage; }, /heroes\.growth/],
+    [(heroes) => { heroes.charge.boss = 0; }, /heroes\.charge/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[4].levels[0].abilities.skill1.seconds; }, /perfect_moment.*seconds.*required/],
+    [({ roster }) => { delete roster.knight.tree[0].ultimate; }, /an ultimate each/],
+    [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
+    [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
+    [({ roster }) => { roster.knight.tree[0].skills[4].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
+    [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
+    [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.tree[1].skills[0].effect.abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
-    [({ roster }) => { roster.mage.tree[2].skills[0].effect.passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[4].levels[1].abilities.skill2.chil = { after: 1 }; }, /chil.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
+    // A way to fight, its moves, and its rows.
+    [({ roster }) => { roster.berserker.tree[0].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
+    [({ roster }) => { roster.berserker.tree[0].skills[3].row = 0; }, /row.*3 skills in each row/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].abilities = { skill1: { cooldown: 9 } }; }, /row.*a skill on a key cannot be in the first row/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].versions[0].levels.push({ passives: { maxHpPct: 1 } }); }, /2 versions with one more each/],
+    [({ roster }) => { roster.berserker.tree[1].style.moves.recall.kind = 'boomerang'; }, /unknown ability kind boomerang/],
+    [({ roster }) => { delete roster.berserker.tree[1].style.moves.recall.width; }, /width.*required/],
+    [({ roster }) => { roster.berserker.tree[2].style.moves.jump.perStone = { pct: 0.3 }; }, /perStone/],
+    [({ roster }) => { roster.berserker.tree[2].style.stil = 3; }, /stil.*unknown field/],
+    [({ roster }) => { roster.berserker.tree[0].style.text = 'Costs {moves.cut9.costPct%}.'; }, /style.*has a number it cannot find/],
+    [({ roster }) => { delete roster.berserker.tree[2].skills.find(({ id }) => id === 'rock_hard').onlyWith; }, /onlyWith.*has to say what it works with/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
+    [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
+    [({ roster }) => { delete roster.knight.tree[1].style.moves.charge.vsDazed; }, /vsDazed.*required/],
+    [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
+    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
+    [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
+    [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
+    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
+    [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.roams = 0; }, /roams/],
+    [({ roster }) => { roster.beastmaster.tree[1].ultimate.eye = -1; }, /eye/],
+    [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.windWall.pct = 1.2; }, /windWall/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
+    [({ roster }) => { delete roster.mage.style; }, /style/],
+    [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],
+    [({ companions }) => { companions.bull.charge.width = 0; }, /charge/],
+    [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],
@@ -299,11 +420,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.mage.tree[0].skills[0].efect = {}; }, /efect.*unknown field/],
     [({ companions }) => { companions.wolf.role = 'mascot'; }, /companions\.wolf\.role/],
   ];
-  for (const [damage, message] of mistakes) {
-    const copy = structuredClone(WORLD_DATA.raw);
-    damage(copy.heroes);
-    assert.throws(() => validateWorldData(copy), message);
-  }
+  refuses(mistakes, ({ heroes }) => heroes);
 });
 
 test('rejects impossible difficulties', () => {
@@ -316,9 +433,11 @@ const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.me
 
 function clipsIn(assetKey, url = WORLD_DATA.assets[assetKey]) {
   const buffer = readFileSync(publicPath(url));
-  const { asset, animations = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
+  const { asset, animations = [], skins = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
   // A skeleton that moves like another borrows its clips.
   if (asset.extras?.clipsFrom) return clipsIn(null, asset.extras.clipsFrom);
+  // So does anyone with a skeleton like a hero's and no clips of their own.
+  if (animations.length === 0 && skins.length > 0) return clipsIn('heroClips');
   return new Set(animations.map(({ name }) => name));
 }
 
@@ -333,22 +452,34 @@ test('every enemy has all the clips its body plays', () => {
   }
 });
 
+test('no two skills, versions, or ultimates of a hero share a name', () => {
+  for (const { name, tree } of Object.values(WORLD_DATA.heroes.roster)) {
+    const names = tree.flatMap(({ skills, ultimate }) => [ultimate, ...skills, ...skills.flatMap(({ versions }) => versions)]).map((part) => part.name);
+    assert.deepEqual(names.filter((other, index) => names.indexOf(other) !== index), [], name);
+  }
+});
+
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
   const { heal, roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
     const skills = hero.tree.flatMap((branch) => branch.skills);
-    const learned = skills.flatMap(({ effect }) => Object.values(effect.abilities ?? {})).filter(({ kind }) => kind);
-    assert.equal(learned.length, 3);
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...hero.signatures, ...learned]) {
-      assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
-      assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
+    const levels = skills.flatMap((skill) => [skill, ...skill.versions]).flatMap((part) => part.levels);
+    // A level names a clip or an icon only where it changes one.
+    const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
+    assert.ok(learned.length >= 3);
+    const moves = [hero, ...hero.tree, ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
+    const ultimates = hero.tree.map(({ ultimate }) => ultimate);
+    for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
+      if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
+      if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }
     for (const { name, icon } of skills) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
   }
   for (const { name, assetKey, clips } of Object.values(companions)) {
-    const available = assetKey === 'mage' ? heroClips : clipsIn(assetKey);
-    for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
+    const available = Object.values(roster).some((hero) => hero.assetKey === assetKey) ? heroClips : clipsIn(assetKey);
+    for (const clip of Object.values(clips ?? {})) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
   }
 });

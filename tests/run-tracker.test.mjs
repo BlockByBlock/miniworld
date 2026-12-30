@@ -111,7 +111,7 @@ test('a resumed delve keeps its time and stats, and one without saved stats clai
 
   const storage = createMemoryStorage();
   const { record } = recordDeedProgress(storage, { cleared: true, clearSeconds: null });
-  assert.deepEqual(record, { unlocked: [], bestClearSeconds: null, clears: 1, clearedHeroes: [] });
+  assert.deepEqual(record, { unlocked: [], bestJourneySeconds: null, clears: 1, clearedHeroes: [] });
 });
 
 test('practice meter computes sliding DPS and resets cleanly', () => {
@@ -131,7 +131,7 @@ test('practice meter computes sliding DPS and resets cleanly', () => {
 
 test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero progress', () => {
   const storage = createMemoryStorage();
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedHeroes: [] });
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestJourneySeconds: null, clears: 0, clearedHeroes: [] });
 
   const first = recordDeedProgress(storage, {
     earnedIds: ['untouched', 'speedrun', 'invalid_id', 'untouched'],
@@ -141,7 +141,7 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
   assert.deepEqual(first.newlyUnlocked, ['untouched', 'speedrun']);
   assert.deepEqual(first.record, {
     unlocked: ['untouched', 'speedrun'],
-    bestClearSeconds: 245.7,
+    bestJourneySeconds: 245.7,
     clears: 1,
     clearedHeroes: ['knight'],
   });
@@ -154,7 +154,7 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
   assert.deepEqual(second.newlyUnlocked, ['no_heal']);
   assert.deepEqual(second.record, {
     unlocked: ['untouched', 'speedrun', 'no_heal'],
-    bestClearSeconds: 198.2,
+    bestJourneySeconds: 198.2,
     clears: 2,
     clearedHeroes: ['knight', 'mage'],
   });
@@ -163,14 +163,14 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
   const third = recordDeedProgress(storage, { clearSeconds: 310, heroId: 'beastmaster' });
   assert.deepEqual(third.newlyUnlocked, []);
   const fourth = recordDeedProgress(storage, { clearSeconds: 300, heroId: 'berserker' });
-  assert.equal(fourth.record.bestClearSeconds, 198.2);
+  assert.equal(fourth.record.bestJourneySeconds, 198.2);
   assert.equal(fourth.record.clears, 4);
   assert.deepEqual(fourth.newlyUnlocked, ['all_heroes']);
 
   // Clears and deeds from before heroes existed still count.
   storage.setItem(DEEDS_KEY, JSON.stringify({ unlocked: ['oathmaster'], clears: 5, clearedOaths: ['vanguard', 'pyromancy', 'rimeguard'] }));
   assert.deepEqual(readDeeds(storage), {
-    unlocked: ['oathmaster'], bestClearSeconds: null, clears: 5, clearedHeroes: ['knight', 'mage'],
+    unlocked: ['oathmaster'], bestJourneySeconds: null, clears: 5, clearedHeroes: ['knight', 'mage'],
   });
 
   // Heroic victory evaluates heroic_clear deed cleanly.
@@ -178,26 +178,28 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
   tracker.reset(0);
   const standardDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'standard' });
   const heroicDeeds = tracker.evaluateVictoryDeeds(100, { difficulty: 'heroic' });
-  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 2 }).includes('champions'), false);
-  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 3 }).includes('champions'), true);
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 5 }).includes('champions'), false);
+  assert.equal(tracker.evaluateVictoryDeeds(100, { champions: 6 }).includes('champions'), true);
   assert.equal(standardDeeds.includes('heroic_clear'), false);
   assert.equal(heroicDeeds.includes('heroic_clear'), true);
 
   storage.setItem(DEEDS_KEY, '{corrupt');
-  assert.deepEqual(readDeeds(storage), { unlocked: [], bestClearSeconds: null, clears: 0, clearedHeroes: [] });
-  assert.deepEqual(normalizeDeedRecord({ unlocked: ['no_heal'], clears: -2, bestClearSeconds: -1 }), {
+  assert.deepEqual(readDeeds(storage), { unlocked: [], bestJourneySeconds: null, clears: 0, clearedHeroes: [] });
+  assert.deepEqual(normalizeDeedRecord({ unlocked: ['no_heal'], clears: -2, bestJourneySeconds: -1 }), {
     unlocked: ['no_heal'],
-    bestClearSeconds: null,
+    bestJourneySeconds: null,
     clears: 0,
     clearedHeroes: [],
   });
+  // Times from before the shore was part of the way do not count.
+  assert.equal(normalizeDeedRecord({ clears: 3, bestClearSeconds: 312 }).bestJourneySeconds, null);
   assert.equal(DEED_DEFS.filter(({ retired }) => !retired).length, 7);
 });
 
 test('builds Encounter Journal directly from WORLD_DATA including the heroes', () => {
   const journal = buildEncounterJournal(WORLD_DATA);
   assert.deepEqual(journal.heroes.map(({ name }) => name), ['Knight', 'Mage', 'Berserker', 'Beastmaster']);
-  assert.equal(journal.heroes[1].signature, 'Pyroclasm or Glacial Nova');
+  assert.equal(journal.heroes[1].signature, 'Gravity Well');
   assert.deepEqual(journal.guardians.map(({ id }) => id).sort(), Object.keys(WORLD_DATA.enemyProfiles).sort(), 'every enemy is in the journal');
   assert.equal(journal.relics.length, Object.keys(WORLD_DATA.items).length);
   assert.ok(journal.guardians.some((entry) => entry.name === 'Crypt Warden'));

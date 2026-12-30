@@ -12,7 +12,6 @@ import {
   createFrameCadence,
   createFrameSampler,
   createSceneryWatch,
-  createSlotPool,
   detectSoftwareRenderer,
   evaluateAssetBudget,
   evaluateFrameBudget,
@@ -77,22 +76,6 @@ test('keeps the five visible hub and branch lights and truncates overflow', () =
   assert.equal(collectDungeonLightRecipes(['hub', 'westGate'], recipes, 5).length, 5);
   const overflow = collectDungeonLightRecipes(['hub', 'westGate'], recipes, 3);
   assert.deepEqual(overflow.map((recipe) => recipe.id), ['hub-1', 'hub-2', 'hub-3']);
-});
-
-test('reuses released slots but never hands out a live slot twice', () => {
-  let created = 0;
-  const pool = createSlotPool(() => ({ id: ++created }));
-  const first = pool.acquire();
-  const second = pool.acquire();
-
-  assert.notEqual(first, second);
-  const third = pool.acquire();
-  assert.notEqual(third, first);
-  assert.notEqual(third, second);
-
-  pool.release(second);
-  assert.equal(pool.acquire(), second);
-  assert.equal(created, 3);
 });
 
 test('fails a profiling route step when the target is unreachable', async () => {

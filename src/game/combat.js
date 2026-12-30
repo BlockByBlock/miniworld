@@ -1,25 +1,30 @@
 // Combat rules shared by the rendered game and the headless core: what each
 // ability does, how damage is worked out, and what a hit does to its target.
+// What a skill leaves on the floor or in the air is in lasting.js, how key 1 goes from
+// one move to the next in styles.js, and the one great skill of a run in ultimate.js.
 //
 // The engine changes plain state and reports what happened through `emit`. The
 // rendered game turns those reports into effects and sound; the headless core
 // records them. A rule belongs here, never in one of the two callers.
 
 import {
-  companionMaxHp, createCompanion, isActive, reviveCompanions, stepCompanions,
+  companionMaxHp, createCompanion, getUp, isActive, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
-import { distanceToLine, lineToward, pointAlong } from './lines.js';
+import { createLasting } from './lasting.js';
+import {
+  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
+} from './lines.js';
 import { needsTarget } from './heroes.js';
 import {
-  ISOLATED_RADIUS,
-  advanceBurn,
-  clearBurn,
-  difficultyMultipliers,
-  igniteTarget,
-  isInterruptibleAttack,
-} from './world-rules.js';
+  WOUNDS, advanceWound, clearStatuses, exposureOf, wound,
+} from './statuses.js';
+import { createStyleState, createStyles } from './styles.js';
+import { createUltimate } from './ultimate.js';
+import { difficultyMultipliers, isInterruptibleAttack } from './world-rules.js';
 
 const MIN_COOLDOWN = 0.3;
+// Only for a hero who races ahead of time.
+const RACING_COOLDOWN = 0.1;
 const WARD_DAMAGE_MULT = 1.4;
 const WARD_SPEED_MULT = 1.25;
 // A rush has to end next to its target; a wall in the way makes it miss.
@@ -29,99 +34,210 @@ export const RUSH_STOP_DISTANCE = 1.7;
 const RANGE_GRACE = 0.6;
 // How far beyond reach the hero follows an enemy before choosing another.
 const FOLLOW_DISTANCE = 1.5;
-// A line or a shape on the floor catches whoever stands on its edge.
-const BODY_RADIUS = 0.45;
 // A level gained in a fight is a second wind.
 const LEVEL_HEAL_PCT = 0.25;
 const ECHO_SECONDS = 0.35;
-const METEOR_FALL_SECONDS = 0.45;
-// Being struck back needs the attacker close by.
-const RIPOSTE_REACH = 4;
 const STAGGER_SECONDS = 0.28;
+// Whoever was stunned is easy prey for this much longer.
+const DAZE_SECONDS = 1.5;
 const SNARED_PACE = 0.45;
+// A charging beast stops a little behind the enemy it was after.
+const CHARGE_BEYOND = 1.6;
+// Thick blood runs faster the more of it is lost.
+const REGEN_WHEN_HURT = 2;
+// Swings never get faster than this, however much speeds them up.
+const FASTEST_SWING = 0.22;
+const ACROSS_THE_ROOM = 40;
+// Whoever is dragged toward the hero ends up this close.
+const DRAW_STOPS = 2;
+// What an echo can repeat.
+const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
+// These go on without the enemy they were meant for.
+const LANDS_ANYWAY = new Set([
+  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'dive', 'bigBolt', 'rain',
+]);
 
 // Bosses and champions shrug off part of what stops anyone else.
-const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seconds : effect.seconds);
+const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seconds / 2 : effect.seconds);
+
+// Seconds left of what the hero is under, or of what they have to wait for.
+const TIMERS = [
+  'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
+  'wild', 'alpha', 'bow', 'gust', 'hawkWait', 'thunderWait', 'cutsWait',
+];
 
 export function createCombatState() {
   return {
-    frenzy: 0,
-    lifesteal: 0,
-    shelter: 0,
-    surge: 0,
-    packFrenzy: 0,
+    ...createStyleState(),
+    ...Object.fromEntries(TIMERS.map((timer) => [timer, 0])),
+    // Key 1, spells, kills, and whatever was called or placed, all counted from the start.
     attackCount: 0,
-    summonCount: 0,
-    wall: 0,
-    empowered: 0,
     spellCount: 0,
-    lastStandRoom: null,
-    // Caught in a web, or in someone's curse.
-    snared: 0,
+    killCount: 0,
+    summonCount: 0,
+    // Key 1 on the same enemy without a break.
+    streakId: null,
+    streak: 0,
+    // Health that is not a whole point yet.
+    trickle: 0,
     // What lies on the floor for a while, and what is still about to happen.
     // Both hold plain data only, so a run can be saved in the middle of them.
     zones: [],
     pending: [],
+    // How full the bar for the ultimate is, from 0 to 1, and the one under way.
+    charge: 0,
+    ultimate: null,
   };
 }
 
 // getState()       { playerHp, playerMaxHp, playerBuffTimer, actionCooldowns, difficulty,
 //                    signatureUnlocked, combat, companions, level, currentRoomId }
 // getKit()         resolveKit() result
+// renewKit()       resolves the kit again, because the hero has reached a new level
 // getRelic()       equipped item definition or null
 // getLevel()       the level the experience so far is worth
+// giftOf(effect)   what the people saved in Ravenrest add, see giftBonus()
 // listEnemies()    every enemy, dead ones included
 // canReach(enemy)  whether the enemy is in a room that is open to the hero
-// positionOf(e)    { x, z } of the hero ('hero'), an enemy, or a companion
-// launch(slot, ability, target, arrive)  sends a bolt and calls arrive() when it lands
+// positionOf(e)    { x, z } of the hero ('hero'), an enemy, a companion, or a plain { x, z }
+// launch(slot, ability, target, arrive, { echo })  sends a bolt, and calls arrive() when
+//                  it lands
 // companionHost    movement callbacks for stepCompanions()
 // placeCompanion(companion)  gives a new or returning companion its position
-// field            { moveHero(x, z, { how }), pushEnemy(enemy, dx, dz),
-//                    putCompanion(companion, x, z), heading() }, where heading() is
-//                    the turn the player steers toward, or null
+// field            { moveHero(x, z), pushEnemy(enemy, dx, dz),
+//                    putCompanion(companion, x, z), runCompanion(companion, dx, dz),
+//                    isInRoom(companion) says whether it is in the room with the hero }
+//
+// A `cast` is one use of an ability: { slot, move, ability, power, echo }. `move`
+// says which one of the chain on key 1 it is, and `power` multiplies its damage. An echo
+// is a spell from a moment ago, going off again by itself.
 export function createCombat({
-  getState, getKit, getRelic, getLevel, difficulties, listEnemies, canReach, positionOf,
-  launch, companionHost, placeCompanion, field, emit,
+  getState, getKit, renewKit = () => {}, getRelic, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
+  positionOf, launch, companionHost, placeCompanion, field, emit,
 }) {
   // The enemy the hero last struck. Strikers go for it first.
   let focus = null;
-  // Who fell in this burst of ice, and how many bursts are going off inside it.
-  const fallen = [];
-  let bursting = 0;
 
-  const abilityFor = (slot) => getKit().abilities[slot];
+  // Key 1 can be a chain of moves: the one that comes next, or the one asked for.
+  function abilityFor(slot, move = null) {
+    const { abilities, chain, loaned } = getKit();
+    if (slot !== 'attack' || !chain) return abilities[slot];
+    const id = move ?? styles.comingMove();
+    return chain.find((one) => one.id === id) ?? loaned[id];
+  }
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
-  const distanceTo = (enemy, from = 'hero') => {
-    const a = positionOf(from);
-    const b = positionOf(enemy);
-    return Math.hypot(a.x - b.x, a.z - b.z);
-  };
+  const distanceTo = (enemy, from = 'hero') => distanceBetween(positionOf(from), positionOf(enemy));
+
+  const lasting = createLasting({
+    getState,
+    getKit,
+    positionOf,
+    field,
+    emit,
+    fight: {
+      abilityFor,
+      living,
+      enemiesNear,
+      enemiesAlong,
+      hit,
+      strikeAgain: strikeAll,
+      freeze,
+      release,
+      healHero,
+      aim: (slot) => (needsTarget(abilityFor(slot)) ? pickTarget(slot, focus) : null),
+      ofStyle: (event, cast) => styles.handles(event.type) && (styles.happen(cast, event), true),
+    },
+  });
+  const { later } = lasting;
+
+  const styles = createStyles({
+    getState,
+    getKit,
+    positionOf,
+    field,
+    emit,
+    fight: {
+      abilityFor,
+      living,
+      enemiesNear,
+      enemiesAlong,
+      hit,
+      strikeAt,
+      damageEnemy,
+      wound,
+      freeze,
+      root,
+      stun,
+      expose,
+      healHero,
+      pushAway,
+      fly,
+      later,
+      placeZone: lasting.placeZone,
+      killCount: fallenSoFar,
+      trophies: () => fallenSoFar(({ boss, tough }) => boss || tough),
+      raiseBeasts,
+      healBeasts,
+    },
+  });
+
+  const ultimate = createUltimate({
+    getState,
+    getKit,
+    positionOf,
+    emit,
+    fight: {
+      abilityFor,
+      living,
+      damageEnemy,
+      hitShield: (enemy, amount, info) => hitShield(enemy, amount, info),
+      leaveStatuses,
+      leaveWounds,
+      healEveryone,
+      drawIn,
+      driveOut,
+      getReady: () => { for (const slot of Object.keys(getState().actionCooldowns)) makeReady(slot); },
+    },
+  });
+
+  // --- how fast, how far, and whether at all ----------------------------------
 
   function attackTimeMult(slot) {
-    const { combat } = getState();
-    return slot === 'attack' && combat.frenzy > 0 ? getKit().abilities.signature.attackTimeMult ?? 1 : 1;
+    if (slot !== 'attack') return 1;
+    const frenzied = getState().combat.frenzy > 0 ? getKit().abilities.signature.attackTimeMult ?? 1 : 1;
+    return frenzied / (1 + styles.hastePct());
   }
 
   function cooldownFor(slot) {
     const relicMult = getRelic()?.cooldown?.[slot] ?? 1;
-    const calm = 1 - (getKit().passives.cooldownPct ?? 0);
-    return Math.max(MIN_COOLDOWN, abilityFor(slot).cooldown * relicMult * calm * attackTimeMult(slot));
+    return Math.max(
+      Math.min(styles.isRacing() ? RACING_COOLDOWN : MIN_COOLDOWN, abilityFor(slot).cooldown),
+      abilityFor(slot).cooldown * relicMult * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
+    );
   }
 
-  const windupFor = (slot) => abilityFor(slot).windup * attackTimeMult(slot);
-  const recoveryFor = (slot) => abilityFor(slot).recovery * attackTimeMult(slot);
+  const swingMult = (slot) => Math.max(FASTEST_SWING, attackTimeMult(slot));
+  const windupFor = (slot) => abilityFor(slot).windup * swingMult(slot);
+  const recoveryFor = (slot) => abilityFor(slot).recovery * swingMult(slot);
+
+  // Inside the ice nothing gets through, and nobody walks.
+  const isRooted = () => getState().combat.shell > 0 || ultimate.isPosing();
 
   function moveSpeedMult() {
     const { combat, playerBuffTimer } = getState();
-    const surge = combat.surge > 0 ? getKit().passives.killSurge?.speedPct ?? 0 : 0;
-    return (1 + surge) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
+    if (isRooted()) return 0;
+    return (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
+
+  // Swings reach through the whole room in the shape some ultimates give the hero.
+  const rangeFor = (slot, ability = abilityFor(slot)) => (
+    slot === 'attack' && ultimate.form() ? ACROSS_THE_ROOM : ability.range + styles.reachOf(ability));
 
   // How close an enemy has to be for an ability, or null when that never matters.
   function reachFor(slot) {
     const ability = abilityFor(slot);
     if (!ability) return null;
-    if (needsTarget(ability)) return ability.range;
+    if (needsTarget(ability)) return rangeFor(slot);
     return ability.kind === 'burst' ? ability.radius : null;
   }
 
@@ -145,387 +261,359 @@ export function createCombat({
     const ability = abilityFor(slot);
     if (!ability) return 'not-learned';
     if (slot === 'signature' && !state.signatureUnlocked) return 'locked';
-    if (ability.kind === 'pounce' && beasts().length === 0) return 'no-beasts';
+    if (ability.kind === 'ultimate') return ultimate.blockReason();
+    if (slot === 'attack' && styles.isBusy()) return 'under-way';
     if (needsTarget(ability) && (!target || target.dead || !canReach(target))) return 'invalid-target';
     if (state.actionCooldowns[slot] > 0) return 'cooldown';
-    if (ability.kind === 'heal' && state.playerHp >= state.playerMaxHp && !healsCompanions()) return 'hp-full';
+    if (isRooted() && (ability.rush || ability.kind === 'charge')) return 'rooted';
+    if (ability.kind === 'heal' && state.playerHp >= state.playerMaxHp) return 'hp-full';
     if (target && reachFor(slot) !== null && distanceTo(target) > reachFor(slot)) return 'out-of-range';
     return null;
   }
 
-  function healsCompanions() {
-    return Boolean(getKit().passives.sharedHealing)
-      && getState().companions.some((companion) => isActive(companion) && companion.hp < companion.maxHp);
-  }
+  // --- waiting for an ability ---------------------------------------------------
 
   // The cooldown starts with the wind-up, so a kill caused by the ability can
   // still affect it.
   function begin(slot) {
-    getState().actionCooldowns[slot] = cooldownFor(slot);
+    if (slot === 'attack') styles.setOut();
+    // An ultimate waits for its bar instead.
+    if (abilityFor(slot).kind !== 'ultimate') getState().actionCooldowns[slot] = cooldownFor(slot);
   }
 
-  // Resolves an ability once its wind-up ends. An echo is a spell that the hero
-  // cast a moment ago, going off again by itself.
-  function release(slot, target, { echo = false } = {}) {
-    const ability = abilityFor(slot);
-    const state = getState();
+  function sooner(slot, seconds) {
+    const { actionCooldowns } = getState();
+    if (!(actionCooldowns[slot] > 0)) return;
+    actionCooldowns[slot] = Math.max(0, actionCooldowns[slot] - seconds);
+    if (actionCooldowns[slot] === 0) emit('ready', { slot });
+  }
+  const makeReady = (slot) => sooner(slot, Infinity);
+
+  // --- using an ability -----------------------------------------------------------
+
+  // Resolves an ability once its wind-up ends.
+  function release(slot, target, { echo = false, power = 1, move = null } = {}) {
+    // Key 1 stays the move the hero set out on.
+    const isOwnMove = slot === 'attack' && !echo;
+    if (isOwnMove) styles.setOut();
+    const ability = abilityFor(slot, isOwnMove ? styles.moveTaken() : move);
     // Taken back between the wind-up and now.
     if (!ability) return;
-    if (needsTarget(ability)) {
-      const reach = ability.rush ? RUSH_REACH : ability.range + RANGE_GRACE;
+    if (needsTarget(ability) && !LANDS_ANYWAY.has(ability.kind)) {
+      const reach = ability.rush ? RUSH_REACH : rangeFor(slot, ability) + RANGE_GRACE;
       if (!target || target.dead || !canReach(target) || distanceTo(target) > reach) {
+        if (isOwnMove) styles.giveUp();
         if (!echo) emit('missed', { slot, ability });
         return;
       }
     }
+    const cast = {
+      slot, move: slot === 'attack' && getKit().chain ? ability.id : null, ability, echo, power,
+    };
     emit('released', { slot, ability, target, echo });
-    if (!echo) countSpell(slot, ability);
+    if (!echo) countUse(cast, target);
+    if (styles.isMove(ability)) {
+      if (slot === 'attack' && !echo) {
+        if (target) countSwing(target);
+        ultimate.sweep(facing(target));
+      }
+      styles.use(cast, target);
+    } else {
+      resolve(cast, target);
+    }
+    if (isOwnMove) {
+      styles.followUp(cast, target);
+      styles.nextMove();
+    }
+  }
+
+  function resolve(cast, target) {
+    const { slot, ability } = cast;
+    const state = getState();
+    const { combat } = state;
     switch (ability.kind) {
       case 'melee':
-        strike(slot, target);
+        if (ability.costPct) styles.pay(ability);
+        strike(cast, target);
+        for (let index = 1; index < (ability.flurry?.count ?? 1); index += 1) {
+          later('flurry', cast, index * ability.flurry.every, { targetId: target.id, index });
+        }
         break;
       case 'bolt':
-        launch(slot, ability, target, () => {
-          // A gate may have closed on the target while the bolt was in the air.
-          if (abilityFor(slot) && !target.dead && canReach(target)) {
-            emit('landed', { slot, ability, target });
-            strike(slot, target);
-          }
-        });
+        throwBolts(cast, target);
         break;
       case 'burst':
-        for (const enemy of enemiesNear('hero', ability.radius)) hit(slot, enemy);
-        if (ability.wardSeconds) {
-          state.playerBuffTimer = Math.max(state.playerBuffTimer, ability.wardSeconds);
-          emit('warded', { seconds: ability.wardSeconds });
-        }
-        if (ability.empower) state.combat.empowered = ability.empower.hits;
-        if (ability.spin) {
-          placeZone(slot, positionOf('hero'), { seconds: ability.spin.seconds, every: ability.spin.every, follow: true });
-        }
+        for (const enemy of enemiesNear('hero', ability.radius)) hit(cast, enemy);
         break;
       case 'blast':
-        for (const enemy of enemiesNear(target, ability.radius)) hit(slot, enemy);
+        for (const enemy of enemiesNear(target, ability.radius)) hit(cast, enemy);
         break;
-      case 'line':
-        strikeLines(slot, ability, target);
+      case 'zone':
+        leaveZone(cast, target);
         break;
-      case 'zone': {
-        const spot = ability.at === 'target' ? target : 'hero';
-        const { x, z } = positionOf(spot);
-        placeZone(slot, { x, z }, { seconds: ability.seconds, every: ability.every, turn: facing(target) });
-        if (ability.impact) {
-          const landing = { ...ability, ...ability.impact };
-          for (const enemy of enemiesNear(spot, ability.radius)) hit(slot, enemy, 1, { ability: landing });
-        }
-        break;
-      }
-      case 'wall':
-        state.combat.wall = ability.seconds;
-        break;
-      case 'blink':
-        blink(ability);
-        break;
-      case 'pounce':
-        for (const companion of beasts()) {
-          if (target.dead) break;
-          const { x, z } = positionOf(target);
-          field.putCompanion(companion, x, z);
-          companionStrike(companion, target, 'pounce', ability.beastPct);
-        }
-        break;
-      case 'heal': {
+      case 'heal':
         healHero(state.playerMaxHp * ability.healPct, ability.name, { countsForDeed: true });
-        const shared = getKit().passives.sharedHealing;
-        if (shared) {
-          for (const companion of state.companions) if (isActive(companion)) companion.hp = companion.maxHp;
-          state.combat.shelter = shared.seconds;
-        }
         break;
-      }
       case 'ward':
         state.playerBuffTimer = ability.seconds;
         emit('warded', { seconds: ability.seconds });
         break;
       case 'lifesteal':
-        state.combat.lifesteal = ability.seconds;
+        combat.lifesteal = ability.seconds;
         break;
       case 'frenzy':
-        state.combat.frenzy = ability.seconds;
+        combat.frenzy = ability.seconds;
         state.actionCooldowns.attack = 0;
         break;
       case 'pack':
         callPack(ability);
         break;
+      case 'ultimate':
+        ultimate.start(facing(target ?? enemiesNear('hero', Infinity)[0]));
+        break;
       default:
         throw new Error(`Unknown ability kind "${ability.kind}".`);
     }
-    if (ability.meteors) {
-      for (let index = 0; index < ability.meteors.count; index += 1) {
-        later('meteor', slot, 0.3 + index * ability.meteors.every, { index });
-      }
+  }
+
+  // Something flies at an enemy. It hits nobody when they have fallen on the way, unless
+  // it is `isSure` to go off where they stood.
+  function fly({ slot, move, ability, echo }, target, arrive, { isSure = false } = {}) {
+    launch(slot, ability, target, () => {
+      // The skill may be gone, or a gate closed on the target, while it was in the air.
+      if (!abilityFor(slot, move) || (!isSure && (target.dead || !canReach(target)))) return;
+      emit('landed', { slot, ability, target });
+      arrive();
+    }, { echo });
+  }
+
+  // One bolt, or several, each at somebody else. With nobody else there, they all go
+  // for the same one.
+  function throwBolts(cast, target) {
+    const { splits = 1, splitRadius } = cast.ability;
+    const others = splits > 1 ? enemiesNear(target, splitRadius, target) : [];
+    for (let index = 0; index < splits; index += 1) {
+      const aim = index === 0 ? target : others[index - 1] ?? target;
+      fly(cast, aim, () => {
+        if (index === 0) strike(cast, aim);
+        else strikeOne(cast, aim);
+        styles.landed(cast, aim);
+      });
     }
   }
 
-  // --- skills that reach farther than one blow -------------------------------
-
-  const beasts = () => getState().companions
-    .filter((companion) => isActive(companion) && !['decoy', 'healer'].includes(getKit().companions[companion.kind].role));
-
-  // The direction from the hero to a target, or where the hero is heading.
-  function facing(target) {
-    if (!target) return 0;
-    const from = positionOf('hero');
-    const to = positionOf(target);
-    return Math.atan2(to.x - from.x, to.z - from.z);
-  }
-
-  function later(type, slot, seconds, details = {}) {
-    getState().combat.pending.push({ type, slot, in: seconds, ...details });
-  }
-
-  function countSpell(slot, ability) {
-    const every = getKit().passives.echoEvery;
-    if (!every || !['bolt', 'blast', 'burst', 'zone'].includes(ability.kind)) return;
+  // Some spells go off twice.
+  function countUse(cast, target) {
+    const { echo } = getKit().passives;
+    if (!echo || !SPELLS.has(cast.ability.kind)) return;
     const { combat } = getState();
     combat.spellCount += 1;
-    if (combat.spellCount % every === 0) later('echo', slot, ECHO_SECONDS);
+    if (combat.spellCount % echo.every === 0) later('echo', cast, ECHO_SECONDS, { targetId: target?.id ?? null, power: cast.power * echo.pct });
+  }
+
+  // --- shapes ----------------------------------------------------------------------
+
+  // The direction to a target.
+  const facing = (target) => (target ? turnToward(positionOf('hero'), positionOf(target)) : 0);
+
+  function enemiesNear(center, radius, exclude = null) {
+    return living()
+      .filter((enemy) => enemy !== exclude && distanceTo(enemy, center) <= radius)
+      .sort((first, second) => distanceTo(first, center) - distanceTo(second, center));
   }
 
   function enemiesAlong(line, width) {
     return living().filter((enemy) => distanceToLine(positionOf(enemy), line) <= width / 2 + BODY_RADIUS);
   }
 
-  function strikeLines(slot, ability, target) {
-    const hero = positionOf('hero');
-    const { count = 1, degrees = 0 } = ability.fan ?? {};
-    // A dash ends just behind the target instead of at full length.
-    const length = ability.dash ? Math.min(ability.length, distanceTo(target) + 2.4) : ability.length;
-    const lines = Array.from({ length: count }, (_, index) => (
-      lineToward(hero, facing(target) + (index - (count - 1) / 2) * degrees * (Math.PI / 180), length)));
-    focus = target;
-    emit('lines', { slot, ability, lines });
-    const struck = new Set(lines.flatMap((line) => enemiesAlong(line, ability.width)));
-    for (const enemy of struck) hit(slot, enemy);
-    if (ability.dash) field.moveHero(lines[0].x1, lines[0].z1, { how: 'dash' });
-    if (ability.returnsAfter) later('return', slot, ability.returnsAfter, { line: lines[0] });
-  }
+  const enemiesAt = (point, radius) => living().filter((enemy) => distanceBetween(positionOf(enemy), point) <= radius);
 
-  // Away from the closest enemy, or wherever the player is steering.
-  function blink(ability) {
-    const { x, z } = positionOf('hero');
-    const [closest] = enemiesNear('hero', Infinity);
-    const heading = field.heading() ?? (closest ? facing(closest) + Math.PI : 0);
-    const { x1, z1 } = lineToward({ x, z }, heading, ability.distance);
-    field.moveHero(x1, z1, { how: 'blink' });
-    const { combat } = getState();
-    combat.summonCount += 1;
-    addCompanion(ability.image.kind, {
-      uid: `${ability.image.kind}-${combat.summonCount}`, seconds: ability.image.seconds,
-    }, { x, z });
-  }
-
-  function placeZone(slot, { x, z }, { seconds, every, turn = 0, follow = false }) {
-    const { combat } = getState();
-    combat.summonCount += 1;
-    const zone = {
-      id: combat.summonCount, slot, x, z, turn, follow, remaining: seconds, every, next: every, caught: 0,
-    };
-    combat.zones.push(zone);
-    emit('zone', { zone, ability: abilityFor(slot) });
-    // A trap is sprung at once.
-    if (abilityFor(slot).snare) stepZone(zone);
-  }
-
-  function isInside(entity, zone, ability) {
-    const point = positionOf(entity);
-    if (ability.length && ability.kind === 'zone') {
-      // A wall stands across the way the hero was facing.
-      const start = pointAlong(zone, zone.turn + Math.PI / 2, -ability.length / 2);
-      return distanceToLine(point, lineToward(start, zone.turn + Math.PI / 2, ability.length)) <= ability.radius + BODY_RADIUS;
-    }
-    return Math.hypot(point.x - zone.x, point.z - zone.z) <= ability.radius;
-  }
-
-  function stepZone(zone) {
-    const state = getState();
-    const ability = abilityFor(zone.slot);
-    const inside = ability.damage ? living().filter((enemy) => isInside(enemy, zone, ability)) : [];
-    for (const enemy of inside) {
-      const held = ability.snare && zone.caught < ability.snare.count && !(enemy.stunTimer > 0);
-      if (held) zone.caught += 1;
-      hit(zone.slot, enemy, ability.spin?.pct ?? 1, {
-        ability: held ? { ...ability, stun: ability.snare } : { ...ability, stun: undefined, freeze: undefined, interrupts: false },
-        tick: true,
-      });
-    }
-    if (ability.healPct && isInside('hero', zone, ability)) healHero(state.playerMaxHp * ability.healPct, ability.name);
-  }
-
-  function tickZones(delta) {
-    const { combat } = getState();
-    for (const zone of [...combat.zones]) {
-      if (zone.follow) Object.assign(zone, { x: positionOf('hero').x, z: positionOf('hero').z });
-      zone.remaining -= delta;
-      zone.next -= delta;
-      while (zone.next <= 1e-9) {
-        zone.next += zone.every;
-        stepZone(zone);
-      }
-      if (zone.remaining > 1e-9) continue;
-      combat.zones = combat.zones.filter((other) => other !== zone);
-      emit('zone-over', { zone });
-    }
-  }
-
-  function tickPending(delta) {
-    const { combat } = getState();
-    for (const event of combat.pending) event.in -= delta;
-    const due = combat.pending.filter((event) => event.in <= 1e-9);
-    combat.pending = combat.pending.filter((event) => event.in > 1e-9);
-    for (const event of due) happen(event);
-  }
-
-  function happen(event) {
-    const { slot } = event;
-    const ability = abilityFor(slot);
-    if (!ability) return;
-    const strikeAround = (radius, pct) => {
-      for (const enemy of living()) {
-        const { x, z } = positionOf(enemy);
-        if (Math.hypot(x - event.x, z - event.z) <= radius) hit(slot, enemy, pct, { statuses: false });
-      }
-    };
-    switch (event.type) {
-      case 'return':
-        // It comes back to wherever the hero is now.
-        event.line = { x0: event.line.x1, z0: event.line.z1, x1: positionOf('hero').x, z1: positionOf('hero').z };
-        emit('line-back', { slot, ability, line: event.line });
-        for (const enemy of enemiesAlong(event.line, ability.width)) hit(slot, enemy);
-        break;
-      case 'aftershock':
-        emit('aftershock', { slot, ability, x: event.x, z: event.z, radius: ability.aftershock.radius });
-        strikeAround(ability.aftershock.radius, ability.aftershock.pct);
-        break;
-      case 'meteor': {
-        const near = enemiesNear('hero', Infinity).slice(0, 6);
-        if (near.length === 0) break;
-        // Each falls on someone else, and can be seen coming.
-        const { x, z } = positionOf(near[event.index % near.length]);
-        emit('meteor-falling', { slot, ability, x, z, seconds: METEOR_FALL_SECONDS });
-        later('meteor-lands', slot, METEOR_FALL_SECONDS, { x, z });
-        break;
-      }
-      case 'meteor-lands':
-        emit('meteor-landed', { slot, ability, x: event.x, z: event.z, radius: ability.meteors.radius });
-        strikeAround(ability.meteors.radius, ability.meteors.pct);
-        break;
-      case 'echo':
-        release(slot, needsTarget(ability) ? pickTarget(slot, focus) : null, { echo: true });
-        break;
-      default:
-        throw new Error(`Unknown event "${event.type}".`);
-    }
-  }
-
-  function enemiesNear(center, radius, exclude = null) {
-    return living()
-      .filter((enemy) => enemy !== exclude)
-      .map((enemy) => ({ enemy, distance: distanceTo(enemy, center) }))
-      .filter(({ distance }) => distance <= radius)
-      .sort((first, second) => first.distance - second.distance)
-      .map(({ enemy }) => enemy);
-  }
-
-  function strike(slot, target) {
-    const ability = abilityFor(slot);
-    if (focus !== target && getKit().passives.markPct) emit('marked', { enemy: target });
-    focus = target;
-    // Work out who else is hit before anyone dies or moves.
-    const inArc = ability.arcDegrees ? enemiesInArc(target, ability) : [];
-    const cleaved = ability.cleave ? enemiesNear(target, ability.cleave.radius, target).slice(0, ability.cleave.count) : [];
-    const splashed = ability.splash ? enemiesNear(target, ability.splash.radius, target) : [];
-    const { x, z } = positionOf(target);
-    const behind = ability.pierce
-      ? enemiesAlong(lineToward({ x, z }, facing(target), ability.pierce.length), ability.pierce.width).filter((enemy) => enemy !== target)
-      : [];
-    hit(slot, target);
-    for (const enemy of inArc) hit(slot, enemy);
-    for (const enemy of cleaved) hit(slot, enemy, ability.cleave.pct);
-    for (const enemy of splashed) hit(slot, enemy, ability.splash.pct, { statuses: ability.splash.statuses === true });
-    if (behind.length > 0) emit('pierced', { slot, ability, from: { x, z }, turn: facing(target) });
-    for (const enemy of behind) hit(slot, enemy, ability.pierce.pct, { statuses: false });
-    if (ability.aftershock) later('aftershock', slot, ability.aftershock.after, { x, z });
-    if (slot !== 'attack') return;
-    const { combat } = getState();
-    combat.empowered = Math.max(0, combat.empowered - 1);
-    countAttack(target);
-  }
-
-  function enemiesInArc(target, ability) {
+  function enemiesInArc(target, { arcDegrees }, reach) {
     const hero = positionOf('hero');
     const aim = facing(target);
-    const half = (ability.arcDegrees / 2) * (Math.PI / 180);
-    return enemiesNear('hero', ability.range, target).filter((enemy) => {
-      const point = positionOf(enemy);
-      const turn = Math.atan2(point.x - hero.x, point.z - hero.z) - aim;
+    const half = (arcDegrees / 2) * (Math.PI / 180);
+    return enemiesNear('hero', reach, target).filter((enemy) => {
+      const turn = turnToward(hero, positionOf(enemy)) - aim;
       return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) <= half;
     });
   }
 
-  function countAttack(target) {
-    const every = getKit().passives.packStrikeEvery;
-    if (!every) return;
-    const { combat } = getState();
-    combat.attackCount += 1;
-    if (combat.attackCount < every) return;
-    combat.attackCount = 0;
-    for (const companion of beasts()) if (!target.dead) companionStrike(companion, target, 'second-bite');
+  // One blow that lands on a spot, with its own damage and what it does to people.
+  function strikeAt(cast, point, blow) {
+    for (const enemy of enemiesAt(point, blow.radius)) hit(cast, enemy, { blow });
   }
 
-  // The share a banner adds while the hero stands near it.
-  function bannerPct() {
-    return getState().combat.zones.reduce((sum, zone) => {
-      const ability = abilityFor(zone.slot);
-      return ability.empowerPct && isInside('hero', zone, ability) ? Math.max(sum, ability.empowerPct) : sum;
-    }, 0);
-  }
-
-  function damageFor(slot, enemy, ability) {
-    const state = getState();
-    const { abilities, passives } = getKit();
-    let bonus = (ability.damagePct ?? 0) + bannerPct();
-    if (state.combat.wall > 0) bonus += abilities.key7.damagePct ?? 0;
-    if (passives.markPct && enemy === focus) bonus += passives.markPct;
-    if (slot === 'attack' && state.combat.empowered > 0) bonus += abilities.key3?.empower?.pct ?? 0;
-    if (ability.vsFrozenPct && enemy.frozenTimer > 0) bonus += ability.vsFrozenPct;
-    if (ability.vsIsolatedPct && enemiesNear(enemy, ISOLATED_RADIUS, enemy).length === 0) bonus += ability.vsIsolatedPct;
-    if (ability.execute && enemy.hp / enemy.maxHp < ability.execute.below) bonus += ability.execute.pct;
-    if (passives.lowHealthPowerPct) bonus += passives.lowHealthPowerPct * (1 - state.playerHp / state.playerMaxHp);
-    const ward = state.playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
-    const relic = getRelic()?.damage?.[slot] ?? 1;
-    return (enemy.boss ? ability.wardenDamage : ability.damage) * (1 + bonus) * ward * relic;
-  }
-
-  // `tick` marks one of many small hits, from something lying on the floor.
-  function hit(slot, enemy, scale = 1, { statuses = true, ability = abilityFor(slot), tick = false } = {}) {
-    if (enemy.dead) return;
-    const amount = Math.max(1, Math.round(damageFor(slot, enemy, ability) * scale));
-    const shattered = Boolean(ability.vsFrozenPct) && enemy.frozenTimer > 0;
-    if (statuses) {
-      if (ability.interrupts) interrupt(enemy, slot);
-      if (ability.freeze) {
-        enemy.frozenTimer = Math.max(enemy.frozenTimer, secondsFor(ability.freeze, enemy));
-        emit('enemy-status', { enemy, status: 'frozen' });
-      }
-      if (ability.stun) {
-        enemy.stunTimer = Math.max(enemy.stunTimer, secondsFor(ability.stun, enemy));
-        emit('enemy-status', { enemy, status: 'stunned' });
-      }
-      if (ability.slowSeconds) enemy.slowTimer = Math.max(enemy.slowTimer ?? 0, ability.slowSeconds);
+  function leaveZone(cast, target) {
+    const { ability } = cast;
+    // More than one of them start at different enemies, as long as there are enough.
+    const spots = ability.count > 1 ? [target, ...enemiesNear(target, Infinity, target)].slice(0, ability.count) : [];
+    for (let index = 0; index < (ability.count ?? 1); index += 1) {
+      const { x, z } = positionOf(ability.at === 'target' ? spots[index] ?? target : 'hero');
+      lasting.placeZone(cast, { x, z }, { turn: facing(target), follow: ability.follow ?? null });
     }
-    damageEnemy(enemy, amount, { source: 'hero', slot, ability, shattered, tick });
-    if (statuses && ability.burn && !enemy.dead) igniteTarget(enemy, ability.burn.damage, ability.burn.seconds);
+  }
+
+  // --- a blow --------------------------------------------------------------------
+
+  // What each swing of key 1 brings along.
+  function countSwing(target) {
+    const { combat } = getState();
+    const { passives } = getKit();
+    // Someone who has warmed up against one enemy may take that along to the next.
+    combat.streak = combat.streakId === target.id ? combat.streak + 1 : Math.floor(combat.streak * (passives.duel?.keeps ?? 0));
+    combat.streakId = target.id;
+    combat.attackCount += 1;
+    styles.quicken();
+  }
+
+  // A swing or a bolt reaches its target.
+  function strike(cast, target) {
+    const { slot, echo } = cast;
+    focus = target;
+    if (slot === 'attack' && !echo) {
+      countSwing(target);
+      ultimate.sweep(facing(target));
+    }
+    if (!target.dead) strikeAll(cast, target);
+  }
+
+  // Now and then a shot goes right through the head.
+  function strikeOne(cast, enemy) {
+    const lucky = styles.luckyShot(cast.ability);
+    if (lucky) emit('headshot', { target: enemy });
+    hit(cast, enemy, { scale: lucky?.times ?? 1 });
+    if (lucky?.stun && !enemy.dead) stun(enemy, lucky.stun);
+  }
+
+  // The blow itself, on everyone it reaches from there.
+  function strikeAll(cast, target) {
+    const { slot, ability } = cast;
+    // Work out who else is hit before anyone dies or moves.
+    const inArc = ability.arcDegrees ? enemiesInArc(target, ability, rangeFor(slot, ability)) : [];
+    const lucky = styles.luckyBash(ability);
+    const dazed = lucky ? [target, ...inArc, ...enemiesNear(target, lucky.radius ?? 0)] : [];
+    if (lucky) emit('skull-bash', { target, radius: lucky.radius ?? 0 });
+    if (ability.kind === 'bolt') strikeOne(cast, target);
+    else for (const enemy of [target, ...inArc]) hit(cast, enemy, { scale: lucky?.times ?? 1 });
+    for (const enemy of dazed) if (!enemy.dead) stun(enemy, lucky.stun);
+    if (ability.stones) styles.gatherStones(ability.stones * (1 + inArc.length));
+    if (ability.devourPct) styles.winBack(ability.devourPct, ability.name);
+  }
+
+  // How much of their health the hero is missing, from 0 to 1.
+  const hurtShare = () => 1 - getState().playerHp / getState().playerMaxHp;
+
+  // What makes everything the hero does hit harder right now.
+  function heroBonus() {
+    const { passives } = getKit();
+    let bonus = giftOf('damagePct') + styles.power();
+    if (passives.lowHealthPowerPct) bonus += passives.lowHealthPowerPct * Math.min(1, hurtShare() / (passives.lowHealthFullAt ?? 1));
+    return bonus;
+  }
+
+  // What makes a blow hit this enemy harder.
+  function targetBonus(enemy, blow) {
+    const { streak, streakId } = getState().combat;
+    const { duel } = getKit().passives;
+    let bonus = duel && streakId === enemy.id ? duel.pct * Math.min(duel.max, streak) : 0;
+    if (blow.execute && enemy.hp < enemy.maxHp * blow.execute.below) bonus += blow.execute.pct;
+    return bonus;
+  }
+
+  function damageFor({ slot, ability, power }, enemy, blow, extra) {
+    const ward = getState().playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
+    const relic = getRelic()?.damage?.[slot] ?? 1;
+    const bonus = extra + (blow.damagePct ?? 0) + heroBonus() + targetBonus(enemy, blow) + styles.bonusFor(ability);
+    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * relic * power;
+  }
+
+  // One blow against one enemy. `blow` is the ability, or the part of it that hits,
+  // `plus` comes on top of its damage, and `tick` marks one of many small hits from
+  // something that lasts. Returns how hard it was.
+  function hit(cast, enemy, {
+    blow = cast.ability, scale = 1, bonus = 0, plus = 0, atLeast = 0, statuses = true, tick = false,
+  } = {}) {
+    if (enemy.dead) return 0;
+    const { slot, ability } = cast;
+    const first = firstBlood(cast, enemy);
+    const times = scale * (first?.times ?? 1) * (blow === ability ? styles.timesFor(ability, enemy) : 1);
+    const amount = Math.max(1, atLeast, Math.round(damageFor(cast, enemy, blow, bonus) * times + plus));
+    if (statuses) leaveStatuses(slot, enemy, blow);
+    const near = first?.splash ? enemiesNear(enemy, first.splash.radius, enemy) : [];
+    damageEnemy(enemy, amount, {
+      source: 'hero',
+      slot,
+      ability,
+      tick,
+      isFirst: Boolean(first),
+    });
+    if (near.length > 0) spray(cast, enemy, near, first, amount);
+    if (enemy.dead) return amount;
+    if (statuses) leaveWounds(enemy, blow);
+    const { cuts } = getKit().passives;
+    if (cuts?.bleed && ability.family === 'cut') wound(enemy, 'bleed', cuts.bleed);
+    return amount;
+  }
+
+  // The first cut an enemy gets is the worst one. Returns what makes it so, or null.
+  function firstBlood({ slot, ability }, enemy) {
+    if (slot !== 'attack' && ability.family !== 'cut') return null;
+    const { firstCut } = getKit().passives;
+    const isFirst = !enemy.wasCut;
+    enemy.wasCut = true;
+    return isFirst && firstCut ? firstCut : null;
+  }
+
+  // Everyone around it gets some of it.
+  function spray(cast, enemy, near, { splash }, amount) {
+    emit('blood-spray', { enemy, radius: splash.radius });
+    for (const other of near) damageEnemy(other, amount * splash.pct, { source: 'hero', slot: cast.slot, ability: cast.ability, tick: true });
+  }
+
+  // Whoever is held stays where they are.
+  function root(enemy, effect) {
+    enemy.rootTimer = Math.max(enemy.rootTimer, secondsFor(effect, enemy));
+    emit('enemy-status', { enemy, status: 'pinned' });
+  }
+
+  // A boss breaks free sooner, but the ice stays on it for as long as on anyone.
+  function freeze(enemy, effect) {
+    if (enemy.dead) return;
+    enemy.frozenTimer = Math.max(enemy.frozenTimer, secondsFor(effect, enemy));
+    enemy.iceTimer = Math.max(enemy.iceTimer, effect.seconds);
+    enemy.frostbitten = true;
+    emit('enemy-status', { enemy, status: 'frozen' });
+  }
+
+  function stun(enemy, effect) {
+    enemy.stunTimer = Math.max(enemy.stunTimer, secondsFor(effect, enemy));
+    enemy.dazeTimer = Math.max(enemy.dazeTimer, secondsFor(effect, enemy) + DAZE_SECONDS);
+    emit('enemy-status', { enemy, status: 'stunned' });
+  }
+
+  // What stops an enemy or gets in its way.
+  function leaveStatuses(slot, enemy, blow) {
+    if (blow.interrupts) interrupt(enemy, slot);
+    if (blow.freeze) freeze(enemy, blow.freeze);
+    if (blow.stun) stun(enemy, blow.stun);
+    if (blow.slowSeconds) enemy.slowTimer = Math.max(enemy.slowTimer, blow.slowSeconds);
+    if (blow.pin) root(enemy, blow.pin);
+  }
+
+  // It takes more from everyone for a while.
+  function expose(enemy, effect) {
+    const { pct, max } = effect;
+    const before = exposureOf(enemy);
+    enemy.exposePct = max ? Math.min(max, before + pct) : Math.max(before, pct);
+    enemy.exposeTimer = Math.max(enemy.exposeTimer, secondsFor(effect, enemy));
+  }
+
+  // What goes on hurting it, or makes the next blows hurt more.
+  function leaveWounds(enemy, blow) {
+    if (blow.expose) expose(enemy, blow.expose);
+    for (const kind of WOUNDS) if (blow[kind]) wound(enemy, kind, blow[kind]);
+    if (blow.flames) styles.setAlight(enemy, blow.flames);
+    if (blow.cold) styles.addCold(enemy, blow.cold);
   }
 
   // Any hit from an interrupting ability also cancels an ordinary swing. A leap or
@@ -546,113 +634,105 @@ export function createCombat({
   }
 
   // Something other than the hero hurts an enemy: a trap, or one of their own.
-  const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, Math.round(amount), info);
+  const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, amount, info);
 
-  function snare(seconds) {
+  function snare(seconds, info = {}) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || styles.isBlownAway(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     emit('snared', { seconds });
   }
 
-  function damageEnemy(enemy, amount, info) {
+  function damageEnemy(enemy, raw, info) {
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
+    // What time held back was counted when it was struck, and is not made stronger again.
+    const amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
     enemy.awake = true;
+    if (ultimate.holdsBack(enemy, amount, info)) return;
+    const { combat } = getState();
+    const { abilities } = getKit();
     if (enemy.shield > 0) {
       hitShield(enemy, amount, info);
       return;
     }
+    if (!['foe', 'trap'].includes(info.source)) ultimate.fillFrom(enemy, Math.min(enemy.hp, amount));
+    styles.struck(enemy, Math.min(enemy.hp, amount), info);
     enemy.hp = Math.max(0, enemy.hp - amount);
     const staggers = info.source === 'hero' && !info.tick && !enemy.boss && !enemy.champion;
     // Quick blows stagger briefly, so hammering key 1 cannot hold a foe still.
     if (staggers) enemy.attackLock = Math.max(enemy.attackLock ?? 0, info.slot === 'attack' ? cooldownFor('attack') * 0.3 : STAGGER_SECONDS);
     emit('enemy-hit', { enemy, amount, staggers, ...info });
-    const state = getState();
-    if (info.source === 'hero' && state.combat.lifesteal > 0) {
-      healHero(amount * getKit().abilities.guard.lifestealPct, getKit().abilities.guard.name);
-    }
+    if (info.source === 'hero' && combat.lifesteal > 0) healHero(amount * abilities.guard.lifestealPct, abilities.guard.name);
     if (enemy.hp > 0) return;
     // The practice target in town never falls.
     if (enemy.isPracticeDummy) {
       enemy.hp = enemy.maxHp;
       return;
     }
-    const wasFrozen = enemy.frozenTimer > 0;
     enemy.dead = true;
     enemy.pendingEnemyAttack = null;
-    clearBurn(enemy);
-    enemy.frozenTimer = 0;
-    enemy.stunTimer = 0;
+    clearStatuses(enemy);
     if (focus === enemy) focus = null;
     emit('enemy-killed', { enemy, ...info });
-    const { passives } = getKit();
-    if (passives.killSurge) {
-      state.combat.surge = passives.killSurge.seconds;
-      healHero(passives.killSurge.heal, 'Surge');
-      emit('surge', {});
-    }
-    if (passives.frenzyPerKill && state.combat.frenzy > 0) state.combat.frenzy += passives.frenzyPerKill;
-    if (info.source === 'hero') for (const slot of passives.readyOnKill ?? []) state.actionCooldowns[slot] = 0;
-    fallen.push(enemy);
-    if (passives.icyDeath && wasFrozen) {
-      emit('icy-death', { enemy, radius: passives.icyDeath.radius });
-      bursting += 1;
-      for (const other of enemiesNear(enemy, passives.icyDeath.radius, enemy)) {
-        damageEnemy(other, passives.icyDeath.damage, { source: 'hero', slot: 'interrupt', ability: abilityFor('interrupt') });
-      }
-      bursting -= 1;
-    }
+    rewardKill(info, enemy);
     syncLevel();
-    // One burst can set off the next, and the room is cleared once, after the last.
-    if (bursting > 0) return;
-    const guardian = fallen.splice(0).find(({ calledBy }) => !calledBy);
-    if (guardian && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === guardian.roomId)) roomCleared();
+    if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared();
+  }
+
+  // What the hero gets out of a kill. Whatever they set on fire or made bleed
+  // counts as theirs.
+  function rewardKill(info, victim) {
+    const { borrowed } = getKit().passives;
+    getState().combat.killCount += 1;
+    if (borrowed) {
+      for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== 'attack') sooner(slot, borrowed.seconds);
+      if (borrowed.healPct) healHero(getState().playerMaxHp * borrowed.healPct, 'Borrowed Time');
+    }
+    if (info.source !== 'foe' && info.source !== 'trap') styles.killed(info, victim);
   }
 
   function roomCleared() {
     const state = getState();
     const earned = !state.signatureUnlocked;
     state.signatureUnlocked = true;
-    revive('summon');
+    styles.rest();
+    revive();
     emit('room-cleared', { signatureEarned: earned });
     syncLevel();
   }
 
-  // Notices a level gained since the last look, whoever landed the blow.
+  // Notices a level gained since the last look, whoever landed the blow. A new
+  // level makes the hero tougher and stronger at once.
   function syncLevel() {
     const state = getState();
     const level = getLevel();
     const gained = level - state.level;
     state.level = level;
     if (gained <= 0) return;
+    renewKit();
+    kitChanged();
     healHero(state.playerMaxHp * LEVEL_HEAL_PCT, 'New level');
     emit('level-up', { level, gained });
   }
 
+  // --- the hero's kit changes ----------------------------------------------------
+
   // Whatever a skill left on the floor, in the air, or on the hero goes with it.
-  function endWhatNobodyKnows({ abilities }) {
-    const { combat } = getState();
-    const needs = {
-      return: 'returnsAfter', aftershock: 'aftershock', meteor: 'meteors', 'meteor-lands': 'meteors',
-    };
-    combat.pending = combat.pending.filter(({ type, slot }) => abilities[slot] && (!needs[type] || abilities[slot][needs[type]]));
-    if (!abilities.key7 || abilities.key7.kind !== 'wall') combat.wall = 0;
-    if (!abilities.key3?.empower) combat.empowered = 0;
-    const over = combat.zones.filter(({ slot, follow }) => !abilities[slot] || (follow && !abilities[slot].spin));
-    combat.zones = combat.zones.filter((zone) => !over.includes(zone));
-    for (const zone of over) emit('zone-over', { zone });
+  function endWhatNobodyKnows() {
+    lasting.forget();
+    styles.forget();
   }
 
-  // After learning or taking back a skill: vitality, beasts, and anything still
-  // under way follow the new kit.
+  // After learning or taking back a skill, or growing a level: vitality, beasts, and
+  // anything still under way follow the new kit.
   function kitChanged() {
     const state = getState();
     const kit = getKit();
     // Both ways alike, or taking a skill back and forth would heal.
     state.playerHp = Math.max(1, Math.min(state.playerHp + kit.maxHp - state.playerMaxHp, kit.maxHp));
     state.playerMaxHp = kit.maxHp;
-    endWhatNobodyKnows(kit);
+    endWhatNobodyKnows();
     for (let index = state.companions.length - 1; index >= 0; index -= 1) {
       const companion = state.companions[index];
       if (!kit.companions[companion.kind]) {
@@ -669,78 +749,122 @@ export function createCombat({
     addStartingCompanions();
   }
 
-  function healHero(amount, source, { countsForDeed = false } = {}) {
+  // --- the hero is hurt, or healed -------------------------------------------------
+
+  // Returns how much of it was needed. `quiet` marks a trickle nobody has to see.
+  function healHero(amount, source, { countsForDeed = false, quiet = false } = {}) {
     const state = getState();
-    const restored = Math.min(Math.round(amount), state.playerMaxHp - state.playerHp);
-    if (restored > 0) state.playerHp += restored;
-    if (restored > 0 || countsForDeed) emit('hero-healed', { amount: Math.max(0, restored), source, countsForDeed });
-    return Math.max(0, restored);
+    const restored = Math.max(0, Math.min(Math.round(amount), state.playerMaxHp - state.playerHp));
+    state.playerHp += restored;
+    if (restored > 0 || countsForDeed) emit('hero-healed', { amount: restored, source, countsForDeed, quiet });
+    return restored;
   }
 
-  function incomingDamage(raw) {
+  // The hero and every companion, by a share of what each has at most.
+  function healEveryone(share, source, { onlyHero = false } = {}) {
+    const { companions, playerMaxHp } = getState();
+    healHero(playerMaxHp * share, source);
+    if (onlyHero) return;
+    for (const companion of companions) {
+      if (isActive(companion)) companion.hp = Math.min(companion.maxHp, companion.hp + Math.round(companion.maxHp * share));
+    }
+  }
+
+  // Healing that comes in fractions of a point.
+  function trickle(amount) {
+    const { combat } = getState();
+    combat.trickle += amount;
+    const whole = Math.floor(combat.trickle);
+    if (whole <= 0) return;
+    combat.trickle -= whole;
+    healHero(whole, 'Regeneration', { quiet: true });
+  }
+
+  // What makes every blow against the hero or a companion weaker.
+  function incomingDamage(raw, victim, { attacker } = {}) {
     const state = getState();
+    const { companions } = getKit();
     const { enemyDamageMult } = difficultyMultipliers(state.difficulty, difficulties);
-    const shelter = state.combat.shelter > 0 ? getKit().passives.sharedHealing?.damageTakenMult ?? 1 : 1;
-    return raw * enemyDamageMult * shelter;
+    // A spirit nearby keeps harm away.
+    const calm = state.companions.reduce((most, companion) => {
+      const { shelter: area } = companions[companion.kind];
+      return area && isActive(companion) && distanceTo(victim, companion) <= area.radius ? Math.max(most, area.pct) : most;
+    }, 0);
+    return raw * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
   }
 
-  // Everyone an enemy may attack. Behind a Shield Wall, only the hero.
+  // The same, for what only protects the hero.
+  function heroDefence() {
+    const frenzied = getState().combat.frenzy > 0 ? getKit().abilities.signature.damageTakenMult ?? 1 : 1;
+    return frenzied * (1 - styles.armorPct());
+  }
+
+  // Everyone an enemy may attack. Next to one that calls for attention, only that one,
+  // or all the beasts.
   function victimsFor(enemy) {
-    const state = getState();
-    const wall = state.combat.wall > 0 ? getKit().abilities.key7 : null;
-    if (wall && distanceTo(enemy) <= wall.radius) return ['hero'];
-    return ['hero', ...state.companions.filter(isActive)];
+    const { companions } = getKit();
+    const others = getState().companions.filter((companion) => isActive(companion) && !companions[companion.kind].untouchable);
+    const loud = others.filter(({ kind }) => companions[kind].taunts);
+    const heard = loud.filter((companion) => distanceTo(enemy, companion) <= companions[companion.kind].taunts);
+    if (heard.length > 0) return heard;
+    const reach = styles.guardReach();
+    if (reach > 0 && others.some((companion) => distanceTo(enemy, companion) <= reach)) return others;
+    return ['hero', ...others];
   }
 
   // `victim` is 'hero' or a companion. `info.attacker` is the enemy who struck.
   function hurt(victim, raw, info = {}) {
-    return victim === 'hero' ? hurtHero(raw, info) : hurtCompanion(victim, raw, info);
+    return victim === 'hero' ? hurtHero(raw, info) : hurtCompanion(victim, incomingDamage(raw, victim, info), info);
   }
+
+  // Moments in which nothing can happen to the hero.
+  const isUntouchable = () => ultimate.isSafe() || styles.isSafe() || lasting.isSafe();
 
   function hurtHero(raw, info) {
     const state = getState();
     const { combat } = state;
     // Several blows can land in the same moment, and nobody falls twice.
     if (state.playerHp <= 0) return;
-    const { abilities, passives } = getKit();
-    const frenzy = combat.frenzy > 0 ? abilities.signature.damageTakenMult ?? 1 : 1;
-    const wall = combat.wall > 0 ? abilities.key7.damageTakenMult : 1;
-    const amount = Math.max(1, Math.round(incomingDamage(raw) * frenzy * wall));
-    const absorbed = state.playerBuffTimer > 0;
-    if (!absorbed) state.playerHp = Math.max(0, state.playerHp - amount);
-    const saved = state.playerHp <= 0 && survives();
-    emit('hero-hit', { amount, absorbed, ...info });
-    if (saved) emit('last-stand', {});
+    if (isUntouchable()) {
+      emit('shrugged-off', info);
+      return;
+    }
+    const warded = state.playerBuffTimer > 0;
+    const absorbed = warded || combat.shell > 0;
+    if (!absorbed && styles.meetBlow(info)) return;
+    const passes = absorbed ? 1 : styles.windLets(info);
+    if (passes <= 0) return;
+    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence() * passes));
+    if (!absorbed) {
+      amount = styles.absorb(amount);
+      state.playerHp = Math.max(0, state.playerHp - amount);
+      ultimate.fillFromHurt(amount / state.playerMaxHp);
+      // The shape some ultimates give the hero cannot fall.
+      if (state.playerHp <= 0 && ultimate.form()) state.playerHp = 1;
+      styles.hurtBy(amount);
+    }
+    // A shield of light may take all of it, too.
+    const inLight = !absorbed && amount === 0;
+    emit('hero-hit', { amount, absorbed: absorbed || inLight, inLight, ...info });
     if (state.playerHp <= 0) {
       emit('hero-down', info);
       return;
     }
-    const { attacker } = info;
-    if (passives.riposte && (absorbed || combat.wall > 0) && attacker && !attacker.dead && distanceTo(attacker) <= RIPOSTE_REACH) {
-      emit('riposte', { enemy: attacker });
-      damageEnemy(attacker, passives.riposte, { source: 'hero', slot: 'interrupt', ability: abilities.interrupt });
-    }
+    strikeBack(info.attacker);
   }
 
-  // Whether something keeps the hero alive through a blow that should kill.
-  function survives() {
-    const state = getState();
-    const { passives } = getKit();
-    if (passives.undyingFrenzy && state.combat.frenzy > 0) {
-      state.playerHp = 1;
-      return true;
-    }
-    if (!passives.lastStandSeconds || state.combat.lastStandRoom === state.currentRoomId) return false;
-    state.playerHp = 1;
-    state.combat.lastStandRoom = state.currentRoomId;
-    state.playerBuffTimer = Math.max(state.playerBuffTimer, passives.lastStandSeconds);
-    emit('warded', { seconds: passives.lastStandSeconds });
-    return true;
+  // Some pay for every blow they land.
+  function strikeBack(attacker) {
+    if (!attacker || attacker.dead) return;
+    const { scald } = getKit().passives;
+    if (scald) wound(attacker, 'burn', scald);
+    if (styles.thorns() > 0) damageEnemy(attacker, styles.thorns(), { source: 'hero', slot: 'attack', ability: abilityFor('attack'), tick: true });
+    styles.answer(attacker);
   }
 
   function hurtCompanion(companion, raw, info) {
-    if (companion.down) return;
-    const amount = Math.max(1, Math.round(incomingDamage(raw)));
+    if (companion.down || getKit().companions[companion.kind].untouchable || styles.isUnhurt(companion)) return;
+    const amount = Math.max(1, Math.round(raw));
     companion.hp = Math.max(0, companion.hp - amount);
     emit('companion-hit', { companion, amount, ...info });
     if (companion.hp > 0) return;
@@ -755,103 +879,189 @@ export function createCombat({
     getKit(), kind, difficultyMultipliers(getState().difficulty, difficulties).enemyDamageMult,
   );
 
-  // Beside the hero, unless they belong somewhere else.
-  function addCompanion(kind, options, spot = null) {
+  function addCompanion(kind, options) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
     companion.maxHp = maxHpOf(kind);
     companion.hp = companion.maxHp;
     getState().companions.push(companion);
     placeCompanion(companion);
-    if (spot) field.putCompanion(companion, spot.x, spot.z);
     emit('companion-up', { companion });
   }
 
-  // The companions a hero has at the start of a run, plus any already summoned
-  // when a saved run resumes.
-  function resetCompanions(summoned = []) {
+  // The companions a hero has at the start of a run.
+  function resetCompanions() {
     const { companions } = getState();
     for (const companion of companions.splice(0)) {
       companion.down = true;
       emit('companion-left', { companion });
     }
     focus = null;
-    addStartingCompanions(summoned);
+    addStartingCompanions();
   }
 
-  function addStartingCompanions(summoned = []) {
+  function addStartingCompanions() {
     const { companions } = getState();
-    for (const [kind, definition] of Object.entries(getKit().companions)) {
-      if (companions.some(({ uid }) => uid === kind)) continue;
-      if (definition.from === 'start' || summoned.includes(kind)) addCompanion(kind);
+    for (const kind of Object.keys(getKit().companions)) {
+      if (!companions.some(({ uid }) => uid === kind)) addCompanion(kind);
     }
   }
 
-  function revive(returns) {
-    for (const companion of reviveCompanions(getState().companions, getKit().companions, returns)) {
-      placeCompanion(companion);
-      emit('companion-up', { companion });
+  function revive() {
+    reviveCompanions(getState().companions).forEach(standUp);
+  }
+
+  // Where it fell, unless the hero has left it behind.
+  function standUp(companion) {
+    const { x, z } = positionOf(companion);
+    const isInRoom = field.isInRoom(companion);
+    placeCompanion(companion);
+    if (isInRoom) field.putCompanion(companion, x, z);
+    emit('companion-up', { companion });
+  }
+
+  function callPack({ seconds, extraBeasts }) {
+    const { companions } = getState();
+    revive();
+    if (extraBeasts) {
+      const { kind, count, seconds: stay } = extraBeasts;
+      const here = companions.filter((companion) => isGuest(companion) && companion.kind === kind && isActive(companion));
+      // Those who are still here stay on for as long as the new ones.
+      for (const companion of here) companion.remaining = stay;
+      for (let index = here.length; index < count; index += 1) callBeast(kind, stay);
+    }
+    styles.goWild(seconds);
+  }
+
+  // One more beside the hero, for a while.
+  function callBeast(kind, seconds) {
+    const { combat } = getState();
+    combat.summonCount += 1;
+    addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds });
+  }
+
+  // Those who have fallen get up again with a share of their health.
+  function raiseBeasts(share, kinds = null) {
+    for (const companion of getState().companions) {
+      if (!companion.down || isGuest(companion) || kinds?.includes(companion.kind) === false) continue;
+      getUp(companion, share);
+      standUp(companion);
     }
   }
 
-  function callPack(ability) {
-    const { companions, combat } = getState();
-    revive('summon');
-    for (const [kind, definition] of Object.entries(getKit().companions)) {
-      if (definition.from === 'signature' && !companions.some((companion) => companion.uid === kind)) addCompanion(kind);
+  function healBeasts(share) {
+    for (const companion of getState().companions) {
+      if (isActive(companion)) companion.hp = Math.min(companion.maxHp, companion.hp + Math.round(companion.maxHp * share));
     }
-    if (ability.extraBeasts) {
-      const { kind, count, seconds } = ability.extraBeasts;
-      for (let index = 0; index < count; index += 1) {
-        combat.summonCount += 1;
-        addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds });
-      }
-    }
-    combat.packFrenzy = ability.seconds;
   }
 
-  function companionStrike(companion, target, label = 'companion', scale = 1) {
-    const { companions, passives } = getKit();
-    const definition = companions[companion.kind];
-    const mark = target === focus ? 1 + (passives.markPct ?? 0) : 1;
-    const damage = target.boss ? definition.wardenDamage : definition.damage;
-    damageEnemy(target, Math.round(damage * scale * mark), {
-      source: 'companion', companion, definition, label,
+  // It lands beside its prey, not inside it.
+  function leapAt(companion, target) {
+    const { x, z } = positionOf(target);
+    emit('leapt', { companion, target });
+    field.putCompanion(companion, x, z);
+    field.runCompanion(companion, 0.9, 0.5);
+  }
+
+  // One that charges runs right through everybody on its way, and throws them in the air.
+  function companionStrike(companion, target) {
+    const { charge } = getKit().companions[companion.kind];
+    if (!charge) {
+      bite(companion, target);
+      return;
+    }
+    const from = { x: positionOf(companion).x, z: positionOf(companion).z };
+    const way = Math.min(charge.length, distanceBetween(from, positionOf(target)) + CHARGE_BEYOND);
+    const line = lineToward(from, turnToward(from, positionOf(target)), way);
+    const struck = enemiesAlong(line, charge.width);
+    emit('beast-charges', { companion, line });
+    field.runCompanion(companion, line.x1 - line.x0, line.z1 - line.z0);
+    for (const enemy of struck) {
+      bite(companion, enemy);
+      if (enemy.dead) continue;
+      emit('tossed', { enemy });
+      stun(enemy, charge.stun);
+    }
+  }
+
+  function bite(companion, target) {
+    const definition = getKit().companions[companion.kind];
+    damageEnemy(target, (target.boss ? definition.wardenDamage : definition.damage) * styles.biteTimes(target), {
+      source: 'companion', companion, definition, label: 'companion',
     });
+    styles.bitten(companion, target);
+    if (target.dead) return;
+    if (definition.push && !target.boss) pushAway(target, companion, definition.push);
+    if (definition.freeze) freeze(target, definition.freeze);
   }
 
-  // Everyone a healer looks after, as who they are and how much health is left.
+  function pushAway(enemy, from, distance) {
+    const start = positionOf(from);
+    const { x, z } = positionOf(enemy);
+    const length = Math.hypot(x - start.x, z - start.z) || 1;
+    field.pushEnemy(enemy, ((x - start.x) / length) * distance, ((z - start.z) / length) * distance);
+  }
+
+  // Drags enemies toward the hero. Bosses are too heavy.
+  function drawIn(distance, radius = Infinity) {
+    const hero = positionOf('hero');
+    for (const enemy of enemiesNear('hero', radius)) {
+      if (enemy.boss) continue;
+      const { x, z } = positionOf(enemy);
+      const away = Math.hypot(hero.x - x, hero.z - z);
+      if (away <= DRAW_STOPS) continue;
+      const step = Math.min(away - DRAW_STOPS, distance) / away;
+      field.pushEnemy(enemy, (hero.x - x) * step, (hero.z - z) * step);
+    }
+  }
+
+  // Keeps everyone at least this far away from the hero. Bosses are too heavy.
+  function driveOut(distance, step) {
+    for (const enemy of enemiesNear('hero', distance)) {
+      if (!enemy.boss) pushAway(enemy, 'hero', Math.min(step, distance - distanceTo(enemy)));
+    }
+  }
+
+  // A healer looks after the hero and every companion.
+  function someoneHurt() {
+    const { companions, playerHp, playerMaxHp } = getState();
+    return playerHp < playerMaxHp || companions.some((companion) => isActive(companion) && companion.hp < companion.maxHp);
+  }
+
+  // Everyone who is hurt, the worst off first.
   function patients() {
     const { companions, playerHp, playerMaxHp } = getState();
     return [
       { who: 'hero', hp: playerHp, maxHp: playerMaxHp },
-      ...companions.filter((companion) => isActive(companion) && getKit().companions[companion.kind].role !== 'decoy')
-        .map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
+      ...companions.filter(isActive).map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
     ].filter(({ hp, maxHp }) => hp < maxHp).sort((first, second) => first.hp / first.maxHp - second.hp / second.maxHp);
   }
 
   function mend(companion) {
-    const [patient] = patients();
-    if (!patient) return;
     const definition = getKit().companions[companion.kind];
-    const amount = Math.round(patient.maxHp * definition.healPct);
-    if (patient.who === 'hero') healHero(amount, definition.name);
-    else patient.who.hp = Math.min(patient.maxHp, patient.hp + amount);
-    emit('mended', { companion, patient: patient.who, amount });
+    for (const patient of patients().slice(0, definition.mendsAll ? Infinity : 1)) {
+      const amount = Math.round(patient.maxHp * definition.healPct);
+      if (patient.who === 'hero') healHero(amount, definition.name);
+      else patient.who.hp = Math.min(patient.maxHp, patient.hp + amount);
+      emit('mended', { companion, patient: patient.who, amount });
+    }
   }
 
+  let host = null;
   function updateCompanions(delta, foes) {
-    const { companions, combat } = getState();
+    const { companions } = getState();
     if (companions.length === 0) return;
-    for (let index = companions.length - 1; index >= 0; index -= 1) {
-      const companion = companions[index];
-      if (companion.remaining === null) continue;
-      companion.remaining -= delta;
-      if (companion.remaining > 0 && !companion.down) continue;
-      companions.splice(index, 1);
+    for (const companion of [...companions]) {
+      if (!isGuest(companion)) continue;
+      if (companion.remaining !== null) companion.remaining -= delta;
+      if (!companion.down && !(companion.remaining !== null && companion.remaining <= 0)) continue;
+      companions.splice(companions.indexOf(companion), 1);
       // An enemy may still be swinging at it.
       companion.down = true;
       emit('companion-left', { companion });
     }
+    host ??= {
+      ...companionHost, positionOf, leap: leapAt, strike: companionStrike, mend, someoneHurt,
+    };
     stepCompanions({
       companions,
       definitions: getKit().companions,
@@ -859,64 +1069,76 @@ export function createCombat({
       heroPosition: positionOf('hero'),
       focus,
       foes,
-      frenzied: combat.packFrenzy > 0,
-      host: { ...companionHost, positionOf, strike: companionStrike, mend, someoneHurt: () => patients().length > 0 },
+      haste: styles.beastHaste(),
+      isGuarding: styles.guardReach() > 0,
+      host,
     });
   }
 
   // --- time ----------------------------------------------------------------
 
+  const countDown = (value, delta) => (value - delta > 1e-9 ? value - delta : 0);
+
   function tick(delta) {
     const state = getState();
-    const countDown = (value) => (value - delta > 1e-9 ? value - delta : 0);
-    for (const slot of Object.keys(state.actionCooldowns)) {
-      state.actionCooldowns[slot] = countDown(state.actionCooldowns[slot]);
-    }
-    const warded = state.playerBuffTimer > 0;
-    state.playerBuffTimer = countDown(state.playerBuffTimer);
-    for (const timer of ['frenzy', 'lifesteal', 'shelter', 'surge', 'packFrenzy', 'wall', 'snared']) {
-      state.combat[timer] = countDown(state.combat[timer]);
-    }
-    if (warded && state.playerBuffTimer === 0) burstWard();
-    tickPending(delta);
-    tickZones(delta);
+    const { actionCooldowns, combat } = state;
+    // for...in, because this runs every frame and Object.keys() makes an array.
+    for (const slot in actionCooldowns) actionCooldowns[slot] = countDown(actionCooldowns[slot], delta);
+    state.playerBuffTimer = countDown(state.playerBuffTimer, delta);
+    for (const timer of TIMERS) combat[timer] = countDown(combat[timer], delta);
+    regenerate(delta);
+    lasting.tickPending(delta);
+    lasting.tickZones(delta);
+    styles.tick(delta);
+    ultimate.tick(delta);
   }
 
-  function burstWard() {
-    const burst = getKit().passives.wardBurst;
-    if (!burst) return;
-    const hero = positionOf('hero');
-    emit('ward-burst', { radius: burst.radius });
-    for (const enemy of enemiesNear('hero', burst.radius)) {
-      const { x, z } = positionOf(enemy);
-      const distance = Math.hypot(x - hero.x, z - hero.z) || 1;
-      damageEnemy(enemy, burst.damage, { source: 'hero', slot: 'guard', ability: abilityFor('guard') });
-      if (!enemy.dead && !enemy.boss) field.pushEnemy(enemy, ((x - hero.x) / distance) * burst.push, ((z - hero.z) / distance) * burst.push);
-    }
+  function regenerate(delta) {
+    const { regenPct } = getKit().passives;
+    const { playerHp, playerMaxHp } = getState();
+    if (regenPct && playerHp > 0 && playerHp < playerMaxHp) trickle(playerMaxHp * regenPct * (1 + REGEN_WHEN_HURT * hurtShare()) * delta);
   }
 
-  function tickBurns(delta) {
+  function tickWounds(delta) {
+    // Nobody bleeds while time stands still.
+    if (ultimate.isStopped()) return;
     for (const enemy of listEnemies()) {
-      const amount = advanceBurn(enemy, delta);
-      if (amount > 0) damageEnemy(enemy, amount, { source: 'burn' });
+      for (const kind of WOUNDS) {
+        const amount = advanceWound(enemy, kind, delta);
+        if (amount > 0) damageEnemy(enemy, amount, { source: kind });
+      }
     }
   }
 
   // Whatever is on the floor or in the air stays behind when the hero leaves by
   // the stairs.
   function leaveBehind() {
-    const { combat } = getState();
-    combat.pending = [];
-    for (const zone of combat.zones.splice(0)) emit('zone-over', { zone });
+    lasting.leaveBehind();
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, forward: 0, forwardSince: null });
+    ultimate.end();
     focus = null;
   }
 
   function clearEffects() {
     const state = getState();
-    state.combat = createCombatState();
+    // What the hero has gathered for an ultimate stays with them.
+    state.combat = { ...createCombatState(), charge: state.combat.charge };
     state.playerBuffTimer = 0;
     for (const slot of Object.keys(state.actionCooldowns)) state.actionCooldowns[slot] = 0;
     focus = null;
+    styles.getReady();
+  }
+
+  // Everyone who has fallen in this run, or those of one kind, whoever struck them down.
+  function fallenSoFar(isCounted = () => true) {
+    let count = 0;
+    for (const enemy of listEnemies()) if (enemy.dead && !enemy.calledBy && isCounted(enemy)) count += 1;
+    return count;
+  }
+
+  // What a hero has just unlocked is ready at once.
+  function fillCharge() {
+    getState().combat.charge = 1;
   }
 
   return {
@@ -925,6 +1147,18 @@ export function createCombat({
     blockReason,
     clearEffects,
     cooldownFor,
+    fillCharge,
+    foePace: ultimate.foePace,
+    // Some enemies are slower than the others.
+    paceOf: styles.paceOf,
+    walkPace: styles.walkPace,
+    // Whether an animal is as big as a house right now.
+    isAlpha: styles.isAlpha,
+    form: ultimate.form,
+    // The guardians behind the hero, and the layers of light around them.
+    guards: styles.guards,
+    lightLayers: styles.layers,
+    lightLeft: styles.lightLeft,
     leaveBehind,
     hurt,
     hurtFoe,
@@ -934,14 +1168,16 @@ export function createCombat({
     pickTarget,
     reachFor,
     recoveryFor,
+    // Lets the ultimate go off in an empty room, for show.
+    rehearse: (turn) => ultimate.start(turn, { isRehearsal: true }),
     release,
     resetCompanions,
-    revive,
     roomCleared,
+    // How big the hero is by now.
+    size: () => ultimate.form()?.size ?? styles.size(),
     snare,
-    syncLevel,
     tick,
-    tickBurns,
+    tickWounds,
     updateCompanions,
     victimsFor,
     windupFor,

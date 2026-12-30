@@ -1,6 +1,7 @@
-// The one route from Ravenrest through the crypt and the forest and home again,
-// shared by tests/game-core.test.mjs, tests/browser/delve.test.mjs, and
-// tools/crypt-headless.mjs, so the walkthrough exists exactly once.
+// The one route of a whole run: from Ravenrest through the crypt and the forest,
+// home, along the shore, and through the village once the dead are in it. Shared by tests/game-core.test.mjs,
+// tests/browser/delve.test.mjs, and tools/crypt-headless.mjs, so the walkthrough
+// exists exactly once.
 //
 // Ordinary rooms are cleared through clearRoom(), an accelerated test
 // affordance that stands in for room combat; every boss is fought for real.
@@ -9,7 +10,7 @@ import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { learnBlock } from './skill-tree.js';
+import { learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -25,10 +26,10 @@ const champion = (...steps) => steps.map((step) => ({ ...step, champion: true })
 const VILLAGE_STEPS = [
   move(-3, 0), move(-3, 6), move(0.8, 9.6),
   { type: 'talkTo', role: 'Hunter' },
-  { type: 'tick', delta: 1.0 },
+  { type: 'tick', delta: 1.0, leadsTo: 'dungeon' },
 ];
 
-// Everything after that.
+// From the crypt's door to the village.
 export const CRYPT_STEPS = [
   gate('entry-corridor'), move(0, 14),
 
@@ -65,35 +66,96 @@ export const CRYPT_STEPS = [
   gate('trail-home'), move(6, -172), move(-9, -172),
 ];
 
-export const DELVE_STEPS = [...VILLAGE_STEPS, ...CRYPT_STEPS];
+// Vale reads the chart, and Elin opens the coast road.
+const VILLAGE_STOP_STEPS = [
+  move(0.5, 7), move(5, 5), { type: 'talkTo', role: 'Artificer' },
+  move(0.5, 7), move(-3, 6), move(-5.2, 4.6), { type: 'talkTo', role: 'Town guard' },
+  { type: 'tick', delta: 1.0, leadsTo: 'dungeon' },
+];
 
-// How far away a foe can be for this ability to be worth using. One the hero
-// casts on themselves is worth it as soon as a foe is near.
-export const reachOf = (ability) => ability.range || 9;
+// From cove to cove along the shore, around to the wreck, and home over the cliffs.
+const SHORE_STEPS = [
+  move(20, -220), gate('coast-dunes'), move(9, -220), clear('shoreDunes'), move(-12, -221),
+  gate('coast-flats'), move(-23, -221), clear('shoreFlats'), move(-33, -230),
+  gate('coast-pools'), move(-33, -241), clear('shorePools'),
+  ...champion(move(-44, -249), gate('coast-burrow'), move(-56, -249), boss('shoreBurrow'), move(-54, -249), gate('coast-burrow'), move(-43, -249)),
+  move(-20, -249), gate('coast-camp'), move(-9, -249), boss('shoreCamp'), move(12, -249),
+  gate('coast-grove'), move(23, -249), clear('shoreGrove'), move(42, -249),
+  gate('coast-harbor'), move(54, -249), boss('shoreHarbor'),
+  ...champion(move(65, -240), gate('coast-powder'), move(65, -229), boss('shorePowder'), move(65, -230), gate('coast-powder'), move(65, -241)),
+  move(74, -262), gate('coast-graveyard'), move(74, -287), clear('shoreGraveyard'),
+  ...champion(move(78, -295), gate('coast-reef'), move(89, -295), boss('shoreReef'), move(88, -295), gate('coast-reef'), move(77, -295)),
+  move(54, -295), gate('coast-hold'), move(43, -295), clear('shoreHold'), move(26, -295),
+  gate('coast-anchors'), move(15, -295), clear('shoreAnchors'), move(-4, -295),
+  gate('coast-wreck'), move(-15, -295), boss('shoreWreck'), move(-37, -304.8), chest('captain-chest'), move(-44, -296),
+  gate('coast-road'), move(-55, -296), move(-69, -296),
+];
 
-// Whether a player would use this now: with foes near, or hurt, for an escape.
-export function worthUsing(ability, { distance, health }) {
-  if (!ability || distance > reachOf(ability)) return false;
-  return ability.kind !== 'blink' || health < 0.5;
+// Up the road into the overrun village: Rowan in the archery yard, Elin at the
+// market, Vale in the forge, and then the Warden in the square.
+const RAVENREST_STEPS = [
+  move(0, -350), gate('raven-gate'), move(0, -360), clear('ravenGate'), move(10.5, -367),
+  gate('raven-yard'), move(21, -367), clear('ravenYard'), move(20, -367), gate('raven-yard'), move(10, -367), move(0, -375.5),
+  gate('raven-street'), move(0, -386), clear('ravenStreet'), move(-11.5, -395),
+  gate('raven-market'), move(-22, -395), clear('ravenMarket'), move(-21, -395), gate('raven-market'), move(-11, -395), move(11.5, -395),
+  gate('raven-forge'), move(22, -395), clear('ravenForge'), move(21, -395), gate('raven-forge'), move(11, -395), move(0, -405.5),
+  gate('raven-square'), move(0, -416), boss('ravenSquare'), move(0, -432.8), chest('crown-rest'),
+  { type: 'tick', delta: 0.2, leadsTo: 'town' },
+];
+
+// In the morning, Wren is waiting.
+const HOMECOMING_STEPS = [move(-3, 10), { type: 'talkTo', role: 'Lost hero' }];
+
+export const DELVE_STEPS = [
+  ...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...RAVENREST_STEPS, ...HOMECOMING_STEPS,
+];
+
+// Whether a player would use this now. What surrounds the hero has to reach a foe, and
+// anything else is worth it as soon as one is near.
+export function worthUsing(ability, distance) {
+  if (!ability) return false;
+  const {
+    kind, range, damage, radius,
+  } = ability;
+  // The wolf has to be near, and it runs to them by itself.
+  if (kind === 'alpha') return true;
+  return distance <= (range || (damage && radius) || 9);
 }
 
-// The next skill to learn, filling the branches in the given order, or null when
-// everything is learned or the points have to be saved up for it.
-export function nextSkill(hero, { learned, points }, branches = [0, 1, 2]) {
+// The next skill to learn or to raise, filling the branches in the given order, or
+// null when everything is learned or the points have to be saved up for it. Within
+// a branch, whatever is open rises together. `version` says which of the two each
+// skill becomes.
+export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
   for (const index of branches) {
-    const next = hero.tree[index].skills.find(({ id }) => !learned.includes(id));
-    if (next) return learnBlock(hero, { learned, points }, next.id) === null ? next.id : null;
+    const open = hero.tree[index].skills
+      .map((skill) => {
+        const entries = nextEntries(learned, skill);
+        return { entry: entries[version] ?? entries[0], level: skillLevel(learned, skill.id) };
+      })
+      .filter(({ entry }) => learnBlock(hero, { learned, points: Infinity }, entry) === null)
+      .sort((first, second) => first.level - second.level);
+    if (open.length > 0) return learnBlock(hero, { learned, points }, open[0].entry) === null ? open[0].entry : null;
   }
   return null;
 }
 
-export function spendPoints(core, branches) {
+// The ultimate of the first branch that has one open, or null when none has yet.
+export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
+  const open = openUltimates(hero, progress);
+  return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
+}
+
+export function spendPoints(core, plan) {
   for (;;) {
     const { hero } = core.describe();
-    const skillId = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, branches);
-    if (!skillId) return;
-    core.learnSkill(skillId);
+    const entry = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+    if (!entry) break;
+    core.learnSkill(entry);
   }
+  const { hero } = core.describe();
+  const ultimateId = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+  if (ultimateId) core.unlockUltimate(ultimateId);
 }
 
 // Where to step to leave every mark on the floor, or null when the hero stands
@@ -136,6 +198,9 @@ export function createDodger(dodges) {
 // defeat.
 export function fight(core, roomId, { dodges = 2 } = {}) {
   const dodge = createDodger(dodges);
+  // Nobody learns anything in the middle of a fight.
+  const { id: heroId, ...grown } = core.describe().hero;
+  const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     const view = core.describe();
@@ -156,21 +221,24 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
       core.tick(0.1);
       continue;
     }
-    const kit = resolveKit(WORLD_DATA.heroes, {
-      heroId: view.hero.id, signatureId: view.hero.signatureId, learned: view.hero.learned,
-    });
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one in the pack.
     const draft = player.inventory.findIndex((itemId) => WORLD_DATA.items[itemId]?.kind === 'consumable');
     if (health < 0.4 && draft >= 0) core.consume(draft);
     const distance = distanceTo(foes[0]);
-    const slot = [
+    let recovery = 0;
+    const isUsed = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
-      ...['signature', 'key3', 'key7', 'key8'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       'interrupt', 'attack',
-    ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
-    if (slot) {
-      core.tick(Math.max(0.1, kit.abilities[slot].recovery));
+    ].some((slot) => {
+      if (!slot) return false;
+      const outcome = core.useAction(slot, foes[0].id);
+      ({ recovery } = outcome);
+      return outcome.ok;
+    });
+    if (isUsed) {
+      core.tick(Math.max(0.1, recovery));
       continue;
     }
     const reach = kit.abilities.attack.range * 0.85;
@@ -188,19 +256,34 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
+const lyingIn = (core, roomId, isWanted) => {
+  const room = WORLD_DATA.roomById.get(roomId);
+  return core.describe().loot.filter((drop) => !drop.collected && isWanted(drop.itemId) && zoneContains(room, drop.x, drop.z));
+};
+
 // Picks up the drafts that the fight left on the floor, as long as there is room.
 function gatherDrafts(core, roomId) {
-  const room = WORLD_DATA.roomById.get(roomId);
-  const lying = core.describe().loot.filter((drop) => !drop.collected && drop.itemId === 'healingDraft' && zoneContains(room, drop.x, drop.z));
-  for (const { x, z } of lying) {
+  for (const { x, z } of lyingIn(core, roomId, (itemId) => itemId === 'healingDraft')) {
     if (!core.describe().player.inventory.includes(null)) return;
     if (core.moveTo(x, z).ok) core.interact();
   }
 }
 
+// Picks up every relic the hero has not got, and leaves the oldest for it if need be.
+function gatherRelics(core, roomId) {
+  for (const { itemId, x, z } of lyingIn(core, roomId, (id) => WORLD_DATA.items[id].kind === 'equipment')) {
+    const { inventory } = core.describe().player;
+    if (inventory.includes(itemId) || !core.moveTo(x, z).ok) continue;
+    if (!inventory.includes(null)) core.discard(0);
+    core.interact();
+  }
+}
+
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
-// step for logging; failures throw with the step description.
-export function runDelve(core, { onStep, champions = false, branches, everyRoom = false } = {}) {
+// step for logging; failures throw with the step description. `until(view)` ends
+// the delve early, and then no boss is fought either, because someone only wants to
+// be there (see scenes.js).
+export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -224,10 +307,11 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
         break;
       case 'clearRoom':
       case 'fight':
-        if (step.type === 'clearRoom' && !everyRoom) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
+        if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom) gatherDrafts(core, step.roomId);
-        spendPoints(core, branches);
+        if (until) gatherRelics(core, step.roomId);
+        spendPoints(core, plan);
         break;
       case 'interact': {
         let outcome = expect(core.interact(), step.id);
@@ -244,8 +328,9 @@ export function runDelve(core, { onStep, champions = false, branches, everyRoom 
         throw new Error(`Unknown delve step type: ${step.type}`);
     }
     onStep?.(step);
+    if (until?.(core.describe())) return core.describe();
   }
   const result = core.describe();
-  if (!result.finished) throw new Error('The delve did not finish at the exit.');
+  if (!result.finished) throw new Error('The delve did not finish in the village.');
   return result;
 }

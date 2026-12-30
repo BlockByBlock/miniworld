@@ -147,7 +147,7 @@ export function createBladeTrail() {
         mesh.parent.worldToLocal(grip.copy(blade.grip).applyMatrix4(weapon.matrixWorld));
         mesh.parent.worldToLocal(tip.copy(blade.tip).applyMatrix4(weapon.matrixWorld));
         if (sampled) {
-          last.set(positions.array.subarray(0, 6));
+          for (let at = 0; at < 6; at += 1) last[at] = positions.array[at];
           for (let step = 1; step <= BETWEEN; step += 1) {
             bend(0, grip, step / BETWEEN, hero);
             bend(3, tip, step / BETWEEN, hero);

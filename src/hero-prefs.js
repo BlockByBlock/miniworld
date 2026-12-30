@@ -1,6 +1,5 @@
-// Remembers the last hero, plus each hero's last key 6 ability and the skills
-// they learned in their last run, so the next one starts from the player's own
-// choices.
+// Remembers the last hero, and the skills each hero learned in their last run, so
+// the next one starts from the player's own choices.
 
 import { heroById } from './game/heroes.js';
 import { normalizeLearned } from './game/skill-tree.js';
@@ -10,12 +9,6 @@ export const HERO_PREFS_KEY = 'forgotten-crypt:hero';
 const RETIRED_KEYS = ['forgotten-crypt:builds', 'forgotten-crypt:last-build'];
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
-
-function knownSignatures(heroes, raw) {
-  if (!isRecord(raw)) return {};
-  return Object.fromEntries(Object.entries(raw)
-    .filter(([heroId, id]) => heroById(heroes, heroId)?.signatures.some((entry) => entry.id === id)));
-}
 
 function knownSkills(heroes, raw) {
   if (!isRecord(raw)) return {};
@@ -35,7 +28,6 @@ export function readHeroPrefs(storage, heroes) {
   const source = isRecord(raw) ? raw : {};
   return {
     heroId: heroById(heroes, source.heroId) ? source.heroId : heroes.default,
-    signatures: knownSignatures(heroes, source.signatures),
     learned: knownSkills(heroes, source.learned),
   };
 }

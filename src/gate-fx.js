@@ -42,7 +42,7 @@ const WARD_BARRIER_FRAG = /* glsl */ `
   }
 `;
 
-export const GATE_WARD_COLORS = {
+const GATE_WARD_COLORS = {
   enemies: new THREE.Color(0xe35c54),
   seals: new THREE.Color(0xf2c65e),
   archive: new THREE.Color(0xb87dff),
@@ -139,6 +139,8 @@ export function createGateFxController() {
   }
 
   return {
+    // Whoever takes a gate down leaves this alone.
+    sharedGeometry,
     attachBarrier,
     setClosedImmediate,
     update,

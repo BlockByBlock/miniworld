@@ -4,31 +4,112 @@
 // Keeping one definition here is what guarantees the headless run exercises
 // the same rules as the rendered game.
 
-// Where the road out of the forest reaches Ravenrest.
-export const EXIT_POSITION = { x: -9, z: -172 };
-export const EXIT_RADIUS = 2.4;
-export const DUNGEON_ENTRANCE = { x: 0, z: 26.8 };
+// --- The story --------------------------------------------------------------
+
+// One run is three journeys: out of Ravenrest through the crypt and the forest,
+// after a stop in the village along the shore, and then through the village itself,
+// because the dead got there first. `then` is the chapter that starts at the end of
+// each. A journey with `needsNoStop` begins the moment the one before it is over.
+export const JOURNEYS = Object.freeze({
+  crypt: {
+    entrance: { roomId: 'entrance', x: 0, z: 26.8 },
+    exit: { roomId: 'forestRoad', x: -9, z: -172 },
+    then: 'shore',
+  },
+  shore: {
+    entrance: { roomId: 'shoreLanding', x: 28, z: -219 },
+    exit: { roomId: 'shoreRoad', x: -67, z: -296 },
+    then: 'ravenrest',
+  },
+  ravenrest: {
+    entrance: { roomId: 'ravenRoad', x: 0, z: -339 },
+    // The grave where the crown goes back. Nobody has to walk any farther than that.
+    exit: { roomId: 'ravenSquare', x: 0, z: -432.4, radius: 99 },
+    needsNoStop: true,
+    then: 'home',
+  },
+});
+export const CHAPTERS = Object.freeze(['crypt', 'shore', 'ravenrest', 'home']);
+const EXIT_RADIUS = 2.4;
+// Where someone who comes home stands in the village.
+export const HOMECOMING = Object.freeze({ x: -3, z: 6 });
+
+// Which journey a room belongs to.
+export const journeyOf = (roomBranch, roomId) => (Object.hasOwn(JOURNEYS, roomBranch[roomId] ?? '') ? roomBranch[roomId] : 'crypt');
+
+// Who in the village the story needs next. Nobody, while the dead are in it.
+export function storyRole({ chapter, chartRead }) {
+  if (chapter === 'home') return 'Lost hero';
+  if (chapter === 'crypt') return 'Hunter';
+  if (chapter === 'ravenrest') return null;
+  return chartRead ? 'Town guard' : 'Artificer';
+}
+
+// Most villagers are always there. One with a `chapter` only is while it lasts.
+export const isInVillage = (npc, { chapter }) => npc.chapter === undefined || npc.chapter === chapter;
+
+// What speaking with someone in the village does to the story, or null when it is
+// only talk: 'leave' for the next journey, 'read-chart', or 'finish' the run.
+export function storyStep(role, { chapter, chartRead }) {
+  if (role !== storyRole({ chapter, chartRead })) return null;
+  if (chapter === 'home') return 'finish';
+  return chapter === 'shore' && !chartRead ? 'read-chart' : 'leave';
+}
+
+// The guard's round leads through the whole village. As long as the coast road is
+// what matters, the guard stands by it, so nobody has to run after them.
+export const staysAtPost = (role, { chapter }) => role === 'Town guard' && chapter === 'shore';
+
+// A note or somebody in a room, for whoever wants to know more. Nobody reads or
+// talks in the middle of a fight.
+export const isTaleOpen = (tale, { currentRoomId, living }) => tale.roomId === currentRoomId && living === 0;
+
+// Three villagers are hiding in Ravenrest, each in a room full of the dead. One is
+// safe as soon as that room is clear, and helps the hero from then on. A tale with
+// a `gift` in world.json is one of them.
+export const GIFT_EFFECTS = Object.freeze({
+  damagePct: 'more damage dealt', shelterPct: 'less damage taken', cooldownPct: 'less waiting for abilities',
+});
+export const isSafe = (tale, livingIn) => livingIn(tale.roomId) === 0;
+
+// How much the ones who are safe add up to, as a share of one.
+export function giftBonus(effect, { chapter, tales, livingIn }) {
+  let bonus = 0;
+  if (chapter !== 'ravenrest') return bonus;
+  for (const tale of tales) if (tale.gift?.effect === effect && isSafe(tale, livingIn)) bonus += tale.gift.amount;
+  return bonus;
+}
+
+// In the village between two journeys there is time to think again: any level of any
+// skill can be given back there, one by one. Elsewhere that takes the bell.
+export const canThinkAgain = ({ mode }) => mode === 'town';
+
+// The hero and the difficulty are settled once the first journey has begun.
+export const isRunUnderWay = ({ mode, chapter }) => mode !== 'town' || chapter !== 'crypt';
+
 export const ROOM_ENTRY_CLEARANCE = 1.1;
 export const CONSUMABLE_HEAL = 30;
 export const AUTO_LOOT_DELAY = 0.35;
 
 // Interaction reach per target kind, shared so both surfaces agree.
-export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6 };
+export const INTERACT_RADII = { npc: 2.45, loot: 1.9, chest: 2.1, gate: 2.4, passage: 2.6, bell: 2.6, tale: 2.3 };
 
-// Who answers in the village: the closest one in reach. But Rowan is who the hero
-// is looking for, so nobody walking past gets in between.
-export function whoAnswers(npcs, distanceTo) {
+// Who answers in the village: the closest one in reach. But whoever the hero is
+// looking for comes first, so nobody walking past gets in between.
+export function whoAnswers(npcs, distanceTo, wanted = 'Hunter') {
   const near = npcs.map((npc) => ({ npc, distance: distanceTo(npc) }))
     .filter(({ distance }) => distance <= INTERACT_RADII.npc)
     .sort((first, second) => first.distance - second.distance);
-  return (near.find(({ npc }) => npc.role === 'Hunter') ?? near[0])?.npc ?? null;
+  return (near.find(({ npc }) => npc.role === wanted) ?? near[0])?.npc ?? null;
 }
 
 export function isInterruptibleAttack(attack) {
   return Boolean(attack?.interruptible);
 }
 
-const PROJECTILE_SPEEDS = { fire: 18, frost: 15, arrow: 24, silence: 22 };
+const PROJECTILE_SPEEDS = { fire: 18, fireball: 16, frost: 17, spear: 24, pulse: 20, arrow: 24, silence: 22 };
+// Everything an ability can send through the air.
+export const PROJECTILES = Object.freeze(Object.keys(PROJECTILE_SPEEDS));
 
 // Seconds a bolt spends in the air. Interrupting a cast from range takes the
 // ability's wind-up plus this, so enemy windups have to leave room for both.
@@ -47,6 +128,14 @@ const GATE_NEEDS = {
   'west-seal': { met: ({ seals }) => seals.west, message: 'Take the western seal before you go.' },
   'east-seal': { met: ({ seals }) => seals.east, message: 'Take the eastern seal before you go.' },
   'archive-key': { met: ({ archiveKey }) => archiveKey, message: 'The Archive key opens this gate.' },
+  'both-halves': {
+    met: ({ isOpened }) => isOpened('captain-chest'),
+    message: 'The other half of the crown is still here. Open the captain\'s chest first.',
+  },
+  'everyone-safe': {
+    met: ({ missing }) => missing.length === 0,
+    message: ({ missing }) => `Somebody is still out there: ${missing.join(' and ')}.`,
+  },
 };
 export const GATE_NEED_IDS = Object.freeze(Object.keys(GATE_NEEDS));
 
@@ -54,9 +143,10 @@ export function hasBranchSeals(seals) {
   return seals.west && seals.east;
 }
 
-// `livingIn(roomId)` counts the guardians still standing in a room.
+// `livingIn(roomId)` counts the guardians still standing in a room, `isOpened(chestId)`
+// says whether a chest has been opened, and `tales` are those of world.json.
 export function evaluateGateOpen({
-  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey,
+  gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey, isOpened, tales,
 }) {
   if (!gate || gate.open) return { ok: false, code: 'unavailable', message: '' };
   if (!gate.roomIds.includes(currentRoomId)) return { ok: false, code: 'wrong-room', message: '' };
@@ -77,7 +167,11 @@ export function evaluateGateOpen({
     return { ok: false, code: 'other-side', message: 'This gate opens from the other side.' };
   }
   const need = GATE_NEEDS[needs];
-  if (need && !need.met({ seals, archiveKey })) return { ok: false, code: needs, message: need.message };
+  if (!need) return { ok: true, code: 'opened', message: '' };
+  const missing = tales.filter((tale) => tale.gift && !isSafe(tale, livingIn)).map(({ name }) => name);
+  if (!need.met({ seals, archiveKey, isOpened, missing })) {
+    return { ok: false, code: needs, message: typeof need.message === 'function' ? need.message({ missing }) : need.message };
+  }
   return { ok: true, code: 'opened', message: '' };
 }
 
@@ -132,6 +226,12 @@ export function applyGateOpen(gates, gate, currentRoomId) {
 
 // --- Chests --------------------------------------------------------------
 
+const STILL_GUARDED = {
+  'warden-spoils': 'The Warden\'s reliquary is still bound to the living dead.',
+  'captain-chest': 'The captain\'s chest is still guarded by the drowned.',
+  'crown-rest': 'The Warden will not let you near the grave.',
+};
+
 // Resolve the warding population here so callers cannot drop scope rules.
 export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   if (!chest || chest.opened) return '';
@@ -145,9 +245,7 @@ export function evaluateChestBlock({ chest, enemies, roomBranch }) {
   }
   if (chest.kind !== 'seal'
     && guardians.some((enemy) => enemy.roomId === chest.roomId)) {
-    return chest.kind === 'final'
-      ? 'The Warden\'s reliquary is still bound to the living dead.'
-      : 'Clear this chamber before opening its cache.';
+    return STILL_GUARDED[chest.id] ?? 'Clear this chamber before opening its cache.';
   }
   return '';
 }
@@ -194,24 +292,27 @@ export function shouldAutoLoot({ itemId, kind, inventory, discarded = false }) {
 
 // --- World geometry -------------------------------------------------------
 
+// Whether two zones run into each other: overlapping on both axes, or touching
+// along more than a corner.
+export function zonesTouch(first, second) {
+  const overlapX = Math.min(first.maxX, second.maxX) - Math.max(first.minX, second.minX);
+  const overlapZ = Math.min(first.maxZ, second.maxZ) - Math.max(first.minZ, second.minZ);
+  return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
+}
+
 // Geometric zone adjacency used at build time by the rendered game and on
 // every run by the headless core. Zones are neighbors when their bounds
 // overlap on both axes past a small epsilon.
 export function computeZoneNeighbors(zones) {
   return new Map(zones.map((zone) => {
     const neighbors = zones
-      .filter((candidate) => candidate !== zone)
-      .filter((candidate) => {
-        const overlapX = Math.min(zone.maxX, candidate.maxX) - Math.max(zone.minX, candidate.minX);
-        const overlapZ = Math.min(zone.maxZ, candidate.maxZ) - Math.max(zone.minZ, candidate.minZ);
-        return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
-      })
+      .filter((candidate) => candidate !== zone && zonesTouch(zone, candidate))
       .map((candidate) => candidate.id);
     return [zone.id, neighbors];
   }));
 }
 
-// --- Difficulty and status effects ---------------------------------------
+// --- Difficulty -----------------------------------------------------------
 
 export function difficultyMultipliers(difficultyId, difficulties) {
   const def = difficulties?.[difficultyId] ?? difficulties?.standard;
@@ -224,67 +325,26 @@ export function difficultyMultipliers(difficultyId, difficulties) {
   };
 }
 
-// A target counts as isolated when no other living enemy is this close to it.
-export const ISOLATED_RADIUS = 4.5;
-
-const BURN_TICK_SECONDS = 0.5;
-const BURN_EPSILON = 1e-6;
-
-export function igniteTarget(target, burnDamage, burnDuration) {
-  if (!target || target.dead || !(burnDamage > 0) || !(burnDuration > 0)) return;
-  target.burnTimer = burnDuration;
-  target.burnDps = burnDamage / burnDuration;
-  target.burnTickAccum = 0;
-  target.burnCarry = 0;
-}
-
-export function clearBurn(target) {
-  target.burnTimer = 0;
-  target.burnDps = 0;
-  target.burnTickAccum = 0;
-  target.burnCarry = 0;
-}
-
-// Advances a burn and returns the whole damage due this step (0 between ticks).
-// Fractions carry over to the next tick, so a full burn deals exactly the
-// damage its description promises.
-export function advanceBurn(target, delta) {
-  if (target.dead || !(target.burnTimer > 0) || !(target.burnDps > 0)) return 0;
-  const elapsed = Math.min(delta, target.burnTimer);
-  target.burnTimer -= elapsed;
-  target.burnTickAccum += elapsed;
-  const ended = target.burnTimer <= BURN_EPSILON;
-  const due = ended
-    ? target.burnTickAccum
-    : Math.floor((target.burnTickAccum + BURN_EPSILON) / BURN_TICK_SECONDS) * BURN_TICK_SECONDS;
-  target.burnTickAccum = Math.max(0, target.burnTickAccum - due);
-  target.burnCarry += due * target.burnDps;
-  const damage = Math.floor(target.burnCarry + BURN_EPSILON);
-  target.burnCarry -= damage;
-  if (ended) clearBurn(target);
-  return damage;
-}
-
-// Counts down the effects that keep an enemy from acting normally.
-export function tickStatuses(enemy, delta) {
-  enemy.frozenTimer = Math.max(0, enemy.frozenTimer - delta);
-  enemy.stunTimer = Math.max(0, enemy.stunTimer - delta);
-  enemy.slowTimer = Math.max(0, (enemy.slowTimer ?? 0) - delta);
-}
-
-// How fast a slowed enemy walks.
-export const SLOWED_PACE = 0.45;
-
-export function isDisabled(enemy) {
-  return enemy.frozenTimer > 0 || enemy.stunTimer > 0;
-}
-
 // --- Run objectives / win condition --------------------------------------
 
-// Champions may be left alone, so only the guardians on the way count.
-export function runObjectivesComplete({ seals, archiveKey, wardenSpoilsOpened, enemies }) {
-  return hasBranchSeals(seals) && archiveKey && Boolean(wardenSpoilsOpened)
-    && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion);
+const JOURNEY_GOALS = {
+  crypt: ({ seals, archiveKey, isOpened }) => hasBranchSeals(seals) && archiveKey && isOpened('warden-spoils'),
+  shore: ({ isOpened }) => isOpened('captain-chest'),
+  // It ends when both halves of the crown are back.
+  ravenrest: ({ isOpened }) => isOpened('crown-rest'),
+};
+
+// Whether everything on a journey is done. Champions may be left alone, so only
+// the guardians on the way count.
+export function journeyComplete(journey, { seals, archiveKey, isOpened, enemies, roomBranch }) {
+  return Boolean(JOURNEY_GOALS[journey]({ seals, archiveKey, isOpened })) && !enemies.some((enemy) => !enemy.dead && !enemy.calledBy && !enemy.champion
+    && journeyOf(roomBranch, enemy.roomId) === journey);
+}
+
+// Whether the hero has reached the road home with everything done.
+export function isJourneyOver(journey, { objectivesComplete, x, z }) {
+  const { exit } = JOURNEYS[journey];
+  return objectivesComplete && Math.hypot(x - exit.x, z - exit.z) < (exit.radius ?? EXIT_RADIUS);
 }
 
 // --- Stairs ----------------------------------------------------------------
@@ -299,10 +359,7 @@ export function passageBlock({ passage, living, isOpened }) {
 // --- The bell --------------------------------------------------------------
 
 // Why the bell cannot take the hero's skills back, or null when it can.
-export function bellBlock({ bellRung, learned }) {
-  if (bellRung) return 'The bell has already rung for you.';
-  return learned.length === 0 ? 'You have no skills to give back yet.' : null;
-}
+export const bellBlock = ({ learned }) => (learned.length === 0 ? 'You have no skills to give back yet.' : null);
 
 // --- Zone geometry ---------------------------------------------------------
 
@@ -352,9 +409,4 @@ export function resolveRoomEntry({ x, z, rooms, currentRoomId, gates, clearance 
       gate.open && gate.fromRoomId === currentRoomId && gate.toRoomId === room.id
     )) ?? null,
   };
-}
-
-
-export function isRunVictory({ objectivesComplete, distanceToExit }) {
-  return objectivesComplete && distanceToExit < EXIT_RADIUS;
 }

@@ -22,6 +22,15 @@ const RIM_MOODS = {
   camp: { color: 0xf0b070, boost: 1.05 },
   stones: { color: 0xa8a4f0, boost: 1.1 },
   road: { color: 0xc8d4b0, boost: 1 },
+  shore: { color: 0xf0c0a0, boost: 1 },
+  pools: { color: 0x90e0e0, boost: 1.05 },
+  wreckers: { color: 0xf0b070, boost: 1.05 },
+  harbor: { color: 0x98b8f0, boost: 1.05 },
+  drowned: { color: 0x7ae0c8, boost: 1.1 },
+  wreck: { color: 0x60f0d0, boost: 1.2 },
+  dawn: { color: 0xf4d0b0, boost: 1 },
+  fallen: { color: 0xf0a878, boost: 1.1 },
+  risen: { color: 0xe898e0, boost: 1.2 },
   wardenPhaseTwo: { color: 0xf078a0, boost: 1.35 },
 };
 
@@ -100,7 +109,11 @@ export function createHitFlashController() {
   // Makes the copies this actor will need, so none is made in a fight.
   function prepare(actor) {
     actor.visual.traverse(({ isMesh, material, userData }) => {
-      if (isMesh && material && !userData.skipHitFlash) [material].flat().forEach(getFlashMaterial);
+      if (!isMesh || !material || userData.skipHitFlash) return;
+      for (const base of [material].flat()) {
+        getFlashMaterial(base);
+        if (armors.has(base)) getFlashMaterial(armors.get(base));
+      }
     });
   }
 
@@ -189,11 +202,11 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
     const s1 = Math.sin(a1);
     positions.push(
       c0 * innerR, 0, s0 * innerR,
+      c1 * outerR, 0, s1 * outerR,
       c0 * outerR, 0, s0 * outerR,
-      c1 * outerR, 0, s1 * outerR,
       c0 * innerR, 0, s0 * innerR,
-      c1 * outerR, 0, s1 * outerR,
       c1 * innerR, 0, s1 * innerR,
+      c1 * outerR, 0, s1 * outerR,
     );
   }
   const geometry = new THREE.BufferGeometry();
@@ -203,6 +216,8 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
 
 // Multi-part hostile crimson/gold selection reticle that cleanly separates
 // targeted enemies from purple Ward/Loot visuals.
+// It lies on the floor, so only its top is drawn. Both sides would take two passes,
+// and a shader for the one that nobody sees.
 export function createHostileReticle(scene) {
   const root = new THREE.Group();
   root.name = 'selected-target-marker';
@@ -229,7 +244,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.86,
     depthWrite: false,
-    side: THREE.DoubleSide,
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
@@ -242,7 +256,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.92,
     depthWrite: false,
-    side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
   });
   const ticks = new THREE.Mesh(buildChevronTicksGeometry(), ticksMat);
@@ -254,7 +267,6 @@ export function createHostileReticle(scene) {
     transparent: true,
     opacity: 0.78,
     depthWrite: false,
-    side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
   });
   const bossRing = new THREE.Mesh(buildDashedRingGeometry(), bossRingMat);
@@ -298,4 +310,79 @@ export function createHostileReticle(scene) {
     update,
     setPrewarmVisible,
   };
+}
+
+// --- a giant made of iron ----------------------------------------------------------
+
+// The same clothes, all in one color. A picture of a single dot, so that the shader
+// stays the one the hero already wears.
+const iron = new THREE.DataTexture(new Uint8Array([124, 136, 160, 255]), 1, 1);
+iron.colorSpace = THREE.SRGBColorSpace;
+iron.needsUpdate = true;
+// A copy, because others in the village wear the same clothes as the hero.
+const armors = new Map();
+let whoIsIron = null;
+
+const isCloth = (material) => Boolean(material?.isMeshStandardMaterial && material.map);
+
+function armorFor(material) {
+  let armor = armors.get(material);
+  if (!armor) {
+    armor = material.clone();
+    armor.map = iron;
+    armor.roughness = 0.42;
+    patchRimGlowMaterial(armor);
+    armors.set(material, armor);
+  }
+  return armor;
+}
+
+// Makes the copies beforehand, so none is made in a fight.
+export function prepareIron(actor) {
+  actor.visual.traverse(({ material }) => { if (isCloth(material)) armorFor(material); });
+}
+
+export function wearIron(actor, isIron) {
+  if (isIron === (whoIsIron === actor)) return;
+  whoIsIron = isIron ? actor : null;
+  actor.visual.traverse((part) => {
+    const { userData } = part;
+    const worn = userData.baseMaterial ?? part.material;
+    if (isIron ? !isCloth(worn) : !userData.cloth) return;
+    const next = isIron ? armorFor(worn) : userData.cloth;
+    userData.cloth = isIron ? worn : null;
+    // In the middle of the white flash of a hit, the flash puts it on when it is over.
+    if (part.material === worn) part.material = next;
+    if (userData.baseMaterial) userData.baseMaterial = next;
+  });
+}
+
+// Lit a little from inside, in a coat that no other animal of its kind wears. `coats`
+// holds what those who look alike have in common.
+export function wearOwnCoat(actor, coats, { glow }) {
+  actor.visual.traverse((part) => {
+    if (!part.isMesh || !part.material) return;
+    if (!coats.has(part.material)) {
+      const coat = part.material.clone();
+      coat.emissive.set(glow);
+      coat.emissiveIntensity = 0.03;
+      coats.set(part.material, coat);
+    }
+    part.material = coats.get(part.material);
+  });
+  installCharacterRimGlow(actor.visual);
+}
+
+// One of its kind, out of ice or stone, and lit a little from inside.
+export function carveOutOf(actor, { color, glow }) {
+  actor.visual.traverse((part) => {
+    if (!part.isMesh) return;
+    part.material = part.material.clone();
+    part.material.color.set(color).multiplyScalar(1.7);
+    part.material.metalness = 0;
+    part.material.roughness = 0.2;
+    part.material.emissive.set(glow);
+    part.material.emissiveIntensity = 0.03;
+  });
+  installCharacterRimGlow(actor.visual);
 }

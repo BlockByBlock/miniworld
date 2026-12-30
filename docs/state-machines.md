@@ -1,5 +1,8 @@
 # Forgotten Crypt state-machine audit
 
+This is a past review and is not kept up to date. It predates the heroes, the
+shore, and the village, so check the code before relying on anything here.
+
 Forgotten Crypt runs as a single-player Three.js game and as a synchronous headless simulation driven by semantic commands. Both use the same world data and share several gameplay decisions. The browser advances on animation frames, input events and wall-clock timers. The headless core advances through `tick()` and through steps inside `moveTo()`.
 
 Reviewed commit `b8e9a4089412c90304c4d719346dd00ef7f6ffe8`. The issue writeups and their source links preserve the findings from that baseline. The transition tables below reflect the follow-up fixes.
@@ -114,6 +117,8 @@ P1 covers bypassing required progression or losing a run due to an invalid trans
 | 10 | Canceled ground casts dispose of their warning before it can resolve. |
 | 11 | A failed WebGL startup displays a loading error. |
 
+Since then the run has three journeys, with a stop in the village after the first. `chapter` is `crypt`, `shore`, `ravenrest`, or `home`, and `isRunUnderWay` replaces `mode` wherever the question is whether the run has begun. The exit row below now leads to the village, and only speaking with Wren in chapter `home` sets `finished`.
+
 The PR review added a crossing check for sideways movement along the destination wall. It also checked both directions of every gate in the browser checkpoint, excluded culled actors from targeting, and canceled pending attacks when their room was hidden.
 
 ## State machines
@@ -131,15 +136,17 @@ The PR review added a crossing check for sideways movement along the destination
 | Renderer setup, loading or compiling | Startup fails | Loading card displays the WebGL or asset error |
 | Renderer available | WebGL context lost | Pause frames and gameplay input, clear held input and show the graphics status |
 | Renderer paused | WebGL context restored | Resume frames and controls when the run permits them. Complete an overdue town trail |
-| Town ready | Talk to a non-Hunter NPC | Town ready with transient dialogue |
-| Town ready | Interact with Rowan within reach | Trail pending for about 0.9 s. Browser schedules a timeout. Headless arms a timer |
+| Town ready | Talk to anyone the story does not need now | Town ready with transient dialogue |
+| Town ready, chapter `shore`, chart not read | Talk to Tinker Vale | `chartRead = true`. Browser writes a checkpoint |
+| Town ready, chapter `home` | Talk to Wren | `finished = true`. Browser shows the win card. Headless records success |
+| Town ready | Interact with Rowan in chapter `crypt`, or with Guard Elin in chapter `shore` once the chart is read | Trail pending for about 0.9 s. Browser schedules a timeout. Headless arms a timer |
 | Trail pending | Repeat the interaction | Original deadline stays in place. Headless returns `trail-pending` |
-| Trail pending | Timer expires | Dungeon entrance at `(0, 26.8)`. Reset entry and discovery state. Browser reparents the player and resets the camera |
+| Trail pending | Timer expires | Entrance of the chapter's journey. In chapter `crypt`, also reset entry and discovery state. If the journey is still being built, the browser finishes it behind the loading card first. Browser reparents the player and resets the camera |
 | Dungeon active | Movement input or an accepted offensive action in the browser | `started` and `combatStarted` true. Interaction, target selection and self-casts can set `started` independently |
 | Browser run active | `P` or the pause button | Paused. Frames render, but gameplay, camera follow and gameplay input stop and held input clears |
 | Paused | `P`, `Esc` or Resume | Active. A town trail that expired while paused completes |
 | Browser dungeon active | Room entry, opened reliquary, or page hidden or unloaded | Write a checkpoint unless the run is terminal or the page uses `?e2e` |
-| Dungeon active | Shared completion predicate and distance to exit strictly below 2.4 | `finished = true`. Browser shows the win card. Headless records success |
+| Dungeon active | Shared completion predicate for this journey, and distance to its exit strictly below 2.4 | Town ready in the next chapter with full vitality. Browser takes the journey down, writes a checkpoint, and starts building the next one. After the shore there is no stop: the next journey opens at once, behind the loading card |
 | Dungeon active | Unabsorbed damage reduces HP to zero | `failed = true`. Browser shows the defeat card. Headless records failure |
 | Terminal | Browser restart button or headless `startNewGame()` | Browser reloads. Defeat keeps the checkpoint at full vitality, so the reload resumes it; victory clears it. Headless replaces state and clears the event log |
 | Paused or browser defeat | New game | Clear the checkpoint, then reload into town |

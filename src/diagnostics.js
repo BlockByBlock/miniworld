@@ -21,7 +21,7 @@ export function installDiagnostics(game) {
     objectiveDetail,
     countLivingEnemies,
     runObjectivesComplete,
-    chestById,
+    isOpened,
     updateZoneVisibility,
     enterDungeon,
     talkToTownNpc,
@@ -53,6 +53,8 @@ export function installDiagnostics(game) {
   function e2eSnapshot({ onlyHere = false } = {}) {
     return {
       mode: state.mode,
+      chapter: state.chapter,
+      chartRead: state.chartRead,
       zoneId: state.currentZoneId,
       roomId: state.currentRoomId,
       position: game.player
@@ -71,9 +73,10 @@ export function installDiagnostics(game) {
         x: companion.actor.root.position.x,
         z: companion.actor.root.position.z,
       })),
+      charge: state.combat.charge,
+      ultimate: state.combat.ultimate && { ...state.combat.ultimate },
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
-      bellRung: state.bellRung,
       seed: state.seed,
       chests: state.chests.map((chest) => ({
         id: chest.id,
@@ -223,21 +226,18 @@ export function installDiagnostics(game) {
     const clearProfileRoom = () => clearEnemies((enemy) => enemy.roomId === state.currentRoomId);
     let roomId = null;
     const play = {
-      talkTo: async () => {
-        if (instant) {
-          enterDungeon();
-          return;
-        }
-        const rowan = townNpcs.find((npc) => npc.role === 'Hunter');
-        await walkTo(rowan.root.position.x, rowan.root.position.z);
-        window.__cryptMark('town:at-rowan');
-        talkToTownNpc(rowan);
+      talkTo: async ({ role }) => {
+        const npc = townNpcs.find((candidate) => candidate.role === role);
+        if (!instant) await walkTo(npc.root.position.x, npc.root.position.z);
+        window.__cryptMark(`town:at-${npc.id ?? role}`);
+        talkToTownNpc(npc);
         window.__cryptWalkTarget = null;
       },
+      // Someone opens the way. Whatever lies there may still have to be built.
       tick: async () => {
-        await wait(1400);
-        if (state.mode !== 'dungeon') throw new Error('Profile route did not enter the dungeon.');
-        window.__cryptMark('dungeon:entered');
+        for (let tries = 0; state.mode === 'town' && tries < 200; tries += 1) await wait(100);
+        if (state.mode !== 'dungeon') throw new Error('Profile route did not leave the village.');
+        window.__cryptMark(`${state.chapter}:entered`);
       },
       openGate: async ({ corridorId }) => {
         const gate = findGate(corridorId);
@@ -344,10 +344,12 @@ export function installDiagnostics(game) {
       const lootRevealed = lootGroup.visible && lootDrop.phase !== lootPhase && nearestLootDrop(2) === lootDrop;
       interact();
 
+      const gateCount = state.gates.length;
       let gatesOpened = 0;
       let tooEarly = null;
       let learned = false;
-      const [firstSkill, secondSkill] = WORLD_DATA.heroes.roster[state.heroId].tree[0].skills;
+      const { skills } = WORLD_DATA.heroes.roster[state.heroId].tree[0];
+      const [firstSkill, lastSkill] = [skills[0], skills.at(-1)];
       const play = {
         openGate({ corridorId }) {
           openFastGate(corridorId);
@@ -358,7 +360,7 @@ export function installDiagnostics(game) {
           interact();
           if (state.lastInteraction?.kind !== kind || state.lastInteraction.id !== id) throw new Error(`Fast route could not use ${id}.`);
           if (id !== 'west-seal') return;
-          tooEarly = game.learnSkill(secondSkill.id).reason;
+          tooEarly = game.learnSkill(lastSkill.id).reason;
           learned = game.learnSkill(firstSkill.id).ok;
         },
       };
@@ -368,19 +370,20 @@ export function installDiagnostics(game) {
       const snapshot = e2eSnapshot();
       const requiredChestIds = ['west-seal', 'east-seal', 'archive-key', 'warden-spoils'];
       const assertions = {
-        finished: snapshot.finished && !snapshot.failed,
+        cameHome: snapshot.mode === 'town' && snapshot.chapter === 'shore' && !snapshot.finished && !snapshot.failed,
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
-        requiredChests: requiredChestIds.every((id) => snapshot.chests.find((chest) => chest.id === id)?.opened),
-        skillLearned: tooEarly === 'needs-previous' && learned && state.learned.includes(firstSkill.id),
+        requiredChests: requiredChestIds.every((id) => isOpened(id)),
+        skillLearned: tooEarly === 'needs-row' && learned && state.learned.includes(firstSkill.id),
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,
         // Those chests, the loot, and the stairs.
         interacted: snapshot.interactionCount === requiredChestIds.length + 2,
-        gateTraversal: gatesOpened > state.gates.length && e2eState.fastGateTransitions === gatesOpened
+        gateTraversal: gatesOpened > gateCount && e2eState.fastGateTransitions === gatesOpened
           && snapshot.gates.every((gate) => !gate.open),
-        objectives: snapshot.objectives.complete,
+        // The shore is still ahead.
+        objectives: !snapshot.objectives.complete,
       };
       setE2eResult({
         kind: 'fast-functional-checkpoint',
@@ -496,6 +499,7 @@ export function installDiagnostics(game) {
       finished: state.finished,
       failed: state.failed,
     }),
+    canStand: (x, z, padding) => game.isWalkable(x, z, padding),
     renderMetrics: () => game.getRenderMetrics?.() ?? null,
     getSettings: () => game.getSettings?.() ?? null,
     updateSetting: (patch) => game.updateSetting?.(patch),
@@ -506,17 +510,27 @@ export function installDiagnostics(game) {
     selectEnemyByName: (name) => game.selectEnemyByName?.(name) ?? false,
     selectEnemyById: (id) => game.selectEnemyById(id),
     isClickMoving: () => game.isClickMoving?.() ?? false,
-    useAction: (action) => game.useAction?.(action),
+    useAction(action) { game.useAction?.(action); },
     // For tests that only want to watch a fight.
     restoreHero: () => { state.playerHp = state.playerMaxHp; },
-    damagePlayer: (amount, sourceName, options) => game.damagePlayer?.(amount, sourceName, options),
+    damagePlayer(amount, sourceName, options) { game.damagePlayer?.(amount, sourceName, options); },
     damageBeasts: (amount) => game.damageBeasts(amount),
     woundBoss: (share) => game.woundBoss(share),
-    createLootAtPlayer: (itemId = 'healingDraft') => createLootVisual(itemId, game.player.root.position),
+    // As if the hero had fought long enough for their ultimate.
+    fillCharge() { state.combat.charge = 1; },
+    // Answers nothing: a test would get a copy of the whole scene, which takes seconds.
+    createLootAtPlayer(itemId = 'healingDraft') { createLootVisual(itemId, game.player.root.position); },
+    // Where on the screen an item or a chest is, for tests that point the mouse at it.
+    whereIs(id) {
+      const { root } = state.chests.find((chest) => chest.id === id) ?? lootDrops.find((drop) => drop.itemId === id && !drop.collected);
+      const { x, y } = root.getWorldPosition(new THREE.Vector3()).setY(0.4).project(camera);
+      return { x: (x * 0.5 + 0.5) * window.innerWidth, y: (-y * 0.5 + 0.5) * window.innerHeight };
+    },
     openHeroScreen: () => game.setHeroScreenOpen(true),
     closeHeroScreen: () => game.setHeroScreenOpen(false),
-    setHero: (heroId, options) => game.setHero(heroId, options),
+    setHero: (heroId) => game.setHero(heroId),
     learnSkill: (skillId) => game.learnSkill(skillId),
+    unlockUltimate: (ultimateId) => game.unlockUltimate(ultimateId),
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
     talkToNpcByRole: (role) => {
       const npc = townNpcs.find((candidate) => candidate.role === role);

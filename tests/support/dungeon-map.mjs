@@ -63,14 +63,22 @@ export function createWalkable(padding = DUNGEON_ACTOR_PADDING) {
       ? { minX: x - reach, maxX: x + reach, minZ: corridor.minZ - 1, maxZ: corridor.maxZ + 1 }
       : { minX: corridor.minX - 1, maxX: corridor.maxX + 1, minZ: z - reach, maxZ: z + reach };
   });
+  const isFree = (x, z) => isWalkablePoint({ x, z, padding, navigation })
+    && (rooms.some((room) => zoneContains(room, x, z, padding)) || lanes.some((lane) => zoneContains(lane, x, z)));
+  // findWalkPath asks about the same grid cells again and again, so their
+  // answers are kept. Writing a key out as text cost more than the answer.
   const known = new Map();
   return (x, z) => {
-    const key = `${x},${z}`;
-    if (!known.has(key)) {
-      known.set(key, isWalkablePoint({ x, z, padding, navigation })
-        && (rooms.some((room) => zoneContains(room, x, z, padding)) || lanes.some((lane) => zoneContains(lane, x, z))));
+    const column = x * 4;
+    const row = z * 4;
+    if (!Number.isInteger(column) || !Number.isInteger(row)) return isFree(x, z);
+    const key = (column + 0x8000) * 0x10000 + row + 0x8000;
+    let answer = known.get(key);
+    if (answer === undefined) {
+      answer = isFree(x, z);
+      known.set(key, answer);
     }
-    return known.get(key);
+    return answer;
   };
 }
 

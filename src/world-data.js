@@ -1,11 +1,18 @@
 import worldJson from './data/world.json' with { type: 'json' };
 import { MOVE_TYPES } from './game/foes.js';
 import {
+  CHAPTERS,
   GATE_NEED_IDS,
+  GIFT_EFFECTS,
+  JOURNEYS,
   gateOpeningWidth,
   gateTravelsAlongZ,
   gateWallPosition,
+  isInVillage,
+  journeyOf,
+  storyRole,
   zoneContains,
+  zonesTouch,
 } from './game/world-rules.js';
 import { validateHeroes } from './hero-data.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
@@ -24,30 +31,34 @@ const SECTION_SHAPES = {
   chests: 'array',
   passages: 'array',
   bell: 'object',
+  tales: 'array',
   player: 'object',
   difficulties: 'object',
   heroes: 'object',
 };
 const TOP_LEVEL_KEYS = new Set(['version', ...Object.keys(SECTION_SHAPES)]);
-const BRANCHES = new Set(['west', 'east', 'north', 'forest']);
+const BRANCHES = new Set(['west', 'east', 'north', 'forest', 'shore', 'ravenrest']);
 const CHEST_KINDS = new Set(['cache', 'seal', 'archive', 'final']);
 const STANCES = new Set(['close', 'far']);
 const PASSAGE_NEEDS = new Set(['warden-spoils']);
 // Light, particles, and the rim on characters all know these.
-const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road']);
+const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn', 'fallen', 'risen']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
-const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
+const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops', 'mutters'];
+const TALE_KINDS = new Set(['note', 'person']);
 const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const BOUND_KEYS = ['minX', 'maxX', 'minZ', 'maxZ'];
 const OPENING_DIRECTIONS = new Set(['north', 'south', 'east', 'west']);
-const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad'];
+const REQUIRED_ROOM_IDS = ['entrance', 'hub', 'westCourt', 'eastCourt', 'northLibrary', 'wardenKeep', 'forestRoad', 'shoreLanding', 'shoreWreck', 'shoreRoad', 'ravenRoad', 'ravenSquare'];
 const RESERVED_CHESTS = {
   'west-seal': { kind: 'seal', roomId: 'westCourt', branch: 'west' },
   'east-seal': { kind: 'seal', roomId: 'eastCourt', branch: 'east' },
   'archive-key': { kind: 'archive', roomId: 'northLibrary', branch: null },
   'warden-spoils': { kind: 'final', roomId: 'wardenKeep', branch: null },
+  'captain-chest': { kind: 'final', roomId: 'shoreWreck', branch: null },
+  'crown-rest': { kind: 'final', roomId: 'ravenSquare', branch: null },
 };
 const REQUIRED_CHEST_IDS = Object.keys(RESERVED_CHESTS);
 
@@ -146,7 +157,7 @@ function validateRooms(rooms, errors) {
     const path = `rooms[${index}]`;
     validateBounds(`${path}.bounds`, room.bounds, errors);
     if (room.branch !== null && room.branch !== undefined && !BRANCHES.has(room.branch)) {
-      errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
+      errors.add(`${path}.branch`, 'must be null or west, east, north, forest, shore, or ravenrest');
     }
     if (!isRecord(room.openings)) {
       errors.add(`${path}.openings`, 'expected an object');
@@ -205,13 +216,7 @@ function validateCorridors(corridors, roomsById, errors) {
     if (!boundsValid || firstId === secondId || connectedRooms.some((room) => room === null)) continue;
     const geometricNeighbors = [...roomsById.values()]
       .filter((room) => isRecord(room.bounds) && BOUND_KEYS.every((key) => isFiniteNumber(room.bounds[key])))
-      .filter((room) => {
-        const overlapX = Math.min(corridor.bounds.maxX, room.bounds.maxX)
-          - Math.max(corridor.bounds.minX, room.bounds.minX);
-        const overlapZ = Math.min(corridor.bounds.maxZ, room.bounds.maxZ)
-          - Math.max(corridor.bounds.minZ, room.bounds.minZ);
-        return overlapX >= -0.05 && overlapZ >= -0.05 && (overlapX > 0.5 || overlapZ > 0.5);
-      })
+      .filter((room) => zonesTouch(corridor.bounds, room.bounds))
       .map((room) => room.id)
       .sort();
     const declaredNeighbors = [...new Set(corridor.connects)].sort();
@@ -374,7 +379,9 @@ function validateEnemyProfiles(profiles, assets, items, errors) {
     for (const flag of PROFILE_FLAGS) {
       if (profile[flag] !== undefined && typeof profile[flag] !== 'boolean') errors.add(`${path}.${flag}`, 'expected true or false');
     }
-    if (profile.blow !== undefined && !isText(profile.blow)) errors.add(`${path}.blow`, 'expected a non-empty string');
+    for (const field of ['blow', 'greeting']) {
+      if (profile[field] !== undefined && !isText(profile[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
+    }
     const phases = profile.phases ?? [];
     for (const [index, move] of (profile.moves ?? []).entries()) validateMove(`${path}.moves[${index}]`, move, phases.length, profiles, errors);
     for (const [index, phase] of phases.entries()) {
@@ -447,12 +454,14 @@ function validateTraps(rooms, errors) {
   }
 }
 
+function isInRoom(roomsById, roomId, position) {
+  const bounds = roomsById.get(roomId)?.bounds;
+  return isRecord(bounds) && Array.isArray(position) && position.length === 2 && position.every(isFiniteNumber)
+    && zoneContains(bounds, position[0], position[1]);
+}
+
 function validatePassages(passages, bell, roomsById, errors) {
-  const inRoom = (roomId, position) => {
-    const bounds = roomsById.get(roomId)?.bounds;
-    return isRecord(bounds) && Array.isArray(position) && position.length === 2 && position.every(isFiniteNumber)
-      && zoneContains(bounds, position[0], position[1]);
-  };
+  const inRoom = (roomId, position) => isInRoom(roomsById, roomId, position);
   for (const [index, passage] of passages.entries()) {
     const path = `passages[${index}]`;
     if (!isRecord(passage)) continue;
@@ -464,6 +473,76 @@ function validatePassages(passages, bell, roomsById, errors) {
   // The crypt has one way out, and it opens after the Warden.
   if (!passages.some((passage) => passage?.needs === 'warden-spoils')) errors.add('passages', 'nothing opens with the Warden\'s spoils');
   if (!inRoom(bell.roomId, bell.position)) errors.add('bell', 'must hang inside its room');
+}
+
+// What there is to read, and who there is to talk to, between the fights.
+function validateTales(tales, roomsById, assets, encounters, errors) {
+  for (const [index, tale] of tales.entries()) {
+    const path = `tales[${index}]`;
+    if (!isRecord(tale)) {
+      errors.add(path, 'expected an object');
+      continue;
+    }
+    if (!TALE_KINDS.has(tale.kind)) errors.add(`${path}.kind`, `must be one of ${[...TALE_KINDS].join(', ')}`);
+    if (!isText(tale.name)) errors.add(`${path}.name`, 'expected a non-empty string');
+    if (!isInRoom(roomsById, tale.roomId, tale.position)) errors.add(`${path}.position`, 'must lie inside its room');
+    if (tale.from !== undefined && !isInRoom(roomsById, tale.roomId, tale.from)) errors.add(`${path}.from`, 'must lie inside its room');
+    if (!Array.isArray(tale.lines) || tale.lines.length === 0 || !tale.lines.every(isText)) errors.add(`${path}.lines`, 'expected one or more texts');
+    if (tale.kind !== 'person') continue;
+    if (!hasOwn(assets, tale.assetKey)) errors.add(`${path}.assetKey`, `unknown asset ${tale.assetKey}`);
+    if (!isText(tale.role)) errors.add(`${path}.role`, 'expected a non-empty string');
+    validatePositiveNumber(`${path}.height`, tale.height, errors);
+    validateTint(path, tale, errors);
+    if (tale.gift !== undefined) validateGift(`${path}.gift`, tale, encounters, errors);
+  }
+}
+
+// Whoever has a gift is saved by clearing the room, so somebody has to be in it.
+function validateGift(path, { gift, roomId }, encounters, errors) {
+  if (!isRecord(gift)) {
+    errors.add(path, 'expected an object');
+    return;
+  }
+  for (const field of ['name', 'text']) if (!isText(gift[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
+  if (!hasOwn(GIFT_EFFECTS, gift.effect)) errors.add(`${path}.effect`, `must be one of ${Object.keys(GIFT_EFFECTS).join(', ')}`);
+  if (!(isFiniteNumber(gift.amount) && gift.amount > 0 && gift.amount < 1)) errors.add(`${path}.amount`, 'must be more than 0 and less than 1');
+  if (!hasOwn(encounters, roomId)) errors.add(path, 'nobody guards the room, so there is nobody to save from');
+}
+
+function validateTint(path, { tint }, errors) {
+  if (tint !== undefined && !COLOR_PATTERN.test(tint)) errors.add(`${path}.tint`, 'expected a #rrggbb color');
+}
+
+// Every journey starts and ends somewhere, and nobody wanders from one into another.
+function validateJourneys(rooms, corridors, passages, roomsById, errors) {
+  const branches = Object.fromEntries(rooms.filter(isRecord).map(({ id, branch }) => [id, branch]));
+  const ways = [
+    ...corridors.map((corridor, index) => [`corridors[${index}].connects`, corridor?.connects]),
+    ...passages.map((passage, index) => [`passages[${index}].to`, [passage?.roomId, passage?.to?.roomId]]),
+  ].filter(([, ends]) => Array.isArray(ends) && ends.length === 2 && ends.every((id) => roomsById.has(id)));
+  for (const [path, [first, second]] of ways) {
+    if (journeyOf(branches, first) !== journeyOf(branches, second)) errors.add(path, 'must not join two journeys');
+  }
+  for (const [index, room] of rooms.entries()) {
+    if (!isRecord(room)) continue;
+    for (const place of ['shore', 'ravenrest']) {
+      if ((room.branch === place) !== (room.region === place)) errors.add(`rooms[${index}].region`, `a room of the ${place} journey has both that branch and that region`);
+    }
+  }
+  for (const [name, { entrance, exit }] of Object.entries(JOURNEYS)) {
+    for (const { roomId, x, z } of [entrance, exit]) {
+      const bounds = roomsById.get(roomId)?.bounds;
+      if (!isRecord(bounds) || !zoneContains(bounds, x, z, 1)) errors.add('rooms', `the ${name} journey starts and ends inside ${roomId}`);
+    }
+    const reached = new Set([entrance.roomId]);
+    // A set also visits what is added on the way.
+    for (const roomId of reached) {
+      for (const [, ends] of ways) if (ends.includes(roomId)) ends.forEach((id) => reached.add(id));
+    }
+    for (const roomId of roomsById.keys()) {
+      if (journeyOf(branches, roomId) === name && !reached.has(roomId)) errors.add('rooms', `no way leads to ${roomId}`);
+    }
+  }
 }
 
 function validateAssetReferences(assets, assetPaths, errors) {
@@ -534,6 +613,7 @@ function validateWorldDataInternal(raw, options, errors) {
   const encounters = isRecord(raw.encounters) ? raw.encounters : {};
   const passages = Array.isArray(raw.passages) ? raw.passages : [];
   const chests = Array.isArray(raw.chests) ? raw.chests : [];
+  const tales = Array.isArray(raw.tales) ? raw.tales : [];
   const town = isRecord(raw.town) ? raw.town : null;
   const placements = town?.placements;
   const npcs = town?.npcs;
@@ -542,6 +622,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateUniqueIds('corridors', corridors, errors);
   validateUniqueIds('passages', passages, errors);
   validateUniqueIds('chests', chests, errors);
+  validateUniqueIds('tales', tales, errors);
 
   validateActions(actions, errors);
   validateItems(items, actions, errors);
@@ -559,6 +640,8 @@ function validateWorldDataInternal(raw, options, errors) {
   validateEncounters(encounters, roomsById, profiles, errors);
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
+  validateTales(tales, roomsById, assets, encounters, errors);
+  validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
   }
@@ -571,7 +654,7 @@ function validateWorldDataInternal(raw, options, errors) {
     validatePosition(`${path}.position`, chest.position, errors);
     if (typeof chest.roomId !== 'string' || !chestRoomIds.has(chest.roomId)) errors.add(`${path}.roomId`, `unknown room ${chest.roomId}`);
     if (!CHEST_KINDS.has(chest.kind)) errors.add(`${path}.kind`, 'must be cache, seal, archive, or final');
-    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, or forest');
+    if (chest.branch !== null && chest.branch !== undefined && !BRANCHES.has(chest.branch)) errors.add(`${path}.branch`, 'must be null or west, east, north, forest, shore, or ravenrest');
     if (chest.kind === 'seal' && !['west', 'east'].includes(chest.branch)) errors.add(`${path}.branch`, 'seal chests require a west or east branch');
     if (chest.kind !== 'seal' && chest.branch !== null && chest.branch !== undefined) errors.add(`${path}.branch`, 'only seal chests may have a branch');
   }
@@ -594,6 +677,8 @@ function validateWorldDataInternal(raw, options, errors) {
       if (!isRecord(npc)) continue;
       if (typeof npc.name !== 'string' || npc.name.length === 0) errors.add(`${path}.name`, 'expected a non-empty string');
       if (npc.role !== undefined && typeof npc.role !== 'string') errors.add(`${path}.role`, 'expected a string');
+      if (npc.chapter !== undefined && !CHAPTERS.includes(npc.chapter)) errors.add(`${path}.chapter`, `must be one of ${CHAPTERS.join(', ')}`);
+      validateTint(path, npc, errors);
       if (npc.patrol !== undefined) {
         if (!isRecord(npc.patrol)) {
           errors.add(`${path}.patrol`, 'expected an object');
@@ -605,6 +690,12 @@ function validateWorldDataInternal(raw, options, errors) {
         }
       }
     }
+  }
+
+  // The run stops for good where nobody can move the story on.
+  for (const story of [{ chapter: 'crypt' }, { chapter: 'shore', chartRead: false }, { chapter: 'shore', chartRead: true }, { chapter: 'home', chartRead: true }]) {
+    const role = storyRole(story);
+    if (Array.isArray(npcs) && !npcs.some((npc) => npc?.role === role && isInVillage(npc, story))) errors.add('town.npcs', `nobody is the ${role} in chapter ${story.chapter}`);
   }
 
   if (isRecord(raw.player)) {
@@ -635,7 +726,11 @@ function validateWorldDataInternal(raw, options, errors) {
   if (assetPaths !== undefined && !(assetPaths instanceof Set)) errors.add('options.assetPaths', 'expected a Set when supplied');
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
-  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths });
+  // The most champions that any run can hold.
+  const isChampion = (foe) => profiles[foe?.[0]]?.champion === true;
+  const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
+    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isChampion).length : 0)))), 0);
+  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions });
 }
 
 export function validateWorldData(raw, options = {}) {

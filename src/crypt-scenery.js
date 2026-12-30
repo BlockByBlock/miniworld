@@ -236,7 +236,7 @@ function layFooting(facets, { minX, maxX, minZ, maxZ }) {
   }
 }
 
-function* buildCavern({ zones, zoneRenderGroups, world, toLight }) {
+function* buildCavern({ zones, zoneRenderGroups, world, toLight, material }) {
   const random = createRandom(97);
   const [minX, minZ] = [world.minX - MARGIN, world.minZ - MARGIN];
   const columns = Math.ceil((world.maxX + 14 - minX) / CELL);
@@ -273,7 +273,6 @@ function* buildCavern({ zones, zoneRenderGroups, world, toLight }) {
 
   const group = new THREE.Group();
   group.name = 'cavern';
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true });
   const add = (facets, parent = group) => {
     if (facets.positions.length === 0) return;
     const geometry = new THREE.BufferGeometry();
@@ -406,13 +405,17 @@ export function* createCryptScenery({ scene, shade, zones, rooms, zoneRenderGrou
     }
     for (const [x, z, width, vein] of VEINS[room.id] ?? []) shade.stamp({ x, z, width, shape: STAMP.patch, vein });
   }
-  const cavern = yield* buildCavern({ zones, zoneRenderGroups, world, toLight });
+  const cavernMaterial = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const cavern = yield* buildCavern({ zones, zoneRenderGroups, world, toLight, material: cavernMaterial });
   scene.add(cavern);
   const beams = createBeams(toLight, noise);
   for (const room of rooms) {
     if (MOONLIGHT[room.id]) zoneRenderGroups.get(room.id).add(beams.build(MOONLIGHT[room.id]));
   }
   return {
+    group: cavern,
+    // The cavern shades nothing: light only falls in where a window is.
+    castsNoShade: true,
     // The cavern is far from the forest.
     setVisible(visible) {
       cavern.visible = visible;
@@ -421,7 +424,9 @@ export function* createCryptScenery({ scene, shade, zones, rooms, zoneRenderGrou
     lighten() {
       beams.material.visible = false;
     },
-    update(elapsed, tint) {
+    // `around` dims the rock.
+    update(elapsed, tint, around) {
+      cavernMaterial.color.copy(around);
       beams.material.uniforms.uTime.value = elapsed;
       beams.material.uniforms.uTint.value.copy(tint);
     },

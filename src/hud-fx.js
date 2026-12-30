@@ -34,21 +34,8 @@ export const ABILITY_ICONS = {
     <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>
     <path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
-  pyroclasm: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="13.5" r="7.2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
-    <path d="M12 3L14.3 9.2L20.5 10.5L15.4 14.3L16.8 20.4L12 17L7.2 20.4L8.6 14.3L3.5 10.5L9.7 9.2Z" fill="currentColor" fill-opacity="0.34" stroke="#ffe5b5" stroke-width="1.35" stroke-linejoin="round"/>
-  </svg>`,
-  glacialNova: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3.2 2"/>
-    <path d="M12 3.2V20.8M3.2 12H20.8M5.8 5.8L18.2 18.2M18.2 5.8L5.8 18.2" stroke="#e8f9ff" stroke-width="1.45" stroke-linecap="round"/>
-    <polygon points="12,8 16,12 12,16 8,12" fill="currentColor" stroke="#fff" stroke-width="1.1"/>
-  </svg>`,
-  stride: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5L11 11L9 7.5L15.5 4.5L14 10.5L19.5 9.5L13 19.5L13.5 14L4.5 15.5Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
-  cleave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5C7 10 12.5 5.5 19.5 4.5C18.5 11.5 14 17 5.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 15.5L16.5 7.5" stroke="#fff5df" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  march: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H18M13 6L19.5 12L13 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 8L10.5 12L6.5 16" fill="none" stroke="#fff3d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   execute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M18 18L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.3" stroke="#ffe4c4" stroke-width="1.4"/></svg>`,
   splash: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><path d="M12 3V6.2M12 17.8V21M3 12H6.2M17.8 12H21M5.6 5.6L7.9 7.9M16.1 16.1L18.4 18.4M18.4 5.6L16.1 7.9M7.9 16.1L5.6 18.4" stroke="#ffe7bd" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  surge: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16C7.5 9.5 11.5 6 19 5C17.5 12.5 14 17 7.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="2.2" fill="#fff0bf"/></svg>`,
   shatter: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 17,9 14,20 7,15 8,8" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3L11 11L17 9M11 11L7 15" stroke="#e9faff" stroke-width="1.3"/></svg>`,
   bash: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-2 7 2v6c0 5-3 8-7 10-4-2-7-5-7-10z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 8l2-1M20.5 12H23M20 16l2 1" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   axe: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4c4-1.5 7 0 8 3.5-2.500.2-4 1.300-5 3.500l-5-5z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M15 6l3 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
@@ -86,6 +73,44 @@ export const ITEM_ICONS = {
     <polygon points="12,2.5 20.2,12 12,21.5 3.8,12" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <polygon points="12,7 16,12 12,17 8,12" fill="#f6e9ff"/>
     <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+  </svg>`,
+  tidecutter: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.4 16.6C12.8 15.4 17.6 10.8 19.6 3.6C20.8 10.8 16.4 17.8 9.4 18.8Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.4 14.2C8.6 14.8 10 16.4 10.4 19.8M7.4 17.4L4 20.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M11.6 16C14.6 14.2 16.8 11.6 18.2 8.4" fill="none" stroke="#e4fffb" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`,
+  barnacleShell: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.4C7.4 20 3.8 16.8 3.4 11.8C5.4 6.6 8.6 4 12 4C15.4 4 18.6 6.6 20.6 11.8C20.2 16.8 16.6 20 12 20.4Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 19.6V7M12 19.6L7 9.4M12 19.6L17 9.4" stroke="#fff0e6" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`,
+  powderHorn: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 6.4L9 3.8C9.4 9.4 12.6 13.6 20 16.6C12.2 19.6 4.4 14.8 4 6.4Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.2 9.4L9.8 7.4M7.4 13L11.4 10.2" stroke="#fff1d0" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M18.6 11.8L19.2 9.8L21 9.2L19.2 8.6L18.6 6.6L18 8.6L16.2 9.2L18 9.8Z" fill="currentColor"/>
+  </svg>`,
+  widowLamp: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.4 9H16.6L18 18.6H6Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8.6 9C8.6 4.4 15.4 4.4 15.4 9M5 20.8H19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M12 11C13.6 12.6 14 13.8 14 14.8C14 16.2 13.2 17 12 17C10.8 17 10 16.2 10 14.8C10 13.8 10.4 12.6 12 11Z" fill="#f2f8ff"/>
+  </svg>`,
+  fathomPearl: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="11" r="6.4" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="9.8" cy="8.8" r="1.7" fill="#eaf4ff"/>
+    <path d="M3.6 15.4C6 21.4 18 21.4 20.4 15.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+  </svg>`,
+  slagHeart: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 20.5L5.2 13.8C3.2 11.7 3.2 8.2 5.4 6.2C7.3 4.5 10.1 4.9 12 7C13.9 4.9 16.7 4.5 18.6 6.2C20.8 8.2 20.8 11.7 18.8 13.8Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 8.4L10.3 12.2L13.1 13.6L11.4 17.5" fill="none" stroke="#fff0c8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
+  greedTooth: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.2 4.2C11.8 4.4 16.8 6.4 18.8 10.6C16.2 12.8 13.8 16.2 12.6 20.4C9.2 16.8 6.8 12.2 6.2 7.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.6 7.4C11.4 9.6 12.4 12.4 12.6 15.8" fill="none" stroke="#fff4cc" stroke-width="1.4" stroke-linecap="round"/>
+  </svg>`,
+  broodFang: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4.6 4.8L10.8 7.2L8.4 18.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M19.4 4.8L13.2 7.2L15.6 18.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="8.4" cy="20.6" r="1.2" fill="#e6ffd0"/>
+    <circle cx="15.6" cy="20.6" r="1.2" fill="#e6ffd0"/>
   </svg>`,
 };
 
@@ -131,11 +156,11 @@ export function createCombatTextPool(container = document.body, capacity = 20) {
 
     slot.active = true;
     slot.position.set(position.x, position.y + height, position.z);
-    slot.maxLife = kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
+    slot.maxLife = kind === 'mutter' ? 2.8 : kind === 'ultimate' ? 1.9 : kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
     slot.life = slot.maxLife;
     slot.driftX = spread;
-    slot.riseSpeed = kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
-    slot.baseScale = kind === 'boss' ? 1.24 : kind === 'damage' ? 1.08 : 0.96;
+    slot.riseSpeed = kind === 'mutter' ? 0.16 : kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
+    slot.baseScale = kind === 'boss' || kind === 'ultimate' ? 1.24 : kind === 'damage' ? 1.08 : 0.96;
 
     const el = slot.element;
     el.textContent = text;
@@ -143,9 +168,7 @@ export function createCombatTextPool(container = document.body, capacity = 20) {
     el.className = `combat-text is-${kind}`;
   }
 
-  function update(delta, camera) {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+  function update(delta, camera, { width, height }) {
     for (const slot of slots) {
       if (!slot.active) continue;
       slot.life -= delta;

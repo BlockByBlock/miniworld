@@ -303,5 +303,10 @@ export function createBakedShade({ minX, maxX, minZ, maxZ, width, height, toLigh
       runAll(render(renderer));
       for (const piece of shadows) piece.dispose();
     },
+    // For a place nobody comes back to. What was still lit by it stands in the open.
+    release() {
+      shadows = null;
+      target.setSize(1, 1);
+    },
   };
 }

@@ -4,8 +4,10 @@
 
 import { planRun } from './game/crypt-plan.js';
 import { normalizeHeroChoice } from './game/heroes.js';
-import { pointsSpent, progressOf, withoutSkill } from './game/skill-tree.js';
-import { zoneContains } from './game/world-rules.js';
+import {
+  ULTIMATE_LEVEL, pointsSpent, progressOf, withoutSkill,
+} from './game/skill-tree.js';
+import { CHAPTERS, JOURNEYS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
 import { isFiniteNumber } from './world-data.js';
 
@@ -26,19 +28,39 @@ const everyIn = (values, allowed) => Array.isArray(values) && values.every((valu
 
 // The hero to resume as. Anything unknown falls back to a playable choice, so a
 // change to the heroes never costs a player their run.
-export function heroChoiceFromCheckpoint({ heroId, signatureId, learned, seed, deadEnemies, difficulty }, world) {
-  const choice = normalizeHeroChoice(world.heroes, { heroId, signatureId, learned });
+export function heroChoiceFromCheckpoint({
+  heroId, learned, ultimateId, seed, deadEnemies, difficulty,
+}, world) {
+  const choice = normalizeHeroChoice(world.heroes, { heroId, learned, ultimateId });
   // No more than the defeated enemies pay for, should the tree have changed.
   const hero = world.heroes.roster[choice.heroId];
   const dead = new Set(deadEnemies);
   const enemies = planRun(world, seed).map(({ id, profileKey, calledBy }) => ({
     profileKey, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
   }));
-  const { points } = progressOf(enemies, world, difficulty);
+  const { level, points } = progressOf(enemies, world, difficulty);
+  if (level < ULTIMATE_LEVEL) choice.ultimateId = null;
   while (pointsSpent(hero, choice.learned) > points) {
     choice.learned = withoutSkill(hero, choice.learned, choice.learned.at(-1));
   }
   return choice;
+}
+
+// How far the story is. Runs saved before there was a shore have none of this,
+// and are all in the crypt or the forest.
+export const storyFromCheckpoint = ({ chapter = 'crypt', chartRead = false, inTown = false }) => ({ chapter, chartRead, inTown });
+
+function isValidStory(value, world) {
+  const { chapter, chartRead, inTown } = storyFromCheckpoint(value);
+  if (!CHAPTERS.includes(chapter) || !isBoolean(chartRead) || !isBoolean(inTown)) return false;
+  if (chapter === 'crypt') return !chartRead && !inTown && journeyOf(world.roomBranch, value.roomId) === 'crypt';
+  if (!value.openedChests.includes('warden-spoils')) return false;
+  // Someone in the village came by one road, and only one.
+  if (inTown && value.roomId !== Object.values(JOURNEYS).find(({ then }) => then === chapter)?.exit.roomId) return false;
+  if (chapter !== 'shore' && !value.openedChests.includes('captain-chest')) return false;
+  if (chapter === 'home') return inTown && chartRead && value.openedChests.includes('crown-rest');
+  if (inTown) return !JOURNEYS[chapter].needsNoStop;
+  return chartRead && journeyOf(world.roomBranch, value.roomId) === chapter;
 }
 
 export function isValidCheckpoint(value, world) {
@@ -68,12 +90,13 @@ export function isValidCheckpoint(value, world) {
     && isBoolean(value.seals?.west)
     && isBoolean(value.seals?.east)
     && isBoolean(value.archiveKey)
-    && isBoolean(value.bellRung)
     && everyIn(value.openedChests, chestIds)
     && everyIn(value.deadEnemies, spawnIds)
+    && isValidStory(value, world)
     && (value.runStats === undefined || isValidRunStats(value.runStats))
     && difficultyIds.has(value.difficulty)
-    && (value.companions === undefined || Array.isArray(value.companions))
+    // How full the bar for the ultimate is.
+    && (value.charge === undefined || (isFiniteNumber(value.charge) && value.charge >= 0 && value.charge <= 1))
     && Array.isArray(value.loot)
     && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)

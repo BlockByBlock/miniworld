@@ -312,16 +312,24 @@ const TRAIL_FRAG = /* glsl */ `
 `;
 
 const PROJECTILE_PALETTES = {
-  fire: { core: 0xffe49a, shell: 0xff6e1f, trail: 0xff7a22, trailCore: 0xfff0b3 },
-  frost: { core: 0xe8f9ff, shell: 0x62cbff, trail: 0x5cc4ff, trailCore: 0xecfbff },
-  arrow: { core: 0xfff1cf, shell: 0xd8b98a, trail: 0xcaa873, trailCore: 0xfff6df },
-  silence: { core: 0xe4fff4, shell: 0x5fd6b0, trail: 0x58c9a5, trailCore: 0xe9fff7 },
+  fire: { core: 0xffa83a, trail: 0xff7a22, trailCore: 0xfff0b3 },
+  fireball: { core: 0xff9a2c, trail: 0xff5a14, trailCore: 0xffe8a0 },
+  frost: { core: 0xe8f9ff, trail: 0x5cc4ff, trailCore: 0xecfbff },
+  spear: { core: 0xd8f4ff, trail: 0x4ab4ff, trailCore: 0xffffff },
+  pulse: { core: 0xb890ff, trail: 0x9a60ff, trailCore: 0xf4ecff },
+  arrow: { core: 0xfff1cf, trail: 0xcaa873, trailCore: 0xfff6df },
+  silence: { core: 0xe4fff4, trail: 0x58c9a5, trailCore: 0xe9fff7 },
 };
 
-export function createProjectilePool(scene, capacity = 4) {
+// Enough for the busiest Mage: five bolts at once, twice a second.
+export function createProjectilePool(scene, capacity = 12) {
   const shapes = {
     fire: new THREE.IcosahedronGeometry(0.2, 1),
+    fireball: new THREE.IcosahedronGeometry(0.46, 1),
     frost: new THREE.OctahedronGeometry(0.17, 0).scale(1, 1, 3),
+    // Taller than a man, and thrown point first.
+    spear: new THREE.OctahedronGeometry(0.24, 0).scale(1, 1, 5),
+    pulse: new THREE.TetrahedronGeometry(0.26, 1),
     // A crossbow bolt, pointing along its flight.
     arrow: new THREE.ConeGeometry(0.045, 0.75, 5).rotateX(Math.PI / 2),
   };

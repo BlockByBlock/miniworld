@@ -155,16 +155,10 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     const selected = await page.evaluate(() => window.__cryptTest.selectEnemyByName('Grave Ringer'));
     assert.equal(selected, true, 'expected to select Grave Ringer');
     await game.frames(1);
-    let sawInterruptible = false;
-    for (let step = 0; step < 220; step += 1) {
-      await game.frames(1);
-      const hasInterruptChip = await page.locator('#target-status .status-chip.is-interruptible').count();
-      const hasInterruptBar = await page.locator('.enemy-cast.is-interruptible:not(.is-hidden)').count();
-      if (hasInterruptChip > 0 && hasInterruptBar > 0) {
-        sawInterruptible = true;
-        break;
-      }
-    }
+    const sawInterruptible = await page.evaluate(() => window.__play.until(() => (
+      document.querySelector('#target-status .status-chip.is-interruptible') !== null
+      && document.querySelector('.enemy-cast.is-interruptible:not(.is-hidden)') !== null
+    ), { frames: 220 }));
     assert.equal(sawInterruptible, true, 'expected Grave Ringer to show interruptible cast highlight');
     // A person needs about 0.3 s to notice the prompt and press the key.
     await game.frames(6);
@@ -264,4 +258,92 @@ test('a full backpack can be emptied, and what was dropped stays on the floor un
     assert.match((await items())[1], /Ember Charm|Ossuary Edge/);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
+});
+
+test('pointing at an item on the floor says what it is', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    const label = page.locator('.drop-label');
+    const pointAt = async (itemId) => {
+      const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), itemId);
+      await page.mouse.move(x, y);
+      await game.frames(3);
+    };
+    // Items that were dropped stay on the floor until somebody presses E.
+    for (const [itemId, spot] of [['ossuaryEdge', { x: 3, z: 12 }], ['healingDraft', { x: 3, z: 15 }]]) {
+      await game.walkTo(spot);
+      await page.evaluate((id) => window.__cryptTest.createLootAtPlayer(id), itemId);
+      await game.frames(12);
+      await page.locator('[data-inventory-slot="0"]').click({ button: 'right' });
+    }
+    await game.walkTo({ x: 0, z: 13.5 });
+    await game.frames(20);
+    assert.equal(await label.isVisible(), false);
+
+    for (const itemId of ['ossuaryEdge', 'healingDraft']) {
+      const { name, rarity, description } = WORLD_DATA.items[itemId];
+      await pointAt(itemId);
+      assert.equal(await label.isVisible(), true, itemId);
+      assert.equal(await label.locator('.drop-label-name').textContent(), name);
+      assert.equal(await label.locator('.drop-label-rarity').textContent(), rarity);
+      assert.equal(await label.locator('.drop-label-text').textContent(), description);
+      assert.equal(await label.locator('.drop-label-icon svg').count(), 1, `${itemId} icon`);
+    }
+    assert.equal(await page.locator('#scene').getAttribute('data-hover'), 'interact');
+
+    // The mouse rests, but the hero and the view move on.
+    await page.keyboard.down('w');
+    await game.frames(16);
+    await page.keyboard.up('w');
+    assert.equal(await label.isVisible(), false, 'nothing is under the mouse any more');
+
+    await pointAt('healingDraft');
+    assert.equal(await label.isVisible(), true);
+    await page.keyboard.press('p');
+    assert.equal(await label.isVisible(), false, 'the pause screen covers the floor');
+    await page.keyboard.press('p');
+
+    await game.walkTo({ x: 3, z: 15 });
+    await pointAt('healingDraft');
+    assert.equal(await label.isVisible(), true);
+    await game.pressUntil('e', ({ draftSlot }) => draftSlot >= 0, 'pick up the draft');
+    assert.equal(await label.isVisible(), false, 'nothing is left to describe');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('a click opens a chest, from afar as well, but not in the middle of a fight', { timeout: 60_000 }, async () => {
+  const clickOn = async (page, chestId) => {
+    const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), chestId);
+    await page.mouse.click(x, y);
+  };
+  const isOpen = ({ chests }, chestId) => chests.find(({ id }) => id === chestId).opened;
+  await Promise.all([
+    withBrowserPage(async ({ page, origin }) => {
+      const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+      await game.walkTo({ x: -5, z: 14.6 });
+      await game.frames(30);
+      const { interactionCount } = await game.view();
+      await clickOn(page, 'hub-cache');
+      await game.frames(2);
+      assert.equal(isOpen(await game.view(), 'hub-cache'), false, 'the hero has to walk there first');
+      await game.frames(50);
+      const view = await game.view();
+      assert.equal(isOpen(view, 'hub-cache'), true);
+      assert.equal(view.interactionCount, interactionCount + 1);
+      assert.match(view.toast, /restores vitality/);
+      assert.deepEqual(view.windowRuntimeErrors, []);
+    }),
+    withBrowserPage(async ({ page, origin }) => {
+      const game = await openGame(page, `${origin}/?e2e&scene=westOssuary`);
+      await game.frames(20);
+      const { position } = await game.view();
+      await clickOn(page, 'ashen-cache');
+      await game.frames(4);
+      const view = await game.view();
+      assert.equal(isOpen(view, 'ashen-cache'), false);
+      assert.match(view.toast, /Clear this chamber/);
+      assert.deepEqual(view.position, position, 'nobody walks into a fight for a chest that stays shut');
+    }),
+  ]);
 });

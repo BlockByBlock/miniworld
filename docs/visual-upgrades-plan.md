@@ -1,5 +1,8 @@
 # Forgotten Crypt — Approved Visual Upgrades Plan
 
+This is the plan as it was approved, kept for its reasons and budgets. Its
+numbers and file details describe the game at that time, not now.
+
 This plan records the **13 low-compute visual upgrades** (across 6 areas) distilled from a comparison against `levy-street/world-of-claudecraft` and audited against `miniworld`'s existing optimization contracts (`DUNGEON_LIGHT_POOL_SIZE = 5`, room-level zone culling, `MAX_RENDER_PIXELS = 1920×1080`, `20 ms` adaptive resolution controller, and boot-time `compileAsync`).
 
 ## Measured Baseline (Before Upgrades)

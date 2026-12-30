@@ -454,8 +454,15 @@ export function createWorldBuilder({
     column: (_, { x, z, height = 2.7 }) => addColumn(x, z, height),
     tomb: (_, { x, z, rotationY = 0, scale = 1 }) => addTomb(x, z, rotationY, scale),
     torch: (room, { wall, along }) => addWallTorch(room, wall, along),
-    decoration: (room, { asset, x, z, ...options }) => {
+    decoration: (room, { asset, x, z, lean = 0, ...options }) => {
       const root = addDecoration(asset, x, z, options);
+      if (lean) {
+        root.rotation.order = 'YXZ';
+        root.rotation.x = lean;
+        root.updateMatrixWorld(true);
+        tempBox.setFromObject(root).getSize(tempSize);
+        root.position.y -= tempBox.min.y + tempSize.y * 0.12;
+      }
       if (recordFlameSite && GLOWING_PROPS.has(asset)) {
         root.updateMatrixWorld(true);
         tempBox.setFromObject(root);
@@ -487,7 +494,7 @@ export function createWorldBuilder({
     brokenFloor: (_, { asset, x, z, rotationY }) => addBrokenFloor(asset, x, z, rotationY),
     light: (room, { color, intensity }) => addRoomLight(room, color, intensity),
     box: (_, spec) => addBox(spec),
-    water: (_, { x, z, width = 5.5, depth = 4.2 }) => {
+    water: (_, { x, y = 0.165, z, width = 5.5, depth = 4.2 }) => {
       const material = getWaterMaterial?.() ?? waterMaterial;
       const key = `${width}x${depth}`;
       let geometry = waterGeometryCache.get(key);
@@ -498,7 +505,7 @@ export function createWorldBuilder({
       }
       const sheet = new THREE.Mesh(geometry, material);
       sheet.name = 'crypt-water-pool';
-      sheet.position.set(x, 0.165, z);
+      sheet.position.set(x, y, z);
       sheet.renderOrder = 1;
       addWorldObject(sheet);
     },
@@ -524,6 +531,8 @@ export function createWorldBuilder({
       // Both models reach far below the floor. Only the grate, or the tips of the
       // spikes, may show.
       const width = radius * 1.5;
+      // On the shore a pool does, because nobody lays iron into sand.
+      if (room.region === 'shore') continue;
       if (kind === 'spikes') addDecoration('spikes', x, z, { y: 0.3 - width * 0.525, width });
       else addDecoration('grate', x, z, { y: 0.215 - width * 0.2625, width });
     }

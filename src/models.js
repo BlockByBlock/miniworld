@@ -44,12 +44,15 @@ export function fitStaticVisual(visual, { width, depth, height, stretch = false 
 }
 
 // Models packed by tools/pack-models.mjs name the model that holds their picture
-// or their clips instead of carrying another copy.
+// or their clips instead of carrying another copy. Whoever lends has to be loaded
+// by then, but not everything in `urls` has to be.
 export function linkSharedParts(urls) {
-  const modelByUrl = new Map(Object.entries(urls).map(([key, url]) => [url, assets.get(key)]));
+  // Two keys may stand for the same file, and each has its own copy of the model.
+  const loaded = Object.entries(urls).filter(([key]) => assets.has(key)).map(([key, url]) => [url, assets.get(key)]);
+  const modelByUrl = new Map(loaded);
   const mapByUrl = new Map();
   const borrowers = [];
-  for (const [url, model] of modelByUrl) {
+  for (const [url, model] of loaded) {
     const { clipsFrom } = model.asset?.extras ?? {};
     if (clipsFrom) {
       model.animations = modelByUrl.get(clipsFrom)?.animations;

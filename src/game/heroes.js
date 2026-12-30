@@ -1,26 +1,32 @@
 // Hero definitions turned into a ready-to-use kit. No THREE, no DOM.
 //
-// A kit is the chosen hero with their chosen key 6 ability and everything they
-// have learned merged in, so combat code reads one flat set of abilities and
-// never asks which skills are active.
+// A kit is the chosen hero with everything they have learned merged in, and grown
+// to their level, so combat code reads one flat set of abilities and never asks
+// which skills are active, or how strong the hero has become.
 
-import { normalizeLearned } from './skill-tree.js';
+import {
+  effectsOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+} from './skill-tree.js';
 
-// In the order of the action bar. The numbered ones are empty until the hero
-// learns the skill that goes there.
+// In the order of the action bar: what every hero starts with, then what a run
+// gives them. The last four are empty until the hero learns a skill for them.
 export const ABILITY_SLOTS = Object.freeze([
-  'attack', 'interrupt', 'key3', 'heal', 'guard', 'signature', 'key7', 'key8',
+  'attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate',
 ]);
 export const SLOT_KEYS = Object.freeze({
-  attack: 1, interrupt: 2, key3: 3, heal: 4, guard: 5, signature: 6, key7: 7, key8: 8,
+  ...Object.fromEntries(ABILITY_SLOTS.map((slot, index) => [slot, String(index + 1)])), ultimate: 'R',
 });
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+// A level that sets something to null takes it away.
 function merge(base, overlay) {
   if (!isRecord(overlay)) return overlay;
   const merged = isRecord(base) ? { ...base } : {};
-  for (const [key, value] of Object.entries(overlay)) merged[key] = merge(merged[key], value);
+  for (const [key, value] of Object.entries(overlay)) {
+    if (value === null) delete merged[key];
+    else merged[key] = merge(merged[key], value);
+  }
   return merged;
 }
 
@@ -30,52 +36,177 @@ export function heroById(heroes, heroId) {
 
 // Fills in anything missing or unknown, so an old or edited save always yields
 // a playable choice.
-export function normalizeHeroChoice(heroes, { heroId, signatureId, learned } = {}) {
+export function normalizeHeroChoice(heroes, { heroId, learned, ultimateId } = {}) {
   const id = heroById(heroes, heroId) ? heroId : heroes.default;
   const hero = heroes.roster[id];
-  return {
-    heroId: id,
-    signatureId: hero.signatures.some((signature) => signature.id === signatureId)
-      ? signatureId
-      : hero.signatures[0].id,
-    learned: normalizeLearned(hero, learned),
-  };
+  return { heroId: id, learned: normalizeLearned(hero, learned), ultimateId: findUltimate(hero, ultimateId)?.id ?? null };
+}
+
+// The key a skill puts a new ability on, or null for one that changes others.
+export const newSlotOf = ({ levels }) => ABILITY_SLOTS.find((slot) => levels[0].abilities?.[slot]?.kind) ?? null;
+
+// How much stronger a hero of this level is than one who has just set out.
+export function growthAt({ growth }, level) {
+  return { vitality: 1 + growth.vitality * (level - 1), damage: 1 + growth.damage * (level - 1) };
+}
+
+// Everything that deals damage grows alike, however deep it is buried.
+function grow(value, factor) {
+  if (Array.isArray(value) || !isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
+    key, typeof entry === 'number' && (key === 'damage' || key === 'wardenDamage') ? entry * factor : grow(entry, factor),
+  ]));
+}
+
+// Puts the numbers into a sentence, so it can never say anything else than what
+// the ability does. `{skill1.damage}` is a number, `{x%}` a share as a percentage,
+// `{x-%}` what is missing from all of it, `{x/s}` how much each second, and
+// `{x|once|twice}` a word for each number.
+const BLANK = /\{([\w.]+)(\/s)?(-?%)?((?:\|[^|}]+)*)\}/g;
+export function fillText(text, source) {
+  return text.replace(BLANK, (blank, path, perSecond, percent, words) => {
+    const keys = path.split('.');
+    const holder = keys.slice(0, -1).reduce((part, key) => part?.[key], source);
+    let value = holder?.[keys.at(-1)];
+    if (typeof value !== 'number') return blank;
+    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
+    if (perSecond) value /= holder.every;
+    if (percent) value = (percent === '-%' ? 1 - value : value) * 100;
+    else if (keys.at(-1) === 'damage') return String(Math.round(value));
+    const places = value < 1 ? 100 : 10;
+    return `${Math.round(value * places) / places}${percent ? '%' : ''}`;
+  });
+}
+
+const flatten = ({
+  abilities = {}, passives = {}, companionStats = {}, style = {},
+}) => ({ ...abilities, ...passives, ...companionStats, ...style });
+
+function startingAbilities(heroes, hero) {
+  return { ...hero.abilities, heal: heroes.heal };
+}
+
+// What a skill does at one of its levels, for a hero of this strength, on top of
+// what every hero of this kind starts with.
+const sheetOf = (heroes, hero, skill, { level, version = null, heroLevel = 1 }) => grow(
+  effectsOf(skill, level, version).reduce(merge, {
+    abilities: startingAbilities(heroes, hero), style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
+  }), growthAt(heroes, heroLevel).damage,
+);
+
+// The same in words.
+export const skillText = (heroes, hero, skill, at) => (
+  fillText(textOf(skill, at.level, at.version), flatten(sheetOf(heroes, hero, skill, at))));
+
+// A picture of an ultimate, taken in the game itself.
+export const ultimatePicture = ({ id }) => `/assets/ultimates/${id}.webp`;
+
+// What an ultimate does, in words.
+export const ultimateText = (heroes, ultimate, heroLevel) => (
+  fillText(ultimate.description, grow(ultimate, growthAt(heroes, heroLevel).damage)));
+
+// How a style is fought, in words.
+export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, grow(style, growthAt(heroes, heroLevel).damage));
+
+// The perfect blow, turning back time, and the big bolt.
+const LOANED = ['perfect', 'rewind', 'pierce'];
+
+// Key 1 as a chain of different moves, each a whole ability of its own. They come in
+// the order of `at`, so a skill can put a new one between two others.
+function chainOf(attack, moves) {
+  return Object.entries(moves).sort(([, first], [, second]) => first.at - second.at)
+    .map(([id, { at, ...move }]) => ({ ...attack, ...move, id }));
 }
 
 export function resolveKit(heroes, choice) {
-  const { heroId, signatureId, learned } = normalizeHeroChoice(heroes, choice);
+  const { heroId, learned, ultimateId } = normalizeHeroChoice(heroes, choice);
+  const level = choice.level ?? 1;
+  const growth = growthAt(heroes, level);
   const hero = heroes.roster[heroId];
+  const known = hero.tree.flatMap(({ skills }) => skills)
+    .filter(({ id }) => skillLevel(learned, id) > 0)
+    .map((skill) => {
+      const version = versionOf(learned, skill);
+      const reached = skillLevel(learned, skill.id);
+      return { skill, slot: newSlotOf(skill), effects: effectsOf(skill, reached, version), text: textOf(skill, reached, version) };
+    });
+  // A new ability takes the place of whatever was on its key, before any other
+  // skill changes it.
+  const abilities = startingAbilities(heroes, hero);
+  for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
+  if (ultimateId) abilities.ultimate = findUltimate(hero, ultimateId);
+  const branch = styleBranch(hero, learned);
   let sheet = {
-    abilities: { ...hero.abilities, heal: heroes.heal, signature: hero.signatures.find(({ id }) => id === signatureId) },
-    passives: hero.passives ?? {},
-    companionStats: {},
+    abilities, passives: hero.passives ?? {}, companionStats: {}, style: (branch ?? hero).style,
   };
   const beasts = [...hero.companions ?? []];
-  for (const { effect, id } of hero.tree.flatMap(({ skills }) => skills)) {
-    if (!learned.includes(id)) continue;
-    const { companions = [], ...changes } = effect;
-    beasts.push(...companions);
-    sheet = merge(sheet, changes);
+  for (const { skill, effects } of known) {
+    if (isAsleep(hero, learned, skill)) continue;
+    // Each level says only what it changes about the one before.
+    for (const { companions = [], style, ...changes } of effects) {
+      beasts.push(...companions);
+      sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
+    }
   }
-  const { abilities, passives, companionStats } = sheet;
+  sheet = grow(sheet, growth.damage);
+  const words = flatten(sheet);
+  for (const [slot, ability] of Object.entries(sheet.abilities)) {
+    const taught = known.find((entry) => entry.slot === slot);
+    ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
+  }
+  const { style } = sheet;
+  const plain = sheet.abilities.attack;
+  const chain = chainOf(plain, style.moves);
+  sheet.abilities.attack = {
+    ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
+  };
+  // Some moves belong to one style, and a skill of any other can still bring them.
+  // They bring nothing of the move that this style begins with.
+  const loaned = {};
+  for (const { style: { moves } } of hero.tree) {
+    for (const id of LOANED) {
+      if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
+    }
+  }
+  const companions = Object.fromEntries(beasts.map((kind) => {
+    // A new blow of its own has grown already. What it was born with has not.
+    const stats = sheet.companionStats[kind] ?? {};
+    const { maxHpPct = 0, damagePct = 0, ...body } = merge(grow(heroes.companions[kind], growth.damage), stats);
+    body.maxHp *= (1 + maxHpPct) * growth.vitality;
+    for (const field of ['damage', 'wardenDamage']) if (body[field]) body[field] *= 1 + damagePct;
+    return [kind, body];
+  }));
   return {
     heroId,
     hero,
     learned,
-    abilities,
-    passives,
-    maxHp: Math.round(hero.maxHp * (1 + (passives.maxHpPct ?? 0))),
-    companions: Object.fromEntries(beasts.map((kind) => [kind, merge(heroes.companions[kind], companionStats[kind] ?? {})])),
+    ultimateId,
+    level,
+    abilities: sheet.abilities,
+    // What key 1 does in turn, and what else comes with the way this hero fights.
+    chain,
+    style,
+    loaned,
+    passives: sheet.passives,
+    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0)) * growth.vitality),
+    companions,
+    charge: heroes.charge,
   };
 }
 
-// Key 6 is earned by clearing the first guarded room.
+// Key 5 is earned by clearing the first guarded room.
 export function hasClearedRoom(enemies) {
   return enemies.some((enemy) => enemy.dead && !enemy.calledBy
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
 }
 
+const AIMED = new Set([
+  'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
+  'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
+  'howl', 'stampede', 'dive', 'bigBolt', 'rain',
+]);
+
 export function needsTarget(ability) {
-  return ['melee', 'bolt', 'blast', 'line', 'pounce'].includes(ability.kind)
+  return AIMED.has(ability.kind)
     || (ability.kind === 'zone' && ability.at === 'target');
 }

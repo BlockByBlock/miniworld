@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { planRun } from '../../src/game/crypt-plan.js';
+import { sceneSave } from '../../src/game/scenes.js';
 import { createRunTracker } from '../../src/run-tracker.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -9,7 +10,6 @@ import { withBrowserPage } from './harness.mjs';
 const save = {
   version: CHECKPOINT_VERSION,
   seed: 1,
-  bellRung: false,
   difficulty: 'standard',
   roomId: 'wardenKeep',
   position: { x: -5, z: -65.8 },
@@ -88,23 +88,26 @@ test('dying and retrying from a checkpoint keeps the time and stats of the whole
 
 test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
+    // A saved run opens once its crypt is built, and the village without it.
     const load = async () => {
-      await page.waitForFunction(() => window.__gameReady === true);
+      await page.waitForFunction(() => window.__villageReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
-    const learned = () => page.locator('.skill.is-learned').evaluateAll((skills) => skills.map(({ dataset }) => dataset.skill));
+    const learned = () => page.locator('.skill-tile.is-learned').evaluateAll((tiles) => tiles.map(({ dataset }) => dataset.tile));
     // Almost everyone is dead, so there are points for almost everything.
-    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, heroId: 'berserker', learned: ['blood_price'] });
+    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, heroId: 'berserker', learned: ['fed'] });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price']);
-    await page.locator('[data-skill="war_cry"]').click();
-    await page.locator('[data-skill="finish_them"]').click();
+    assert.deepEqual(await learned(), ['fed']);
+    for (const id of ['thick_blood', 'iron_arm']) {
+      await page.locator(`[data-tile="${id}"]`).click();
+      await page.locator(`[data-learn="${id}"]`).click();
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     assert.equal(await page.locator('.skill-undo').count(), 0, 'a reload settles what was learned');
     await page.keyboard.press('Escape');
 
@@ -113,7 +116,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await page.locator('#restart-button').click();
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     await page.keyboard.press('Escape');
 
     // A new game starts fresh and remembers what was learned.
@@ -122,16 +125,16 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await load();
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await page.locator('.skill .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill').dataset.skill)), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'thick_blood', 'iron_arm']);
   });
 });
 
-test('a resumed run finds the same crypt, the open stairs, and the silent bell', { timeout: 60_000 }, async () => {
+test('a resumed run finds the same crypt and the open stairs', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const { deadEnemies } = save;
     const keep = planRun(WORLD_DATA, 1).filter(({ roomId, calledBy }) => roomId === 'wardenKeep' && !calledBy).map(({ id }) => id);
     await seedCheckpoint(page, origin, {
-      ...save, position: { x: 0, z: -65.6 }, deadEnemies: [...deadEnemies, ...keep], openedChests: [...save.openedChests, 'warden-spoils'], bellRung: true,
+      ...save, position: { x: 0, z: -65.6 }, deadEnemies: [...deadEnemies, ...keep], openedChests: [...save.openedChests, 'warden-spoils'],
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__gameReady === true);
@@ -141,6 +144,45 @@ test('a resumed run finds the same crypt, the open stairs, and the silent bell',
     await page.keyboard.press('e');
     await page.waitForFunction(() => document.querySelector('#area-name').textContent === 'The Gloamwood');
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
-    assert.deepEqual([stored.roomId, stored.seed, stored.bellRung], ['forestEdge', 1, true]);
+    assert.deepEqual([stored.roomId, stored.seed], ['forestEdge', 1]);
+  });
+});
+
+test('wherever a road leads, a reload finds the story where it was', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const objective = () => page.locator('#objective').textContent();
+    const load = async () => {
+      await page.waitForFunction(() => window.__villageReady === true);
+      await page.locator('#loading').waitFor({ state: 'hidden' });
+    };
+    const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);
+    const square = sceneSave('ravenSquare');
+    const everyone = planRun(WORLD_DATA, square.seed).filter(({ calledBy }) => !calledBy).map(({ id }) => id);
+    const visits = [
+      // A few steps before the end of each road. The key leads slantwise over the map.
+      { save: sceneSave('forestRoad'), position: { x: -5.5, z: -173.2 }, first: 'Go home', chapter: 'shore', inTown: true, next: 'Show Vale what you took' },
+      // Nobody can rest in the village yet.
+      { save: sceneSave('shoreRoad'), position: { x: -63.5, z: -297.2 }, first: 'Go home', chapter: 'ravenrest', inTown: false, next: 'Get into the village' },
+      // Whoever left while the dead were lying down has seen the end of them.
+      { save: { ...square, deadEnemies: everyone, openedChests: [...square.openedChests, 'crown-rest'] }, position: { x: 0, z: -430 }, chapter: 'home', inTown: true, next: 'Talk to Wren' },
+    ];
+    for (const { save: seed, position, first, chapter, inTown, next } of visits) {
+      await seedCheckpoint(page, origin, { ...seed, position });
+      await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      await load();
+      if (first) assert.equal(await objective(), first);
+      await page.keyboard.down('a');
+      await page.waitForFunction((title) => document.querySelector('#objective').textContent === title, next, { timeout: 15_000 });
+      await page.keyboard.up('a');
+      const { deadEnemies, openedChests, ...home } = await stored();
+      assert.deepEqual([home.chapter, home.inTown, home.chartRead], [chapter, inTown, chapter !== 'shore']);
+      assert.ok(openedChests.includes('warden-spoils'), 'what the crypt gave stays given');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await load();
+      assert.equal(await objective(), next);
+      const again = await stored();
+      assert.deepEqual([again.deadEnemies, again.openedChests], [deadEnemies, openedChests]);
+    }
   });
 });

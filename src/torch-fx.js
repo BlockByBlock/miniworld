@@ -46,7 +46,7 @@ function buildFlameGeometry() {
 // pools for all crypt torches and candles. Keeps the entire dungeon flame pass
 // to 4 fixed instanced draw calls and zero runtime shader recompilations.
 export function createTorchFx(scene) {
-  const sites = [];
+  let sites = [];
   const flameGeometry = buildFlameGeometry();
   const haloTexture = createRadialGlowTexture([
     [0, 'rgba(255, 255, 255, 0.96)'],
@@ -113,16 +113,18 @@ export function createTorchFx(scene) {
   floorGlows.renderOrder = 1;
 
   const initColor = new THREE.Color(0xff9230);
+  const white = new THREE.Color(0xffffff);
   const initMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
   for (const mesh of [outerFlames, innerFlames, flameHalos, floorGlows]) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < mesh.count; i += 1) {
       mesh.setMatrixAt(i, initMatrix);
-      if (mesh !== innerFlames) mesh.setColorAt(i, initColor);
+      // The inner flames stay as they are, but with a color they share a shader.
+      mesh.setColorAt(i, mesh === innerFlames ? white : initColor);
     }
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.instanceColor.needsUpdate = true;
     mesh.count = 0;
     scene.add(mesh);
   }
@@ -369,6 +371,10 @@ export function createTorchFx(scene) {
 
   return {
     addSite,
+    // The flames of places where nobody goes any more.
+    forget(zoneIds) {
+      sites = sites.filter(({ zoneId }) => !zoneIds.has(zoneId));
+    },
     update,
   };
 }

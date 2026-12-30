@@ -18,7 +18,7 @@ import {
   stepActorWithinMap,
 } from '../movement-contracts.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
-import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
+import { COMPANION_PADDING, companionMaxHp, leftBehind, stoodIn } from './companions.js';
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
@@ -27,17 +27,21 @@ import {
   normalizeHeroChoice,
   resolveKit,
 } from './heroes.js';
-import { learnBlock, pointsSpent, progressOf } from './skill-tree.js';
+import {
+  ULTIMATE_LEVEL, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
+} from './skill-tree.js';
 import {
   CONSUMABLE_HEAL,
-  DUNGEON_ENTRANCE,
-  EXIT_POSITION,
+  CHAPTERS,
+  HOMECOMING,
   INTERACT_RADII,
+  JOURNEYS,
   ROOM_ENTRY_CLEARANCE,
   applyChestRewards,
   applyGateOpen,
   closeOpenGates,
   bellBlock,
+  canThinkAgain,
   computeZoneNeighbors,
   difficultyMultipliers,
   evaluateChestBlock,
@@ -45,14 +49,21 @@ import {
   findRoomAt,
   findZoneAt,
   gateCrossing,
+  giftBonus,
   gateTravelsAlongZ,
   gateWallPosition,
-  isRunVictory,
+  isInVillage,
+  isJourneyOver,
+  isRunUnderWay,
+  isTaleOpen,
+  journeyComplete,
+  journeyOf,
   lootFor,
   passageBlock,
   resolveRoomEntry,
-  runObjectivesComplete,
   shouldAutoLoot,
+  storyRole,
+  storyStep,
   visibleZoneIdsFor,
   whoAnswers,
   zoneContains,
@@ -138,6 +149,9 @@ export function createGameCore({
     return {
       ...run,
       mode: 'town',
+      // How far the story is: see CHAPTERS.
+      chapter: 'crypt',
+      chartRead: false,
       started: false,
       finished: false,
       failed: false,
@@ -151,7 +165,6 @@ export function createGameCore({
       combat: createCombatState(),
       actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
       archiveKey: false,
-      bellRung: false,
       discoveredRooms: ['entrance'],
       currentRoomId: 'entrance',
       currentZoneId: null,
@@ -195,6 +208,7 @@ export function createGameCore({
   function livingEnemiesInRoom(roomId) {
     return state.enemies.filter((enemy) => isGuardian(enemy) && enemy.roomId === roomId);
   }
+  const countLivingIn = (roomId) => livingEnemiesInRoom(roomId).length;
   const roomAtPosition = (x, z, inset = 0) => findRoomAt(map.rooms, x, z, inset);
   const zoneAtPosition = (x, z) => findZoneAt(zones, x, z);
 
@@ -221,6 +235,7 @@ export function createGameCore({
   // A fight begins once the gate has closed behind the hero.
   const enemyAccessible = (enemy) => enemy.roomId === state.currentRoomId && !enemy.dormant;
   const chestById = (id) => state.chests.find((chest) => chest.id === id) ?? null;
+  const isOpened = (id) => Boolean(chestById(id)?.opened);
   const gateByCorridor = (corridorId) => state.gates.find((gate) => gate.corridorId === corridorId) ?? null;
 
   function gatePosition(gate) {
@@ -250,17 +265,23 @@ export function createGameCore({
     for (let step = 0; step < steps; step += 1) moveWithin(point, dx / steps, dz / steps, DUNGEON_ACTOR_PADDING);
   }
 
+  // For whoever walls do not stop: where they end up is still inside their room.
+  function keepInRoom(foe, x, z) {
+    const room = zoneById.get(foe.roomId);
+    foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
+    foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
+  }
+
   function placeCompanion(companion) {
     companion.x = state.playerX;
     companion.z = state.playerZ;
   }
 
   const eventNames = {
-    'enemy-hit': ({ enemy, amount, slot, source, label }) => ['enemy-damaged', {
-      target: enemy.id, action: slot ?? label ?? source, damage: amount, hp: enemy.hp,
+    'enemy-hit': ({ enemy, amount, slot, source, label, ability }) => ['enemy-damaged', {
+      target: enemy.id, action: slot ?? label ?? source, move: slot === 'attack' ? ability?.id : undefined, damage: amount, hp: enemy.hp,
     }],
     'level-up': ({ level }) => ['level-up', { level }],
-    'last-stand': () => ['last-stand', {}],
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
@@ -290,8 +311,10 @@ export function createGameCore({
   const combat = createCombat({
     getState: () => state,
     getKit: () => kit,
+    renewKit: () => { kit = resolveKit(heroes, state); },
     getRelic: equippedDefinition,
     getLevel: () => progress().level,
+    giftOf: (effect) => giftBonus(effect, { chapter: state.chapter, tales: worldData.tales, livingIn: countLivingIn }),
     difficulties: worldData.difficulties,
     listEnemies: () => state.enemies,
     canReach: enemyAccessible,
@@ -313,7 +336,8 @@ export function createGameCore({
       },
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
-      heading: () => null,
+      runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
+      isInRoom: (companion) => state.mode === 'dungeon' && stoodIn(zoneById.get(state.currentRoomId), companion),
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
@@ -334,6 +358,8 @@ export function createGameCore({
     positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
     combat: {
       victimsFor: combat.victimsFor,
+      paceOf: combat.paceOf,
+      walkPace: combat.walkPace,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,
@@ -341,16 +367,10 @@ export function createGameCore({
     host: {
       move(foe, dx, dz, { ghost = false } = {}) {
         if (!ghost) return moveWithin(foe, dx, dz, DUNGEON_ACTOR_PADDING);
-        const room = zoneById.get(foe.roomId);
-        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, foe.x + dx));
-        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, foe.z + dz));
+        keepInRoom(foe, foe.x + dx, foe.z + dz);
         return Math.hypot(dx, dz);
       },
-      place(foe, x, z) {
-        const room = zoneById.get(foe.roomId);
-        foe.x = Math.min(room.maxX - 1, Math.max(room.minX + 1, x));
-        foe.z = Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z));
-      },
+      place: keepInRoom,
       face() {},
       act() {},
     },
@@ -368,19 +388,34 @@ export function createGameCore({
 
   function enterDungeon() {
     if (state.mode === 'dungeon') return;
+    // Mirrors the rendered trail: the actor always arrives where the journey
+    // starts, regardless of where they stood in Ravenrest.
+    const { roomId, x, z } = JOURNEYS[state.chapter].entrance;
     state.mode = 'dungeon';
     state.started = false;
     state.trailTimer = 0;
-    // Mirrors the rendered trail: the actor always arrives at the entrance
-    // vault door, regardless of where they stood in Ravenrest.
-    state.playerX = DUNGEON_ENTRANCE.x;
-    state.playerZ = DUNGEON_ENTRANCE.z;
-    state.currentRoomId = 'entrance';
-    state.currentZoneId = 'entrance';
-    state.discoveredRooms = ['entrance'];
+    state.playerX = x;
+    state.playerZ = z;
+    state.currentRoomId = roomId;
+    state.currentZoneId = roomId;
+    state.discoveredRooms = [...new Set([...(state.chapter === 'crypt' ? [] : state.discoveredRooms), roomId])];
     recomputeVisibleZones();
     combat.resetCompanions();
-    record('dungeon-entered', { position: { x: state.playerX, z: state.playerZ } });
+    record('dungeon-entered', { chapter: state.chapter, position: { x, z } });
+  }
+
+  // A journey is done. Rest heals everything, in the village or on the road.
+  function comeHome() {
+    state.chapter = JOURNEYS[state.chapter].then;
+    state.mode = 'town';
+    closeOpenGates(state.gates);
+    combat.leaveBehind();
+    combat.clearEffects();
+    state.playerX = HOMECOMING.x;
+    state.playerZ = HOMECOMING.z;
+    state.playerHp = state.playerMaxHp;
+    if (JOURNEYS[state.chapter]?.needsNoStop) enterDungeon();
+    else record('came-home', { chapter: state.chapter });
   }
 
   // Zone tracking, gate closure once the actor fully entered the next room,
@@ -442,13 +477,16 @@ export function createGameCore({
     return { ok: true };
   }
 
+  const villagers = () => worldData.town.npcs.filter((npc) => isInVillage(npc, state));
+
   function talkTo(role) {
     if (state.mode !== 'town' || state.finished || state.failed) {
       return { ok: false, reason: 'not-in-town' };
     }
     if (state.trailTimer > 0) return { ok: false, reason: 'trail-pending' };
-    const npc = worldData.town.npcs.find((candidate) => candidate.role === role)
-      ?? worldData.town.npcs.find((candidate) => candidate.name === role);
+    const present = villagers();
+    const npc = present.find((candidate) => candidate.role === role)
+      ?? present.find((candidate) => candidate.name === role);
     if (!npc) return { ok: false, reason: 'no-such-npc' };
     const [x, z] = npc.position;
     const distance = Math.hypot(state.playerX - x, state.playerZ - z);
@@ -457,13 +495,19 @@ export function createGameCore({
     }
     state.interactionCount += 1;
     state.lastInteraction = { kind: 'npc', id: npc.name };
-    if (npc.role === 'Hunter') {
+    const step = storyStep(npc.role, state);
+    if (step === 'leave') {
       // The rendered game opens the trail after a short delay; here that delay
       // is explicit state consumed by tick().
       state.trailTimer = 0.9;
       record('trail-offered', { npc: npc.name });
     } else {
-      record('dialogue', { npc: npc.name });
+      record('dialogue', { npc: npc.name, step });
+    }
+    if (step === 'read-chart') state.chartRead = true;
+    if (step === 'finish') {
+      state.finished = true;
+      record('run-finished', { success: true });
     }
     return { ok: true, npc: npc.name, kind: 'npc' };
   }
@@ -472,7 +516,7 @@ export function createGameCore({
     const maxSteps = 20000;
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { ok: false, reason: 'invalid-position' };
-    const mode = state.mode;
+    const { mode, chapter } = state;
     const position = () => ({ x: state.playerX, z: state.playerZ });
     for (let stepIndex = 0; stepIndex < maxSteps; stepIndex += 1) {
       const point = position();
@@ -481,10 +525,17 @@ export function createGameCore({
       const distance = Math.hypot(dx, dz);
       if (distance < MOVE_ARRIVE_DISTANCE) {
         updateProgression();
-        checkVictory();
+        checkJourney();
         return { ok: true, steps: stepIndex, position: point };
       }
-      const speed = worldData.player.speed * 1.15 * combat.moveSpeedMult();
+      const pace = combat.moveSpeedMult();
+      // Nobody walks inside a block of ice. It melts.
+      if (pace === 0) {
+        tick(SIM_STEP_SECONDS);
+        if (state.failed) return { ok: false, reason: 'run-over', position: position() };
+        continue;
+      }
+      const speed = worldData.player.speed * 1.15 * pace;
       const step = Math.min(distance, speed * SIM_STEP_SECONDS);
       stepActorWithinMap(point, (dx / distance) * step, (dz / distance) * step,
         navigation.modeBounds(), isTraversable, DUNGEON_ACTOR_PADDING);
@@ -494,6 +545,8 @@ export function createGameCore({
       state.playerZ = point.z;
       updateProgression();
       tick(SIM_STEP_SECONDS);
+      // Whoever reaches the road home is where they wanted to be.
+      if (mode === 'dungeon' && state.chapter !== chapter) return { ok: true, steps: stepIndex + 1, position: position() };
       if (state.mode !== mode) return { ok: false, reason: 'scene-changed', position: position() };
       if (state.failed) return { ok: false, reason: 'run-over', position: position() };
       if (state.finished) return { ok: true, steps: stepIndex + 1, position: position() };
@@ -506,12 +559,14 @@ export function createGameCore({
       gate,
       corridor: gate ? zoneById.get(gate.corridorId) : null,
       currentRoomId: state.currentRoomId,
-      livingIn: (roomId) => livingEnemiesInRoom(roomId).length,
+      livingIn: countLivingIn,
+      tales: worldData.tales,
       crossing: gateCrossing({
         x: state.playerX, z: state.playerZ, room: zoneById.get(state.currentRoomId), gates: state.gates,
       }),
       seals: state.seals,
       archiveKey: state.archiveKey,
+      isOpened,
     });
   }
 
@@ -565,7 +620,6 @@ export function createGameCore({
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
     if (summary.kind === 'seal') {
-      combat.revive('seal');
       refreshStrength();
     }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
@@ -609,36 +663,64 @@ export function createGameCore({
     }
     if (reason) return { ok: false, reason };
     if (ability.rush) rushTo(target);
+    const recovery = combat.recoveryFor(slot);
     combat.begin(slot);
     combat.release(slot, target);
     state.started = true;
-    return { ok: true, action: slot };
+    return { ok: true, action: slot, recovery };
   }
 
-  function setHero(heroId, { signatureId = null } = {}) {
+  function setHero(heroId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (state.mode !== 'town' || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
+    if (isRunUnderWay(state) || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
-    Object.assign(state, normalizeHeroChoice(heroes, { heroId, signatureId }));
+    Object.assign(state, normalizeHeroChoice(heroes, { heroId }));
     kit = resolveKit(heroes, state);
     state.playerMaxHp = kit.maxHp;
     state.playerHp = kit.maxHp;
-    record('hero-chosen', { heroId, signatureId: state.signatureId });
+    record('hero-chosen', { heroId });
     return { ok: true, heroId };
   }
 
-  function learnSkill(skillId) {
+  // Learns the next level of a skill. The third one names a version of it, such as
+  // 'parry.not_even_close'.
+  function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, skillId);
+    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);
     if (reason) return { ok: false, reason };
-    state.learned = [...state.learned, skillId];
+    state.learned = [...state.learned, entry];
     kit = resolveKit(heroes, state);
     combat.kitChanged();
-    record('skill-learned', { skillId });
+    record('skill-learned', { skillId: entry });
+    return { ok: true, skillId: entry };
+  }
+
+  // The one ultimate of a run. It costs no points, and stays.
+  function unlockUltimate(ultimateId) {
+    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+    const reason = ultimateBlock(kit.hero, { ...state, level: progress().level }, ultimateId);
+    if (reason) return { ok: false, reason };
+    state.ultimateId = ultimateId;
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    combat.fillCharge();
+    record('ultimate-unlocked', { ultimateId });
+    return { ok: true, ultimateId };
+  }
+
+  // Gives one level back, and whatever needed it.
+  function takeBackSkill(skillId) {
+    if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
+    if (!canThinkAgain(state)) return { ok: false, reason: 'settled' };
+    if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
+    state.learned = withoutSkill(kit.hero, state.learned, skillId);
+    kit = resolveKit(heroes, state);
+    combat.kitChanged();
+    record('skill-taken-back', { skillId });
     return { ok: true, skillId };
   }
 
-  // Takes every skill back, once per run, so the points can be spent again.
+  // Takes every skill back, so the points can be spent again.
   function ringBell() {
     const { roomId, position: [x, z] } = worldData.bell;
     if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
@@ -647,7 +729,6 @@ export function createGameCore({
     }
     const reason = bellBlock(state);
     if (reason) return { ok: false, reason };
-    state.bellRung = true;
     state.learned = [];
     kit = resolveKit(heroes, state);
     combat.kitChanged();
@@ -656,7 +737,7 @@ export function createGameCore({
   }
 
   const passageBlockReason = (passage) => passageBlock({
-    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened: (id) => chestById(id)?.opened,
+    passage, living: livingEnemiesInRoom(state.currentRoomId).length, isOpened,
   });
 
   // Stairs join two rooms that no corridor does.
@@ -679,7 +760,7 @@ export function createGameCore({
 
   function setDifficulty(difficultyId) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    if (state.mode !== 'town') return { ok: false, reason: 'locked-in-dungeon' };
+    if (isRunUnderWay(state)) return { ok: false, reason: 'locked-in-dungeon' };
     if (typeof difficultyId !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, difficultyId)) {
       return { ok: false, reason: 'unknown-difficulty' };
     }
@@ -741,7 +822,7 @@ export function createGameCore({
   function interact() {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (state.mode === 'town') {
-      const npc = whoAnswers(worldData.town.npcs, ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z));
+      const npc = whoAnswers(villagers(), ({ position: [x, z] }) => Math.hypot(state.playerX - x, state.playerZ - z), storyRole(state));
       return npc ? talkTo(npc.role) : { ok: false, reason: 'nothing-nearby' };
     }
     state.started = true;
@@ -784,6 +865,20 @@ export function createGameCore({
         act: takePassage,
         lastInteraction: ({ id }) => ({ kind: 'passage', id }),
       },
+      {
+        kind: 'tale',
+        radius: INTERACT_RADII.tale,
+        items: worldData.tales.filter((tale) => isTaleOpen(tale, {
+          currentRoomId: state.currentRoomId, living: livingEnemiesInRoom(state.currentRoomId).length,
+        })),
+        position: ({ position: [x, z] }) => ({ x, z }),
+        usable: () => true,
+        act: ({ id }) => {
+          record('tale-told', { id });
+          return { ok: true, taleId: id };
+        },
+        lastInteraction: ({ id }) => ({ kind: 'tale', id }),
+      },
     ];
     for (const { kind, radius, items, position, usable, act, lastInteraction } of targets) {
       const nearest = items
@@ -824,21 +919,16 @@ export function createGameCore({
       return;
     }
     if (state.mode === 'dungeon' && !state.finished && !state.failed) {
-      foes.step(delta);
+      foes.step(delta * combat.foePace());
       if (state.failed) return;
-      combat.tickBurns(delta);
+      combat.tickWounds(delta);
       combat.updateCompanions(delta, state.enemies.filter((enemy) => !enemy.dead && enemy.awake && enemyAccessible(enemy)));
     }
   }
 
-  function checkVictory() {
+  function checkJourney() {
     if (state.mode !== 'dungeon' || state.finished || state.failed) return;
-    const objectivesComplete = objectivesAreComplete();
-    const distanceToExit = Math.hypot(state.playerX - EXIT_POSITION.x, state.playerZ - EXIT_POSITION.z);
-    if (isRunVictory({ objectivesComplete, distanceToExit })) {
-      state.finished = true;
-      record('run-finished', { success: true, objectivesComplete, distanceToExit });
-    }
+    if (isJourneyOver(state.chapter, { objectivesComplete: objectivesAreComplete(), x: state.playerX, z: state.playerZ })) comeHome();
   }
 
   function tick(delta = SIM_STEP_SECONDS) {
@@ -855,7 +945,7 @@ export function createGameCore({
     while (state.pendingTime >= SIM_STEP_SECONDS - STEP_EPSILON && !state.finished && !state.failed) {
       state.pendingTime = Math.max(0, state.pendingTime - SIM_STEP_SECONDS);
       advanceTimers(SIM_STEP_SECONDS);
-      checkVictory();
+      checkJourney();
     }
     if (state.finished || state.failed) state.pendingTime = 0;
     return { elapsed: state.elapsed, finished: state.finished };
@@ -898,18 +988,19 @@ export function createGameCore({
       visibleZoneIds: [],
       companions: [],
       heroId: '',
-      signatureId: '',
       learned: [],
+      ultimateId: null,
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
     }
     const choice = normalizeHeroChoice(heroes, restored);
-    if (['heroId', 'signatureId', 'learned'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
-      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points) {
+    if (['heroId', 'learned', 'ultimateId'].some((key) => JSON.stringify(choice[key]) !== JSON.stringify(restored[key]))
+      || pointsSpent(heroes.roster[choice.heroId], restored.learned) > progress(restored).points
+      || (restored.ultimateId && progress(restored).level < ULTIMATE_LEVEL)) {
       throw new TypeError('Invalid checkpoint hero');
     }
-    const restoredKit = resolveKit(heroes, restored);
+    const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
     const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
@@ -965,12 +1056,18 @@ export function createGameCore({
     ) {
       throw new TypeError('Invalid checkpoint');
     }
-    if (restored.failed !== (restored.playerHp === 0)
-      || ((restored.failed || restored.finished) && restored.mode !== 'dungeon')
-      || (restored.finished && (restored.failed || !isRunVictory({
-        objectivesComplete: objectivesAreComplete(restored),
-        distanceToExit: Math.hypot(restored.playerX - EXIT_POSITION.x, restored.playerZ - EXIT_POSITION.z),
-      })))) {
+    const at = CHAPTERS.indexOf(restored.chapter);
+    if (at < 0 || (restored.chartRead && at === 0)
+      // Every journey before this chapter is behind the hero.
+      || CHAPTERS.slice(0, at).some((journey) => !objectivesAreComplete(restored, journey))
+      || (restored.mode === 'town' && JOURNEYS[restored.chapter]?.needsNoStop)
+      || (restored.mode === 'dungeon' && (restored.chapter === 'home'
+        || (at > 0 && !restored.chartRead)
+        || journeyOf(roomBranch, restored.currentRoomId) !== restored.chapter))) {
+      throw new TypeError('Invalid checkpoint chapter');
+    }
+    if (restored.failed !== (restored.playerHp === 0) || (restored.failed && restored.mode !== 'dungeon')
+      || (restored.finished && (restored.failed || restored.mode !== 'town' || restored.chapter !== 'home'))) {
       throw new TypeError('Invalid checkpoint outcome');
     }
     // Older clearRoom fixtures marked deaths without clearing vitality.
@@ -988,18 +1085,23 @@ export function createGameCore({
   }
   // --- structured state / debug representation ---------------------------------------
 
-  function objectivesAreComplete(run = state) {
-    return runObjectivesComplete({
+  function objectivesAreComplete(run = state, journey = run.chapter) {
+    return journey === 'home' || journeyComplete(journey, {
       seals: run.seals,
       archiveKey: run.archiveKey,
-      wardenSpoilsOpened: run.chests.find((chest) => chest.id === 'warden-spoils')?.opened,
+      isOpened: (id) => Boolean(run.chests.find((chest) => chest.id === id)?.opened),
       enemies: run.enemies,
+      roomBranch,
     });
   }
 
+  // A copy, so nobody can change the run through it. Fights read this every turn,
+  // so only what lies deeper than one level is cloned.
   function describe() {
-    return structuredClone({
+    return {
       mode: state.mode,
+      chapter: state.chapter,
+      chartRead: state.chartRead,
       seed: state.seed,
       difficulty: state.difficulty,
       started: state.started,
@@ -1018,14 +1120,14 @@ export function createGameCore({
       },
       hero: {
         id: state.heroId,
-        signatureId: state.signatureId,
         learned: [...state.learned],
+        ultimateId: state.ultimateId,
         signatureUnlocked: state.signatureUnlocked,
         ...progress(),
-        pointsLeft: progress().points - pointsSpent(kit.hero, state.learned),
+        pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),
       },
       companions: state.companions.map(({ uid, kind, hp, maxHp, down, x, z }) => ({ uid, kind, hp, maxHp, down, x, z })),
-      effects: { ...state.combat },
+      effects: structuredClone(state.combat),
       room: state.currentRoomId,
       zone: state.currentZoneId,
       discoveredRooms: [...state.discoveredRooms],
@@ -1043,9 +1145,8 @@ export function createGameCore({
       })),
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
-      bellRung: state.bellRung,
       openedChests: state.openedChests,
-      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
+      threats: structuredClone(foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label }))),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -1072,12 +1173,13 @@ export function createGameCore({
         eastSeal: state.seals.east,
         archiveKey: state.archiveKey,
         wardenRelicObtained: state.inventory.includes('wardenRelic'),
-        wardenSpoilsOpened: Boolean(chestById('warden-spoils')?.opened),
+        wardenSpoilsOpened: isOpened('warden-spoils'),
+        captainChestOpened: isOpened('captain-chest'),
         complete: objectivesAreComplete(),
       },
       interactionCount: state.interactionCount,
       lastInteraction: state.lastInteraction ? { ...state.lastInteraction } : null,
-    });
+    };
   }
 
   const getEvents = () => structuredClone(events);
@@ -1096,6 +1198,8 @@ export function createGameCore({
     setDifficulty,
     setHero,
     learnSkill,
+    takeBackSkill,
+    unlockUltimate,
     ringBell,
     canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom

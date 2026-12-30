@@ -22,6 +22,13 @@ export function alongLine({ x0, z0, x1, z1 }, count, visit) {
 }
 export const turnOf = ({ x0, z0, x1, z1 }) => Math.atan2(x1 - x0, z1 - z0);
 
+// A random spot on the floor, no nearer to the middle than `inner`.
+export function spotIn({ x, z }, radius, inner = 0) {
+  const angle = random(0, TAU);
+  const distance = inner + Math.sqrt(Math.random()) * (radius - inner);
+  return { x: x + Math.sin(angle) * distance, y: 0, z: z + Math.cos(angle) * distance };
+}
+
 export function createStrokes({ sprite, chunk, decal, volume }) {
   // Reduced motion keeps the shape of every effect with fewer moving parts.
   let density = 1;
@@ -183,6 +190,13 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     });
   }
 
+  // One stroke of a blade through the air in front of the hero, from one side or the other.
+  function slash(hero, yaw, { size = 3.2, color, fade, side = 1, distance = 1.25, delay = 0, life = 0.2 }) {
+    sprite({
+      tile: TILE.crescent, facing: FACING.floor, ...ahead(hero, yaw, distance, 1.05), delay, life, size: size * 0.62, end: size, turn: yaw + Math.PI / 2 - side * 0.5, spin: side * 5, color, fade, alpha: 0.95,
+    });
+  }
+
   // Energy gathering in a hand before an ability goes off.
   function gather(hand, windup, color, { tile = TILE.glow, count = 12, reach = 1.1 } = {}) {
     times(count, () => {
@@ -201,8 +215,28 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     sprite({ tile: TILE.burst, ...hand, life: windup * 1.15, size: 0.15, end: 0.7, spin: 4, color });
   }
 
+  // One arrow or bolt dropping out of the sky at a slant, to stay in the floor.
+  function fallingArrow({ x, z }, { seconds = 0.26, size = 1, color = 0xfff0d0, fade = 0xffd080, delay = 0 } = {}) {
+    const lean = { x: -0.9 * size, z: -1.1 * size };
+    sprite({
+      tile: TILE.streak, facing: FACING.travel, x: x + lean.x * 1.6, y: 7.2, z: z + lean.z * 1.6, vx: (-lean.x * 1.6) / seconds, vy: -7 / seconds, vz: (-lean.z * 1.6) / seconds,
+      delay, life: seconds, size: 0.22 * size, end: 0.2 * size, stretch: 7, color, fade,
+    });
+    chunk({ x, y: 0.12, z, delay: delay + seconds, life: random(0.8, 1.3), width: 0.07 * size, height: 0.85 * size, leanX: lean.x, leanZ: lean.z, lean: 0.24, glow: 0.35, color: 0xe8d2a4 });
+  }
+
+  // Pieces of something that broke, thrown every way and tumbling.
+  function shards({ x, y, z }, count, { out, up, life, width, height, gravity, spin, color }) {
+    times(count, () => chunk({
+      x, y, z, vx: random(-out, out), vy: random(...up), vz: random(-out, out), life: random(...life), width, height,
+      gravity, spin: random(...spin), leanX: random(-1, 1), leanZ: random(-1, 1), color,
+    }));
+  }
+
   return {
     times,
+    fallingArrow,
+    shards,
     ring,
     floorGlow,
     flare,
@@ -221,6 +255,7 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     burst,
     gather,
     streak,
+    slash,
     setDensity(value) {
       density = value;
     },
