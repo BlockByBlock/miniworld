@@ -61,7 +61,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['moonWolf', 'wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)

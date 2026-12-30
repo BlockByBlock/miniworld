@@ -22,9 +22,7 @@ const DEEP_GOLD = 0xc07a1e;
 // A hedge is black wood with red thorns.
 const WOOD = 0x3d2618;
 const THORN = 0xe03a40;
-const MOON = 0xd8e6ff;
 const BLOOM = 0xffb8e0;
-const DEEP_MOON = 0x3a5cc0;
 const BONE = 0xfff2dc;
 const EMBER = 0xff8a34;
 const DUST = 0x9d8f7c;
@@ -144,7 +142,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     },
     fangs: (hero, hand, windup) => gather(at(hero, 1), windup, 0xff5a3a, { count: 12, reach: 1.4 }),
     claws: (hero, hand, windup) => gather(at(hero, 1), windup, BONE, { count: 6, reach: 1 }),
-    packHowl: (hero, hand, windup) => gather(at(hero, 1), windup, MOON, { count: 16, reach: 2, tile: TILE.star }),
     rakingClaws: (hero, hand, windup) => smoke(at(hero, 0.1), 3, DUST, { size: 0.9, push: 2, alpha: 0.32, delay: windup * 0.2 }),
     tailSwipe: (hero, hand, windup) => ring(hero, 2.6, BONE, { life: windup, from: 1.3 }),
     pinDown: (hero, hand, windup, target) => { if (target) ring(target, 1.6, 0xff9a70, { life: windup, from: 1.5 }); },
@@ -166,7 +163,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       gather(at(hero, 0.9), windup, 0xff9a5a, { count: 12, reach: 1.6 });
       smoke(at(hero, 0.1), 6, DUST, { size: 1.3, push: 2.8, alpha: 0.38, delay: windup * 0.2 });
     },
-    pounce: (hero, hand, windup) => smoke(at(hero, 0.1), 2, DUST, { size: 0.8, push: 1.8, alpha: 0.3, delay: windup * 0.4 }),
     hornRush: (hero, hand, windup) => {
       gather(at(hero, 0.9), windup, BONE, { count: 8, reach: 1.2 });
       smoke(at(hero, 0.1), 4, DUST, { size: 1.1, push: 2.4, alpha: 0.34, delay: windup * 0.3 });
@@ -314,18 +310,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       shockwave(target ?? hero, 2.2, 0xffb080, 0x7a1008, { height: 0.8, life: 0.3 });
       sparks(at(target ?? hero, 1), 8, 0xff8a5a, { speed: 5, lift: 3 });
     },
-    // The moon comes out over the wolf, and its voice goes through the room.
-    packHowl({ hero, ability }) {
-      underfoot(2.2, SIGIL.pack, 0x7aa4ff, { appear: 0.12, life: 1.6, spin: 0.8, core: 0xffffff, alpha: 0.7 });
-      pillar(hero, MOON, { height: 8, width: 1.8, life: 0.6, alpha: 0.6 });
-      times(3, (index) => ring(hero, ability.radius * (0.5 + index * 0.25), MOON, { life: 0.55, delay: index * 0.1 }));
-      shockwave(hero, ability.radius, 0xffffff, DEEP_MOON, { height: 1.1, life: 0.6 });
-      motes(at(hero, 0.3), 14, MOON, { radius: 1.2, rise: 2.4, tile: TILE.star, size: 0.28, spin: 3, fade: DEEP_MOON });
-      flash(at(hero, 1.4), MOON, 1.6);
-    },
-    pounce({ hero }) {
-      smoke(at(hero, 0.1), 3, DUST, { size: 0.9, push: 2, alpha: 0.32 });
-    },
     headbutt({ hero, yaw, ability }) {
       const front = ahead(hero, yaw, 1.7, 0);
       slash(hero, yaw, { size: ability.range * 1.15, side: ability.id === 'butt2' ? -1 : 1, color: 0xffffff, fade: 0xe0b060, life: 0.22 });
@@ -438,11 +422,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       rocks(middle, 18, { speed: 5.5, lift: 6, size: 0.22, color: 0xf0e4c8 });
       motes(at(position, 0.3), 34, PALE_GOLD, { radius: 1.7, rise: 3, life: 1.7, tile: TILE.star, size: 0.32, spin: 2 });
       flash(middle, PALE_GOLD, 1.6);
-    },
-    // Dust where it left the floor.
-    leaptAt(from, to) {
-      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xffe0b0, { y: 0.8, life: 0.22, width: 0.5, alpha: 0.7 });
-      smoke({ x: from.x, y: 0.1, z: from.z }, 2, DUST, { size: 0.8, push: 1.6, alpha: 0.3 });
     },
     leapLanded(position) {
       teeth(position, { size: 1.4 });

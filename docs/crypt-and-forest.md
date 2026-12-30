@@ -137,7 +137,9 @@ In a branch with an egg it comes a level after the egg has hatched instead (`hat
 Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
 much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
-like in `src/ultimate-show.js`.
+like in `src/ultimate-show.js`. About three fights fill the bar again, whichever hero it is:
+`charge` in `world.json` has the share that a whole ordinary enemy, a big one, a boss, and all
+of the hero's own health are worth.
 
 A branch can have `forms` instead of skills: the animals a hero can turn into, one after the
 other. Each has its `key`, its `cost` in points, `speedPct` (how much faster it runs), `abilities`, `traits` (passives with a name),

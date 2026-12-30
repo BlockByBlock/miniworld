@@ -1545,7 +1545,6 @@ function buildVillage() {
     playSfx,
     shake: addCameraFeedback,
     spin: spinHero,
-    hop: startHop,
     hero: () => player,
     grown: () => state.companions.filter((companion) => isActive(companion) && combat.isAlpha(companion)),
     spotOf: positionOf,
@@ -4098,10 +4097,9 @@ const COMBAT_EFFECTS = {
 
 // Enough actors for every beast that can be out at once, built at startup so
 // summoning one never compiles a shader or uploads a model during a fight.
-// In the village, only beasts that need no skill and no call are ever seen.
+// In the village, only beasts that need no skill are ever seen.
 function* buildCompanionActors({ early }) {
   const heroes = Object.values(HEROES.roster);
-  const isCalled = (kind) => HEROES.companions[kind].onlyCalled === true;
   const skills = heroes.flatMap((hero) => hero.tree).flatMap((branch) => branch.skills)
     .flatMap(({ levels, versions }) => [...levels, ...versions.flatMap((version) => version.levels)]);
   const first = heroes.flatMap((hero) => hero.companions ?? []);
@@ -4113,12 +4111,12 @@ function* buildCompanionActors({ early }) {
     if (extraBeasts) visitors[extraBeasts.kind] = Math.max(visitors[extraBeasts.kind] ?? 0, extraBeasts.count);
   }
   for (const kind of used) {
-    if ((first.includes(kind) && !isCalled(kind)) !== early) continue;
+    if (first.includes(kind) !== early) continue;
     const {
       assetKey, name, height, color, tint,
     } = HEROES.companions[kind];
     const coats = new Map();
-    for (let index = 0; index < (isCalled(kind) ? 0 : 1) + (visitors[kind] ?? 0); index += 1) {
+    for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
         assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
       });
@@ -4127,7 +4125,7 @@ function* buildCompanionActors({ early }) {
       actor.ground = actor.visual.position.y;
       actor.leap = null;
       actor.companion = null;
-      if (tint) carveOutOf(actor, { color: tint, glow: color, light: isCalled(kind) ? 0.4 : 0.03 });
+      if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
       // Dark coats vanish against the crypt floor without a little light of their own.
       else wearOwnCoat(actor, coats, { glow: color });
       actor.root.visible = false;

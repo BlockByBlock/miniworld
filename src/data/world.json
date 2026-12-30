@@ -1071,7 +1071,7 @@
       966, 1020, 1075, 1131, 1188, 1250
     ],
     "growth": { "vitality": 0.04, "damage": 0.04 },
-    "charge": { "foe": 0.07, "tough": 0.13, "boss": 1.5, "hurt": 0.1 },
+    "charge": { "foe": 0.06, "tough": 0.11, "boss": 0.35, "hurt": 0.08 },
     "pointsPerLevel": 2,
     "heal": {
       "name": "Heal",
@@ -4469,8 +4469,7 @@
         "name": "Druid",
         "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
         "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
-        "maxHp": 100, "weapons": { "main": { "assetKey": "staff" } }, "companions": ["moonWolf"],
-        "animals": { "rest": 2, "recoverPct": 0.5 },
+        "maxHp": 100, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
         "forms": {
           "wolf": {
             "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -4581,16 +4580,16 @@
                 "thorn1": {
                   "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 25, "wardenDamage": 16
+                  "clipSpeed": 2.9, "damage": 29, "wardenDamage": 19
                 },
                 "thorn2": {
                   "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 25, "wardenDamage": 16
+                  "clipSpeed": 2.9, "damage": 29, "wardenDamage": 19
                 },
                 "crush": {
                   "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
-                  "color": "#e0b070", "damage": 50, "wardenDamage": 33, "radius": 3.2,
+                  "color": "#e0b070", "damage": 58, "wardenDamage": 38, "radius": 3.2,
                   "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.05, "cooldown": 0.75, "range": 9,
                   "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
                 }
@@ -4856,25 +4855,11 @@
                 "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 0.6, "damagePct": 0.4,
                 "abilities": {
                   "interrupt": {
-                    "name": "Pack Howl", "short": "Howl", "kind": "cry", "icon": "packHowl", "color": "#cfe4ff",
-                    "description": "Your howl stops every spell nearby and breaks shields. Two wolves of moonlight fight beside you for {extraBeasts.seconds} seconds.",
-                    "radius": 9, "interrupts": true,
-                    "extraBeasts": { "kind": "moonWolf", "count": 2, "seconds": 8 },
-                    "cooldown": 14, "range": 0, "windup": 0.12, "recovery": 0.45, "clip": "attack", "clipSpeed": 1.1,
-                    "sound": "pack-howl"
-                  },
-                  "guard": {
-                    "name": "Claws", "kind": "melee", "icon": "claws", "color": "#ffd0b0",
-                    "description": "{flurry.count} fast slashes hit everyone in front of you for {damage} damage each, and leave them bleeding for {bleed.damage} more.",
-                    "damage": 8, "wardenDamage": 7, "arcDegrees": 150, "flurry": { "count": 5, "every": 0.1 },
-                    "bleed": { "damage": 18, "seconds": 4 }, "cooldown": 10, "range": 4, "windup": 0.12,
-                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.8, "sound": "claws"
-                  },
-                  "signature": {
-                    "name": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
-                    "description": "One massive bite for {damage} damage. The less health your enemy has left, the harder it hits, up to {woundedPct%} more.",
-                    "damage": 60, "wardenDamage": 43, "woundedPct": 1.5, "cooldown": 9, "range": 3.6, "windup": 0.24,
-                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.2, "sound": "fangs"
+                    "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
+                    "description": "You leap at an enemy, bite it {flurry.count} times for {damage} damage each, stun it for {stun.seconds} seconds, and stop its spells. The less health it has left, the harder you bite, up to {woundedPct%} more.",
+                    "damage": 16, "wardenDamage": 11, "woundedPct": 1.5, "interrupts": true, "rush": true,
+                    "stun": { "seconds": 1.5, "warden": 0.3 }, "flurry": { "count": 4, "every": 0.12 }, "cooldown": 9,
+                    "range": 8, "windup": 0.2, "recovery": 0.6, "clip": "attack", "clipSpeed": 1.6, "sound": "fangs"
                   }
                 },
                 "traits": [
@@ -4885,8 +4870,8 @@
                   },
                   {
                     "name": "Frenzy", "icon": "frenzy",
-                    "text": "{rage.hits} bites in a row, or a kill, and you attack twice as fast for {rage.seconds} seconds.",
-                    "passives": { "rage": { "hits": 6, "seconds": 4, "most": 6, "hastePct": 1, "fastest": 0.21 } }
+                    "text": "{rage.hits} bites and slashes in a row, or a kill, and you attack twice as fast for {rage.seconds} seconds.",
+                    "passives": { "rage": { "hits": 12, "seconds": 4, "most": 6, "hastePct": 1, "fastest": 0.21 } }
                   },
                   {
                     "name": "Lone Wolf", "icon": "loneWolf",
@@ -4969,22 +4954,24 @@
             ],
             "style": {
               "name": "Predator",
-              "text": "Bite, bite, Pounce. A bite hits for {moves.bite1.damage} damage. Then you leap from enemy to enemy, up to {moves.pounce.count} of them, bite each for {moves.pounce.damage}, and interrupt their casts.",
+              "text": "Bite, bite, Claws. A bite hits for {moves.bite1.damage} damage, and leaves a wound that bleeds for {moves.bite1.bleed.damage} more. Then {moves.claws.flurry.count} fast slashes hit everyone in front of you for {moves.claws.damage} each.",
               "moves": {
                 "bite1": {
                   "at": 1, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
                   "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
-                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12,
+                  "bleed": { "damage": 8, "seconds": 4, "adds": true }
                 },
                 "bite2": {
                   "at": 2, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
                   "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
-                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12,
+                  "bleed": { "damage": 8, "seconds": 4, "adds": true }
                 },
-                "pounce": {
-                  "at": 3, "name": "Pounce", "kind": "pounce", "icon": "pounce", "color": "#ffb27a", "damage": 23,
-                  "wardenDamage": 20, "count": 4, "every": 0.22, "radius": 6.5, "interrupts": true, "cooldown": 0.7,
-                  "range": 8, "windup": 0.16, "recovery": 0.4, "clip": "leap", "clipSpeed": 1.4, "sound": "pounce"
+                "claws": {
+                  "at": 3, "name": "Claws", "kind": "melee", "icon": "claws", "color": "#ffd0b0", "cooldown": 0.7,
+                  "range": 4, "windup": 0.14, "recovery": 0.46, "clip": "attack", "clipSpeed": 1.8, "sound": "claws",
+                  "damage": 6, "wardenDamage": 5, "arcDegrees": 150, "flurry": { "count": 5, "every": 0.08 }
                 }
               }
             },
@@ -5209,12 +5196,6 @@
       }
     },
     "companions": {
-      "moonWolf": {
-        "name": "Moon Wolf", "role": "striker", "description": "Comes when you howl, and fades with the moonlight.",
-        "assetKey": "wolf", "height": 1.35, "color": "#6fa4ff", "tint": "#a8cdff", "onlyCalled": true, "maxHp": 60, "damage": 13, "wardenDamage": 9,
-        "speed": 5.8, "attackRange": 1.8, "attackCooldown": 0.8, "windup": 0.25,
-        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death" }
-      },
       "wolf": {
         "name": "Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf", "height": 1.15,
         "color": "#b9c4d6", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7, "attackCooldown": 1.1,

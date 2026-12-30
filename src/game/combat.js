@@ -1188,8 +1188,8 @@ export function createCombat({
 
   function addStartingCompanions() {
     const { companions } = getState();
-    for (const [kind, { onlyCalled }] of Object.entries(getKit().companions)) {
-      if (!onlyCalled && !companions.some(({ uid }) => uid === kind)) addCompanion(kind);
+    for (const kind of Object.keys(getKit().companions)) {
+      if (!companions.some(({ uid }) => uid === kind)) addCompanion(kind);
     }
   }
 
@@ -1220,7 +1220,7 @@ export function createCombat({
   }
 
   // A voice that stops every spell, breaks every shield, and leaves whatever else it does
-  // on everybody who hears it. Some call a pack.
+  // on everybody who hears it.
   function cry({ slot, ability }) {
     for (const enemy of enemiesNear('hero', ability.radius)) {
       enemy.awake = true;
@@ -1228,7 +1228,6 @@ export function createCombat({
       leaveStatuses(slot, enemy, ability);
       if (ability.bossExpose && enemy.boss) expose(enemy, ability.bossExpose);
     }
-    if (ability.extraBeasts) callBeasts(ability.extraBeasts);
   }
 
   // Swallows an enemy whole, champions too. Only a boss is too big for that. The hero stays
@@ -1427,7 +1426,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, ram: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, stand: null, ram: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

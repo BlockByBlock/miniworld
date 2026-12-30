@@ -17,9 +17,9 @@ export const WHIRL_SECONDS = 0.5;
 // `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
 // hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
 // bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
-// hero for some seconds, `hop` takes them off the floor for some, and `spotOf` says where the hero, a beast, or an enemy stands.
+// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hop, hero, grown, spotOf,
+  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -46,12 +46,13 @@ export function createCombatShow({
     },
 
     flurry({ ability, target, index }) {
-      const isAnimal = ['claws', 'rakingClaws', 'pinDown'].includes(ability.icon);
-      if (ability.icon === 'pinDown') show.torn(target.root.position, index);
+      const isBite = ['fangs', 'pinDown'].includes(ability.icon);
+      const isAnimal = isBite || ['claws', 'rakingClaws'].includes(ability.icon);
+      if (isBite) show.torn(target.root.position, index);
       else if (isAnimal) show.clawed(at(), yawTo(target.root.position), index);
       else if (ability.arcDegrees) show.slashed(target.root.position, index);
       else show.stabbed(at(), yawTo(target.root.position), index);
-      playSfx(isAnimal ? 'claws' : 'sword');
+      playSfx(ability.icon === 'fangs' ? 'wolf-bite' : isAnimal ? 'claws' : 'sword');
       shake(0.1, 0.8);
     },
 
@@ -745,21 +746,6 @@ export function createCombatShow({
       show.devoured(target.root.position, isWhole);
       text(target.root.position, isWhole ? 'SWALLOWED!' : 'CHOMP!', ability.color, target.height + 0.9, 'boss');
       shake(0.3, 2);
-    },
-
-    // Every leap is one bound of the animal, with its teeth at the end of it.
-    leaps({ target, from, index, seconds }) {
-      show.leaptAt(from, target.root.position);
-      hero().face(target.root.position);
-      hero().play(['attack'], { once: true, force: true, speed: 1.6, landsIn: seconds });
-      hop(0.9, seconds);
-      if (index > 0) playSfx('pounce');
-    },
-
-    'leap-lands'({ target }) {
-      show.leapLanded(target.root.position);
-      playSfx('wolf-bite');
-      shake(0.09, 0.9);
     },
 
     'enemy-status'({ enemy, status }) {

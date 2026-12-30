@@ -241,46 +241,38 @@ test('a boss takes its time under the eyes of a T. rex, and nobody else does', (
   assert.equal(fight.combat.paceOf(boss), 1, 'the warning before a blow stays as long as it was');
 });
 
-test('Pounce leaps from one enemy to the next, and bites nobody twice', () => {
-  const enemies = [strong(0, 2), strong(3, 3), strong(-3, 4), strong(0, 30)];
-  const fight = changed('wolf', enemies);
-  bite(fight, enemies[0], 3);
-  fight.pass(1.5);
-  assert.deepEqual(fight.events.filter(({ type }) => type === 'leap-lands').map(({ target }) => target.id), [enemies[0], enemies[1], enemies[2]].map(({ id }) => id));
-  assert.equal(lost(enemies[3]), 0);
-  assert.equal(fight.state.combat.hunt, null);
-});
-
-test('Pack Howl stops spells, breaks shields, and brings two wolves for a while', () => {
-  const caster = strong(0, 6, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true }, shield: 500 });
-  const fight = changed('wolf', [caster]);
-  assert.equal(fight.state.companions.length, 0, 'they only come when called');
-  assert.equal(fight.use('interrupt'), 'used');
-  assert.deepEqual([caster.pendingEnemyAttack, caster.shield, fight.count('interrupted')], [null, 0, 1]);
-  assert.deepEqual(fight.state.companions.map(({ kind }) => kind), ['moonWolf', 'moonWolf']);
-  fight.pass(3);
-  assert.ok(lost(caster) > 0);
-  // They stay when the hero changes again, and go when their time is over.
-  fight.combat.changeForm('raptor');
-  assert.equal(fight.state.companions.length, 2);
-  fight.pass(6);
-  assert.equal(fight.state.companions.length, 0);
-});
-
-test('Claws hit everyone in front five times, and Fangs whoever is badly hurt the hardest', () => {
-  const [front, beside, behind] = [strong(0, 2), strong(1.5, 2), strong(0, -2)];
-  const fight = changed('wolf', [front, beside, behind]);
-  fight.use('guard', front);
-  fight.pass(0.6);
-  const hits = (enemy) => fight.events.filter(({ type, ...hit }) => type === 'enemy-hit' && hit.enemy === enemy && hit.source === 'hero').length;
-  assert.deepEqual([front, beside, behind].map(hits), [5, 5, 0]);
-  assert.ok(front.bleedTimer > 0 && beside.bleedTimer > 0);
+test('Shredding Fangs reach an enemy from afar, stun it, stop its spell, and hurt the wounded most', () => {
+  const caster = strong(0, 3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true }, shield: 50 });
+  const fight = changed('wolf', [caster, strong(1, 3)]);
+  assert.equal(fight.combat.reachFor('interrupt'), 8);
+  assert.equal(fight.use('interrupt', caster), 'used');
+  fight.pass(0.5);
+  const hits = fight.events.filter(({ type, slot }) => type === 'enemy-hit' && slot === 'interrupt');
+  assert.ok(hits.length === 3 && hits.every(({ enemy }) => enemy === caster));
+  assert.deepEqual([caster.pendingEnemyAttack, caster.shield, caster.stunTimer > 1, fight.count('interrupted')], [null, 0, true, 1]);
   const fangs = (share) => {
     const enemy = strong(0, 2, { hp: 1e4 * share });
-    changed('wolf', [enemy]).use('signature', enemy);
+    const { use, pass } = changed('wolf', [enemy]);
+    use('interrupt', enemy);
+    pass(0.5);
     return 1e4 * share - enemy.hp;
   };
   assert.ok(fangs(0.1) > fangs(1) * 1.8);
+});
+
+test('every bite of a wolf adds to the wound, and Claws hit everyone in front five times', () => {
+  const [front, beside, behind] = [strong(0, 2), strong(1.5, 2), strong(0, -2)];
+  const fight = changed('wolf', [front, beside, behind]);
+  bite(fight, front, 1);
+  const once = front.bleedDps;
+  bite(fight, front, 1);
+  assert.ok(once > 0 && front.bleedDps > once * 1.5);
+  const before = fight.events.length;
+  bite(fight, front, 1);
+  fight.pass(0.6);
+  const hits = (enemy) => fight.events.slice(before).filter(({ type, ...hit }) => type === 'enemy-hit' && hit.enemy === enemy && hit.source === 'hero' && hit.slot === 'attack').length;
+  assert.deepEqual([front, beside, behind].map(hits), [5, 5, 0]);
+  assert.deepEqual([beside.bleedTimer, behind.bleedTimer], [0, 0]);
 });
 
 test('a wolf gets a little back with every bite, raves after a few, and is strongest alone', () => {
@@ -300,7 +292,7 @@ test('a wolf gets a little back with every bite, raves after a few, and is stron
   const { most } = fight.kit.passives.rage;
   const prey = [0, 1, 2, 3, 4, 5].map((index) => foe(index - 2, 3, { hp: 1, awake: true }));
   const spree = changed('wolf', [...prey, strong(0, 5)]);
-  spree.use('guard', prey[2]);
+  spree.use('interrupt', prey[2]);
   assert.ok(spree.state.combat.rage > 0 && spree.state.combat.rage <= most);
   spree.pass(most + 0.1);
   assert.equal(spree.state.combat.rage, 0);
@@ -311,7 +303,7 @@ test('a wolf gets a little back with every bite, raves after a few, and is stron
     use('attack', target);
     return lost(target);
   };
-  assert.ok(blow([]) > blow([{ kind: 'moonWolf', down: false, uid: 'x' }]) * 1.1);
+  assert.ok(blow([]) > blow([{ kind: 'wolf', down: false, uid: 'x' }]) * 1.1);
 });
 
 test('Tail Swipe knocks everyone around down, Raking Claws leaps in, and Pin Down holds and tears', () => {
@@ -353,9 +345,9 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
   assert.ok(boss.preyTimer > 0);
   const hurt = (body, z) => {
     const attacker = strong(0, z);
-    const { combat, state } = changed(body, [attacker]);
+    const { combat, kit, state } = changed(body, [attacker]);
     // Alone, a wolf shrugs off some of it, too.
-    state.companions = [{ kind: 'moonWolf', down: false, uid: 'x' }];
+    delete kit.passives.loneWolf;
     const before = state.playerHp;
     combat.hurt('hero', 100, { attacker });
     return before - state.playerHp;

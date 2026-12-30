@@ -72,7 +72,7 @@ const ABILITY_FIELDS = {
   snags: statusEffect,
   expose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive), max: optional(isPositive) }),
   burn: wound({ adds: optional(isFlag) }),
-  bleed: wound(),
+  bleed: wound({ adds: optional(isFlag) }),
   // Who else it hits, and where.
   flurry: shape({ count: isCount, every: isPositive }),
   again: shape({ after: isPositive, pct: isPositive }),
@@ -202,7 +202,6 @@ const KIND_NEEDS = {
   moment: ['seconds'],
   charge: ['damage', 'wardenDamage', 'length', 'width'],
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
-  pounce: ['damage', 'wardenDamage', 'count', 'every', 'radius'],
   cry: ['radius'],
   gore: ['damage', 'wardenDamage', 'count', 'every', 'last', 'arcDegrees'],
   crack: ['damage', 'wardenDamage', 'length', 'width'],
@@ -372,8 +371,6 @@ const COMPANION_FIELDS = {
   assetKey: isText,
   height: isPositive,
   color: isColor,
-  // Whether it is only there when somebody calls it.
-  onlyCalled: isFlag,
   // A color laid over the model's own.
   tint: isColor,
   maxHp: isPositive,
@@ -439,7 +436,7 @@ const HERO_FIELDS = {
 const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter', 'onlyCalled',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many fights an animal rests after it has fallen, and what share of its health any of

@@ -1,18 +1,14 @@
-// The Druid's ways to fight: with thorns and roots, or as an animal. The wolf leaps from
-// enemy to enemy, raves, and fights best alone. The raptor
-// brings its enemies down, and hits those hardest. The bull runs through
-// everyone with its horns, which is the charge of a Knight without the shield, see
-// style-knight.js. The Triceratops turns its crest of bone to whoever comes. styles.js says which move comes next, and combat.js owns the rules of
-// a single blow, and those of changing shape. No THREE, no DOM.
+// The Druid's ways to fight: with thorns and roots, or as an animal. The wolf bites until
+// it raves, and fights best alone. The raptor brings its enemies down, and hits those
+// hardest. The bull runs through everyone with its horns, which is the charge of a Knight
+// without the shield, see style-knight.js. The Triceratops turns its crest of bone to
+// whoever comes. styles.js says which move comes next, and combat.js owns the rules of a
+// single blow, and those of changing shape. No THREE, no DOM.
 
 import { isActive } from './companions.js';
 import { distanceBetween, lineToward, turnToward } from './lines.js';
 
 const EPSILON = 1e-9;
-// From one enemy to the next. The bite falls when the animal arrives.
-export const LEAP_SECONDS = 0.16;
-// A leap ends right in front of its enemy.
-const STOPS_BEFORE = 1.3;
 // How fast somebody goes on the horns, and how far in front of the hero they are.
 const RAM_SPEED = 24;
 const ON_THE_HORNS = 2.2;
@@ -34,9 +30,6 @@ const MOST_FLOWERS = 12;
 const GLOWS_EVERY = 0.4;
 
 export const createDruidState = () => ({
-  // Leaps still to come: { left, next, done, bitten, slot, move, power }. `bitten` holds
-  // the ids of everyone it has already been at.
-  hunt: null,
   // How long the wolf still raves, and how many blows it has landed toward the next time.
   rage: 0,
   rageHits: 0,
@@ -68,37 +61,8 @@ export const createDruidState = () => ({
 export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
-  // Key 1 has to wait until the last leap, or until the hooves are out of the ground.
-  const isBusy = () => Boolean(now().hunt || now().stand || now().ram || isSprout());
-
-  // --- the pounce ------------------------------------------------------------------
-
-  // Whoever is closest among those it has not been at yet.
-  const nextPrey = ({ ability }) => (
-    fight.enemiesNear('hero', ability.radius).find(({ id }) => !now().hunt.bitten.includes(id)) ?? null);
-
-  function leap(cast, prey) {
-    const { ability } = cast;
-    const { hunt } = now();
-    const from = heroSpot();
-    const to = positionOf(prey);
-    const reach = distanceBetween(from, to) - STOPS_BEFORE;
-    hunt.left -= 1;
-    hunt.next += ability.every;
-    hunt.bitten.push(prey.id);
-    emit('leaps', { ability, target: prey, from, index: hunt.done, seconds: LEAP_SECONDS });
-    hunt.done += 1;
-    const { x1, z1 } = lineToward(from, turnToward(from, to), Math.max(0, reach));
-    if (reach > 0.3) field.moveHero(x1, z1);
-    fight.later('leap-lands', cast, LEAP_SECONDS, { targetId: prey.id });
-  }
-
-  // The first leap goes for whoever it was meant for.
-  function pounce(cast, target) {
-    const { slot, move, power, ability } = cast;
-    now().hunt = { left: ability.count, next: 0, done: 0, bitten: [], slot, move, power };
-    leap(cast, target);
-  }
+  // Key 1 has to wait until the hooves are out of the ground.
+  const isBusy = () => Boolean(now().stand || now().ram || isSprout());
 
   function tick(delta) {
     if (now().redTimer === 0) now().red = 0;
@@ -109,15 +73,6 @@ export function createDruidStyles({
     tickSprout(delta);
     tickFlowers(delta);
     if (now().chainTimer === 0) now().rageHits = 0;
-    const { hunt } = now();
-    if (!hunt) return;
-    hunt.next -= delta;
-    while (now().hunt?.next <= EPSILON) {
-      const cast = castOf(hunt);
-      const prey = cast.ability && hunt.left > 0 ? nextPrey(cast) : null;
-      if (prey) leap(cast, prey);
-      else now().hunt = null;
-    }
   }
 
   // --- what the wolf knows ---------------------------------------------------------
@@ -150,7 +105,7 @@ export function createDruidStyles({
     if (passives().seedlings && !victim.calledBy) plant(victim);
   }
 
-  // Nobody at the hero's side, not even from the moon.
+  // Nobody at the hero's side.
   const isAlone = () => !getState().companions.some(isActive);
   const lone = (what) => (passives().loneWolf && isAlone() ? passives().loneWolf[what] : 0);
   const isRaving = () => now().rage > 0 && Boolean(passives().rage);
@@ -409,7 +364,7 @@ export function createDruidStyles({
     if (!evergreen || now().regrown) return;
     getState().playerHp = 1;
     if (isAnimal()) fight.toTwoFeet();
-    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, hunt: null, stand: null, ram: null });
+    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, stand: null, ram: null });
     emit('sprouts', { seconds: evergreen.seconds });
   }
 
@@ -474,7 +429,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { pounce, stand, crush, gore, crack, ram, plates: harden, skewer };
+  const MOVES = { stand, crush, gore, crack, ram, plates: harden, skewer };
 
   const EVENTS = {
     // Down goes everyone it hits on its way, and whoever it lands on.
@@ -496,17 +451,9 @@ export function createDruidStyles({
         fight.hit(cast, enemy, { scale: isLast ? ability.last : 1 });
       }
     },
-    'leap-lands'(cast, { targetId }) {
-      const target = byId(targetId);
-      if (!target) return;
-      emit('leap-lands', { ability: cast.ability, target });
-      fight.hit(cast, target);
-    },
   };
 
   function forget() {
-    const { hunt } = now();
-    if (hunt && !fight.abilityFor(hunt.slot, hunt.move)?.count) now().hunt = null;
     if (now().stand && fight.abilityFor(now().stand.slot)?.kind !== 'stand') now().stand = null;
     if (now().ram && fight.abilityFor(now().ram.slot)?.kind !== 'ram') now().ram = null;
   }
