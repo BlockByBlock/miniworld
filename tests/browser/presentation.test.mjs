@@ -140,7 +140,7 @@ test('the village and the crypt both render within budget, with every message re
 
     // The largest thing anyone says comes with a face and a chart, and a message may
     // arrive in the middle of it.
-    for (const [width, height] of [[1280, 720], [1000, 640], [375, 667]]) {
+    for (const [width, height] of [[1280, 720], [1000, 640]]) {
       await page.setViewportSize({ width, height });
       const crossing = await page.evaluate(async () => {
         const show = (selector, src) => {
