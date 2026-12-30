@@ -321,9 +321,9 @@ export function difficultyMultipliers(difficultyId, difficulties) {
 const GROWTH = {
   ordinary: {
     hp: [[1, 0.85], [4, 1.1], [7, 3.4], [15, 8.4], [30, 18.5]],
-    fury: [[1, 1], [4, 1.05], [7, 4], [15, 6.5], [30, 9.2]],
+    fury: [[1, 1], [4, 1.05], [7, 4], [15, 6.3], [30, 7.8]],
     might: [[1, 1], [4, 1.05], [7, 5], [30, 12]],
-    marks: [[4, 1], [7, 2], [30, 3]],
+    marks: [[4, 1], [7, 2], [30, 2.5]],
     haste: [[4, 1], [7, 1.3], [30, 1.6]],
     markHaste: [[4, 1], [7, 1.8], [30, 2.4]],
   },
@@ -350,7 +350,7 @@ export const foeGrowth = (isBoss, level) => Object.fromEntries(
 
 // However much an enemy has grown, one blow never costs more of the hero's health than
 // this, before the difficulty counts. A room full of them has to wear the hero down.
-export const mostFromOneBlow = ({ boss }) => (boss ? 0.4 : 0.25);
+export const mostFromOneBlow = ({ boss }) => (boss ? 0.4 : 0.2);
 
 // --- Run objectives / win condition --------------------------------------
 

@@ -193,6 +193,12 @@ export function createDodger(dodges, seen = 0) {
   };
 }
 
+// Drinks one draft if the hero has less than this share of their health.
+function drinkBelow(core, share) {
+  const { player } = core.describe();
+  return player.hp < player.maxHp * share && core.drink().ok;
+}
+
 // Fights through real useAction() calls until the room is clear: step out of
 // marks, heal when low, guard when pressed, then whatever hits. Returns false on
 // defeat.
@@ -204,6 +210,8 @@ export function fight(core, roomId, { dodges = 2, attempt = 0 } = {}) {
   const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
+    // Two quick blows can take half of somebody's health, also on the way out of a mark.
+    drinkBelow(core, 0.5);
     const view = core.describe();
     if (view.failed) return false;
     const { player } = view;
@@ -212,11 +220,6 @@ export function fight(core, roomId, { dodges = 2, attempt = 0 } = {}) {
     const distanceTo = (enemy) => Math.hypot(enemy.x - player.x, enemy.z - player.z);
     const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
 
-    const health = player.hp / player.maxHp;
-    // A draft takes no time, not even from getting out of the way, so nobody dies with
-    // one left. Two quick blows can take half of somebody's health.
-    if (health < 0.5 && player.drafts > 0) core.drink();
-    if (health < 0.25 && player.drafts > 1) core.drink();
     const away = dodge(player, view.threats, { speed: WORLD_DATA.player.speed, canStand: core.canStand });
     if (away) {
       // With a wall in the way, take the hit and think again.
@@ -227,6 +230,9 @@ export function fight(core, roomId, { dodges = 2, attempt = 0 } = {}) {
       core.tick(0.1);
       continue;
     }
+    const health = player.hp / player.maxHp;
+    // A draft takes no time, so nobody dies with one left.
+    if (health < 0.4 && player.drafts > 0) core.drink();
     const distance = distanceTo(foes[0]);
     let recovery = 0;
     const isUsed = [
@@ -261,13 +267,10 @@ export function fight(core, roomId, { dodges = 2, attempt = 0 } = {}) {
 // What a careful player does before opening the next gate: heals, and drinks what it
 // takes to go on with most of their health.
 function rest(core) {
-  const share = () => {
-    const { player } = core.describe();
-    return player.hp / player.maxHp;
-  };
-  if (share() < 0.9) core.useAction('heal');
+  const { player } = core.describe();
+  if (player.hp < player.maxHp * 0.9) core.useAction('heal');
   core.tick(1);
-  while (share() < 0.75 && core.drink().ok);
+  while (drinkBelow(core, 0.75));
 }
 
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];

@@ -126,7 +126,8 @@ how often they attack, and how much harder still they hit with marks on the floo
 four levels are gentle, and between the fifth and the seventh ordinary enemies catch up with
 the hero's skills. From then on a fight should cost about half of the hero's health, and some
 of the beasts. One blow never takes more than a quarter of the hero's health, or two fifths
-if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. An enemy takes its strength from the hero's level at the moment the
+if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. On the Heroic Crypt
+the test below lets a hero who falls try the same room again, three times at most. An enemy takes its strength from the hero's level at the moment the
 hero walks into a room, so nobody grows in the middle of a fight. That also makes the
 second wing harder than the first, whichever it is. A room with a `strength` (health) and a
 `might` (damage) of its own does not grow. Only the last one, the Well Square, has them.
@@ -158,9 +159,8 @@ its blows together. When each blow falls is in `src/game/ultimate.js`, and what 
 like in `src/ultimate-show.js`.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
-the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first.
-It fails if somebody falls on Standard, if somebody on the Heroic Crypt falls more than three
-times in the same room, or if the slowest takes 1.75 times as long as the fastest.
+the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first,
+and fails if somebody falls or if the slowest takes 1.75 times as long as the fastest.
 
 ## Adding things
 
