@@ -4,27 +4,21 @@ import {
   box, createLightMesh, join, paintLight, rod,
 } from './ultimate-props.js';
 
-// What a Beastmaster hunts with: iron jaws around whoever is held, the net over them,
-// the log on its ropes, the great crossbow and its bolts, and a herd of ghosts. Each
-// kind is one instanced mesh that is built once. Nothing here affects a fight:
-// style-beastmaster.js says who is held, and who gets hit.
+// What a Beastmaster hunts with: the hawk above the hero, the great crossbow and its
+// bolts, and a herd of ghosts. Each kind is one instanced mesh that is built once.
+// Nothing here affects a fight: style-beastmaster.js says who gets hit.
 
-const MOST_TRAPS = 20;
-const MOST_LOGS = 3;
 const MOST_BOLTS = 9;
 const MOST_HERDS = 2;
 const HERD = 9;
-const SNAP_SECONDS = 0.09;
-const SHUT = 1.25;
-const OPEN_SECONDS = 0.25;
-// How long an open trap waits for somebody before it is gone.
-const UNSPRUNG_SECONDS = 0.6;
-const NET_SECONDS = 0.24;
-const NET_HEIGHT = 3.6;
-const ROPE = 5.6;
-const LOG_HEIGHT = 1.05;
-const LOG_FROM = -1.2;
-const LOG_BEYOND_SECONDS = 0.45;
+// The hawk circles this high above the hero, and this far from the middle.
+const CIRCLE_HEIGHT = 3.1;
+const CIRCLE_RADIUS = 1.9;
+const CIRCLE_TURN = 1.25;
+const CLIMB_SECONDS = 0.55;
+// How high above the floor it strikes.
+const STRIKE_HEIGHT = 0.9;
+const HAWK_SIZE = 1.15;
 const BOLT_HEIGHT = 1.15;
 // The big bolt of a plain shot is this wide.
 const BOLT_WIDTH = 1.4;
@@ -36,10 +30,9 @@ const HERD_WIDTH = 9.5;
 const BULL_HEIGHT = 1.75;
 
 const LOOKS = {
-  jaw: { color: 0xe6e9f2, deep: 0x353a48, vein: 0xffb070, veins: 0.12, solid: 1, grain: 0.5 },
-  plate: { color: 0xb8bccb, deep: 0x282c38, vein: 0xffa050, veins: 0.4, solid: 1, grain: 0.5 },
-  net: { color: 0xf4e4bc, deep: 0x7a5c34, vein: 0xffffff, veins: 0.1, solid: 1 },
-  log: { color: 0xd09a5c, deep: 0x3e220e, vein: 0xf0c080, veins: 0.35, solid: 1, grain: 0.9 },
+  hawk: { color: 0x8a5524, deep: 0x2c1508, vein: 0xffd890, veins: 0.18, solid: 1, grain: 1.4 },
+  wing: { color: 0xa87038, deep: 0x3a1c0a, vein: 0xfff0c8, veins: 0.3, solid: 1, grain: 1.1 },
+  crest: { color: 0xfff6e0, deep: 0xc09a68, vein: 0xffffff, veins: 0.1, solid: 1, grain: 0.8 },
   bow: { color: 0xffd890, deep: 0x6a3c10, vein: 0xfff4cc, veins: 0.45, solid: 0.96, grain: 0.5 },
   bolt: { color: 0xfff2cc, deep: 0xb87a24, vein: 0xffffff, veins: 0.4, solid: 0.96 },
   herd: { color: 0xc4ffe4, deep: 0x178a5c, vein: 0xf0fff8, veins: 0.5, solid: 0.45, grain: 0.35 },
@@ -47,20 +40,31 @@ const LOOKS = {
 
 // --- shapes ----------------------------------------------------------------------
 
-// Half of a trap lying open along +z, hinged on the x axis, with its teeth up.
-function jawShape() {
-  const teeth = Array.from({ length: 7 }, (_, index) => {
-    const turn = ((index + 0.5) / 7 - 0.5) * Math.PI * 0.94;
-    return new THREE.ConeGeometry(0.055, 0.2, 4).translate(Math.sin(turn) * 0.52, 0.13, Math.cos(turn) * 0.52);
-  });
-  return join([new THREE.TorusGeometry(0.52, 0.05, 4, 12, Math.PI).rotateX(Math.PI / 2), ...teeth]);
-}
+// A feather or a whole wing, cut out of a thin sheet and lying on the floor. The points
+// are [out to the side, forward].
+const sheet = (points, thickness) => new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: thickness, bevelEnabled: false })
+  .translate(0, 0, -thickness / 2).rotateX(Math.PI / 2);
 
-const plateShape = () => join([
-  rod(0.2, 0.24, 0.07, 8),
-  box(1.3, 0.06, 0.1),
-  rod(0.09, 0.09, 0.14, 5).translate(0.6, 0.03, 0),
-  rod(0.09, 0.09, 0.14, 5).translate(-0.6, 0.03, 0),
+// The hawk looks along z. Its body and its tail, and what is light on it: head, breast,
+// the band across the tail, and the talons.
+const hawkShape = () => join([
+  new THREE.IcosahedronGeometry(1, 1).scale(0.13, 0.12, 0.34),
+  ...[-0.36, -0.12, 0.12, 0.36].map((side) => sheet([[-0.035, 0], [-0.06, -0.42], [0, -0.48], [0.06, -0.42], [0.035, 0]], 0.02).rotateY(-side).translate(side * 0.12, 0.02, -0.26)),
+]);
+const crestShape = () => join([
+  new THREE.IcosahedronGeometry(0.105, 1).translate(0, 0.07, 0.36),
+  new THREE.ConeGeometry(0.045, 0.16, 5).rotateX(Math.PI / 2 + 0.5).translate(0, 0.045, 0.49),
+  new THREE.IcosahedronGeometry(1, 1).scale(0.105, 0.08, 0.22).translate(0, -0.06, 0.1),
+  ...[-1, 1].map((side) => new THREE.ConeGeometry(0.035, 0.17, 4).rotateX(Math.PI - 0.5).translate(side * 0.07, -0.17, -0.04)),
+]);
+// One wing in two parts, so that it folds. Both sides are the same, so the other wing is
+// this one turned over.
+const innerWingShape = () => sheet([[0, 0.13], [0.42, 0.2], [0.44, -0.2], [0.2, -0.26], [0, -0.2]], 0.035);
+const outerWingShape = () => join([
+  sheet([[0, 0.2], [0.3, 0.12], [0.42, -0.02], [0.3, -0.12], [0, -0.2]], 0.028),
+  // Its tip is spread like fingers.
+  ...[0, 1, 2, 3, 4].map((finger) => sheet([[0, 0.035], [0.34 - finger * 0.035, 0.012], [0.38 - finger * 0.035, -0.02], [0, -0.04]], 0.018)
+    .rotateY(-0.16 + finger * 0.3).translate(0.29 - finger * 0.035, 0, 0.08 - finger * 0.055)),
 ]);
 
 // A rope from one point to another, without ends.
@@ -70,39 +74,6 @@ function rope(from, to, thickness, sides = 3) {
   return new THREE.CylinderGeometry(thickness, thickness, way.length(), sides, 1, true)
     .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize()))
     .translate(...start.add(end).multiplyScalar(0.5).toArray());
-}
-
-// Thrown over somebody, one meter high and one meter from the middle to the edge.
-function netShape() {
-  const [AROUND, UP] = [10, 5];
-  const knot = (step, level) => {
-    const turn = ((step + (level % 2) * 0.5) / AROUND) * Math.PI * 2;
-    const share = level / UP;
-    const reach = Math.cos(share * Math.PI * 0.5) ** 0.7 * (level === 0 ? 1.12 : 1);
-    return [Math.sin(turn) * reach, Math.sin(share * Math.PI * 0.5), Math.cos(turn) * reach];
-  };
-  const ropes = [];
-  for (let level = 0; level < UP; level += 1) {
-    for (let step = 0; step < AROUND; step += 1) {
-      // Slanted both ways, so that the holes are diamonds.
-      const other = level % 2 === 0 ? step - 1 : step + 1;
-      ropes.push(rope(knot(step, level), knot(step, level + 1), 0.022), rope(knot(step, level), knot(other, level + 1), 0.022));
-    }
-  }
-  const weights = Array.from({ length: AROUND }, (_, step) => new THREE.OctahedronGeometry(0.06).translate(...knot(step, 0)));
-  return join([...ropes, ...weights]);
-}
-
-// It hangs from the point it swings around, and hits with its end, along z.
-function logShape() {
-  const ring = (z) => new THREE.TorusGeometry(0.45, 0.05, 4, 10).translate(0, -ROPE, z);
-  return join([
-    rod(0.4, 0.44, 3.4, 9).rotateX(Math.PI / 2).translate(0, -ROPE, 0),
-    rod(0.13, 0.17, 0.5, 5).rotateZ(0.9).translate(0.5, -ROPE + 0.3, 0.3),
-    rod(0.1, 0.14, 0.4, 5).rotateZ(-1).translate(-0.48, -ROPE + 0.26, -0.7),
-    ring(1.1), ring(-1.1),
-    rope([0, 0, 0], [0, -ROPE + 0.4, 1.1], 0.045, 4), rope([0, 0, 0], [0, -ROPE + 0.4, -1.1], 0.045, 4),
-  ]);
 }
 
 // As long as a man is tall, flying along z.
@@ -131,7 +102,8 @@ function bowShape() {
   ]).translate(0, 1.05, 0);
 }
 
-const easeOut = (share) => 1 - (1 - share) ** 2;
+// From one direction to another, the short way round, by a share of it.
+const turnTo = (from, to, share) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * Math.min(1, share);
 
 export function createHuntProps({ parent, noise }) {
   const time = { value: 0 };
@@ -143,19 +115,22 @@ export function createHuntProps({ parent, noise }) {
     parent.add(mesh);
     return mesh;
   };
-  const jawMesh = build('jaw', jawShape(), MOST_TRAPS * 2);
-  const plateMesh = build('plate', plateShape(), MOST_TRAPS);
-  const netMesh = build('net', netShape(), MOST_TRAPS);
-  const logMesh = build('log', logShape(), MOST_LOGS);
+  const hawkMesh = build('hawk', hawkShape(), 1);
+  const crestMesh = build('crest', crestShape(), 1);
+  const innerWingMesh = build('inner-wing', innerWingShape(), 2, 'wing');
+  const outerWingMesh = build('outer-wing', outerWingShape(), 2, 'wing');
   const boltMesh = build('bolt', boltShape(), MOST_BOLTS);
   const bowMesh = build('bow', bowShape(), 1);
   // Come later, see `buildHerd`: one with its legs together, and one in the middle of a leap.
   const herdMeshes = [0, 1].map((pose) => build(`herd-${pose}`, new THREE.BufferGeometry(), MOST_HERDS * HERD, 'herd'));
-  const meshes = [jawMesh, plateMesh, netMesh, logMesh, boltMesh, bowMesh, ...herdMeshes];
+  const meshes = [hawkMesh, crestMesh, innerWingMesh, outerWingMesh, boltMesh, bowMesh, ...herdMeshes];
 
-  // Everyone in a trap: how long ago it snapped, and whether it is a net.
-  const held = new Map();
-  const logs = Array.from({ length: MOST_LOGS }, () => ({ age: Infinity, seconds: 1, x: 0, z: 0, side: 1, size: 1 }));
+  // Where the hawk is and what it is up to: it circles, or it is on its way down to `prey`
+  // from where it was, or up again.
+  const hawk = {
+    size: 0, turn: 0, beat: 0, age: Infinity, seconds: 1, prey: null, spot: new THREE.Vector3(), from: new THREE.Vector3(), aim: new THREE.Vector3(), isDown: false,
+  };
+  const goal = new THREE.Vector3();
   const bolts = Array.from({ length: MOST_BOLTS }, () => ({ age: Infinity, seconds: 1, line: null, size: 1, turn: 0 }));
   const herds = Array.from({ length: MOST_HERDS }, () => ({ age: Infinity, x: 0, z: 0, turn: 0, from: 0, seconds: 0, pace: 1 }));
   // Where each of a herd runs: to the side, how far behind, and how large.
@@ -165,7 +140,17 @@ export function createHuntProps({ parent, noise }) {
   const bow = { size: 0, age: 0, kick: Infinity };
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
-  let next = 0;
+  // The hawk's body, with a shoulder and an elbow on each side.
+  const body = new THREE.Object3D();
+  body.rotation.order = 'YXZ';
+  const wings = [0, Math.PI].map((over) => {
+    const [side, shoulder, elbow] = [new THREE.Object3D(), new THREE.Object3D(), new THREE.Object3D()];
+    side.rotation.z = over;
+    shoulder.position.x = 0.07;
+    elbow.position.x = 0.42;
+    body.add(side.add(shoulder.add(elbow)));
+    return { shoulder, elbow, lift: over === 0 ? 1 : -1 };
+  });
 
   function put(mesh, index) {
     place.updateMatrix();
@@ -178,64 +163,62 @@ export function createHuntProps({ parent, noise }) {
   }
   const oldest = (all) => all.reduce((first, one) => (one.age > first.age ? one : first));
 
-  function drawTraps(delta) {
-    let [jaws, plates, nets] = [0, 0, 0];
-    for (const [enemy, trap] of held) {
-      trap.age += delta;
-      const { root, height, trapTimer } = enemy;
-      const isHeld = trapTimer > 0 && !enemy.dead;
-      if (isHeld) trap.wasHeld = true;
-      if (!root.visible || (!isHeld && (trap.wasHeld || trap.age > UNSPRUNG_SECONDS))) {
-        held.delete(enemy);
-        continue;
-      }
-      const { x, y, z } = root.position;
-      // It lets go a moment before the end.
-      const left = trap.wasHeld ? Math.min(1, trapTimer / OPEN_SECONDS) : 1;
-      if (trap.isNet) {
-        if (nets === MOST_TRAPS) continue;
-        const fallen = Math.min(1, trap.age / NET_SECONDS);
-        const wide = (0.62 + height * 0.2) * (1.5 - easeOut(fallen) * 0.5);
-        place.position.set(x, y + (1 - fallen) * NET_HEIGHT, z);
-        place.rotation.set(0, trap.turn, 0);
-        place.scale.set(wide * left, Math.max(0.05, height * 1.06 * left), wide * left);
-        put(netMesh, nets);
-        nets += 1;
-        continue;
-      }
-      if (plates === MOST_TRAPS) continue;
-      const shut = Math.min(1, Math.max(0, trap.age / SNAP_SECONDS)) * SHUT * left;
-      place.position.set(x, y + 0.12, z);
-      place.scale.setScalar(1.15 + height * 0.34);
-      place.rotation.set(0, trap.turn, 0);
-      put(plateMesh, plates);
-      plates += 1;
-      for (const half of [0, Math.PI]) {
-        place.rotation.set(-shut, trap.turn + half, 0);
-        put(jawMesh, jaws);
-        jaws += 1;
-      }
+  // `flap` goes from -1 to 1, and `fold` from spread wide to pulled in for a dive.
+  function drawHawk(flap, fold, pitch, roll) {
+    body.position.copy(hawk.spot);
+    body.rotation.set(pitch, hawk.turn, roll);
+    body.scale.setScalar(HAWK_SIZE * hawk.size);
+    for (const { shoulder, elbow, lift } of wings) {
+      // Turned over, so up is down on the other side.
+      shoulder.rotation.set(0, fold * 0.75, lift * (0.12 + flap * 0.55 + fold * 0.45));
+      elbow.rotation.set(0, fold * 1.1, lift * (-0.1 + flap * 0.4));
     }
-    show(jawMesh, jaws);
-    show(plateMesh, plates);
-    show(netMesh, nets);
+    body.updateMatrixWorld(true);
+    hawkMesh.setMatrixAt(0, body.matrixWorld);
+    crestMesh.setMatrixAt(0, body.matrixWorld);
+    wings.forEach(({ shoulder, elbow }, index) => {
+      innerWingMesh.setMatrixAt(index, shoulder.matrixWorld);
+      outerWingMesh.setMatrixAt(index, elbow.matrixWorld);
+    });
   }
 
-  function drawLogs(delta) {
-    let count = 0;
-    for (const log of logs) {
-      log.age += delta;
-      const share = log.age / log.seconds;
-      const beyond = (log.age - log.seconds) / LOG_BEYOND_SECONDS;
-      if (beyond >= 1) continue;
-      const angle = share < 1 ? LOG_FROM * (1 - share * share) : -LOG_FROM * 0.85 * easeOut(beyond);
-      place.position.set(log.x, (ROPE + LOG_HEIGHT) * log.size - (log.size - 1) * 0.6, log.z);
-      place.rotation.set(-angle, (log.side * Math.PI) / 2, 0);
-      place.scale.setScalar(log.size * Math.min(1, share * 5, beyond > 0 ? (1 - beyond) * 4 : 1));
-      put(logMesh, count);
-      count += 1;
+  function flyHawk(delta, hero, isHere) {
+    const wasGone = hawk.size === 0;
+    hawk.size = Math.min(1, Math.max(0, hawk.size + (isHere ? delta : -delta) * 4));
+    for (const mesh of [hawkMesh, crestMesh]) show(mesh, hawk.size > 0 ? 1 : 0);
+    for (const mesh of [innerWingMesh, outerWingMesh]) show(mesh, hawk.size > 0 ? 2 : 0);
+    if (hawk.size === 0) return;
+    hawk.beat += delta;
+    hawk.age += delta;
+    const angle = hawk.beat * CIRCLE_TURN;
+    goal.set(hero.position.x + Math.sin(angle) * CIRCLE_RADIUS, hero.position.y + CIRCLE_HEIGHT + Math.sin(hawk.beat * 1.7) * 0.18, hero.position.z + Math.cos(angle) * CIRCLE_RADIUS);
+    if (wasGone) hawk.spot.copy(goal);
+    const share = hawk.age / hawk.seconds;
+    if (share < 1) {
+      // Faster and faster, and it follows whoever it is after.
+      if (hawk.prey && !hawk.prey.dead) hawk.aim.set(hawk.prey.root.position.x, hawk.prey.root.position.y + STRIKE_HEIGHT, hawk.prey.root.position.z);
+      hawk.spot.lerpVectors(hawk.from, hawk.aim, share ** 1.7);
+      hawk.turn = Math.atan2(hawk.aim.x - hawk.from.x, hawk.aim.z - hawk.from.z);
+      hawk.isDown = true;
+      drawHawk(0.5, Math.min(1, share * 4), 0.85, 0);
+      return;
     }
-    show(logMesh, count);
+    const climb = (hawk.age - hawk.seconds) / CLIMB_SECONDS;
+    if (hawk.isDown && climb < 1) {
+      // Up again with a few strong beats, on through where the enemy stood.
+      const rise = climb * climb * (3 - 2 * climb);
+      hawk.spot.lerpVectors(hawk.aim, goal, rise);
+      hawk.turn = turnTo(hawk.turn, angle + Math.PI / 2, delta * 7);
+      drawHawk(Math.sin(hawk.age * 26), 0, -0.5 * (1 - climb), 0);
+      return;
+    }
+    hawk.isDown = false;
+    // Nobody can shake it off, but it does not have to hurry either.
+    hawk.spot.lerp(goal, Math.min(1, delta * 6));
+    hawk.turn = turnTo(hawk.turn, angle + Math.PI / 2, delta * 7);
+    // It glides for a while, and then beats its wings a few times.
+    const isBeating = hawk.beat % 3.2 < 1.1;
+    drawHawk(isBeating ? Math.sin(hawk.beat * 17) * 0.8 : 0.12 + Math.sin(hawk.beat * 2) * 0.08, 0, 0, 0.32);
   }
 
   function drawBolts(delta) {
@@ -295,11 +278,6 @@ export function createHuntProps({ parent, noise }) {
     herdMeshes.forEach((mesh, pose) => show(mesh, counts[pose]));
   }
 
-  function hold(enemy, { isNet = false, age = 0 } = {}) {
-    next += 1;
-    held.set(enemy, { age, isNet, wasHeld: false, turn: 0.35 + (next % 5) * 0.5 });
-  }
-
   return {
     // Out of the model of a bull and one of its clips. It takes a moment, so it waits
     // until the village is open.
@@ -308,21 +286,10 @@ export function createHuntProps({ parent, noise }) {
         mesh.geometry = join(freezePose({ scene, clip, time: clip.duration * (pose === 0 ? 0.12 : 0.55), height: BULL_HEIGHT }).parts);
       });
     },
-    // It lies open at somebody's feet for so many seconds, and then it snaps.
-    setTrap(enemy, seconds) {
-      hold(enemy, { age: -seconds });
-    },
-    snap(enemy) {
-      const trap = held.get(enemy);
-      if (!trap || trap.isNet || trap.age > 0) hold(enemy);
-      else trap.age = 0;
-    },
-    throwNet(enemies) {
-      for (const enemy of enemies) hold(enemy, { isNet: true });
-    },
-    // `side` is where it comes from, and it is there after `seconds`.
-    swing({ x, z }, { seconds, side, size }) {
-      Object.assign(oldest(logs), { age: 0, seconds, x, z, side, size });
+    // Down it goes, and it is there after `seconds`.
+    dive(enemy, seconds) {
+      hawk.from.copy(hawk.spot);
+      Object.assign(hawk, { age: 0, seconds, prey: enemy });
     },
     shoot({ line, seconds, width }) {
       const { x0, z0, x1, z1 } = line;
@@ -333,22 +300,21 @@ export function createHuntProps({ parent, noise }) {
       Object.assign(oldest(herds), { age: 0, x, z, turn, from, seconds, pace });
     },
     clear() {
-      held.clear();
-      for (const one of [...logs, ...bolts, ...herds]) one.age = Infinity;
+      for (const one of [hawk, ...bolts, ...herds]) one.age = Infinity;
+      Object.assign(hawk, { size: 0, prey: null, isDown: false });
       Object.assign(bow, { size: 0, age: 0, kick: Infinity });
       for (const mesh of meshes) show(mesh, 0);
     },
-    update(delta, hero, isBowUp) {
+    update(delta, hero, { isBowUp, hasHawk }) {
       time.value += delta;
-      drawTraps(delta);
-      drawLogs(delta);
+      flyHawk(delta, hero, hasHawk);
       drawBolts(delta);
       drawBow(delta, hero, isBowUp);
       drawHerds(delta);
     },
     // How many there are to see, for tests.
     count: () => ({
-      traps: plateMesh.count, nets: netMesh.count, logs: logMesh.count, bolts: boltMesh.count, bows: bowMesh.count, herd: herdMeshes[0].count + herdMeshes[1].count,
+      hawks: hawkMesh.count, bolts: boltMesh.count, bows: bowMesh.count, herd: herdMeshes[0].count + herdMeshes[1].count,
     }),
     setPrewarmVisible(visible) {
       place.position.set(0, visible ? -100 : 0, 0);

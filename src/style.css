@@ -289,11 +289,6 @@ h1 {
   color: #ffbe94;
 }
 
-.status-chip.is-poisoned {
-  border-color: rgba(155, 224, 74, 0.5);
-  color: #c6f08a;
-}
-
 .status-chip.is-companion {
   border-color: rgba(116, 200, 160, 0.45);
   color: #bfeed6;

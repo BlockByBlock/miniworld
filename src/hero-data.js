@@ -82,6 +82,8 @@ const ABILITY_FIELDS = {
   every: isPositive,
   length: isPositive,
   width: isPositive,
+  // How fast it walks from one enemy to the next by itself.
+  roams: isPositive,
   pull: isPositive,
   push: isPositive,
   finale: (value) => (value.after ? shape({ after: isPositive, pct: isShare }) : blow({ radius: isPositive, perEnemyPct: optional(isPositive) }))(value),
@@ -96,6 +98,8 @@ const ABILITY_FIELDS = {
   grows: isFlag,
   front: isFlag,
   freezeEvery: isCount,
+  // How far around the hero nobody gets in.
+  eye: isPositive,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.
@@ -136,8 +140,7 @@ const ABILITY_FIELDS = {
   // Casting faster for a while, and how many times all of it happens again.
   hastePct: isPositive,
   repeats: isCount,
-  // How long iron jaws hold a boss, and how big a wolf grows, or all of them.
-  warden: isPositive,
+  // How big a wolf grows, or all of them.
   size: isPositive,
   wholePack: isFlag,
   // How much harder a bolt hits with every body on its way, and how many fly at once.
@@ -183,9 +186,7 @@ const KIND_NEEDS = {
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
-  trap: ['damage', 'wardenDamage', 'seconds', 'times'],
-  net: ['damage', 'wardenDamage', 'seconds', 'times'],
-  log: ['damage', 'wardenDamage', 'count'],
+  dive: ['damage', 'wardenDamage'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width', 'perBodyPct'],
   bigBow: ['seconds', 'bolts'],
   rain: ['damage', 'wardenDamage', 'family', 'count', 'every'],
@@ -266,18 +267,19 @@ const PASSIVE_FIELDS = {
     hands: optional(shape({ more: isCount, pct: isPositive })),
     grip: optional(shape({ pct: isPositive, max: isCount, healPct: optional(isPositive) })),
   }),
-  // What a Beastmaster knows: animals, traps, and shots.
+  // What a Beastmaster knows: animals, a hawk and a storm, and shots.
   upAgain: shape({ hpPct: isShare, healPct: isShare, heroPct: optional(isShare) }),
   neverEnough: shape({ seconds: isPositive, most: isCount, harderPct: isPositive }),
   bloodScent: shape({ below: isShare, times: isPositive }),
   wall: shape({ hpPct: isPositive, reach: isPositive, shelterPct: optional(isShare) }),
-  venom: wound({ heldTimes: isPositive, spreads: optional(isPositive) }),
-  mines: blow({ reach: isPositive, seconds: isPositive, warden: isPositive, times: isPositive, wait: isPositive }),
-  loaded: blow({ radius: isPositive, catches: optional(shape({ seconds: isPositive, warden: isPositive, times: isPositive })) }),
-  standIn: shape({ count: isCount, wait: isPositive, blast: optional(blow({ radius: isPositive })) }),
-  goodDog: shape({ times: isPositive }),
-  bigGame: shape({ longer: isPositive, times: isPositive, trophyPct: optional(isPositive), mostTrophies: optional(isCount) }),
-  smoke: shape({ seconds: isPositive, wait: isPositive, harderPct: optional(isPositive) }),
+  hungry: blow({ every: isPositive, healPct: optional(isShare) }),
+  marked: shape({ pct: isPositive, seconds: isPositive, warden: isPositive, radius: optional(isPositive) }),
+  bigPrey: shape({ pct: isShare, bossPct: isShare, trophyPct: optional(isPositive), mostTrophies: optional(isCount) }),
+  stormWolf: blow({ count: isCount, radius: isPositive, stun: optional(shape({ chance: isShare, seconds: isPositive, warden: isPositive })) }),
+  thunder: blow({ every: isPositive, jumps: optional(isCount), radius: optional(isPositive) }),
+  headwind: shape({ pct: isShare, cuts: optional(blow({ every: isPositive })) }),
+  windWall: shape({ pct: isShare, back: optional(blow()), healPct: optional(isShare) }),
+  tailwind: shape({ pct: isPositive, gust: optional(shape({ pct: isPositive, seconds: isPositive })) }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
   keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
@@ -309,7 +311,6 @@ const COMPANION_FIELDS = {
   taunts: isPositive,
   untouchable: isFlag,
   shelter: shape({ pct: isShare, radius: isPositive }),
-  from: (value) => ['start', 'skill'].includes(value),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
 const HERO_FIELDS = {
@@ -323,12 +324,10 @@ const HERO_FIELDS = {
 };
 // What a companion needs beyond the common fields, by what it does.
 const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
-const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'], decoy: [] };
-// Nothing but its health, for one that only stands there.
+const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'] };
 const OWN_NEEDS = [
   ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
 ];
-const MOVING_NEEDS = ['speed', 'attackCooldown', 'windup', 'clips'];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'tree'];
 const BRANCHES = 3;
 const ROW_SKILLS = 3;
@@ -373,8 +372,7 @@ function checkAbility(path, ability, errors) {
 }
 
 function checkCompanion(path, companion, errors) {
-  const isStill = companion?.role === 'decoy';
-  const common = Object.keys(COMPANION_FIELDS).filter((field) => !OWN_NEEDS.includes(field) && !(isStill && MOVING_NEEDS.includes(field)));
+  const common = Object.keys(COMPANION_FIELDS).filter((field) => !OWN_NEEDS.includes(field));
   checkFields(path, companion, COMPANION_FIELDS, [...common, ...ROLE_NEEDS[companion?.role] ?? []], errors);
 }
 

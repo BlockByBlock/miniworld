@@ -448,19 +448,19 @@ test('with two branches open, a click unlocks one and the other goes dark', { ti
     }
     assert.match((await game.view()).toast, /the bell gives back/i);
     const learned = await page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), [
-      'second_wolf', 'up_again', 'never_enough', 'poison_bolts', 'watch_your_step', 'good_dog',
+      'second_wolf', 'up_again', 'never_enough', 'hungry_hawk', 'storm_wolf', 'thunder',
     ].flatMap((id) => [id, id]));
     assert.ok(learned.every(Boolean), `learned ${learned}`);
     await page.keyboard.press('r');
     await game.frames(1);
-    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'forestWrath']);
+    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'eyeOfTheStorm']);
     assert.equal(await page.locator('.ultimate-card.is-dark').count(), 1);
     // It can wait, and key R brings it back.
     await page.locator('.hero-close').click();
     assert.deepEqual([(await game.view()).hero.ultimateId, (await game.view()).hero.screenOpen], [null, false]);
     await game.unlockUltimate({ branches: [1, 0, 2] });
     const { hero, windowRuntimeErrors } = await game.view();
-    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['forestWrath', 1]);
+    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['eyeOfTheStorm', 1]);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-ultimate.is-closed').count(), 2);
     assert.deepEqual(windowRuntimeErrors, []);

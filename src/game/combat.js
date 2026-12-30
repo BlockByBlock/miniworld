@@ -8,7 +8,7 @@
 // records them. A rule belongs here, never in one of the two callers.
 
 import {
-  companionMaxHp, createCompanion, getUp, isActive, isFighter, isGuest, reviveCompanions, stepCompanions,
+  companionMaxHp, createCompanion, getUp, isActive, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
 import { createLasting } from './lasting.js';
 import {
@@ -54,7 +54,7 @@ const DRAW_STOPS = 2;
 const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
-  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'log', 'bigBolt', 'rain',
+  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'dive', 'bigBolt', 'rain',
 ]);
 
 // Bosses and champions shrug off part of what stops anyone else.
@@ -63,7 +63,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
-  'wild', 'alpha', 'bow', 'smoke', 'smokeWait', 'mineWait', 'scarecrowWait',
+  'wild', 'alpha', 'bow', 'gust', 'hawkWait', 'thunderWait', 'cutsWait',
 ];
 
 export function createCombatState() {
@@ -127,8 +127,6 @@ export function createCombat({
   }
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
   const distanceTo = (enemy, from = 'hero') => distanceBetween(positionOf(from), positionOf(enemy));
-  const beasts = () => getState().companions
-    .filter((companion) => isActive(companion) && isFighter(getKit().companions[companion.kind]));
 
   const lasting = createLasting({
     getState,
@@ -170,6 +168,7 @@ export function createCombat({
       freeze,
       root,
       stun,
+      expose,
       healHero,
       pushAway,
       fly,
@@ -179,8 +178,6 @@ export function createCombat({
       trophies: () => fallenSoFar(({ boss, tough }) => boss || tough),
       raiseBeasts,
       healBeasts,
-      sendBeasts,
-      callBeast,
     },
   });
 
@@ -198,6 +195,7 @@ export function createCombat({
       leaveWounds,
       healEveryone,
       drawIn,
+      driveOut,
       getReady: () => { for (const slot of Object.keys(getState().actionCooldowns)) makeReady(slot); },
     },
   });
@@ -447,8 +445,12 @@ export function createCombat({
 
   function leaveZone(cast, target) {
     const { ability } = cast;
-    const { x, z } = positionOf(ability.at === 'target' ? target : 'hero');
-    lasting.placeZone(cast, { x, z }, { turn: facing(target), follow: ability.follow ?? null });
+    // More than one of them start at different enemies, as long as there are enough.
+    const spots = ability.count > 1 ? [target, ...enemiesNear(target, Infinity, target)].slice(0, ability.count) : [];
+    for (let index = 0; index < (ability.count ?? 1); index += 1) {
+      const { x, z } = positionOf(ability.at === 'target' ? spots[index] ?? target : 'hero');
+      lasting.placeZone(cast, { x, z }, { turn: facing(target), follow: ability.follow ?? null });
+    }
   }
 
   // --- a blow --------------------------------------------------------------------
@@ -550,7 +552,6 @@ export function createCombat({
     if (statuses) leaveWounds(enemy, blow);
     const { cuts } = getKit().passives;
     if (cuts?.bleed && ability.family === 'cut') wound(enemy, 'bleed', cuts.bleed);
-    if (blow === ability) styles.wounding(cast, enemy);
     return amount;
   }
 
@@ -570,9 +571,9 @@ export function createCombat({
   }
 
   // Whoever is held stays where they are.
-  function root(enemy, effect, status = 'pinned') {
+  function root(enemy, effect) {
     enemy.rootTimer = Math.max(enemy.rootTimer, secondsFor(effect, enemy));
-    emit('enemy-status', { enemy, status });
+    emit('enemy-status', { enemy, status: 'pinned' });
   }
 
   // A boss breaks free sooner, but the ice stays on it for as long as on anyone.
@@ -599,14 +600,17 @@ export function createCombat({
     if (blow.pin) root(enemy, blow.pin);
   }
 
+  // It takes more from everyone for a while.
+  function expose(enemy, effect) {
+    const { pct, max } = effect;
+    const before = exposureOf(enemy);
+    enemy.exposePct = max ? Math.min(max, before + pct) : Math.max(before, pct);
+    enemy.exposeTimer = Math.max(enemy.exposeTimer, secondsFor(effect, enemy));
+  }
+
   // What goes on hurting it, or makes the next blows hurt more.
   function leaveWounds(enemy, blow) {
-    if (blow.expose) {
-      const { pct, max } = blow.expose;
-      const before = exposureOf(enemy);
-      enemy.exposePct = max ? Math.min(max, before + pct) : Math.max(before, pct);
-      enemy.exposeTimer = Math.max(enemy.exposeTimer, secondsFor(blow.expose, enemy));
-    }
+    if (blow.expose) expose(enemy, blow.expose);
     for (const kind of WOUNDS) if (blow[kind]) wound(enemy, kind, blow[kind]);
     if (blow.flames) styles.setAlight(enemy, blow.flames);
     if (blow.cold) styles.addCold(enemy, blow.cold);
@@ -632,9 +636,9 @@ export function createCombat({
   // Something other than the hero hurts an enemy: a trap, or one of their own.
   const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, amount, info);
 
-  function snare(seconds) {
+  function snare(seconds, info = {}) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable()) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || styles.isBlownAway(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     emit('snared', { seconds });
   }
@@ -667,12 +671,10 @@ export function createCombat({
     }
     enemy.dead = true;
     enemy.pendingEnemyAttack = null;
-    const before = { wasHeld: enemy.trapTimer > 0, poisonDps: enemy.poisonTimer > 0 ? enemy.poisonDps : 0 };
     clearStatuses(enemy);
     if (focus === enemy) focus = null;
     emit('enemy-killed', { enemy, ...info });
     rewardKill(info);
-    if (!['foe', 'trap'].includes(info.source)) styles.fell(enemy, before);
     syncLevel();
     if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared();
   }
@@ -797,16 +799,15 @@ export function createCombat({
   }
 
   // Everyone an enemy may attack. Next to one that calls for attention, only that one,
-  // or all the beasts. In thick smoke there may be nobody at all.
+  // or all the beasts.
   function victimsFor(enemy) {
     const { companions } = getKit();
     const others = getState().companions.filter((companion) => isActive(companion) && !companions[companion.kind].untouchable);
     const loud = others.filter(({ kind }) => companions[kind].taunts);
     const heard = loud.filter((companion) => distanceTo(enemy, companion) <= companions[companion.kind].taunts);
     if (heard.length > 0) return heard;
-    const guards = others.filter(({ kind }) => companions[kind].role !== 'decoy');
-    if (guards.some((companion) => distanceTo(enemy, companion) <= styles.guardReach())) return guards;
-    return styles.isHidden() ? others : ['hero', ...others];
+    if (others.some((companion) => distanceTo(enemy, companion) <= styles.guardReach())) return others;
+    return ['hero', ...others];
   }
 
   // `victim` is 'hero' or a companion. `info.attacker` is the enemy who struck.
@@ -829,7 +830,9 @@ export function createCombat({
     const warded = state.playerBuffTimer > 0;
     const absorbed = warded || combat.shell > 0;
     if (!absorbed && styles.meetBlow(info)) return;
-    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence()));
+    const passes = absorbed ? 1 : styles.windLets(info);
+    if (passes <= 0) return;
+    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence() * passes));
     if (!absorbed) {
       amount = styles.absorb(amount);
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -866,7 +869,6 @@ export function createCombat({
     companion.down = true;
     companion.windup = 0;
     emit('companion-down', { companion });
-    styles.companionFell(companion);
   }
 
   // --- companions ----------------------------------------------------------
@@ -875,14 +877,12 @@ export function createCombat({
     getKit(), kind, difficultyMultipliers(getState().difficulty, difficulties).enemyDamageMult,
   );
 
-  // Beside the hero, unless they belong somewhere else.
-  function addCompanion(kind, options, spot = null) {
+  function addCompanion(kind, options) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
     companion.maxHp = maxHpOf(kind);
     companion.hp = companion.maxHp;
     getState().companions.push(companion);
     placeCompanion(companion);
-    if (spot) field.putCompanion(companion, spot.x, spot.z);
     emit('companion-up', { companion });
   }
 
@@ -899,9 +899,8 @@ export function createCombat({
 
   function addStartingCompanions() {
     const { companions } = getState();
-    for (const [kind, definition] of Object.entries(getKit().companions)) {
-      if (companions.some(({ uid }) => uid === kind)) continue;
-      if (definition.from === 'start') addCompanion(kind);
+    for (const kind of Object.keys(getKit().companions)) {
+      if (!companions.some(({ uid }) => uid === kind)) addCompanion(kind);
     }
   }
 
@@ -926,16 +925,16 @@ export function createCombat({
       const here = companions.filter((companion) => isGuest(companion) && companion.kind === kind && isActive(companion));
       // Those who are still here stay on for as long as the new ones.
       for (const companion of here) companion.remaining = stay;
-      for (let index = here.length; index < count; index += 1) callBeast(kind, null, stay);
+      for (let index = here.length; index < count; index += 1) callBeast(kind, stay);
     }
     styles.goWild(seconds);
   }
 
-  // One more, at a spot of its own or beside the hero, for a while or until it falls.
-  function callBeast(kind, spot = null, seconds = null) {
+  // One more beside the hero, for a while.
+  function callBeast(kind, seconds) {
     const { combat } = getState();
     combat.summonCount += 1;
-    addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds }, spot);
+    addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds });
   }
 
   // Those who have fallen get up again with a share of their health.
@@ -961,22 +960,11 @@ export function createCombat({
     field.runCompanion(companion, 0.9, 0.5);
   }
 
-  // They leap at somebody, and bite as they land.
-  function sendBeasts(target, kinds, label) {
-    focus = target;
-    for (const companion of beasts()) {
-      if (target.dead) return;
-      if (!kinds.includes(companion.kind)) continue;
-      leapAt(companion, target);
-      companionStrike(companion, target, label);
-    }
-  }
-
   // One that charges runs right through everybody on its way, and throws them in the air.
-  function companionStrike(companion, target, label = 'companion') {
+  function companionStrike(companion, target) {
     const { charge } = getKit().companions[companion.kind];
     if (!charge) {
-      bite(companion, target, label);
+      bite(companion, target);
       return;
     }
     const from = { x: positionOf(companion).x, z: positionOf(companion).z };
@@ -986,17 +974,17 @@ export function createCombat({
     emit('beast-charges', { companion, line });
     field.runCompanion(companion, line.x1 - line.x0, line.z1 - line.z0);
     for (const enemy of struck) {
-      bite(companion, enemy, label);
+      bite(companion, enemy);
       if (enemy.dead) continue;
       emit('tossed', { enemy });
       stun(enemy, charge.stun);
     }
   }
 
-  function bite(companion, target, label) {
+  function bite(companion, target) {
     const definition = getKit().companions[companion.kind];
-    damageEnemy(target, (target.boss ? definition.wardenDamage : definition.damage) * styles.biteTimes(companion, target), {
-      source: 'companion', companion, definition, label,
+    damageEnemy(target, (target.boss ? definition.wardenDamage : definition.damage) * styles.biteTimes(target), {
+      source: 'companion', companion, definition, label: 'companion',
     });
     styles.bitten(companion, target);
     if (target.dead) return;
@@ -1024,11 +1012,17 @@ export function createCombat({
     }
   }
 
-  // A healer looks after the hero and every companion that is more than a picture.
-  const isNursed = (companion) => isActive(companion) && getKit().companions[companion.kind].role !== 'decoy';
+  // Keeps everyone at least this far away from the hero. Bosses are too heavy.
+  function driveOut(distance, step) {
+    for (const enemy of enemiesNear('hero', distance)) {
+      if (!enemy.boss) pushAway(enemy, 'hero', Math.min(step, distance - distanceTo(enemy)));
+    }
+  }
+
+  // A healer looks after the hero and every companion.
   function someoneHurt() {
     const { companions, playerHp, playerMaxHp } = getState();
-    return playerHp < playerMaxHp || companions.some((companion) => isNursed(companion) && companion.hp < companion.maxHp);
+    return playerHp < playerMaxHp || companions.some((companion) => isActive(companion) && companion.hp < companion.maxHp);
   }
 
   // Everyone who is hurt, the worst off first.
@@ -1036,7 +1030,7 @@ export function createCombat({
     const { companions, playerHp, playerMaxHp } = getState();
     return [
       { who: 'hero', hp: playerHp, maxHp: playerMaxHp },
-      ...companions.filter(isNursed).map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
+      ...companions.filter(isActive).map((companion) => ({ who: companion, hp: companion.hp, maxHp: companion.maxHp })),
     ].filter(({ hp, maxHp }) => hp < maxHp).sort((first, second) => first.hp / first.maxHp - second.hp / second.maxHp);
   }
 
@@ -1108,7 +1102,7 @@ export function createCombat({
     if (ultimate.isStopped()) return;
     for (const enemy of listEnemies()) {
       for (const kind of WOUNDS) {
-        const amount = advanceWound(enemy, kind, kind === 'poison' ? delta * styles.poisonPace(enemy) : delta);
+        const amount = advanceWound(enemy, kind, delta);
         if (amount > 0) damageEnemy(enemy, amount, { source: kind });
       }
     }
@@ -1155,6 +1149,7 @@ export function createCombat({
     foePace: ultimate.foePace,
     // Some enemies are slower than the others.
     paceOf: styles.paceOf,
+    walkPace: styles.walkPace,
     // Whether an animal is as big as a house right now.
     isAlpha: styles.isAlpha,
     form: ultimate.form,

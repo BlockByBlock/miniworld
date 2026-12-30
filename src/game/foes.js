@@ -77,7 +77,7 @@ export function createFoeState(spawn, profile) {
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included
 // positionOf(e)    { x, z } of 'hero', a companion, or an enemy
-// combat           { victimsFor, paceOf, hurt, hurtFoe, snare, mightOf }
+// combat           { victimsFor, paceOf, walkPace, hurt, hurtFoe, snare, mightOf }
 // host             { move(foe, dx, dz, { ghost }) -> distance covered,
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
@@ -159,11 +159,13 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       }
     }
     emit('struck', { foe, attack, hitHero: caught.includes('hero') });
+    // Whatever comes from someone who keeps away is an arrow or a spell.
+    const isMissile = Boolean(foe) && profileOf(foe).stands === 'far';
     for (const victim of caught) {
-      if (victim === 'hero' && move.snare) combat.snare(move.snare);
+      if (victim === 'hero' && move.snare) combat.snare(move.snare, { isMissile });
       if (attack.damage > 0) {
         combat.hurt(victim, attack.damage * might, {
-          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true,
+          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isMissile,
         });
       }
     }
@@ -355,12 +357,6 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     const self = positionOf(foe);
     const victim = chooseVictim(self, combat.victimsFor(foe), positionOf, foe.victim);
     foe.victim = victim;
-    // Nobody to be seen in all the smoke.
-    if (!victim) {
-      foe.pendingEnemyAttack = null;
-      host.act(foe, 'idle');
-      return;
-    }
     const aim = positionOf(victim);
     const distance = distanceBetween(self, aim);
     if (!foe.awake) {
@@ -403,7 +399,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     const speed = profile.speed * swift;
     if (distance > profile.desiredRange) {
-      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1));
+      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1) * combat.walkPace());
       return;
     }
     if (profile.stands === 'far' && distance < profile.desiredRange - 1.6) {

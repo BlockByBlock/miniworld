@@ -1,23 +1,21 @@
 // The Beastmaster's three ways to fight. Pack Leader howls until the animals go wild,
-// Trapper holds enemies in iron jaws and shoots whoever cannot get away, and Sniper sends
-// one huge bolt through everyone in the room. styles.js says which move comes next, and
-// combat.js owns the rules of a single blow. No THREE, no DOM.
+// Stormhawk has a hawk dive out of the sky and a storm that fights by itself, and Sniper
+// sends one huge bolt through everyone in the room. styles.js says which move comes next,
+// and combat.js owns the rules of a single blow. No THREE, no DOM.
 
 import { isActive } from './companions.js';
-import {
-  distanceBetween, lineToward, pointAlong, turnToward,
-} from './lines.js';
+import { distanceBetween, lineToward, turnToward } from './lines.js';
 
 const EPSILON = 1e-9;
+// Counts through a crowd without ever repeating itself, so no dice are needed.
+const SPREAD = 0.6180339887;
 // How often the hero looks who is near.
 const LOOK_SECONDS = 0.1;
 // Animals that have gone wild live this many times as fast.
 const WILD_HASTE = 2;
 const WOLVES = ['wolf', 'secondWolf', 'thirdWolf'];
-const TRAP_SECONDS = 0.12;
-const LOG_SECONDS = 0.3;
-const NEXT_LOG_SECONDS = 0.38;
-const BURST_SECONDS = 0.12;
+// From high above the hero down to an enemy.
+const DIVE_SECONDS = 0.3;
 const HERD_SPEED = 17;
 const HERD_SECONDS = 0.18;
 const NEXT_HERD_SECONDS = 0.75;
@@ -26,23 +24,23 @@ const TIP_SECONDS = 0.12;
 const RAIN_SECONDS = 0.35;
 // Whoever has moved this far has not stood still.
 const STILL_METERS = 0.15;
-// A scarecrow stands this far in front of the hero, and two of them this far apart.
-const SCARECROW_AHEAD = 2.8;
-const SCARECROW_GAP = 1.9;
 // Animals that guard the hero are heard by enemies this close to them.
 const GUARD_REACH = 3.5;
 
 export const createBeastmasterState = () => ({
   // Seconds in which the animals are wild, the wolf is as big as a house, the great
-  // crossbow stands, and nobody can find the hero.
+  // crossbow stands, and a gust makes everyone faster.
   wild: 0,
   alpha: 0,
   bow: 0,
-  smoke: 0,
-  // Until the next smoke, the next trap underfoot, and the next scarecrow.
-  smokeWait: 0,
-  mineWait: 0,
-  scarecrowWait: 0,
+  gust: 0,
+  // Until the hawk is hungry again, the next thunderbolt, and the next cut of the wind.
+  hawkWait: 0,
+  thunderWait: 0,
+  cutsWait: 0,
+  // Thunderbolts and bites so far.
+  thunders: 0,
+  bites: 0,
   // Everyone who fell since the animals went wild.
   wildKills: 0,
   // Shots in a row without a step, and where the hero stood for them.
@@ -106,6 +104,7 @@ export function createBeastmasterStyles({
 
   // What comes with a bite. An enormous one is for everyone around.
   function bitten(companion, target) {
+    sparkOver(target);
     if (!isAlpha(companion)) return;
     const cast = castOf({ slot: 'skill1' });
     const { radius } = cast.ability;
@@ -114,112 +113,113 @@ export function createBeastmasterStyles({
   }
 
   // How much harder a bite is for this one.
-  function biteTimes({ kind }, target) {
-    const { bloodScent, goodDog, neverEnough } = passives();
+  function biteTimes(target) {
+    const { bloodScent, neverEnough } = passives();
     let times = 1;
     if (bloodScent && target.hp < target.maxHp * bloodScent.below) times *= bloodScent.times;
-    if (goodDog && isHeld(target) && WOLVES.includes(kind)) times *= goodDog.times;
     if (neverEnough && now().wild > 0) times *= 1 + neverEnough.harderPct * now().wildKills;
     return times;
   }
 
-  // --- Trapper -----------------------------------------------------------------------
+  // --- Stormhawk ---------------------------------------------------------------------
 
-  const isHeld = ({ trapTimer }) => trapTimer > 0;
+  // Nothing that comes with the storm is a blow of key 1, but it grows with it.
+  const stormCast = () => castOf({ slot: 'attack' });
+  const awake = () => fight.living().filter((enemy) => enemy.awake);
+  const tailwind = () => {
+    const { tailwind: wind } = passives();
+    return wind ? wind.pct + (now().gust > 0 ? wind.gust.pct : 0) : 0;
+  };
 
-  // Iron jaws close on somebody, and every shot hits that much harder until they open.
-  function catchIn(enemy, { seconds, warden = seconds / 2, times }) {
-    if (enemy.dead) return;
-    const { bigGame, goodDog } = passives();
-    const longer = isBig(enemy) ? bigGame?.longer ?? 1 : 1;
-    enemy.trapTimer = Math.max(enemy.trapTimer, seconds * longer);
-    enemy.trapTimes = Math.max(times, isBig(enemy) ? bigGame?.times ?? 0 : 0);
-    fight.root(enemy, { seconds: seconds * longer, warden: warden * longer }, 'caught');
-    if (goodDog) fight.sendBeasts(enemy, WOLVES, 'good-dog');
+  // It comes down on somebody, sent by the hero or because it is hungry.
+  function sendHawk(cast, target, { isHungry = false } = {}) {
+    emit('hawk-dives', { target, seconds: DIVE_SECONDS });
+    fight.later('hawk-strikes', cast, DIVE_SECONDS, { targetId: target.id, isHungry });
   }
 
-  function setTrap(cast, target) {
-    emit('trap-set', { ability: cast.ability, target, seconds: TRAP_SECONDS });
-    fight.later('trap-snaps', cast, TRAP_SECONDS, { targetId: target.id });
+  function dive(cast, target) {
+    const aim = target?.dead === false ? target : fight.enemiesNear('hero', Infinity)[0];
+    if (aim) sendHawk(cast, aim);
   }
 
-  function throwNet(cast) {
-    const { ability } = cast;
-    const enemies = fight.living();
-    emit('net', { ability, enemies });
-    for (const enemy of enemies) {
-      fight.hit(cast, enemy);
-      catchIn(enemy, ability);
+  // The talons take a share of whatever is big, and grow with every big one that falls.
+  function strikeFromAbove(cast, target, { isHungry }) {
+    const { bigPrey, hungry, marked } = passives();
+    const blow = isHungry ? hungry : cast.ability;
+    if (!blow) return;
+    const share = bigPrey && isBig(target) ? bigPrey[target.boss ? 'bossPct' : 'pct'] : 0;
+    const trophies = bigPrey?.trophyPct ? bigPrey.trophyPct * Math.min(bigPrey.mostTrophies, fight.trophies()) : 0;
+    emit('hawk-strikes', { target, isBig: share > 0 });
+    const near = marked?.radius ? fight.enemiesNear(target, marked.radius, target) : [];
+    fight.hit(cast, target, { blow, scale: 1 + trophies, plus: target.maxHp * share, tick: isHungry });
+    if (marked) for (const enemy of [target, ...near]) if (!enemy.dead) fight.expose(enemy, marked);
+    if (isHungry && hungry.healPct) fight.healHero(getState().playerMaxHp * hungry.healPct, 'Shared Catch');
+  }
+
+  // A bite sparks over to whoever stands next to the one who was bitten.
+  function sparkOver(target) {
+    const { stormWolf } = passives();
+    if (!stormWolf) return;
+    const near = fight.enemiesNear(target, stormWolf.radius, target).slice(0, stormWolf.count);
+    if (near.length === 0) return;
+    now().bites += 1;
+    const isStunning = Boolean(stormWolf.stun) && comesUp(now().bites, stormWolf.stun.chance);
+    emit('sparks-over', { target, enemies: near });
+    for (const enemy of near) {
+      fight.hit(stormCast(), enemy, { blow: stormWolf, tick: true });
+      if (isStunning && !enemy.dead) fight.stun(enemy, stormWolf.stun);
     }
   }
 
-  // Into whoever is held, or else into the enemy it was meant for.
-  function swingLog(cast, target) {
-    for (let index = 0; index < cast.ability.count; index += 1) {
-      const seconds = LOG_SECONDS + index * NEXT_LOG_SECONDS;
-      emit('log-swings', { ability: cast.ability, target: heldFirst(target), index, seconds });
-      fight.later('log-hits', cast, seconds, { targetId: target.id, index });
-    }
-  }
-  const heldFirst = (target) => (target && isHeld(target) ? target : fight.enemiesNear('hero', Infinity).find(isHeld) ?? target);
-
-  function stepInto(enemy, mines) {
-    emit('stepped-in', { enemy });
-    fight.hit(castOf({ slot: 'attack' }), enemy, { blow: mines, tick: true });
-    catchIn(enemy, mines);
-  }
-
-  // Somebody has fallen, who may have been held or poisoned a moment ago.
-  function fell(enemy, { wasHeld, poisonDps }) {
-    const { loaded, venom } = passives();
-    const { x, z } = positionOf(enemy);
-    const cast = castOf({ slot: 'attack' });
-    if (loaded && wasHeld) fight.later('trap-bursts', cast, BURST_SECONDS, { x, z });
-    if (!venom?.spreads || !(poisonDps > 0)) return;
-    const near = fight.enemiesNear({ x, z }, venom.spreads);
-    if (near.length > 0) emit('poison-spreads', { x, z, enemies: near });
-    for (const other of near) fight.wound(other, 'poison', venom);
-  }
-
-  // Poison works faster on whoever is held.
-  const poisonPace = (enemy) => (isHeld(enemy) ? passives().venom?.heldTimes ?? 1 : 1);
-
-  // Smoke bursts out, and nobody can find the hero.
-  function vanish() {
+  // Out of the sky into anybody, wherever they stand.
+  function thunderbolt(enemies, thunder) {
     const combat = now();
-    const { smoke } = passives();
-    if (!smoke || combat.smokeWait > 0 || getState().playerHp <= 0) return;
-    Object.assign(combat, { smoke: smoke.seconds, smokeWait: smoke.wait });
-    emit('smoke', { seconds: smoke.seconds });
+    combat.thunders += 1;
+    const first = enemies[Math.floor(((combat.thunders * SPREAD) % 1) * enemies.length)];
+    const others = thunder.jumps ? fight.enemiesNear(first, thunder.radius, first).slice(0, thunder.jumps) : [];
+    emit('thunder', { enemies: [first, ...others] });
+    for (const enemy of [first, ...others]) fight.hit(stormCast(), enemy, { blow: thunder, tick: true });
   }
 
-  const scarecrows = () => getState().companions.filter((companion) => isActive(companion) && companion.kind === 'scarecrow');
-
-  // Between the hero and whoever is closest.
-  function standScarecrows() {
-    const { standIn } = passives();
-    const [enemy] = fight.enemiesNear('hero', Infinity).filter(({ awake }) => awake);
-    if (!standIn || !enemy || now().scarecrowWait > 0) return;
-    const missing = standIn.count - scarecrows().length;
-    if (missing <= 0) return;
-    const hero = heroSpot();
-    const turn = turnToward(hero, positionOf(enemy));
-    const front = pointAlong(hero, turn, Math.min(SCARECROW_AHEAD, distanceBetween(hero, positionOf(enemy)) * 0.6));
-    for (let index = 0; index < missing; index += 1) {
-      const side = standIn.count > 1 ? (index - (missing - 1) / 2) * SCARECROW_GAP : 0;
-      fight.callBeast('scarecrow', pointAlong(front, turn + Math.PI / 2, side));
+  // What the hawk and the storm do by themselves, as long as there is somebody to fight.
+  function stormOn() {
+    const combat = now();
+    const { hungry, headwind, thunder } = passives();
+    const isHungry = hungry && combat.hawkWait === 0;
+    const isThundering = thunder && combat.thunderWait === 0;
+    const isCutting = headwind?.cuts && combat.cutsWait === 0;
+    if (!isHungry && !isThundering && !isCutting) return;
+    const enemies = awake();
+    if (enemies.length === 0) return;
+    if (isHungry) {
+      combat.hawkWait = hungry.every / (1 + tailwind());
+      // Whoever the hero is fighting, or else whoever is closest.
+      const prey = enemies.find(({ id }) => id === combat.streakId) ?? fight.enemiesNear('hero', Infinity)[0];
+      sendHawk(stormCast(), prey, { isHungry: true });
     }
-    now().scarecrowWait = standIn.wait;
+    if (isThundering) {
+      combat.thunderWait = thunder.every;
+      thunderbolt(enemies, thunder);
+    }
+    if (isCutting) {
+      combat.cutsWait = headwind.cuts.every;
+      emit('wind-cuts', { enemies });
+      for (const enemy of enemies) fight.hit(stormCast(), enemy, { blow: headwind.cuts, tick: true });
+    }
   }
 
-  function companionFell(companion) {
-    if (companion.kind !== 'scarecrow') return;
-    const { blast, wait } = passives().standIn ?? {};
-    now().scarecrowWait = wait ?? 0;
-    if (!blast) return;
-    const { x, z } = positionOf(companion);
-    emit('scarecrow-bursts', { x, z, radius: blast.radius });
-    fight.strikeAt(castOf({ slot: 'attack' }), { x, z }, blast);
+  // The share of an arrow or a spell that gets through the wall of wind. Nothing at all
+  // comes back to whoever sent it, or does the hero good.
+  function windLets({ attacker, isMissile }) {
+    const { windWall } = passives();
+    if (!isMissile || !windWall) return 1;
+    emit('wind-wall', { attacker, isStopped: windWall.pct === 1 });
+    if (windWall.back && attacker && !attacker.dead) {
+      emit('wind-throws-back', { target: attacker });
+      fight.hit(stormCast(), attacker, { blow: windWall.back, tick: true });
+    }
+    if (windWall.healPct) fight.healHero(getState().playerMaxHp * windWall.healPct, 'Fresh Air');
+    return 1 - windWall.pct;
   }
 
   // --- Sniper ------------------------------------------------------------------------
@@ -275,53 +275,34 @@ export function createBeastmasterStyles({
   function landed({ slot, ability }, target) {
     const { keepAway } = passives();
     if (!keepAway || slot !== 'attack' || !isShot(ability) || target.dead) return;
-    if (!target.boss && !isHeld(target)) fight.pushAway(target, 'hero', keepAway.push);
+    if (!target.boss) fight.pushAway(target, 'hero', keepAway.push);
     if (keepAway.slowSeconds) target.slowTimer = Math.max(target.slowTimer, keepAway.slowSeconds);
   }
 
-  // Everything that makes a shot harder: the way it has come, how still the hero stood,
-  // and iron jaws around whoever it is for.
+  // Everything that makes a shot harder: the way it has come, and how still the hero stood.
   function timesFor(ability, enemy) {
     if (!isShot(ability)) return 1;
-    const { farAway, keepAway, steady, smoke } = passives();
+    const { farAway, keepAway, steady } = passives();
     let bonus = keepAway && ability.kind === 'bolt' ? keepAway.harderPct : 0;
     if (farAway) bonus += farAway.pct * Math.min(1, distanceBetween(heroSpot(), positionOf(enemy)) / farAway.at);
     if (steady) bonus += steady.pct * now().steady;
-    if (now().smoke > 0) bonus += smoke?.harderPct ?? 0;
-    return (1 + bonus) * (isHeld(enemy) ? enemy.trapTimes : 1);
+    return 1 + bonus;
   }
 
   // --- time goes by --------------------------------------------------------------------
 
-  function lookAround() {
-    const { mines } = passives();
-    if (mines && now().mineWait === 0) {
-      const enemy = fight.enemiesNear('hero', mines.reach).find((other) => other.awake && !isHeld(other));
-      if (enemy) {
-        now().mineWait = mines.wait;
-        stepInto(enemy, mines);
-      }
-    }
-    standScarecrows();
-  }
-
   function tick(delta) {
     const combat = now();
-    const { mines, standIn, steady } = passives();
     if (combat.wild === 0) combat.wildKills = 0;
-    if (!mines && !standIn && !steady) return;
-    const { x, z } = heroSpot();
-    if (!combat.stood || Math.hypot(x - combat.stood.x, z - combat.stood.z) > STILL_METERS) Object.assign(combat, { stood: { x, z }, steady: 0 });
-    const isFight = fight.living().some(({ awake }) => awake);
-    if (!isFight) {
-      combat.steady = 0;
-      for (const companion of scarecrows()) companion.down = true;
-      return;
+    if (passives().steady) {
+      const { x, z } = heroSpot();
+      if (!combat.stood || Math.hypot(x - combat.stood.x, z - combat.stood.z) > STILL_METERS) Object.assign(combat, { stood: { x, z }, steady: 0 });
+      if (!fight.living().some((enemy) => enemy.awake)) combat.steady = 0;
     }
     combat.peekIn -= delta;
     if (combat.peekIn > EPSILON) return;
     combat.peekIn = LOOK_SECONDS;
-    lookAround();
+    stormOn();
   }
 
   // --- together ----------------------------------------------------------------------
@@ -330,9 +311,7 @@ export function createBeastmasterStyles({
     howl: ({ ability }) => goWild(ability.seconds),
     stampede,
     alpha: growWolf,
-    trap: setTrap,
-    log: swingLog,
-    net: throwNet,
+    dive,
     bigBolt: shootBig,
     bigBow: setUpBow,
     rain: callRain,
@@ -345,28 +324,9 @@ export function createBeastmasterStyles({
       emit('trampled', { target });
       fight.hit(cast, target);
     },
-    'trap-snaps'(cast, { targetId }) {
-      const target = byId(targetId);
-      if (!target) return;
-      emit('trap-snaps', { target });
-      fight.hit(cast, target);
-      catchIn(target, cast.ability);
-    },
-    'trap-bursts'(cast, { x, z }) {
-      const { loaded } = passives();
-      if (!loaded) return;
-      emit('trap-bursts', { x, z, radius: loaded.radius, catches: Boolean(loaded.catches) });
-      const near = fight.enemiesNear({ x, z }, loaded.radius);
-      for (const enemy of near) fight.hit(cast, enemy, { blow: loaded, tick: true });
-      if (loaded.catches) for (const enemy of near) catchIn(enemy, loaded.catches);
-    },
-    'log-hits'(cast, { targetId, index }) {
-      const { ability } = cast;
-      const target = heldFirst(byId(targetId) ?? fight.enemiesNear('hero', ability.range)[0]);
-      if (!target) return;
-      const near = ability.radius ? fight.enemiesNear(target, ability.radius, target) : [];
-      emit('log-hits', { ability, target, index });
-      for (const enemy of [target, ...near]) fight.hit(cast, enemy);
+    'hawk-strikes'(cast, { targetId, isHungry }) {
+      const target = byId(targetId) ?? fight.enemiesNear('hero', Infinity)[0];
+      if (target) strikeFromAbove(cast, target, { isHungry });
     },
     'bolt-through'(cast, { targetId, index }) {
       const target = byId(targetId);
@@ -389,7 +349,8 @@ export function createBeastmasterStyles({
 
   function killed() {
     const combat = now();
-    const { neverEnough } = passives();
+    const { neverEnough, tailwind: wind } = passives();
+    if (wind?.gust) combat.gust = wind.gust.seconds;
     if (!neverEnough || combat.wild <= 0) return;
     combat.wildKills = Math.min(neverEnough.most, combat.wildKills + 1);
     combat.wild += neverEnough.seconds;
@@ -400,7 +361,7 @@ export function createBeastmasterStyles({
     const { abilities } = getKit();
     if (abilities.skill1?.kind !== 'alpha') combat.alpha = 0;
     if (abilities.skill3?.kind !== 'bigBow') combat.bow = 0;
-    if (!passives().smoke) combat.smoke = 0;
+    if (!passives().tailwind?.gust) combat.gust = 0;
     if (!passives().steady) combat.steady = 0;
   }
 
@@ -409,35 +370,28 @@ export function createBeastmasterStyles({
     MOVES,
     biteTimes,
     bitten,
-    companionFell,
-    fell,
     forget,
     goWild,
     // How fast the animals live.
-    beastHaste: () => (now().wild > 0 ? WILD_HASTE : 1),
+    beastHaste: () => (now().wild > 0 ? WILD_HASTE : 1) * (1 + tailwind()),
     // Within this distance of an animal, enemies care for nobody else.
     guardReach: () => passives().wall?.reach ?? (styleNow().guarded ? GUARD_REACH : 0),
     // Together they also keep some harm away.
     armorPct: () => {
       const { wall, steady } = passives();
-      const isWalled = Boolean(wall?.shelterPct) && getState().companions.some((companion) => isActive(companion) && companion.kind !== 'scarecrow');
+      const isWalled = Boolean(wall?.shelterPct) && getState().companions.some(isActive);
       return 1 - (1 - (isWalled ? wall.shelterPct : 0)) * (1 - (steady?.armorPct && now().steady > 0 ? steady.armorPct : 0));
     },
-    hastePct: () => (isBowUp() ? getKit().abilities.skill3.hastePct ?? 0 : 0),
-    hurtBy: vanish,
+    hastePct: () => (isBowUp() ? getKit().abilities.skill3.hastePct ?? 0 : 0) + tailwind(),
     isAlpha,
     isBowUp,
-    isHidden: () => now().smoke > 0,
     // One that cannot be brought down while it is as big as a house.
     isUnhurt: isAlpha,
+    // Whether the wall of wind lets nothing of it through.
+    isBlownAway: ({ isMissile }) => isMissile && passives().windWall?.pct === 1,
     killed,
     landed,
     luckyShot,
-    poisonPace,
-    power() {
-      const { trophyPct, mostTrophies } = passives().bigGame ?? {};
-      return trophyPct ? trophyPct * Math.min(mostTrophies, fight.trophies()) : 0;
-    },
     reachOf: (ability) => (isShot(ability) ? passives().farAway?.reach ?? 0 : 0),
     // After every shot.
     followUp({ ability }) {
@@ -446,7 +400,8 @@ export function createBeastmasterStyles({
     },
     tick,
     timesFor,
-    // What every shot leaves in whoever it hits.
-    wounding: ({ ability }, enemy) => { if (passives().venom && isShot(ability)) fight.wound(enemy, 'poison', passives().venom); },
+    // How fast an enemy gets closer to the hero.
+    walkPace: () => 1 - (passives().headwind?.pct ?? 0),
+    windLets,
   };
 }

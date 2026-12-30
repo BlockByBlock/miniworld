@@ -2,11 +2,11 @@
 // THREE, no DOM. Everything is plain data on the enemy, so it can be saved.
 
 // Wounds that take health for a while.
-export const WOUNDS = Object.freeze(['burn', 'bleed', 'poison']);
+export const WOUNDS = Object.freeze(['burn', 'bleed']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'trapTimer',
+  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -38,8 +38,6 @@ export function clearStatuses(target) {
   target.flames = 0;
   target.cold = 0;
   target.cracks = 0;
-  // How many times as hard shots hit whoever is caught in iron jaws.
-  target.trapTimes = 1;
   // The health it has lost lately, { at, amount }, for whoever can turn back time.
   target.past = [];
   for (const kind of WOUNDS) clearWound(target, kind);

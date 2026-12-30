@@ -71,7 +71,7 @@ test('exposes the runtime content contracts', () => {
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'scarecrow', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -396,9 +396,10 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
-    [({ roster }) => { delete roster.beastmaster.tree[1].style.moves.trap.times; }, /times.*required/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.roams = 0; }, /roams/],
+    [({ roster }) => { roster.beastmaster.tree[1].ultimate.eye = -1; }, /eye/],
     [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
-    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.standIn.count = 0; }, /standIn/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.windWall.pct = 1.2; }, /windWall/],
     [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
     [({ roster }) => { delete roster.mage.style; }, /style/],
     [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],

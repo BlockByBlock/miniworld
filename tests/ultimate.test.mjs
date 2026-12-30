@@ -203,7 +203,7 @@ test('Time Stop: nobody moves, nothing waits, and all of it lands at once', () =
 });
 
 test('some ultimates heal, and two of them do not let the hero die', () => {
-  for (const [heroId, id] of [['knight', 'heavenHammer'], ['berserker', 'bloodMoon'], ['beastmaster', 'forestWrath']]) {
+  for (const [heroId, id] of [['knight', 'heavenHammer'], ['berserker', 'bloodMoon']]) {
     const fight = room(heroId, id, { playerHp: 10 });
     fight.use('ultimate');
     play(fight, 5);
@@ -217,6 +217,22 @@ test('some ultimates heal, and two of them do not let the hero die', () => {
     fight.combat.hurt('hero', 9999);
     assert.deepEqual([fight.state.playerHp >= 1, fight.count('hero-down')], [true, 0], id);
   }
+});
+
+test('nobody gets into the eye of the storm, and nothing hurts whoever stands in it', () => {
+  const [close, boss] = [foe(0, 1.5, { hp: 1e6, maxHp: 1e6, tough: true }), foe(1, 1, { hp: 1e6, maxHp: 1e6, boss: true })];
+  const fight = arena(having('beastmaster', 'eyeOfTheStorm'), [close, boss]);
+  fight.state.combat.charge = 1;
+  const {
+    eye, first, count, every,
+  } = fight.kit.abilities.ultimate;
+  fight.use('ultimate');
+  play(fight, first + count * every - 0.5);
+  assert.ok(Math.hypot(close.x, close.z) >= eye - 0.1, 'thrown out');
+  assert.deepEqual([boss.x, boss.z], [1, 1], 'a boss is too heavy');
+  const { playerHp } = fight.state;
+  fight.combat.hurt('hero', 50);
+  assert.equal(fight.state.playerHp, playerHp);
 });
 
 test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {

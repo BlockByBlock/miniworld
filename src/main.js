@@ -2384,7 +2384,7 @@ function updateHealthUi() {
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
     ['bow', kit.abilities.skill3?.name ?? '', 'is-light'],
-    ['smoke', 'Hidden', ''],
+    ['gust', kit.passives.tailwind ? 'Gust' : '', 'is-speed'],
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
     ['shell', 'Block of Ice', 'is-frozen'],
@@ -2432,7 +2432,6 @@ const STATUS_CHIPS = [
   ['slowTimer', 'SLOWED', 'is-frozen'],
   ['burnTimer', 'BURN', 'is-burning'],
   ['bleedTimer', 'BLEED', 'is-danger'],
-  ['poisonTimer', 'POISON', 'is-poisoned'],
 ];
 
 // What the hero has left on an enemy.
@@ -3249,7 +3248,6 @@ function updateLastingEffects(delta) {
   if (effect.frenzy > 0) spellShow.raging(position);
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
-  if (effect.smoke > 0) spellShow.hiding(position);
   if (effect.mad) spellShow.mad(position);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
@@ -3257,7 +3255,7 @@ function updateLastingEffects(delta) {
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
-    else if (effect.wild > 0 && companion.definition.role !== 'decoy') spellShow.feral(root.position);
+    else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
     if (companion.definition.tint) spellShow.iceCold(root.position);
   }
@@ -3273,7 +3271,7 @@ function updateLastingEffects(delta) {
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
-    if (enemy.poisonTimer > 0) spellShow.poisoned(enemy.root.position);
+    if (enemy.awake && kit.passives.headwind) spellShow.windInTheFace(position, enemy.root.position);
     if (enemy.rootTimer > 0) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
@@ -3392,7 +3390,10 @@ function updateAbilityVisuals(delta) {
   mageProps.update(delta, player.root, foesShown(), {
     spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
   });
-  huntProps.update(delta, player.root, state.combat.bow > 0);
+  huntProps.update(delta, player.root, {
+    isBowUp: state.combat.bow > 0,
+    hasHawk: Boolean(kit.passives.hungry || kit.style.moves.dive),
+  });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
@@ -3526,7 +3527,7 @@ const combat = createCombat({
 
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
-const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a', poison: '#9be04a' };
+const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a' };
 
 const COMBAT_EFFECTS = {
   missed({ ability }) {
@@ -3768,18 +3769,11 @@ const COMBAT_EFFECTS = {
   'companion-hit'({ companion, amount }) {
     const { actor, definition } = companion;
     spawnCombatText(actor.root.position, `-${amount}`, '#f0b9a0', actor.height + 0.2, 'damage');
-    if (!definition.clips) spellShow.strawFlew(actor.root.position);
-    else if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
+    if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
   },
 
   'companion-down'({ companion }) {
     const { actor, definition } = companion;
-    if (!definition.clips) {
-      actor.deathTimer = SINK_SECONDS;
-      spellShow.strawFlew(actor.root.position, 26);
-      playSfx('straw');
-      return;
-    }
     actor.play([definition.clips.death], { once: true, force: true });
     actor.deathTimer = 1.4;
     playSfx('beast-down');
@@ -3828,16 +3822,15 @@ function* buildCompanionActors({ early }) {
   const used = new Set([...first, ...skills.flatMap(({ companions = [] }) => companions)]);
   // Who comes on top of those that are always there, and how many at most.
   const visitors = {};
-  for (const { kind, count } of [
-    ...heroes.map(({ abilities }) => abilities.signature.extraBeasts), ...skills.map(({ passives }) => passives?.standIn?.count && { kind: 'scarecrow', count: passives.standIn.count }),
-  ].filter(Boolean)) visitors[kind] = Math.max(visitors[kind] ?? 0, count);
+  for (const { extraBeasts } of heroes.map(({ abilities }) => abilities.signature)) {
+    if (extraBeasts) visitors[extraBeasts.kind] = Math.max(visitors[extraBeasts.kind] ?? 0, extraBeasts.count);
+  }
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, color, tint, from,
+      assetKey, name, height, color, tint,
     } = HEROES.companions[kind];
-    const always = from === 'start' ? 1 : 0;
-    for (let index = 0; index < always + (visitors[kind] ?? 0); index += 1) {
+    for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
         assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
       });
@@ -3885,7 +3878,7 @@ function placeCompanion(companion) {
   actor.root.visible = true;
   placeCompanionBesideHero(companion);
   actor.leap = null;
-  if (companion.definition.clips) actor.play([companion.definition.clips.idle], { force: true });
+  actor.play([companion.definition.clips.idle], { force: true });
 }
 
 // Grown for a while, or for good.
@@ -3925,7 +3918,6 @@ function moveLeap(actor, delta) {
 }
 
 function animateCompanion({ actor, definition }, action, target) {
-  if (!definition.clips) return;
   if (action === 'attack') {
     actor.attackLock = definition.windup + 0.3;
     actor.play([definition.clips.attack], { once: true, force: true, speed: 1.4 });

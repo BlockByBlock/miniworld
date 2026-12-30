@@ -132,7 +132,7 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'poison_bolts', 'poison_bolts', 'second_wolf', 'up_again',
+    'hungry_hawk', 'hungry_hawk', 'second_wolf', 'up_again',
   ];
   assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
   assert.deepEqual(
@@ -143,10 +143,10 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   // From before a skill had versions, and when it stood in another row.
   assert.deepEqual(
     heroFor({
-      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'poison_bolts', 'poison_bolts', 'scarecrow', 'smoke', 'headshot'],
+      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'hungry_hawk', 'hungry_hawk', 'hungry_hawk', 'wind_wall', 'headshot'],
       deadEnemies: fallen('westGate', 'westBurial', 'westOssuary'),
     }),
-    ['beastmaster', ['poison_bolts', 'poison_bolts', 'headshot']],
+    ['beastmaster', ['hungry_hawk', 'hungry_hawk', 'headshot']],
   );
 });
 

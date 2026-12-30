@@ -1291,7 +1291,7 @@ test('Beastmaster: three ways to hunt, and the first skill decides', () => {
   const chain = (...entries) => arena(hunter(...entries), []).kit.chain.map(({ name }) => name).join(', ');
   assert.equal(chain(), 'Shot, Shot, Heavy Bolt');
   assert.equal(chain('second_wolf'), 'Shot, Shot, Howl');
-  assert.equal(chain('poison_bolts'), 'Shot, Shot, Bear Trap');
+  assert.equal(chain('hungry_hawk'), 'Shot, Shot, Hawk Strike');
   assert.equal(chain('headshot'), 'Quick Shot, Quick Shot, Big Bolt');
   const longest = (...ids) => arena(hunter(...ids), []).kit.chain.length;
   assert.equal(longest(...upTo('beastmaster', 'reload.third_bolt').learned, 'rain_of_bolts'), 6);
@@ -1440,143 +1440,164 @@ test('Beastmaster, Pack Leader: a herd runs through the whole room, and the anim
   assert.ok(wall.combat.victimsFor(near1).includes('hero'), 'too far away');
 });
 
-test('Beastmaster, Trapper: iron jaws hold an enemy, and shots hit it harder', () => {
-  const enemy = tank(0, 5);
-  const fight = alone(hunter('watch_your_step'), [enemy]);
-  const free = press(fight, enemy);
-  until(fight, enemy, 'trap');
-  fight.pass(0.2);
-  const { seconds, times } = moveOf(fight, 'trap');
-  assert.ok(enemy.trapTimer > seconds - 0.3 && enemy.rootTimer > seconds - 0.3);
-  assert.equal(fight.count('trap-snaps'), 1);
-  near(press(fight, enemy), free * times);
-  fight.pass(seconds);
-  assert.equal(enemy.trapTimer, 0);
-  near(press(fight, enemy), free, 'the jaws are open');
+test('Beastmaster, Stormhawk: the hawk dives, hunts by itself, and marks its prey', () => {
+  const [target, other] = [tank(0, 5), tank(4, 5)];
+  const fight = alone(hunter('storm_wolf'), [target, other]);
+  until(fight, target, 'dive');
+  const before = lost(target);
+  assert.equal(fight.count('hawk-dives'), 1);
+  fight.pass(0.4);
+  near(lost(target) - before, moveOf(fight, 'dive').damage, 'when it is down');
+  assert.equal(lost(other), 0);
+  // Whoever it was sent to is gone, so it takes somebody else.
+  fight.state.combat.step = 2;
+  swing(fight, target, 1);
+  target.dead = true;
+  fight.pass(0.4);
+  near(lost(other), moveOf(fight, 'dive').damage);
 
-  const boss = tank(0, 5, { boss: true });
-  const hunt = alone(hunter('watch_your_step'), [boss]);
-  until(hunt, boss, 'trap');
-  hunt.pass(0.2);
-  assert.ok(boss.trapTimer > boss.rootTimer, 'a boss gets loose sooner, but stays an easy target');
-});
-
-test('Beastmaster, Trapper: poison, a trap underfoot, and a net for everyone', () => {
-  const [held, free] = [tank(0, 5), tank(6, 5)];
-  const poison = alone(hunter('poison_bolts'), [held, free]);
-  swing(poison, held, 1);
-  poison.state.combat.step = 0;
-  swing(poison, free, 1);
-  const { damage, heldTimes } = poison.kit.passives.venom;
-  held.trapTimer = 9;
-  const before = [lost(held), lost(free)];
-  poison.pass(1);
-  near(lost(held) - before[0], (damage * heldTimes) / poison.kit.passives.venom.seconds, 'faster');
-  poison.pass(5);
-  near(lost(free) - before[1], damage);
-  const spreading = [foe(0, 5, { hp: 1 }), tank(1, 5), tank(20, 5)];
-  const plague = alone(hunter(...three('poison_bolts', 'catching')), spreading);
-  spreading[0].poisonTimer = 3;
-  spreading[0].poisonDps = 5;
-  swing(plague, spreading[0], 1);
-  assert.deepEqual(spreading.slice(1).map(({ poisonTimer }) => poisonTimer > 0), [true, false]);
-
-  const close = tank(0, 2.5, { awake: true });
-  const step = alone(hunter('watch_your_step'), [close]);
-  step.pass(0.2);
-  assert.ok(close.trapTimer > 0);
-  const { wait } = step.kit.passives.mines;
-  step.pass(wait - 1);
-  assert.equal(step.count('stepped-in'), 1, 'one at a time');
-  step.pass(1);
-  assert.equal(step.count('stepped-in'), 2);
-
-  const crowd = [tank(0, 5), tank(8, 9), tank(-7, -3)];
-  const net = alone(upTo('beastmaster', 'the_big_net'), crowd);
-  assert.equal(net.use('skill2'), 'used');
-  assert.ok(crowd.every(({ trapTimer, trapTimes }) => trapTimer > net.kit.abilities.skill2.seconds - 0.1 && trapTimes === net.kit.abilities.skill2.times));
-});
-
-test('Beastmaster, Trapper: a loaded trap, a scarecrow, and a good dog', () => {
-  const row = [foe(0, 5, { hp: 1, trapTimer: 2, trapTimes: 3 }), tank(1, 5), tank(20, 5)];
-  const loaded = alone(upTo('beastmaster', 'loaded_trap.full_of_traps'), row);
-  swing(loaded, row[0], 1);
-  loaded.pass(0.3);
-  near(lost(row[1]), loaded.kit.passives.loaded.damage);
-  assert.ok(row[1].trapTimer > 0);
-  assert.equal(lost(row[2]), 0);
-
-  const enemy = tank(0, 6, { awake: true });
-  const straw = arena(upTo('beastmaster', 'scarecrow.gunpowder'), [enemy]);
-  straw.pass(0.2);
-  const scarecrow = beast(straw, 'scarecrow');
-  assert.ok(isActive(scarecrow));
-  assert.deepEqual(straw.combat.victimsFor(enemy), [scarecrow], 'they attack it instead');
-  const { x, z } = scarecrow;
-  straw.pass(2);
-  assert.deepEqual([scarecrow.x, scarecrow.z], [x, z], 'it only stands there');
-  Object.assign(enemy, { x, z: z + 1 });
-  const before = lost(enemy);
-  straw.combat.hurt(scarecrow, 9999);
-  assert.ok(lost(enemy) - before >= straw.kit.passives.standIn.blast.damage - 1);
-  straw.pass(straw.kit.passives.standIn.wait - 1);
-  assert.ok(!kindsOf(straw).includes('scarecrow'));
-  straw.pass(1.5);
-  assert.ok(kindsOf(straw).includes('scarecrow'), 'a new one stands up');
+  const enemy = tank(0, 9, { awake: true });
+  const hungry = alone(upTo('beastmaster', 'hungry_hawk.shared_catch'), [enemy], { playerHp: 20 });
+  const { damage, every, healPct } = hungry.kit.passives.hungry;
+  hungry.pass(every - 0.5);
+  near(lost(enemy), damage, 'at once');
+  near(hungry.state.playerHp, 20 + hungry.state.playerMaxHp * healPct);
+  hungry.pass(every);
+  near(lost(enemy), damage * 2, 'and again');
   enemy.awake = false;
-  straw.pass(0.5);
-  assert.ok(!kindsOf(straw).includes('scarecrow'), 'and goes after the fight');
-  const family = arena(upTo('beastmaster', 'scarecrow.scarecrow_family'), [tank(0, 6, { awake: true })]);
-  family.pass(0.3);
-  assert.equal(kindsOf(family).filter((kind) => kind === 'scarecrow').length, 2);
+  hungry.pass(every * 2);
+  assert.equal(hungry.count('hawk-strikes'), 2, 'only in a fight');
 
-  const prey = tank(0, 8);
-  const dog = arena(upTo('beastmaster', 'good_dog'), [prey]);
-  until(dog, prey, 'trap');
-  dog.pass(0.2);
-  assert.equal(dog.count('leapt'), 1);
-  const [bite] = dog.events.filter(({ type, label }) => type === 'enemy-hit' && label === 'good-dog');
-  near(bite.amount, dog.kit.companions.wolf.damage * dog.kit.passives.goodDog.times);
+  const [prey, beside, far] = [tank(0, 5), tank(3, 5), tank(12, 5)];
+  const mark = alone(upTo('beastmaster', 'marked_prey.whole_flock'), [prey, beside, far]);
+  mark.state.combat.hawkWait = Infinity;
+  until(mark, prey, 'dive');
+  mark.pass(0.4);
+  assert.deepEqual([prey, beside, far].map(({ exposeTimer }) => exposeTimer > 0), [true, true, false]);
+  Object.assign(mark.state.combat, { step: 0 });
+  const marked = press(mark, prey);
+  mark.pass(mark.kit.passives.marked.seconds);
+  mark.state.combat.step = 0;
+  about(marked, press(mark, prey) * (1 + mark.kit.passives.marked.pct));
 });
 
-test('Beastmaster, Trapper: a swinging log, big game, and smoke', () => {
-  const [held, close] = [tank(0, 7), tank(0, 3)];
-  const log = alone(upTo('beastmaster', 'swinging_log'), [held, close]);
-  until(log, held, 'trap');
-  log.pass(0.2);
-  swing(log, close, 1);
-  log.pass(0.6);
-  const blows = log.events.filter(({ type, ability }) => type === 'enemy-hit' && ability?.id === 'log');
-  assert.deepEqual(blows.map(({ enemy }) => enemy), [held], 'whoever is held');
-  near(blows[0].amount, moveOf(log, 'log').damage);
+test('Beastmaster, Stormhawk: whatever is big loses a share of its health, and makes the hawk stronger', () => {
+  const strike = (enemy, choice) => {
+    const fight = alone(choice, [enemy]);
+    Object.assign(fight.state.combat, { step: 2, hawkWait: Infinity, thunderWait: Infinity });
+    const before = lost(enemy);
+    swing(fight, enemy, 1);
+    fight.pass(0.4);
+    return { fight, amount: lost(enemy) - before };
+  };
+  const choice = upTo('beastmaster', 'big_prey.trophies');
+  const { bigPrey } = arena(choice, []).kit.passives;
+  const health = 40000;
+  const [small, tough, boss] = [{}, { tough: true }, { boss: true }].map((fields) => strike(foe(0, 5, { hp: health, maxHp: health, ...fields }), choice).amount);
+  about(tough - small, health * bigPrey.pct);
+  assert.ok(boss > health * bigPrey.bossPct && boss < tough);
 
   const trophy = foe(0, 5, { hp: 1, tough: true });
-  const boss = tank(0, 6, { boss: true });
-  const big = alone(upTo('beastmaster', 'big_game.trophies'), [trophy, boss]);
-  const plain = press(big, boss);
-  big.state.combat.step = 0;
-  swing(big, trophy, 1);
-  big.state.combat.step = 0;
-  about(press(big, boss), plain * (1 + big.kit.passives.bigGame.trophyPct));
-  big.state.combat.step = 2;
-  swing(big, boss, 1);
-  big.pass(0.2);
-  assert.equal(boss.trapTimes, big.kit.passives.bigGame.times);
+  const { fight } = strike(trophy, choice);
+  assert.ok(trophy.dead);
+  const next = tank(0, 5);
+  const after = alone(choice, [trophy, next]);
+  Object.assign(after.state.combat, { step: 2, hawkWait: Infinity, thunderWait: Infinity });
+  swing(after, next, 1);
+  after.pass(0.4);
+  about(lost(next), moveOf(fight, 'dive').damage * (1 + bigPrey.trophyPct));
+});
 
-  const enemy = tank(0, 3);
-  const hidden = alone(upTo('beastmaster', 'smoke.out_of_nowhere'), [enemy]);
-  const open = press(hidden, enemy);
-  hidden.combat.hurt('hero', 5);
-  assert.deepEqual(hidden.combat.victimsFor(enemy), [], 'nobody to be seen');
-  const { playerHp } = hidden.state;
-  hidden.combat.hurt('hero', 5);
-  assert.equal(hidden.state.playerHp, playerHp);
-  hidden.state.combat.step = 0;
-  about(press(hidden, enemy), open * (1 + hidden.kit.passives.smoke.harderPct));
-  hidden.pass(hidden.kit.passives.smoke.seconds + 0.1);
-  assert.deepEqual(hidden.combat.victimsFor(enemy), ['hero']);
-  hidden.combat.hurt('hero', 5);
-  assert.deepEqual(hidden.combat.victimsFor(enemy), ['hero'], 'not again so soon');
+test('Beastmaster, Stormhawk: thunder, a wind that cuts, and a wolf full of lightning', () => {
+  const crowd = [tank(0, 5, { awake: true }), tank(2, 7, { awake: true }), tank(-12, 5, { awake: true }), tank(30, 5)];
+  const storm = alone(upTo('beastmaster', 'thunder'), crowd);
+  storm.state.combat.hawkWait = Infinity;
+  const { damage, every } = storm.kit.passives.thunder;
+  storm.pass(every * 6 - 0.5);
+  assert.equal(storm.count('thunder'), 6, 'by itself');
+  near(crowd.reduce((sum, enemy) => sum + lost(enemy), 0), damage * 6);
+  assert.ok(crowd.slice(0, 3).every((enemy) => lost(enemy) > 0), 'anybody, wherever they stand');
+  assert.equal(lost(crowd[3]), 0, 'but nobody who is asleep');
+
+  const chain = alone(upTo('beastmaster', 'thunder.chain_lightning'), [tank(0, 5, { awake: true }), tank(2, 7, { awake: true })]);
+  chain.pass(0.2);
+  assert.equal(chain.events.find(({ type }) => type === 'thunder').enemies.length, 2);
+
+  const windy = [tank(0, 5, { awake: true }), tank(9, 9, { awake: true })];
+  const cut = alone(hunter(...three('headwind', 'cutting_wind')), windy);
+  const { headwind } = cut.kit.passives;
+  near(cut.combat.walkPace(), 1 - headwind.pct);
+  cut.pass(headwind.cuts.every * 3 - 0.5);
+  assert.ok(windy.every((enemy) => lost(enemy) === headwind.cuts.damage * 3));
+
+  const [bitten, close, away] = [tank(0, 3), tank(2, 3), tank(14, 3)];
+  const wolf = arena(hunter(...three('storm_wolf', 'standing_still')), [bitten, close, away]);
+  swing(wolf, bitten, 1);
+  wolf.pass(8);
+  assert.ok(wolf.count('sparks-over') > 2);
+  assert.ok(lost(close) >= wolf.kit.passives.stormWolf.damage * wolf.count('sparks-over'));
+  assert.equal(lost(away), 0);
+  assert.ok(wolf.count('enemy-status') > 0, 'and some of them stand still');
+});
+
+test('Beastmaster, Stormhawk: a wall of wind against arrows and spells, but not against blows', () => {
+  const archer = tank(0, 9, { awake: true });
+  const hurt = (fight, info) => {
+    const before = fight.state.playerHp;
+    fight.combat.hurt('hero', 20, info);
+    return before - fight.state.playerHp;
+  };
+  const arrow = { attacker: archer, isMissile: true };
+  const thin = alone(upTo('beastmaster', 'wind_wall'), [archer]);
+  near(hurt(thin, arrow), 20 * (1 - thin.kit.passives.windWall.pct));
+  near(hurt(thin, { attacker: archer }), 20, 'a blow');
+  near(hurt(thin), 20, 'whatever is marked on the floor');
+
+  const back = alone(upTo('beastmaster', 'wind_wall.back_to_sender'), [archer]);
+  const before = lost(archer);
+  assert.equal(hurt(back, arrow), 0);
+  near(lost(archer) - before, back.kit.passives.windWall.back.damage);
+  back.combat.snare(2, { isMissile: true });
+  assert.equal(back.state.combat.snared, 0, 'and no web either');
+  back.combat.snare(2);
+  assert.ok(back.state.combat.snared > 0);
+
+  const fresh = alone(upTo('beastmaster', 'wind_wall.fresh_air'), [archer], { playerHp: 20 });
+  near(-hurt(fresh, arrow), fresh.state.playerMaxHp * fresh.kit.passives.windWall.healPct);
+});
+
+test('Beastmaster, Stormhawk: a wind from behind makes everyone faster, and even more after a kill', () => {
+  const weak = foe(0, 5, { hp: 1 });
+  const target = tank(0, 6);
+  const fight = alone(upTo('beastmaster', 'tailwind.second_wind'), [weak, target]);
+  const { tailwind } = fight.kit.passives;
+  const plain = alone(hunter('hungry_hawk'), []).combat.cooldownFor('attack');
+  about(fight.combat.cooldownFor('attack'), plain / (1 + tailwind.pct));
+  swing(fight, weak, 1);
+  about(fight.combat.cooldownFor('attack'), plain / (1 + tailwind.pct + tailwind.gust.pct));
+  fight.pass(tailwind.gust.seconds + 0.1);
+  about(fight.combat.cooldownFor('attack'), plain / (1 + tailwind.pct));
+});
+
+test('Beastmaster, Stormhawk: a tornado walks from one enemy to the next', () => {
+  const [close, far, boss] = [tank(0, 5, { awake: true }), tank(0, 13, { awake: true }), tank(8, 5, { awake: true, boss: true })];
+  const fight = alone(upTo('beastmaster', 'great_tornado'), [close, far, boss]);
+  const { skill2 } = fight.kit.abilities;
+  const strucks = () => [close, far, boss].map((enemy) => fight.events.filter(({ type, ability, enemy: one }) => type === 'enemy-hit' && ability?.icon === 'tornado' && one === enemy).length);
+  fight.state.actionCooldowns.skill2 = 0;
+  assert.equal(fight.use('skill2', close), 'used');
+  const [zone] = fight.state.combat.zones;
+  const from = { x: zone.x, z: zone.z };
+  fight.pass(1);
+  assert.ok(Math.abs(Math.hypot(zone.x - from.x, zone.z - from.z) - skill2.roams) < 0.3, 'by itself');
+  fight.pass(skill2.seconds - 1.2);
+  assert.ok(strucks().filter((times) => times > 0).length > 1, `${strucks()}`);
+  assert.deepEqual([boss.x, boss.z], [8, 5], 'too heavy to drag along');
+  fight.pass(0.5);
+  assert.deepEqual(fight.state.combat.zones, []);
+  const two = alone(upTo('beastmaster', 'great_tornado.two_tornadoes'), [close, far, boss]);
+  two.use('skill2', close);
+  assert.equal(two.state.combat.zones.length, 2);
 });
 
 test('Beastmaster, Sniper: the big bolt goes through everyone, harder with every body', () => {

@@ -26,7 +26,7 @@ const LIGHTS = {
   giantsAxe: { sky: 0xc0601c, ground: 0x2c1208, fill: 0.45, moon: 0xffa860, key: 0.5, fog: 0x120702, lamp: 0xff8a3a, power: 46 },
   worldBreaker: { sky: 0x8a2c08, ground: 0xff4208, fill: 0.75, moon: 0xff6a2c, key: 0.35, fog: 0x1c0601, lamp: 0xff5a14, power: 50 },
   wildHunt: { sky: 0x4a88e0, ground: 0x0c1a34, fill: 0.45, moon: 0xb4dcff, key: 0.62, fog: 0x050e20, lamp: 0x8fc8ff, power: 34 },
-  forestWrath: { sky: 0x3cb858, ground: 0x143412, fill: 0.42, moon: 0xb8ff98, key: 0.45, fog: 0x041408, lamp: 0x7fe860, power: 40 },
+  eyeOfTheStorm: { sky: 0x4a74b8, ground: 0x0a1424, fill: 0.4, moon: 0xd8ecff, key: 0.5, fog: 0x050c18, lamp: 0x9fd8ff, power: 40 },
   perfectShot: { sky: 0x4a5270, ground: 0x0a0a12, fill: 0.3, moon: 0xfff0c8, key: 0.2, fog: 0x020205, lamp: 0xfff0c0, power: 30 },
 };
 
@@ -664,61 +664,69 @@ export function createUltimateShow({
       },
     },
 
-    forestWrath: {
-      begin({ center, reach, ability, enemies }) {
-        summon(0x7fe860, 0xf0ffd0, SIGIL.thorns);
-        const over = lastBlow() + 0.6;
-        const COUNT = 16;
-        // Two around everybody, and the rest wherever there is room.
-        now.roots = Array.from({ length: COUNT }, (_, index) => {
-          const enemy = enemies[Math.floor(index / 2)];
-          const angle = index * 2.39996;
-          const distance = reach * (0.35 + 0.55 * ((index * 0.37) % 1));
-          const spot = enemy ? { x: enemy.x + Math.sin(index * 2.6) * 1.1, z: enemy.z + Math.cos(index * 2.6) * 1.1 }
-            : inside({ x: center.x + Math.sin(angle) * distance, z: center.z + Math.cos(angle) * distance });
-          return { x: spot.x, y: 0, z: spot.z, aim: enemy ? Math.atan2(enemy.x - spot.x, enemy.z - spot.z) - Math.PI / 2 : angle, size: random(0.95, 1.45) };
-        });
-        const { roots } = now;
-        const squeeze = { at: -1 };
-        now.squeeze = squeeze;
-        props.start('root', {
-          delay: ability.first * 0.6, life: over - ability.first * 0.6 + (ability.again ? ability.again.after : 0), count: COUNT, fade: 0.7, color: 0x8a9a4c, deep: 0x26301a, vein: 0xb8ff60, veins: 0.7, grain: 0.32,
-          pose(place, index, time) {
-            const root = roots[index];
-            const risen = easeOut(clamp01((time - index * 0.03) / 0.45));
-            const pressed = squeeze.at < 0 ? 0 : Math.exp(-(now ? now.time - squeeze.at : 9) * 4.5);
-            place.position.set(root.x, (risen - 1) * 3.4, root.z);
-            place.rotation.set(Math.sin(time * 1.9 + index) * 0.07, root.aim, Math.sin(time * 2.3 + index * 2) * 0.09 - pressed * 0.42);
-            place.scale.set(root.size, root.size * (1 - pressed * 0.12), root.size);
-          },
-        });
-        sigil(center, now.fit, SIGIL.thorns, 0x4fc040, { delay: ability.first * 0.5, appear: 0.8, life: over, spin: 0.12, grow: 1, alpha: 0.7, core: 0xe0ffb0 });
+    eyeOfTheStorm: {
+      begin({ reach, ability }) {
+        summon(0x9fd8ff, 0xffffff, SIGIL.ward);
+        const { center, fit } = now;
+        const over = lastBlow() + ability.again.after;
+        const delay = ability.first * 0.5;
+        const wind = { delay, life: over - delay, coarseness: 4, additive: 0.6 };
+        // The wall of the eye goes wherever the hero goes, and the storm fills the rest.
+        volume({ ...wind, follow: true, radius: ability.eye * 0.5, end: ability.eye, height: 6.5, top: 1.35, twist: 5, spin: 5.5, rise: 0.7, thickness: 0.64, rim: 0.3, color: 0xf0faff, deep: 0x3a70d0, alpha: 0.9 });
+        volume({ ...wind, follow: true, radius: ability.eye * 0.6, end: ability.eye * 1.25, height: 9, top: 1.5, twist: 7, spin: 7, rise: 0.5, thickness: 0.5, color: 0xbfdcff, deep: 0x2a4a90, alpha: 0.6 });
+        volume({ ...wind, x: center.x, z: center.z, radius: reach * 0.4, end: reach, height: 8, top: 1.15, twist: 4, spin: 2.6, rise: 0.4, thickness: 0.6, color: 0xa8c8f0, deep: 0x1c3468, alpha: 0.75 });
+        sigil(center, fit, SIGIL.cracks, 0x5a9cf0, { delay, appear: 0.8, reveal: REVEAL.spread, life: over, spin: 0.1, grow: 1, alpha: 0.32, core: 0xffffff });
       },
+      // A streak of rain, a leaf or a stone, or lightning along the wall.
       tick() {
-        motes(at(somewhere(), 0.2), 2, 0xb8ff80, { radius: 1, rise: 2, life: 1.5, tile: TILE.flame, size: 0.26, spin: 3 });
-        if (now.time < now.ability.first && now.time > now.ability.first * 0.6) {
-          const root = now.roots[Math.floor(Math.random() * now.roots.length)];
-          rocks(root, 4, { speed: 3, lift: 6, size: 0.22, color: 0x6a5a48 });
-          smoke(at(root, 0.1), 1, 0x6f7a60, { size: 1.6, alpha: 0.34, push: 2 });
+        const { hero, reach, ability, time } = now;
+        if (time < ability.first * 0.5 || time > lastBlow() + ability.again.after) return;
+        times(9, (index) => {
+          const angle = random(0, TAU);
+          const far = random(ability.eye, reach);
+          const [x, z] = [hero.x + Math.sin(angle) * far, hero.z + Math.cos(angle) * far];
+          const pace = random(11, 17);
+          if (index < 7) {
+            sprite({
+              tile: TILE.streak, facing: FACING.travel, x, y: random(0.3, 5), z, vx: Math.cos(angle) * pace, vy: random(-1, 1.5), vz: -Math.sin(angle) * pace,
+              life: 0.34, size: 0.14, end: 0.05, stretch: 9, color: 0xe8f6ff, fade: 0x5a94e0,
+            });
+          } else {
+            chunk({
+              x, y: random(0.4, 3), z, vx: Math.cos(angle) * pace * 0.8, vy: random(1, 4), vz: -Math.sin(angle) * pace * 0.8, life: 0.6, width: random(0.1, 0.24), height: random(0.16, 0.4),
+              spin: random(6, 16), leanX: random(-1, 1), leanZ: random(-1, 1), color: 0x7a8296,
+            });
+          }
+        });
+        if (Math.random() < 0.8) {
+          const angle = random(0, TAU);
+          const next = angle + random(0.4, 0.8);
+          const along = (turn) => ({ x: hero.x + Math.sin(turn) * ability.eye * 1.05, y: 0, z: hero.z + Math.cos(turn) * ability.eye * 1.05 });
+          show.arc(along(angle), along(next));
         }
       },
-      blow({ part, enemies }) {
-        const { hero, center, reach, roots, squeeze, time } = now;
-        squeeze.at = time;
+      blow({ part, index, enemies }) {
+        const { hero, center, reach, ability } = now;
         if (part === 'again') {
-          for (const root of roots) spikes(root, 7, 1, { height: 2.6, width: 0.4, life: 0.9, color: 0x9ae050 });
-          blast(center, reach, 0xc8ff90, 0x2c7a20);
-          quake();
+          // The wall bursts, and takes the room with it.
+          blast(center, reach, 0xe8f6ff, 0x3a78e0);
+          upheaval(center, reach, 0x8a94b0);
+          for (const enemy of enemies) show.lightning(enemy, 1.3);
+          sparks(at(center, 1.2), 50, 0xe4f4ff, { speed: 14, lift: 11, life: 0.9, size: 0.15, fade: 0x3a78e0 });
+          quake(1.1);
           return;
         }
-        for (const enemy of enemies) {
-          burst(at(enemy, 0.9), 1.2, 0xd8ffa0, 0x3a8a24, { life: 0.35 });
-          show.drained(at(enemy, 0), hero, 0xa8ff70, 0x3a9a30);
-        }
-        ring(hero, 2.4, 0x9bf06a, { life: 0.5 });
-        shockwave(center, reach * 0.8, 0xc8ff90, 0x2c7a20, { height: 0.8, life: 0.5, alpha: 0.5 });
-        shake(0.18, 1.2);
-        playSfx('thorn-snare');
+        // Every other time out of the sky, and else out of the wall.
+        enemies.forEach((enemy, at) => {
+          if ((index + at) % 2 === 0) show.lightning(enemy);
+          else {
+            const turn = Math.atan2(enemy.x - hero.x, enemy.z - hero.z);
+            show.arc({ x: hero.x + Math.sin(turn) * ability.eye, z: hero.z + Math.cos(turn) * ability.eye }, enemy);
+          }
+        });
+        flash(at(center, 2.4), 0xbfdcff, 1.4);
+        shake(0.12, 0.8);
+        playSfx(index % 2 === 0 ? 'thunder' : 'spark');
       },
     },
 

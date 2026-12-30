@@ -284,7 +284,7 @@ test('nothing that a skill started outlives it', () => {
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
     ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
     ['beastmaster', 'the_alpha', 'skill1'], ['beastmaster', 'stampede.and_back', 'attack'],
-    ['beastmaster', 'swinging_log', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
+    ['beastmaster', 'great_tornado', 'skill2'], ['beastmaster', 'hungry_hawk', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
   ]) {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
@@ -292,7 +292,7 @@ test('nothing that a skill started outlives it', () => {
     } = arena(upTo(heroId, entry), [enemy]);
     // The move that this skill is about.
     state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, kind, scorch }) => (
-      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'log', 'rain'].includes(kind))));
+      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'dive', 'rain'].includes(kind))));
     assert.equal(use(slot, enemy), 'used', entry);
     const zones = state.combat.zones.length;
     const over = count('zone-over');

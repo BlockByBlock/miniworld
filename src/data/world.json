@@ -3591,7 +3591,7 @@
       },
       "beastmaster": {
         "name": "Beastmaster",
-        "tagline": "Leads a wild pack, sets iron traps, or shoots one huge bolt through them all.",
+        "tagline": "Leads a wild pack, calls down a hawk and a storm, or shoots one huge bolt through them all.",
         "color": "#74c8a0",
         "portrait": "/assets/portraits/beastmaster.webp",
         "assetKey": "ranger",
@@ -3914,123 +3914,77 @@
             ]
           },
           {
-            "name": "Trapper",
+            "name": "Stormhawk",
             "style": {
-              "name": "Trapper",
-              "text": "Shot, shot, bear trap. A shot hits for {moves.shot1.damage} damage. Iron jaws hold your enemy for {moves.trap.seconds} seconds, and every shot does {moves.trap.times|once|twice|three times} the damage to it until they open.",
+              "name": "Stormhawk",
+              "text": "Shot, shot, hawk. A shot hits for {moves.shot1.damage} damage. Then your hawk dives out of the sky and hits for {moves.dive.damage} damage.",
               "moves": {
                 "shot1": {
                   "at": 1, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
                   "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-                  "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 11, "wardenDamage": 7
+                  "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
                 },
                 "shot2": {
                   "at": 2, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
                   "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-                  "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 11, "wardenDamage": 7
+                  "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
                 },
-                "trap": {
-                  "at": 3, "name": "Bear Trap", "short": "Trap", "kind": "trap", "icon": "bearTrap", "color": "#d8c9a8",
-                  "damage": 12, "wardenDamage": 7, "seconds": 3, "warden": 0.6, "times": 2, "cooldown": 0.7, "range": 9,
-                  "windup": 0.2, "recovery": 0.45, "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "trap-set"
+                "dive": {
+                  "at": 3, "name": "Hawk Strike", "short": "Hawk", "kind": "dive", "icon": "hawkStrike", "color": "#ffd9a0",
+                  "damage": 38, "wardenDamage": 23, "cooldown": 0.7, "range": 10, "windup": 0.18, "recovery": 0.45,
+                  "clip": "Spellcast_Shoot", "clipSpeed": 1.8, "sound": "hawk-cry"
                 }
               }
             },
             "ultimate": {
-              "id": "forestWrath", "name": "Wrath of the Forest", "short": "Forest", "icon": "forestWrath", "color": "#7fe08a",
+              "id": "eyeOfTheStorm", "name": "Eye of the Storm", "short": "Storm", "icon": "eyeOfTheStorm", "color": "#9fd8ff",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
-              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1, "count": 6, "every": 1,
-              "again": { "after": 1, "pct": 0.3 }, "stun": { "seconds": 1.2, "warden": 0.3 }, "lifestealPct": 0.12,
-              "description": "Giant roots burst out of the floor and crush everyone for {count} seconds, until thorns burst out of every root. What they lose heals you and your beasts. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1, "count": 12, "every": 0.5,
+              "again": { "after": 0.6, "pct": 0.3 }, "eye": 3.8, "stun": { "seconds": 0.7, "warden": 0.2 },
+              "description": "The whole room becomes one storm, and you stand still in the middle of it. Nothing gets in to you, while wind and lightning tear at everyone outside {count} times, until the storm bursts. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
             },
             "skills": [
               {
-                "id": "poison_bolts", "name": "Poison Bolts", "icon": "poisonBolts", "row": 0,
-                "text": "Every shot leaves poison: {venom.damage} damage over {venom.seconds} seconds. It works {venom.heldTimes} times as fast on whoever is held.",
+                "id": "hungry_hawk", "name": "Hungry Hawk", "icon": "hungryHawk", "row": 0,
+                "text": "Your hawk hunts by itself, too. Every {hungry.every} seconds it dives at an enemy for {hungry.damage} damage.",
                 "levels": [
-                  { "passives": { "venom": { "damage": 10, "seconds": 4, "heldTimes": 2.2 } } },
-                  { "passives": { "venom": { "damage": 19 } } }
+                  { "passives": { "hungry": { "damage": 14, "wardenDamage": 8, "every": 4 } } },
+                  { "passives": { "hungry": { "damage": 19, "wardenDamage": 11, "every": 3.2 } } }
                 ],
                 "versions": [
                   {
-                    "id": "strong_poison", "name": "Black Poison",
-                    "text": "Every shot leaves poison: {venom.damage} damage over {venom.seconds} seconds. It works {venom.heldTimes} times as fast on whoever is held.",
-                    "levels": [{ "passives": { "venom": { "damage": 36 } } }]
+                    "id": "never_full", "name": "Never Full",
+                    "text": "Your hawk hunts by itself, too, and never has enough. Every {hungry.every} seconds it dives at an enemy for {hungry.damage} damage.",
+                    "levels": [{ "passives": { "hungry": { "every": 1.6 } } }]
                   },
                   {
-                    "id": "catching", "name": "It Spreads",
-                    "text": "Every shot leaves poison: {venom.damage} damage over {venom.seconds} seconds. It works {venom.heldTimes} times as fast on whoever is held. When a poisoned enemy falls, everyone within {venom.spreads} metres is poisoned, too.",
-                    "levels": [{ "passives": { "venom": { "damage": 23, "spreads": 5 } } }]
+                    "id": "shared_catch", "name": "Shared Catch",
+                    "text": "Your hawk hunts by itself, too. Every {hungry.every} seconds it dives at an enemy for {hungry.damage} damage, and brings you {hungry.healPct%} of your health.",
+                    "levels": [{ "passives": { "hungry": { "damage": 26, "wardenDamage": 16, "healPct": 0.015 } } }]
                   }
                 ]
               },
               {
-                "id": "watch_your_step", "name": "Watch Your Step", "icon": "watchYourStep", "row": 0,
-                "text": "Whoever comes within {mines.reach} metres of you steps into a trap that was already there. It deals {mines.damage} damage and holds them for {mines.seconds} seconds. Your shots do {mines.times|once|twice|three times} the damage to whoever is held. The next one is ready after {mines.wait} seconds.",
+                "id": "storm_wolf", "name": "Storm Wolf", "icon": "stormWolf", "row": 0,
+                "text": "Your wolf is full of lightning. Every bite sparks over to the enemy next to it, for {stormWolf.damage} damage.",
                 "levels": [
-                  {
-                    "passives": {
-                      "mines": {
-                        "damage": 23, "wardenDamage": 14, "reach": 5.5, "seconds": 1.6, "warden": 0.39, "times": 2, "wait": 6
-                      }
-                    }
-                  },
-                  { "passives": { "mines": { "damage": 41, "wardenDamage": 24, "wait": 4.5 } } }
+                  { "passives": { "stormWolf": { "damage": 7, "wardenDamage": 4, "count": 1, "radius": 4.5 } } },
+                  { "passives": { "stormWolf": { "damage": 11, "wardenDamage": 7 } } }
                 ],
                 "versions": [
                   {
-                    "id": "traps_everywhere", "name": "Traps Everywhere",
-                    "text": "Whoever comes within {mines.reach} metres of you steps into a trap that was already there. It deals {mines.damage} damage and holds them for {mines.seconds} seconds. Your shots do {mines.times|once|twice|three times} the damage to whoever is held. The next one is ready after only {mines.wait} seconds.",
-                    "levels": [{ "passives": { "mines": { "wait": 1.5, "damage": 44, "wardenDamage": 26 } } }]
+                    "id": "one_to_the_next", "name": "From One to the Next",
+                    "text": "Your wolf is full of lightning. Every bite sparks over to {stormWolf.count|one|two|three} enemies around it, for {stormWolf.damage} damage each.",
+                    "levels": [{ "passives": { "stormWolf": { "damage": 12, "wardenDamage": 7, "count": 3 } } }]
                   },
                   {
-                    "id": "rusty_spikes", "name": "Long Teeth",
-                    "text": "Whoever comes within {mines.reach} metres of you steps into a trap that was already there. It deals {mines.damage} damage and holds them for {mines.seconds} seconds. Your shots do {mines.times|once|twice|three times} the damage to whoever is held. The next one is ready after {mines.wait} seconds.",
-                    "levels": [{ "passives": { "mines": { "damage": 128, "wardenDamage": 77, "seconds": 2.6, "warden": 0.7 } } }]
-                  }
-                ]
-              },
-              {
-                "id": "good_dog", "name": "Good Dog", "icon": "goodDog", "row": 0,
-                "text": "Your wolf leaps at whoever is caught, and bites {goodDog.times} times as hard while they are held.",
-                "levels": [{ "passives": { "goodDog": { "times": 1.3 } } }, { "passives": { "goodDog": { "times": 1.6 } } }],
-                "versions": [
-                  {
-                    "id": "best_dog", "name": "The Best Dog",
-                    "text": "Your wolf leaps at whoever is caught, and bites {goodDog.times} times as hard while they are held.",
-                    "levels": [{ "passives": { "goodDog": { "times": 2.3 } } }]
-                  },
-                  {
-                    "id": "puppy", "name": "It Has a Friend",
-                    "text": "You have two wolves now. They leap at whoever is caught, and bite {goodDog.times} times as hard while they are held.",
-                    "levels": [
-                      { "passives": { "goodDog": { "times": 1.6 } }, "companions": ["secondWolf"], "companionStats": {} }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": "loaded_trap", "name": "Loaded Trap", "icon": "loadedTrap", "row": 1,
-                "text": "When an enemy dies while it is held, the trap blows up. It hits everyone within {loaded.radius} metres for {loaded.damage} damage.",
-                "levels": [
-                  { "passives": { "loaded": { "damage": 26, "wardenDamage": 16, "radius": 3.5 } } },
-                  { "passives": { "loaded": { "damage": 46, "wardenDamage": 28 } } }
-                ],
-                "versions": [
-                  {
-                    "id": "more_powder", "name": "More Powder",
-                    "text": "When an enemy dies while it is held, the trap blows up. It hits everyone within {loaded.radius} metres for {loaded.damage} damage.",
-                    "levels": [{ "passives": { "loaded": { "damage": 81, "wardenDamage": 49, "radius": 5.5 } } }]
-                  },
-                  {
-                    "id": "full_of_traps", "name": "Full of Traps",
-                    "text": "When an enemy dies while it is held, the trap blows up. It hits everyone within {loaded.radius} metres for {loaded.damage} damage, and small traps hold all of them for {loaded.catches.seconds} seconds.",
+                    "id": "standing_still", "name": "Thunderstruck",
+                    "text": "Your wolf is full of lightning. Every bite sparks over to the enemy next to it, for {stormWolf.damage} damage. One spark in three stuns them for {stormWolf.stun.seconds} seconds.",
                     "levels": [
                       {
                         "passives": {
-                          "loaded": {
-                            "damage": 49, "wardenDamage": 30, "radius": 4.2,
-                            "catches": { "seconds": 1.3, "warden": 0.26, "times": 2 }
+                          "stormWolf": {
+                            "damage": 16, "wardenDamage": 10, "stun": { "chance": 0.34, "seconds": 0.9, "warden": 0.2 }
                           }
                         }
                       }
@@ -4039,124 +3993,161 @@
                 ]
               },
               {
-                "id": "the_big_net", "name": "The Big Net", "icon": "bigNet", "row": 1,
-                "text": "A net falls on the whole room. It holds everyone for {skill2.seconds} seconds, and your shots do {skill2.times|once|twice|three times} the damage to all of them. Ready again after {skill2.cooldown} seconds.",
+                "id": "headwind", "name": "Headwind", "icon": "headwind", "row": 0,
+                "text": "Everyone who walks toward you has the wind in their face. They come {headwind.pct%} slower.",
+                "levels": [
+                  { "passives": { "headwind": { "pct": 0.3 } } },
+                  { "passives": { "headwind": { "pct": 0.45 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "no_way_forward", "name": "No Way Forward",
+                    "text": "Everyone who walks toward you has a gale in their face. They come {headwind.pct%} slower.",
+                    "levels": [{ "passives": { "headwind": { "pct": 0.7 } } }]
+                  },
+                  {
+                    "id": "cutting_wind", "name": "Cutting Wind",
+                    "text": "Everyone who walks toward you has the wind in their face. They come {headwind.pct%} slower, and it cuts everyone in the room for {headwind.cuts.damage} damage every second.",
+                    "levels": [
+                      {
+                        "passives": {
+                          "headwind": { "pct": 0.5, "cuts": { "damage": 4, "wardenDamage": 2, "every": 1 } }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "thunder", "name": "Thunder", "icon": "thunder", "row": 1,
+                "text": "Every {thunder.every} seconds lightning strikes an enemy, wherever they stand, for {thunder.damage} damage.",
+                "levels": [
+                  { "passives": { "thunder": { "damage": 22, "wardenDamage": 13, "every": 3 } } },
+                  { "passives": { "thunder": { "damage": 29, "wardenDamage": 17, "every": 2.5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "chain_lightning", "name": "Chain Lightning",
+                    "text": "Every {thunder.every} seconds lightning strikes an enemy, wherever they stand, for {thunder.damage} damage, and jumps to {thunder.jumps|one|two|three} more close to them.",
+                    "levels": [{ "passives": { "thunder": { "jumps": 2, "radius": 6 } } }]
+                  },
+                  {
+                    "id": "thunderstorm", "name": "Thunderstorm",
+                    "text": "The storm is right above you. Every {thunder.every} seconds lightning strikes an enemy, wherever they stand, for {thunder.damage} damage.",
+                    "levels": [{ "passives": { "thunder": { "every": 1.2 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "great_tornado", "name": "Great Tornado", "icon": "tornado", "row": 1,
+                "text": "A tornado walks from enemy to enemy by itself for {skill2.seconds} seconds. It drags them along and hits everyone in it for {skill2.damage} damage twice a second. Ready again after {skill2.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill2": {
-                        "name": "The Big Net", "short": "Net", "kind": "net", "icon": "bigNet", "color": "#e8d8b0", "damage": 12,
-                        "wardenDamage": 7, "seconds": 2.6, "warden": 0.8, "times": 2, "cooldown": 29, "range": 0, "windup": 0.22,
-                        "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "net"
+                        "name": "Great Tornado", "short": "Tornado", "kind": "zone", "icon": "tornado", "color": "#bfe6ff",
+                        "at": "target", "damage": 7, "wardenDamage": 4, "seconds": 7, "every": 0.5, "radius": 2.6, "roams": 3,
+                        "pull": 2.6, "cooldown": 29, "range": 10, "windup": 0.22, "recovery": 0.45, "clip": "Spellcast_Raise",
+                        "clipSpeed": 2.4, "sound": "tornado"
                       }
                     }
                   },
-                  { "abilities": { "skill2": { "damage": 23, "wardenDamage": 14, "cooldown": 24 } } }
+                  { "abilities": { "skill2": { "damage": 10, "wardenDamage": 6, "cooldown": 24 } } }
                 ],
                 "versions": [
                   {
-                    "id": "heavy_net", "name": "Nobody Leaves",
-                    "text": "A net falls on the whole room. It holds everyone for {skill2.seconds} seconds, and your shots do {skill2.times|once|twice|three times} the damage to all of them.",
-                    "levels": [{ "abilities": { "skill2": { "seconds": 5.2, "warden": 1.4 } } }]
+                    "id": "two_tornadoes", "name": "Two of Them",
+                    "text": "Two tornadoes walk from enemy to enemy by themselves for {skill2.seconds} seconds. They drag them along and hit everyone in them for {skill2.damage} damage twice a second.",
+                    "levels": [{ "abilities": { "skill2": { "count": 2 } } }]
                   },
                   {
-                    "id": "barbed_net", "name": "Barbed Net",
-                    "text": "A net full of hooks falls on the whole room. It holds everyone for {skill2.seconds} seconds and makes them bleed for {skill2.bleed.damage} damage. Your shots do {skill2.times|once|twice|three times} the damage to all of them.",
-                    "levels": [{ "abilities": { "skill2": { "seconds": 2.9, "bleed": { "damage": 75, "seconds": 4.5 } } } }]
-                  }
-                ]
-              },
-              {
-                "id": "scarecrow", "name": "Scarecrow", "icon": "scarecrow", "row": 1,
-                "text": "In every fight a scarecrow stands between you and your enemies. They attack it instead of you. When it falls, a new one stands up after {standIn.wait} seconds.",
-                "levels": [
-                  { "passives": { "standIn": { "count": 1, "wait": 12 } }, "companions": ["scarecrow"], "companionStats": {} },
-                  { "passives": { "standIn": { "wait": 8 } }, "companionStats": { "scarecrow": { "maxHpPct": 0.42 } } }
-                ],
-                "versions": [
-                  {
-                    "id": "gunpowder", "name": "Full of Gunpowder",
-                    "text": "In every fight a scarecrow stands between you and your enemies. They attack it instead of you. When it falls, it blows up for {standIn.blast.damage} damage to everyone within {standIn.blast.radius} metres, and a new one stands up after {standIn.wait} seconds.",
+                    "id": "monster_tornado", "name": "As Big as a House",
+                    "text": "A tornado as big as a house walks from enemy to enemy by itself for {skill2.seconds} seconds. It drags them along and hits everyone in it for {skill2.damage} damage twice a second.",
                     "levels": [
-                      { "passives": { "standIn": { "wait": 6, "blast": { "damage": 87, "wardenDamage": 52, "radius": 4.5 } } } }
-                    ]
-                  },
-                  {
-                    "id": "scarecrow_family", "name": "Two of Them",
-                    "text": "In every fight two scarecrows stand between you and your enemies. They attack them instead of you. When one falls, a new one stands up after {standIn.wait} seconds.",
-                    "levels": [
-                      {
-                        "passives": { "standIn": { "count": 2, "wait": 5 } },
-                        "companionStats": { "scarecrow": { "maxHpPct": 0.7 } }
-                      }
+                      { "abilities": { "skill2": { "radius": 4.2, "seconds": 10, "damage": 12, "wardenDamage": 7 } } }
                     ]
                   }
                 ]
               },
               {
-                "id": "swinging_log", "name": "Swinging Log", "icon": "swingingLog", "row": 2, "onlyWith": [],
-                "text": "After the trap, a tree trunk swings down into whoever is held, for {moves.log.damage} damage.",
+                "id": "wind_wall", "name": "Wind Wall", "icon": "windWall", "row": 1,
+                "text": "A wall of wind is always around you. Arrows and spells from afar do {windWall.pct%} less damage to you. Blows, and whatever bosses and big enemies do, still get through.",
                 "levels": [
-                  {
-                    "style": {
-                      "moves": {
-                        "log": {
-                          "at": 5, "name": "Swinging Log", "short": "Log", "kind": "log", "icon": "swingingLog",
-                          "color": "#c89a5a", "damage": 45, "wardenDamage": 27, "count": 1, "cooldown": 0.9, "range": 9,
-                          "windup": 0.24, "recovery": 0.5, "clip": "Cheer", "clipSpeed": 2.2, "sound": "log"
-                        }
-                      }
-                    }
-                  },
-                  { "style": { "moves": { "log": { "damage": 75, "wardenDamage": 45 } } } }
+                  { "passives": { "windWall": { "pct": 0.4 } } },
+                  { "passives": { "windWall": { "pct": 0.7 } } }
                 ],
                 "versions": [
                   {
-                    "id": "from_both_sides", "name": "From Both Sides",
-                    "text": "After the trap, two tree trunks swing down into whoever is held, for {moves.log.damage} damage each.",
-                    "levels": [{ "style": { "moves": { "log": { "damage": 66, "wardenDamage": 40, "count": 2 } } } }]
+                    "id": "back_to_sender", "name": "Back to Sender",
+                    "text": "A wall of wind is always around you. No arrow and no spell from afar gets through it any more. It throws them back for {windWall.back.damage} damage. Blows, and whatever bosses and big enemies do, still get through.",
+                    "levels": [
+                      { "passives": { "windWall": { "pct": 1, "back": { "damage": 36, "wardenDamage": 22 } } } }
+                    ]
                   },
                   {
-                    "id": "whole_tree", "name": "The Whole Tree",
-                    "text": "After the trap, a whole tree swings down into whoever is held, and into everyone within {moves.log.radius} metres, for {moves.log.damage} damage.",
-                    "levels": [{ "style": { "moves": { "log": { "damage": 99, "wardenDamage": 59, "radius": 4 } } } }]
+                    "id": "fresh_air", "name": "Fresh Air",
+                    "text": "A wall of wind is always around you. No arrow and no spell from afar gets through it any more, and each of them heals you by {windWall.healPct%} of your health instead. Blows, and whatever bosses and big enemies do, still get through.",
+                    "levels": [{ "passives": { "windWall": { "pct": 1, "healPct": 0.03 } } }]
                   }
                 ]
               },
               {
-                "id": "big_game", "name": "Big Game", "icon": "bigGame", "row": 2,
-                "text": "Traps hold bosses and big enemies {bigGame.longer} times as long, and your shots do {bigGame.times} times the damage to them until the jaws open.",
+                "id": "marked_prey", "name": "Marked Prey", "icon": "markedPrey", "row": 2, "onlyWith": ["hungry_hawk"],
+                "text": "Whoever your hawk has struck takes {marked.pct%} more damage from everything for {marked.seconds} seconds.",
                 "levels": [
-                  { "passives": { "bigGame": { "longer": 1.5, "times": 2.7 } } },
-                  { "passives": { "bigGame": { "longer": 2, "times": 3 } } }
+                  { "passives": { "marked": { "pct": 0.12, "seconds": 4, "warden": 4 } } },
+                  { "passives": { "marked": { "pct": 0.2 } } }
                 ],
                 "versions": [
                   {
-                    "id": "elephant_gun", "name": "Nothing Too Big",
-                    "text": "Traps hold bosses and big enemies {bigGame.longer} times as long, and your shots do {bigGame.times} times the damage to them until the jaws open.",
-                    "levels": [{ "passives": { "bigGame": { "times": 4 } } }]
+                    "id": "whole_flock", "name": "The Whole Flock",
+                    "text": "Whoever your hawk has struck, and everyone within {marked.radius} metres of them, takes {marked.pct%} more damage from everything for {marked.seconds} seconds.",
+                    "levels": [{ "passives": { "marked": { "pct": 0.24, "radius": 4.5 } } }]
+                  },
+                  {
+                    "id": "easy_prey", "name": "Easy Prey",
+                    "text": "Whoever your hawk has struck takes {marked.pct%} more damage from everything for {marked.seconds} seconds.",
+                    "levels": [{ "passives": { "marked": { "pct": 0.4 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "tailwind", "name": "Tailwind", "icon": "tailwind", "row": 2,
+                "text": "The wind is behind you, always. You, your hawk, and your animals attack {tailwind.pct%} faster.",
+                "levels": [
+                  { "passives": { "tailwind": { "pct": 0.1 } } },
+                  { "passives": { "tailwind": { "pct": 0.17 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "full_sails", "name": "Full Sails",
+                    "text": "The wind is behind you, always. You, your hawk, and your animals attack {tailwind.pct%} faster.",
+                    "levels": [{ "passives": { "tailwind": { "pct": 0.3 } } }]
+                  },
+                  {
+                    "id": "second_wind", "name": "Gust",
+                    "text": "The wind is behind you, always. You, your hawk, and your animals attack {tailwind.pct%} faster, and another {tailwind.gust.pct%} faster for {tailwind.gust.seconds} seconds after every enemy that falls.",
+                    "levels": [{ "passives": { "tailwind": { "pct": 0.2, "gust": { "pct": 0.35, "seconds": 3 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "big_prey", "name": "Big Prey", "icon": "bigPrey", "row": 2, "onlyWith": ["hungry_hawk"],
+                "text": "Your hawk likes them big. Every strike also takes {bigPrey.pct%} of their full health from big enemies, and {bigPrey.bossPct%} from bosses.",
+                "levels": [
+                  { "passives": { "bigPrey": { "pct": 0.015, "bossPct": 0.004 } } },
+                  { "passives": { "bigPrey": { "pct": 0.025, "bossPct": 0.006 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "nothing_too_big", "name": "Nothing Too Big",
+                    "text": "Your hawk likes them big. Every strike also takes {bigPrey.pct%} of their full health from big enemies, and {bigPrey.bossPct%} from bosses.",
+                    "levels": [{ "passives": { "bigPrey": { "pct": 0.05, "bossPct": 0.011 } } }]
                   },
                   {
                     "id": "trophies", "name": "Trophies",
-                    "text": "Traps hold bosses and big enemies {bigGame.longer} times as long, and your shots do {bigGame.times} times the damage to them. Every one of them that falls makes you {bigGame.trophyPct%} stronger for the rest of the run, up to {bigGame.mostTrophies} times.",
-                    "levels": [{ "passives": { "bigGame": { "trophyPct": 0.015, "mostTrophies": 15 } } }]
-                  }
-                ]
-              },
-              {
-                "id": "smoke", "name": "Smoke", "icon": "smoke", "row": 2,
-                "text": "When something hits you, smoke bursts out, and nobody can find you for {smoke.seconds} seconds. Ready again after {smoke.wait} seconds.",
-                "levels": [{ "passives": { "smoke": { "seconds": 1.2, "wait": 11 } } }, { "passives": { "smoke": { "wait": 7 } } }],
-                "versions": [
-                  {
-                    "id": "thick_smoke", "name": "Thick Smoke",
-                    "text": "When something hits you, smoke bursts out, and nobody can find you for {smoke.seconds} seconds. Ready again after {smoke.wait} seconds.",
-                    "levels": [{ "passives": { "smoke": { "seconds": 2.4 } } }]
-                  },
-                  {
-                    "id": "out_of_nowhere", "name": "Out of Nowhere",
-                    "text": "When something hits you, smoke bursts out, and nobody can find you for {smoke.seconds} seconds. Until it is gone, your shots hit {smoke.harderPct%} harder. Ready again after {smoke.wait} seconds.",
-                    "levels": [{ "passives": { "smoke": { "seconds": 1.5, "harderPct": 0.46 } } }]
+                    "text": "Your hawk likes them big. Every strike also takes {bigPrey.pct%} of their full health from big enemies, and {bigPrey.bossPct%} from bosses. Every one of them that falls makes your hawk {bigPrey.trophyPct%} stronger for the rest of the run, up to {bigPrey.mostTrophies} times.",
+                    "levels": [{ "passives": { "bigPrey": { "trophyPct": 0.05, "mostTrophies": 15 } } }]
                   }
                 ]
               }
@@ -4460,7 +4451,7 @@
       "wolf": {
         "name": "Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf", "height": 1.15,
         "color": "#b9c4d6", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7, "attackCooldown": 1.1,
-        "windup": 0.3, "from": "start",
+        "windup": 0.3,
         "clips": {
           "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
         }
@@ -4468,7 +4459,7 @@
       "secondWolf": {
         "name": "Second Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf",
         "height": 1.15, "color": "#d8b9c4", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7,
-        "attackCooldown": 1.1, "windup": 0.3, "from": "start",
+        "attackCooldown": 1.1, "windup": 0.3,
         "clips": {
           "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
         }
@@ -4476,7 +4467,7 @@
       "thirdWolf": {
         "name": "Third Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf",
         "height": 1.15, "color": "#c4d8b9", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7,
-        "attackCooldown": 1.1, "windup": 0.3, "from": "start",
+        "attackCooldown": 1.1, "windup": 0.3,
         "clips": {
           "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
         }
@@ -4485,7 +4476,7 @@
         "name": "Bull", "role": "striker", "description": "Charges through your enemies and throws them into the air.",
         "assetKey": "bull", "height": 1.5, "color": "#d9a27c", "maxHp": 85, "damage": 18, "wardenDamage": 14, "speed": 4.6,
         "attackRange": 5.5, "attackCooldown": 2.4, "windup": 0.4,
-        "charge": { "length": 8, "width": 1.8, "stun": { "seconds": 1, "warden": 0.25 } }, "from": "start",
+        "charge": { "length": 8, "width": 1.8, "stun": { "seconds": 1, "warden": 0.25 } },
         "clips": {
           "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left",
           "death": "Death"
@@ -4494,22 +4485,16 @@
       "stag": {
         "name": "Stag", "role": "healer", "description": "Stays close and heals whoever is hurt.", "assetKey": "stag",
         "height": 1.95, "color": "#d8c79a", "maxHp": 60, "healPct": 0.05, "speed": 4.6, "attackCooldown": 2.5, "windup": 0.4,
-        "from": "start",
         "clips": {
           "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left",
           "death": "Death"
         }
-      },
-      "scarecrow": {
-        "name": "Scarecrow", "role": "decoy", "description": "Enemies attack it instead of you.", "assetKey": "scarecrow",
-        "height": 2.1, "color": "#e0b050", "maxHp": 110, "taunts": 9, "from": "skill"
       },
       "iceGolem": {
         "name": "Ice Golem", "role": "protector",
         "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
         "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
         "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
-        "from": "start",
         "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
       },
       "secondGolem": {
@@ -4517,7 +4502,6 @@
         "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
         "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
         "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
-        "from": "start",
         "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
       }
     }

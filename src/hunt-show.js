@@ -5,19 +5,22 @@ import {
 } from './spell-strokes.js';
 
 // What the skills of a Beastmaster look like, keyed like the other effects by an
-// ability's `icon`, and what they leave behind. hunt-props.js moves the traps, the log,
-// the bolts, and the herd; this is the dust, the sparks, and the smoke around them.
+// ability's `icon`, and what they leave behind. hunt-props.js moves the hawk, the bolts,
+// and the herd; this is the wind, the dust, the sparks, and the lightning.
 
 const WILD = 0xffa050;
 const GOLD = 0xffd890;
 const PALE = 0xfff4d8;
 const BRASS = 0xc08830;
 const DUST = 0x9d8f7c;
-const IRON = 0xdfe4f4;
+const SPARK = 0xe4f4ff;
+const STORM = 0x7cc4ff;
+const DEEP_STORM = 0x2a62d8;
+const WIND = 0xd8ecff;
+// How long one piece of a tornado goes before the next.
+const WIND_SECONDS = 0.18;
 const GHOST = 0xb8ffdc;
 const DEEP_GHOST = 0x178a5c;
-const VENOM = 0xa8f04a;
-const DEEP_VENOM = 0x3f8a10;
 const CHEST = 1.1;
 
 export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
@@ -31,9 +34,8 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
     howl: (hero, hand, windup) => gather(at(hero, 1.5), windup, WILD, { count: 8, reach: 1.3 }),
     stampede: (hero, hand, windup) => gather(at(hero, 0.6), windup, GHOST, { count: 14, reach: 2.4 }),
     alpha: (hero, hand, windup) => gather(at(hero, 1.4), windup, GOLD, { count: 14, reach: 1.8, tile: TILE.star }),
-    bearTrap: quick(IRON),
-    swingingLog: quick(0xd8a868, 8),
-    bigNet: quick(PALE, 14),
+    hawkStrike: quick(GOLD, 8),
+    tornado: (hero, hand, windup) => gather(at(hero, 1.2), windup, WIND, { count: 14, reach: 2, tile: TILE.swirl }),
     bigBolt: quick(GOLD, 12),
     giantCrossbow: (hero, hand, windup) => gather(at(hero, 1.4), windup, GOLD, { count: 14, reach: 1.8, tile: TILE.star }),
     rainOfBolts: (hero, hand, windup) => gather(at(hero, 1.8), windup, GOLD, { count: 14, reach: 1.4, tile: TILE.star }),
@@ -46,16 +48,13 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       ring(hero, 2.4, GOLD, { life: 0.4 });
       sparks(at(hero, 1.6), 10, GOLD, { speed: 4, lift: 6 });
     },
-    bearTrap({ hero, yaw }) {
-      flare(ahead(hero, yaw, 0.8, 1), 1.1, IRON, { life: 0.14 });
+    // An arm goes up, and the hawk has seen it.
+    hawkStrike({ hero, yaw }) {
+      flare(ahead(hero, yaw, 0.7, 1.5), 1.1, GOLD, { life: 0.14 });
     },
-    swingingLog({ hero, yaw }) {
-      flare(ahead(hero, yaw, 0.8, 1.6), 1.3, GOLD, { life: 0.16 });
-    },
-    bigNet({ hero }) {
-      ring(hero, 5, PALE, { life: 0.5, alpha: 0.6 });
-      sigil(hero, 2.2, SIGIL.thorns, 0xe8d0a0, { appear: 0.12, life: 0.7, spin: 1.6, core: 0xffffff, alpha: 0.5 });
-      sparks(at(hero, 2), 14, PALE, { speed: 7, lift: 6, life: 0.4 });
+    tornado({ hero }) {
+      ring(hero, 3, WIND, { life: 0.45, alpha: 0.7 });
+      flash(at(hero, 1.6), STORM, 0.8);
     },
     // It lands in front of the hero a moment later.
     giantCrossbow({ hero, yaw, ability }) {
@@ -155,42 +154,93 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       sparks(body, 9, GHOST, { speed: 6, lift: 6, fade: DEEP_GHOST });
     },
 
-    // --- traps ---
+    // --- the hawk and the storm ---
 
-    trapSnapped(position) {
-      ring(position, 1.4, IRON, { life: 0.3 });
-      sparks(at(position, 0.5), 16, 0xffe0b0, { speed: 6, lift: 5, life: 0.4, fade: 0xe08030 });
-      flare(at(position, 0.6), 2.2, 0xffffff, { tile: TILE.burst, life: 0.14 });
-      smoke(at(position, 0.1), 3, DUST, { size: 0.9, push: 2, alpha: 0.3 });
-      floorGlow(position, 1, 0xffb060, { life: 0.4, alpha: 0.4 });
+    // A line of light where it came down, and feathers.
+    struckFromAbove(position, isBig) {
+      const body = at(position, 0.9);
+      const size = isBig ? 1.5 : 1;
+      times(3, (index) => sprite({
+        tile: TILE.crescent, ...body, delay: index * 0.03, life: 0.22, size: 0.9 * size, end: 2.3 * size, turn: (index / 3) * TAU + random(-0.3, 0.3), color: 0xffffff, fade: 0xffb050,
+      }));
+      burst(body, 0.5 * size, PALE, 0xc07828, { life: 0.2, additive: 0.3 });
+      sparks(body, 10, GOLD, { speed: 6, lift: 5, fade: 0xd06a10 });
+      ring(position, 1.5 * size, GOLD, { life: 0.3 });
+      smoke(at(position, 0.1), 3, DUST, { size: 0.9, push: 2.2, alpha: 0.28 });
+      shards(body, 5, { out: 2.4, up: [1.5, 4], life: [0.6, 1.1], width: 0.05, height: 0.3, gravity: 5, spin: [4, 10], color: 0xc98a44 });
+      if (isBig) flash(body, GOLD, 0.7);
     },
-    // It has lain there all along.
-    steppedIn(position) {
-      sigil(position, 1.2, SIGIL.thorns, 0xff9040, { reveal: REVEAL.whole, life: 0.7, grow: 1.2, core: PALE });
-      rocks(position, 5, { speed: 3.4, lift: 4, size: 0.12 });
-      effects.trapSnapped(position);
-    },
-    netFell(enemies) {
-      const delay = 0.22;
-      for (const enemy of enemies) {
-        ring(enemy, 1.5, PALE, { life: 0.35, delay });
-        smoke(at(enemy, 0.1), 3, DUST, { size: 1, push: 2, alpha: 0.32, delay });
-        sparks(at(enemy, 0.4), 5, PALE, { speed: 4, lift: 2, delay });
+    // From the clouds down to the floor, thicker at its foot.
+    lightning(position, size = 1) {
+      const { x, z } = position;
+      for (const [y, height, width] of [[2.3, 4.6, 2.4], [6.8, 4.6, 1.9]]) {
+        for (const [life, wide, color] of [[0.26, 1.5, STORM], [0.17, 0.8, 0xffffff]]) {
+          sprite({ tile: TILE.bolt, facing: FACING.upright, x, y, z, life, size: width * wide * size, end: width * wide * size * 0.8, stretch: height / (width * wide * size), color, fade: DEEP_STORM });
+        }
       }
+      const body = at(position, 0.9);
+      flare(body, 2.8 * size, 0xffffff, { tile: TILE.burst, life: 0.14 });
+      sprite({ tile: TILE.arcs, ...body, life: 0.34, size: 1.2 * size, end: 2.4 * size, turn: random(0, TAU), color: STORM });
+      sigil(position, 1.5 * size, SIGIL.cracks, STORM, { reveal: REVEAL.spread, appear: 0.06, life: 0.6, turn: random(0, TAU), core: 0xffffff });
+      ring(position, 1.7 * size, SPARK, { life: 0.3 });
+      sparks(body, 9, SPARK, { speed: 7, lift: 6, fade: DEEP_STORM });
     },
-    // The end of a log that weighs as much as a horse.
-    logHit(position, radius, turn) {
-      const body = at(position, 1);
-      const size = radius > 0 ? 1.5 : 1;
-      flare(body, 3.4 * size, PALE, { tile: TILE.burst, life: 0.18 });
-      burst(body, 1.15 * size, PALE, 0x9a5a20, { life: 0.3, additive: 0.6 });
-      shockwave(position, Math.max(2.2, radius), 0xf0d0a0, 0x7a4a1c, { height: 1.1 });
-      shards(body, 14, { out: 6, up: [1.5, 7], life: [0.5, 0.9], width: 0.07, height: 0.42, gravity: 13, spin: [6, 16], color: 0xc89a60 });
-      sparks(body, 10, 0xffe0b0, { speed: 8, lift: 4, yaw: turn, spread: 1.6 });
-      rocks(position, 6, { speed: 5, lift: 5, size: 0.17 });
-      smoke(at(position, 0.1), 5, DUST, { size: 1.4, push: 3.4, alpha: 0.32 });
-      flash(body, 0xffc880, 0.9 * size);
+    thundered(position) {
+      effects.lightning(position);
+      flash(at(position, 2.4), STORM, 1.6);
     },
+    // A small bolt from one body to another.
+    arc(from, to) {
+      const [dx, dz] = [to.x - from.x, to.z - from.z];
+      const length = Math.hypot(dx, dz) || 1;
+      for (const [life, width, color] of [[0.24, 1.1, STORM], [0.16, 0.6, 0xffffff]]) {
+        sprite({
+          tile: TILE.bolt, facing: FACING.travel, x: from.x + dx / 2, y: 0.95, z: from.z + dz / 2, vx: (dx / length) * 0.02, vz: (dz / length) * 0.02,
+          life, size: width, end: width * 0.7, stretch: length / width, color, fade: DEEP_STORM,
+        });
+      }
+      sprite({ tile: TILE.arcs, ...at(to, 0.95), life: 0.26, size: 0.7, end: 1.5, turn: random(0, TAU), color: SPARK, fade: DEEP_STORM });
+      sparks(at(to, 0.9), 4, SPARK, { speed: 4, lift: 4, life: 0.35, fade: DEEP_STORM });
+    },
+    // The wind comes from the hero, and has something sharp in it.
+    windCut(hero, position) {
+      const turn = Math.atan2(position.x - hero.x, position.z - hero.z);
+      const body = at(position, 0.9);
+      sprite({
+        tile: TILE.streak, facing: FACING.travel, x: body.x - Math.sin(turn) * 0.9, y: body.y, z: body.z - Math.cos(turn) * 0.9, vx: Math.sin(turn) * 8, vz: Math.cos(turn) * 8,
+        life: 0.22, size: 0.16, end: 0.06, stretch: 8, color: 0xffffff, fade: WIND,
+      });
+      sprite({ tile: TILE.crescent, ...body, life: 0.2, size: 0.5, end: 1.2, turn: random(0, TAU), color: WIND, alpha: 0.8 });
+    },
+    // It blows past them all the time, a few streaks a second.
+    windInTheFace(hero, position) {
+      if (Math.random() > 0.16) return;
+      const [dx, dz] = [position.x - hero.x, position.z - hero.z];
+      const length = Math.hypot(dx, dz) || 1;
+      sprite({
+        tile: TILE.streak, facing: FACING.travel, x: position.x - (dx / length) * 1.3 + random(-0.6, 0.6), y: random(0.4, 1.8), z: position.z - (dz / length) * 1.3 + random(-0.6, 0.6), vx: (dx / length) * 6, vz: (dz / length) * 6,
+        life: 0.4, size: 0.1, end: 0.05, stretch: 9, color: WIND, alpha: 0.5,
+      });
+    },
+    // Something flies into the wall of wind around the hero, on the side it came from.
+    windWall(hero, from, isStopped) {
+      volume({
+        follow: true, radius: 1.5, end: 1.9, height: 2.3, top: 1.1, twist: 1.6, spin: 9, rise: 0.4, coarseness: 3, thickness: isStopped ? 0.6 : 0.42, life: 0.45, color: 0xf4fbff, deep: 0x5a94d8, alpha: isStopped ? 0.75 : 0.5,
+      });
+      if (!from) return;
+      const turn = Math.atan2(from.x - hero.x, from.z - hero.z);
+      const spot = ahead(hero, turn, 1.6, 1.1);
+      sprite({ tile: TILE.swirl, ...spot, life: 0.35, size: 0.7, end: 2, spin: 9, color: WIND });
+      sparks(spot, 6, WIND, { speed: 6, lift: 3, yaw: turn, spread: 1.6 });
+    },
+    blownBack(from, to) {
+      const line = { x0: from.x, z0: from.z, x1: to.x, z1: to.z };
+      streak(line, WIND, { y: 1.1, life: 0.26, width: 0.5 });
+      flare(at(to, 1), 1.8, WIND, { tile: TILE.burst, life: 0.16 });
+    },
+
+    // --- shots ---
+
     // Black powder: fire first, and a dark cloud after it.
     powderBurst(position, radius) {
       const body = at(position, 0.8);
@@ -205,37 +255,6 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       scorch(position, radius * 0.45, { life: 3, alpha: 0.6 });
       flash(body, 0xff9a40, 1.3);
     },
-    // Iron teeth fly out of it, and into whoever is near.
-    teethFlew(position, radius) {
-      shards(at(position, 0.4), 16, { out: radius * 2, up: [2, 6], life: [0.4, 0.7], width: 0.09, height: 0.3, gravity: 13, spin: [8, 18], color: 0xd8dcea });
-    },
-    venomSpread(from, targets) {
-      const line = { x0: from.x, z0: from.z, x1: 0, z1: 0 };
-      burst(at(from, 0.7), 1.3, 0xe0ff9a, DEEP_VENOM, { life: 0.4, additive: 0.4 });
-      smoke(at(from, 0.4), 4, 0x7fc040, { size: 1.6, alpha: 0.4, push: 2 });
-      for (const { x, z } of targets) {
-        streak(Object.assign(line, { x1: x, z1: z }), VENOM, { y: 0.8, life: 0.4, width: 0.5 });
-        motes(at({ x, y: 0, z }, 0.7), 5, VENOM, { radius: 0.5, rise: 1.4, size: 0.2, fade: DEEP_VENOM, delay: 0.1 });
-      }
-    },
-    // Nobody can see what is in there.
-    vanished(position, seconds) {
-      const cloud = { follow: true, life: seconds, coarseness: 3, thickness: 0.92, additive: 0, rise: 0.35 };
-      volume({ ...cloud, radius: 0.5, end: 1.9, height: 1.9, top: 0.7, spin: 0.7, color: 0xb0a8bc, deep: 0x5a5468, alpha: 0.5 });
-      burst(at(position, 0.9), 2.2, 0xd8d2e0, 0x4a4456, { life: 0.5, additive: 0 });
-      smoke(at(position, 0.6), 14, 0x8f889c, { radius: 1.6, size: 2.2, push: 3.4, rise: 1.2, life: 1.4, alpha: 0.55 });
-      shockwave(position, 3, 0xe0dae8, 0x5a5468, { height: 1, additive: 0.2 });
-    },
-    hiding(position) {
-      if (Math.random() < 0.7) smoke(at(position, random(0.1, 1.2)), 1, 0x8f889c, { radius: 1.6, size: 1.7, push: 0.5, rise: 0.5, life: 1, alpha: 0.4 });
-    },
-    strawFlew(position, count = 6) {
-      shards(at(position, 1.2), count, { out: 3.4, up: [1, 5], life: [0.5, 1], width: 0.035, height: 0.4, gravity: 8, spin: [4, 12], color: 0xf0d080 });
-      if (count > 10) smoke(at(position, 0.4), 5, 0xc8b080, { size: 1.4, push: 2, alpha: 0.35 });
-    },
-
-    // --- shots ---
-
     // It leaves a line of light through the whole room.
     boltFlew(line, width, seconds) {
       const turn = turnOf(line);
@@ -283,5 +302,44 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
     },
   };
 
-  return { CHARGES, RELEASES, effects };
+  // Where every tornado was a moment ago.
+  const lastSeen = new WeakMap();
+  const ZONES = {
+    // Short pieces of wind follow one another, each moving on the way the last one went.
+    tornado: {
+      begin(zone, { radius }) {
+        const spot = { x: zone.x, y: 0, z: zone.z };
+        shockwave(spot, radius * 1.4, WIND, 0x5a94d8, { height: 1.2 });
+        smoke(at(spot, 0.1), 8, DUST, { radius, size: 1.5, push: 3, alpha: 0.3 });
+      },
+      linger(zone, { radius }) {
+        if (!lastSeen.has(zone)) lastSeen.set(zone, { x: zone.x, z: zone.z, remaining: zone.remaining, vx: 0, vz: 0, piece: 0 });
+        const was = lastSeen.get(zone);
+        const passed = was.remaining - zone.remaining;
+        if (passed >= WIND_SECONDS) {
+          Object.assign(was, { x: zone.x, z: zone.z, remaining: zone.remaining, vx: (zone.x - was.x) / passed, vz: (zone.z - was.z) / passed, piece: was.piece + 1 });
+          const wind = {
+            x: zone.x, z: zone.z, vx: was.vx, vz: was.vz, height: 5 + radius, twist: 11, spin: 10, rise: 0.5, coarseness: 2, life: 0.95, color: 0xf0f7ff, deep: 0x4c6c94,
+          };
+          volume({ ...wind, radius: 0.4, top: radius / 0.4, bulge: -radius * 0.55, thickness: 0.68, alpha: 0.8, additive: 0.15 });
+          if (was.piece % 2 === 0) volume({ ...wind, radius: 0.24, top: radius * 1.7, bulge: -radius * 0.7, spin: 16, thickness: 0.6, alpha: 0.55, additive: 0.5 });
+          if (was.piece % 2 === 1) volume({ ...wind, radius: radius * 0.75, end: radius * 1.15, height: 0.9, top: 1.25, spin: 6, coarseness: 4, thickness: 0.4, color: 0xd8ccb4, deep: DUST, alpha: 0.26, additive: 0.2, life: 0.6 });
+        }
+        const turn = random(0, TAU);
+        const reach = radius * random(0.3, 0.8);
+        const pace = random(5, 8);
+        sprite({
+          tile: TILE.streak, facing: FACING.travel, x: zone.x + Math.sin(turn) * reach, y: random(0.3, 3.2), z: zone.z + Math.cos(turn) * reach, vx: -Math.cos(turn) * pace, vy: random(0.5, 2), vz: Math.sin(turn) * pace,
+          life: 0.3, size: 0.12, end: 0.05, stretch: 8, color: WIND, alpha: 0.7,
+        });
+        if (Math.random() < 0.5) smoke({ x: zone.x + Math.sin(turn) * radius * 0.4, y: 0.15, z: zone.z + Math.cos(turn) * radius * 0.4 }, 1, DUST, { size: 1.1, push: 2.4, rise: 1.2, alpha: 0.3, life: 0.8 });
+        if (Math.random() < 0.25) shards({ x: zone.x, y: 0.4, z: zone.z }, 1, { out: 3, up: [4, 8], life: [0.6, 1], width: 0.1, height: 0.16, gravity: 6, spin: [6, 14], color: 0x9d8f7c });
+        if (Math.random() < 0.1) sprite({ tile: TILE.arcs, x: zone.x, y: random(1, 3), z: zone.z, life: 0.2, size: radius * 0.8, end: radius * 1.2, turn, color: STORM });
+      },
+    },
+  };
+
+  return {
+    CHARGES, RELEASES, ZONES, effects,
+  };
 }

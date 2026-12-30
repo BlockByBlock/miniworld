@@ -1,5 +1,5 @@
 // Companions: anything that fights beside the hero on its own, such as a wolf, or a
-// golem of ice. A scarecrow only stands there.
+// golem of ice.
 //
 // A companion is plain data, so it can be saved and cloned. The caller supplies
 // positions and movement, which lets the rendered game and the headless core
@@ -8,9 +8,8 @@
 import { distanceBetween } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer fights only with a blow of its own, and a decoy just stands there to be
-// attacked.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
+// A healer fights only with a blow of its own.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer']);
 
 const FOLLOW_DISTANCE = 1.5;
 const CATCH_UP_DISTANCE = 3.4;
@@ -19,7 +18,7 @@ const ENGAGE_DISTANCE = 12;
 const STUCK_SECONDS = 1.2;
 // Close enough. A last step can be so tiny that adding it to a position changes nothing.
 const ARRIVED = 0.02;
-// How much faster they run while they are wild.
+// How much faster they run at most, however fast they live.
 const WILD_PACE = 1.4;
 // A foe changes who it attacks only for someone clearly closer, so two targets
 // at the same distance do not make it dither.
@@ -51,9 +50,9 @@ export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) 
 }
 
 export const isActive = (companion) => !companion.down;
-// One that was called for a while, or until it falls, on top of the hero's own.
+// One that was called for a while, on top of the hero's own.
 export const isGuest = ({ uid, kind }) => uid !== kind;
-export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy';
+export const isFighter = ({ damage }) => damage > 0;
 
 export function getUp(companion, share = 1) {
   Object.assign(companion, {
@@ -141,10 +140,6 @@ export function stepCompanions({
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
-    if (definition.role === 'decoy') {
-      host.act(companion, 'idle', null);
-      continue;
-    }
     const heals = definition.role === 'healer';
     companion.mendWait = Math.max(0, companion.mendWait - delta * haste);
     const target = engaged.length > 0 && isFighter(definition)
@@ -203,7 +198,7 @@ export function stepCompanions({
     }
     companion.following = !target && fromHero > FOLLOW_DISTANCE;
     const hurry = Boolean(target) || fromHero > CATCH_UP_DISTANCE;
-    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * (haste > 1 ? WILD_PACE : 1) * delta);
+    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * Math.min(haste, WILD_PACE) * delta);
     const covered = host.move(companion, ((goal.x - self.x) / distance) * step, ((goal.z - self.z) / distance) * step);
     companion.stuck = covered < step * 0.25 ? companion.stuck + delta : 0;
     host.act(companion, hurry ? 'run' : 'walk', target);

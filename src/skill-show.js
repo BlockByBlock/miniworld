@@ -103,10 +103,6 @@ export function createSkillShow({ sprite, chunk, volume }, strokes, { flash, zon
     bleeding(position) {
       if (Math.random() < 0.3) sparks(at(position, 1), 1, 0xff4a4a, { speed: 1, lift: 0.8, life: 0.6, size: 0.08, fade: 0x8a0a10 });
     },
-    poisoned(position) {
-      if (Math.random() < 0.3) motes(at(position, 0.8), 1, 0xa8f04a, { radius: 0.4, rise: 0.9, life: 0.9, size: 0.18, fade: 0x3f8a10 });
-      if (Math.random() < 0.06) smoke(at(position, 0.4), 1, 0x7fc040, { size: 0.9, alpha: 0.25, rise: 0.7, push: 0.3 });
-    },
     heldFast(position) {
       if (Math.random() < 0.12) ring(position, 0.8, 0xe8d8b0, { life: 0.4, from: 1, alpha: 0.5 });
     },

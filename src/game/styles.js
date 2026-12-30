@@ -33,8 +33,8 @@ export function createStyleState() {
 }
 
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
-//        damageEnemy, wound, freeze, stun, root, healHero, pushAway, fly, later, placeZone,
-//        killCount, trophies, raiseBeasts, healBeasts, sendBeasts, callBeast }
+//        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
+//        placeZone, killCount, trophies, raiseBeasts, healBeasts }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -149,13 +149,9 @@ export function createStyles(host) {
     handles,
     happen,
     hastePct,
-    hurtBy(amount) {
-      mage.hurtBy(amount);
-      beastmaster.hurtBy();
-    },
     isBusy: () => berserker.isBusy() || mage.isBusy(),
     isMove,
-    isSafe: () => berserker.isSafe() || knight.isSafe() || beastmaster.isHidden(),
+    isSafe: () => berserker.isSafe() || knight.isSafe(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }) {
       if (source !== 'companion') berserker.killed();
@@ -167,7 +163,7 @@ export function createStyles(host) {
     },
     moveTaken,
     nextMove,
-    power: () => all.reduce((sum, styles) => sum + styles.power(), 0),
+    power: () => berserker.power() + knight.power() + mage.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
     rest() {

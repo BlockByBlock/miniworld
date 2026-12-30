@@ -112,7 +112,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         for (let step = 0; step < 90; step += 1) {
           const target = enemies.find(({ dead }) => !dead);
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
-          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target });
+          // Every other time by an arrow.
+          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isMissile: step % 2 === 0 });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;

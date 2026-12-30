@@ -285,28 +285,34 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.1, gain: 0.044, frequency: 420 } },
     { tone: { frequency: 104, endFrequency: 42, duration: 0.14, gain: 0.032, type: 'triangle' } },
   ],
-  'trap-set': [{ tone: { frequency: 620, endFrequency: 480, duration: 0.05, gain: 0.016, type: 'square' } }],
-  // Iron teeth.
-  'trap-snaps': [
-    { noise: { duration: 0.05, gain: 0.06, frequency: 3400 } },
-    { tone: { frequency: 880, endFrequency: 210, duration: 0.09, gain: 0.03, type: 'square' } },
-    { tone: { frequency: 1480, endFrequency: 1240, duration: 0.26, gain: 0.012, type: 'triangle' } },
+  // A long, falling cry.
+  'hawk-cry': [
+    { tone: { frequency: 2300, endFrequency: 1250, duration: 0.34, gain: 0.02, type: 'sawtooth' } },
+    { noise: { duration: 0.2, gain: 0.014, frequency: 3000 } },
   ],
-  net: [
-    { noise: { duration: 0.24, gain: 0.044, frequency: 1300 } },
-    { tone: { frequency: 300, endFrequency: 120, duration: 0.3, gain: 0.022, type: 'triangle' } },
-  ],
-  log: [{ tone: { frequency: 130, endFrequency: 210, duration: 0.3, gain: 0.022, type: 'sawtooth' } }],
-  'log-hits': [
-    { noise: { duration: 0.18, gain: 0.06, frequency: 520 } },
-    { tone: { frequency: 150, endFrequency: 40, duration: 0.3, gain: 0.05, type: 'triangle' } },
+  'hawk-strikes': [
+    { noise: { duration: 0.1, gain: 0.05, frequency: 1500 } },
+    { tone: { frequency: 240, endFrequency: 70, duration: 0.14, gain: 0.034, type: 'triangle' } },
   ],
   powder: [
     { noise: { duration: 0.32, gain: 0.058, frequency: 480 } },
     { tone: { frequency: 120, endFrequency: 34, duration: 0.36, gain: 0.044, type: 'triangle' } },
   ],
-  vanish: [{ noise: { duration: 0.34, gain: 0.046, frequency: 900 } }],
-  straw: [{ noise: { duration: 0.2, gain: 0.034, frequency: 2300 } }],
+  // The sky splits, and it rolls on for a while.
+  thunder: [
+    { noise: { duration: 0.08, gain: 0.07, frequency: 3600 } },
+    { noise: { duration: 0.7, gain: 0.05, frequency: 220 } },
+    { tone: { frequency: 90, endFrequency: 34, duration: 0.6, gain: 0.04, type: 'sawtooth' } },
+  ],
+  spark: [
+    { noise: { duration: 0.06, gain: 0.034, frequency: 4200 } },
+    { tone: { frequency: 1500, endFrequency: 420, duration: 0.08, gain: 0.014, type: 'square' } },
+  ],
+  tornado: [
+    { noise: { duration: 1.6, gain: 0.05, frequency: 420 } },
+    { tone: { frequency: 70, endFrequency: 150, duration: 1.2, gain: 0.026, type: 'sawtooth' } },
+  ],
+  gust: [{ noise: { duration: 0.3, gain: 0.042, frequency: 1100 } }],
   'big-bolt': [
     { noise: { duration: 0.12, gain: 0.056, frequency: 1500 } },
     { tone: { frequency: 220, endFrequency: 62, duration: 0.22, gain: 0.044, type: 'sawtooth' } },

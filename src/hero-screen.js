@@ -260,7 +260,7 @@ export function createHeroScreen({
 
   // The animals and helpers that fight at the hero's side, or null.
   function beastsOf({ kit }) {
-    const beasts = Object.values(kit.companions).filter(({ role }) => !['decoy', 'double'].includes(role));
+    const beasts = Object.values(kit.companions);
     if (beasts.length === 0) return null;
     const list = element('ul', 'hero-beasts');
     for (const beast of beasts) {

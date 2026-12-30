@@ -15,6 +15,8 @@ const PULL_STOPS = 0.7;
 const SAME_SPOT = 1.6;
 // Whoever a zone pushes away ends up this far inside its edge.
 const PUSH_STOPS = 0.8;
+// One that roams has been to an enemy when it is this close.
+const VISITED = 0.4;
 
 // What each kind of event needs its ability to have, so that nothing goes on once
 // the skill behind it is gone.
@@ -90,7 +92,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     combat.summonCount += 1;
     const zone = {
       id: combat.summonCount, slot, move, part, power, x, z, turn, follow,
-      remaining: rules.seconds, every: rules.every, next: rules.every,
+      remaining: rules.seconds, every: rules.every, next: rules.every, preyId: null,
     };
     combat.zones.push(zone);
     emit('zone', { zone, ability: cast.ability, rules });
@@ -123,6 +125,21 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       }
     }
     if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getState().playerMaxHp * rules.healPct, cast.ability.name);
+  }
+
+  // It walks from one enemy to the next by itself, always to whoever is farthest away.
+  function roam(zone, { roams }, delta) {
+    const away = (enemy) => distanceBetween(positionOf(enemy), zone);
+    let prey = byId(zone.preyId);
+    if (!prey || away(prey) < VISITED) {
+      prey = fight.living().filter(({ awake }) => awake).reduce((farthest, enemy) => (farthest && away(farthest) >= away(enemy) ? farthest : enemy), null);
+      zone.preyId = prey?.id ?? null;
+    }
+    if (!prey || away(prey) < EPSILON) return;
+    const { x, z } = positionOf(prey);
+    const share = Math.min(1, (roams * delta) / away(prey));
+    zone.x += (x - zone.x) * share;
+    zone.z += (z - zone.z) * share;
   }
 
   // Bosses are too heavy to be moved.
@@ -172,6 +189,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       const rules = rulesOf(zone);
       if (!rules) continue;
       if (zone.follow) Object.assign(zone, { x: positionOf('hero').x, z: positionOf('hero').z });
+      if (rules.roams) roam(zone, rules, delta);
       if (rules.pull) pullIn(zone, rules, delta);
       if (rules.push) pushOut(zone, rules, delta);
       zone.remaining -= delta;

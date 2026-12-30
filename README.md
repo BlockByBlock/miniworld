@@ -100,7 +100,7 @@ next move of a chain, which the dots on the key count:
 | Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
-| Beastmaster | Trapper | Shot, shot, bear trap | The trap holds an enemy, and your shots hit whoever is held twice as hard. |
+| Beastmaster | Stormhawk | Shot, shot, hawk | A hawk dives out of the sky, and wind and lightning fight for you by themselves. |
 | Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
@@ -170,7 +170,7 @@ The game rules are split from the 3D presentation:
 - `src/game/heroes.js` — turns a hero from `world.json`, with their level, learned skills, and ultimate, into one flat set of abilities.
 - `src/game/skill-tree.js` — experience, levels, which skill can be learned next, and when an ultimate unlocks. Experience is worked out from the fallen enemies, never stored.
 - `src/game/combat.js` — the shared combat engine: what each ability does, damage, healing, status effects, and companions being hurt or called. It changes plain state and reports events; the client turns those into effects and sound, and the headless core records them.
-- `src/game/lasting.js`, `src/game/styles.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the chains of moves on key 1 (`style-berserker.js` with axes, stones, and madness, `style-knight.js` with perfect blows, charges, and light, `style-mage.js` with flames, ice, and time, `style-beastmaster.js` with the pack, traps, and big bolts), the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
+- `src/game/lasting.js`, `src/game/styles.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the chains of moves on key 1 (`style-berserker.js` with axes, stones, and madness, `style-knight.js` with perfect blows, charges, and light, `style-mage.js` with flames, ice, and time, `style-beastmaster.js` with the pack, the hawk, the storm, and big bolts), the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
 - `src/game/foes.js` — how enemies fight. Each one is data in `world.json`: how it stands, its ordinary blow, and a list of moves that mark the floor, wait, and strike whoever is still there. Waves, called creatures, shields, boss phases, and traps live here too.
 - `src/game/crypt-plan.js` — who waits where in one run. The run's seed picks one group for every room, so the same seed always gives the same crypt.
 - `src/game/companions.js` — how a companion follows, picks targets, and returns after falling, and which victim an enemy goes for. New companions are data plus, if needed, a role here.
