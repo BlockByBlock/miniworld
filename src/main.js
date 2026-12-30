@@ -632,14 +632,11 @@ let noiseTexture = null;
 const shades = {};
 const finishes = {};
 const sceneries = {};
-// What lies outside the village is built a little in every frame, while the hero
-// is still there. One journey at a time: the shore waits for the crypt to be over.
+// What lies outside the village is built behind the loading card, before anyone can take
+// a step. One journey at a time: the shore waits for the crypt to be over.
 let building = null;
 let isBuildingHurried = false;
 const isJourneyReady = () => building?.isReady === true;
-const BUILD_MS_PER_FRAME = 6;
-// Where every frame takes long anyway, a little more hardly shows.
-const BUILD_SHARE = 0.25;
 let seaMaterial = null;
 let townShade = null;
 let townFinish = null;
@@ -669,7 +666,7 @@ let dialogueTimeout;
 
 function setLoading(progress, label) {
   setShare(loadingFill, progress);
-  loadingLabel.textContent = label;
+  setText(loadingLabel, label);
 }
 
 function setToast(message, duration = 2200) {
@@ -1547,16 +1544,26 @@ const JOURNEY_WORK = {
 };
 const JOURNEY_ASSETS = { crypt: cryptAssets, shore: shoreAssets, ravenrest: ravenrestAssets };
 
+// The parts of building a journey: what the card says, and how much is done by the end.
+const BUILD_PARTS = {
+  models: { share: 0.4 },
+  rooms: { label: 'Laying the stones', share: 0.65 },
+  folk: { label: 'Waking whoever waits there', share: 0.8 },
+  light: { label: 'Lighting the lamps', share: 1 },
+};
+
 function* buildJourney(journey) {
   const zones = MAP.zones.filter(isOnJourney(journey));
+  yield BUILD_PARTS.models;
   yield* loadModels(JOURNEY_ASSETS[journey](WORLD_DATA));
+  yield BUILD_PARTS.rooms;
   cryptParticles = createCryptParticles(dungeonScene, zones.filter(({ id }) => ROOM_IDS.has(id)));
   yield* JOURNEY_WORK[journey]();
   cryptParticles.finalize();
   cryptParticles.setVisible(!settings.reducedMotion);
   yield;
   buildChests(journey);
-  yield;
+  yield BUILD_PARTS.folk;
   tales.build(WORLD_DATA.tales.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey));
   for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
@@ -1575,6 +1582,7 @@ function* buildJourney(journey) {
   areAllCompanionsBuilt = true;
   yield* buildFoes(journey);
   refreshStrength();
+  yield BUILD_PARTS.light;
   for (const region of JOURNEY_REGIONS[journey]) {
     const roots = zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id));
     if (!sceneries[region].castsNoShade) roots.push(sceneries[region].group);
@@ -1585,8 +1593,20 @@ function* buildJourney(journey) {
 }
 
 function startBuilding(journey) {
-  const job = createJob(buildJourney(journey), { onStep: diagnostics?.noteBuildStep });
-  const work = { journey, job, isReady: false, done: job.done.then(() => { work.isReady = true; }) };
+  // How far it is, from 0 to 1. Nobody knows how many steps a part takes, so each of them
+  // comes a little closer to its end.
+  const progress = { share: 0, part: BUILD_PARTS.models, onChange: null };
+  const job = createJob(buildJourney(journey), {
+    onStep(milliseconds, value) {
+      diagnostics?.noteBuildStep(milliseconds);
+      if (value?.share) {
+        progress.share = value === BUILD_PARTS.models ? 0 : progress.part.share;
+        progress.part = value;
+      } else progress.share += (progress.part.share - progress.share) * 0.04;
+      progress.onChange?.(progress);
+    },
+  });
+  const work = { journey, job, progress, isReady: false, done: job.done.then(() => { work.isReady = true; }) };
   // Whoever waits for it hears that it failed.
   work.done.catch(() => {});
   building = work;
@@ -1742,9 +1762,11 @@ function updateModeUi() {
 
 const npcInReach = () => whoAnswers(townNpcs.filter((npc) => isInVillage(npc, state)), (npc) => player.root.position.distanceTo(npc.root.position), storyRole(state));
 
-// Nothing else happens meanwhile, so all the time goes into what comes next.
-async function hurryJourney() {
+// Nothing else happens meanwhile, so all the time goes into what comes next. The card goes
+// on `from` as far as it has come.
+async function hurryJourney(from, label) {
   isBuildingHurried = true;
+  building.progress.onChange = ({ share, part }) => setLoading(from + (1 - from) * share, part.label ?? label);
   try {
     await building.job.finish();
     await building.done;
@@ -1769,6 +1791,9 @@ function showPicture(image, src) {
   image.src = src;
 }
 
+// Back in the village, while the coast road is being built.
+const HOME_AGAIN = { eyebrow: 'THE ROAD HOME', title: 'Back to Ravenrest…', label: 'Walking up the hill', art: '/assets/scenes/ravenrest.webp' };
+
 function showDeparture(progress, { eyebrow, title, art }, label) {
   showPicture(loadingArt, art);
   loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
@@ -1776,36 +1801,45 @@ function showDeparture(progress, { eyebrow, title, art }, label) {
   setLoading(progress, label);
 }
 
-// Whoever wants to leave before the way is done waits for the rest of it.
-async function waitForJourney() {
+// The game is back once there is something to see, or it would come back black.
+function uncoverGame() {
+  frameWatchers.push(() => {
+    if (isAwaitingJourney) return;
+    loadingScreen.classList.add('is-hidden');
+    canvas.style.visibility = '';
+  });
+}
+
+// Builds the next journey behind a picture, and then goes on with `then`.
+async function waitForJourney(departure, then) {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
-  const departure = DEPARTURES[state.chapter];
   window.clearTimeout(dialogueTimeout);
   dialogueCard.classList.add('is-hidden');
-  showDeparture(0.6, departure, departure.label);
+  clearInputState();
+  showDeparture(0.05, departure, departure.label);
   loadingScreen.classList.remove('is-hidden');
   canvas.style.visibility = 'hidden';
   try {
-    await hurryJourney();
+    if (!isJourneyReady()) await hurryJourney(0.05, departure.label);
   } catch (error) {
-    // start() writes it down when it was the first journey that failed.
-    if (state.chapter !== 'crypt') console.error(error);
+    console.error(error);
     showLoadingFailure();
     return;
   }
   isAwaitingJourney = false;
-  loadingScreen.classList.add('is-hidden');
-  canvas.style.visibility = '';
-  enterDungeon();
+  then();
+  uncoverGame();
 }
 
-function enterDungeon(checkpoint = null) {
+function enterDungeon() {
   if (!canPlay() || state.mode === 'dungeon' || state.chapter === 'home') return;
-  if (!isJourneyReady() || isAwaitingJourney) {
-    waitForJourney();
-    return;
-  }
+  if (isJourneyReady()) arriveInDungeon();
+  else waitForJourney(DEPARTURES[state.chapter], arriveInDungeon);
+}
+
+function arriveInDungeon(checkpoint = null) {
+  if (!canPlay() || state.mode === 'dungeon') return;
   window.clearTimeout(trailTimeout);
   trailTimeout = null;
   clearClickMove();
@@ -1935,11 +1969,16 @@ function comeHome() {
     enterDungeon();
     return;
   }
-  playSfx('earned');
-  setToast(state.chapter === 'home'
-    ? 'Morning in Ravenrest. Nothing walks, and Wren is waiting by the arch gate.'
-    : 'Ravenrest! The Warden is dead. So why are the dead still walking?', 5200);
   saveCheckpoint();
+  if (state.chapter === 'home') {
+    playSfx('earned');
+    setToast('Morning in Ravenrest. Nothing walks, and Wren is waiting by the arch gate.', 5200);
+    return;
+  }
+  waitForJourney(HOME_AGAIN, () => {
+    playSfx('earned');
+    setToast('Ravenrest! The Warden is dead. So why are the dead still walking?', 5200);
+  });
 }
 
 function resumeInVillage(checkpoint) {
@@ -4809,7 +4848,7 @@ async function loadVillageModels() {
   const entries = Object.entries(assetsOf([...VILLAGE_ASSETS]));
   let loadedCount = 0;
   let failed = false;
-  setLoading(0.08, 'Calling the cryptwalker');
+  setLoading(0.05, 'Calling the cryptwalker');
   await Promise.all([loadTextures(), ...entries.map(async ([key, url]) => {
     try {
       assets.set(key, await loader.loadAsync(url));
@@ -4819,7 +4858,7 @@ async function loadVillageModels() {
     }
     loadedCount += 1;
     // After one model fails, start() shows the error; later loads keep it.
-    if (!failed) setLoading(0.08 + (loadedCount / entries.length) * 0.82, `Raising Ravenrest (${loadedCount}/${entries.length})`);
+    if (!failed) setLoading(0.05 + (loadedCount / entries.length) * 0.35, `Raising Ravenrest (${loadedCount}/${entries.length})`);
   })]);
   linkSharedParts(assetsOf([...VILLAGE_ASSETS]));
   for (const { scene: model } of assets.values()) mergeCharacter(model);
@@ -5007,11 +5046,14 @@ function updateHoverCursor(clientX, clientY) {
   }
 }
 
+const drawGame = () => renderer.render(state.mode === 'town' ? townScene : dungeonScene, camera);
+// Who waits for the next picture of the game.
+const frameWatchers = [];
+
 function animate() {
   requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
   if (renderingPaused || isBuildingHurried) return;
-  if (state.loaded && building && !building.isReady) building.job.run(Math.max(BUILD_MS_PER_FRAME, rawDelta * 1000 * BUILD_SHARE));
   const frameMs = frameCadence.advance(rawDelta * 1000, settings.fpsCap);
   if (frameMs === null) return;
   const frameDelta = frameMs / 1000;
@@ -5118,7 +5160,8 @@ function animate() {
       lights: dungeonLights.countLit(),
     });
   }
-  renderer.render(state.mode === 'town' ? townScene : dungeonScene, camera);
+  drawGame();
+  for (const seen of frameWatchers.splice(0)) seen();
 }
 
 window.addEventListener('resize', () => {
@@ -5284,7 +5327,8 @@ warmupCamera.position.set(0, -98, 6);
 warmupCamera.lookAt(0, -100, 0);
 const fullViewport = new THREE.Vector4();
 
-// Draws what is parked into a corner. The next frame covers it.
+// Draws what is parked into a corner. The rest of the canvas is black then, so whoever can
+// see it gets the whole game in the same breath.
 function drawParked(place) {
   renderer.getViewport(fullViewport);
   renderer.setViewport(0, 0, 32, 32);
@@ -5294,6 +5338,7 @@ function drawParked(place) {
   renderer.render(place, warmupCamera);
   renderer.setScissorTest(false);
   renderer.setViewport(fullViewport);
+  if (canvas.style.visibility !== 'hidden') drawGame();
 }
 
 // Everything the village shows, and every effect of the heroes.
@@ -5412,7 +5457,12 @@ function showLoadingFailure() {
   loadingFill.style.background = '#b5656b';
 }
 
+// How far the card is when the village stands, and the first journey is still to be built.
+const BUILD_FROM = 0.45;
+
 async function start() {
+  // Nothing is worth seeing before the village stands.
+  canvas.style.visibility = 'hidden';
   try {
     initializeRenderer();
   } catch (error) {
@@ -5426,7 +5476,7 @@ async function start() {
   try {
     animate();
     await loadVillageModels();
-    setLoading(0.92, 'Lighting the lanterns');
+    setLoading(0.42, 'Lighting the lanterns');
     buildVillage();
     runAll(townShade.bake(renderer, [townWorldGroup]));
     await prepareVillageGraphics();
@@ -5437,29 +5487,25 @@ async function start() {
       rememberJourneys(savedRun);
     }
     if (state.chapter !== 'home') startBuilding(state.chapter);
-    // Someone in the middle of a journey has nothing to do in the village.
-    if (story && !story.inTown) {
-      const departure = DEPARTURES[state.chapter];
-      showDeparture(0.96, departure, departure.back);
-      await hurryJourney();
-    }
-    state.loaded = true;
+    // Someone in the middle of a journey goes on there. For everybody else the way is ready
+    // before they take their first step, so nothing is left to do in the village.
+    const isOnTheWay = story && !story.inTown;
+    if (isOnTheWay) showDeparture(BUILD_FROM, DEPARTURES[state.chapter], DEPARTURES[state.chapter].back);
+    if (building) await hurryJourney(BUILD_FROM, isOnTheWay ? DEPARTURES[state.chapter].back : 'Finding the way below');
+      state.loaded = true;
     applySettingsEffects();
     updateModeUi();
     updateInterface(0, true);
     refreshGear();
     updateMinimap(0, true);
-    setLoading(1, 'Ravenrest is awake');
-    window.setTimeout(() => { if (!isAwaitingJourney) loadingScreen.classList.add('is-hidden'); }, 420);
     if (story?.inTown) resumeInVillage(savedRun);
-    else if (savedRun) enterDungeon(savedRun);
+    else if (savedRun) arriveInDungeon(savedRun);
     else if (hasOutdatedCheckpoint(saveStorage)) {
       clearCheckpoint(saveStorage);
       setToast('Gear works in a new way, so your last run cannot go on. Your records and your hero are safe.', 6000);
     } else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
-    window.__villageReady = true;
-    // Tests have no use for a stroll, unless they ask for one.
-    if (building) await (diagnostics && !pageParams.has('stroll') ? hurryJourney() : building.done);
+    uncoverGame();
+    await new Promise((resolve) => { frameWatchers.push(resolve); });
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {

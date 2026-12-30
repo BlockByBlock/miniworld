@@ -39,6 +39,10 @@ describe('the whole delve', { concurrency: 2 }, () => {
           tick: async ({ delta, leadsTo }) => {
             for (let tries = 0; tries < 200 && (await game.view()).mode !== leadsTo; tries += 1) await game.frames(delta * 20);
             assert.equal((await game.view()).mode, leadsTo);
+            // Coming home, the coast road is built behind a card before the hero can go on.
+            const giveUp = Date.now() + 60_000;
+            while (await page.locator('#loading').isVisible() && Date.now() < giveUp) await game.frames(4);
+            assert.equal(await page.locator('#loading').isVisible(), false);
           },
           openGate: ({ corridorId }) => game.openGate(corridorId),
           moveTo: (target) => game.walkTo(target),

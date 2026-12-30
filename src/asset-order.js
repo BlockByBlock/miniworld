@@ -1,8 +1,8 @@
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
 
-// The village opens first, and the crypt is fetched and built while the hero is
-// on the way to Rowan. The shore comes while the hero is back in between, and the
-// overrun village right after it. So the models come in parts. `npm test` checks that none is missing: neither
+// The village is built first, and then the crypt, both behind the first loading card.
+// The shore comes when the hero is back in between, and the overrun village right after
+// it, each behind a card of its own. So the models come in parts. `npm test` checks that none is missing: neither
 // a model, nor the one its picture is painted on.
 
 // Seen past the fences.

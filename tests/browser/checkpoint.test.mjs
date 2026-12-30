@@ -40,7 +40,7 @@ async function seedCheckpoint(page, origin, value) {
 
 const savedRunStats = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)).runStats, CHECKPOINT_KEY);
 
-test('reload brings back whoever was still standing and keeps the spoils sealed', { timeout: 60_000 }, async () => {
+test('reload brings back whoever was still standing and keeps the spoils sealed', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     await seedCheckpoint(page, origin, save);
 
@@ -62,7 +62,7 @@ test('reload brings back whoever was still standing and keeps the spoils sealed'
   });
 });
 
-test('dying and retrying from a checkpoint keeps the time and stats of the whole delve', { timeout: 60_000 }, async () => {
+test('dying and retrying from a checkpoint keeps the time and stats of the whole delve', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const runStats = { ...createRunTracker().snapshot(1500), healsUsed: 4 };
     await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, runStats });
@@ -87,11 +87,10 @@ test('dying and retrying from a checkpoint keeps the time and stats of the whole
   });
 });
 
-test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 60_000 }, async () => {
+test('learned skills survive a reload and a defeat, and the next run marks them', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    // A saved run opens once its crypt is built, and the village without it.
     const load = async () => {
-      await page.waitForFunction(() => window.__villageReady === true);
+      await page.waitForFunction(() => window.__gameReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     const learned = () => page.locator('.skill-tile.is-learned').evaluateAll((tiles) => tiles.map(({ dataset }) => dataset.tile));
@@ -131,7 +130,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
   });
 });
 
-test('a resumed run finds the same crypt and the open stairs', { timeout: 60_000 }, async () => {
+test('a resumed run finds the same crypt and the open stairs', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const { deadEnemies } = save;
     const keep = planRun(WORLD_DATA, 1).filter(({ roomId, calledBy }) => roomId === 'wardenKeep' && !calledBy).map(({ id }) => id);
@@ -150,11 +149,11 @@ test('a resumed run finds the same crypt and the open stairs', { timeout: 60_000
   });
 });
 
-test('wherever a road leads, a reload finds the story where it was', { timeout: 90_000 }, async () => {
+test('wherever a road leads, a reload finds the story where it was', { timeout: 180_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const objective = () => page.locator('#objective').textContent();
     const load = async () => {
-      await page.waitForFunction(() => window.__villageReady === true);
+      await page.waitForFunction(() => window.__gameReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), CHECKPOINT_KEY);

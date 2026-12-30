@@ -203,12 +203,12 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
   });
 });
 
-test('the last hero is remembered, and a run from an older version ends with an explanation', { timeout: 60_000 }, async () => {
+test('the last hero is remembered, and a run from an older version ends with an explanation', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
-    // Nobody goes below here, so there is no crypt to wait for.
+    // As players get it, with the picture on the card and everything built behind it.
     const load = async () => {
-      await page.waitForFunction(() => window.__villageReady === true);
+      await page.waitForFunction(() => window.__gameReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
