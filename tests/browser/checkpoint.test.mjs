@@ -127,6 +127,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'thick_blood', 'iron_arm']);
+    assert.equal(await page.locator('.skill-tile .is-filled').count(), 0, 'something was learned before the run began');
   });
 });
 

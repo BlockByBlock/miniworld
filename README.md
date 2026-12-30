@@ -159,8 +159,9 @@ their posts. After a defeat, **Retry from checkpoint** resumes the last
 checkpoint with full vitality, and the failed attempt still counts toward the
 run's time and deeds. **New game** on the pause or end screen discards it, and
 victory clears it. Your last hero is remembered separately, and so are the skills
-you learned in your last run with each hero, which the skill tree marks. A run saved
-before gear was worn cannot continue; the game says so and starts in town.
+you learned in your last run with each hero, which the skill tree marks in
+green. A run saved before gear was worn cannot continue; the game says so and
+starts in town.
 Pages opened with `?e2e` never read or write checkpoints, heroes, or preferences.
 
 ## Build

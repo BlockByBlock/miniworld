@@ -2209,6 +2209,8 @@ kbd {
 }
 
 .hero-shell {
+  /* What the last run had. No branch has a green, so nobody takes it for this run. */
+  --last-run: #3ecf6a;
   width: min(1400px, 100%);
   max-height: calc(100vh - 24px);
   padding: 0 24px 24px;
@@ -2833,7 +2835,7 @@ kbd {
 }
 
 .skill-ring .is-last {
-  --mark: #6f9fd0;
+  --mark: var(--last-run);
 }
 
 .skill-ring .is-filled {
@@ -3010,8 +3012,8 @@ kbd {
 }
 
 .skill-levels .is-last {
-  box-shadow: inset 0 0 0 1px #6f9fd0;
-  color: #a9d4ff;
+  box-shadow: inset 0 0 0 1px var(--last-run);
+  color: var(--last-run);
 }
 
 .skill-levels .is-filled {
@@ -3020,7 +3022,7 @@ kbd {
 }
 
 .skill-last {
-  color: #a9d4ff;
+  color: var(--last-run);
   font-size: 13px;
 }
 
