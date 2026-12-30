@@ -127,7 +127,7 @@ import {
 import { pointAlong } from './game/lines.js';
 import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
-  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
+  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
   leastForUltimate, progressFrom, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './game/skill-tree.js';
 import {
@@ -344,6 +344,8 @@ const state = {
   playerMaxHp: kit.maxHp,
   playerBuffTimer: 0,
   ...initialChoice,
+  // The level at which the egg of an ancient animal hatched. See hatchLevel().
+  hatchedAt: null,
   level: 1,
   // Earned by clearing a room; in town every ability can be practised.
   signatureUnlocked: true,
@@ -780,6 +782,8 @@ function heroProgress() {
 
 const pointsLeft = () => pointsLeftFor(kit.hero, state.learned, heroProgress().points);
 // Which of the three ultimates could be unlocked right now.
+// The giant that a growing egg leads to, or null.
+const giantToCome = () => (isRunUnderWay(state) ? giantAhead(kit.hero, { ...state, level: heroProgress().level }) : null);
 const ultimatesOpen = () => (isRunUnderWay(state) ? openUltimates(kit.hero, { ...state, level: heroProgress().level }) : []);
 const skillsLearned = () => new Set(state.learned.map((entry) => findSkill(kit.hero, entry)?.id ?? entry)).size;
 
@@ -809,6 +813,8 @@ function syncHeroPresentation() {
   openNow = open;
   unlocksItself = open.length > 0 && !couldOpenAnother(kit.hero, { learned: state.learned, points: progress.points });
   const isDue = isRunUnderWay(state) && progress.level >= ULTIMATE_LEVEL;
+  const giant = giantToCome();
+  const hasHatched = state.hatchedAt !== null;
   for (const slot of abilitySlots) {
     const ability = kit.abilities[slot.dataset.ability] ?? (isDue && slot.dataset.ability === 'ultimate' ? NO_ULTIMATE_YET : null);
     // The bar grows as the hero learns new skills.
@@ -817,7 +823,7 @@ function syncHeroPresentation() {
     showAbility(slot, ability);
     if (slot.dataset.ability === 'attack') buildChain(slot);
     if (ability === NO_ULTIMATE_YET) {
-      slotParts.get(slot).state.textContent = open.length > 0 ? 'UNLOCK' : `${leastForUltimate(kit.hero)} POINTS`;
+      slotParts.get(slot).state.textContent = open.length > 0 ? 'UNLOCK' : giant ? hasHatched ? 'NEXT LEVEL' : 'EGG FIRST' : `${leastForUltimate(kit.hero)} POINTS`;
       slot.classList.toggle('is-charged', open.length > 0);
     }
     const skill = kit.hero.tree.flatMap(({ skills }) => skills).find((entry) => newSlotOf(entry) === slot.dataset.ability);
@@ -911,7 +917,7 @@ function showHeroActor() {
 
 // Applies a hero and their skills to the running game.
 function applyHeroChoice(choice) {
-  Object.assign(state, normalizeHeroChoice(HEROES, choice));
+  Object.assign(state, normalizeHeroChoice(HEROES, choice), { hatchedAt: choice.hatchedAt ?? null });
   kit = resolveKit(HEROES, state);
   state.playerMaxHp = kit.maxHp;
   state.playerHp = Math.min(state.playerHp, state.playerMaxHp);
@@ -965,6 +971,7 @@ const undecided = () => (canThinkAgain(state) ? state.learned : state.learned.sl
 
 function changeSkills(learned) {
   state.learned = learned;
+  state.hatchedAt = hatchLevel(kit.hero, learned, { ...heroProgress(), hatchedAt: state.hatchedAt });
   kit = resolveKit(HEROES, state);
   // A wind-up ends with the skill it belongs to.
   if (player.pendingAction && !kit.abilities[player.pendingAction]) stopHeroAction();
@@ -1013,22 +1020,24 @@ function unlockUltimate(ultimateId) {
   return { ok: true, ultimateId };
 }
 
-// With only one to have it unlocks by itself. The screen says so, or asks for a click.
+// With only one to have it unlocks by itself, unless that costs the hero a giant. The
+// screen says so, or asks for a click.
 function showUnlock() {
-  if (openNow.length === 1) unlockUltimate(openNow[0]);
+  if (openNow.length === 1 && !giantToCome()) unlockUltimate(openNow[0]);
   setHeroScreenOpen(true, { unlocks: true });
 }
 
 const QUIET_SECONDS = 1.4;
-let unlockShown = false;
+// What it was last shown for: a giant may come later than the others.
+let unlockShown = '';
 // Waits for the room to be quiet with what comes after a fight.
 function celebrate(delta) {
-  if (!rehearsalWaits && (!unlocksItself || unlockShown)) return;
+  if (!rehearsalWaits && (!unlocksItself || unlockShown === openNow.join())) return;
   const isQuiet = state.mode === 'dungeon' && !state.teleporting && livingEnemiesInRoom(state.currentRoomId).length === 0;
   quietSeconds = isQuiet ? quietSeconds + delta : 0;
   if (quietSeconds < (rehearsalWaits ? 0.3 : QUIET_SECONDS)) return;
   if (!rehearsalWaits) {
-    unlockShown = true;
+    unlockShown = openNow.join();
     showUnlock();
     return;
   }
@@ -1059,6 +1068,7 @@ function getHeroState() {
     id: state.heroId,
     learned: [...state.learned],
     ultimateId: state.ultimateId,
+    hatchedAt: state.hatchedAt,
     signatureUnlocked: state.signatureUnlocked,
     ...heroProgress(),
     pointsLeft: pointsLeft(),
@@ -1091,6 +1101,7 @@ function setHeroScreenOpen(open, { unlocks = false } = {}) {
         progress: heroProgress(),
         pointsLeft: pointsLeft(),
         undecided: undecided(),
+        hatchedAt: state.hatchedAt,
         canThinkAgain: canThinkAgain(state) && state.learned.length > 0,
         // What the player learned with this hero the last time.
         lastRun: heroPrefs.learned,
@@ -2154,6 +2165,7 @@ function saveCheckpoint() {
     heroId: state.heroId,
     learned: [...state.learned],
     ultimateId: state.ultimateId,
+    hatchedAt: state.hatchedAt,
     charge: state.combat.charge,
     gear: structuredClone(state.gear),
     drafts: state.drafts,
@@ -4256,11 +4268,16 @@ function useAction(slot, target = aimFor(slot)) {
   if (!canPlay()) return;
   const ability = combat.abilityFor(slot);
   if (!ability) {
-    if (kit.form) setToast(`The ${kit.form.name.toLowerCase()} has nothing on key ${SLOT_KEYS[slot]} yet.`, 1600);
+    if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
+    else if (kit.form) setToast(`The ${kit.form.name.toLowerCase()} has nothing on key ${SLOT_KEYS[slot]} yet.`, 1600);
     else if (slot === 'guard' && kit.hero.forms) setToast(`Key ${SLOT_KEYS.guard} is for your animals.`, 1600);
     else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
-    else if (heroProgress().level < ULTIMATE_LEVEL) setToast(`Your ultimate for key ${SLOT_KEYS.ultimate} unlocks at level ${ULTIMATE_LEVEL}.`, 1800);
+    else if (giantToCome()) {
+      const { name } = giantToCome().ultimate;
+      setToast(state.hatchedAt === null ? `Hatch the egg first. The ${name} comes with the level after that.`
+        : `The ${name} comes with ${heroProgress().level < ULTIMATE_LEVEL ? `level ${ULTIMATE_LEVEL}` : 'your next level'}.`, 2200);
+    } else if (heroProgress().level < ULTIMATE_LEVEL) setToast(`Your ultimate for key ${SLOT_KEYS.ultimate} unlocks at level ${ULTIMATE_LEVEL}.`, 1800);
     else setToast(`Put ${leastForUltimate(kit.hero)} points into one branch to unlock its ultimate. Press K.`, 2200);
     return;
   }
@@ -4957,6 +4974,7 @@ function finishRun(success) {
       heroId: state.heroId,
       learned: [...state.learned],
       ultimateId: state.ultimateId,
+      hatchedAt: state.hatchedAt,
       runStats: runTracker.snapshot(state.elapsed),
     });
   }

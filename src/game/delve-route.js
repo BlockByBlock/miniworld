@@ -11,7 +11,7 @@ import { isInside } from './foes.js';
 import { verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { formsOpen, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
+import { formsOpen, giantAhead, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -149,10 +149,13 @@ export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], ver
   return null;
 }
 
-// The ultimate of the first branch that has one open, or null when none has yet.
+// The ultimate of the first branch that has one open, or null when none has yet, or when
+// a giant is worth waiting for.
 export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
   const open = openUltimates(hero, progress);
-  return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
+  const ahead = giantAhead(hero, progress);
+  const first = branches.map((index) => hero.tree[index]).find((branch) => branch === ahead || open.includes(branch.ultimate.id));
+  return first && first !== ahead ? first.ultimate.id : null;
 }
 
 export function spendPoints(core, plan) {

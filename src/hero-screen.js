@@ -5,7 +5,7 @@ import {
   ABILITY_SLOTS, SLOT_KEYS, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, hasForm, isAsleep, isMastered,
+  ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, giantAhead, hasForm, isAsleep, isMastered,
   learnBlock, nextCost, nextEntries, pointsForUltimate, pointsIn, pointsToOpen, skillLevel, styleBranch, ultimateBlock, versionOf,
 } from './game/skill-tree.js';
 
@@ -327,12 +327,25 @@ export function createHeroScreen({
 
   // --- the ultimate -------------------------------------------------------------
 
-  const ultimateReason = ({ kit, progress }, { id }) => ultimateBlock(kit.hero, { ...kit, level: progress.level }, id);
+  const progressOfRun = ({ kit, progress, hatchedAt }) => ({ ...kit, level: progress.level, hatchedAt });
+  const ultimateReason = (context, { id }) => ultimateBlock(context.kit.hero, progressOfRun(context), id);
+  // Only one egg hatches in a run, and so only one giant comes.
+  const isOtherEgg = ({ kit }, branch) => kit.hero.tree.some((other) => other !== branch && other.forms?.some(({ egg, body }) => egg && skillLevel(kit.learned, body) > 0));
+  // What it costs to unlock this one while an egg still leads to a giant.
+  function lostGiant(context, branch) {
+    const giant = context.canChooseHero ? null : giantAhead(context.kit.hero, progressOfRun(context));
+    return giant && giant !== branch ? `If you unlock this, you give up the ${giant.ultimate.name} for this run.` : null;
+  }
 
   // What still stands between the hero and an ultimate.
-  function ultimateHurdle({ kit }, branch, reason) {
+  function ultimateHurdle(context, branch, reason) {
+    const { kit } = context;
     const missing = pointsForUltimate(branch) - pointsIn(branch, kit.learned);
     const more = `${morePoints(missing)} in ${branch.name}`;
+    if (reason === 'needs-egg' && isOtherEgg(context, branch)) return 'You raise another egg in this run.';
+    if (reason === 'needs-egg') return `Hatch the egg first. The ${branch.ultimate.name} comes with the level after that, from level ${ULTIMATE_LEVEL} on.`;
+    if (reason === 'needs-next-level') return 'Comes with your next level.';
+    if (reason === 'needs-level' && branch.forms) return `Comes at level ${ULTIMATE_LEVEL}.`;
     if (reason === 'needs-points') return `Needs ${more}.`;
     if (reason !== 'needs-level') return 'Not available this run.';
     return missing > 0 ? `Unlocks at level ${ULTIMATE_LEVEL}, with ${more}.` : `Unlocks at level ${ULTIMATE_LEVEL}.`;
@@ -342,10 +355,11 @@ export function createHeroScreen({
   function ultimateState(context, branch) {
     const { kit, canChooseHero } = context;
     const reason = canChooseHero ? null : ultimateReason(context, branch.ultimate);
-    if (canChooseHero) return { reason, note: `Level ${ULTIMATE_LEVEL}` };
+    if (canChooseHero) return { reason, note: branch.forms ? 'A level after the egg hatched' : `Level ${ULTIMATE_LEVEL}` };
     if (kit.ultimateId === branch.ultimate.id) return { reason, isMine: true, note: 'Unlocked' };
     if (reason === 'already-unlocked') return { reason, note: 'Not available this run' };
     if (reason === null) return { reason, note: 'Ready to unlock' };
+    if (branch.forms) return { reason, note: reason === 'needs-egg' ? isOtherEgg(context, branch) ? 'You raise another egg' : 'Hatch the egg first' : reason === 'needs-level' ? `Comes at level ${ULTIMATE_LEVEL}` : 'Comes with your next level' };
     const needed = pointsForUltimate(branch);
     const points = Math.min(needed, pointsIn(branch, kit.learned));
     return { reason, note: `${points} / ${needed} points${reason === 'needs-level' ? `, level ${ULTIMATE_LEVEL}` : ''}` };
@@ -405,6 +419,8 @@ export function createHeroScreen({
           root.querySelector('.ultimate-go')?.focus({ preventScroll: true });
         }, `Unlock ${ultimate.name}`);
         unlock.dataset.unlock = ultimate.id;
+        const warning = lostGiant(context, branch);
+        if (warning) card.append(element('p', 'ultimate-hurdle', warning));
         card.append(unlock);
       } else card.append(element('p', 'ultimate-hurdle', ultimateHurdle(context, branch, reason)));
       list.append(card);
@@ -412,12 +428,15 @@ export function createHeroScreen({
     return list;
   }
 
-  function unlockHeader({ kit }) {
+  function unlockHeader(context) {
+    const { kit } = context;
+    const giant = giantAhead(kit.hero, progressOfRun(context));
     const node = element('header', 'hero-header ultimate-header');
     const mine = findUltimate(kit.hero, kit.ultimateId);
-    node.append(title('Ultimate unlocked'), element('p', '', mine
+    node.append(title(mine ? 'Ultimate unlocked' : 'Unlock your ultimate'), element('p', '', mine
       ? `${mine.name} is yours for the rest of this run, on key ${SLOT_KEYS.ultimate}. Its bar is already full.`
-      : 'More than one of your branches is strong enough. Unlock one, and the others go dark for the rest of this run.'));
+      : giant ? `You can have one ultimate in a run. The ${giant.ultimate.name} comes the level after your egg has hatched, if you wait for it.`
+        : 'More than one of your branches is strong enough. Unlock one, and the others go dark for the rest of this run.'));
     if (!mine) node.append(button('hero-close', 'close', onClose, 'Later'));
     return node;
   }
@@ -720,7 +739,7 @@ export function createHeroScreen({
     node.append(
       element('span', 'skill-text', ultimateText(heroes, ultimate, kit.level)),
       ...branch.great ? [giftsOf(kitOf(context, branch.great), branch.great), element('p', 'hero-note', `It runs ${percent(branch.great.speedPct)} faster than you.`)] : [],
-      element('p', 'hero-note', reason === null || isMine ? note : ultimateHurdle(context, branch, reason)),
+      element('p', 'hero-note', isMine ? note : reason === null ? [note, lostGiant(context, branch)].filter(Boolean).join('. ') : ultimateHurdle(context, branch, reason)),
     );
     return node;
   }
@@ -773,11 +792,12 @@ export function createHeroScreen({
   // How the skills of this hero work, for whoever has not chosen one yet.
   function treeWords(hero) {
     const start = `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here.`;
-    const end = `At level ${ULTIMATE_LEVEL} a branch with ${pointsForUltimate(hero.tree[0])} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`;
+    const rule = `At level ${ULTIMATE_LEVEL} a branch with ${pointsForUltimate(hero.tree[0])} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}.`;
+    const end = 'You get one of the three, for the whole run. Each run starts fresh.';
     if (hero.tree.some(({ forms }) => forms)) {
-      return `${start} They go into what you can do on two feet, or into animals to turn into as often as you like. Animals grow stronger with your level. The ancient ones hatch from an egg, which you feed with points. ${end}`;
+      return `${start} They go into what you can do on two feet, or into animals to turn into as often as you like. Animals grow stronger with your level. The ancient ones hatch from an egg, which you feed with points. ${rule.replace('a branch', hero.tree[0].name)} A giant is the ultimate of the other two, and comes a level after the egg has hatched. ${end}`;
     }
-    return `${start} The branch with the most of them decides how you fight with key 1. Every skill has ${NUMBERS[VERSION_LEVEL]} levels, and the last one is a choice of two. Points in a branch open its next row. ${end}`;
+    return `${start} The branch with the most of them decides how you fight with key 1. Every skill has ${NUMBERS[VERSION_LEVEL]} levels, and the last one is a choice of two. Points in a branch open its next row. ${rule} ${end}`;
   }
 
   function tree(context) {

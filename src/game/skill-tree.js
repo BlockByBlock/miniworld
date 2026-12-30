@@ -244,12 +244,25 @@ export const leastForUltimate = (hero) => Math.min(...hero.tree.map(pointsForUlt
 
 export const findUltimate = (hero, id) => hero.tree.find(({ ultimate }) => ultimate.id === id)?.ultimate ?? null;
 
+// An ancient giant comes a level after the egg of its branch has hatched. This is the
+// level it hatched at: null while it has not, and 0 when there is nothing to wait for,
+// at the top level and in runs that were saved before anybody counted.
+export function hatchLevel(hero, learned, { level, next, hatchedAt = null }) {
+  if (!formsOf(hero).some((form) => form.egg && hasForm(learned, form))) return null;
+  return hatchedAt ?? (next === null ? 0 : level);
+}
+
 // Why an ultimate cannot be unlocked now, or null when it can.
-export function ultimateBlock(hero, { learned, level, ultimateId }, id) {
+export function ultimateBlock(hero, {
+  learned, level, ultimateId, hatchedAt = 0,
+}, id) {
   if (!findUltimate(hero, id)) return 'unknown-ultimate';
   const branch = hero.tree.find(({ ultimate }) => ultimate.id === id);
   if (ultimateId) return 'already-unlocked';
+  const raised = branch.forms?.find(({ egg }) => egg);
+  if (raised && !hasForm(learned, raised)) return 'needs-egg';
   if (level < ULTIMATE_LEVEL) return 'needs-level';
+  if (raised) return level > (hatchedAt ?? 0) ? null : 'needs-next-level';
   return pointsIn(branch, learned) < pointsForUltimate(branch) ? 'needs-points' : null;
 }
 
@@ -257,10 +270,20 @@ export function ultimateBlock(hero, { learned, level, ultimateId }, id) {
 export const openUltimates = (hero, progress) => hero.tree.map(({ ultimate }) => ultimate.id)
   .filter((id) => ultimateBlock(hero, progress, id) === null);
 
-// Whether the points a hero has not spent yet could open another one.
+// The branch whose egg the hero raises or has hatched, while its giant is still to come.
+// Whoever unlocks another ultimate before that gives the giant up.
+export function giantAhead(hero, progress) {
+  const form = begunEgg(hero, progress.learned) ?? eggOf(hero, progress.learned)?.form;
+  const branch = form && hero.tree.find(({ forms }) => forms?.includes(form));
+  return branch && ultimateBlock(hero, progress, branch.ultimate.id)?.startsWith('needs-') ? branch : null;
+}
+
+// Whether the points a hero has not spent yet could open another one. A giant takes more
+// than points.
 export function couldOpenAnother(hero, { learned, points }) {
   const left = pointsLeft(hero, learned, points);
   return hero.tree.some((branch) => {
+    if (branch.forms) return false;
     const missing = pointsForUltimate(branch) - pointsIn(branch, learned);
     return missing > 0 && missing <= left;
   });

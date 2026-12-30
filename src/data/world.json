@@ -1071,7 +1071,7 @@
       966, 1020, 1075, 1131, 1188, 1250
     ],
     "growth": { "vitality": 0.04, "damage": 0.04 },
-    "charge": { "foe": 0.22, "tough": 0.4, "boss": 1.5, "hurt": 0.3 },
+    "charge": { "foe": 0.07, "tough": 0.13, "boss": 1.5, "hurt": 0.1 },
     "pointsPerLevel": 2,
     "heal": {
       "name": "Heal",
@@ -4490,10 +4490,10 @@
             "stride": 5.5
           },
           "trex": {
-            "name": "T. rex", "assetKey": "trex", "height": 4.6,
+            "name": "T. rex", "assetKey": "trex", "height": 3.2,
             "colors": { "Green": "#4c7038", "LightGreen": "#d6dca0" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
-            "contact": 0.48, "stride": 8
+            "contact": 0.48, "stride": 5.6
           },
           "bull": {
             "name": "Bull", "assetKey": "bull", "height": 1.9,
@@ -4507,16 +4507,16 @@
             "contact": 0.55, "stride": 4.5
           },
           "triceratops": {
-            "name": "Triceratops", "assetKey": "triceratops", "height": 4.2,
+            "name": "Triceratops", "assetKey": "triceratops", "height": 2.9,
             "colors": { "Purple": "#557540", "LightBrown": "#d6dca0", "Brown": "#f4ecd0" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Run" },
-            "contact": 0.46, "stride": 3.7
+            "contact": 0.46, "stride": 3
           },
           "stegosaurus": {
-            "name": "Stegosaurus", "assetKey": "stegosaurus", "height": 4.4,
+            "name": "Stegosaurus", "assetKey": "stegosaurus", "height": 3.1,
             "colors": { "DarkBrown": "#4c7038", "LightBrown": "#d6dca0", "Brown": "#c8662c" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
-            "contact": 0.8, "stride": 5
+            "contact": 0.8, "stride": 3.5
           }
         },
         "abilities": {
@@ -4536,7 +4536,7 @@
           "heal": {
             "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
             "at": "hero",
-            "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. An animal gets no more of it than a human would.",
+            "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
             "damage": 4, "wardenDamage": 3, "healPct": 0.03, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
             "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
             "clipSpeed": 2.4, "sound": "grove"
@@ -4896,7 +4896,7 @@
                 ]
               },
               {
-                "body": "raptor", "key": "8", "cost": 26, "egg": { "damagePct": 0.01 },
+                "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
                 "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2,
                 "style": {
                   "name": "Raptor",
@@ -4991,7 +4991,7 @@
             "ultimate": {
               "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
               "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
-              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "fillPace": 0.5, "first": 0.9,
+              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
               "form": { "seconds": 12, "every": 0.8, "size": 1, "longest": 18 },
               "again": { "after": 0.1, "pct": 0.3 }, "stun": { "seconds": 0.3, "warden": 0.1 },
               "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. No boss is safe from you, and every bite goes through the whole room as well. One last roar shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
@@ -5104,7 +5104,7 @@
                 ]
               },
               {
-                "body": "triceratops", "key": "8", "cost": 26, "egg": { "armorPct": 0.01 },
+                "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
                 "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 1.9,
                 "style": {
                   "name": "Triceratops",
@@ -5112,17 +5112,17 @@
                   "moves": {
                     "butt1": {
                       "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 4.2, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "cooldown": 0.55, "range": 3.6, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
                       "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
                     },
                     "butt2": {
                       "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 4.2, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "cooldown": 0.55, "range": 3.6, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
                       "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
                     },
                     "heavy": {
                       "at": 3, "name": "Heavy Headbutt", "short": "Heavy", "kind": "melee", "icon": "heavyHeadbutt",
-                      "color": "#f0d8a0", "cooldown": 0.75, "range": 4.6, "arcDegrees": 130, "windup": 0.26,
+                      "color": "#f0d8a0", "cooldown": 0.75, "range": 4, "arcDegrees": 130, "windup": 0.26,
                       "recovery": 0.58, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 38,
                       "wardenDamage": 27, "stun": { "seconds": 0.6, "warden": 0.1 }
                     }
@@ -5198,7 +5198,7 @@
             "ultimate": {
               "id": "stegosaurus", "name": "Stegosaurus", "icon": "stegosaurus", "color": "#e0b45a",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
-              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.08 }, "fillPace": 0.5, "first": 0.9,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.08 }, "first": 0.9,
               "form": { "seconds": 12, "every": 0.9, "size": 1, "longest": 18 },
               "again": { "after": 0.1, "pct": 0.3 }, "slowSeconds": 1.2,
               "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Every swing of your spiked tail hits the whole room and slows everyone in it. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."

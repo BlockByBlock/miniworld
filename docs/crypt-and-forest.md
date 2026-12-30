@@ -132,6 +132,8 @@ has one of the skills it names.
 Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
 in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
 With one open it unlocks by itself once the room is quiet; with more, the player says which.
+In a branch with an egg it comes a level after the egg has hatched instead (`hatchedAt` in the state, and
+`hatchLevel()`), and while a giant is still ahead (`giantAhead()`) no other one unlocks by itself.
 Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
 much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
@@ -147,8 +149,8 @@ which one the hero is in, and `changeForm()` in `src/game/combat.js` changes it.
 wait on in `state.combat.resting`.
 
 A hero with `forms` has one branch of skills instead of three, with seven to nine of them, because
-animals take the place of the rest. An animal keeps what its human has learned: every passive, and the
-healing, which is the same in each body. The abilities on its other keys are its own. Each body
+animals take the place of the rest. An animal keeps what its human has learned: every passive.
+The abilities on its keys are its own, and it cannot heal itself with one. Each body
 keeps its own health: `combat.vitality` has how full those are that the hero is not in, and `animals`
 in the data says how much comes back after a fight and how long a fallen one rests. An ultimate with
 a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.

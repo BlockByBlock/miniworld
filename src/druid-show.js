@@ -148,14 +148,14 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     rakingClaws: (hero, hand, windup) => smoke(at(hero, 0.1), 3, DUST, { size: 0.9, push: 2, alpha: 0.32, delay: windup * 0.2 }),
     tailSwipe: (hero, hand, windup) => ring(hero, 2.6, BONE, { life: windup, from: 1.3 }),
     pinDown: (hero, hand, windup, target) => { if (target) ring(target, 1.6, 0xff9a70, { life: windup, from: 1.5 }); },
-    rexRoar: (hero, hand, windup) => gather(at(hero, 2.6), windup, EMBER, { count: 16, reach: 2.6 }),
+    rexRoar: (hero, hand, windup) => gather(at(hero, 1.9), windup, EMBER, { count: 16, reach: 2.2 }),
     rexStomp: (hero, hand, windup) => ring(hero, 6, EMBER, { life: windup, from: 1.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
     tailHammer: (hero, hand, windup) => ring(hero, 8, 0xffd08a, { life: windup, from: 1.2 }),
     hardPlates: (hero, hand, windup) => ring(hero, 3, BONE, { life: windup, from: 1.4 }),
     skewer: (hero, hand, windup, target) => { if (target) ring(target, 1.8, 0xff9a6a, { life: windup, from: 1.6 }); },
-    hornSlam: (hero, hand, windup) => gather(at(hero, 1.6), windup, 0xffb060, { count: 14, reach: 2 }),
-    threeHorns: (hero, hand, windup) => gather(at(hero, 1.4), windup, BONE, { count: 9, reach: 1.4 }),
+    hornSlam: (hero, hand, windup) => gather(at(hero, 1.2), windup, 0xffb060, { count: 14, reach: 2 }),
+    threeHorns: (hero, hand, windup) => gather(at(hero, 1.1), windup, BONE, { count: 9, reach: 1.4 }),
     ram: (hero, hand, windup, target) => {
       if (target) ring(target, 1.9, 0xffc080, { life: windup, from: 1.6 });
       smoke(at(hero, 0.1), 7, DUST, { size: 1.6, push: 3, alpha: 0.4, delay: windup * 0.2 });
@@ -242,9 +242,9 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
         ring(hero, 4 + index * 3.4, index % 2 === 0 ? 0xffd090 : EMBER, { life: 0.6, delay: index * 0.09 });
         shockwave(hero, 4 + index * 3.4, 0xffd8a0, 0x8a3a10, { height: 1.6, life: 0.55, delay: index * 0.09 });
       });
-      burst(at(hero, 2.4), 2.4, 0xfff0c8, 0xd05a18, { life: 0.4, from: 0.4, additive: 0.7 });
+      burst(at(hero, 1.7), 1.9, 0xfff0c8, 0xd05a18, { life: 0.4, from: 0.4, additive: 0.7 });
       rocks(hero, 10, { speed: 6, lift: 7, size: 0.18, color: 0x5a4a3c });
-      flash(at(hero, 2.4), EMBER, 2);
+      flash(at(hero, 1.7), EMBER, 2);
     },
     rexStomp({ hero, ability }) {
       const { radius } = ability;

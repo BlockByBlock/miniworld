@@ -6,7 +6,8 @@ import { CHANGE_SECONDS } from '../src/game/combat.js';
 import { createGameCore } from '../src/game/game-core.js';
 import { ABILITY_SLOTS, needsTarget, normalizeHeroChoice } from '../src/game/heroes.js';
 import {
-  canLearnMore, eggOf, formsOpen, learnBlock, levelsUpTo, normalizeLearned, openUltimates, pointsSpent, styleBranch, withoutSkill,
+  canLearnMore, couldOpenAnother, eggOf, formsOpen, giantAhead, hatchLevel, learnBlock, levelsUpTo, normalizeLearned, openUltimates,
+  pointsSpent, styleBranch, ultimateBlock, withoutSkill,
 } from '../src/game/skill-tree.js';
 import {
   arena, foe, heroes, lost,
@@ -38,7 +39,7 @@ const bite = (fight, target, times) => {
 test('an animal is learned with points, and the ancient one hatches from an egg', () => {
   const [wolf, raptor] = predator.forms;
   const block = (entry, learned, points = 30) => learnBlock(druid, { learned, points }, entry);
-  assert.deepEqual([predator, guardian].map(({ forms }) => forms.map(({ cost }) => cost)), [[1, 26], [1, 26]]);
+  assert.deepEqual([predator, guardian].map(({ forms }) => forms.map(({ cost }) => cost)), [[1, 16], [1, 16]]);
   assert.deepEqual([block('wolf', [], 0), block('wolf', []), block('wolf', ['wolf'])], ['no-points', null, 'highest-level']);
   assert.deepEqual([block('raptor', []), block('raptor', ['wolf']), block('raptor', ['wolf'], 1), block('raptor', paid('raptor'))], ['needs-form', null, 'no-points', 'highest-level']);
   assert.equal(pointsSpent(druid, [...paid('raptor'), 'quick_change']), wolf.cost + raptor.cost + 1);
@@ -78,7 +79,7 @@ test('an egg helps in every body while it grows, and no longer once it has hatch
     return lost(enemy);
   };
   for (const animal of [null, 'wolf']) {
-    const [none, some, most, hatched] = [0, 8, 25, 26].map((points) => thorn(fed('wolf', 'raptor', points), animal));
+    const [none, some, most, hatched] = [0, 8, 15, 16].map((points) => thorn(fed('wolf', 'raptor', points), animal));
     assert.ok(none < some && some < most && most < none * 1.35, `${none} ${some} ${most}`);
     assert.equal(hatched, none);
   }
@@ -87,7 +88,7 @@ test('an egg helps in every body while it grows, and no longer once it has hatch
     combat.hurt('hero', 100, {});
     return state.playerMaxHp - state.playerHp;
   };
-  assert.deepEqual([taken(10) < taken(0), taken(25) < taken(10), taken(26) === taken(0)], [true, true, true]);
+  assert.deepEqual([taken(8) < taken(0), taken(15) < taken(8), taken(16) === taken(0)], [true, true, true]);
 });
 
 test('every body has a health of its own, and the same key leads back', () => {
@@ -118,7 +119,7 @@ test('every body has a health of its own, and the same key leads back', () => {
   assert.deepEqual([state.combat.animal, fight.kit.form, state.playerMaxHp], [null, null, human]);
 });
 
-test('the keys of a body go on waiting while the hero is in another, and heal is the same in all', () => {
+test('the keys of a body go on waiting while the hero is in another, and only a human plants a grove', () => {
   const enemy = strong(0, 2);
   const fight = arena({ heroId: 'druid', learned: paid('raptor'), level: 8 }, [enemy]);
   const { combat, state } = fight;
@@ -127,25 +128,34 @@ test('the keys of a body go on waiting while the hero is in another, and heal is
   const { signature, heal } = state.actionCooldowns;
   combat.changeForm('wolf');
   assert.equal(state.actionCooldowns.signature, 0, 'the fangs are ready');
-  assert.equal(state.actionCooldowns.heal, heal);
+  assert.equal(fight.use('heal'), 'not-learned');
   fight.pass(CHANGE_SECONDS);
   combat.changeForm('wolf');
-  assert.ok(Math.abs(state.actionCooldowns.signature - (signature - CHANGE_SECONDS)) < 0.01);
+  for (const [slot, wait] of Object.entries({ signature, heal })) assert.ok(Math.abs(state.actionCooldowns[slot] - (wait - CHANGE_SECONDS)) < 0.01, slot);
 });
 
 test('an animal knows its own keys and nothing the hero learned with two hands', () => {
   const { kit } = arena({ heroId: 'druid', learned: [...paid('raptor'), 'quick_change'], level: 8, animal: 'raptor' }, []);
   assert.equal(kit.abilities.skill1, undefined);
-  assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt', 'heal', 'guard', 'signature']);
+  assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt', 'guard', 'signature']);
   // Animals grow with the level of the hero, both alike.
   const hits = (body, level) => arena({ heroId: 'druid', learned: paid('raptor'), level, animal: body }, []).kit.abilities.attack.damage;
   assert.ok(Math.abs(hits('wolf', 20) / hits('wolf', 8) - hits('raptor', 20) / hits('raptor', 8)) < 1e-9);
   assert.ok(hits('wolf', 20) > hits('wolf', 8));
 });
 
-test('there is one ultimate for all bodies, from level 13 and eight points in its branch', () => {
+test('there is one ultimate for all bodies, and a giant comes a level after its egg has hatched', () => {
   const open = (learned, level = 13) => openUltimates(druid, { learned, level });
-  assert.deepEqual([open(paid('raptor'), 12), open(['wolf']), open(paid('raptor')), open(paid('triceratops')), open(['wolf', ...Array(7).fill('raptor')])], [[], [], ['trex'], ['stegosaurus'], ['trex']]);
+  assert.deepEqual([open(paid('raptor'), 12), open(['wolf']), open(paid('raptor')), open(paid('triceratops')), open(['wolf', ...Array(15).fill('raptor')])], [[], [], ['trex'], ['stegosaurus'], []]);
+  const block = (learned, level, hatchedAt) => ultimateBlock(druid, { learned, level, hatchedAt }, 'trex');
+  assert.deepEqual([block(['wolf'], 20), block(paid('raptor'), 10, 9), block(paid('raptor'), 13, 9), block(paid('raptor'), 13, 13), block(paid('raptor'), 14, 13)], ['needs-egg', 'needs-level', null, 'needs-next-level', null]);
+  // The level it hatched at stays, whatever is learned after it. At the top nothing follows.
+  const hatched = (learned, progress) => hatchLevel(druid, learned, { level: 14, next: 100, ...progress });
+  assert.deepEqual([hatched(['wolf', 'raptor']), hatched(paid('raptor')), hatched(paid('raptor'), { hatchedAt: 9 }), hatched(paid('raptor'), { next: null }), hatched(['wolf'], { hatchedAt: 9 })], [null, 14, 9, 0, null]);
+  // Another ultimate would cost the giant, as long as it is still to come.
+  const ahead = (learned, progress) => giantAhead(druid, { learned, level: 13, ...progress })?.name ?? null;
+  assert.deepEqual([ahead(natural()), ahead([...natural(), 'bull']), ahead([...natural(), 'bull', 'wolf', 'raptor']), ahead(paid('raptor'), { hatchedAt: 13 }), ahead(paid('raptor'), { hatchedAt: 9 }), ahead(['wolf'], { ultimateId: 'forestWrath' })], [null, 'Guardian', 'Predator', 'Predator', null, null]);
+  assert.equal(couldOpenAnother(druid, { learned: natural(), points: 60 }), false);
   assert.deepEqual([open(natural()), open(natural().slice(0, 4))], [['forestWrath'], []]);
   const mine = { heroId: 'druid', learned: paid('raptor'), level: 13, ultimateId: 'trex' };
   for (const animal of [null, 'wolf', 'raptor']) assert.equal(arena({ ...mine, animal }, []).kit.abilities.ultimate.id, 'trex');
@@ -524,8 +534,7 @@ test('Nature has eight passives, and an animal remembers all of them', () => {
   const [human, wolf] = [null, 'wolf'].map((animal) => arena({ heroId: 'druid', learned, level: 20, animal }, []).kit);
   for (const name of Object.keys(human.passives)) assert.deepEqual(wolf.passives[name], human.passives[name], name);
   assert.equal(Object.keys(human.passives).length, 7);
-  assert.equal(wolf.abilities.heal.radius, human.abilities.heal.radius);
-  assert.ok(wolf.abilities.heal.radius > druid.abilities.heal.radius);
+  assert.ok(human.abilities.heal.radius > druid.abilities.heal.radius);
 });
 
 test('Quick Change and Parting Roots make changing pay', () => {
@@ -702,9 +711,10 @@ test('an animal that falls leaves the human as they were, and rests for two figh
 
 test('healing gives an animal as much as a human, and a giant cannot fall', () => {
   const healed = (animal) => {
-    const fight = arena({ heroId: 'druid', learned: ['bull'], level: 13, animal }, []);
-    fight.state.playerHp = 10;
+    const fight = arena({ heroId: 'druid', learned: ['bull'], level: 13 }, []);
     fight.use('heal');
+    if (animal) fight.combat.changeForm(animal);
+    fight.state.playerHp = 10;
     fight.pass(3);
     return fight.state.playerHp;
   };

@@ -31,7 +31,7 @@ import {
   resolveKit,
 } from './heroes.js';
 import {
-  ULTIMATE_LEVEL, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
+  ULTIMATE_LEVEL, hatchLevel, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './skill-tree.js';
 import {
   CHAPTERS,
@@ -159,6 +159,8 @@ export function createGameCore({
       playerMaxHp: maxHp,
       playerBuffTimer: 0,
       ...choice,
+      // The level at which the egg of an ancient animal hatched. See hatchLevel().
+      hatchedAt: null,
       level: 1,
       signatureUnlocked: false,
       companions: [],
@@ -682,12 +684,16 @@ export function createGameCore({
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (isRunUnderWay(state) || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
-    Object.assign(state, normalizeHeroChoice(heroes, { heroId }));
+    Object.assign(state, normalizeHeroChoice(heroes, { heroId }), { hatchedAt: null });
     kit = resolveKit(heroes, state);
     state.playerMaxHp = kit.maxHp;
     state.playerHp = kit.maxHp;
     record('hero-chosen', { heroId });
     return { ok: true, heroId };
+  }
+
+  function noteHatching() {
+    state.hatchedAt = hatchLevel(kit.hero, state.learned, { ...progress(), hatchedAt: state.hatchedAt });
   }
 
   // Learns the next level of a skill. The third one names a version of it, such as
@@ -697,6 +703,7 @@ export function createGameCore({
     const reason = learnBlock(kit.hero, { ...progress(), learned: state.learned }, entry);
     if (reason) return { ok: false, reason };
     state.learned = [...state.learned, entry];
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('skill-learned', { skillId: entry });
@@ -731,6 +738,7 @@ export function createGameCore({
     if (!canThinkAgain(state)) return { ok: false, reason: 'settled' };
     if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
     state.learned = withoutSkill(kit.hero, state.learned, skillId);
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('skill-taken-back', { skillId });
@@ -747,6 +755,7 @@ export function createGameCore({
     const reason = bellBlock(state);
     if (reason) return { ok: false, reason };
     state.learned = [];
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('bell-rung');
@@ -956,6 +965,8 @@ export function createGameCore({
       throw new TypeError('Invalid checkpoint state');
     }
     restored.pendingTime ??= 0;
+    // Whoever has an ancient animal in an older run has waited long enough.
+    restored.hatchedAt ??= 0;
     if (!Number.isInteger(restored.seed)) throw new TypeError('Invalid checkpoint seed');
     const initial = makeState(restored.seed);
     validateCheckpointShape(restored, {
@@ -966,6 +977,7 @@ export function createGameCore({
       heroId: '',
       learned: [],
       ultimateId: null,
+      hatchedAt: 0,
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
@@ -976,6 +988,7 @@ export function createGameCore({
       || (restored.ultimateId && progress(restored).level < ULTIMATE_LEVEL)) {
       throw new TypeError('Invalid checkpoint hero');
     }
+    restored.hatchedAt = hatchLevel(heroes.roster[choice.heroId], restored.learned, { ...progress(restored), hatchedAt: restored.hatchedAt });
     const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
     const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
@@ -1096,6 +1109,7 @@ export function createGameCore({
         id: state.heroId,
         learned: [...state.learned],
         ultimateId: state.ultimateId,
+        hatchedAt: state.hatchedAt,
         signatureUnlocked: state.signatureUnlocked,
         ...progress(),
         pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),

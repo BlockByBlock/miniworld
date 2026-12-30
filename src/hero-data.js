@@ -697,7 +697,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       const kitPath = `${path}${animal ? `.forms.${animal}` : learned.length > 0 ? `.tree.${learned.at(-1)}` : ''}`;
       if (kit.learned.length !== learned.length) errors.add(kitPath, 'cannot be reached');
       for (const slot of ABILITY_SLOTS) {
-        const open = (kit.form || !Object.hasOwn(hero.abilities, slot)) && slot !== 'heal' && kit.abilities[slot] === undefined;
+        const open = (kit.form || !Object.hasOwn(hero.abilities, slot)) && (kit.form || slot !== 'heal') && kit.abilities[slot] === undefined;
         if (!open) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
       }
       for (const trait of kit.form?.traits ?? []) if (/[{}]/.test(traitText(trait))) errors.add(kitPath, `has a number it cannot find: ${trait.text}`);

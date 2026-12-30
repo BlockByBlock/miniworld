@@ -827,7 +827,7 @@ export function createUltimateShow({
     trex: {
       begin({ hero, ability, seconds }) {
         summon(0xff7a34, 0xffe0b0, SIGIL.cracks);
-        underfoot(3.4, SIGIL.cracks, 0xff6a24, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, core: 0xffd0a0, alpha: 0.6 });
+        underfoot(2.6, SIGIL.cracks, 0xff6a24, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, core: 0xffd0a0, alpha: 0.6 });
         this.roar(at(hero, 0), ability.first);
       },
       // Rings of air, and dust shaken off the walls.
@@ -840,7 +840,7 @@ export function createUltimateShow({
       },
       tick() {
         const { hero } = now;
-        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7868, { radius: 1.6, size: 1.3, push: 1.6, alpha: 0.28 });
+        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7868, { radius: 1.2, size: 1.1, push: 1.4, alpha: 0.28 });
         motes(at(somewhere(), 0.2), 1, 0xff9a50, { radius: 1, rise: 2, size: 0.18, fade: 0x8a2008 });
       },
       blow({ part }) {
@@ -854,12 +854,12 @@ export function createUltimateShow({
       // The jaws come down in front of it, and the floor passes it on to everybody else.
       sweep({ turn, enemies }) {
         const { hero, reach } = now;
-        const front = ahead(hero, turn, 4, 0);
+        const front = ahead(hero, turn, 3, 0);
         shockwave(front, reach, 0xffc890, 0x9a3c10, { height: 1.3, life: 0.45, alpha: 0.7 });
-        for (const side of [0, Math.PI]) sprite({ tile: TILE.crescent, ...at(front, 1.4), life: 0.28, size: 3, end: 6, turn: side, color: 0xffffff, fade: 0xff7a34 });
+        for (const side of [0, Math.PI]) sprite({ tile: TILE.crescent, ...at(front, 1.1), life: 0.28, size: 2.4, end: 4.6, turn: side, color: 0xffffff, fade: 0xff7a34 });
         for (const enemy of enemies) show.hugeBite(enemy, 1.4);
         rocks(front, 12, { speed: 7, lift: 6, size: 0.24, color: 0x8a6a50 });
-        flash(at(front, 1.6), 0xff8a3c, 1.4);
+        flash(at(front, 1.1), 0xff8a3c, 1.4);
         shake(0.26, 1.9);
         playSfx('huge-bite');
       },
@@ -867,12 +867,12 @@ export function createUltimateShow({
     stegosaurus: {
       begin({ hero, ability, seconds }) {
         summon(0xe8b04a, 0xfff0c0, SIGIL.thorns);
-        underfoot(3.6, SIGIL.thorns, 0xd89a34, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, spin: 0.3, core: 0xfff0c0, alpha: 0.6 });
+        underfoot(2.8, SIGIL.thorns, 0xd89a34, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, spin: 0.3, core: 0xfff0c0, alpha: 0.6 });
         shockwave(hero, now.reach * 0.7, 0xffe0a0, 0x8a5a14, { delay: ability.first, height: 1.4 });
       },
       tick() {
         const { hero } = now;
-        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7a60, { radius: 1.8, size: 1.4, push: 1.4, alpha: 0.28 });
+        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7a60, { radius: 1.4, size: 1.2, push: 1.3, alpha: 0.28 });
         motes(at(hero, 0.3), 1, 0xb8f080, { radius: 1.8, rise: 2, tile: TILE.flame, size: 0.24, spin: 3 });
       },
       blow({ part }) {
@@ -886,7 +886,7 @@ export function createUltimateShow({
       // The tail goes all the way around.
       sweep({ turn, enemies }) {
         const { hero, reach } = now;
-        for (const [height, delay] of [[0.6, 0], [1.3, 0.06]]) {
+        for (const [height, delay] of [[0.5, 0], [1, 0.06]]) {
           sprite({ tile: TILE.crescent, facing: FACING.floor, x: hero.x, y: height, z: hero.z, delay, life: 0.4, size: reach * 0.7, end: reach * 1.9, turn: turn + 2.2, spin: 11, color: 0xfff0d0, fade: 0xd8842c });
         }
         shockwave(hero, reach, 0xffe0a0, 0x8a5a14, { height: 1.2, life: 0.45, alpha: 0.7 });

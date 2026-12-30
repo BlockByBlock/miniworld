@@ -147,7 +147,7 @@ export function resolveKit(heroes, choice) {
     });
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it.
-  const abilities = form ? { attack: barePaws(branch.style), heal: hero.abilities.heal ?? heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
+  const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : startingAbilities(heroes, hero);
   for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
@@ -160,11 +160,9 @@ export function resolveKit(heroes, choice) {
     if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
     for (const { companions = [], style, ...changes } of effects) {
-      // An animal has its own keys, but for the heal, and still remembers everything that
-      // needs none.
+      // An animal has its own keys, and still remembers everything that needs none.
       if (form) {
-        const { passives = {}, abilities: { heal } = {} } = changes;
-        sheet = merge(sheet, heal ? { passives, abilities: { heal } } : { passives });
+        sheet = merge(sheet, { passives: changes.passives ?? {} });
         continue;
       }
       beasts.push(...companions);

@@ -6,7 +6,7 @@ import { planRun } from './game/crypt-plan.js';
 import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
 import { heroById, normalizeHeroChoice } from './game/heroes.js';
 import {
-  ULTIMATE_LEVEL, findSkill, pointsSpent, progressOf, withoutSkill,
+  ULTIMATE_LEVEL, findSkill, hatchLevel, pointsSpent, progressOf, withoutSkill,
 } from './game/skill-tree.js';
 import { CHAPTERS, JOURNEYS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
@@ -31,7 +31,7 @@ const everyIn = (values, allowed) => Array.isArray(values) && values.every((valu
 // The hero to resume as. Anything unknown falls back to a playable choice, so a
 // change to the heroes never costs a player their run.
 export function heroChoiceFromCheckpoint({
-  heroId, learned, ultimateId, seed, deadEnemies, difficulty,
+  heroId, learned, ultimateId, hatchedAt, seed, deadEnemies, difficulty,
 }, world) {
   const choice = normalizeHeroChoice(world.heroes, { heroId, learned, ultimateId });
   // No more than the defeated enemies pay for, should the tree have changed.
@@ -40,11 +40,14 @@ export function heroChoiceFromCheckpoint({
   const enemies = planRun(world, seed).map(({ id, profileKey, calledBy }) => ({
     profileKey, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
   }));
-  const { level, points } = progressOf(enemies, world, difficulty);
+  const progress = progressOf(enemies, world, difficulty);
+  const { level, points } = progress;
   if (level < ULTIMATE_LEVEL) choice.ultimateId = null;
   while (pointsSpent(hero, choice.learned) > points) {
     choice.learned = withoutSkill(hero, choice.learned, choice.learned.at(-1));
   }
+  // Runs that do not say when an egg hatched are from before that mattered.
+  choice.hatchedAt = hatchLevel(hero, choice.learned, { ...progress, hatchedAt: Number.isInteger(hatchedAt) ? hatchedAt : 0 });
   return choice;
 }
 
