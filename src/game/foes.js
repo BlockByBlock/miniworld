@@ -27,7 +27,6 @@ const PATIENCE = 5;
 const WAVE_LEFT = 1;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
-const FLEEING_PACE = 1.2;
 // Moves that carry whoever makes them across the room.
 const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
@@ -78,7 +77,7 @@ export function createFoeState(spawn, profile) {
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included
 // positionOf(e)    { x, z } of 'hero', a companion, or an enemy
-// combat           { victimsFor, hurt, hurtFoe, snare, mightOf }
+// combat           { victimsFor, paceOf, walkPace, hurt, hurtFoe, snare, mightOf }
 // host             { move(foe, dx, dz, { ghost }) -> distance covered,
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
@@ -160,11 +159,13 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       }
     }
     emit('struck', { foe, attack, hitHero: caught.includes('hero') });
+    // Whatever comes from someone who keeps away is an arrow or a spell.
+    const isMissile = Boolean(foe) && profileOf(foe).stands === 'far';
     for (const victim of caught) {
-      if (victim === 'hero' && move.snare) combat.snare(move.snare);
+      if (victim === 'hero' && move.snare) combat.snare(move.snare, { isMissile });
       if (attack.damage > 0) {
         combat.hurt(victim, attack.damage * might, {
-          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true,
+          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isMissile,
         });
       }
     }
@@ -346,9 +347,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     emit('phase', { foe, phase: foe.phase, label: next.label });
   }
 
-  function stepFoe(foe, delta) {
+  function stepFoe(foe, seconds) {
     const profile = profileOf(foe);
-    tickStatuses(foe, delta);
+    tickStatuses(foe, seconds);
+    // Time may pass more slowly for some of them.
+    const delta = seconds * combat.paceOf(foe);
     foe.attackCooldown = Math.max(0, foe.attackCooldown - delta);
     foe.attackLock = Math.max(0, foe.attackLock - delta);
     const self = positionOf(foe);
@@ -378,11 +381,6 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       host.act(foe, 'idle');
       return;
     }
-    if (foe.fearTimer > 0 && !isUnstoppable) {
-      foe.pendingEnemyAttack = null;
-      walk(foe, positionOf('hero'), -1, delta, profile.speed * FLEEING_PACE);
-      return;
-    }
     if (attack) {
       attack.remaining -= delta;
       if (attack.remaining > 0) return;
@@ -401,7 +399,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     const speed = profile.speed * swift;
     if (distance > profile.desiredRange) {
-      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1));
+      walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1) * combat.walkPace());
       return;
     }
     if (profile.stands === 'far' && distance < profile.desiredRange - 1.6) {

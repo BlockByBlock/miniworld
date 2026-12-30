@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The giant things an ultimate calls up, made of light: swords, an axe, a hammer,
-// an arrow, feathers, roots, and a rock or a moon. Each is one instanced mesh that
+// an arrow, feathers, and a rock or a moon. Each is one instanced mesh that
 // is built once, all share one shader, and nothing is drawn while none is there.
 
 const VERT = /* glsl */ `
@@ -62,7 +62,7 @@ const FRAG = /* glsl */ `
 // --- shapes, a few hundred triangles each ------------------------------------------
 
 // One geometry out of several, with only what the shader reads.
-function join(parts) {
+export function join(parts) {
   return mergeGeometries(parts.map((part) => {
     const plain = part.index ? part.toNonIndexed() : part;
     for (const name of Object.keys(plain.attributes)) if (!['position', 'normal'].includes(name)) plain.deleteAttribute(name);
@@ -70,11 +70,11 @@ function join(parts) {
   }));
 }
 
-const box = (width, height, depth, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
-const rod = (top, bottom, length, sides = 6) => new THREE.CylinderGeometry(top, bottom, length, sides);
+export const box = (width, height, depth, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
+export const rod = (top, bottom, length, sides = 6) => new THREE.CylinderGeometry(top, bottom, length, sides);
 
 // Three meters long, from the pommel at -0.9 up to the tip.
-function swordShape() {
+export function swordShape() {
   const flat = (part) => part.scale(1, 1, 0.26);
   return join([
     flat(rod(0.19, 0.23, 2.2, 4)).translate(0, 1.2, 0),
@@ -103,7 +103,7 @@ function axeShape() {
 }
 
 // Head down on y = 0, with the handle going up.
-function hammerShape() {
+export function hammerShape() {
   return join([
     box(3.1, 1.5, 1.7, 0, 0.85),
     box(0.42, 1.84, 2.04, -1.35, 0.92),
@@ -136,29 +136,6 @@ const featherShape = () => join([
   new THREE.ConeGeometry(0.17, 0.38, 4).scale(1, 1, 0.2).translate(0, 0.81, 0),
 ]);
 
-// A root that comes out of the floor, bends over, and curls, with thorns on it.
-function rootShape() {
-  const spine = new THREE.CatmullRomCurve3([
-    [0, -0.4, 0], [0.12, 0.9, 0], [0, 1.9, 0.15], [0.5, 2.7, 0.2], [1.25, 2.85, 0], [1.6, 2.3, -0.15], [1.25, 1.95, -0.1],
-  ].map((point) => new THREE.Vector3(...point)));
-  const [LONG, AROUND] = [16, 6];
-  const tube = new THREE.TubeGeometry(spine, LONG, 0.34, AROUND);
-  const { position } = tube.attributes;
-  const point = new THREE.Vector3();
-  const middle = new THREE.Vector3();
-  for (let index = 0; index < position.count; index += 1) {
-    const along = Math.floor(index / (AROUND + 1)) / LONG;
-    spine.getPointAt(along, middle);
-    point.fromBufferAttribute(position, index).sub(middle).multiplyScalar(1 - along * 0.9).add(middle);
-    position.setXYZ(index, point.x, point.y, point.z);
-  }
-  const thorns = [0.25, 0.4, 0.52, 0.64, 0.76].map((along, index) => {
-    spine.getPointAt(along, middle);
-    return new THREE.ConeGeometry(0.08, 0.42, 4).translate(0, 0.32, 0).rotateZ(-0.9 + along).rotateY(index * 2.1).translate(middle.x, middle.y, middle.z);
-  });
-  return join([tube, ...thorns]);
-}
-
 // A rock or a moon, with dents in it.
 function orbShape() {
   const ball = new THREE.IcosahedronGeometry(1, 3);
@@ -189,10 +166,44 @@ const SHAPES = {
   hammer: [hammerShape, 1],
   arrow: [arrowShape, 2],
   feather: [featherShape, 22],
-  root: [rootShape, 16],
   orb: [orbShape, 1],
   hand: [handShape, 2],
 };
+
+// Many of one thing made of light. `time` is shared by everything that shimmers.
+export function createLightMesh({ shape, most, noise, time }) {
+  const uniforms = {
+    uNoise: { value: noise }, uTime: time, uColor: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() },
+    uVein: { value: new THREE.Color() }, uVeins: { value: 1 }, uGone: { value: 0 }, uSolid: { value: 1 }, uGrain: { value: 0.2 },
+  };
+  const mesh = new THREE.InstancedMesh(shape, new THREE.ShaderMaterial({
+    name: 'ultimate-prop',
+    uniforms,
+    vertexShader: VERT,
+    fragmentShader: FRAG,
+    transparent: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+  }), most);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  // Below the sparks and the flames around it.
+  mesh.renderOrder = 1;
+  return { mesh, uniforms };
+}
+
+export function paintLight(uniforms, {
+  color, deep, vein = 0xffffff, veins = 0.8, solid = 1, grain = 0.2,
+}) {
+  uniforms.uColor.value.set(color).convertLinearToSRGB();
+  uniforms.uDeep.value.set(deep).convertLinearToSRGB();
+  uniforms.uVein.value.set(vein).convertLinearToSRGB();
+  uniforms.uVeins.value = veins;
+  uniforms.uSolid.value = solid;
+  uniforms.uGrain.value = grain;
+}
 
 export function createUltimateProps(noise) {
   const group = new THREE.Group();
@@ -201,25 +212,7 @@ export function createUltimateProps(noise) {
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
   const props = Object.fromEntries(Object.entries(SHAPES).map(([kind, [build, most]]) => {
-    const uniforms = {
-      uNoise: { value: noise }, uTime: time, uColor: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() },
-      uVein: { value: new THREE.Color() }, uVeins: { value: 1 }, uGone: { value: 0 }, uSolid: { value: 1 }, uGrain: { value: 0.2 },
-    };
-    const mesh = new THREE.InstancedMesh(build(), new THREE.ShaderMaterial({
-      name: 'ultimate-prop',
-      uniforms,
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      transparent: true,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-    }), most);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.frustumCulled = false;
-    mesh.visible = false;
-    // Below the sparks and the flames around it.
-    mesh.renderOrder = 1;
+    const { mesh, uniforms } = createLightMesh({ shape: build(), most, noise, time });
     group.add(mesh);
     return [kind, { mesh, uniforms, most, act: null }];
   }));
@@ -254,16 +247,11 @@ export function createUltimateProps(noise) {
     // `pose(object, index, time)` puts one of them in its place on every frame. It
     // starts after `delay` seconds, and tears apart over the last `fade` seconds.
     start(kind, {
-      life, pose, count = 1, delay = 0, fade = 0.4, color, deep, vein = 0xffffff, veins = 0.8, solid = 1, grain = 0.2,
+      life, pose, count = 1, delay = 0, fade = 0.4, ...look
     }) {
       const prop = props[kind];
       prop.act = { life, pose, count: Math.min(count, prop.most), fade, time: -delay };
-      prop.uniforms.uColor.value.set(color).convertLinearToSRGB();
-      prop.uniforms.uDeep.value.set(deep).convertLinearToSRGB();
-      prop.uniforms.uVein.value.set(vein).convertLinearToSRGB();
-      prop.uniforms.uVeins.value = veins;
-      prop.uniforms.uSolid.value = solid;
-      prop.uniforms.uGrain.value = grain;
+      paintLight(prop.uniforms, look);
       put(prop, 0);
     },
     // Lets go of what is still there, a little early.

@@ -1,6 +1,5 @@
-// Companions: anything that fights beside the hero on its own. Beasts use this
-// today; skeletons and party members are meant to be more entries in the same
-// data, with their own role and way of returning.
+// Companions: anything that fights beside the hero on its own, such as a wolf, or a
+// golem of ice.
 //
 // A companion is plain data, so it can be saved and cloned. The caller supplies
 // positions and movement, which lets the rendered game and the headless core
@@ -9,18 +8,18 @@
 import { distanceBetween } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer fights only with a blow of its own, a decoy just stands there to be
-// attacked, and a double follows the hero and does what combat.js says.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy', 'double']);
-// 'summon': comes back when called again or when the room is cleared.
-// 'seal': stays down until the next seal is claimed.
-export const COMPANION_RETURNS = Object.freeze(['summon', 'seal']);
+// A healer fights only with a blow of its own.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer']);
 
 const FOLLOW_DISTANCE = 1.5;
 const CATCH_UP_DISTANCE = 3.4;
 const WARP_DISTANCE = 11;
 const ENGAGE_DISTANCE = 12;
 const STUCK_SECONDS = 1.2;
+// Close enough. A last step can be so tiny that adding it to a position changes nothing.
+const ARRIVED = 0.02;
+// How much faster they run at most, however fast they live.
+const WILD_PACE = 1.4;
 // A foe changes who it attacks only for someone clearly closer, so two targets
 // at the same distance do not make it dither.
 const VICTIM_SWITCH_MARGIN = 0.75;
@@ -35,8 +34,6 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
     down: false,
     // Seconds left for a beast that only visits, or null for one that stays.
     remaining: seconds,
-    // How long it has been down, for one that gets up again by itself.
-    downFor: 0,
     cooldown: 0,
     // A healer's next turn, and whether the wind-up under way is one.
     mendWait: 0,
@@ -49,39 +46,37 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
 
 // Tougher where enemies hit harder, so a beast holds as long on every difficulty.
 export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) {
-  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.beastHpPct ?? 0)));
+  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.wall?.hpPct ?? 0)));
 }
 
 export const isActive = (companion) => !companion.down;
-// One that was called for a while, or until it falls, on top of the hero's own.
+// One that was called for a while, on top of the hero's own.
 export const isGuest = ({ uid, kind }) => uid !== kind;
-export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy' && role !== 'double';
+export const isFighter = ({ damage }) => damage > 0;
 
 export function getUp(companion, share = 1) {
   Object.assign(companion, {
-    down: false, downFor: 0, windup: 0, stuck: 0, hp: Math.max(1, Math.round(companion.maxHp * share)),
+    down: false, windup: 0, stuck: 0, hp: Math.max(1, Math.round(companion.maxHp * share)),
   });
 }
 
-export function reviveCompanions(companions, definitions, returns) {
+export function reviveCompanions(companions) {
   const revived = [];
   for (const companion of companions) {
-    if (isGuest(companion) || definitions[companion.kind].returns !== returns) continue;
+    if (isGuest(companion)) continue;
     if (companion.down) revived.push(companion);
     getUp(companion);
   }
   return revived;
 }
 
+export const stoodIn = (room, { x, z }) => zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
+
 // Companions that are not fully inside the room the hero just entered. The gate
 // has closed behind the hero, on top of anyone still in it, so the caller brings
 // them through.
 export function leftBehind(companions, room, positionOf) {
-  return companions.filter((companion) => {
-    if (companion.down) return false;
-    const { x, z } = positionOf(companion);
-    return !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
-  });
+  return companions.filter((companion) => !companion.down && !stoodIn(room, positionOf(companion)));
 }
 
 // Enemies attack whoever is closest. `victims` holds the hero and every active
@@ -117,22 +112,24 @@ export function nearestTo(point, foes, positionOf) {
   return nearest;
 }
 
-function chooseCompanionTarget(role, { self, hero, focus, foes, positionOf }) {
-  if (role === 'protector') return nearestTo(hero, foes, positionOf);
+function chooseCompanionTarget(isGuard, { self, hero, focus, foes, positionOf }) {
+  if (isGuard) return nearestTo(hero, foes, positionOf);
   return foes.includes(focus) ? focus : nearestTo(self, foes, positionOf);
 }
 
-// Advances every companion by `delta` seconds.
+// Advances every companion by `delta` seconds. `haste` is how many times as fast they
+// live right now, and `isGuarding` sends all of them at whoever is closest to the hero.
 //
 // host.positionOf(entity)            -> { x, z }
 // host.move(companion, dx, dz)       moves with collisions, returns distance covered
 // host.warp(companion)               puts it beside the hero
+// host.leap(companion, target)       puts it beside its prey, over whatever is in the way
 // host.act(companion, name, target)  reports 'idle' | 'walk' | 'run' | 'attack'
 // host.strike(companion, target)     lands a hit
 // host.someoneHurt()                 whether a healer has anyone to heal
 // host.mend(companion)               heals whoever needs it most
 export function stepCompanions({
-  companions, definitions, delta, heroPosition, focus, foes, frenzied, host,
+  companions, definitions, delta, heroPosition, focus, foes, haste = 1, isGuarding = false, host,
 }) {
   const near = foes.filter((foe) => distanceBetween(heroPosition, host.positionOf(foe)) <= ENGAGE_DISTANCE);
   let followIndex = 0;
@@ -142,16 +139,11 @@ export function stepCompanions({
     const engaged = near.some((foe) => foe.dead) ? near.filter((foe) => !foe.dead) : near;
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
-    const haste = frenzied ? 2 : 1;
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
-    if (definition.role === 'decoy') {
-      host.act(companion, 'idle', null);
-      continue;
-    }
     const heals = definition.role === 'healer';
     companion.mendWait = Math.max(0, companion.mendWait - delta * haste);
     const target = engaged.length > 0 && isFighter(definition)
-      ? chooseCompanionTarget(definition.role, {
+      ? chooseCompanionTarget(isGuarding || definition.role === 'protector', {
         self, hero: heroPosition, focus, foes: engaged, positionOf: host.positionOf,
       })
       : null;
@@ -180,13 +172,15 @@ export function stepCompanions({
     const goal = target ? host.positionOf(target) : followPoint(heroPosition, self, slot);
     const distance = distanceBetween(self, goal);
     const fromHero = distanceBetween(self, heroPosition);
-    if (fromHero > WARP_DISTANCE || companion.stuck > STUCK_SECONDS) {
+    // Nobody leaves a fight to go back to the hero.
+    if (companion.stuck > STUCK_SECONDS || (!target && fromHero > WARP_DISTANCE)) {
       companion.stuck = 0;
-      host.warp(companion);
+      if (target) host.leap(companion, target);
+      else host.warp(companion);
       continue;
     }
     const stopAt = target ? definition.attackRange * 0.85 : 0.35;
-    if (distance <= stopAt) {
+    if (distance <= stopAt + ARRIVED) {
       companion.stuck = 0;
       if (target && companion.cooldown <= 0) {
         companion.cooldown = definition.attackCooldown;
@@ -204,7 +198,7 @@ export function stepCompanions({
     }
     companion.following = !target && fromHero > FOLLOW_DISTANCE;
     const hurry = Boolean(target) || fromHero > CATCH_UP_DISTANCE;
-    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * (frenzied ? 1.25 : 1) * delta);
+    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * Math.min(haste, WILD_PACE) * delta);
     const covered = host.move(companion, ((goal.x - self.x) / distance) * step, ((goal.z - self.z) / distance) * step);
     companion.stuck = covered < step * 0.25 ? companion.stuck + delta : 0;
     host.act(companion, hurry ? 'run' : 'walk', target);

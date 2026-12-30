@@ -2,13 +2,14 @@
 // skill of the tree, so a typo in one fails here instead of quietly doing
 // nothing in a fight.
 
-import { COMPANION_RETURNS, COMPANION_ROLES } from './game/companions.js';
+import { COMPANION_ROLES } from './game/companions.js';
 import {
-  ABILITY_SLOTS, needsTarget, newSlotOf, resolveKit, skillText, ultimateText,
+  ABILITY_SLOTS, needsTarget, newSlotOf, resolveKit, skillText, styleText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  SKILL_LEVELS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent, rivalsOf,
+  ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent,
 } from './game/skill-tree.js';
+import { PROJECTILES } from './game/world-rules.js';
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = (value) => typeof value === 'string' && value.length > 0;
@@ -41,16 +42,12 @@ const zonePart = (more) => blow({ seconds: isPositive, every: isPositive, ...mor
 const ABILITY_FIELDS = {
   name: isText,
   short: isText,
-  // Which effect to show, where it is not the one of the icon.
-  // What an ability looks like when its icon does not say so.
-  look: isText,
   id: isText,
   kind: isText,
   icon: isText,
   color: isColor,
   description: isText,
   cooldown: isPositive,
-  charges: (value) => isCount(value) && value > 1,
   range: (value) => value === 0 || isPositive(value),
   windup: isPositive,
   recovery: isPositive,
@@ -64,73 +61,35 @@ const ABILITY_FIELDS = {
   arcDegrees: isPositive,
   rush: isFlag,
   interrupts: isFlag,
-  breaksShields: isFlag,
-  castWhileMoving: isFlag,
-  projectile: (value) => ['fire', 'frost', 'arrow', 'silence', 'shield', 'axe'].includes(value),
+  projectile: (value) => PROJECTILES.includes(value),
   // What it leaves on an enemy.
   freeze: statusEffect,
   stun: statusEffect,
-  fear: statusEffect,
-  pin: shape({ seconds: isPositive, again: isPositive }),
+  pin: statusEffect,
   slowSeconds: isPositive,
   expose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive), max: optional(isPositive) }),
   burn: wound({ adds: optional(isFlag) }),
-  bleed: wound({ hurtPct: optional(isPositive) }),
-  poison: wound(),
+  bleed: wound(),
   // Who else it hits, and where.
-  cleave: shape({ count: isCount, pct: isPositive, radius: isPositive }),
-  splash: shape({ pct: isPositive, radius: isPositive, statuses: optional(isFlag) }),
-  bounce: shape({ count: isCount, pct: isPositive, radius: isPositive, statuses: optional(isFlag) }),
-  pierce: shape({ length: isPositive, width: isPositive, pct: isPositive, fan: optional(shape({ count: isCount, degrees: isPositive })) }),
-  fan: shape({ count: isCount, degrees: isPositive }),
-  crowdPct: isPositive,
-  flourish: shape({ every: isCount, pct: isPositive, radius: isPositive }),
-  wave: blow({ every: isCount, length: isPositive, width: isPositive }),
-  tremor: blow({ chance: isShare, radius: isPositive }),
   flurry: shape({ count: isCount, every: isPositive }),
-  hop: shape({ enemies: isCount, times: isCount }),
-  hunts: isCount,
-  again: (value) => value === true || shape({ after: isPositive, pct: isPositive })(value),
+  again: shape({ after: isPositive, pct: isPositive }),
   // Which enemies it hits harder.
-  vsFrozenPct: isPositive,
-  thaw: shape({ pct: isPositive }),
-  vsIsolatedPct: isPositive,
-  vsHealthyPct: isPositive,
-  vsFarPct: isPositive,
-  heat: shape({ pct: isPositive, max: isCount }),
-  execute: shape({
-    below: isShare, pct: isPositive, kills: optional(shape({ below: isShare, bossPct: isPositive })), reward: optional(shape({ hits: isCount, pct: isPositive })),
-  }),
-  // What comes a moment later.
-  aftershock: blow({ after: isPositive, radius: isPositive, stun: optional(statusEffect) }),
-  spikes: blow({ radius: isPositive, stun: statusEffect }),
-  chase: shape({ times: isCount, every: isPositive, length: isPositive }),
-  lodge: shape({ seconds: isPositive }),
-  returnsAfter: isPositive,
-  meteors: blow({ count: isCount, radius: isPositive, every: isPositive, fall: optional(isPositive) }),
-  rain: blow({ every: isCount, radius: isPositive }),
+  execute: shape({ below: isShare, pct: isPositive }),
   // What stays on the floor or around the hero.
   at: (value) => ['hero', 'target'].includes(value),
-  follow: (value) => ['hero', 'target'].includes(value),
+  follow: (value) => value === 'hero',
   seconds: isPositive,
   every: isPositive,
   length: isPositive,
   width: isPositive,
+  // How fast it walks from one enemy to the next by itself.
+  roams: isPositive,
   pull: isPositive,
-  holds: isFlag,
+  push: isPositive,
   finale: (value) => (value.after ? shape({ after: isPositive, pct: isShare }) : blow({ radius: isPositive, perEnemyPct: optional(isPositive) }))(value),
   chill: shape({ after: isPositive, seconds: isPositive, warden: optional(isPositive) }),
-  snare: shape({ count: isCount, seconds: isPositive, warden: isPositive }),
-  shelterPct: isShare,
   healPct: isPositive,
-  empowerPct: isPositive,
-  gathering: shape({ pct: isPositive, max: isPositive }),
-  impact: blow({ radius: isPositive, stun: statusEffect, again: optional(isPositive), at: optional((value) => value === 'target') }),
-  spin: zonePart({
-    pull: optional(isPositive), pullRadius: optional(isPositive), blades: optional(blow({ count: isCount, length: isPositive, width: isPositive })),
-  }),
-  scorch: zonePart({ radius: isPositive }),
-  volcano: zonePart({ radius: isPositive }),
+  scorch: zonePart({ radius: isPositive, flames: isCount, slowSeconds: optional(isPositive) }),
   quake: zonePart({ radius: isPositive, slowSeconds: isPositive }),
   // An ultimate: when its first blow falls, how many there are, and what else.
   share: threeSizes,
@@ -139,26 +98,55 @@ const ABILITY_FIELDS = {
   grows: isFlag,
   front: isFlag,
   freezeEvery: isCount,
+  // How far around the hero nobody gets in.
+  eye: isPositive,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.
-  distance: isPositive,
-  dash: isFlag,
-  image: shape({
-    kind: isText, seconds: isPositive, burst: optional(shape({ damage: isPositive, radius: isPositive })), castPct: optional(isPositive),
-  }),
-  shell: shape({ seconds: isPositive, healPct: isShare }),
-  empower: shape({ hits: isCount, pct: isPositive }),
-  beastPct: isPositive,
-  wardSeconds: isPositive,
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
   damageTakenMult: isPositive,
-  fortress: isFlag,
-  payback: shape({ damage: isPositive, wardenDamage: isPositive, pct: isPositive, radius: isPositive }),
-  extraBeasts: shape({
-    kind: isText, count: isCount, seconds: optional(isPositive), most: optional(isCount), howlPct: optional(isPositive),
-  }),
+  extraBeasts: shape({ kind: isText, count: isCount, seconds: isPositive }),
+  // The moves of a style, see styles.js. A family is what other skills call them.
+  family: (value) => ['cut', 'axe', 'bash', 'jump', 'shot'].includes(value),
+  costPct: isShare,
+  devourPct: isPositive,
+  lunge: isPositive,
+  untouchable: isFlag,
+  splits: isCount,
+  splitRadius: isPositive,
+  jumpsPct: isPositive,
+  jumpRadius: isPositive,
+  through: shape({ length: isPositive, width: isPositive }),
+  times: isCount,
+  home: blow({ width: isPositive }),
+  stones: isCount,
+  perStone: shape({ pct: isPositive, radius: isPositive }),
+  follows: isFlag,
+  speed: isPositive,
+  // How much harder every blow is while it lasts, or against someone just stunned.
+  harderPct: isPositive,
+  vsDazed: isPositive,
+  // The share of its damage that comes back as light.
+  mendPct: isShare,
+  tremor: blow({ radius: isPositive, stun: statusEffect }),
+  // Flames and shards of ice it leaves on whoever it hits, and how often.
+  flames: isCount,
+  flamesEvery: isCount,
+  cold: isCount,
+  // How much harder it hits ice, and what the pieces do.
+  vsIce: isPositive,
+  pieces: blow({ radius: isPositive }),
+  // Casting faster for a while, and how many times all of it happens again.
+  hastePct: isPositive,
+  repeats: isCount,
+  // How big a wolf grows, or all of them.
+  size: isPositive,
+  wholePack: isFlag,
+  // How much harder a bolt hits with every body on its way, and how many fly at once.
+  perBodyPct: isPositive,
+  bolts: isCount,
+  spreadDegrees: isPositive,
 };
 const ABILITY_BASICS = [
   'name', 'kind', 'icon', 'color', 'description', 'range', 'windup', 'recovery', 'clip',
@@ -173,66 +161,130 @@ const KIND_NEEDS = {
   lifesteal: ['seconds', 'lifestealPct'],
   frenzy: ['seconds', 'attackTimeMult'],
   pack: ['seconds'],
-  line: ['damage', 'wardenDamage', 'length', 'width'],
   zone: ['seconds', 'every', 'radius', 'at'],
-  wall: ['seconds', 'damageTakenMult', 'radius'],
-  blink: ['distance', 'image'],
-  pounce: ['beastPct'],
   ultimate: ['id', 'share', 'first'],
+  madness: ['damage', 'wardenDamage', 'family', 'count', 'every', 'radius', 'lunge'],
+  throw: ['damage', 'wardenDamage', 'family'],
+  recall: ['damage', 'wardenDamage', 'family', 'width'],
+  rethrow: ['damage', 'wardenDamage', 'family', 'width', 'times'],
+  axeStorm: ['damage', 'wardenDamage', 'family', 'seconds', 'every', 'home'],
+  jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStone', 'rush'],
+  boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
+  perfect: ['damage', 'wardenDamage'],
+  moment: ['seconds'],
+  charge: ['damage', 'wardenDamage', 'length', 'width', 'vsDazed'],
+  slam: ['damage', 'wardenDamage', 'radius', 'stun'],
+  giant: ['seconds', 'tremor'],
+  pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
+  hammer: ['damage', 'wardenDamage', 'length', 'width'],
+  fireball: ['damage', 'wardenDamage', 'projectile', 'radius'],
+  meteor: ['damage', 'wardenDamage', 'radius', 'count', 'flames'],
+  breath: ['damage', 'wardenDamage', 'seconds', 'every', 'length', 'arcDegrees', 'flames', 'flamesEvery'],
+  spear: ['damage', 'wardenDamage', 'projectile', 'vsIce', 'pieces'],
+  rewind: ['damage', 'wardenDamage', 'seconds'],
+  forward: ['seconds', 'hastePct', 'repeats'],
+  howl: ['seconds'],
+  stampede: ['damage', 'wardenDamage', 'count'],
+  alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
+  dive: ['damage', 'wardenDamage'],
+  bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width', 'perBodyPct'],
+  bigBow: ['seconds', 'bolts'],
+  rain: ['damage', 'wardenDamage', 'family', 'count', 'every'],
 };
-const isSlotList = (value) => Array.isArray(value) && value.length > 0 && value.every((slot) => ABILITY_SLOTS.includes(slot));
+// What else comes with a way to fight, besides its moves.
+const STYLE_FIELDS = {
+  name: isText,
+  text: isText,
+  moves: isRecord,
+  hastePct: isPositive,
+  skull: shape({ chance: isShare, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
+  rock: shape({ pct: isShare, thorns: optional(shape({ damage: isPositive })) }),
+  start: shape({ stones: isCount, firstTimes: optional(isPositive) }),
+  keepsStones: isCount,
+  wider: isPositive,
+  full: shape({ times: isPositive, holds: optional(statusEffect) }),
+  unstoppable: shape({ seconds: isPositive, damagePct: optional(isPositive) }),
+  pileUp: shape({ pct: isPositive, healPct: optional(isShare) }),
+  plow: blow({ stun: optional(statusEffect) }),
+  light: shape({ pct: isShare, layers: isCount }),
+  bursting: blow({ radius: isPositive, stun: optional(statusEffect) }),
+  wrath: shape({ pct: isPositive, hastePct: optional(isPositive) }),
+  bright: shape({ radius: isPositive, chance: isShare, stun: optional(statusEffect) }),
+  guards: blow({ count: isCount, radius: optional(isPositive), harderPct: optional(isPositive) }),
+  halo: blow({ radius: isPositive, every: isPositive, healPct: optional(isShare) }),
+  flame: blow({ seconds: isPositive, max: isCount, burn: wound(), healPct: optional(isShare) }),
+  wildfire: shape({ every: isPositive, radius: isPositive, count: isCount }),
+  whiteHot: shape({ at: isCount, times: isPositive, radius: isPositive, pct: isPositive, flames: optional(isCount) }),
+  frost: shape({ after: isCount, freeze: statusEffect }),
+  cracks: blow({ splinters: isCount, pct: isPositive, most: isCount }),
+  cleanBreak: shape({ below: isShare, times: isPositive }),
+  guarded: isFlag,
+};
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
   regenPct: isPositive,
-  cooldownPct: isShare,
-  stoneStance: shape({ pct: isShare, after: isPositive }),
-  riposte: shape({ damage: isPositive, reach: isPositive, alwaysPct: optional(isPositive), stun: optional(statusEffect) }),
-  lastStand: shape({
-    seconds: isPositive, hpPct: isShare, furyPct: optional(isPositive),
-    burst: optional(shape({ damage: isPositive, radius: isPositive, stun: statusEffect })),
+  fortress: shape({ pct: isShare }),
+  ringing: shape({ chance: isShare, stun: statusEffect, radius: optional(isPositive) }),
+  parry: shape({ chance: isShare, damage: isPositive, stun: optional(statusEffect) }),
+  answer: shape({ harderPct: isPositive, healPct: optional(isShare) }),
+  duel: shape({ pct: isPositive, max: isCount, keeps: optional(isShare) }),
+  encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
+  finisher: shape({ below: isShare, times: isPositive }),
+  perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
+  tooHot: blow({ radius: isPositive, push: isPositive, wait: isPositive, flames: isCount }),
+  spirit: blow({ count: isCount, flames: isCount }),
+  iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, freeze: statusEffect }),
+  iceArmor: shape({ freeze: statusEffect, radius: optional(isPositive), pct: optional(isShare) }),
+  frostbite: shape({ pct: isShare, slowerPct: optional(isShare) }),
+  colder: shape({ pct: isShare, seconds: isPositive, every: isPositive, freeze: statusEffect }),
+  block: shape({ below: isShare, seconds: isPositive, healPct: isShare, freeze: optional(statusEffect) }),
+  echo: shape({ every: isCount, pct: isPositive }),
+  slowWorld: shape({ pct: isShare, radius: isPositive }),
+  borrowed: shape({ seconds: isPositive, healPct: optional(isShare) }),
+  stolen: shape({ pct: isPositive, most: isCount, radius: isPositive, boss: optional(isCount), powerPct: optional(isPositive) }),
+  tryAgain: shape({ times: isCount, least: isShare, still: optional(statusEffect) }),
+  // What turning back time does besides.
+  rewind: shape({
+    moreSeconds: optional(isPositive), harderPct: optional(isPositive), undoPct: optional(isShare), healPct: optional(isShare),
+    paybackPct: optional(isPositive), still: optional(statusEffect), expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })),
   }),
-  killSurge: shape({
-    healPct: isPositive, speedPct: isPositive, seconds: isPositive, trophyPct: optional(isPositive), trophies: optional(isCount), shieldPct: optional(isPositive),
-  }),
-  freezing: shape({ longerPct: isPositive, perHit: isPositive }),
-  icyDeath: shape({
-    damage: isPositive, radius: isPositive, freeze: optional(statusEffect), healPct: optional(isPositive), soonerSeconds: optional(isPositive),
-  }),
-  chainReaction: shape({ damage: isPositive, radius: isPositive }),
-  wardBurst: shape({
-    damage: isPositive, radius: isPositive, push: isPositive, perBlowPct: optional(isPositive), mostBlows: optional(isCount),
-  }),
-  flow: shape({ pct: isPositive, max: isCount, seconds: isPositive }),
-  secondWind: shape({ every: isCount }),
-  echo: shape({ every: isCount, pct: isPositive, big: optional(isFlag) }),
-  double: shape({ seconds: isPositive, pct: isPositive, wait: isPositive }),
   lowHealthPowerPct: isPositive,
-  edge: shape({ below: isShare, pct: isPositive, damageTakenMult: isShare }),
-  frenzyPerKill: isPositive,
-  frenzyHaste: shape({ pct: isPositive, max: isCount }),
-  frenzyHealPct: isPositive,
-  undyingFrenzy: isFlag,
-  secondHeartPct: isShare,
-  giant: shape({ size: isPositive, reach: isPositive, pct: isPositive, damage: isPositive, radius: isPositive }),
-  readyOnKill: isSlotList,
-  soonerOnKill: isPositive,
-  doubleTroublePct: isPositive,
-  rampage: shape({ pct: isPositive, max: isCount, seconds: isPositive }),
-  beastHpPct: isPositive,
-  beastDamagePct: isPositive,
-  beastTaunt: isPositive,
-  beastsReturn: shape({ seconds: isPositive, hpPct: isShare }),
-  packStrikeEvery: isCount,
-  bites: shape({
-    bleed: optional(wound()), vsBleedingPct: optional(isPositive), beastHealPct: optional(isPositive), heroHealPct: optional(isPositive),
+  // Missing this much health already gives all of that.
+  lowHealthFullAt: isShare,
+  scald: wound(),
+  cuts: shape({ damagePct: isPositive, bleed: optional(wound()) }),
+  firstCut: shape({ times: isPositive, splash: optional(shape({ radius: isPositive, pct: isPositive })) }),
+  faster: shape({ pct: isPositive, max: isCount, seconds: isPositive, holds: optional(isFlag) }),
+  fed: shape({
+    every: isCount, pct: isPositive, most: optional(isCount), size: isPositive, biggest: isPositive, hpPct: optional(isPositive),
   }),
-  guardian: shape({ kind: isText, share: isShare }),
-  sharedHealing: shape({ damageTakenMult: isPositive, seconds: isPositive }),
-  wildGrowth: shape({ pct: isPositive, seconds: isPositive, size: isPositive }),
-  lifeBondPct: isPositive,
-  markPct: isPositive,
-  markAll: isFlag,
-  markGrowth: shape({ pct: isPositive, max: isPositive }),
+  bloodlust: shape({ cuts: isCount, hotterPct: optional(isPositive) }),
+  axes: shape({
+    damagePct: optional(isPositive),
+    reach: optional(isPositive),
+    splitter: optional(shape({ chance: isShare, times: isPositive, push: isPositive })),
+    hands: optional(shape({ more: isCount, pct: isPositive })),
+    grip: optional(shape({ pct: isPositive, max: isCount, healPct: optional(isPositive) })),
+  }),
+  // What a Beastmaster knows: animals, a hawk and a storm, and shots.
+  upAgain: shape({ hpPct: isShare, healPct: isShare, heroPct: optional(isShare) }),
+  neverEnough: shape({ seconds: isPositive, most: isCount, harderPct: isPositive }),
+  bloodScent: shape({ below: isShare, times: isPositive }),
+  wall: shape({ hpPct: isPositive, reach: isPositive, shelterPct: optional(isShare) }),
+  hungry: blow({ every: isPositive, healPct: optional(isShare) }),
+  marked: shape({ pct: isPositive, seconds: isPositive, warden: isPositive, radius: optional(isPositive) }),
+  bigPrey: shape({ pct: isShare, bossPct: isShare, trophyPct: optional(isPositive), mostTrophies: optional(isCount) }),
+  stormWolf: blow({ count: isCount, radius: isPositive, stun: optional(shape({ chance: isShare, seconds: isPositive, warden: isPositive })) }),
+  thunder: blow({ every: isPositive, jumps: optional(isCount), radius: optional(isPositive) }),
+  headwind: shape({ pct: isShare, cuts: optional(blow({ every: isPositive })) }),
+  windWall: shape({ pct: isShare, back: optional(blow()), healPct: optional(isShare) }),
+  tailwind: shape({ pct: isPositive, gust: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+  headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
+  keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
+  farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
+  steady: shape({ pct: isPositive, most: isCount, armorPct: optional(isShare) }),
+  // What the big bolt does in the end, whichever branch leads.
+  tip: blow({ radius: isPositive, stun: optional(statusEffect) }),
 };
 const COMPANION_FIELDS = {
   name: isText,
@@ -241,6 +293,8 @@ const COMPANION_FIELDS = {
   assetKey: isText,
   height: isPositive,
   color: isColor,
+  // A color laid over the model's own.
+  tint: isColor,
   maxHp: isPositive,
   damage: isPositive,
   wardenDamage: isPositive,
@@ -249,12 +303,15 @@ const COMPANION_FIELDS = {
   attackCooldown: isPositive,
   windup: isPositive,
   healPct: isPositive,
-  // Some throw enemies aside, cannot be hurt, or keep harm from whoever is near.
+  // Some charge, throw enemies aside, freeze them, call them over from this far, cannot
+  // be hurt, keep harm from whoever is near, or heal everyone at once.
+  charge: shape({ length: isPositive, width: isPositive, stun: statusEffect }),
+  mendsAll: isFlag,
   push: isPositive,
+  freeze: statusEffect,
+  taunts: isPositive,
   untouchable: isFlag,
   shelter: shape({ pct: isShare, radius: isPositive }),
-  from: (value) => ['start', 'signature', 'skill'].includes(value),
-  returns: (value) => COMPANION_RETURNS.includes(value),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
 const HERO_FIELDS = {
@@ -268,11 +325,13 @@ const HERO_FIELDS = {
 };
 // What a companion needs beyond the common fields, by what it does.
 const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
-const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'], decoy: [], double: [] };
-const OWN_NEEDS = [...FIGHTER_NEEDS, 'healPct', 'push', 'untouchable', 'shelter'];
-const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'tree'];
+const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'] };
+const OWN_NEEDS = [
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
+];
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'tree'];
 const BRANCHES = 3;
-const BRANCH_SKILLS = [4, 5];
+const ROW_SKILLS = 3;
 const VERSIONS = 2;
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
 // Whatever a skill may bring or change. The ultimates are no skills.
@@ -324,29 +383,34 @@ function checkSkillLevel(path, level, companions, errors) {
     errors.add(path, 'expected an object');
     return;
   }
-  const { abilities = {}, passives = {}, companionStats = {}, companions: joining = [] } = level;
-  checkNames(path, level, ['abilities', 'passives', 'companionStats', 'companions'], 'unknown effect', errors);
+  const {
+    abilities = {}, passives = {}, companionStats = {}, companions: joining = [], style = {},
+  } = level;
+  checkNames(path, level, ['abilities', 'passives', 'companionStats', 'companions', 'style'], 'unknown effect', errors);
   checkNames(`${path}.abilities`, abilities, SKILL_SLOTS, 'unknown ability slot', errors);
   for (const kind of [...joining, ...Object.keys(companionStats)]) {
     if (!Object.hasOwn(companions, kind)) errors.add(path, `unknown companion ${kind}`);
   }
-  if ([abilities, passives, companionStats, joining].every((part) => Object.keys(part).length === 0)) errors.add(path, 'does nothing');
+  if ([abilities, passives, companionStats, joining, style].every((part) => Object.keys(part).length === 0)) errors.add(path, 'does nothing');
 }
 
 const hasLevels = (part, count) => Array.isArray(part?.levels) && part.levels.length === count;
+const levelsOf = (skill) => [skill, ...skill.versions].flatMap(({ levels }) => levels);
 
 function checkSkill(path, skill, index, companions, errors) {
-  checkNames(path, skill, ['id', 'name', 'icon', 'needs', 'improves', 'claims', 'text', 'levels', 'versions'], 'unknown field', errors);
+  checkNames(path, skill, ['id', 'name', 'icon', 'row', 'improves', 'onlyWith', 'text', 'levels', 'versions'], 'unknown field', errors);
   for (const field of ['name', 'icon', 'text']) if (!isText(skill[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
-  // Everything but the first skill waits for the first one.
-  if (index === 0 ? skill.needs !== undefined : !(isCount(skill.needs) && skill.needs < SKILL_LEVELS)) {
-    errors.add(`${path}.needs`, 'expected the level its first skill has to reach, below the highest');
-  }
-  if (skill.claims !== undefined && skill.claims !== 'signature') errors.add(`${path}.claims`, 'can only claim the signature');
+  if (skill.row !== Math.floor(index / ROW_SKILLS)) errors.add(`${path}.row`, `expected ${ROW_SKILLS} skills in each row, from the first one down`);
   if (!hasLevels(skill, VERSION_LEVEL - 1) || !Array.isArray(skill.versions) || skill.versions.length !== VERSIONS
-    || !skill.versions.every((version) => hasLevels(version, SKILL_LEVELS - VERSION_LEVEL + 1))) {
-    errors.add(path, `needs ${VERSION_LEVEL - 1} levels, and ${VERSIONS} versions with ${SKILL_LEVELS - VERSION_LEVEL + 1} more each`);
+    || !skill.versions.every((version) => hasLevels(version, 1))) {
+    errors.add(path, `needs ${VERSION_LEVEL - 1} levels, and ${VERSIONS} versions with one more each`);
     return false;
+  }
+  // A key of its own is worth a few points first.
+  if (skill.row === 0 && levelsOf(skill).some((level) => level?.abilities)) errors.add(`${path}.row`, 'a skill on a key cannot be in the first row');
+  // One that changes a style is of no use without it, and has to say so.
+  if (levelsOf(skill).some(({ style }) => style) && !Array.isArray(skill.onlyWith)) {
+    errors.add(`${path}.onlyWith`, 'has to say what it works with besides its own style');
   }
   skill.levels.forEach((level, step) => checkSkillLevel(`${path}.levels[${step}]`, level, companions, errors));
   for (const [step, version] of skill.versions.entries()) {
@@ -363,7 +427,7 @@ function checkSkill(path, skill, index, companions, errors) {
 function checkWords(path, heroes, hero, skill, errors) {
   for (const version of skill.versions) {
     let before = null;
-    for (let level = 1; level <= SKILL_LEVELS; level += 1) {
+    for (let level = 1; level <= VERSION_LEVEL; level += 1) {
       const words = skillText(heroes, hero, skill, { level, version });
       const where = `${path}.${level < VERSION_LEVEL ? 'text' : version.id}`;
       if (/[{}]/.test(words)) errors.add(where, `has a number it cannot find at level ${level}: ${words}`);
@@ -424,9 +488,10 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     for (const kind of hero.companions ?? []) {
       if (!Object.hasOwn(companions, kind)) errors.add(`${path}.companions`, `unknown companion ${kind}`);
     }
-    if (!isRecord(hero.abilities) || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
-      || hero.tree.some((branch) => !isText(branch?.name) || !isText(branch.ultimate?.id) || !BRANCH_SKILLS.includes(branch.skills?.length))) {
-      errors.add(path, `needs abilities and a tree of ${BRANCHES} named branches with ${BRANCH_SKILLS.join(' or ')} skills and an ultimate each`);
+    if (!isRecord(hero.abilities) || !isRecord(hero.style) || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
+      || hero.tree.some((branch) => !isText(branch?.name) || !isRecord(branch.style) || !isText(branch.ultimate?.id)
+        || branch.skills?.length !== ROW_SKILLS * ROW_POINTS.length)) {
+      errors.add(path, `needs abilities, a style, and a tree of ${BRANCHES} named branches with a style, ${ROW_SKILLS * ROW_POINTS.length} skills, and an ultimate each`);
       continue;
     }
     const skills = hero.tree.flatMap((branch) => branch.skills);
@@ -439,11 +504,13 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard', 'signature'], 'unknown ability slot', errors);
     let complete = true;
     for (const branch of hero.tree) {
-      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'ultimate', 'skills'], 'unknown field', errors);
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'ultimate', 'skills'], 'unknown field', errors);
       branch.skills.forEach((skill, index) => {
-        if (skill.improves !== undefined && !branch.skills.slice(1, index).some(({ id }) => id === skill.improves)) {
+        const earlier = branch.skills.slice(0, index).map(({ id }) => id);
+        if (skill.improves !== undefined && ![skill.improves].flat().every((id) => earlier.includes(id))) {
           errors.add(`${path}.tree.${skill.id}.improves`, 'expected an earlier skill of the same branch');
         }
+        if (skill.onlyWith?.some((id) => !ids.includes(id))) errors.add(`${path}.tree.${skill.id}.onlyWith`, 'unknown skill');
         complete = checkSkill(`${path}.tree.${skill.id}`, skill, index, companions, errors) && complete;
       });
     }
@@ -452,11 +519,14 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     for (const ultimate of ultimates) {
       const where = `${path}.tree.${ultimate.id}`;
       if (ultimate.kind !== 'ultimate') errors.add(`${where}.kind`, 'expected an ultimate');
+      if (assetPaths && !assetPaths.has(ultimatePicture(ultimate))) errors.add(`${where}.id`, `path does not exist: ${ultimatePicture(ultimate)}`);
       checkAbility(where, ultimate, errors);
       if (/[{}]/.test(ultimateText(heroes, ultimate, 1))) errors.add(where, `has a number it cannot find: ${ultimate.description}`);
     }
     if (!complete) continue;
-    const levelsOf = (skill) => [skill, ...skill.versions].flatMap(({ levels }) => levels);
+    for (const owner of [hero, ...hero.tree]) {
+      if (/[{}]/.test(styleText(heroes, owner, 1))) errors.add(`${path}.style`, `has a number it cannot find: ${owner.style.text}`);
+    }
     const joining = skills.flatMap(levelsOf).flatMap((level) => level.companions ?? []);
     if (skills.flatMap(levelsOf).some(({ companionStats = {} }) => (
       Object.keys(companionStats).some((kind) => !hero.companions?.includes(kind) && !joining.includes(kind))))) {
@@ -468,11 +538,11 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     // together, with every branch having the last word once.
     const everything = [0, 1, 2].flatMap((first) => [0, 1].map((step) => normalizeLearned(hero, [
       ...hero.tree.slice(first), ...hero.tree.slice(0, first),
-    ].flatMap((branch) => branch.skills.flatMap((skill) => levelsUpTo(skill, SKILL_LEVELS, skill.versions[step]))))));
+    ].flatMap((branch) => branch.skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[step]))))));
     const builds = [
       [],
       ...skills.flatMap((skill) => skill.versions.flatMap((version) => (
-        Array.from({ length: SKILL_LEVELS }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
+        Array.from({ length: VERSION_LEVEL }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
       ...everything,
     ];
     if (everything.some((learned) => pointsSpent(hero, learned) <= heroes.levels.length * heroes.pointsPerLevel + champions)) {
@@ -487,19 +557,16 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
         if (!open) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
       }
       checkFields(`${kitPath}.passives`, kit.passives, PASSIVE_FIELDS, [], errors);
+      checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
+      for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
       if (kit.abilities.interrupt?.interrupts !== true) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
-      const called = [kit.abilities.signature?.extraBeasts?.kind, kit.abilities.skill3?.image?.kind, kit.passives.guardian?.kind, kit.passives.double && 'double'];
-      for (const kind of called.filter(Boolean)) {
-        if (!Object.hasOwn(kit.companions, kind)) errors.add(`${kitPath}.companions`, `unknown companion ${kind}`);
-      }
+      const called = kit.abilities.signature?.extraBeasts?.kind;
+      if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
     }
     for (const slot of NEW_SLOTS) {
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);
       if (bringing.length !== 1) errors.add(`${path}.tree`, `needs exactly one new skill for ${slot}`);
-    }
-    if (skills.some((skill) => newSlotOf(skill) === 'signature' && rivalsOf(hero, skill).length === 0)) {
-      errors.add(`${path}.tree`, 'a skill that brings a new key 5 ability has to claim it');
     }
   }
 }

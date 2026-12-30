@@ -49,7 +49,7 @@ function inputsOf(testFile) {
   return [...known].sort();
 }
 
-const common = ['package-lock.json', 'package.json'].map((name) => digestOf(join(ROOT, name))).join() + process.version;
+const common = ['package-lock.json', 'package.json', 'tools/test-changed.mjs'].map((name) => digestOf(join(ROOT, name))).join() + process.version;
 function fingerprint(testFile) {
   const hash = createHash('md5').update(common);
   for (const file of inputsOf(testFile)) hash.update(relative(ROOT, file)).update(digestOf(file));

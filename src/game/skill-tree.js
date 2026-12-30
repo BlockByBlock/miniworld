@@ -4,16 +4,20 @@
 // run, the rendered game, and the headless core always agree on it.
 //
 // What a hero has learned is a list with one entry for every level, in the order
-// they were learned. An entry is the id of the skill. At VERSION_LEVEL a skill
-// turns into one of two versions, and that entry names it too:
-// ['firestarter', 'firestarter', 'firestarter.smoulder', 'firestarter'].
+// they were learned. An entry is the id of the skill. The last level of a skill turns
+// it into one of two versions, and that entry names it too:
+// ['good_dog', 'good_dog', 'good_dog.best_dog'].
+//
+// Every branch changes how the hero fights. Its skills are in rows, and a row opens
+// once enough points are in the branch.
 
 import { difficultyMultipliers } from './world-rules.js';
 
-export const VERSION_LEVEL = 3;
-// What each level of a skill costs.
-const LEVEL_COSTS = Object.freeze([1, 1, 2, 2, 3]);
-export const SKILL_LEVELS = LEVEL_COSTS.length;
+// What each level of a skill costs. The last one is the choice between its versions.
+const LEVEL_COSTS = Object.freeze([1, 2, 3]);
+export const VERSION_LEVEL = LEVEL_COSTS.length;
+// How many points a branch needs in it before each of its rows opens.
+export const ROW_POINTS = Object.freeze([0, 4, 10]);
 
 const skillsOf = (hero) => hero.tree.flatMap(({ skills }) => skills);
 const branchOf = (hero, skillId) => hero.tree.find(({ skills }) => skills.some(({ id }) => id === skillId));
@@ -29,7 +33,7 @@ export function findSkill(hero, entry) {
   return skillsOf(hero).find(({ id }) => id === skillId) ?? null;
 }
 export const skillLevel = (learned, skillId) => learned.reduce((level, entry) => (isOf(entry, skillId) ? level + 1 : level), 0);
-export const isMastered = (learned, { id }) => skillLevel(learned, id) === SKILL_LEVELS;
+export const isMastered = (learned, skill) => skillLevel(learned, skill.id) === VERSION_LEVEL;
 
 // The version of a skill the hero has chosen, or null before that.
 export function versionOf(learned, skill) {
@@ -81,31 +85,53 @@ export function progressOf(enemies, world, difficulty) {
   );
 }
 
-export const pointsIn = ({ skills }, learned) => skills.flatMap(({ id }) => LEVEL_COSTS.slice(0, skillLevel(learned, id)))
+export const pointsIn = ({ skills }, learned) => skills.flatMap((skill) => LEVEL_COSTS.slice(0, skillLevel(learned, skill.id)))
   .reduce((sum, cost) => sum + cost, 0);
 export const pointsSpent = ({ tree }, learned) => tree.reduce((sum, branch) => sum + pointsIn(branch, learned), 0);
 export const pointsLeft = (hero, learned, points) => points - pointsSpent(hero, learned);
 
-// The skills this one shuts out, and is shut out by: those that want the same key.
-export const rivalsOf = (hero, skill) => skillsOf(hero)
-  .filter((other) => other !== skill && skill.claims && other.claims === skill.claims);
+// How many points a branch still needs before this row of it opens.
+export const pointsToOpen = (branch, learned, row) => Math.max(0, ROW_POINTS[row] - pointsIn(branch, learned));
 
-export const closedBy = (hero, learned, skill) => rivalsOf(hero, skill).find(({ id }) => skillLevel(learned, id) > 0) ?? null;
+// The skills one of which has to be there before this one is any good.
+export const basisOf = (hero, { improves = [] }) => skillsOf(hero).filter(({ id }) => [improves].flat().includes(id));
 
-// Why the next level of a skill cannot be learned now, or null when it can. A
-// skill opens once the first one of its branch has reached the level it needs, and
-// one that improves what another skill brings waits for that one, too.
+// The branch that decides how the hero fights: the one with the most points in it, or
+// null. Whichever got there first keeps it when they are even.
+export function styleBranch(hero, learned) {
+  const points = new Map();
+  let first = null;
+  learned.forEach((entry, index) => {
+    const skillId = skillIdOf(entry);
+    const branch = branchOf(hero, skillId);
+    if (!branch) return;
+    points.set(branch, (points.get(branch) ?? 0) + LEVEL_COSTS[skillLevel(learned.slice(0, index), skillId)]);
+    if (first === null || points.get(branch) > points.get(first)) first = branch;
+  });
+  return first;
+}
+
+// Whether a skill does nothing for now, because it belongs to another way to fight.
+// Some also work with an ability that any hero of this kind can have.
+export function isAsleep(hero, learned, skill) {
+  if (!skill.onlyWith || styleBranch(hero, learned) === branchOf(hero, skill.id)) return false;
+  return !skill.onlyWith.some((id) => skillLevel(learned, id) > 0);
+}
+
+// Why the next level of a skill cannot be learned now, or null when it can. A skill
+// waits for its row, and one that improves what another brings waits for that one, too.
 export function learnBlock(hero, { learned, points }, entry) {
   const skill = findSkill(hero, entry);
   if (!skill) return 'unknown-skill';
   const versionId = versionIdOf(entry);
+  // An old or edited save may say anything.
+  if (versionId === '' || String(entry).split('.').length > 2) return 'unknown-version';
   const next = skillLevel(learned, skill.id) + 1;
-  if (next > SKILL_LEVELS) return 'highest-level';
+  if (next > VERSION_LEVEL) return 'highest-level';
   if (versionId && (next !== VERSION_LEVEL || !skill.versions.some(({ id }) => id === versionId))) return 'unknown-version';
   if (next === 1) {
-    if (skillLevel(learned, branchOf(hero, skill.id).skills[0].id) < (skill.needs ?? 0)) return 'needs-root';
-    if (skill.improves && skillLevel(learned, skill.improves) === 0) return 'needs-skill';
-    if (closedBy(hero, learned, skill)) return 'closed';
+    if (pointsToOpen(branchOf(hero, skill.id), learned, skill.row) > 0) return 'needs-row';
+    if (skill.improves && !basisOf(hero, skill).some(({ id }) => skillLevel(learned, id) > 0)) return 'needs-skill';
   }
   if (next === VERSION_LEVEL && !versionId) return 'needs-version';
   // Nobody has to count points that never run out.
@@ -132,9 +158,14 @@ export function normalizeLearned(hero, learned) {
 }
 
 // What is left without the last level of a skill, and without whatever needed it.
+// Points that came later may keep a row open, so whatever falls out gets one more try.
 export function withoutSkill(hero, learned, entry) {
   const last = learned.findLastIndex((other) => skillIdOf(other) === skillIdOf(entry));
-  return normalizeLearned(hero, learned.filter((_, index) => index !== last));
+  const others = learned.filter((_, index) => index !== last);
+  const kept = normalizeLearned(hero, others);
+  const missing = [...others];
+  for (const other of kept) missing.splice(missing.indexOf(other), 1);
+  return normalizeLearned(hero, [...kept, ...missing]);
 }
 
 // One entry for every level of a skill up to this one.
@@ -142,15 +173,22 @@ export const levelsUpTo = (skill, level, version = skill.versions[0]) => Array.f
   { length: level }, (_, index) => entryFor(skill.id, index + 1 === VERSION_LEVEL ? version : null),
 );
 
-// The shortest way to a level of a skill, as a list of what to learn in turn.
+// The shortest way to a level of a skill, as a list of what to learn in turn. It fills
+// the rows above from the left, and first of all what the skill itself needs.
 export function pathTo(hero, skillId, level = 1, version = undefined) {
-  const [root] = branchOf(hero, skillId).skills;
+  const branch = branchOf(hero, skillId);
   const skill = findSkill(hero, skillId);
-  return [
-    ...skill === root ? [] : levelsUpTo(root, skill.needs),
-    ...skill.improves ? levelsUpTo(findSkill(hero, skill.improves), 1) : [],
-    ...levelsUpTo(skill, level, version),
-  ];
+  const [basis] = basisOf(hero, skill);
+  let path = basis ? pathTo(hero, basis.id) : [];
+  const others = branch.skills.filter((other) => other !== skill && other.row < skill.row);
+  for (const wanted of [1, 2, 3]) {
+    for (const other of others) {
+      if (pointsToOpen(branch, path, skill.row) === 0) break;
+      const next = nextEntries(path, other)[0];
+      if (skillLevel(path, other.id) < wanted && learnBlock(hero, { learned: path, points: Infinity }, next) === null) path = [...path, next];
+    }
+  }
+  return [...path, ...levelsUpTo(skill, level, version)];
 }
 
 // --- the ultimate ---------------------------------------------------------------

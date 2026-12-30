@@ -111,16 +111,16 @@ export const DELVE_STEPS = [
   ...VILLAGE_STEPS, ...CRYPT_STEPS, ...VILLAGE_STOP_STEPS, ...SHORE_STEPS, ...RAVENREST_STEPS, ...HOMECOMING_STEPS,
 ];
 
-// How far away a foe can be for this ability to be worth using. What surrounds the
-// hero has to reach it, a wall only helps in the thick of it, and anything else as
-// soon as a foe is near.
-const WALL_REACH = 3.5;
-const reachOf = ({ kind, range, damage, radius }) => range || (kind === 'wall' ? WALL_REACH : damage && radius) || 9;
-
-// Whether a player would use this now: with foes near, or hurt, for an escape.
-export function worthUsing(ability, { distance, health }) {
-  if (!ability || distance > reachOf(ability)) return false;
-  return ability.kind !== 'blink' || health < 0.5;
+// Whether a player would use this now. What surrounds the hero has to reach a foe, and
+// anything else is worth it as soon as one is near.
+export function worthUsing(ability, distance) {
+  if (!ability) return false;
+  const {
+    kind, range, damage, radius,
+  } = ability;
+  // The wolf has to be near, and it runs to them by itself.
+  if (kind === 'alpha') return true;
+  return distance <= (range || (damage && radius) || 9);
 }
 
 // The next skill to learn or to raise, filling the branches in the given order, or
@@ -226,13 +226,19 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     // A draft takes no time, so nobody dies with one left.
     if (health < 0.4 && player.drafts > 0) core.drink();
     const distance = distanceTo(foes[0]);
-    const slot = [
+    let recovery = 0;
+    const isUsed = [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
-      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], { distance, health })),
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       'interrupt', 'attack',
-    ].find((candidate) => candidate && core.useAction(candidate, foes[0].id).ok);
-    if (slot) {
-      core.tick(Math.max(0.1, kit.abilities[slot].recovery));
+    ].some((slot) => {
+      if (!slot) return false;
+      const outcome = core.useAction(slot, foes[0].id);
+      ({ recovery } = outcome);
+      return outcome.ok;
+    });
+    if (isUsed) {
+      core.tick(Math.max(0.1, recovery));
       continue;
     }
     const reach = kit.abilities.attack.range * 0.85;

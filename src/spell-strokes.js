@@ -190,6 +190,13 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     });
   }
 
+  // One stroke of a blade through the air in front of the hero, from one side or the other.
+  function slash(hero, yaw, { size = 3.2, color, fade, side = 1, distance = 1.25, delay = 0, life = 0.2 }) {
+    sprite({
+      tile: TILE.crescent, facing: FACING.floor, ...ahead(hero, yaw, distance, 1.05), delay, life, size: size * 0.62, end: size, turn: yaw + Math.PI / 2 - side * 0.5, spin: side * 5, color, fade, alpha: 0.95,
+    });
+  }
+
   // Energy gathering in a hand before an ability goes off.
   function gather(hand, windup, color, { tile = TILE.glow, count = 12, reach = 1.1 } = {}) {
     times(count, () => {
@@ -248,6 +255,7 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     burst,
     gather,
     streak,
+    slash,
     setDensity(value) {
       density = value;
     },

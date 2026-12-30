@@ -94,18 +94,21 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
       await page.waitForFunction(() => window.__villageReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
-    const learned = () => page.locator('.skill.is-learned').evaluateAll((skills) => skills.map(({ dataset }) => dataset.skill));
+    const learned = () => page.locator('.skill-tile.is-learned').evaluateAll((tiles) => tiles.map(({ dataset }) => dataset.tile));
     // Almost everyone is dead, so there are points for almost everything.
-    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, heroId: 'berserker', learned: ['blood_price'] });
+    await seedCheckpoint(page, origin, { ...save, position: { x: -5, z: -60 }, playerHp: 1, heroId: 'berserker', learned: ['fed'] });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price']);
-    for (const id of ['blood_price', 'war_cry', 'finish_them']) await page.locator(`[data-skill="${id}"]`).click();
+    assert.deepEqual(await learned(), ['fed']);
+    for (const id of ['thick_blood', 'iron_arm']) {
+      await page.locator(`[data-tile="${id}"]`).click();
+      await page.locator(`[data-learn="${id}"]`).click();
+    }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     assert.equal(await page.locator('.skill-undo').count(), 0, 'a reload settles what was learned');
     await page.keyboard.press('Escape');
 
@@ -114,7 +117,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await page.locator('#restart-button').click();
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     await page.keyboard.press('Escape');
 
     // A new game starts fresh and remembers what was learned.
@@ -123,7 +126,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await load();
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await page.locator('.skill .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill').dataset.skill)), ['blood_price', 'war_cry', 'finish_them']);
+    assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'thick_blood', 'iron_arm']);
   });
 });
 

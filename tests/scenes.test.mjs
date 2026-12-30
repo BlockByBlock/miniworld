@@ -26,13 +26,13 @@ test('a scene keeps the hero, the crypt, and the difficulty it is asked for', ()
   assert.ok(save.learned.length > 6 && Object.values(save.gear).every(Boolean), 'someone this far has learned and found a lot');
   assert.throws(() => sceneSave('shoreHarbour'), /no scene called shoreHarbour.*shoreHarbor/);
   // Points go into the branch it is asked for first, down to its last skill.
-  assert.ok(sceneSave('shoreWreck', { branch: 'Shield' }).learned.includes('last_stand'));
-  assert.ok(!sceneSave('shoreWreck', { branch: 'Banner' }).learned.includes('last_stand'));
-  assert.throws(() => sceneSave('shoreWreck', { branch: 'Fire' }), /no branch called Fire.*Blade, Shield, Banner/);
+  assert.ok(sceneSave('shoreWreck', { branch: 'Juggernaut' }).learned.includes('ground_slam'));
+  assert.ok(!sceneSave('shoreWreck', { branch: 'Paladin' }).learned.includes('ground_slam'));
+  assert.throws(() => sceneSave('shoreWreck', { branch: 'Fire' }), /no branch called Fire.*Duelist, Juggernaut, Paladin/);
   // Its ultimate comes with them, unless somebody wants to see it unlock.
-  const ultimateAt = (name, options) => sceneSave(name, { branch: 'Shield', ...options }).ultimateId;
-  assert.deepEqual([ultimateAt('shoreWreck'), ultimateAt('shoreWreck', { hasUltimate: false }), ultimateAt('westCourt')], ['angel', null, null]);
+  const ultimateAt = (name, options) => sceneSave(name, { branch: 'Juggernaut', ...options }).ultimateId;
+  assert.deepEqual([ultimateAt('shoreWreck'), ultimateAt('shoreWreck', { hasUltimate: false }), ultimateAt('westCourt')], ['heavenHammer', null, null]);
   // And into one of the two versions of every skill.
-  const versions = [0, 1].map((version) => sceneSave('shoreWreck', { branch: 'Shield', version }).learned.find((entry) => entry.startsWith('last_stand.')));
-  assert.deepEqual(versions, ['last_stand.rise_in_light', 'last_stand.berserk_guard']);
+  const versions = [0, 1].map((version) => sceneSave('shoreWreck', { branch: 'Juggernaut', version }).learned.find((entry) => entry.startsWith('charge_again.')));
+  assert.deepEqual(versions, ['charge_again.and_once_more', 'charge_again.harder_back']);
 });

@@ -162,7 +162,7 @@ export async function fight(dodges) {
     } else hold([]);
 
     const ready = (slot) => state.ready.includes(slot);
-    const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], { distance, health });
+    const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], distance);
     const next = [
       ready('heal') && health < 0.6 && 'heal',
       reaches('guard') && health < 0.85 && 'guard',

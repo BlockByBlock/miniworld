@@ -10,7 +10,7 @@ const SCENERY = ['crypt', 'townWindmill', 'townChurch', 'pineOrange', 'pineYello
 // The farm animals borrow the Beastmaster's models.
 const ANIMALS = ['wolf', 'bull'];
 // What a hero can already do in front of the practice target.
-const SHOWS = ['heroClips', 'bannerShield', 'axe'];
+const SHOWS = ['heroClips', 'axe'];
 // Their pictures are painted on the models above.
 const LENDERS = ['shield', 'archGate', 'townBlacksmith', 'townBarrel', 'boneA', 'barrelStack'];
 

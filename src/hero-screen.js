@@ -1,14 +1,15 @@
 import { element } from './dom.js';
 import { ABILITY_ICONS } from './hud-fx.js';
 import {
-  ABILITY_SLOTS, SLOT_KEYS, newSlotOf, skillText, ultimatePicture, ultimateText,
+  ABILITY_SLOTS, SLOT_KEYS, newSlotOf, skillText, styleText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  SKILL_LEVELS, ULTIMATE_LEVEL, ULTIMATE_POINTS, VERSION_LEVEL, closedBy, entryFor, findUltimate, isMastered, learnBlock, nextCost, nextEntries,
-  pointsIn, skillLevel, ultimateBlock, versionOf,
+  ROW_POINTS, ULTIMATE_LEVEL, ULTIMATE_POINTS, VERSION_LEVEL, basisOf, entryFor, findUltimate, isAsleep, isMastered,
+  learnBlock, nextCost, nextEntries, pointsIn, pointsToOpen, skillLevel, styleBranch, ultimateBlock, versionOf,
 } from './game/skill-tree.js';
 
 const countOf = (points) => `${points} ${points === 1 ? 'point' : 'points'}`;
+const morePoints = (points) => `${points} more ${points === 1 ? 'point' : 'points'}`;
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
 function button(className, id, onClick, text) {
@@ -60,22 +61,44 @@ function picture(src, width, height) {
 // Why the hero cannot learn `entry` now, or null when they can.
 const blockOf = ({ kit, progress }, entry) => learnBlock(kit.hero, { learned: kit.learned, points: progress.points }, entry);
 
-// One dot for every level a skill has, filled for the ones that are learned.
-function levelDots(level, highest) {
-  const node = element('span', 'skill-dots');
-  node.setAttribute('role', 'img');
-  node.setAttribute('aria-label', `Level ${level} of ${highest}`);
-  for (let index = 0; index < highest; index += 1) node.append(element('i', index < level ? 'is-filled' : ''));
+// One mark for every level a skill has, filled for the ones that are learned, and in
+// blue for those that the last run had.
+function levelMarks(node, level, before, labels = []) {
+  for (let index = 0; index < VERSION_LEVEL; index += 1) node.append(element('i', index < level ? 'is-filled' : index < before ? 'is-last' : '', labels[index]));
   return node;
 }
 
-// A sentence with every word that the other one does not have in bold, so the
-// eye goes straight to what a level changes.
-function withChanges(sentence, other) {
-  const node = document.createDocumentFragment();
-  const words = sentence.split(' ');
+// The picture of a skill. Its rim fills up a third with every level, and it is square
+// when the skill has a key of its own.
+function skillRing(skill, level, before) {
+  const node = element('span', 'skill-ring');
+  node.classList.toggle('has-key', newSlotOf(skill) !== null);
+  node.setAttribute('role', 'img');
+  node.setAttribute('aria-label', `Level ${level} of ${VERSION_LEVEL}${before > level ? `, ${before} in the last run` : ''}`);
+  levelMarks(node, level, before).append(icon(skill.icon));
+  return node;
+}
+
+// The moves of a chain, one after the other.
+function movesOf(chain, { named = false } = {}) {
+  const node = element('span', 'style-moves');
+  if (!named) node.setAttribute('aria-hidden', 'true');
+  for (const { icon: name, short, name: full } of chain) {
+    const move = element('span', 'style-move');
+    move.append(icon(name));
+    if (named) move.append(element('span', '', short ?? full));
+    node.append(move);
+  }
+  return node;
+}
+
+// What `text` says that `other` does not: only the sentences that changed, with the
+// changed words in bold. The other one stands right above it, in full.
+function withChanges(text, other) {
+  const words = text.split(' ');
   const old = other.split(' ');
-  const isSame = (word, before) => word.replace(/[.,]$/, '') === before.replace(/[.,]$/, '');
+  const plain = (word) => word.replace(/[.,]$/, '').toLowerCase();
+  const isSame = (word, before) => plain(word) === plain(before);
   // How many words two endings share in the same order, so that an "a" near the
   // front does not count for one near the end.
   const shared = Array.from({ length: words.length + 1 }, () => new Uint8Array(old.length + 1));
@@ -84,14 +107,23 @@ function withChanges(sentence, other) {
       shared[i][j] = isSame(words[i], old[j]) ? shared[i + 1][j + 1] + 1 : Math.max(shared[i + 1][j], shared[i][j + 1]);
     }
   }
+  const sentences = [[]];
   let at = 0;
   words.forEach((word, i) => {
     let match = at;
     while (match < old.length && shared[i][match + 1] === shared[i][match]) match += 1;
-    const kept = match < old.length && isSame(word, old[match]);
-    if (kept) at = match + 1;
-    node.append(kept ? word : element('b', '', word), ' ');
+    const isKept = match < old.length && isSame(word, old[match]);
+    if (isKept) at = match + 1;
+    sentences.at(-1).push({ word, isKept });
+    if (word.endsWith('.') && i < words.length - 1) sentences.push([]);
   });
+  const changed = sentences.filter((sentence) => sentence.some(({ isKept }) => !isKept));
+  const node = document.createDocumentFragment();
+  for (const sentence of changed.length > 0 ? changed : sentences) {
+    // Bold says nothing in a sentence that is new from end to end.
+    const isNew = sentence.filter(({ isKept }) => isKept).length < sentence.length / 2;
+    for (const { word, isKept } of sentence) node.append(isKept || isNew ? word : element('b', '', word), ' ');
+  }
   return node;
 }
 
@@ -104,38 +136,76 @@ export function createHeroScreen({
   // Why the last click did nothing. Any other change to the screen clears it.
   let refusal = null;
   let unlocks = false;
+  // Whatever was clicked last is spelled out beside the branches: a skill, a way to
+  // fight, an ultimate, or a key. This is the focus id of its button.
+  let openedId = null;
 
   function header(context, name, intro) {
     const node = element('header', 'hero-header');
     const copy = element('div');
     copy.append(title(name), element('p', '', intro));
-    if (!context.canChooseHero) copy.append(levelLine(context));
     const actions = element('div', 'hero-header-actions');
-    if (context.canChooseHero) {
-      const heroic = context.difficulty === 'heroic';
-      const difficulty = button('hero-difficulty', 'difficulty', onToggleDifficulty, `Heroic Crypt: ${heroic ? 'on' : 'off'}`);
-      setPressed(difficulty, 'is-heroic', heroic);
-      difficulty.title = 'Foes have 75% more health, hit 50% harder, and give 50% more experience.';
-      actions.append(difficulty);
-    }
-    actions.append(button('hero-close', 'close', onClose, context.canChooseHero || context.inTown ? 'Done' : 'Back to the fight'));
+    const heroic = context.difficulty === 'heroic';
+    const difficulty = button('hero-difficulty', 'difficulty', onToggleDifficulty, `Heroic Crypt: ${heroic ? 'on' : 'off'}`);
+    setPressed(difficulty, 'is-heroic', heroic);
+    difficulty.title = 'Foes have 75% more health, hit 50% harder, and give 50% more experience.';
+    actions.append(difficulty, button('hero-close', 'close', onClose, 'Done'));
     node.append(copy, actions);
     return node;
   }
 
-  function levelLine({ progress, pointsLeft }) {
-    const node = element('div', 'hero-level');
-    const { next } = progress;
+  // During a run: who the hero is, every key they have, and the points they can spend.
+  function runHeader(context) {
+    const { kit, canThinkAgain, inTown } = context;
+    const node = element('header', 'hero-header is-run');
+    const face = element('span', 'hero-face');
+    face.style.backgroundImage = `url(${kit.hero.portrait})`;
+    const copy = element('div', 'hero-who');
+    copy.append(title(kit.hero.name), levelLine(context));
+    if (canThinkAgain) copy.append(element('p', '', 'You are home, so you can take back any level and spend its points again.'));
+    const keys = element('div', 'hero-keys');
+    keys.setAttribute('role', 'group');
+    keys.setAttribute('aria-label', 'Your keys');
+    for (const slot of ABILITY_SLOTS) {
+      const ability = kit.abilities[slot];
+      if (!ability) continue;
+      const key = opener('hero-key', `key-${slot}`);
+      key.style.setProperty('--ability-color', ability.color);
+      key.setAttribute('aria-label', `${ability.name}, key ${SLOT_KEYS[slot]}`);
+      key.append(icon(ability.icon), element('kbd', '', SLOT_KEYS[slot]));
+      keys.append(key);
+    }
+    node.append(face, copy, keys, pointsNote(context), button('hero-close', 'close', onClose, inTown ? 'Done' : 'Back to the fight'));
+    return node;
+  }
+
+  // A button that has its subject spelled out beside the branches.
+  function opener(className, id) {
+    const node = button(className, id, () => {
+      refusal = null;
+      openedId = id;
+      refresh();
+    });
+    setPressed(node, 'is-open', id === openedId);
+    return node;
+  }
+
+  function pointsNote({ pointsLeft }) {
     const note = element('strong', 'hero-points', refusal
       ?? (pointsLeft > 0 ? `${countOf(pointsLeft)} to spend` : 'No points to spend'));
     note.setAttribute('role', 'status');
     note.classList.toggle('is-refusal', refusal !== null);
     note.classList.toggle('is-empty', refusal === null && pointsLeft === 0);
+    return note;
+  }
+
+  function levelLine({ progress }) {
+    const node = element('div', 'hero-level');
+    const { next } = progress;
     node.append(
       element('span', '', `Level ${progress.level}`),
       bar('hero-level-track', progress.share),
       element('span', '', next ? `${progress.experience} / ${next} experience` : 'Highest level'),
-      note,
     );
     return node;
   }
@@ -169,6 +239,13 @@ export function createHeroScreen({
     return list;
   }
 
+  // Words that go with an ability, whatever it does.
+  function abilityNotes(slot, locked) {
+    if (slot === 'signature') return [element('p', 'hero-note', locked ? 'Clear a room to earn this.' : 'Earned by clearing your first room each run.')];
+    if (slot === 'ultimate') return [element('p', 'hero-note', 'Fighting fills it, and it stays full until you need it.')];
+    return [];
+  }
+
   function abilityRow(slot, ability, locked) {
     const row = element('li', 'hero-ability');
     row.style.setProperty('--ability-color', ability.color);
@@ -176,17 +253,26 @@ export function createHeroScreen({
     const copy = element('div');
     const name = element('strong', '', ability.name);
     name.append(' ', element('kbd', '', SLOT_KEYS[slot]));
-    copy.append(name, element('p', '', ability.description));
-    if (slot === 'signature') {
-      copy.append(element('p', 'hero-note', locked ? 'Clear a room to earn this.' : 'Earned by clearing your first room each run.'));
-    }
-    if (slot === 'ultimate') copy.append(element('p', 'hero-note', 'Fighting fills it, and it stays full until you need it.'));
+    copy.append(name, element('p', '', ability.description), ...abilityNotes(slot, locked));
     row.append(icon(ability.icon), copy);
     return row;
   }
 
+  // The animals and helpers that fight at the hero's side, or null.
+  function beastsOf({ kit }) {
+    const beasts = Object.values(kit.companions);
+    if (beasts.length === 0) return null;
+    const list = element('ul', 'hero-beasts');
+    for (const beast of beasts) {
+      const row = element('li');
+      row.append(element('strong', '', beast.name), element('p', '', beast.description));
+      list.append(row);
+    }
+    return list;
+  }
+
   function details(context) {
-    const { kit, canChooseHero, signatureUnlocked } = context;
+    const { kit, signatureUnlocked } = context;
     const node = element('div', 'hero-details');
     const abilities = element('section');
     abilities.append(element('h3', '', 'Abilities'));
@@ -196,38 +282,28 @@ export function createHeroScreen({
     }
     abilities.append(list);
     node.append(abilities);
-
-    const beasts = Object.values(kit.companions).filter(({ role }) => !['decoy', 'double'].includes(role));
-    if (beasts.length === 0) return node;
+    const beasts = beastsOf(context);
+    if (!beasts) return node;
     const side = element('section');
-    const beastList = element('ul', 'hero-beasts');
-    for (const beast of beasts) {
-      const row = element('li');
-      const joins = beast.from === 'start' ? 'With you from the start.'
-        : beast.from === 'signature' ? `Joins when you use ${kit.abilities.signature.name}.` : '';
-      row.append(element('strong', '', beast.name), element('p', '', `${beast.description} ${joins}`));
-      beastList.append(row);
-    }
-    side.append(element('h3', '', 'Beasts'), beastList);
+    side.append(element('h3', '', 'Beasts'), beasts);
     node.classList.add('has-beasts');
     node.append(side);
     return node;
   }
 
   // What the level line says when a skill cannot be learned or raised.
-  function explain(reason, skill, root) {
+  function explain(reason, skill, branch) {
     const { kit } = getContext();
     const level = skillLevel(kit.learned, skill.id);
-    if (reason === 'needs-root') return `Raise ${root.name} to level ${skill.needs} first.`;
-    if (reason === 'needs-skill') return `Learn ${skillNamed(kit, skill.improves)} first.`;
-    if (reason === 'closed') return `You already have ${closedBy(kit.hero, kit.learned, skill).name}, and a hero can only have one of the two.`;
+    if (reason === 'needs-row') return `Put ${morePoints(pointsToOpen(branch, kit.learned, skill.row))} into ${branch.name} first.`;
+    if (reason === 'needs-skill') return `Learn ${basisNames(kit, skill)} first.`;
     if (reason === 'needs-version') return `${skill.name} becomes one of two things now. Pick one of them.`;
     if (reason === 'highest-level') return `${skill.name} is at its highest level.`;
     if (reason === 'no-points') return `${level > 0 ? `The next level of ${skill.name}` : skill.name} costs ${countOf(nextCost(kit.learned, skill))}.`;
     return null;
   }
 
-  const skillNamed = ({ hero }, id) => hero.tree.flatMap(({ skills }) => skills).find((skill) => skill.id === id).name;
+  const basisNames = ({ hero }, skill) => basisOf(hero, skill).map(({ name }) => name).join(' or ');
 
   // What the skill does now, and below it what the next level changes.
   function skillWords({ kit }, skill, level) {
@@ -237,7 +313,7 @@ export function createHeroScreen({
     const node = document.createDocumentFragment();
     node.append(element('span', 'skill-text', now));
     const ahead = Math.max(1, level) + 1;
-    if (ahead > SKILL_LEVELS || (ahead === VERSION_LEVEL && !version)) return node;
+    if (ahead > VERSION_LEVEL || (ahead === VERSION_LEVEL && !version)) return node;
     const next = element('span', 'skill-next');
     next.append(element('em', '', `Level ${ahead}`), ' ', withChanges(at(ahead), now));
     node.append(next);
@@ -251,43 +327,44 @@ export function createHeroScreen({
   // What still stands between the hero and an ultimate.
   function ultimateHurdle({ kit }, branch, reason) {
     const missing = ULTIMATE_POINTS - pointsIn(branch, kit.learned);
-    const more = `${missing} more ${missing === 1 ? 'point' : 'points'} in ${branch.name}`;
+    const more = `${morePoints(missing)} in ${branch.name}`;
     if (reason === 'needs-points') return `Needs ${more}.`;
     if (reason !== 'needs-level') return 'Not available this run.';
     return missing > 0 ? `Unlocks at level ${ULTIMATE_LEVEL}, with ${more}.` : `Unlocks at level ${ULTIMATE_LEVEL}.`;
   }
 
-  // At the end of its branch: how far away it is, or what became of it.
-  function ultimateNode(context, branch) {
+  // How far away it is, or what became of it.
+  function ultimateState(context, branch) {
     const { kit, canChooseHero } = context;
+    const reason = canChooseHero ? null : ultimateReason(context, branch.ultimate);
+    if (canChooseHero) return { reason, note: `Level ${ULTIMATE_LEVEL}` };
+    if (kit.ultimateId === branch.ultimate.id) return { reason, isMine: true, note: 'Unlocked' };
+    if (reason === 'already-unlocked') return { reason, note: 'Not available this run' };
+    if (reason === null) return { reason, note: 'Ready to unlock' };
+    const points = Math.min(ULTIMATE_POINTS, pointsIn(branch, kit.learned));
+    return { reason, note: `${points} / ${ULTIMATE_POINTS} points${reason === 'needs-level' ? `, level ${ULTIMATE_LEVEL}` : ''}` };
+  }
+
+  // At the end of its branch. A click unlocks it when it is time, and explains it before.
+  function ultimateNode(context, branch) {
+    const { canChooseHero } = context;
     const { ultimate } = branch;
-    const reason = canChooseHero ? null : ultimateReason(context, ultimate);
-    const isMine = kit.ultimateId === ultimate.id;
-    const node = canChooseHero ? element('div', 'skill skill-ultimate') : button('skill skill-ultimate', `ultimate-${ultimate.id}`, () => {
-      if (reason === null) {
-        refusal = null;
-        unlocks = true;
-      } else refusal = isMine ? `${ultimate.name} is yours.` : ultimateHurdle(context, branch, reason);
+    const { reason, note, isMine = false } = ultimateState(context, branch);
+    const id = `ultimate-${ultimate.id}`;
+    const node = button('skill-ultimate', id, () => {
+      openedId = id;
+      unlocks = !canChooseHero && reason === null;
+      refusal = canChooseHero || unlocks || isMine ? null : ultimateHurdle(context, branch, reason);
       refresh();
     });
-    node.style.setProperty('--ability-color', ultimate.color);
-    const name = element('span', 'skill-name');
-    name.append(element('strong', '', ultimate.name), element('kbd', '', `Key ${SLOT_KEYS.ultimate}`));
-    const note = canChooseHero ? `Level ${ULTIMATE_LEVEL}`
-      : isMine ? 'Unlocked'
-        : reason === 'already-unlocked' ? 'Not available this run'
-          : reason === null ? 'Ready to unlock'
-            : `${Math.min(ULTIMATE_POINTS, pointsIn(branch, kit.learned))} / ${ULTIMATE_POINTS} points${reason === 'needs-level' ? `, level ${ULTIMATE_LEVEL}` : ''}`;
-    name.append(element('em', reason === null || isMine ? '' : 'is-hurdle', note));
+    setPressed(node, 'is-open', id === openedId);
     const copy = element('span', 'skill-copy');
-    copy.append(name, element('span', 'skill-text', ultimateText(heroes, ultimate, kit.level)));
+    copy.append(element('strong', '', ultimate.name), element('span', '', note));
     node.append(icon(ultimate.icon), copy);
     if (canChooseHero) return node;
     node.classList.toggle('is-ready', reason === null);
     node.classList.toggle('is-learned', isMine);
-    node.classList.toggle('is-waiting', ['needs-level', 'needs-points'].includes(reason));
     node.classList.toggle('is-closed', reason === 'already-unlocked' && !isMine);
-    node.setAttribute('aria-disabled', String(reason !== null));
     return node;
   }
 
@@ -340,86 +417,35 @@ export function createHeroScreen({
   }
 
   // The two things a skill can become. They are buttons once it is time to pick.
-  function versionList(context, skill, level) {
+  function versionList(context, skill, level, branch) {
     const { kit, canChooseHero } = context;
     if (versionOf(kit.learned, skill)) return '';
     const isTime = !canChooseHero && level === VERSION_LEVEL - 1;
     const node = element('div', 'skill-versions');
     node.classList.toggle('is-time', isTime);
-    node.append(element('em', '', isTime ? 'Pick one. The other is gone for this run.' : `At level ${VERSION_LEVEL}, one of these:`));
+    node.append(element('em', '', isTime ? `Level ${VERSION_LEVEL}: pick one. The other is gone.` : `Level ${VERSION_LEVEL} becomes one of these`));
+    const at = (reached, version) => skillText(heroes, kit.hero, skill, { level: reached, version, heroLevel: kit.level });
+    const before = at(VERSION_LEVEL - 1, null);
     for (const version of skill.versions) {
       const entry = entryFor(skill.id, version);
       const reason = blockOf(context, entry);
       const option = isTime ? button('skill-version', `version-${entry}`, () => {
         refusal = null;
         if (reason === null) onLearn(entry);
-        else refusal = explain(reason, skill);
+        else refusal = explain(reason, skill, branch);
         refresh();
       }) : element('div', 'skill-version');
       option.dataset.version = entry;
       if (isTime) option.setAttribute('aria-disabled', String(reason !== null));
-      option.append(
-        element('strong', '', version.name),
-        element('span', '', skillText(heroes, kit.hero, skill, { level: VERSION_LEVEL, version, heroLevel: kit.level })),
-      );
+      const words = element('span');
+      words.append(withChanges(at(VERSION_LEVEL, version), before));
+      option.append(element('strong', '', version.name), words);
       node.append(option);
     }
     return node;
   }
 
-  // What still stands between the hero and a skill, in a few words.
-  function hurdleOf({ kit }, skill, root, reason) {
-    if (reason === 'closed') return 'Closed for this run';
-    const missing = [];
-    if (skillLevel(kit.learned, root.id) < (skill.needs ?? 0)) missing.push(`${root.name} ${skill.needs}`);
-    if (skill.improves && skillLevel(kit.learned, skill.improves) === 0) missing.push(skillNamed(kit, skill.improves));
-    return missing.join(' and ');
-  }
-
-  function skillNode(context, [root], skill) {
-    const { kit, canChooseHero, undecided, lastRun } = context;
-    const level = skillLevel(kit.learned, skill.id);
-    const reasons = nextEntries(kit.learned, skill).map((entry) => blockOf(context, entry));
-    const isReady = reasons.includes(null);
-    const node = canChooseHero ? element('div', 'skill') : button('skill', `skill-${skill.id}`, () => {
-      refusal = null;
-      const reason = blockOf(context, skill.id);
-      if (reason === null) onLearn(skill.id);
-      else refusal = explain(reason, skill, root);
-      refresh();
-    });
-    node.dataset.skill = skill.id;
-    const slot = newSlotOf(skill);
-    if (slot) node.style.setProperty('--ability-color', skill.levels[0].abilities[slot].color);
-
-    const version = versionOf(kit.learned, skill);
-    const name = element('span', 'skill-name');
-    name.append(element('strong', '', skill.name));
-    if (version) name.append(element('b', '', version.name));
-    if (slot) name.append(element('kbd', '', `Key ${SLOT_KEYS[slot]}`));
-    name.append(levelDots(level, SKILL_LEVELS));
-    const hurdle = level === 0 && hurdleOf(context, skill, root, reasons[0]);
-    const cost = nextCost(kit.learned, skill);
-    if (hurdle) name.append(element('em', 'is-hurdle', hurdle));
-    else if (cost > 1) name.append(element('em', '', countOf(cost)));
-    const before = skillLevel(lastRun[context.choice.heroId] ?? [], skill.id);
-    if (before > level) name.append(element('em', 'is-last', `Last run: level ${before}`));
-
-    const copy = element('span', 'skill-copy');
-    copy.append(name, skillWords(context, skill, level));
-    node.append(icon(skill.icon), copy);
-
-    const row = document.createDocumentFragment();
-    row.append(node);
-    if (canChooseHero || level > 0) row.append(versionList(context, skill, level));
-    if (canChooseHero) return row;
-    if (level > 0) node.classList.add('is-learned');
-    if (isMastered(kit.learned, skill)) node.classList.add('is-mastered');
-    if (isReady) node.classList.add('is-ready');
-    else if (level === 0) node.classList.add('is-waiting');
-    if (reasons[0] === 'closed') node.classList.add('is-closed');
-    node.setAttribute('aria-disabled', String(!isReady));
-    if (skillLevel(undecided, skill.id) === 0) return row;
+  function undoButton(skill) {
     const undo = button('skill-undo', `undo-${skill.id}`, () => {
       refusal = null;
       onTakeBack(skill.id);
@@ -427,44 +453,201 @@ export function createHeroScreen({
     }, 'Take back the last level');
     undo.dataset.undo = skill.id;
     undo.setAttribute('aria-label', `Take back the last level of ${skill.name}`);
-    row.append(undo);
-    return row;
+    return undo;
+  }
+
+  // --- a branch, which is a way to fight ----------------------------------------
+
+  // Whatever key 1 does in turn. The hero may have made the chain longer already.
+  const chainOf = ({ kit }, branch) => (
+    styleBranch(kit.hero, kit.learned) === branch && kit.chain ? kit.chain : Object.values(branch.style.moves));
+
+  // One skill: its picture and its name. A click shows all of it beside the branches.
+  function skillTile(context, skill) {
+    const { kit, canChooseHero } = context;
+    const level = skillLevel(kit.learned, skill.id);
+    const isReady = !canChooseHero && nextEntries(kit.learned, skill).some((entry) => blockOf(context, entry) === null);
+    const tile = opener('skill-tile', `tile-${skill.id}`);
+    tile.dataset.tile = skill.id;
+    tile.append(skillRing(skill, level, levelBefore(context, skill)), element('strong', '', skill.name));
+    const slot = newSlotOf(skill);
+    if (slot) tile.append(element('kbd', '', SLOT_KEYS[slot]));
+    if (canChooseHero) return tile;
+    tile.classList.toggle('is-learned', level > 0);
+    tile.classList.toggle('is-mastered', isMastered(kit.learned, skill));
+    tile.classList.toggle('is-waiting', level === 0 && !isReady);
+    tile.classList.toggle('is-asleep', level > 0 && isAsleep(kit.hero, kit.learned, skill));
+    return tile;
+  }
+
+  const levelBefore = ({ choice, lastRun }, { id }) => skillLevel(lastRun[choice.heroId] ?? [], id);
+
+  // What a skill does only for its own way to fight, once another one leads.
+  function sleepNote({ kit }, branch, skill) {
+    const leading = styleBranch(kit.hero, kit.learned);
+    if (!leading || leading === branch || !isAsleep(kit.hero, kit.learned, skill)) return null;
+    const others = kit.hero.tree.flatMap(({ skills }) => skills).filter(({ id }) => skill.onlyWith.includes(id)).map(({ name }) => name);
+    return `Does nothing while more of your points are in ${leading.name}${others.length > 0 ? `, unless you learn ${others.join(' or ')}` : ''}.`;
+  }
+
+  // --- what was clicked, in full ------------------------------------------------
+
+  function openPanel(color, name, picture, about) {
+    const node = element('section', 'skill-panel');
+    node.setAttribute('aria-label', name);
+    node.style.setProperty('--branch-color', color);
+    const heading = element('div', 'skill-heading');
+    const copy = element('div', 'skill-copy');
+    copy.append(element('span', '', about), element('strong', '', name));
+    heading.append(picture, copy);
+    node.append(heading);
+    return node;
+  }
+
+  // Everything a skill does, and the button that learns it.
+  function skillPanel(context, branch, skill) {
+    const { kit, canChooseHero, undecided } = context;
+    const level = skillLevel(kit.learned, skill.id);
+    const before = levelBefore(context, skill);
+    const slot = newSlotOf(skill);
+    const version = versionOf(kit.learned, skill);
+    const node = openPanel(branch.ultimate.color, skill.name, skillRing(skill, level, before), `${branch.name}${slot ? `, key ${SLOT_KEYS[slot]}` : ''}`);
+    if (version) node.querySelector('.skill-copy').append(element('b', '', version.name));
+    const levels = levelMarks(element('span', 'skill-levels'), level, before, ['1', '2', '3']);
+    levels.setAttribute('aria-hidden', 'true');
+    node.append(levels);
+    if (before > level) node.append(element('span', 'skill-last', `Your last run had level ${before}.`));
+    node.append(skillWords(context, skill, level));
+    const note = sleepNote(context, branch, skill);
+    if (note) node.append(element('p', 'skill-sleep', note));
+    const isAtFork = level === VERSION_LEVEL - 1;
+    if (!version) node.append(versionList(context, skill, level, branch));
+    if (canChooseHero) return node;
+    const actions = element('div', 'skill-actions');
+    const cost = nextCost(kit.learned, skill);
+    if (cost !== null) {
+      const reason = isAtFork ? blockOf(context, entryFor(skill.id, skill.versions[0])) : blockOf(context, skill.id);
+      if (reason !== null) actions.append(element('em', '', reason === 'no-points' ? `Not enough points left. This costs ${countOf(cost)}.` : explain(reason, skill, branch)));
+      else if (isAtFork) actions.append(element('span', '', `Either one costs ${countOf(cost)}.`));
+      if (!isAtFork) {
+        const learn = button('skill-learn', `skill-${skill.id}`, () => {
+          refusal = explain(reason, skill, branch);
+          if (reason === null) onLearn(skill.id);
+          refresh();
+        }, level === 0 ? 'Learn' : `Raise to level ${level + 1}`);
+        learn.append(' ', element('span', '', countOf(cost)));
+        learn.dataset.learn = skill.id;
+        learn.setAttribute('aria-disabled', String(reason !== null));
+        actions.append(learn);
+      }
+    }
+    if (skillLevel(undecided, skill.id) > 0) actions.append(undoButton(skill));
+    if (actions.childElementCount > 0) node.append(actions);
+    return node;
+  }
+
+  // What key 1 does for a branch, and who fights at the hero's side.
+  function stylePanel(context, branch) {
+    const { kit, canChooseHero } = context;
+    const chain = chainOf(context, branch);
+    const isMine = !canChooseHero && styleBranch(kit.hero, kit.learned) === branch;
+    const node = openPanel(branch.ultimate.color, branch.name, icon(chain.at(-1).icon), isMine ? 'How you fight now, key 1' : 'A way to fight, key 1');
+    node.append(
+      movesOf(chain, { named: true }),
+      element('span', 'skill-text', styleText(heroes, branch, kit.level)),
+      element('p', 'hero-note', 'Key 1 fights this way while this branch has the most of your points.'),
+    );
+    const beasts = canChooseHero ? null : beastsOf(context);
+    if (beasts) node.append(beasts);
+    return node;
+  }
+
+  function ultimatePanel(context, branch) {
+    const { kit } = context;
+    const { ultimate } = branch;
+    const { reason, note, isMine } = ultimateState(context, branch);
+    const node = openPanel(ultimate.color, ultimate.name, icon(ultimate.icon), `${branch.name}, key ${SLOT_KEYS.ultimate}`);
+    node.append(
+      element('span', 'skill-text', ultimateText(heroes, ultimate, kit.level)),
+      element('p', 'hero-note', reason === null || isMine ? note : ultimateHurdle(context, branch, reason)),
+    );
+    return node;
+  }
+
+  function keyPanel({ kit, signatureUnlocked }, slot) {
+    const ability = kit.abilities[slot];
+    const node = openPanel(ability.color, ability.name, icon(ability.icon), `Key ${SLOT_KEYS[slot]}`);
+    node.append(element('span', 'skill-text', ability.description), ...abilityNotes(slot, slot === 'signature' && !signatureUnlocked));
+    return node;
+  }
+
+  // Until something is clicked, the way the hero fights. Also sets `openedId`, so that
+  // its button shows it.
+  function panel(context) {
+    const { kit } = context;
+    const { tree: branches } = kit.hero;
+    for (const branch of branches) {
+      const skill = branch.skills.find(({ id }) => openedId === `tile-${id}`);
+      if (skill) return skillPanel(context, branch, skill);
+      if (openedId === `ultimate-${branch.ultimate.id}`) return ultimatePanel(context, branch);
+    }
+    const slot = context.canChooseHero ? null : ABILITY_SLOTS.find((name) => openedId === `key-${name}` && kit.abilities[name]);
+    if (slot) return keyPanel(context, slot);
+    const branch = branches.find(({ name }) => openedId === `style-${name}`) ?? styleBranch(kit.hero, kit.learned) ?? branches[0];
+    openedId = `style-${branch.name}`;
+    return stylePanel(context, branch);
+  }
+
+  function rowsOf(context, branch) {
+    const { kit, canChooseHero } = context;
+    const list = element('ol', 'skill-rows');
+    ROW_POINTS.forEach((needed, row) => {
+      const line = element('li', 'skill-row');
+      const missing = pointsToOpen(branch, kit.learned, row);
+      const isShut = !canChooseHero && missing > 0;
+      line.classList.toggle('is-shut', isShut);
+      if (needed > 0) line.append(element('span', 'row-label', isShut ? `${morePoints(missing)} to open` : canChooseHero ? `Opens at ${needed} points` : ''));
+      const tiles = element('div', 'skill-tiles');
+      for (const skill of branch.skills) if (skill.row === row) tiles.append(skillTile(context, skill));
+      line.append(tiles);
+      list.append(line);
+    });
+    return list;
+  }
+
+  // How the skills of this hero work, for whoever has not chosen one yet.
+  function treeWords() {
+    const start = `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here.`;
+    const end = `At level ${ULTIMATE_LEVEL} a branch with ${ULTIMATE_POINTS} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`;
+    return `${start} The branch with the most of them decides how you fight with key 1. Every skill has ${NUMBERS[VERSION_LEVEL]} levels, and the last one is a choice of two. Points in a branch open its next row. ${end}`;
   }
 
   function tree(context) {
     const { kit, canChooseHero } = context;
     const section = element('section', 'hero-tree-section');
     if (canChooseHero) {
-      section.append(
-        element('h3', '', `Skills for the ${kit.hero.name}`),
-        element('p', 'hero-note', `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here. Every skill has ${NUMBERS[SKILL_LEVELS]} levels, and at level ${VERSION_LEVEL} you pick which of two things it becomes. Raising the first skill of a branch opens the others, and you may skip any of them. At level ${ULTIMATE_LEVEL} a branch with ${ULTIMATE_POINTS} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`),
-      );
+      section.append(element('h3', '', `Skills for the ${kit.hero.name}`), element('p', 'hero-note', treeWords()));
     }
     const branches = element('div', 'hero-tree');
+    // First, because it decides which button is the open one.
+    const open = panel(context);
     for (const branch of kit.hero.tree) {
-      const { name, skills } = branch;
       const column = element('section', 'hero-branch');
-      const heading = element('h4', '', name);
+      column.style.setProperty('--branch-color', branch.ultimate.color);
+      column.style.setProperty('--branch-art', `url(${ultimatePicture(branch.ultimate)})`);
+      const name = opener('hero-branch-name', `style-${branch.name}`);
+      name.append(element('strong', '', branch.name));
       if (!canChooseHero) {
-        const learned = skills.reduce((sum, { id }) => sum + skillLevel(kit.learned, id), 0);
-        heading.append(element('span', '', `${learned} / ${skills.length * SKILL_LEVELS} levels`));
+        name.append(element('span', '', countOf(pointsIn(branch, kit.learned))));
+        column.classList.toggle('is-leading', styleBranch(kit.hero, kit.learned) === branch);
       }
-      const list = element('ol');
-      // The first skill opens all the others, so each of them hangs from it.
-      skills.forEach((skill, index) => {
-        const isTaken = ({ id }) => skillLevel(kit.learned, id) > 0;
-        const row = element('li', index === 0 ? 'is-first' : 'is-side');
-        row.classList.toggle('is-taken', isTaken(skill));
-        row.classList.toggle('is-passed', skills.slice(index + 1).some(isTaken));
-        row.append(skillNode(context, skills, skill));
-        list.append(row);
-      });
-      const last = element('li', 'is-end');
-      last.append(ultimateNode(context, branch));
-      list.append(last);
-      column.append(heading, list);
+      name.append(movesOf(chainOf(context, branch)));
+      const heading = element('h4');
+      heading.append(name);
+      column.append(heading, rowsOf(context, branch), ultimateNode(context, branch));
       branches.append(column);
     }
+    branches.append(open);
     section.append(branches);
     return section;
   }
@@ -478,6 +661,8 @@ export function createHeroScreen({
     shell.style.setProperty('--hero-color', kit.hero.color);
     let preferred = 'close';
     if (focus) refusal = null;
+    // Another way to fight may lead since the last time.
+    if (focus && openedId?.startsWith('style-')) openedId = null;
     if (unlocks) {
       shell.classList.add('is-unlocking');
       shell.append(unlockHeader(context), ultimateCards(context));
@@ -490,18 +675,17 @@ export function createHeroScreen({
       );
       preferred = `hero-${context.choice.heroId}`;
     } else {
-      shell.append(header(context, kit.hero.name, context.canThinkAgain ? 'You are home, so you can take back any level and spend its points again.' : kit.hero.tagline), tree(context), details(context));
-      const next = kit.hero.tree.flatMap(({ skills }) => skills)
-        .flatMap((skill) => nextEntries(kit.learned, skill))
-        .find((entry) => blockOf(context, entry) === null);
-      if (next) preferred = `${next.includes('.') ? 'version' : 'skill'}-${next}`;
+      shell.classList.add('is-spending');
+      // The header comes second, because the panel decides which key is the open one.
+      const branches = tree(context);
+      shell.append(runHeader(context), branches);
     }
     // A redraw should not move the reader or lose their place.
     const scrollTop = root.firstElementChild?.scrollTop ?? 0;
     root.replaceChildren(shell);
     shell.scrollTop = focus ? 0 : scrollTop;
     // Whoever took a level back can go on with the skill itself.
-    const target = [focus ? preferred : focusId, focusId?.replace('undo-', 'skill-'), focusId?.replace(/^version-(.*)\..*$/, 'skill-$1')]
+    const target = [focus ? preferred : focusId, focusId?.replace('undo-', 'skill-'), focusId?.replace(/^version-(.*)\..*$/, 'skill-$1'), focusId?.replace(/^(?:skill-|undo-|version-)([^.]*).*$/, 'tile-$1')]
       .map((id) => root.querySelector(`[data-focus-id="${id}"]`)).find(Boolean);
     target?.focus({ preventScroll: true });
   }

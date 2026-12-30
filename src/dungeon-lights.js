@@ -61,6 +61,9 @@ export function createDungeonLights(scene, { visibleZoneIds, isCalm }) {
       if (!lamps.has(zoneId)) lamps.set(zoneId, []);
       lamps.get(zoneId).push({ x, z, color, intensity });
     },
+    forget(zoneIds) {
+      for (const zoneId of zoneIds) lamps.delete(zoneId);
+    },
     flicker(elapsed, ultimate, hero) {
       if (ultimate) {
         lightForUltimate(ultimate, elapsed, hero);

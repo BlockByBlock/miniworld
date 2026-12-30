@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, findUltimate, normalizeLearned, skillLevel, textOf, versionOf,
+  effectsOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, then what a run
@@ -78,7 +78,9 @@ export function fillText(text, source) {
   });
 }
 
-const flatten = ({ abilities = {}, passives = {}, companionStats = {} }) => ({ ...abilities, ...passives, ...companionStats });
+const flatten = ({
+  abilities = {}, passives = {}, companionStats = {}, style = {},
+}) => ({ ...abilities, ...passives, ...companionStats, ...style });
 
 function startingAbilities(heroes, hero) {
   return { ...hero.abilities, heal: heroes.heal };
@@ -87,7 +89,9 @@ function startingAbilities(heroes, hero) {
 // What a skill does at one of its levels, for a hero of this strength, on top of
 // what every hero of this kind starts with.
 const sheetOf = (heroes, hero, skill, { level, version = null, heroLevel = 1 }) => grow(
-  effectsOf(skill, level, version).reduce(merge, { abilities: startingAbilities(heroes, hero) }), growthAt(heroes, heroLevel).damage,
+  effectsOf(skill, level, version).reduce(merge, {
+    abilities: startingAbilities(heroes, hero), style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
+  }), growthAt(heroes, heroLevel).damage,
 );
 
 // The same in words.
@@ -100,6 +104,19 @@ export const ultimatePicture = ({ id }) => `/assets/ultimates/${id}.webp`;
 // What an ultimate does, in words.
 export const ultimateText = (heroes, ultimate, heroLevel) => (
   fillText(ultimate.description, grow(ultimate, growthAt(heroes, heroLevel).damage)));
+
+// How a style is fought, in words.
+export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, grow(style, growthAt(heroes, heroLevel).damage));
+
+// The perfect blow, turning back time, and the big bolt.
+const LOANED = ['perfect', 'rewind', 'pierce'];
+
+// Key 1 as a chain of different moves, each a whole ability of its own. They come in
+// the order of `at`, so a skill can put a new one between two others.
+function chainOf(attack, moves) {
+  return Object.entries(moves).sort(([, first], [, second]) => first.at - second.at)
+    .map(([id, { at, ...move }]) => ({ ...attack, ...move, id }));
+}
 
 export function resolveKit(heroes, choice) {
   const { heroId, learned, ultimateId } = normalizeHeroChoice(heroes, choice);
@@ -118,13 +135,17 @@ export function resolveKit(heroes, choice) {
   const abilities = startingAbilities(heroes, hero);
   for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
   if (ultimateId) abilities.ultimate = findUltimate(hero, ultimateId);
-  let sheet = { abilities, passives: hero.passives ?? {}, companionStats: {} };
+  const branch = styleBranch(hero, learned);
+  let sheet = {
+    abilities, passives: hero.passives ?? {}, companionStats: {}, style: (branch ?? hero).style,
+  };
   const beasts = [...hero.companions ?? []];
-  for (const { effects } of known) {
+  for (const { skill, effects } of known) {
+    if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
-    for (const { companions = [], ...changes } of effects) {
+    for (const { companions = [], style, ...changes } of effects) {
       beasts.push(...companions);
-      sheet = merge(sheet, changes);
+      sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
     }
   }
   sheet = grow(sheet, growth.damage);
@@ -132,6 +153,20 @@ export function resolveKit(heroes, choice) {
   for (const [slot, ability] of Object.entries(sheet.abilities)) {
     const taught = known.find((entry) => entry.slot === slot);
     ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
+  }
+  const { style } = sheet;
+  const plain = sheet.abilities.attack;
+  const chain = chainOf(plain, style.moves);
+  sheet.abilities.attack = {
+    ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
+  };
+  // Some moves belong to one style, and a skill of any other can still bring them.
+  // They bring nothing of the move that this style begins with.
+  const loaned = {};
+  for (const { style: { moves } } of hero.tree) {
+    for (const id of LOANED) {
+      if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
+    }
   }
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
@@ -148,8 +183,12 @@ export function resolveKit(heroes, choice) {
     ultimateId,
     level,
     abilities: sheet.abilities,
+    // What key 1 does in turn, and what else comes with the way this hero fights.
+    chain,
+    style,
+    loaned,
     passives: sheet.passives,
-    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0)) * growth.vitality),
+    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0)) * growth.vitality),
     companions,
     charge: heroes.charge,
   };
@@ -161,7 +200,13 @@ export function hasClearedRoom(enemies) {
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
 }
 
+const AIMED = new Set([
+  'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
+  'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
+  'howl', 'stampede', 'dive', 'bigBolt', 'rain',
+]);
+
 export function needsTarget(ability) {
-  return ['melee', 'bolt', 'blast', 'line', 'pounce'].includes(ability.kind)
+  return AIMED.has(ability.kind)
     || (ability.kind === 'zone' && ability.at === 'target');
 }

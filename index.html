@@ -84,8 +84,14 @@
       <div id="toast" class="toast" aria-live="polite"></div>
 
       <aside id="dialogue-card" class="hud dialogue-card is-hidden" aria-live="polite">
-        <span id="dialogue-name" class="eyebrow">Ranger Rowan</span>
-        <p id="dialogue-copy"></p>
+        <div class="dialogue-head">
+          <img id="dialogue-portrait" class="dialogue-portrait is-hidden" alt="" width="256" height="256" />
+          <div class="dialogue-body">
+            <span id="dialogue-name" class="eyebrow">Ranger Rowan</span>
+            <p id="dialogue-copy"></p>
+          </div>
+        </div>
+        <img id="dialogue-chart" class="dialogue-chart is-hidden" alt="Wren's chart marking the Old Harbor and a split crown" width="640" height="360" />
         <div id="dialogue-actions" class="dialogue-actions is-hidden"></div>
       </aside>
 
@@ -99,7 +105,7 @@
 
       <div id="ability-strip" class="hud ability-strip" aria-label="Action bar. Select a target, then choose an ability.">
         <button class="ability-slot" data-ability="attack" data-key="1" type="button" aria-label="Sword. Press 1.">
-          <kbd>1</kbd><span class="ability-icon" aria-hidden="true"></span><small>Sword</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+          <kbd>1</kbd><span class="ability-icon" aria-hidden="true"></span><small>Sword</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em><span id="move-pips" class="move-pips" aria-hidden="true"></span>
         </button>
         <button class="ability-slot" data-ability="interrupt" data-key="2" type="button" aria-label="Shield Bash. Press 2.">
           <kbd>2</kbd><span class="ability-icon" aria-hidden="true"></span><small>Shield Bash</small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
@@ -149,11 +155,14 @@
         <div class="help-line"><kbd>K</kbd><span>Hero</span></div>
       </aside>
 
-      <div id="loading" class="screen-card loading-card">
-        <span class="eyebrow">LOADING RAVENREST</span>
-        <h2>Waking the village…</h2>
-        <div class="loading-track"><span id="loading-fill"></span></div>
-        <p id="loading-label" role="status">Preparing the lanterns</p>
+      <div id="loading" class="screen-card loading-card has-art">
+        <img id="loading-art" class="loading-art" src="/assets/scenes/ravenrest.webp" alt="" width="960" height="540" />
+        <div class="loading-body">
+          <span class="eyebrow">LOADING RAVENREST</span>
+          <h2>Waking the village…</h2>
+          <div class="loading-track"><span id="loading-fill"></span></div>
+          <p id="loading-label" role="status">Preparing the lanterns</p>
+        </div>
       </div>
 
       <div id="render-status" class="screen-card loading-card is-hidden" role="status">
@@ -162,6 +171,7 @@
       </div>
 
       <div id="end-screen" class="screen-card end-card is-hidden">
+        <img id="end-art" class="end-art is-hidden" alt="Morning dawn over Ravenrest with the rejoined crown resting on a mossy stone monument" width="768" height="432" />
         <span id="end-eyebrow" class="eyebrow">DELVE COMPLETE</span>
         <h2 id="end-title">The path is clear.</h2>
         <p id="end-copy">The dead lie down, and Ravenrest is quiet.</p>

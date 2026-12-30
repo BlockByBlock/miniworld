@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import { ultimateText } from '../src/game/heroes.js';
 import {
-  ULTIMATE_LEVEL, ULTIMATE_POINTS, couldOpenAnother, openUltimates, pathTo, pointsIn, ultimateBlock, withoutSkill,
+  ULTIMATE_LEVEL, ULTIMATE_POINTS, couldOpenAnother, openUltimates, pointsIn, ultimateBlock, withoutSkill,
 } from '../src/game/skill-tree.js';
 import { POSE_SECONDS, SAFE_SECONDS, secondsOf, timelineOf } from '../src/game/ultimate.js';
 import {
@@ -44,33 +44,34 @@ test('there are twelve ultimates, no two alike, and a hero starts without one', 
   assert.equal(arena(having('knight', 'bloodMoon'), []).kit.abilities.ultimate, undefined, 'nobody can have the one of another hero');
 });
 
+// The first two skills of a branch at their second level, and two others just learned.
+const eightPoints = ({ skills: [first, second, ...others] }) => [first, first, second, second, others[0], others[1]].map(({ id }) => id);
+
 test('one of the three unlocks at level 13, in a branch with 8 points, and it stays', () => {
-  const { knight } = heroes.roster;
-  const [blade, shield] = knight.tree;
-  // Its first skill at the fourth level, and two levels of the second one.
-  const learned = [...pathTo(knight, blade.skills[0].id, 4), ...Array(2).fill(blade.skills[1].id)];
-  const at = (progress, id = blade.ultimate.id) => ultimateBlock(knight, { learned, level: 13, ultimateId: null, ...progress }, id);
-  assert.deepEqual([ULTIMATE_LEVEL, ULTIMATE_POINTS, pointsIn(blade, learned)], [13, 8, 8]);
-  assert.deepEqual([at({}), at({}, 'bloodMoon'), at({}, shield.ultimate.id), at({ level: 12 })], [null, 'unknown-ultimate', 'needs-points', 'needs-level']);
+  const { beastmaster: hunter } = heroes.roster;
+  const [pack, forest] = hunter.tree;
+  const learned = eightPoints(pack);
+  const at = (progress, id = pack.ultimate.id) => ultimateBlock(hunter, { learned, level: 13, ultimateId: null, ...progress }, id);
+  assert.deepEqual([ULTIMATE_LEVEL, ULTIMATE_POINTS, pointsIn(pack, learned)], [13, 8, 8]);
+  assert.deepEqual([at({}), at({}, 'bloodMoon'), at({}, forest.ultimate.id), at({ level: 12 })], [null, 'unknown-ultimate', 'needs-points', 'needs-level']);
   assert.equal(at({ learned: learned.slice(0, -1) }), 'needs-points');
-  assert.deepEqual([at({ ultimateId: blade.ultimate.id }), at({ ultimateId: shield.ultimate.id })], ['already-unlocked', 'already-unlocked']);
+  assert.deepEqual([at({ ultimateId: pack.ultimate.id }), at({ ultimateId: forest.ultimate.id })], ['already-unlocked', 'already-unlocked']);
   // Taking levels back does not lead to a second one.
-  const { kit } = arena({ heroId: 'knight', learned: withoutSkill(knight, learned, blade.skills[0].id), ultimateId: blade.ultimate.id }, []);
-  assert.equal(kit.abilities.ultimate.id, blade.ultimate.id);
+  const { kit } = arena({ heroId: 'beastmaster', learned: withoutSkill(hunter, learned, pack.skills[0].id), ultimateId: pack.ultimate.id }, []);
+  assert.equal(kit.abilities.ultimate.id, pack.ultimate.id);
 });
 
 test('two branches can be open at once, and points that nobody has spent yet may open another', () => {
-  const { knight } = heroes.roster;
-  const [blade, shield, banner] = knight.tree;
-  const eight = ({ skills }) => [...pathTo(knight, skills[0].id, 4), ...Array(2).fill(skills[1].id)];
+  const { beastmaster: hunter } = heroes.roster;
+  const [pack, forest, hunt] = hunter.tree;
   const points = (ULTIMATE_LEVEL - 1) * heroes.pointsPerLevel;
   const progress = (learned) => ({ learned, level: ULTIMATE_LEVEL, points, ultimateId: null });
-  assert.deepEqual(openUltimates(knight, progress([])), []);
-  assert.deepEqual(openUltimates(knight, progress([...eight(blade), ...eight(shield)])), [blade.ultimate.id, shield.ultimate.id]);
-  const all = [blade, shield, banner].flatMap(eight);
-  assert.equal(openUltimates(knight, progress(all)).length, 3, 'the points of that level are enough for all three');
-  assert.deepEqual([couldOpenAnother(knight, progress(eight(blade))), couldOpenAnother(knight, progress(all))], [true, false]);
-  assert.equal(couldOpenAnother(knight, { ...progress(eight(blade)), points: 15 }), false, 'seven are one too few');
+  assert.deepEqual(openUltimates(hunter, progress([])), []);
+  assert.deepEqual(openUltimates(hunter, progress([...eightPoints(pack), ...eightPoints(forest)])), [pack.ultimate.id, forest.ultimate.id]);
+  const all = [pack, forest, hunt].flatMap(eightPoints);
+  assert.equal(openUltimates(hunter, progress(all)).length, 3, 'the points of that level are enough for all three');
+  assert.deepEqual([couldOpenAnother(hunter, progress(eightPoints(pack))), couldOpenAnother(hunter, progress(all))], [true, false]);
+  assert.equal(couldOpenAnother(hunter, { ...progress(eightPoints(pack)), points: 15 }), false, 'seven are one too few');
 });
 
 test('for show it hits nobody, costs nothing, and stops when somebody comes', () => {
@@ -81,12 +82,14 @@ test('for show it hits nobody, costs nothing, and stops when somebody comes', ()
     fight.state.companions.length = 0;
     fight.state.combat.charge = 1;
     fight.combat.rehearse(0);
+    fight.state.playerHp = 10;
     assert.equal(fight.use('ultimate'), 'under-way');
     fight.pass(1.6);
     assert.ok(fight.state.combat.ultimate, `${ultimate.id} is under way`);
     play(fight, 9);
     assert.deepEqual([fight.state.combat.ultimate, fight.state.combat.charge, lost(far)], [null, 1, 0], ultimate.id);
     assert.ok(fight.count('ultimate-blow') >= 1 && fight.count('ultimate-over') === 1, ultimate.id);
+    assert.ok(fight.state.playerHp < 20, `${ultimate.id} heals nobody`);
     fight.combat.rehearse(0);
     fight.pass(0.2);
     far.roomId = 'room';
@@ -97,7 +100,7 @@ test('for show it hits nobody, costs nothing, and stops when somebody comes', ()
 
 test('fighting fills the bar, about once per room, and nothing else does', () => {
   const pack = Array.from({ length: 6 }, (_, index) => foe(index - 3, 2, { hp: 1 }));
-  const { combat, count, state, use } = arena(having('knight', 'angel'), [...pack, foe(0, 9)]);
+  const { combat, count, state, use } = arena(having('mage', 'skyFalls'), [...pack, foe(0, 9)]);
   assert.deepEqual([state.combat.charge, use('ultimate')], [0, 'not-charged']);
   use('heal');
   use('guard');
@@ -115,7 +118,7 @@ test('fighting fills the bar, about once per room, and nothing else does', () =>
   assert.ok(Math.abs(state.combat.charge - before - heroes.charge.foe) < 0.01, 'a whole enemy is worth a fixed share');
   state.combat.charge = 0.99;
   const tough = foe(0, 2, { hp: 1e5, maxHp: 1e5, boss: true });
-  const last = arena(having('knight', 'angel'), [tough]);
+  const last = arena(having('mage', 'skyFalls'), [tough]);
   last.state.combat.charge = 0.999;
   for (let blow = 0; blow < 200; blow += 1) {
     last.state.actionCooldowns.attack = 0;
@@ -196,13 +199,28 @@ test('Time Stop: nobody moves, nothing waits, and all of it lands at once', () =
   const { held } = target;
   assert.ok(held > 0);
   fight.pass(secondsOf(fight.kit.abilities.ultimate));
-  const { share, stop } = fight.kit.abilities.ultimate;
+  const ability = fight.kit.abilities.ultimate;
+  const { share, stop } = ability;
   assert.ok(lost(target) >= held * (1 + stop.pct) + 1e6 * share.boss * 0.99);
   assert.equal(target.held, 0);
+
+  // Whatever makes an enemy weaker counts once for a blow that waited.
+  const weak = foe(0, 5, { hp: 1e6, maxHp: 1e6, boss: true, exposePct: 0.35, exposeTimer: 99 });
+  const again = arena(having('mage', 'timeStop'), [weak]);
+  again.state.combat.charge = 1;
+  again.use('ultimate');
+  again.pass(0.7);
+  again.use('attack', weak);
+  again.pass(0.05);
+  const { held: waiting } = weak;
+  assert.ok(waiting > 0);
+  again.pass(secondsOf(ability));
+  const blow = 1e6 * share.boss * 1.35;
+  assert.ok(Math.abs(lost(weak) - blow - waiting * (1 + stop.pct)) <= 3, `${lost(weak)}`);
 });
 
 test('some ultimates heal, and two of them do not let the hero die', () => {
-  for (const [heroId, id] of [['knight', 'heavenHammer'], ['berserker', 'bloodMoon'], ['beastmaster', 'forestWrath']]) {
+  for (const [heroId, id] of [['knight', 'heavenHammer'], ['berserker', 'bloodMoon']]) {
     const fight = room(heroId, id, { playerHp: 10 });
     fight.use('ultimate');
     play(fight, 5);
@@ -218,11 +236,27 @@ test('some ultimates heal, and two of them do not let the hero die', () => {
   }
 });
 
+test('nobody gets into the eye of the storm, and nothing hurts whoever stands in it', () => {
+  const [close, boss] = [foe(0, 1.5, { hp: 1e6, maxHp: 1e6, tough: true }), foe(1, 1, { hp: 1e6, maxHp: 1e6, boss: true })];
+  const fight = arena(having('beastmaster', 'eyeOfTheStorm'), [close, boss]);
+  fight.state.combat.charge = 1;
+  const {
+    eye, first, count, every,
+  } = fight.kit.abilities.ultimate;
+  fight.use('ultimate');
+  play(fight, first + count * every - 0.5);
+  assert.ok(Math.hypot(close.x, close.z) >= eye - 0.1, 'thrown out');
+  assert.deepEqual([boss.x, boss.z], [1, 1], 'a boss is too heavy');
+  const { playerHp } = fight.state;
+  fight.combat.hurt('hero', 50);
+  assert.equal(fight.state.playerHp, playerHp);
+});
+
 test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {
   const fight = room('knight', 'swordStorm');
   fight.use('ultimate');
   fight.pass(1.2);
-  fight.learn('cleaving_edge');
+  fight.learn('parry');
   fight.pass(0.1);
   assert.ok(fight.state.combat.ultimate);
   fight.combat.leaveBehind();

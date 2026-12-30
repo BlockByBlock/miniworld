@@ -61,7 +61,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image', 'mate', 'double']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -340,6 +340,14 @@ test('all canonical asset files exist under public', () => {
   };
   collectFiles(fileURLToPath(new URL('../public/assets/', import.meta.url)), '/assets');
   validateWorldData(WORLD_DATA.raw, { assetPaths: publicAssetPaths });
+  // An ultimate has its picture under its own name.
+  const unseen = new Set(publicAssetPaths);
+  unseen.delete('/assets/ultimates/timeStop.webp');
+  assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
+  // Pictures that the page and the code name themselves.
+  const named = ['../index.html', '../src/main.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  assert.ok(named.length >= 10, `found ${named}`);
+  for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 
   const copy = structuredClone(WORLD_DATA.raw);
   copy.heroes.roster.mage.portrait = '/assets/portraits/wizard.webp';
@@ -360,36 +368,64 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
     [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
-    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 or 5 skills and an ultimate each/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].levels[1] = {}; }, /cleaving_edge\.levels\[1\].*does nothing/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
-    [({ roster }) => { const [first, second] = roster.knight.tree[0].skills[0].versions; second.id = first.id; }, /versions.*need different ids/],
-    [({ roster }) => { roster.knight.tree[0].skills[1].id = 'blade.rush'; }, /without a dot/],
-    [({ roster }) => { roster.knight.tree[0].skills[1].needs = 5; }, /needs.*level its first skill has to reach/],
-    [({ roster }) => { delete roster.knight.tree[0].skills[3].needs; }, /needs.*level its first skill has to reach/],
-    [({ roster }) => { roster.knight.tree[2].skills[3].improves = 'riposte'; }, /improves.*earlier skill of the same branch/],
+    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels[1] = {}; }, /second_wolf\.levels\[1\].*does nothing/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with one more each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with one more each/],
+    [({ roster }) => { const [first, second] = roster.beastmaster.tree[0].skills[0].versions; second.id = first.id; }, /versions.*need different ids/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[1].id = 'big.bite'; }, /without a dot/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[3].improves = 'up_again'; }, /improves.*earlier skill of the same branch/],
     // Words that promise what the ability does not have, or leave out what changed.
-    [({ roster }) => { roster.knight.tree[0].skills[0].text = 'Hits {attack.cleeve.count} more.'; }, /has a number it cannot find/],
-    [({ roster }) => { roster.knight.tree[0].skills[0].versions[1].text = 'It hurts.'; }, /says the same at level 4/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'Bites for {interrupt.damag} more.'; }, /has a number it cannot find/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'It hurts.'; }, /says the same at level 2/],
     [(heroes) => { heroes.pointsPerLevel = 0; }, /pointsPerLevel.*whole number/],
     // Whoever can have everything has nothing to choose.
     [(heroes) => { heroes.pointsPerLevel = 9; }, /could learn everything/],
     [(heroes) => { delete heroes.growth.damage; }, /heroes\.growth/],
     [(heroes) => { heroes.charge.boss = 0; }, /heroes\.charge/],
-    [({ roster }) => { delete roster.knight.tree[0].skills[1].levels[0].abilities.skill1.width; }, /blade_rush.*width.*required/],
+    [({ roster }) => { delete roster.knight.tree[0].skills[4].levels[0].abilities.skill1.seconds; }, /perfect_moment.*seconds.*required/],
     [({ roster }) => { delete roster.knight.tree[0].ultimate; }, /an ultimate each/],
     [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
     [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
-    [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
-    [({ roster }) => { delete roster.mage.tree[2].skills.find(({ id }) => id === 'blink').levels[0].companions; }, /does not have/],
+    [({ roster }) => { roster.knight.tree[0].skills[4].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
+    [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
     [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
-    [({ roster }) => { delete roster.mage.tree[0].skills[1].claims; }, /has to claim it/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.tree[1].skills[0].levels[1].abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
-    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[4].levels[1].abilities.skill2.chil = { after: 1 }; }, /chil.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
+    // A way to fight, its moves, and its rows.
+    [({ roster }) => { roster.berserker.tree[0].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
+    [({ roster }) => { roster.berserker.tree[0].skills[3].row = 0; }, /row.*3 skills in each row/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].abilities = { skill1: { cooldown: 9 } }; }, /row.*a skill on a key cannot be in the first row/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].versions[0].levels.push({ passives: { maxHpPct: 1 } }); }, /2 versions with one more each/],
+    [({ roster }) => { roster.berserker.tree[1].style.moves.recall.kind = 'boomerang'; }, /unknown ability kind boomerang/],
+    [({ roster }) => { delete roster.berserker.tree[1].style.moves.recall.width; }, /width.*required/],
+    [({ roster }) => { roster.berserker.tree[2].style.moves.jump.perStone = { pct: 0.3 }; }, /perStone/],
+    [({ roster }) => { roster.berserker.tree[2].style.stil = 3; }, /stil.*unknown field/],
+    [({ roster }) => { roster.berserker.tree[0].style.text = 'Costs {moves.cut9.costPct%}.'; }, /style.*has a number it cannot find/],
+    [({ roster }) => { delete roster.berserker.tree[2].skills.find(({ id }) => id === 'rock_hard').onlyWith; }, /onlyWith.*has to say what it works with/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
+    [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
+    [({ roster }) => { delete roster.knight.tree[1].style.moves.charge.vsDazed; }, /vsDazed.*required/],
+    [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
+    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
+    [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
+    [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
+    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
+    [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.roams = 0; }, /roams/],
+    [({ roster }) => { roster.beastmaster.tree[1].ultimate.eye = -1; }, /eye/],
+    [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.windWall.pct = 1.2; }, /windWall/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
+    [({ roster }) => { delete roster.mage.style; }, /style/],
+    [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],
+    [({ companions }) => { companions.bull.charge.width = 0; }, /charge/],
+    [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],
@@ -446,9 +482,10 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     // A level names a clip or an icon only where it changes one.
     const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
     assert.ok(learned.length >= 3);
+    const moves = [hero, ...hero.tree, ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...learned, ...ultimates]) {
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
       if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
       if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }
@@ -456,6 +493,6 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
   }
   for (const { name, assetKey, clips } of Object.values(companions)) {
     const available = Object.values(roster).some((hero) => hero.assetKey === assetKey) ? heroClips : clipsIn(assetKey);
-    for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
+    for (const clip of Object.values(clips ?? {})) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
   }
 });

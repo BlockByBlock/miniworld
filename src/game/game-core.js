@@ -18,7 +18,7 @@ import {
   stepActorWithinMap,
 } from '../movement-contracts.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
-import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
+import { COMPANION_PADDING, companionMaxHp, leftBehind, stoodIn } from './companions.js';
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
@@ -275,11 +275,10 @@ export function createGameCore({
   }
 
   const eventNames = {
-    'enemy-hit': ({ enemy, amount, slot, source, label }) => ['enemy-damaged', {
-      target: enemy.id, action: slot ?? label ?? source, damage: amount, hp: enemy.hp,
+    'enemy-hit': ({ enemy, amount, slot, source, label, ability }) => ['enemy-damaged', {
+      target: enemy.id, action: slot ?? label ?? source, move: slot === 'attack' ? ability?.id : undefined, damage: amount, hp: enemy.hp,
     }],
     'level-up': ({ level }) => ['level-up', { level }],
-    'last-stand': () => ['last-stand', {}],
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
@@ -334,7 +333,8 @@ export function createGameCore({
       },
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
-      heading: () => null,
+      runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
+      isInRoom: (companion) => state.mode === 'dungeon' && stoodIn(zoneById.get(state.currentRoomId), companion),
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
@@ -356,6 +356,8 @@ export function createGameCore({
     positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
     combat: {
       victimsFor: combat.victimsFor,
+      paceOf: combat.paceOf,
+      walkPace: combat.walkPace,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,
@@ -618,7 +620,6 @@ export function createGameCore({
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
     if (summary.kind === 'seal') {
-      combat.revive('seal');
       refreshStrength();
     }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
@@ -662,10 +663,11 @@ export function createGameCore({
     }
     if (reason) return { ok: false, reason };
     if (ability.rush) rushTo(target);
+    const recovery = combat.recoveryFor(slot);
     combat.begin(slot);
     combat.release(slot, target);
     state.started = true;
-    return { ok: true, action: slot };
+    return { ok: true, action: slot, recovery };
   }
 
   function setHero(heroId) {
@@ -681,7 +683,7 @@ export function createGameCore({
   }
 
   // Learns the next level of a skill. The third one names a version of it, such as
-  // 'firestarter.smoulder'.
+  // 'parry.not_even_close'.
   function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);

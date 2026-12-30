@@ -111,15 +111,23 @@ Every level also adds 4% (`growth`) to the vitality and the damage a hero starts
 room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
 they deal. Both rise along the way.
 
-A skill has five levels. The first two are in `levels`, and the other three in each of its
-two `versions`: at level 3 the hero picks one. Every level only names what it changes about
-the one before. The words of a skill are one `text`, whose `{blanks}` are filled with the
-numbers of the level on show, so words and numbers cannot disagree. A skill `needs` a level of the first
-one in its branch, and only that. Two skills that want the same key are `rivals` through
-`claims`: whoever has Pyroclasm cannot learn Glacial Nova.
+A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
+which the hero picks one. Every level only names what it changes about the one before. The
+words of a skill are one `text`, whose `{blanks}` are filled with the numbers of the level
+on show, so words and numbers cannot disagree.
 
-`learned` is a list in the order things were learned, such as `['shatter', 'shatter',
-'shatter.deep_freeze']`: one entry per level, and the third says which version it is.
+Every branch is a way to fight, its `style`. Its `moves` are the chain of key 1, in the order
+of `at`, so a skill can put a new move between two others. `src/game/styles.js` runs the
+chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`, and
+`style-beastmaster.js` know what the moves do. The branch with the most points leads
+(`styleBranch()`), and a hero without one fights with the `style` of the hero. Its nine
+skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the branch
+(`ROW_POINTS`). One that brings an ability on a key cannot stand in the first row, because
+it would make the first few rooms too easy. A skill with `onlyWith` sleeps while another branch leads, unless the hero
+has one of the skills it names.
+
+`learned` is a list in the order things were learned, such as `['wildfire', 'wildfire',
+'wildfire.everything_burns']`: one entry per level, and the third says which version it is.
 
 Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
 in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
@@ -149,9 +157,9 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   does may let one hero win much faster than another, which
   `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
-  knows which numbers an ability may have, and refuses the rest. An ability that should look
-  different names a `look`, which is drawn in `src/skill-show.js` or `src/version-show.js`; a
-  test uses every one of them and fails if there is nothing to see.
+  knows which numbers an ability may have, and refuses the rest. How it looks is in the
+  file of its hero, such as `src/hunt-show.js` for the Beastmaster; a test uses every
+  ability and fails if there is nothing to see.
 - **A note, or somebody to meet.** Add it to `tales`: a room, a position, and one text
   for every press of E. A person needs a model, a height, and a role, and comes out of
   hiding at `from` once the room is clear.

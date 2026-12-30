@@ -32,6 +32,7 @@ async function watchBosses(place, fights) {
   await withBrowserPage(async ({ page, origin }) => {
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
     const game = await openGame(page, `${origin}/?e2e${FIRST_ROOMS[place] ? `&scene=${FIRST_ROOMS[place]}` : ''}`);
     await page.evaluate(() => window.__cryptTest.enterDungeon());
     await game.frames(2);
@@ -67,7 +68,8 @@ async function watchBosses(place, fights) {
       await page.evaluate(() => window.__cryptTest.clearRoom());
     }
     assert.deepEqual(problems, []);
-  });
+    // What a boss brings along has to compile for real.
+  }, { peek: true });
 }
 
 test('the built-in ?e2e checkpoint passes', { timeout: 60_000 }, async () => {

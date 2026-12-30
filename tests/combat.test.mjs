@@ -1,14 +1,11 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
-import { planRun } from '../src/game/crypt-plan.js';
-import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
 import {
-  canLearnMore, entryFor, experienceFrom, learnBlock, nextCost, normalizeLearned, pathTo, pointsLeft, pointsSpent, progressFrom, progressOf,
-  SKILL_LEVELS, withoutSkill,
-} from '../src/game/skill-tree.js';
-import { WORLD_DATA } from '../src/world-data.js';
+  chooseVictim, createCompanion, isActive, leftBehind, stepCompanions,
+} from '../src/game/companions.js';
+import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
+import { VERSION_LEVEL, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -17,8 +14,8 @@ test('unknown or missing choices still give a playable hero', () => {
   assert.deepEqual(normalizeHeroChoice(heroes), { heroId: 'knight', learned: [], ultimateId: null });
   assert.equal(normalizeHeroChoice(heroes, { heroId: 'constructor' }).heroId, 'knight');
   assert.deepEqual(
-    normalizeHeroChoice(heroes, { heroId: 'mage', learned: ['stampede', 'firestarter'], ultimateId: 'angel' }),
-    { heroId: 'mage', learned: ['firestarter'], ultimateId: null },
+    normalizeHeroChoice(heroes, { heroId: 'mage', learned: ['stampede', 'triple_bolt'], ultimateId: 'angel' }),
+    { heroId: 'mage', learned: ['triple_bolt'], ultimateId: null },
   );
 });
 
@@ -121,7 +118,7 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   assert.equal(before - hurt.state.playerHp, 5);
 });
 
-test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return', () => {
+test('Beastmaster: the wolf bites, more of them are called, and fallen beasts return', () => {
   const enemy = foe(0, 5, { hp: 500, maxHp: 500 });
   const { combat, events, kit, state, use } = arena({ heroId: 'beastmaster' }, [enemy]);
   assert.deepEqual(state.companions.map(({ kind }) => kind), ['wolf']);
@@ -133,12 +130,8 @@ test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return'
   assert.equal(isActive(wolf), false);
   assert.equal(state.playerHp, state.playerMaxHp, 'a beast takes its own damage');
   use('signature');
-  assert.deepEqual(state.companions.map(({ kind, hp }) => [kind, hp]), [
-    ['wolf', kit.companions.wolf.maxHp], ['bull', kit.companions.bull.maxHp],
-  ]);
-  combat.tick(20);
-  use('signature');
-  assert.equal(state.companions.length, 2, 'calling again adds no second bull');
+  const { count } = kit.abilities.signature.extraBeasts;
+  assert.deepEqual(state.companions.map(({ kind, hp }) => [kind, hp]), Array(count + 1).fill(['wolf', kit.companions.wolf.maxHp]));
 });
 
 test('two beasts striking in the same moment kill an enemy once', () => {
@@ -153,7 +146,7 @@ test('two beasts striking in the same moment kill an enemy once', () => {
 });
 
 test('nothing can hit a visiting wolf after it has left', () => {
-  const { combat, events, state, use } = arena(upTo('beastmaster', 'stampede'), [foe(0, 5)]);
+  const { combat, events, state, use } = arena({ heroId: 'beastmaster' }, [foe(0, 5)]);
   use('signature');
   const visitor = state.companions.find(({ remaining }) => remaining !== null);
   for (let step = 0; step < 90; step += 1) combat.updateCompanions(0.1, []);
@@ -207,6 +200,45 @@ test('beasts left in the last room are found, and fallen ones are not dragged al
   assert.deepEqual(leftBehind([inside, outside, fallen, inTheGate], room, (beast) => beast), [outside, inTheGate]);
 });
 
+test('a wolf keeps biting whoever stands still, wherever that is', () => {
+  for (const [x, z] of [[0, 7], [3.7, 5.3], [-29.3, 41.7]]) {
+    const enemy = foe(x, z, { hp: 9999, maxHp: 9999, awake: true });
+    const { events, hero, kit, pass, state } = arena({ heroId: 'beastmaster' }, [enemy]);
+    for (const body of [hero, ...state.companions]) Object.assign(body, { x: x - 2, z: z - 6 });
+    pass(20);
+    const bites = events.filter(({ type, source }) => type === 'enemy-hit' && source === 'companion');
+    assert.ok(bites.length >= (20 / kit.companions.wolf.attackCooldown) * 0.8, `${bites.length} bites at (${x}, ${z})`);
+  }
+});
+
+test('a wolf in a fight goes back to nobody: it chases far, and leaps over what is in its way', () => {
+  const { companions: definitions } = arena({ heroId: 'beastmaster' }, []).kit;
+  const walk = ({ from, foes, isBlocked }) => {
+    const wolf = Object.assign(createCompanion('wolf', definitions.wolf), from);
+    const seen = [];
+    const host = {
+      positionOf: (entity) => entity,
+      move(companion, dx, dz) {
+        if (isBlocked) return 0;
+        companion.x += dx;
+        companion.z += dz;
+        return Math.hypot(dx, dz);
+      },
+      act() {}, strike() {}, someoneHurt: () => false,
+      leap: (companion, target) => { seen.push('leap'); Object.assign(companion, { x: target.x, z: target.z - 1 }); },
+      warp: (companion) => { seen.push('warp'); Object.assign(companion, { x: 0, z: 0 }); },
+    };
+    for (let step = 0; step < 60; step += 1) {
+      stepCompanions({ companions: [wolf], definitions, delta: 0.05, heroPosition: { x: 0, z: 0 }, focus: null, foes, host });
+    }
+    return seen;
+  };
+  const enemy = { x: 0, z: 10 };
+  assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [enemy] }), []);
+  assert.deepEqual(walk({ from: { x: 0, z: 3 }, foes: [enemy], isBlocked: true }), ['leap']);
+  assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [] }), ['warp'], 'with nobody left to fight');
+});
+
 test('the Berserker can take the most, and the Mage and the Beastmaster the least', () => {
   const { knight, mage, berserker, beastmaster } = heroes.roster;
   assert.ok(berserker.maxHp >= knight.maxHp * 1.25);
@@ -230,7 +262,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   // One blow from death, next to an enemy whose fall would bring a level.
   const attacker = foe(0, 1.5, { hp: 1 });
   const other = foe(0, 9, { dead: true });
-  const { combat, events, state, use } = arena(upTo('knight', 'riposte'), [attacker, other], { playerHp: 3 });
+  const { combat, events, state, use } = arena(upTo('knight', 'parry'), [attacker, other], { playerHp: 3 });
   assert.equal(use('interrupt', attacker), 'used');
   Object.assign(attacker, { hp: 1, dead: false });
   use('guard');
@@ -239,26 +271,29 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   combat.hurt('hero', 999, { attacker });
   assert.equal(state.playerHp, 0);
   assert.equal(attacker.dead, false);
-  assert.deepEqual(['hero-hit', 'hero-down', 'riposte'].map((name) => events.filter(({ type }) => type === name).length), [1, 1, 0]);
+  assert.deepEqual(['hero-hit', 'hero-down', 'parried'].map((name) => events.filter(({ type }) => type === name).length), [1, 1, 0]);
 });
 
 
 // Whatever a skill put on the floor, in the air, or on the hero goes with it, also
 // while it is at work.
 test('nothing that a skill started outlives it', () => {
-  for (const [heroId, entry, slot, ...others] of [
-    ['mage', 'meteor_shower', 'signature', 'pyroclasm'], ['mage', 'flame_wall.ring_of_fire', 'skill1'], ['mage', 'blizzard.eye_of_the_storm', 'skill2'],
-    ['mage', 'ember_splash.scorched_ground', 'attack'], ['mage', 'echo.your_double', 'signature', 'firestarter', 'pyroclasm'],
-    ['berserker', 'aftershock', 'interrupt'], ['berserker', 'thrown_axe.stuck_axe', 'skill2'], ['berserker', 'earthsplitter.fault_line', 'skill3'],
-    ['knight', 'war_banner', 'skill3'], ['knight', 'endless_whirlwind', 'signature'], ['knight', 'hammer_of_dawn.judgment_day', 'skill3'],
-    ['beastmaster', 'thorn_snare.hedge', 'skill2'], ['beastmaster', 'volley.hunting_rain', 'skill3'],
+  for (const [heroId, entry, slot] of [
+    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'fast_forward', 'skill3'],
+    ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'cracks', 'attack'], ['mage', 'echo.every_other', 'attack'],
+    ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
+    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
+    ['beastmaster', 'the_alpha', 'skill1'], ['beastmaster', 'stampede.and_back', 'attack'],
+    ['beastmaster', 'great_tornado', 'skill2'], ['beastmaster', 'hungry_hawk', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
   ]) {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
-      combat, count, learn, state, use,
-    } = arena({ heroId, learned: [...upTo(heroId, entry).learned, ...others] }, [enemy]);
+      combat, count, kit, learn, state, use,
+    } = arena(upTo(heroId, entry), [enemy]);
+    // The move that this skill is about.
+    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, kind, scorch }) => (
+      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'dive', 'rain'].includes(kind))));
     assert.equal(use(slot, enemy), 'used', entry);
-    if (state.combat.pending.some(({ type }) => type === 'meteor')) combat.tick(0.4);
     const zones = state.combat.zones.length;
     const over = count('zone-over');
     learn();
@@ -267,13 +302,14 @@ test('nothing that a skill started outlives it', () => {
     for (let step = 0; step < 60; step += 1) combat.tick(0.05);
     assert.equal(enemy.hp, before, `${entry} went on`);
   }
-  const wall = arena(upTo('knight', 'shield_wall.fortress'), [foe(0, 2)]);
-  wall.use('skill2');
-  wall.learn();
-  assert.deepEqual([wall.state.combat.wall, wall.combat.moveSpeedMult()], [0, 1]);
+  const giant = arena(upTo('knight', 'iron_giant'), [foe(0, 2)]);
+  assert.equal(giant.use('skill2'), 'used');
+  assert.ok(giant.state.combat.giant > 0);
+  giant.learn();
+  assert.equal(giant.state.combat.giant, 0);
   // A wind-up that was under way comes to nothing.
-  wall.combat.release('skill2', null);
-  assert.equal(wall.state.combat.wall, 0);
+  giant.combat.release('skill2', null);
+  assert.equal(giant.state.combat.giant, 0);
 });
 
 // Skills change each other's abilities and beasts, so what works alone can break
@@ -283,9 +319,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
     for (const version of [0, 1]) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {
         const wanted = [branch, ...hero.tree.filter((other) => other !== branch)]
-          .flatMap(({ skills }) => skills.flatMap(({ id, versions }) => Array.from(
-            { length: SKILL_LEVELS }, (_, index) => entryFor(id, index === 2 ? versions[version] : null),
-          )));
+          .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[version])));
         const learned = normalizeLearned(hero, wanted);
         const enemies = [
           foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
@@ -301,6 +335,8 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
           const target = enemies.find(({ dead }) => !dead);
           const slot = ABILITY_SLOTS[step % ABILITY_SLOTS.length];
           if (slot === 'ultimate' && step % 90 === 89) state.combat.charge = 1;
+          // Some are never hurt for long.
+          if (slot === 'heal') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
           if (use(slot, target) === 'used') used.add(slot);
           if (step % 50 === 0) combat.hurt('hero', 20, { attacker: target });
           pass(0.05);

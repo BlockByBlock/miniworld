@@ -44,7 +44,7 @@ test('round-trips a checkpoint and clears it', () => {
   writeCheckpoint(storage, withStats);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: CHECKPOINT_VERSION });
   const withHeroAndHeroic = {
-    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', learned: ['second_bite'], companions: ['wolf', 'bull'], charge: 0.4,
+    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', learned: ['second_wolf'], charge: 0.4,
   };
   writeCheckpoint(storage, withHeroAndHeroic);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: CHECKPOINT_VERSION });
@@ -75,7 +75,6 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, position: { x: 0, z: 9 } },
     { ...checkpoint, playerHp: 0 },
     { ...checkpoint, difficulty: 'nightmare' },
-    { ...checkpoint, companions: 'wolf' },
     { ...checkpoint, runStats: null },
     { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },
@@ -101,19 +100,20 @@ test('a run resumes where its story is, and never in the middle of nowhere', () 
   };
   assert.deepEqual(resumed(checkpoint), { chapter: 'crypt', chartRead: false, inTown: false }, 'saved before there was a shore');
   assert.deepEqual(resumed(onTheShore), { chapter: 'shore', chartRead: true, inTown: false });
-  const inTown = { ...checkpoint, chapter: 'shore', inTown: true, openedChests: opened };
+  const inTown = { ...checkpoint, chapter: 'shore', inTown: true, openedChests: opened, roomId: 'forestRoad', position: { x: -9, z: -172 } };
   assert.deepEqual(resumed(inTown), { chapter: 'shore', chartRead: false, inTown: true });
   const bothHalves = [...opened, 'captain-chest'];
   const overrun = { ...onTheShore, chapter: 'ravenrest', roomId: 'ravenGate', position: { x: 0, z: -360 }, openedChests: bothHalves };
   assert.deepEqual(resumed(overrun), { chapter: 'ravenrest', chartRead: true, inTown: false });
-  const home = { ...onTheShore, chapter: 'home', inTown: true, openedChests: [...bothHalves, 'crown-rest'] };
+  const home = { ...onTheShore, chapter: 'home', inTown: true, openedChests: [...bothHalves, 'crown-rest'], roomId: 'ravenSquare', position: { x: 0, z: -432.4 } };
   assert.deepEqual(resumed(home), { chapter: 'home', chartRead: true, inTown: true });
   for (const broken of [
     { ...checkpoint, chapter: 'moon' }, { ...checkpoint, chapter: 'shore' }, { ...checkpoint, inTown: true }, { ...checkpoint, chartRead: 'yes' },
     { ...onTheShore, chapter: 'crypt' }, { ...onTheShore, chartRead: false }, { ...onTheShore, openedChests: [] },
     { ...onTheShore, roomId: 'westGate', position: { x: -26, z: 9 } }, { ...home, inTown: false }, { ...home, openedChests: bothHalves },
     { ...overrun, inTown: true }, { ...overrun, openedChests: opened }, { ...overrun, roomId: 'shoreRoad', position: { x: -67, z: -296 } },
-    { ...overrun, chapter: 'shore' },
+    { ...overrun, chapter: 'shore' }, { ...home, chartRead: false }, { ...home, roomId: 'shoreRoad', position: { x: -67, z: -296 } },
+    { ...inTown, roomId: 'westGate', position: { x: -26, z: 9 } },
   ]) assert.equal(resumed(broken), null, JSON.stringify(broken).slice(0, 90));
 });
 
@@ -140,21 +140,21 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'iron_skin', 'iron_skin', 'iron_skin.stone_stance', 'shield_wall', 'cleaving_edge', 'cleaving_edge', 'blade_rush', 'blade_rush', 'blade_rush.duel',
+    'hungry_hawk', 'hungry_hawk', 'second_wolf', 'up_again',
   ];
-  assert.deepEqual(heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate') }), ['knight', greedy.slice(0, 3)]);
+  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
   assert.deepEqual(
-    heroFor({ heroId: 'knight', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
-    ['knight', greedy.slice(0, 4)],
+    heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
+    ['beastmaster', greedy.slice(0, 4)],
     'a champion pays for one more',
   );
-  // From before a skill had versions, and when the last one of a branch came sooner.
+  // From before a skill had versions, and when it stood in another row.
   assert.deepEqual(
     heroFor({
-      heroId: 'knight', signatureId: 'whirlwind', bellRung: true, learned: ['iron_skin', 'iron_skin', 'iron_skin', 'shield_wall', 'riposte', 'last_stand'],
+      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'hungry_hawk', 'hungry_hawk', 'hungry_hawk', 'wind_wall', 'headshot'],
       deadEnemies: fallen('westGate', 'westBurial', 'westOssuary'),
     }),
-    ['knight', ['iron_skin', 'iron_skin', 'shield_wall']],
+    ['beastmaster', ['hungry_hawk', 'hungry_hawk', 'headshot']],
   );
 });
 
@@ -174,7 +174,7 @@ test('remembers the last hero and the skills of each, and clears retired builds'
   assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', learned: {} });
   assert.equal(storage.getItem('forgotten-crypt:builds'), null);
 
-  const prefs = { heroId: 'mage', learned: { mage: ['shatter', 'shatter', 'shatter.deep_freeze'], knight: ['cleaving_edge'] } };
+  const prefs = { heroId: 'mage', learned: { mage: ['ring_of_ice', 'ring_of_ice', 'ring_of_ice.never_alone'], knight: ['parry'] } };
   writeHeroPrefs(storage, prefs);
   assert.deepEqual(readHeroPrefs(storage, heroes), prefs);
 

@@ -2,6 +2,8 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import * as THREE from 'three';
 
+import { SFX_RECIPES } from '../src/audio.js';
+import { createCombatShow } from '../src/combat-show.js';
 import { createSpellFx } from '../src/spell-fx.js';
 import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
@@ -35,10 +37,9 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
   { name: heroId, choice: { heroId, learned: [] } },
   ...tree.flatMap(({ skills }) => skills).flatMap(({ id, versions }) => [
     { name: id, choice: upTo(heroId, id, 2) },
-    ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 5) })),
+    ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 2 + version.levels.length) })),
   ]),
 ]);
-const lookOf = (ability) => ability.look ?? ability.icon;
 
 test('every ability has an effect of its own when it goes off, whatever version it is', () => {
   for (const { name, choice } of WAYS) {
@@ -49,21 +50,19 @@ test('every ability has an effect of its own when it goes off, whatever version 
       if (!ability) continue;
       const label = `${ability.name} of ${name}`;
       const { drawn, show } = stage();
-      show.charge(lookOf(ability), origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
+      show.charge(ability.icon, origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
       fight.state.playerHp = 1;
       assert.equal(fight.use(slot, enemies[0]), 'used', label);
-      // Whoever moves the hero draws this one.
-      if (ability.kind === 'blink') show.blinked(origin, { x: 0, y: 0, z: 6 });
       const zones = [];
       for (const { type, ...details } of fight.events) {
-        if (type === 'released') show.release(lookOf(ability), { hero: origin, yaw: 0, target: { x: 0, y: 0, z: 3 }, ability, color: 0xffffff });
-        if (type === 'lines') show.lines(lookOf(ability), details);
+        if (type === 'released') show.release(ability.icon, { hero: origin, yaw: 0, target: { x: 0, y: 0, z: 3 }, ability, color: 0xffffff });
+        if (type === 'lines') show.lines(ability.icon, details);
         if (type === 'zone') {
-          show.zone(details.zone.part ?? lookOf(ability), details.zone, details.rules);
+          show.zone(details.zone.part ?? ability.icon, details.zone, details.rules);
           zones.push(details);
         }
       }
-      for (const { zone, rules } of zones) show.linger(zone.part ?? lookOf(ability), zone, rules);
+      for (const { zone, rules } of zones) show.linger(zone.part ?? ability.icon, zone, rules);
       assert.ok(drawn.sprites > 0, `${label} shows nothing`);
       // Quick basic attacks stay light; everything else draws on the ground or in the air.
       if (ability.cooldown > 2) assert.ok(drawn.shapes > 0, `${label} is only sparks`);
@@ -73,6 +72,77 @@ test('every ability has an effect of its own when it goes off, whatever version 
       assert.ok(drawn.sprites > flying, `${label} lands without a mark`);
     }
   }
+});
+
+// What the game keeps about a body on top of what the rules know.
+function embody(one, height = 1.8) {
+  one.height ??= height;
+  one.root ??= {
+    visible: true, rotation: { y: 0 }, position: { get x() { return one.x; }, y: 0, get z() { return one.z; } },
+  };
+  one.actor ??= one;
+}
+
+test('whatever happens in a fight of any hero can be drawn, and has a sound', () => {
+  const [played, known] = [new Set(), new Set()];
+  const loud = (name) => {
+    assert.ok(SFX_RECIPES[name]?.length > 0, `there is no sound called ${name}`);
+  };
+  // What some relics add to a fight is drawn too.
+  const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['gulperGullet', 3], ['winterPhial', 2]].map(([itemId, value]) => ({ itemId, value }));
+  let fights = 0;
+  for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
+    for (const { skills } of tree) {
+      for (const pick of [0, 1]) {
+        const relic = relics[fights % relics.length];
+        fights += 1;
+        const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: 300 * 10 ** index, maxHp: 1e5 }));
+        for (const enemy of enemies) embody(enemy);
+        const learned = skills.flatMap(({ id, versions }) => [id, id, `${id}.${versions[pick].id}`]);
+        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12 }, enemies, {}, { gear: { relic } });
+        const { drawn, show } = stage();
+        const body = { height: 1.8, face() {} };
+        embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));
+        const spot = { x: 0, y: 1, z: 0 };
+        const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
+        const drawing = createCombatShow({
+          show, arms: props, light: props, magic: props, hunt: props,
+          text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
+          playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
+          grown: () => state.companions.filter(combat.isAlpha),
+          spotOf: (one) => (one === 'hero' ? body : one).root.position,
+        });
+        for (const type of Object.keys(drawing)) known.add(type);
+        let read = 0;
+        for (let step = 0; step < 90; step += 1) {
+          const target = enemies.find(({ dead }) => !dead);
+          if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
+          // No help later on, when somebody has to come close to dying.
+          if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
+          // Every other time by an arrow.
+          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isMissile: step % 2 === 0 });
+          // Nobody dies of that for good, and nobody gets away.
+          if (step % 9 === 8) {
+            if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
+            enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 2 - 3, z: 2 + index }));
+            for (const companion of state.companions) if (step % 27 === 26 && !companion.down) combat.hurt(companion, 1e3);
+          }
+          pass(0.25);
+          for (const companion of state.companions) embody(companion);
+          for (; read < events.length; read += 1) {
+            const { type, ...details } = events[read];
+            if (!drawing[type]) continue;
+            drawing[type](details);
+            played.add(type);
+          }
+        }
+        assert.ok(drawn.sprites > 0);
+      }
+    }
+  }
+  // These take an ultimate, many kills, luck, or somebody who is hurt.
+  const rare = ['axes-out', 'blinded', 'enemy-held', 'fed', 'flurry', 'mended'];
+  assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 
 test('every ultimate fills the room from its first moment to its last, and leaves with it', () => {
@@ -117,11 +187,10 @@ test('every ultimate fills the room from its first moment to its last, and leave
 });
 
 test('reduced motion keeps effects but thins them out', () => {
-  const pyroclasm = arena(upTo('mage', 'pyroclasm'), []).kit.abilities.signature;
   const release = (density) => {
     const { drawn, show } = stage();
     show.setDensity(density);
-    show.release('pyroclasm', { hero: origin, yaw: 0, target: origin, ability: pyroclasm, color: 0 });
+    show.meteorLanded(origin, 4);
     return drawn.sprites;
   };
   assert.ok(release(0.35) > 0 && release(0.35) < release(1) * 0.6);

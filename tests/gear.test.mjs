@@ -48,7 +48,7 @@ test('every cleared room holds one piece, and the first three are one of each', 
 });
 
 test('bosses give up their treasure, and never the poor end of it', () => {
-  for (const { roomId, find } of clearAll(5, resolveKit(heroes, upTo('knight', 'blade_rush')))) {
+  for (const { roomId, find } of clearAll(5, resolveKit(heroes, upTo('knight', 'sanctuary')))) {
     const [boss] = planRun(WORLD_DATA, 5).filter((spawn) => spawn.roomId === roomId && enemyProfiles[spawn.profileKey].boss);
     const treasure = boss && enemyProfiles[boss.profileKey].treasure;
     if (!treasure) continue;
@@ -133,9 +133,10 @@ test('a relic that nobody has a use for is not offered', () => {
   assert.equal(isOfUse(items.emberCharm, knight), true);
   assert.equal(isOfUse(items.emberCharm, berserker), false, 'a frenzy does not hit anyone');
   assert.equal(isOfUse(items.slagHeart, knight), false, 'nothing learned yet');
-  assert.equal(isOfUse(items.slagHeart, resolveKit(heroes, upTo('knight', 'blade_rush'))), true);
+  assert.equal(isOfUse(items.slagHeart, resolveKit(heroes, upTo('knight', 'perfect_moment'))), true);
   assert.equal(isOfUse(items.twinClapper, knight), true);
-  assert.equal(isOfUse(items.twinClapper, resolveKit(heroes, upTo('berserker', 'vaulting_leap.ground_pound'))), false, 'a leap strikes everyone already');
+  const quake = { ...knight.abilities.interrupt, kind: 'area' };
+  assert.equal(isOfUse(items.twinClapper, { abilities: { ...knight.abilities, interrupt: quake } }), false, 'it strikes everyone already');
 });
 
 test('Winter Phial: Heal freezes whoever is near', () => {
@@ -156,15 +157,20 @@ test('Twin Bell Clapper: the interrupt strikes one more, and stops them too', ()
 });
 
 test('The Fourth Knell: every fourth main attack strikes twice', () => {
-  const enemy = foe(1.5, 0, { hp: 5000, maxHp: 5000 });
-  const fight = arena({ heroId: 'knight' }, [enemy], {}, { gear: { relic: of('fourthKnell', 1) } });
-  const blows = Array.from({ length: 8 }, () => {
-    const before = enemy.hp;
-    fight.use('attack', enemy);
-    fight.pass(1);
-    return before - enemy.hp;
-  });
-  assert.deepEqual(blows.map((amount) => Math.round(amount / blows[0])), [1, 1, 1, 2, 1, 1, 1, 2]);
+  const blowsWith = (gear) => {
+    const enemy = foe(1.5, 0, { hp: 5000, maxHp: 5000 });
+    const fight = arena({ heroId: 'knight' }, [enemy], {}, { gear });
+    return Array.from({ length: 8 }, () => {
+      const before = enemy.hp;
+      fight.use('attack', enemy);
+      fight.pass(1);
+      return before - enemy.hp;
+    });
+  };
+  // The cuts of a style differ, so each is held against itself.
+  const bare = blowsWith({});
+  const belled = blowsWith({ relic: of('fourthKnell', 1) });
+  assert.deepEqual(belled.map((amount, index) => Math.round(amount / bare[index])), [1, 1, 1, 2, 1, 1, 1, 2]);
 });
 
 test('Gale Plume: the guard throws them back, but no boss', () => {

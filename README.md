@@ -9,7 +9,7 @@ takes about half an hour.
 
 - **Four heroes** play the same run differently: the Knight, Mage, Berserker, and
   Beastmaster each have their own model, weapon, abilities, vitality, and skill tree.
-- **Every skill has five levels,** and at the third it becomes one of two different things
+- **Every skill has a few levels,** and at the third it becomes one of two different things
   for the rest of the run. Nobody can afford them all, so two runs with the same hero differ.
 - **One ultimate per run** ends a fight on its own: the sky falls, time stops, or a pack of
   ghosts runs through the room. Each hero has three, and unlocks one of them at level 13.
@@ -68,15 +68,15 @@ one instead:
 
 | Key | Knight | Mage | Berserker | Beastmaster |
 | --- | --- | --- | --- | --- |
-| `1` attack | Sword | Fire | Axe Swing | Crossbow Shot |
+| `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots |
 | `2` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
 | `3` | Heal | Heal | Heal | Heal |
 | `4` | Ward | Ward | Bloodthirst | Ward |
 | `5` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
-| `6` learned | Blade Rush | Flame Wall | War Cry | Go for the Throat |
-| `7` learned | Shield Wall | Blizzard | Thrown Axe | Thorn Snare |
-| `8` learned | War Banner | Blink | Earthsplitter | Volley |
-| `R` one of three | Storm of Swords, Avenging Angel, Hammer from Heaven | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Wrath of the Forest, The Perfect Shot |
+| `6` learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
+| `7` learned | Iron Giant | Blizzard | Axe Frenzy | The Big Net |
+| `8` learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
+| `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Wrath of the Forest, The Perfect Shot |
 
 The hero is locked once a run starts. Key `5` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
@@ -84,15 +84,35 @@ Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
-opens the tree at any time while the game waits. It has three branches, and raising the
-first skill of a branch opens the others, which can be skipped. Every skill has five levels,
-which cost 1, 1, 2, 2, and 3 points, with what the next one changes in bold. At the third,
-each skill becomes one of two things, such as a wall of fire that turns into a ring around
-you or into a final blaze. One skill of every branch is a new ability on key `6`, `7`, or
-`8`, and the Mage can trade the well on key `5` for Pyroclasm or Glacial Nova.
+opens the tree at any time while the game waits. It has three branches. Each is a way to
+fight, and the one with the most points in it decides what key `1` does. Every press is the
+next move of a chain, which the dots on the key count:
+
+| Hero | Branch | Key `1`, press by press | What it is about |
+| --- | --- | --- | --- |
+| Berserker | Blood | Cut, cut, Devour | Cuts cost health. Devour gives all of it back, and a little more. |
+| Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
+| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump spends them all. |
+| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Nothing is better against bosses. |
+| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. |
+| Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. |
+| Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
+| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
+| Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
+| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
+| Beastmaster | Stormhawk | Shot, shot, hawk | A hawk dives out of the sky, and wind and lightning fight for you by themselves. |
+| Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
+
+Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
+three, and the second and third row open with 4 and 10 points in the branch. One skill in
+every second row is a new ability on key `6`, `7`, or `8`. Each skill has three levels, for 1,
+2, and 3 points, and at the third it becomes one of two things. Click on anything in the
+tree, and the panel beside it says what it does, with what the next level changes in bold.
+A skill that only fits another way to fight sleeps until its branch leads; the three new
+keys always work.
 
 A whole run reaches level 30 and earns 58 points, and each of the six champions one more.
-A single branch costs 36 to 45. Ring the bell in the hub to take all points back, or give
+A single branch costs 54. Ring the bell in the hub to take all points back, or give
 single levels back while you are home in the village. Anywhere else a choice stands once
 you close the tree.
 
@@ -157,7 +177,7 @@ The game rules are split from the 3D presentation:
 - `src/game/heroes.js` — turns a hero from `world.json`, with their level, learned skills, and ultimate, into one flat set of abilities.
 - `src/game/skill-tree.js` — experience, levels, which skill can be learned next, and when an ultimate unlocks. Experience is worked out from the fallen enemies, never stored.
 - `src/game/combat.js` — the shared combat engine: what each ability does, damage, healing, status effects, and companions being hurt or called. It changes plain state and reports events; the client turns those into effects and sound, and the headless core records them.
-- `src/game/lasting.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
+- `src/game/lasting.js`, `src/game/styles.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the chains of moves on key 1 (`style-berserker.js` with axes, stones, and madness, `style-knight.js` with perfect blows, charges, and light, `style-mage.js` with flames, ice, and time, `style-beastmaster.js` with the pack, the hawk, the storm, and big bolts), the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
 - `src/game/foes.js` — how enemies fight. Each one is data in `world.json`: how it stands, its ordinary blow, and a list of moves that mark the floor, wait, and strike whoever is still there. Waves, called creatures, shields, boss phases, and traps live here too.
 - `src/game/crypt-plan.js` — who waits where in one run. The run's seed picks one group for every room, so the same seed always gives the same crypt.
 - `src/game/gear.js` — what each piece of gear does, which one a cleared room gives, what goes on by itself, and how many drafts fit. The items are data in `world.json`.
@@ -166,7 +186,7 @@ The game rules are split from the 3D presentation:
 - `src/game/room-decorations.js` — which furniture stands in which room.
 - `src/movement-contracts.js` and `src/optimization-contracts.js` — walking and path finding, and the performance budget with the frame pacing and resolution rules. Neither draws anything.
 - `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
-- `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for learned skills, `version-show.js` for what they become, `ultimate-show.js` and `ultimate-props.js` for the ultimates, `foe-effects.js` for enemies, and `skill-props.js` moves the Knight's banner and the thrown axe. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
+- `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for what lies on the floor or on an enemy, `berserker-show.js`, `berserker-props.js`, `knight-show.js`, `knight-props.js`, `mage-show.js`, `mage-props.js`, `hunt-show.js`, and `hunt-props.js` for the chains of key 1 and what comes with them, `ultimate-show.js` and `ultimate-props.js` for the ultimates, and `foe-effects.js` for enemies. `frozen-pose.js` turns a moving character into one still shape for a crowd. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
 - `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
 - `src/main.js` — the rendered client's frame loop, input, and UI, and what combat does to the run and its panels; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `combat-show.js` (how what `combat.js` reports looks and sounds), `nameplates.js` (the names and health over everybody), `blob-shadows.js`, `dungeon-lights.js` (the five lamps that follow the hero from room to room), `gates.js` (gates and the walls around them), `village-folk.js` (villagers, animals, and the practice target), `loot-models.js`, `click-marker.js`, `tales.js` (Wren and their notes), `drop-label.js` (what an item on the floor is, under the mouse), `gear-panels.js` (what the hero wears, the card that compares relics, and the gear screen), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `overrun.js` (Ravenrest full of the dead), `standing-dead.js` (the crowd behind its fences, in one draw call), `barricade.js` (the gates of both), `chest-lid.js` (what an opened chest looks like), `meadow.js` (ground and grass, for the forest, the shore, and both villages), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey a little in every frame while the village is open), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero, spending skill points, and unlocking an ultimate), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `run-tracker.js` (run stats, Death Recap, deeds, and the journal), `run-panels.js` (the panels that show those), `dom.js` (helpers that change a panel only when it has something new to say), `settings.js` (remembered preferences), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
 
