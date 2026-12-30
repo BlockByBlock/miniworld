@@ -118,6 +118,12 @@ const ABILITY_FIELDS = {
   armorPct: isShare,
   payback: isPositive,
   most: isPositive,
+  // What key 1 becomes on top of somebody who is pinned down: how much harder and faster
+  // every blow is than the last, up to so many times, how fast at most, and for how long
+  // each of them holds on.
+  shred: isRecord,
+  fastest: isPositive,
+  grip: isPositive,
   // A charge that goes as far as it can and throws everyone into the air.
   tosses: isFlag,
   // How many times as hard a blow comes back to whoever dealt it.
@@ -208,6 +214,7 @@ const KIND_NEEDS = {
   plates: ['seconds', 'armorPct', 'reflect'],
   skewer: ['damage', 'wardenDamage', 'crash', 'lure'],
   ram: ['damage', 'wardenDamage', 'length', 'wall'],
+  shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
   stand: ['damage', 'wardenDamage', 'seconds', 'armorPct', 'payback', 'most', 'radius'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
@@ -701,6 +708,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkFields(`${kitPath}.passives`, kit.passives, PASSIVE_FIELDS, [], errors);
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
+      if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
       // An animal may do it with key 1.
       if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');

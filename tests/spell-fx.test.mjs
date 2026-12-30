@@ -147,7 +147,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const drawing = createCombatShow({
           show, arms: props, light: props, magic: props, hunt: props, sea: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
-          playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hop() {}, hero: () => body,
+          playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
           grown: () => state.companions.filter(combat.isAlpha),
           spotOf: (one) => (one === 'hero' ? body : one).root.position,
         });
@@ -158,7 +158,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
-          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target });
+          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;

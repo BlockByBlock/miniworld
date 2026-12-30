@@ -532,10 +532,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.07, gain: 0.042, frequency: 1500 } },
     { tone: { frequency: 190, endFrequency: 90, duration: 0.1, gain: 0.026, type: 'square' } },
   ],
-  pounce: [
-    { tone: { frequency: 130, endFrequency: 210, duration: 0.16, gain: 0.034, type: 'sawtooth' } },
-    { noise: { duration: 0.14, gain: 0.034, frequency: 1200 } },
-  ],
   fangs: [
     { noise: { duration: 0.16, gain: 0.07, frequency: 900 } },
     { tone: { frequency: 160, endFrequency: 48, duration: 0.26, gain: 0.06, type: 'sawtooth' } },

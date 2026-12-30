@@ -659,7 +659,7 @@ export function createGameCore({
     const ability = combat.abilityFor(slot);
     if (!ability) return { ok: false, reason: 'not-learned' };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
-    const chosen = targetId === null ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
+    const chosen = targetId === null || (slot === 'attack' && state.combat.prey) ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
     const target = needsTarget(ability) ? chosen : null;
     const reason = combat.blockReason(slot, target);
     if (reason === 'cooldown') {

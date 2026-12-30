@@ -142,7 +142,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     },
     fangs: (hero, hand, windup) => gather(at(hero, 1), windup, 0xff5a3a, { count: 12, reach: 1.4 }),
     claws: (hero, hand, windup) => gather(at(hero, 1), windup, BONE, { count: 6, reach: 1 }),
-    rakingClaws: (hero, hand, windup) => smoke(at(hero, 0.1), 3, DUST, { size: 0.9, push: 2, alpha: 0.32, delay: windup * 0.2 }),
     tailSwipe: (hero, hand, windup) => ring(hero, 2.6, BONE, { life: windup, from: 1.3 }),
     pinDown: (hero, hand, windup, target) => { if (target) ring(target, 1.6, 0xff9a70, { life: windup, from: 1.5 }); },
     rexRoar: (hero, hand, windup) => gather(at(hero, 1.9), windup, EMBER, { count: 16, reach: 2.2 }),
@@ -202,23 +201,11 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       // Only the ones that come in a burst reach the floor.
       if (ability.flurry) shockwave(ahead(hero, yaw, 1.4, 0), 1.9, 0xffd0b0, 0x7a1c10, { height: 0.6, life: 0.3, alpha: 0.6 });
     },
-    // Teeth that go in, and a head that shakes.
-    tear({ hero, yaw }) {
-      const front = ahead(hero, yaw, 1.8, 0);
-      teeth(front, { size: 1.5, fade: 0xe0402a });
-      sparks(at(front, CHEST), 8, 0xe03a28, { speed: 5.4, lift: 3, life: 0.42, fade: 0x5a0808 });
-    },
-    // Both feet first.
-    rakingClaws({ hero, yaw }) {
-      raked(hero, yaw, 0);
-      const front = ahead(hero, yaw, 1.6, 0);
-      shockwave(front, 2.6, BONE, 0x8a5a2c, { height: 0.9, life: 0.34 });
-      rocks(front, 6, { speed: 4, lift: 4, size: 0.13, color: 0x6a5a48 });
-      smoke(at(front, 0.1), 4, DUST, { size: 1.2, push: 2.2, alpha: 0.34 });
-    },
+    // How hard it goes in depends on how often it has, see shredded() below.
+    shred() {},
     // The tail goes all the way around.
     tailSwipe({ hero, yaw, ability }) {
-      const { radius } = ability;
+      const { range: radius } = ability;
       times(4, (index) => slash(hero, yaw + (index * TAU) / 4, { size: radius * 1.5, side: 1, color: BONE, fade: 0x8fae5a, life: 0.2, delay: index * 0.05 }));
       shockwave(hero, radius, BONE, 0x5a6a34, { height: 0.9, life: 0.4 });
       ring(hero, radius, 0xe8ffc0, { life: 0.35 });
@@ -545,6 +532,21 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     },
     clawed: raked,
     // On top of somebody who cannot get up.
+    // Whoever lies there is held, and it gets worse. `share` goes from 0 to 1.
+    clungTo(position) {
+      ring(position, 1.7, 0xff9a70, { life: 0.4 });
+      smoke(at(position, 0.1), 4, DUST, { size: 1.3, push: 2, alpha: 0.36 });
+    },
+    shredded(position, from, yaw, share) {
+      raked(from, yaw + random(-0.4, 0.4), share > 0.5 ? 1 : 0);
+      teeth(position, { size: 1.1 + share * 0.9, fade: 0xe0402a });
+      sparks(at(position, 0.7), 6 + Math.round(share * 12), 0xe03a28, { speed: 5 + share * 3, lift: 4, life: 0.45, fade: 0x5a0808 });
+      if (share >= 1) flash(at(position, 0.8), 0xff5a3a, 0.8);
+    },
+    thrownOff(position) {
+      shockwave(position, 3, BONE, 0x7a5a30, { height: 1.1, life: 0.36 });
+      smoke(at(position, 0.2), 6, DUST, { size: 1.5, push: 3, alpha: 0.4 });
+    },
     torn(position, index) {
       teeth(position, { size: 1.2 + (index % 2) * 0.3, fade: 0xe0402a });
       sparks(at(position, 0.7), 8, 0xe03a28, { speed: 5, lift: 4, life: 0.45, fade: 0x5a0808 });

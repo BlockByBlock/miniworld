@@ -137,7 +137,7 @@ test('the keys of a body go on waiting while the hero is in another, and only a 
 test('an animal knows its own keys and nothing the hero learned with two hands', () => {
   const { kit } = arena({ heroId: 'druid', learned: [...paid('raptor'), 'quick_change'], level: 8, animal: 'raptor' }, []);
   assert.equal(kit.abilities.skill1, undefined);
-  assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt', 'guard', 'signature']);
+  assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt']);
   // Animals grow with the level of the hero, both alike.
   const hits = (body, level) => arena({ heroId: 'druid', learned: paid('raptor'), level, animal: body }, []).kit.abilities.attack.damage;
   assert.ok(Math.abs(hits('wolf', 20) / hits('wolf', 8) - hits('raptor', 20) / hits('raptor', 8)) < 1e-9);
@@ -306,22 +306,78 @@ test('a wolf gets a little back with every bite, raves after a few, and is stron
   assert.ok(blow([]) > blow([{ kind: 'wolf', down: false, uid: 'x' }]) * 1.1);
 });
 
-test('Tail Swipe knocks everyone around down, Raking Claws leaps in, and Pin Down holds and tears', () => {
-  const [front, behind] = [strong(0, 3), strong(0, -3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } })];
-  const fight = changed('raptor', [front, behind]);
-  assert.equal(fight.use('interrupt'), 'used');
-  assert.ok(front.stunTimer > 1 && behind.stunTimer > 1 && behind.pendingEnemyAttack === null);
-  const rake = changed('raptor', [strong(0, 2), strong(1, 2)]);
-  rake.use('guard', rake.combat.pickTarget('guard'));
-  rake.pass(0.5);
-  assert.equal(rake.events.filter(({ type }) => type === 'enemy-hit').length, 4);
-  assert.equal(rake.combat.reachFor('guard'), 9, 'from some way off');
-  const held = strong(0, 2);
-  const pin = changed('raptor', [held]);
-  pin.use('signature', held);
-  assert.ok(held.stunTimer > 2);
-  pin.pass(1.6);
-  assert.equal(pin.events.filter(({ type }) => type === 'enemy-hit').length, 6);
+test('the third blow of a raptor is its tail, all the way around', () => {
+  const [front, behind, far] = [strong(0, 3), strong(0, -4), strong(0, -7)];
+  const fight = changed('raptor', [front, behind, far]);
+  bite(fight, front, 2);
+  assert.equal(lost(behind), 0);
+  bite(fight, front, 1);
+  assert.ok(lost(behind) > 0 && behind.stunTimer > 0.3 && behind.stunTimer <= 0.5);
+  assert.equal(lost(far), 0);
+});
+
+test('Pin Down holds an enemy, and key 1 shreds it faster and harder until it is dead', () => {
+  const [held, other] = [strong(0, 2, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } }), strong(1, 2)];
+  const fight = changed('raptor', [held, other]);
+  const { combat, state } = fight;
+  assert.equal(combat.reachFor('interrupt'), 9, 'from some way off');
+  assert.equal(fight.use('interrupt', held), 'used');
+  assert.deepEqual([held.pendingEnemyAttack, held.stunTimer], [null, 3]);
+  fight.pass(0.7);
+  assert.equal(fight.events.filter(({ type }) => type === 'enemy-hit').length, 4);
+  assert.equal(combat.abilityFor('attack').name, 'Shred');
+  assert.equal(combat.pickTarget('attack', other), held);
+  const blows = [];
+  const waits = [];
+  const { step } = state.combat;
+  for (let seconds = 0; seconds < 6; seconds += 0.05) {
+    const before = lost(held);
+    if (fight.use('attack', held) === 'used') {
+      blows.push(lost(held) - before);
+      waits.push(combat.cooldownFor('attack'));
+    }
+    fight.pass(0.05);
+  }
+  assert.ok(blows.at(-1) > blows[0] * 1.6 && blows.at(-1) < blows[0] * 2, 'harder, but not without end');
+  assert.ok(waits.at(-1) < waits[0] * 0.75 && waits.at(-1) >= 0.2);
+  assert.ok(held.stunTimer > 0.5, 'it does not get up');
+  assert.deepEqual([lost(other), state.combat.step], [0, step], 'and the chain waits');
+  held.hp = 1;
+  state.actionCooldowns.attack = 0;
+  fight.use('attack', held);
+  fight.pass(0.05);
+  assert.deepEqual([held.dead, state.combat.prey, combat.abilityFor('attack').name], [true, null, 'Claw']);
+});
+
+test('the raptor lets go when it stops, walks away, or is thrown off', () => {
+  const pinned = (fields = {}) => {
+    const held = strong(0, 2, fields);
+    const fight = changed('raptor', [held]);
+    fight.use('interrupt', held);
+    fight.pass(1);
+    return { ...fight, held };
+  };
+  const { combat, held, hero, pass, state } = pinned();
+  combat.hurt('hero', 5, { attacker: held });
+  assert.ok(state.combat.prey, 'an ordinary blow is nothing');
+  pass(2.5);
+  assert.equal(state.combat.prey, null);
+  const walking = pinned();
+  walking.hero.z = -6;
+  walking.pass(0.05);
+  assert.equal(walking.state.combat.prey, null);
+  assert.equal(hero.z, 0);
+  const spell = pinned();
+  spell.combat.hurt('hero', 5, { attacker: spell.held, isSpell: true });
+  assert.deepEqual([spell.state.combat.prey, spell.count('thrown-off')], [null, 1]);
+  assert.ok(spell.held.stunTimer < 0.5, 'and it is up again');
+  const caught = pinned();
+  caught.combat.snare(1);
+  assert.equal(caught.state.combat.prey, null);
+  const boss = pinned({ boss: true });
+  assert.ok(boss.state.combat.prey && boss.held.stunTimer === 0, 'nobody holds a boss, but the claws stay in');
+  boss.combat.hurt('hero', 5, { attacker: boss.held, isBossTelegraph: true });
+  assert.equal(boss.state.combat.prey, null);
 });
 
 test('a raptor hits those who are down the hardest, bosses soon after, and is hard to hurt itself', () => {
@@ -341,7 +397,7 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
   assert.ok(Math.abs(blow({ stunTimer: 1 }, { hp: 0.3 }) / plain - (1 + most) / (1 + pct)) < 0.05, 'all of it together has a limit');
   const boss = strong(0, 2, { boss: true });
   const fight = changed('raptor', [boss]);
-  fight.use('interrupt');
+  fight.use('interrupt', boss);
   assert.ok(boss.preyTimer > 0);
   const hurt = (body, z) => {
     const attacker = strong(0, z);

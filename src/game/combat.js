@@ -283,6 +283,8 @@ export function createCombat({
   // someone casting; then the enemy already being fought, unless it got away;
   // then whoever is closest.
   function pickTarget(slot, current = null) {
+    // Nobody else matters to an animal on top of its prey.
+    if (slot === 'attack' && styles.prey()) return styles.prey();
     const near = enemiesNear('hero', Infinity);
     const reach = reachFor(slot);
     const within = (enemy, distance) => near.includes(enemy) && distanceTo(enemy) <= distance;
@@ -383,6 +385,7 @@ export function createCombat({
         for (let index = 1; index < (ability.flurry?.count ?? 1); index += 1) {
           later('flurry', cast, index * ability.flurry.every, { targetId: target.id, index });
         }
+        if (ability.shred) styles.cling(cast, target);
         break;
       case 'bolt':
         throwBolts(cast, target);
@@ -758,6 +761,7 @@ export function createCombat({
     const { combat, playerBuffTimer } = getState();
     if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || combat.plates > 0 || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
+    styles.letGo({ isThrown: true });
     emit('snared', { seconds });
   }
 
@@ -1021,7 +1025,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, hide: 0, hideTimer: 0, plates: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, prey: null, hide: 0, hideTimer: 0, plates: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1426,7 +1430,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, stand: null, ram: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, stand: null, ram: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

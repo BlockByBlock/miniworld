@@ -189,6 +189,9 @@ export function resolveKit(heroes, choice) {
       if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
     }
   }
+  // On top of somebody, key 1 is another one for a while.
+  const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
+  if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};
@@ -239,7 +242,7 @@ export function hasClearedRoom(enemies) {
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
   'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
-  'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain', 'crush', 'devour', 'gore', 'crack', 'ram', 'skewer',
+  'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain', 'crush', 'devour', 'gore', 'crack', 'ram', 'shred', 'skewer',
 ]);
 
 export function needsTarget(ability) {

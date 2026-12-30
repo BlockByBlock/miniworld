@@ -47,7 +47,7 @@ export function createCombatShow({
 
     flurry({ ability, target, index }) {
       const isBite = ['fangs', 'pinDown'].includes(ability.icon);
-      const isAnimal = isBite || ['claws', 'rakingClaws'].includes(ability.icon);
+      const isAnimal = isBite || ability.icon === 'claws';
       if (isBite) show.torn(target.root.position, index);
       else if (isAnimal) show.clawed(at(), yawTo(target.root.position), index);
       else if (ability.arcDegrees) show.slashed(target.root.position, index);
@@ -651,6 +651,23 @@ export function createCombatShow({
     raving() {
       shout('FRENZY!', '#ff7a60', 0.9, 'boss');
       playSfx('frenzy');
+    },
+
+    clings({ target }) {
+      show.clungTo(target.root.position);
+      text(target.root.position, 'PINNED! KEEP PRESSING 1', '#ff9a6a', target.height + 0.9);
+    },
+
+    shreds({ target, share }) {
+      show.shredded(target.root.position, at(), yawTo(target.root.position), share);
+      shake(0.06 + share * 0.08, 0.8);
+    },
+
+    'thrown-off'({ target }) {
+      show.thrownOff(target.root.position);
+      shout('THROWN OFF!', '#ffcf80', 0.7);
+      playSfx('crash');
+      shake(0.2, 1.6);
     },
 
     planted({ ability }) {

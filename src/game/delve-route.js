@@ -245,12 +245,14 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const { animal } = core.describe().effects;
     if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });
     const distance = distanceTo(foes[0]);
+    // On top of somebody, only key 1 counts.
+    const { prey } = core.describe().effects;
     let recovery = 0;
-    const isUsed = [
+    const isUsed = (prey ? ['attack'] : [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       'interrupt', 'attack',
-    ].some((slot) => {
+    ]).some((slot) => {
       if (!slot) return false;
       const outcome = core.useAction(slot, foes[0].id);
       ({ recovery } = outcome);
@@ -258,6 +260,11 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     });
     if (isUsed) {
       core.tick(Math.max(0.1, recovery));
+      continue;
+    }
+    // Between two of those blows it stays where it is.
+    if (prey) {
+      core.tick(0.05);
       continue;
     }
     const reach = kit.abilities.attack.range * 0.85;

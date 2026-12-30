@@ -24,6 +24,10 @@ const THROWN_ALONE = 7;
 const THROW_REACH = 14;
 // However much of an animal's toughness is left on two feet, some of every blow gets through.
 const MOST_LEFT_OVER = 0.6;
+// How far away the prey can be before the claws come out of it, and how much longer it is
+// dazed once somebody has thrown the hero off.
+const HOLDS_ON = 4.6;
+const DAZED_AFTER = 0.3;
 // A flower is picked by whoever walks over it.
 const FLOWER_REACH = 1.6;
 const MOST_FLOWERS = 12;
@@ -41,6 +45,9 @@ export const createDruidState = () => ({
   ram: null,
   hide: 0,
   hideTimer: 0,
+  // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
+  // and `left` is how long the hero still holds on without another one.
+  prey: null,
   // How long hard plates still throw every blow back.
   plates: 0,
   // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, and
@@ -69,6 +76,7 @@ export function createDruidStyles({
     if (now().hideTimer === 0) now().hide = 0;
     tickStand(delta);
     tickRam(delta);
+    tickPrey(delta);
     tickReserve(delta);
     tickSprout(delta);
     tickFlowers(delta);
@@ -132,6 +140,50 @@ export function createDruidStyles({
     return distanceBetween(positionOf('hero'), positionOf(attacker)) <= primalFear.radius ? primalFear.pct : 0;
   }
 
+  // --- somebody lies under the raptor ------------------------------------------------
+
+  // Whoever that is, or null.
+  const prey = () => (now().prey && getKit().loaned.shred ? byId(now().prey.id) : null);
+
+  function cling({ ability }, target) {
+    if (target.dead) return;
+    const { id } = target;
+    now().prey = { id, shreds: now().prey?.id === id ? now().prey.shreds : 0, left: ability.stun.seconds };
+    getState().actionCooldowns.attack = 0;
+    emit('clings', { target });
+  }
+
+  // Every blow is harder and quicker than the last. Nobody gets up in between, only a boss
+  // is too strong to be held.
+  function shred(cast) {
+    const enemy = prey();
+    if (!enemy) return;
+    const { harderPct, most, grip } = cast.ability;
+    const { shreds } = now().prey;
+    Object.assign(now().prey, { shreds: Math.min(most, shreds + 1), left: Math.max(now().prey.left, grip) });
+    if (!enemy.boss) enemy.stunTimer = Math.max(enemy.stunTimer, now().prey.left);
+    else if (passives().ancientHunter) enemy.preyTimer = Math.max(enemy.preyTimer, grip);
+    emit('shreds', { target: enemy, share: shreds / most });
+    fight.hit(cast, enemy, { scale: 1 + harderPct * shreds });
+  }
+
+  // `isThrown` when somebody made the hero do it.
+  function letGo({ isThrown = false } = {}) {
+    const enemy = prey();
+    now().prey = null;
+    if (!enemy || !isThrown) return;
+    if (!enemy.boss) enemy.stunTimer = Math.min(enemy.stunTimer, DAZED_AFTER);
+    emit('thrown-off', { target: enemy });
+  }
+
+  function tickPrey(delta) {
+    if (!now().prey) return;
+    now().prey.left -= delta;
+    const enemy = prey();
+    if (!enemy || now().prey.left <= EPSILON || distanceBetween(heroSpot(), positionOf(enemy)) > HOLDS_ON) letGo();
+  }
+  const shredHaste = () => (prey() ? getKit().loaned.shred.hastePct * now().prey.shreds : 0);
+
   // --- what the bull knows ---------------------------------------------------------
 
   // It does not move, hardly feels a thing, and remembers every blow.
@@ -143,7 +195,7 @@ export function createDruidStyles({
   // Hooves in the ground, or running with somebody on the horns.
   const isPlanted = () => now().stand !== null || now().ram !== null || isSprout();
 
-  function hurtBy(amount, { attacker, isSpell, whole }) {
+  function hurtBy(amount, { attacker, isSpell, whole, isBossTelegraph }) {
     const { oldHide, seeingRed } = passives();
     const combat = now();
     if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
@@ -151,6 +203,7 @@ export function createDruidStyles({
     // As hard as it would have been.
     if (standing()) combat.stand.stored += amount / (1 - standing().armorPct);
     stayOn();
+    if (isSpell || isBossTelegraph) letGo({ isThrown: true });
     if (attacker && !attacker.dead) throwBack(attacker, whole, isSpell);
   }
 
@@ -364,7 +417,7 @@ export function createDruidStyles({
     if (!evergreen || now().regrown) return;
     getState().playerHp = 1;
     if (isAnimal()) fight.toTwoFeet();
-    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, stand: null, ram: null });
+    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, stand: null, ram: null, prey: null });
     emit('sprouts', { seconds: evergreen.seconds });
   }
 
@@ -429,7 +482,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { stand, crush, gore, crack, ram, plates: harden, skewer };
+  const MOVES = { shred, stand, crush, gore, crack, ram, plates: harden, skewer };
 
   const EVENTS = {
     // Down goes everyone it hits on its way, and whoever it lands on.
@@ -455,6 +508,7 @@ export function createDruidStyles({
 
   function forget() {
     if (now().stand && fight.abilityFor(now().stand.slot)?.kind !== 'stand') now().stand = null;
+    if (now().prey && !getKit().loaned.shred) now().prey = null;
     if (now().ram && fight.abilityFor(now().ram.slot)?.kind !== 'ram') now().ram = null;
   }
 
@@ -466,10 +520,11 @@ export function createDruidStyles({
     bonusAgainst,
     calmDown,
     changedInto,
+    cling,
     // How quick key 1 can get, or null for no quicker than usual.
-    fastest: () => (isRaving() ? passives().rage.fastest : null),
+    fastest: () => (isRaving() ? passives().rage.fastest : prey() ? getKit().loaned.shred.fastest : null),
     forget,
-    hastePct: () => (isRaving() ? passives().rage.hastePct : 0),
+    hastePct: () => (isRaving() ? passives().rage.hastePct : 0) + shredHaste(),
     hurtBy,
     isBusy,
     growBack,
@@ -478,8 +533,10 @@ export function createDruidStyles({
     isSprout,
     pastCrest,
     killed,
+    letGo,
     mostFromOneBlow,
     power: () => lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
+    prey,
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),
     tick,

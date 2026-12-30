@@ -70,11 +70,13 @@ export function createStyles(host) {
 
   // --- the chain -------------------------------------------------------------------
 
-  // The move that comes next, unless a perfect blow or the great crossbow takes its place.
+  // The move that comes next, unless a perfect blow or the great crossbow takes its place,
+  // or somebody lies under the hero.
   function comingMove() {
     const { chain } = getKit();
     if (knight.isExtra()) return 'perfect';
     if (beastmaster.isBowUp()) return 'pierce';
+    if (druid.prey()) return 'shred';
     const { id } = chain[now().step % chain.length];
     return mage.isPutOff(id) ? chain[0].id : id;
   }
@@ -85,7 +87,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp(), harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null, harderPct: knight.harderPct() };
     knight.setOut(fight.abilityFor('attack', combat.taken.move));
   }
   const moveTaken = () => now().taken?.move ?? null;
@@ -166,6 +168,9 @@ export function createStyles(host) {
     },
     isMove,
     calmDown: druid.calmDown,
+    cling: druid.cling,
+    letGo: druid.letGo,
+    prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
     isSprout: druid.isSprout,

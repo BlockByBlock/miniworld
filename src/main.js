@@ -2725,10 +2725,10 @@ let shownStep = 0;
 let chainIcons = [];
 
 function buildChain(slot) {
-  const { chain, loaned: { perfect, pierce } } = kit;
+  const { chain, loaned: { perfect, pierce, shred } } = kit;
   shownMove = null;
   // These may come in between, whether they are among the others or not.
-  chainIcons = [...chain, ...[perfect, pierce].filter((move) => move && !chain.includes(move))];
+  chainIcons = [...chain, ...[perfect, pierce, shred].filter((move) => move && !chain.includes(move))];
   movePips.replaceChildren(...chain.map(() => document.createElement('i')));
   slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
 }
@@ -2771,12 +2771,13 @@ function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.rage > 0))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.rage > 0 || state.combat.prey !== null))
       || (action === 'guard' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
-    setText(label, locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    // How often the claws have gone in, because every time makes them faster.
+    setText(label, action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }
@@ -3801,10 +3802,10 @@ const COMBAT_EFFECTS = {
       spawnCombatText(position, 'ECHO', '#d8c0ff', player.height + 0.5);
       return;
     }
+    if (['whirlwind', 'tailSwipe'].includes(ability.icon)) spinHero(WHIRL_SECONDS);
     if (ability.kind === 'melee') {
       if (slot === 'interrupt') addCameraFeedback(ability.splash ? 0.2 : 0.12, ability.splash ? 1.7 : 1.1);
     } else if (ability.kind === 'burst') {
-      if (['whirlwind', 'tailSwipe'].includes(ability.icon)) spinHero(WHIRL_SECONDS);
       addCameraFeedback(0.16, 1.4);
     } else if (ability.kind === 'blast') {
       addCameraFeedback(0.26, 2);
@@ -4250,6 +4251,7 @@ function practiceTarget() {
 function aimFor(slot) {
   if (combat.reachFor(slot) === null) return null;
   if (state.mode === 'town') return practiceTarget();
+  if (slot === 'attack' && state.combat.prey) return combat.pickTarget(slot);
   const current = isTargetableEnemy(selectedTarget) ? selectedTarget : null;
   return targetClicked && current ? current : combat.pickTarget(slot, current);
 }
