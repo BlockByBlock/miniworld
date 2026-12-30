@@ -13,6 +13,7 @@ import {
   createFrameSampler,
   createSceneryWatch,
   detectSoftwareRenderer,
+  drawnCorner,
   evaluateAssetBudget,
   evaluateFrameBudget,
   frameIntervalMsForCap,
@@ -116,6 +117,26 @@ test('adaptive resolution downshifts on slow frames and requires two fast sample
 
   const secondFast = computeAdaptiveResolution({ averageFrameMs: 14, currentScale: 0.8, fastSamples: 1, cooldown: 0 });
   assert.deepEqual(secondFast, { nextScale: 0.85, fastSamples: 0, changed: true });
+});
+
+test('a lower resolution fills the window from a corner of the same canvas', () => {
+  for (const [width, height] of [[1920, 1080], [1366, 768], [1707, 961], [2560, 1329]]) {
+    for (const pixelRatio of [0.75, 1, 1.0954, 1.25]) {
+      const canvas = [width, height].map((length) => Math.floor(length * pixelRatio));
+      assert.deepEqual(drawnCorner({ width, height, pixelRatio, scale: 1 }), { width, height, stretchX: 1, stretchY: 1 });
+      for (let scale = PERFORMANCE_BUDGET.minResolutionScale; scale < 0.99; scale += 0.05) {
+        const corner = drawnCorner({ width, height, pixelRatio, scale });
+        for (const [index, [length, stretch]] of [[corner.width, corner.stretchX], [corner.height, corner.stretchY]].entries()) {
+          const label = `${width}x${height} at ${pixelRatio}, scale ${scale}`;
+          // Three.js rounds a viewport in one place and rounds it down in another.
+          const pixels = Math.floor(length * pixelRatio);
+          assert.equal(pixels, Math.round(length * pixelRatio), label);
+          assert.ok(pixels < canvas[index] && Math.abs(pixels / canvas[index] - scale) < 0.002, label);
+          assert.ok(Math.abs(pixels * stretch - canvas[index]) < 1e-6, `${label} leaves a gap or cuts something off`);
+        }
+      }
+    }
+  }
 });
 
 test('detects software WebGL renderers without flagging hardware integrated GPUs', () => {

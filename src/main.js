@@ -86,7 +86,9 @@ import {
   createSceneryWatch,
   createFrameCadence,
   detectSoftwareRenderer,
+  drawnCorner,
 } from './optimization-contracts.js';
+import { createFlashLog } from './flash-log.js';
 import {
   DUNGEON_ACTOR_PADDING,
   cameraRelativeDirection,
@@ -207,6 +209,7 @@ const fpsCapButton = $('#fps-cap-button');
 const reducedMotionButton = $('#reduced-motion-button');
 const autoLootButton = $('#auto-loot-button');
 const gpuStatusLine = $('#gpu-status-line');
+const flashLog = pageParams.has('flashes') ? createFlashLog({ canvas, beside: gpuStatusLine }) : null;
 const resumeButton = $('#resume-button');
 const soundButton = $('#sound-button');
 const pauseNewGameButton = $('#pause-new-game-button');
@@ -512,8 +515,18 @@ camera.position.set(10.6, 11.5, 12.2);
 function rendererPixelRatio() {
   const viewportPixels = Math.max(1, window.innerWidth * window.innerHeight);
   const pixelBudgetRatio = Math.sqrt(MAX_RENDER_PIXELS / viewportPixels);
-  const baseRatio = Math.max(0.5, Math.min(window.devicePixelRatio, MAX_RENDER_PIXEL_RATIO, pixelBudgetRatio));
-  return baseRatio * state.resolutionScale;
+  return Math.max(0.5, Math.min(window.devicePixelRatio, MAX_RENDER_PIXEL_RATIO, pixelBudgetRatio));
+}
+
+// A canvas that changes its size starts out empty, and some browsers show that as a black
+// flash. So it keeps its size, and a slow computer draws into a corner of it that is
+// stretched over the window.
+function applySharpness() {
+  const { width, height, stretchX, stretchY } = drawnCorner({
+    width: window.innerWidth, height: window.innerHeight, pixelRatio: renderer.getPixelRatio(), scale: state.resolutionScale,
+  });
+  renderer.setViewport(0, 0, width, height);
+  canvas.style.transform = state.resolutionScale === 1 ? '' : `scale(${stretchX}, ${stretchY})`;
 }
 
 let renderer;
@@ -1111,7 +1124,8 @@ function applyAdaptiveResolutionScale(nextScale) {
   const clamped = THREE.MathUtils.clamp(nextScale, MIN_RESOLUTION_SCALE, 1);
   if (Math.abs(clamped - state.resolutionScale) < 0.001) return;
   state.resolutionScale = clamped;
-  renderer.setPixelRatio(rendererPixelRatio());
+  applySharpness();
+  flashLog?.note(`sharpness ${Math.round(clamped * 100)}%`);
   state.resolutionCooldown = RESOLUTION_CHANGE_COOLDOWN;
   updateGpuStatusLine();
 }
@@ -5152,7 +5166,7 @@ function animate() {
       combat.tickWounds(delta);
       updateAbilityVisuals(delta);
       if (!settings.reducedMotion) {
-        townScenery.sway(state.elapsed);
+        townScenery.sway(state.elapsed, camera.position);
         townScenery.update(delta, spellFx, player.root.position);
       }
       updateCombatTexts(delta);
@@ -5217,6 +5231,7 @@ function animate() {
     });
   }
   drawGame();
+  if (canvas.style.visibility !== 'hidden') flashLog?.look(state.resolutionScale);
   for (const seen of frameWatchers.splice(0)) seen();
 }
 
@@ -5227,6 +5242,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer?.setSize(window.innerWidth, window.innerHeight);
   renderer?.setPixelRatio(rendererPixelRatio());
+  if (renderer) applySharpness();
+  flashLog?.note(`window ${window.innerWidth} x ${window.innerHeight}, so a new canvas`);
   // It is empty now, and with a frame cap the next picture may take a moment.
   if (state.loaded && !renderingPaused) drawGame();
 });
@@ -5586,7 +5603,7 @@ function getRenderMetrics() {
     textures: info.memory.textures,
     activeLights: dungeonLights.countLit(),
     resolutionScale: state.resolutionScale,
-    pixelRatio: renderer.getPixelRatio(),
+    pixelRatio: renderer.getPixelRatio() * state.resolutionScale,
     shadowMapEnabled: renderer.shadowMap.enabled,
     softwareRenderer,
     gpuRendererName,

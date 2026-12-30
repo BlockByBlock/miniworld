@@ -40,6 +40,8 @@ button {
 #scene {
   position: fixed;
   inset: 0;
+  /* Where the drawn corner is, see applySharpness() in main.js. */
+  transform-origin: 0 100%;
   display: block;
   width: 100%;
   height: 100%;
