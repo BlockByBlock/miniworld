@@ -7,7 +7,7 @@ import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs
 import { planRun } from '../src/game/crypt-plan.js';
 import { sceneSave } from '../src/game/scenes.js';
 import {
-  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
+  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasLostSkills, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
 } from '../src/save-game.js';
 
 function memoryStorage() {
@@ -174,6 +174,8 @@ test('a run with skills of the Stormhawk goes on, and has their points back', ()
   writeCheckpoint(storage, { ...save, learned: [...flock, 'second_wolf'], ultimateId: 'eyeOfTheStorm' });
   const read = readCheckpoint(storage, WORLD_DATA);
   assert.deepEqual([read.roomId, read.deadEnemies], [save.roomId, save.deadEnemies]);
+  assert.equal(hasLostSkills(read, WORLD_DATA), true, 'and is told so');
+  assert.equal(hasLostSkills({ ...read, learned: ['second_wolf', 'stun_ray.wall_to_wall'] }, WORLD_DATA), false);
   const { heroId, learned, ultimateId } = heroChoiceFromCheckpoint(read, WORLD_DATA);
   assert.deepEqual([heroId, learned, ultimateId], ['beastmaster', ['second_wolf'], null], 'and the ultimate can be picked again');
   // The skills that the last hero had are only a suggestion for the next one.

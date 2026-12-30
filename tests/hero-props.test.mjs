@@ -128,6 +128,17 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   assert.deepEqual(props.count(), {
     rays: 3, sharks: 0, dolphins: 0, tridents: 0,
   });
+  // With a wall close by they come nearer, and none goes through it.
+  const isOpen = (x) => x < 1.2;
+  swim(1, { guards: 3, guardRadius: 6, isOpen });
+  for (let time = 0; time < 5; time += 0.02) {
+    props.update(0.02, hero, { guards: 3, guardRadius: 6, isOpen });
+    for (let index = 0; index < 3; index += 1) {
+      const spot = new THREE.Matrix4();
+      parent.getObjectByName('sea-ray').getMatrixAt(index, spot);
+      assert.ok(spot.elements[12] < 1.9, `a ray at ${spot.elements[12]}`);
+    }
+  }
   const line = {
     x0: 0, z0: 0, x1: 0, z1: 9,
   };

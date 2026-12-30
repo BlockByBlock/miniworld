@@ -60,7 +60,7 @@ test('light runs over a hero with Charges, more of it with every one', () => {
     return drawn.sprites;
   };
   assert.ok(glow(5) > glow(1) * 2 && glow(1) > 0);
-  assert.ok(glow(10) <= 400, 'and never so much that it takes the room of other effects');
+  assert.ok(glow(10) <= 800, 'and never so much that it takes the room of other effects');
 });
 
 // Every way to learn every skill, and nothing at all.

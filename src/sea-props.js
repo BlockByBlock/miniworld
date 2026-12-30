@@ -11,6 +11,9 @@ import {
 
 // The swimming clip is kept as this many still poses, and what is drawn is between two.
 const POSES = 8;
+// Which model each of them is. They come in two parts, and are never joined into one like
+// other characters, or nothing would tell their bellies from their backs.
+export const SEA_MODELS = { ray: 'mantaRay', shark: 'shark', dolphin: 'dolphin' };
 const TAU = Math.PI * 2;
 // How far a dolphin leaps.
 export const DIVE_METERS = 4.5;
@@ -20,8 +23,9 @@ const LOOKS = {
   rayBelly: { color: 0xf2fbff, deep: 0x7fa8d0, vein: 0xaef2ff, veins: 0.2, solid: 1, grain: 1.6 },
   shark: { color: 0x9adcff, deep: 0x2a6aa8, vein: 0xdcfbff, veins: 0.34, solid: 1, grain: 1.8 },
   sharkBelly: { color: 0xffffff, deep: 0x9cc0d8, vein: 0xdcfbff, veins: 0.12, solid: 1, grain: 1.8 },
-  dolphin: { color: 0xd4e0ec, deep: 0x5a7490, vein: 0xb4f4ff, veins: 0.3, solid: 1, grain: 1.8 },
-  dolphinBelly: { color: 0xffffff, deep: 0xa8bccc, vein: 0xb4f4ff, veins: 0.1, solid: 1, grain: 1.8 },
+  // Bright enough for the crypt, and nothing on a beach has its color.
+  dolphin: { color: 0x2fc0f4, deep: 0x07407e, vein: 0xe0fcff, veins: 0.55, solid: 1, grain: 1.8 },
+  dolphinBelly: { color: 0xffffff, deep: 0x9cc8dc, vein: 0xb4f4ff, veins: 0.1, solid: 1, grain: 1.8 },
   // So big that the fight has to show through it.
   storm: { color: 0x9fd8ff, deep: 0x1c58c8, vein: 0xe8fdff, veins: 0.7, solid: 0.3, grain: 0.9 },
   trident: { color: 0xeafcff, deep: 0x2f8ab8, vein: 0xffffff, veins: 0.6, solid: 0.96, grain: 0.4 },
@@ -34,6 +38,9 @@ const KINDS = {
   shark: { across: 'z', most: 8, pace: 1.9 },
   dolphin: { across: 'z', most: 4, pace: 1.7 },
 };
+
+// No small ray comes closer to the hero than this.
+const GUARD_NEAR = 0.8;
 
 // Three points down, as tall as two men, with its points on y = 0.
 function tridentShape() {
@@ -97,6 +104,8 @@ export function createSeaProps({ parent, noise }) {
   const storm = { age: Infinity, comes: 1, life: 0 };
   const tridents = Array.from({ length: 2 }, () => ({ age: Infinity, x: 0, z: 0, seconds: 1, size: 1 }));
   let guardSize = 0;
+  // How far out each small ray is now. Near a wall it comes closer.
+  const guardsOut = Array.from({ length: KINDS.ray.most }, () => 0);
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
 
@@ -146,13 +155,18 @@ export function createSeaProps({ parent, noise }) {
   }
 
   // They circle around the hero as far out as they can reach.
-  function drawGuards(delta, hero, count, radius) {
+  function drawGuards(delta, hero, count, radius, isOpen) {
     guardSize = Math.min(1, Math.max(0, guardSize + (count > 0 ? delta : -delta) * 3));
     if (count === 0) return;
     const far = Math.min(radius * 0.62, 2.9);
     for (let index = 0; index < count; index += 1) {
       const angle = time.value * 1.9 + (index / count) * TAU;
-      place.position.set(hero.position.x + Math.sin(angle) * far, hero.position.y + 1.25 + Math.sin(time.value * 2 + index * 2) * 0.16, hero.position.z + Math.cos(angle) * far);
+      // It looks a little ahead, so that it has turned in before it gets to the wall.
+      let free = far;
+      while (free > GUARD_NEAR && !isOpen(hero.position.x + Math.sin(angle + 0.2) * free, hero.position.z + Math.cos(angle + 0.2) * free)) free -= 0.4;
+      guardsOut[index] += (Math.max(GUARD_NEAR, free) - guardsOut[index]) * Math.min(1, delta * 10);
+      const out = guardsOut[index];
+      place.position.set(hero.position.x + Math.sin(angle) * out, hero.position.y + 1.25 + Math.sin(time.value * 2 + index * 2) * 0.16, hero.position.z + Math.cos(angle) * out);
       place.rotation.set(0, angle + Math.PI / 2, 0.3);
       place.scale.setScalar(1.7 * guardSize);
       put('ray');
@@ -272,11 +286,12 @@ export function createSeaProps({ parent, noise }) {
       guardSize = 0;
       for (const mesh of meshes) show(mesh, 0);
     },
-    // `guards` is how many small rays are with the hero.
-    update(delta, hero, { guards, guardRadius = 0 }) {
+    // `guards` is how many small rays are with the hero, and `isOpen` says where one can
+    // be without going through a wall.
+    update(delta, hero, { guards, guardRadius = 0, isOpen = () => true }) {
       time.value += delta;
       for (const animal of Object.values(animals)) animal.count = 0;
-      drawGuards(delta, hero, guards, guardRadius);
+      drawGuards(delta, hero, guards, guardRadius, isOpen);
       drawSwims(delta);
       drawStorm(delta, hero);
       drawTridents(delta);

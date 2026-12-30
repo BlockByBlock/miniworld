@@ -1,6 +1,20 @@
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { villageAssets } from '../src/asset-order.js';
+import { SEA_MODELS } from '../src/sea-props.js';
+import { WORLD_DATA } from '../src/world-data.js';
+
+// A shark whose two parts were joined into one has no white belly.
+test('the animals of the sea are loaded in the parts that they came in', async () => {
+  const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /if \(!inParts\.has\(key\)\) mergeCharacter\(assets\.get\(key\)\.scene\);/);
+  const village = villageAssets(WORLD_DATA);
+  for (const key of Object.values(SEA_MODELS)) {
+    assert.ok(WORLD_DATA.assets[key], key);
+    assert.equal(village.has(key), false, 'or it would be joined with those of the village');
+  }
+});
 
 // A corner drawn while the canvas shows leaves the rest of it black for a moment.
 test('nothing is built or drawn in parts while somebody can see the game', async () => {

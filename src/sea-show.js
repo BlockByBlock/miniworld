@@ -36,8 +36,9 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
 
     // --- lightning ---
 
-    // From the clouds down to the floor, thicker at its foot.
-    lightning(position, size = 1) {
+    // From the clouds down to the floor, thicker at its foot. Where many of them fall at
+    // once they must not be blinding, or the room is nothing but white.
+    lightning(position, size = 1, { isBlinding = true } = {}) {
       const { x, z } = position;
       for (const [y, height, width] of [[2.3, 4.6, 2.4], [6.8, 4.6, 1.9]]) {
         for (const [life, wide, color] of [[0.26, 1.5, BOLT], [0.17, 0.8, 0xffffff]]) {
@@ -45,9 +46,11 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
         }
       }
       const body = at(position, 0.9);
-      flare(body, 2.8 * size, 0xffffff, { tile: TILE.burst, life: 0.14 });
       crackle(body, 1.5 * size);
-      sigil(position, 1.5 * size, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.06, life: 0.6, turn: random(0, TAU), core: 0xffffff });
+      if (isBlinding) {
+        flare(body, 2.8 * size, 0xffffff, { tile: TILE.burst, life: 0.14 });
+        sigil(position, 1.5 * size, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.06, life: 0.6, turn: random(0, TAU), core: 0xffffff });
+      }
       ring(position, 1.7 * size, SPARK, { life: 0.3 });
       sparks(body, 9, SPARK, { speed: 7, lift: 6, fade: DEEP_BOLT });
     },
@@ -82,11 +85,14 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
     },
     // Light runs over the hero, more of it with every Charge. About 20 times a second.
     electrified(position, charges) {
-      if (Math.random() > charges * 0.14) return;
+      const full = Math.min(1, charges / 5);
+      // A light at their feet that can be seen on any floor.
+      if (Math.random() < 0.15 + full * 0.3) floorGlow(position, 0.8 + full * 0.7, BOLT, { life: 0.4, alpha: 0.25 + full * 0.3 });
+      if (Math.random() > 0.25 + full * 0.65) return;
       const turn = random(0, TAU);
-      sprite({
-        tile: TILE.arcs, x: position.x + Math.sin(turn) * 0.4, y: random(0.5, 1.6), z: position.z + Math.cos(turn) * 0.4, life: 0.24, size: 0.4, end: 0.7 + charges * 0.05, turn, color: SPARK, fade: DEEP_BOLT,
-      });
+      const [x, z] = [position.x + Math.sin(turn) * 0.45, position.z + Math.cos(turn) * 0.45];
+      sprite({ tile: TILE.arcs, x, y: random(0.4, 1.8), z, life: 0.26, size: 0.7, end: 1 + full * 0.7, turn, color: 0xffffff, fade: BOLT });
+      if (Math.random() < full * 0.4) sprite({ tile: TILE.bolt, facing: FACING.upright, x, y: random(0.7, 1.2), z, life: 0.18, size: 0.7, end: 0.5, stretch: 2, color: SPARK, fade: DEEP_BOLT });
     },
     fullyCharged(position) {
       underfoot(1.3, SIGIL.ward, BOLT, { appear: 0.2, life: 0.7, spin: 1.4, core: 0xffffff, alpha: 0.6 });
@@ -162,7 +168,7 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
     // Rain and lightning under it, on everyone and on the floor between them.
     stormRayStruck(hero, positions) {
       positions.forEach((position, index) => {
-        if (index < 6) effects.lightning(position, 0.7);
+        if (index < 4) effects.lightning(position, 0.7, { isBlinding: false });
         else effects.shocked(position);
       });
       const { x, z } = spotIn(hero, 7, 1.5);
@@ -173,16 +179,29 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
           tile: TILE.streak, facing: FACING.travel, x: spot.x, y: random(3, 6), z: spot.z, vy: -17, delay: random(0, 0.3), life: 0.28, size: 0.08, end: 0.05, stretch: 9, color: FOAM, fade: WATER,
         });
       });
-      flash(at(hero, 3), BOLT, 0.6);
+      flash(at(hero, 3), BOLT, 0.3);
     },
 
     // --- the dolphin ---
 
-    // The floor turns to water on the side of whoever it is after that it comes `from`.
-    dolphinRose(from, prey) {
+    // The floor turns to water on the side of whoever it is after that it comes `from`. Its
+    // shadow runs over the floor under it, and light and spray stay behind it in the air.
+    dolphinRose(from, prey, seconds) {
       const turn = Math.atan2(prey.x - from.x, prey.z - from.z);
       const spot = ahead({ x: prey.x, y: 0, z: prey.z }, turn, -DIVE_METERS, 0);
-      splash(spot, 0.9);
+      splash(spot, 1.2);
+      for (const [size, color, delay] of [[1.6, WATER, 0], [1.1, BOLT, 0.05]]) ring(spot, size, color, { life: 0.5, delay });
+      times(10, (index, total) => {
+        const share = (index + 0.5) / total;
+        const [x, z] = [spot.x + (prey.x - spot.x) * share, spot.z + (prey.z - spot.z) * share];
+        const y = Math.max(0.2, Math.sin(share * Math.PI) * 3 - 0.2);
+        const delay = share * seconds;
+        sprite({ tile: TILE.glow, facing: FACING.floor, x, y: 0.04, z, delay: Math.max(0, delay - 0.05), life: 0.2, size: 1.7, end: 1.3, color: 0x02141f, alpha: 0.6, additive: 0 });
+        sprite({ tile: TILE.arcs, x, y, z, delay, life: 0.36, size: 1.5, end: 2, turn: random(0, TAU), color: SPARK, fade: DEEP_BOLT });
+        sparks({ x, y, z }, 3, FOAM, { speed: 1.4, lift: 1, life: 0.5, size: 0.14, delay, fade: WATER });
+      });
+      // Where it will come down.
+      sigil(prey, 1.6, SIGIL.ward, BOLT, { appear: seconds * 0.5, life: seconds, spin: 2, core: 0xffffff, alpha: 0.6 });
       sigil(spot, 1.2, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.08, life: 0.6, turn: random(0, TAU), core: 0xffffff });
     },
     dolphinLanded(position, radius) {
@@ -239,12 +258,12 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
     // A shadow falls on the whole room.
     stormRay({ hero, ability }) {
       underfoot(2.4, SIGIL.ward, BOLT, { appear: 0.3, life: 1.2, spin: 1.2, core: 0xffffff });
-      sigil(hero, 7, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.7, life: ability.seconds + 0.6, turn: random(0, TAU), grow: 1, alpha: 0.35, core: SPARK });
-      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.6, end: 7, height: 0.6, life: 0.7, coarseness: 3, thickness: 0.6, rim: 1, color: SPARK, deep: DEEP_BOLT, alpha: 0.5 });
+      sigil(hero, 7, SIGIL.cracks, BOLT, { reveal: REVEAL.spread, appear: 0.7, life: ability.seconds + 0.6, turn: random(0, TAU), grow: 1, alpha: 0.2, core: BOLT });
+      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.6, end: 7, height: 0.6, life: 0.7, coarseness: 3, thickness: 0.6, rim: 1, color: BOLT, deep: DEEP_BOLT, alpha: 0.35 });
       pillar(hero, BOLT, { height: 9, width: 2, life: 0.6 });
       smoke(at(hero, 3.6), 6, 0x7fa8c8, { radius: 4, size: 2.6, rise: 0.2, push: 1.4, alpha: 0.2, life: 1.6 });
       ring(hero, 6, BOLT, { life: 0.7 });
-      flash(at(hero, 2.4), BOLT, 1.6);
+      flash(at(hero, 2.4), BOLT, 0.9);
     },
   };
 

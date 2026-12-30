@@ -152,15 +152,15 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const { freezeEvery = 1 } = ability;
     const touch = part !== 'blow' || index % freezeEvery === 0 ? ability : { ...ability, freeze: undefined };
     let lost = 0;
-    for (const enemy of enemies) lost += strike(enemy, touch, pct, { tick: part === 'blow' && (ability.count ?? 1) > 1 });
+    for (const enemy of enemies) lost += strike(enemy, touch, pct, { tick: part === 'blow' && (ability.count ?? 1) > 1, isSpared: Boolean(ability.spares) && part !== 'again' });
     if (ability.lifestealPct) fight.healEveryone((lost * ability.lifestealPct) / getState().playerMaxHp, ability.name);
   }
 
   // Returns how much it took. A shield is no help at all.
-  function strike(enemy, ability, pct, { tick }) {
+  function strike(enemy, ability, pct, { tick, isSpared = false }) {
     const held = (enemy.held ?? 0) * (1 + (ability.stop?.pct ?? 0));
     enemy.held = 0;
-    const info = { source: 'hero', slot: 'ultimate', ability, tick, held };
+    const info = { source: 'hero', slot: 'ultimate', ability, tick, held, isSpared };
     if (enemy.shield > 0) fight.hitShield(enemy, Infinity, info);
     const before = enemy.hp;
     fight.leaveStatuses('ultimate', enemy, ability);

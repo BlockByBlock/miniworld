@@ -66,7 +66,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
-  'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait',
+  'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
   'swift',
 ];
 
@@ -724,6 +724,14 @@ export function createCombat({
       // Some of it may go right through.
       amount = info.source === 'hero' ? Math.round(amount * styles.throughShields()) : 0;
       if (amount <= 0) return;
+    }
+    // The end of an ultimate is still to come, and nobody falls before it. What they were
+    // spared is added to that.
+    if (info.isSpared && amount >= enemy.hp) {
+      const left = Math.max(0, enemy.hp - 1);
+      enemy.held = amount - left;
+      if (left === 0) return;
+      amount = left;
     }
     if (!['foe', 'trap'].includes(info.source)) ultimate.fillFrom(enemy, Math.min(enemy.hp, amount));
     styles.struck(enemy, Math.min(enemy.hp, amount), info);

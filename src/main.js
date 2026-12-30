@@ -64,7 +64,7 @@ import { createKnightProps } from './knight-props.js';
 import { createMageProps } from './mage-props.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
-import { createSeaProps } from './sea-props.js';
+import { SEA_MODELS, createSeaProps } from './sea-props.js';
 import { createUltimateShow } from './ultimate-show.js';
 import { mergeCharacter } from './character-merge.js';
 import { createDropLabel } from './drop-label.js';
@@ -106,6 +106,7 @@ import {
 import {
   browserStorage,
   clearCheckpoint,
+  hasLostSkills,
   hasOutdatedCheckpoint,
   heroChoiceFromCheckpoint,
   readCheckpoint,
@@ -1582,7 +1583,7 @@ function* buildJourney(journey) {
     const { scene, animations } = assets.get('bull');
     huntProps.buildHerd({ scene, clip: animations.find(({ name }) => name === 'Gallop') });
     yield;
-    seaProps.buildAnimals({ ray: assets.get('mantaRay'), shark: assets.get('shark'), dolphin: assets.get('dolphin') });
+    seaProps.buildAnimals(Object.fromEntries(Object.entries(SEA_MODELS).map(([kind, key]) => [kind, assets.get(key)])));
     yield;
   }
   areAllCompanionsBuilt = true;
@@ -1922,7 +1923,7 @@ function arriveInDungeon(checkpoint = null) {
   updateCastBar();
   updateMinimap(0, true);
   if (checkpoint) {
-    setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
+    sayResumed(checkpoint, ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt');
   } else if (state.chapter === 'shore') {
     showDialogue('Guard Elin', `Wren swore they would come back, ${kit.hero.name}. Find out why they never did.`, 5000);
     setToast('The coast road leads down to Saltgrave Shore.', 2600);
@@ -2005,6 +2006,12 @@ function comeHome() {
   });
 }
 
+// Whoever had skills that are no longer there hears why they have points again.
+function sayResumed(checkpoint, place) {
+  if (hasLostSkills(checkpoint, WORLD_DATA)) setToast(`Resumed in ${place}. Some of your skills are gone from the game, and you have their points back. Press K to spend them.`, 6500);
+  else setToast(`Resumed in ${place}.`, 2600);
+}
+
 function resumeInVillage(checkpoint) {
   runTracker.resume(checkpoint.runStats, state.elapsed);
   state.started = true;
@@ -2012,7 +2019,7 @@ function resumeInVillage(checkpoint) {
   state.discoveredRooms = new Set(checkpoint.discoveredRooms);
   applyRunProgress(checkpoint);
   standInVillage();
-  setToast('Resumed in Ravenrest.', 2600);
+  sayResumed(checkpoint, 'Ravenrest');
 }
 
 // In the village in the middle of a run.
@@ -3484,6 +3491,9 @@ function updateWhirl(delta) {
   player.visual.rotation.y = -Math.PI * 4 * left * left;
 }
 
+// As far from a wall or a pillar as a small ray is wide to one side.
+const hasRoomForRay = (x, z) => isWalkablePoint({ x, z, padding: 0.9, navigation });
+
 function updateAbilityVisuals(delta) {
   projectilePool.updateTime(state.elapsed);
   updateSpellProjectiles(delta);
@@ -3503,7 +3513,7 @@ function updateAbilityVisuals(delta) {
     isBowUp: state.combat.bow > 0,
   });
   seaProps.update(delta, player.root, {
-    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius,
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, isOpen: hasRoomForRay,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
@@ -3564,6 +3574,7 @@ function updateBossBar() {
     : boss.shield > 0 ? 'Shielded · break it with 2' : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
   setText(bossNote, note);
   bossBar.classList.toggle('is-casting', Boolean(attack?.shapes));
+  bossBar.classList.toggle('is-faint', ultimateShow.isTowering);
 }
 
 // A chest that has not bitten anyone looks like any other chest.
@@ -4930,8 +4941,9 @@ function* loadModels(keys) {
   linkSharedParts(ASSETS);
   // Put in their hands before the parts are joined, so arms cost no draw call.
   for (const [holder, weapon, hand] of HELD) if (missing.includes(holder)) attachEquipment(assets.get(holder).scene, weapon, hand);
+  const inParts = new Set(Object.values(SEA_MODELS));
   for (const key of missing) {
-    mergeCharacter(assets.get(key).scene);
+    if (!inParts.has(key)) mergeCharacter(assets.get(key).scene);
     yield;
   }
 }
@@ -5218,6 +5230,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer?.setSize(window.innerWidth, window.innerHeight);
   renderer?.setPixelRatio(rendererPixelRatio());
+  // It is empty now, and with a frame cap the next picture may take a moment.
+  if (state.loaded && !renderingPaused) drawGame();
 });
 window.addEventListener('keydown', onKeyDown, { passive: false });
 window.addEventListener('keyup', onKeyUp);

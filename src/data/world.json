@@ -3952,7 +3952,7 @@
               "id": "jawsOfTheStorm", "name": "Jaws of the Storm", "short": "Jaws", "icon": "jawsOfTheStorm",
               "color": "#5fe0ff", "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer",
               "clipSpeed": 1, "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1, "count": 8,
-              "every": 0.5, "drag": 7, "stun": { "seconds": 0.7, "warden": 0.2 }, "again": { "after": 1.1, "pct": 0.45 },
+              "every": 0.5, "drag": 7, "spares": true, "stun": { "seconds": 0.7, "warden": 0.2 }, "again": { "after": 1.1, "pct": 0.45 },
               "description": "An electric water tornado fills the whole room. It drags everyone into the middle, and its lightning hits them {count} times. Then a giant shark bursts up and swallows them all. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
             },
             "skills": [
@@ -3974,7 +3974,7 @@
                 "versions": [
                   {
                     "id": "wall_to_wall", "name": "Wall to Wall",
-                    "text": "Every {stunRay.every} seconds an electric ray as wide as the room glides over your enemies. It hits everyone on a path {stunRay.width} metres wide for {stunRay.damage} damage and stuns them for {stunRay.stun.seconds} seconds.",
+                    "text": "Every {stunRay.every} seconds a giant electric ray glides over your enemies. It hits everyone on a path {stunRay.width} metres wide for {stunRay.damage} damage and stuns them for {stunRay.stun.seconds} seconds.",
                     "levels": [{ "passives": { "stunRay": { "damage": 16, "wardenDamage": 9, "width": 10 } } }]
                   },
                   {
@@ -4095,7 +4095,7 @@
                   {
                     "id": "ten_charges", "name": "Double Battery",
                     "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to {charged.most|1|2|3|4|5|6|7|8|9|ten}.",
-                    "levels": [{ "passives": { "charged": { "through": 0.1, "most": 10 } } }]
+                    "levels": [{ "passives": { "charged": { "most": 10 } } }]
                   },
                   {
                     "id": "nothing_stops_it", "name": "Nothing Stops It",

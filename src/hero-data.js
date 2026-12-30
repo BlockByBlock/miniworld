@@ -98,6 +98,8 @@ const ABILITY_FIELDS = {
   freezeEvery: isCount,
   // How fast it drags everyone into the middle.
   drag: isPositive,
+  // Whether everyone lives to see its last blow.
+  spares: isFlag,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.

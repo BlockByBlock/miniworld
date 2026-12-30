@@ -268,6 +268,27 @@ test('Jaws of the Storm drags everyone to the boss, or else into the middle betw
   assert.ok(kit.abilities.ultimate.again, 'and then the jaws close');
 });
 
+test('nobody falls in the storm before the shark comes, and it takes no less for that', () => {
+  const enemies = [foe(-3, 6, { hp: 5, maxHp: 100 }), foe(3, 6, { hp: 100, maxHp: 100 }), foe(0, 9, { hp: 1e4, maxHp: 1e4, boss: true })];
+  const boss = enemies[2];
+  const fight = arena(having('beastmaster', 'jawsOfTheStorm'), enemies);
+  // A wolf spares nobody.
+  for (const companion of fight.state.companions) companion.down = true;
+  fight.state.combat.charge = 1;
+  fight.use('ultimate');
+  const ability = fight.kit.abilities.ultimate;
+  fight.pass(ability.first + (ability.count - 1) * ability.every + ability.again.after - 0.2);
+  assert.ok(enemies.every(({ dead }) => !dead), 'the storm leaves them all to it');
+  const weak = enemies[0];
+  assert.equal(weak.hp, 1, 'with the last bit of life');
+  fight.pass(0.4);
+  assert.deepEqual(enemies.map(({ dead }) => Boolean(dead)), [true, true, false]);
+  // All of its share, however little was left of them.
+  const all = fight.events.filter(({ type, enemy }) => type === 'enemy-hit' && enemy === weak).reduce((sum, hit) => sum + hit.amount, 0);
+  assert.ok(Math.abs(all - ability.share.foe * 100) < 5, `${all}`);
+  assert.ok(Math.abs(1e4 - boss.hp - ability.share.boss * 1e4) < 10);
+});
+
 test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {
   const fight = room('knight', 'swordStorm');
   fight.use('ultimate');

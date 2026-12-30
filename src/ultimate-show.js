@@ -28,7 +28,7 @@ const LIGHTS = {
   giantsAxe: { sky: 0xc0601c, ground: 0x2c1208, fill: 0.45, moon: 0xffa860, key: 0.5, fog: 0x120702, lamp: 0xff8a3a, power: 46 },
   worldBreaker: { sky: 0x8a2c08, ground: 0xff4208, fill: 0.75, moon: 0xff6a2c, key: 0.35, fog: 0x1c0601, lamp: 0xff5a14, power: 50 },
   wildHunt: { sky: 0x4a88e0, ground: 0x0c1a34, fill: 0.45, moon: 0xb4dcff, key: 0.62, fog: 0x050e20, lamp: 0x8fc8ff, power: 34 },
-  jawsOfTheStorm: { sky: 0x3a8ae0, ground: 0x06202c, fill: 0.46, moon: 0xb8f0ff, key: 0.5, fog: 0x031420, lamp: 0x6fe0ff, power: 42 },
+  jawsOfTheStorm: { sky: 0x3a8ae0, ground: 0x06202c, fill: 0.4, moon: 0xb8f0ff, key: 0.44, fog: 0x031420, lamp: 0x6fe0ff, power: 28 },
   perfectShot: { sky: 0x4a5270, ground: 0x0a0a12, fill: 0.3, moon: 0xfff0c8, key: 0.2, fog: 0x020205, lamp: 0xfff0c0, power: 30 },
 };
 
@@ -680,9 +680,9 @@ export function createUltimateShow({
         // It is gone when the shark comes, so that nothing hides that.
         const wall = { followEye: true, delay, life: bite - delay - 0.15, coarseness: 4 };
         // Thin at its foot and as wide as the room at the top, with a second one inside.
-        volume({ ...wall, radius: reach * 0.16, end: reach * 0.34, height: 9, top: 2.4, twist: 5, spin: 7, rise: 0.8, thickness: 0.62, rim: 0.4, color: 0xe4fbff, deep: 0x1c74c0, alpha: 0.85, additive: 0.45 });
-        volume({ ...wall, radius: reach * 0.1, end: reach * 0.18, height: 10, top: 2.8, twist: 7, spin: -10, rise: 1, thickness: 0.5, color: 0xaef0ff, deep: 0x2a58d8, alpha: 0.6, additive: 0.7 });
-        volume({ ...wall, radius: reach * 0.4, end: reach, height: 1.7, top: 1.05, twist: 4, spin: 4, rise: 0.3, thickness: 0.56, color: 0xd0f4ff, deep: 0x0e4a88, alpha: 0.7, additive: 0.35 });
+        volume({ ...wall, radius: reach * 0.16, end: reach * 0.34, height: 9, top: 2.4, twist: 5, spin: 7, rise: 0.8, thickness: 0.62, rim: 0.4, color: 0xd0f2fc, deep: 0x1c74c0, alpha: 0.85, additive: 0.25 });
+        volume({ ...wall, radius: reach * 0.1, end: reach * 0.18, height: 10, top: 2.8, twist: 7, spin: -10, rise: 1, thickness: 0.5, color: 0xaef0ff, deep: 0x2a58d8, alpha: 0.5, additive: 0.4 });
+        volume({ ...wall, radius: reach * 0.4, end: reach, height: 1.7, top: 1.05, twist: 4, spin: 4, rise: 0.3, thickness: 0.56, color: 0xc0ecfa, deep: 0x0e4a88, alpha: 0.7, additive: 0.2 });
         sigil({ x: 0, z: 0 }, now.fit, SIGIL.cracks, 0x5fe0ff, { followEye: true, delay, appear: 0.8, reveal: REVEAL.spread, life: bite, spin: 0.6, grow: 1, alpha: 0.4, core: 0xffffff });
         // The ray and the dolphins go round and round with it, higher and closer all the time.
         const circle = (kind, start, { far, high, pace, size }) => sea.swim(kind, bite + 0.1, (place, age) => {
@@ -701,6 +701,7 @@ export function createUltimateShow({
         // The camera looks down from not much higher, so a bigger one keeps its tail below.
         const top = Math.min(size * 0.33, SHARK_TOP - size / 2);
         const [early, up] = [0.4, 1.9];
+        now.towersFrom = bite - early;
         sea.swim('shark', bite + up, (place, age) => {
           const share = clamp01((age - bite + early) / (up + early));
           const rise = Math.sin(Math.min(1, share * 1.15) * Math.PI);
@@ -745,7 +746,7 @@ export function createUltimateShow({
           sigil(eye, now.fit, SIGIL.cracks, 0x5fe0ff, { reveal: REVEAL.spread, appear: 0.15, life: 1.4, turn: random(0, TAU), grow: 1, alpha: 0.7, core: 0xe8fbff });
           rocks(eye, 26, { speed: reach * 1.1, lift: 9, size: 0.28, color: 0x7c98a8, glow: 0.2 });
           sparks(at(eye, 0.4), 60, 0xe4faff, { speed: 13, lift: 13, life: 1.1, size: 0.16, fade: 0x3aa0e0 });
-          flash(at(eye, 2), 0x7fd8ff, 1.6);
+          flash(at(eye, 2), 0x7fd8ff, 1);
           for (const enemy of enemies) show.gulped(enemy);
           playSfx('shark-bite');
           playSfx('swallowed');
@@ -753,10 +754,10 @@ export function createUltimateShow({
           return;
         }
         enemies.forEach((enemy, number) => {
-          if ((index + number) % 2 === 0) show.lightning(enemy);
+          if ((index + number) % 2 === 0) show.lightning(enemy, 1, { isBlinding: false });
           else show.arc(eye, enemy);
         });
-        flash(at(eye, 2.4), 0x9fe8ff, 1.4);
+        flash(at(eye, 2.4), 0x9fe8ff, 0.6);
         shake(0.12, 0.8);
         playSfx(index % 2 === 0 ? 'thunder' : 'spark');
       },
@@ -834,6 +835,10 @@ export function createUltimateShow({
   }
 
   return {
+    // Whether something stands so high that it needs the top of the picture.
+    get isTowering() {
+      return Boolean(now?.towersFrom) && now.time > now.towersFrom;
+    },
     // What the room is lit with, or null when it has its own light.
     get light() {
       return now ? LIGHTS[now.look] : null;

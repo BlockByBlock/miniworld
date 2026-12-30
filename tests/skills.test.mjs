@@ -1627,6 +1627,25 @@ test('Beastmaster, Aqua Master: a dolphin dives into the biggest crowd by itself
   assert.equal(shocked.count('overloads'), 1);
 });
 
+test('Beastmaster, Aqua Master: the ray and the dolphin never come at the same moment, and both keep their pace', () => {
+  for (const learned of [['stun_ray', 'dolphin_dive'], ['stun_ray', 'dolphin_dive', 'dolphin_dive'], ['stun_ray', 'stun_ray', 'dolphin_dive'], ['stun_ray', 'stun_ray', 'dolphin_dive', 'dolphin_dive']]) {
+    const fight = alone(hunter(...learned), [tank(0, 5, { awake: true })]);
+    const { stunRay, dive } = fight.kit.passives;
+    const came = [];
+    for (let time = 0; time < 84; time += 0.1) {
+      const before = ['ray-glides', 'dolphin-dives'].map((type) => fight.count(type));
+      fight.pass(0.1);
+      ['ray-glides', 'dolphin-dives'].forEach((type, index) => { if (fight.count(type) > before[index]) came.push({ type, time }); });
+    }
+    assert.equal(came[0].type, 'ray-glides');
+    for (let index = 1; index < came.length; index += 1) assert.ok(came[index].time - came[index - 1].time > 1.85, `${learned}: ${came[index - 1].time} and ${came[index].time}`);
+    if (stunRay.every === dive.every) assert.ok(Math.abs(came[1].time - dive.every / 2) < 0.25, 'half a beat later');
+    for (const [type, { every }] of [['ray-glides', stunRay], ['dolphin-dives', dive]]) {
+      assert.ok(Math.abs(came.filter((one) => one.type === type).length - 84 / every) <= 1.6, `${learned}: ${type} came ${came.filter((one) => one.type === type).length} times`);
+    }
+  }
+});
+
 test('Beastmaster, Aqua Master: the third shock on the same enemy explodes', () => {
   const [target, close, away] = [tank(0, 5), tank(2.7, 5), tank(9, 5)];
   const shocks = (entry) => {
@@ -1673,7 +1692,9 @@ test('Beastmaster, Aqua Master: Charges make every blow harder, and take it thro
   near(shot('charged_up', 5, 1e5).amount, plain * (1 + charged.pct * 5) * charged.through * 5);
   const whole = shot('charged_up.nothing_stops_it', 5, 1e5);
   about(whole.amount, shot('charged_up.nothing_stops_it', 5).amount, 'no shield is any use');
-  const ten = shot('charged_up.ten_charges', 9).fight;
+  const battery = shot('charged_up.ten_charges', 9);
+  assert.equal(battery.charged.through, alone(upTo('beastmaster', 'charged_up', 2), []).kit.passives.charged.through, 'and each of them is worth as much as before');
+  const ten = battery.fight;
   assert.deepEqual([ten.state.combat.charges, ten.count('fully-charged')], [10, 1]);
 });
 

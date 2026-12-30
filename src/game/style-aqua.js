@@ -18,6 +18,9 @@ const GLIDE_METERS = 22;
 const GLIDE_BEHIND = 5;
 // From the moment a dolphin breaks out of the ground until it comes down.
 const DIVE_SECONDS = 0.6;
+// After a ray or a dolphin that comes by itself, the next one waits this long, or the big
+// one would hide the other.
+const SEA_PAUSE_SECONDS = 2;
 // Between the last shock and the explosion.
 const OVERLOAD_SECONDS = 0.12;
 const FALL_SECONDS = 0.32;
@@ -33,6 +36,11 @@ export const createAquaState = () => ({
   rayWait: 0,
   diveWait: 0,
   zapWait: 0,
+  // Until one of the two may come after the other, and how long each has waited for that.
+  seaPause: 0,
+  isSeaAwake: false,
+  rayLate: 0,
+  diveLate: 0,
   // Shots since the last one that was a shark, and attacks since the last trident.
   dryShots: 0,
   waves: 0,
@@ -196,22 +204,39 @@ export function createAquaStyles({
 
   // --- time goes by ---------------------------------------------------------------------
 
+  // Whether it is time for the ray or the dolphin. Whoever had to wait for the other comes
+  // that much sooner the next time, so that both keep their pace.
+  function takesTurn(wait, late, every) {
+    const combat = now();
+    if (combat[wait] > 0) return false;
+    if (combat.seaPause > 0) {
+      combat[late] += LOOK_SECONDS;
+      return false;
+    }
+    combat[wait] = every - combat[late];
+    combat[late] = 0;
+    combat.seaPause = SEA_PAUSE_SECONDS;
+    return true;
+  }
+
   // What the animals do by themselves, as long as there is somebody to fight.
   function swimOn() {
     const combat = now();
     const { stunRay, dive: diving, rayGuard } = passives();
     if (!stunRay && !diving && !rayGuard) return;
     const enemies = awake();
-    if (enemies.length === 0) return;
-    if (stunRay && combat.rayWait === 0) {
-      combat.rayWait = stunRay.every;
+    if (enemies.length === 0) {
+      combat.isSeaAwake = false;
+      return;
+    }
+    if (stunRay && takesTurn('rayWait', 'rayLate', stunRay.every)) {
+      // When a fight begins both are ready, and the dolphin comes half a beat later.
+      if (diving && !combat.isSeaAwake) combat.diveWait = Math.max(combat.diveWait, diving.every / 2);
       // Whoever the hero is fighting, or else whoever is closest.
       glide(enemies.find(({ id }) => id === combat.streakId) ?? enemies[0]);
     }
-    if (diving && combat.diveWait === 0) {
-      combat.diveWait = diving.every;
-      dive(enemies);
-    }
+    if (diving && takesTurn('diveWait', 'diveLate', diving.every)) dive(enemies);
+    combat.isSeaAwake = true;
     if (rayGuard && combat.zapWait === 0) {
       const near = enemies.filter((enemy) => distanceBetween(heroSpot(), positionOf(enemy)) <= rayGuard.radius);
       if (near.length === 0) return;

@@ -1275,6 +1275,12 @@ kbd {
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+
+/* Something huge rises behind it. */
+.boss-bar.is-faint {
+  opacity: 0.12;
 }
 
 .boss-portrait {

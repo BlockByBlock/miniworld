@@ -591,7 +591,7 @@ export function createCombatShow({
 
     'dolphin-dives'({ target, from, seconds }) {
       sea.dive({ target, from, seconds });
-      show.dolphinRose(from, target.root.position);
+      show.dolphinRose(from, target.root.position, seconds);
       playSfx('dolphin');
     },
 
