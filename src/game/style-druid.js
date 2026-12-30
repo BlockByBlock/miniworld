@@ -289,7 +289,7 @@ export function createDruidStyles({
   function stayOn() {
     const { longDay } = passives();
     const { ultimate } = now();
-    if (longDay && ultimate) ultimate.extra = Math.min(longDay.most, ultimate.extra + longDay.seconds);
+    if (longDay && ultimate) ultimate.extra = Math.min(fight.mostExtra(), ultimate.extra + longDay.seconds);
   }
 
   const plates = () => (now().plates > 0 ? fight.abilityFor('guard') : null);

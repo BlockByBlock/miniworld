@@ -4,12 +4,13 @@ import {
   ABILITY_SLOTS, SLOT_KEYS, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, formKey, hasForm, isAsleep, isMastered,
+  ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, hasForm, isAsleep, isMastered,
   learnBlock, nextCost, nextEntries, pointsForUltimate, pointsIn, pointsToOpen, skillLevel, styleBranch, ultimateBlock, versionOf,
 } from './game/skill-tree.js';
 
 const countOf = (points) => `${points} ${points === 1 ? 'point' : 'points'}`;
 const morePoints = (points) => `${points} more ${points === 1 ? 'point' : 'points'}`;
+const percent = (share) => `${Math.round(share * 1000) / 10}%`;
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
 function button(className, id, onClick, text) {
@@ -577,7 +578,7 @@ export function createHeroScreen({
     const tile = opener('skill-tile', `form-${body}`);
     const ring = element('span', 'skill-ring has-key');
     ring.append(icon(body));
-    tile.append(ring, element('strong', '', kit.hero.forms[body].name), element('kbd', '', formKey(kit.hero, kit.learned, form)));
+    tile.append(ring, element('strong', '', kit.hero.forms[body].name), element('kbd', '', form.key));
     if (canChooseHero) return tile;
     tile.classList.toggle('is-learned', isMine);
     tile.classList.toggle('is-waiting', !isMine && blockOf(context, body) !== null);
@@ -608,15 +609,15 @@ export function createHeroScreen({
     const reason = blockOf({ kit, ...context }, body);
     const actions = element('div', 'skill-actions');
     const hurdle = reason === 'no-points' ? 'You have no points left.'
-      : reason === 'needs-form' ? `Learn the ${kit.hero.forms[formBefore(kit.hero, form).body].name} first.` : null;
+      : reason === 'other-egg' ? 'You raise another egg in this run.'
+        : reason === 'needs-form' ? `Learn the ${kit.hero.forms[formBefore(kit.hero, form).body].name} first.` : null;
     if (paid < cost) {
-      if (cost > 1) actions.append(element('span', '', `${paid} of ${countOf(cost)} paid. You can pay them one by one.`));
       if (hurdle) actions.append(element('em', '', hurdle));
       const learn = button('skill-learn', `skill-${body}`, () => {
         refusal = hurdle;
         if (reason === null) onLearn(body);
         refresh();
-      }, cost > 1 ? 'Put a point in' : `Learn the ${name}`);
+      }, form.egg ? 'Feed the egg' : `Learn the ${name}`);
       learn.append(' ', element('span', '', countOf(1)));
       learn.dataset.learn = body;
       learn.setAttribute('aria-disabled', String(reason !== null));
@@ -634,16 +635,27 @@ export function createHeroScreen({
     return actions;
   }
 
+  // How full its egg is, and what that gives.
+  function eggNote({ kit }, { body, cost, egg }) {
+    const paid = skillLevel(kit.learned, body);
+    const node = element('div', 'egg-note');
+    node.append(bar('egg-track', paid / cost), element('strong', '', `${paid} / ${cost}`));
+    const what = (points) => (egg.damagePct ? `${percent(egg.damagePct * points)} more damage` : `${percent(egg.armorPct * points)} less damage taken`);
+    node.append(element('p', 'hero-note', `${paid > 0 && paid < cost ? `The egg on your back gives you ${what(paid)} now, in every body. ` : ''}It hatches with ${countOf(cost)}, as many at a time as you like. Until then each of them gives you ${what(1)}. You can raise only one egg in a run.`));
+    return node;
+  }
+
   // What one animal can do: three keys, and three things that need none.
   function formPanel(context, branch, form) {
     const { kit, canChooseHero } = context;
     const own = kitOf(context, form);
-    const key = formKey(kit.hero, kit.learned, form);
+    const { key } = form;
     const node = openPanel(branch.ultimate.color, own.form.name, icon(form.body), `${branch.name}, key ${key}`);
     node.append(movesOf(own.chain, { named: true }), element('span', 'skill-text', own.abilities.attack.description));
     const list = giftsOf(own, form);
     if (list.childElementCount > 0) node.append(list);
-    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. Animals grow stronger with your level, so they need no more points.`));
+    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for the next ${NUMBERS[form.lasts.rest]}.` : ''}`));
+    if (form.egg && !hasForm(kit.learned, form)) node.append(eggNote(context, form));
     if (!canChooseHero) node.append(formActions(context, form));
     return node;
   }
@@ -726,7 +738,7 @@ export function createHeroScreen({
     const start = `Kills give experience, and every level gives ${NUMBERS[heroes.pointsPerLevel] ?? heroes.pointsPerLevel} points to spend here.`;
     const end = `At level ${ULTIMATE_LEVEL} a branch with ${pointsForUltimate(hero.tree[0])} points in it unlocks its ultimate, on key ${SLOT_KEYS.ultimate}. You get one of the three, for the whole run. Each run starts fresh.`;
     if (hero.tree.some(({ forms }) => forms)) {
-      return `${start} They go into what you can do on two feet, or into animals to turn into as often as you like. Animals grow stronger with your level, so you only pay for them once. ${end}`;
+      return `${start} They go into what you can do on two feet, or into animals to turn into as often as you like. Animals grow stronger with your level. The ancient ones hatch from an egg, which you feed with points. ${end}`;
     }
     return `${start} The branch with the most of them decides how you fight with key 1. Every skill has ${NUMBERS[VERSION_LEVEL]} levels, and the last one is a choice of two. Points in a branch open its next row. ${end}`;
   }

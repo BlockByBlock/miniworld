@@ -303,7 +303,8 @@ test('every hero has time to react to a cast and interrupt it', () => {
     for (const [key, seconds, distance] of casts) {
       const flight = interrupt.projectile ? projectileFlightSeconds(interrupt.projectile, distance) : 0;
       // Some have to take a few steps before they can reach the caster.
-      const walk = Math.max(0, distance - interrupt.range) / WORLD_DATA.player.speed;
+      // And some reach everyone around them.
+      const walk = Math.max(0, distance - (interrupt.range || interrupt.radius)) / WORLD_DATA.player.speed;
       const spare = seconds - interrupt.windup - flight - walk;
       assert.ok(spare >= 0.4, `${key} leaves the ${name} ${spare.toFixed(2)} s to react at its full range`);
     }

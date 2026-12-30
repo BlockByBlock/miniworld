@@ -67,6 +67,9 @@ const ABILITY_FIELDS = {
   stun: statusEffect,
   pin: statusEffect,
   slowSeconds: isPositive,
+  // A zone that is only a ring, and holds everyone once who comes into it.
+  inner: isPositive,
+  snags: statusEffect,
   expose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive), max: optional(isPositive) }),
   burn: wound({ adds: optional(isFlag) }),
   bleed: wound(),
@@ -102,7 +105,7 @@ const ABILITY_FIELDS = {
   drag: isPositive,
   // Whether everyone lives to see its last blow.
   spares: isFlag,
-  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
+  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive), longest: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.
   lifestealPct: isPositive,
@@ -331,7 +334,7 @@ const PASSIVE_FIELDS = {
   // break, except for a boss's. And each blow in a row hurts less than the last.
   // A body that lasts longer with every blow it takes, that hurts whoever comes close to
   // land one, and that no single blow does much to.
-  longDay: shape({ seconds: isPositive, most: isPositive }),
+  longDay: shape({ seconds: isPositive }),
   spikedBack: blow({ radius: isPositive }),
   thickAsStone: shape({ pct: isShare }),
   stillAngry: shape({ pct: isPositive, seconds: isPositive }),
@@ -394,7 +397,12 @@ const TRAIT = shape({ name: isText, icon: isText, text: isText, passives: isReco
 // What a path makes of the hero, from this level on, and on which key.
 const FORM_FIELDS = {
   body: isText,
+  key: (value) => ['6', '7', '8'].includes(value),
   cost: isCount,
+  // What an egg gives with every point in it, until it hatches.
+  egg: shape({ damagePct: optional(isShare), armorPct: optional(isShare) }),
+  // For so many seconds of one fight, and then not in the next few.
+  lasts: shape({ seconds: isPositive, rest: isCount }),
   maxHpPct: isPositive,
   damagePct: isPositive,
   armorPct: isShare,
@@ -597,8 +605,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (!BODY(body)) errors.add(`${path}.forms.${name}`, 'has an invalid value');
       else checkAsset(`${path}.forms.${name}.assetKey`, body.assetKey);
     }
-    // The heal is everyone's, and the other numbered slots come from the tree.
-    checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard', 'signature'], 'unknown ability slot', errors);
+    // The heal is everyone's, but for whoever has one of their own, and the other numbered
+    // slots come from the tree.
+    checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'heal', 'guard', 'signature'], 'unknown ability slot', errors);
     let complete = true;
     for (const branch of hero.tree) {
       checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
@@ -610,7 +619,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       bodiesOf(branch).forEach((form, index) => {
         const isGreat = form === branch.great;
         const where = `${path}.tree.${branch.name}.${isGreat ? 'great' : `forms[${index}]`}`;
-        checkFields(where, form, FORM_FIELDS, isGreat ? ['body'] : ['body', 'cost'], errors);
+        checkFields(where, form, FORM_FIELDS, isGreat ? ['body'] : ['body', 'key', 'cost'], errors);
+        if (form.egg && index === 0) errors.add(`${where}.egg`, 'needs an animal before it, to carry it');
         if (!Object.hasOwn(bodies, form.body)) errors.add(`${where}.body`, `unknown form ${form.body}`);
         if (ids.includes(form.body)) errors.add(`${where}.body`, 'has the name of a skill');
         checkNames(`${where}.abilities`, form.abilities ?? {}, SKILL_SLOTS.filter((slot) => !['attack', 'heal'].includes(slot)), 'unknown ability slot', errors);

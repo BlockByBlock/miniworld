@@ -132,7 +132,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
       for (const [pick, form] of bodies.entries()) {
         const relic = relics[fights % relics.length];
         fights += 1;
-        const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: 300 * 10 ** index, maxHp: 1e5 }));
+        const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: (branch.forms ? 900 : 300) * 10 ** index, maxHp: branch.forms ? 1e6 : 1e5 }));
         for (const enemy of enemies) embody(enemy);
         const learned = skills.flatMap(({ id, versions }) => [id, id, ...versions.slice(pick, pick + 1).map((version) => `${id}.${version.id}`)]);
         const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });

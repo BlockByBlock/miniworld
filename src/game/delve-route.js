@@ -234,11 +234,13 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
     if (health < 0.4 && player.drafts > 0) core.drink();
-    // The first animal for one or two, and the second one for a crowd.
-    const wanted = forms[foes.length > 2 ? forms.length - 1 : 0]?.body;
-    if (wanted && wanted !== kit.form?.body && core.changeForm(wanted).ok) {
-      kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal: wanted });
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    const isWorthIt = foes.length > 2 || foes.some(({ boss, champion }) => boss || champion);
+    for (const { body, lasts } of [...forms].reverse()) {
+      if (body === view.effects.animal || (!lasts || isWorthIt) && core.changeForm(body).ok) break;
     }
+    const { animal } = core.describe().effects;
+    if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });
     const distance = distanceTo(foes[0]);
     let recovery = 0;
     const isUsed = [

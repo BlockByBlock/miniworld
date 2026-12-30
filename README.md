@@ -15,8 +15,8 @@ takes about half an hour.
   for the rest of the run. Nobody can afford them all, so two runs with the same hero differ.
 - **One ultimate per run** ends a fight on its own: the sky falls, time stops, or a pack of
   ghosts runs through the room. Each hero has three, and unlocks one of them at level 13.
-- **The Druid turns into animals** in the middle of a fight: a wolf and a raptor, or a bull
-  and a Triceratops, each with keys of its own.
+- **The Druid turns into animals** in the middle of a fight: a wolf, a bull, and a raptor or a
+  Triceratops out of an egg, each with keys of its own.
 - **The Bell Hub** opens into two side wings. Take them in either order; the one
   you leave for last grows stronger. Each ends with a boss, a seal, and a gate
   back to the hub, and both seals open the north and the Warden's Keep.
@@ -90,17 +90,21 @@ Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts
 The Druid (100) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
 
-| Branch | First animal, one point | Ancient animal, eight points | Ultimate, from level 13 |
+| Branch | First animal, one point | Ancient animal, an egg of 12 points | Ultimate, from level 13 |
 | --- | --- | --- | --- |
-| Predator | Wolf: best alone, and against bosses | Raptor: knocks down a crowd and tears through it | T. rex: made to end a boss |
-| Guardian | Bull: fights best when it is hurt | Triceratops: hardly anything gets past its crest from in front | Stegosaurus: holds a whole room, and outlasts a boss |
+| Predator | Key `6`, wolf: best alone, and against bosses | Key `8`, raptor: knocks down a crowd and tears through it | T. rex: made to end a boss |
+| Guardian | Key `7`, bull: fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: holds a whole room, and outlasts a boss |
 
-A key turns you into its animal, and the same key turns you back. You keep both animals and
-can change every three seconds. Each has its own keys, which go on getting ready while you are
-something else, and its own strengths that need no key. The keys are `7` and `8`,
-and `9` and `0` for whoever learns the animals of both branches. You can pay for an ancient
-animal point by point, and it needs the first one. After that animals grow stronger with your
-level. Most skills of the third branch, Nature, are still to come.
+A key turns you into its animal, and the same key turns you back. You can change every three
+seconds, and the keys of each body go on getting ready while you are in another. What you cast
+on two feet goes on under an animal, too. Animals grow stronger with your level.
+
+With the first animal of a branch you find an egg, and carry it on your back. Every point you
+feed it makes you a little stronger: 2.5% more damage for the raptor's, 2% less damage taken for
+the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
+in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40
+seconds at most, and then rests for two. The passives of the third branch, Nature, are still to
+come.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`

@@ -512,11 +512,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.34, gain: 0.05, frequency: 620 } },
     { tone: { frequency: 92, endFrequency: 46, duration: 0.42, gain: 0.05, type: 'triangle' } },
   ],
-  moonbeam: [
-    { tone: { frequency: 660, endFrequency: 990, duration: 0.5, gain: 0.026, type: 'sine' } },
-    { tone: { frequency: 120, endFrequency: 50, duration: 0.5, gain: 0.05, type: 'sine' } },
-    { noise: { duration: 0.2, gain: 0.03, frequency: 3200 } },
-  ],
   grove: [
     { tone: { frequency: 392, endFrequency: 523, duration: 0.5, gain: 0.024, type: 'sine' } },
     { tone: { frequency: 587, endFrequency: 784, duration: 0.7, gain: 0.02, type: 'triangle' } },
@@ -585,6 +580,10 @@ export const SFX_RECIPES = {
   skewer: [
     { tone: { frequency: 420, endFrequency: 140, duration: 0.2, gain: 0.06, type: 'sawtooth' } },
     { noise: { duration: 0.22, gain: 0.07, frequency: 800 } },
+  ],
+  'egg-cracks': [
+    { noise: { duration: 0.05, gain: 0.06, frequency: 3200 } },
+    { tone: { frequency: 520, endFrequency: 780, duration: 0.22, gain: 0.04, type: 'triangle' } },
   ],
   'hoof-stomp': [
     { tone: { frequency: 90, endFrequency: 34, duration: 0.42, gain: 0.1, type: 'sine' } },

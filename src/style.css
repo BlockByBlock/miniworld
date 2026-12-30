@@ -3053,6 +3053,33 @@ kbd {
   color: #10131d;
 }
 
+/* How full the egg of an ancient animal is. */
+.egg-note {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.egg-note p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.egg-track {
+  display: block;
+  overflow: hidden;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.egg-track i {
+  display: block;
+  height: 100%;
+  background: var(--branch-color);
+}
+
 .skill-last {
   color: var(--last-run);
   font-size: 13px;

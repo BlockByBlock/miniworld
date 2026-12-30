@@ -16,7 +16,7 @@ import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
 } from './lines.js';
 import { needsTarget } from './heroes.js';
-import { formsOpen } from './skill-tree.js';
+import { formOf, formsOpen } from './skill-tree.js';
 import {
   WOUNDS, advanceWound, clearStatuses, exposureOf, wound,
 } from './statuses.js';
@@ -100,6 +100,10 @@ export function createCombatState() {
     // body they are not in still have to wait.
     animal: null,
     resting: {},
+    // The great power of an ancient animal: how many seconds of it are left in this fight, or
+    // null before anybody has used any, and how many fights it has to rest after that.
+    ancientLeft: null,
+    ancientRest: 0,
   };
 }
 
@@ -156,6 +160,7 @@ export function createCombat({
       hit,
       strikeAgain: strikeAll,
       freeze,
+      root,
       release,
       healHero,
       aim: (slot) => (needsTarget(abilityFor(slot)) ? pickTarget(slot, focus) : null),
@@ -179,6 +184,7 @@ export function createCombat({
       strikeAt,
       damageEnemy,
       isSparing: () => ultimate.isSparing(),
+      mostExtra: () => ultimate.mostExtra(),
       wound,
       freeze,
       root,
@@ -378,6 +384,7 @@ export function createCombat({
         break;
       case 'zone':
         leaveZone(cast, target);
+        if (slot === 'heal') spreadFrost();
         break;
       case 'heal':
         healHero(state.playerMaxHp * ability.healPct, ability.name, { countsForDeed: true });
@@ -592,7 +599,7 @@ export function createCombat({
   // What makes everything the hero does hit harder right now.
   function heroBonus() {
     const { passives } = getKit();
-    let bonus = giftOf('damagePct') + styles.power() + (getKit().form?.damagePct ?? 0);
+    let bonus = giftOf('damagePct') + styles.power() + (getKit().egg?.damagePct ?? 0);
     if (passives.lowHealthPowerPct) bonus += passives.lowHealthPowerPct * Math.min(1, hurtShare() / (passives.lowHealthFullAt ?? 1));
     return bonus;
   }
@@ -612,7 +619,9 @@ export function createCombat({
     const ward = getState().playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
     const gear = getGear().damage[slot] ?? 1;
     const bonus = extra + (blow.damagePct ?? 0) + heroBonus() + targetBonus(enemy, blow, slot) + styles.bonusFor(ability);
-    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * gear * power;
+    // The body the hero is in makes all of it stronger.
+    const body = 1 + (getKit().form?.damagePct ?? 0);
+    return (enemy.boss ? blow.wardenDamage : blow.damage) * body * (1 + bonus) * ward * gear * power;
   }
 
   // One blow against one enemy. `blow` is the ability, or the part of it that hits,
@@ -802,6 +811,7 @@ export function createCombat({
     state.signatureUnlocked = true;
     styles.rest();
     revive();
+    restAncient();
     emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
   }
@@ -862,11 +872,44 @@ export function createCombat({
   // The animals the hero has learned to turn into.
   const formsNow = () => formsOpen(getKit().hero, getState().learned ?? []);
 
+  // How long the hero can be in this body, or null for as long as they like.
+  const limitOf = (body) => formOf(getKit().hero, body)?.lasts ?? null;
+
+  // It only counts while there is somebody to fight.
+  function tickAncient(delta) {
+    const { combat } = getState();
+    const limit = limitOf(combat.animal);
+    if (!limit || !living().some(({ awake }) => awake)) return;
+    combat.ancientLeft = Math.max(0, (combat.ancientLeft ?? limit.seconds) - delta);
+    if (combat.ancientLeft === 0 && !styles.isBusy()) calmDown();
+  }
+
+  // Back to two feet, whether the hero likes it or not.
+  function calmDown() {
+    setAnimal(null);
+    emit('changed-form', { form: null, isOver: true });
+  }
+
+  // One fight is over. Whoever was ancient in it needs a few without it.
+  function restAncient() {
+    const { combat } = getState();
+    const { ultimate: under } = combat;
+    if (combat.ancientLeft === null && !limitOf(combat.animal)) {
+      combat.ancientRest = Math.max(0, combat.ancientRest - 1);
+      return;
+    }
+    const used = getKit().hero.tree.flatMap(({ forms = [] }) => forms).find(({ lasts }) => lasts);
+    Object.assign(combat, { ancientLeft: null, ancientRest: used?.lasts.rest ?? 0 });
+    if (under?.former && limitOf(under.former.animal)) under.former.animal = null;
+    if (limitOf(combat.animal)) calmDown();
+  }
+
   // Why the hero cannot take this shape right now, or null when they can.
   function changeBlock(body) {
     const { combat } = getState();
     if (body !== combat.animal && !formsNow().some((form) => form.body === body)) return 'not-learned';
     if (combat.ultimate || styles.isBusy()) return 'under-way';
+    if (body !== combat.animal && limitOf(body) && (combat.ancientRest > 0 || combat.ancientLeft === 0)) return 'resting';
     return combat.changeWait > 0 ? 'cooldown' : null;
   }
 
@@ -966,7 +1009,7 @@ export function createCombat({
   // The same, for what only protects the hero.
   function heroDefence() {
     const frenzied = getState().combat.frenzy > 0 ? getKit().abilities.signature.damageTakenMult ?? 1 : 1;
-    return frenzied * (1 - styles.armorPct()) * (1 - (getKit().form?.armorPct ?? 0)) * (1 - getGear().shelterPct);
+    return frenzied * (1 - styles.armorPct()) * (1 - (getKit().form?.armorPct ?? 0)) * (1 - (getKit().egg?.armorPct ?? 0)) * (1 - getGear().shelterPct);
   }
 
   // Everyone an enemy may attack. Next to one that calls for attention, only that one,
@@ -1131,7 +1174,7 @@ export function createCombat({
       hit(cast, target);
       return;
     }
-    if (under) under.extra += ability.seconds;
+    if (under) under.extra = Math.min(ultimate.mostExtra(), under.extra + ability.seconds);
     damageEnemy(target, target.hp, { source: 'hero', slot, ability });
   }
 
@@ -1291,6 +1334,7 @@ export function createCombat({
     lasting.tickZones(delta);
     styles.tick(delta);
     ultimate.tick(delta);
+    tickAncient(delta);
   }
 
   function regenerate(delta) {

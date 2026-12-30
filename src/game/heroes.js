@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, eggOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, then what a run
@@ -83,7 +83,7 @@ const flatten = ({
 }) => ({ ...abilities, ...passives, ...companionStats, ...style });
 
 function startingAbilities(heroes, hero) {
-  return { ...hero.abilities, heal: heroes.heal };
+  return { heal: heroes.heal, ...hero.abilities };
 }
 
 // What a skill does at one of its levels, for a hero of this strength, on top of
@@ -148,7 +148,7 @@ export function resolveKit(heroes, choice) {
     });
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it.
-  const abilities = form ? { attack: barePaws(branch.style), heal: heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
+  const abilities = form ? { attack: barePaws(branch.style), heal: hero.abilities.heal ?? heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
   for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
@@ -193,12 +193,22 @@ export function resolveKit(heroes, choice) {
     for (const field of ['damage', 'wardenDamage']) if (body[field]) body[field] *= 1 + damagePct;
     return [kind, body];
   }));
+  // What grows on the hero's back helps in every body, a little more with each point.
+  const carried = eggOf(hero, learned);
+  const egg = carried && {
+    body: carried.form.body,
+    paid: carried.paid,
+    cost: carried.form.cost,
+    damagePct: (carried.form.egg.damagePct ?? 0) * carried.paid,
+    armorPct: (carried.form.egg.armorPct ?? 0) * carried.paid,
+  };
   return {
     heroId,
     hero,
     learned,
     ultimateId,
     level,
+    egg,
     abilities: sheet.abilities,
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,

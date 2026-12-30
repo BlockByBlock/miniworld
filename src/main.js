@@ -25,6 +25,7 @@ import {
   createFloorSigils,
 } from './crypt-atmosphere.js';
 import { createClickMarkers } from './click-marker.js';
+import { createDruidEgg } from './druid-egg.js';
 import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
@@ -127,7 +128,7 @@ import {
 import { pointAlong } from './game/lines.js';
 import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
-  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, formKey, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
+  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, eggOf, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
   leastForUltimate, progressFrom, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './game/skill-tree.js';
 import {
@@ -664,6 +665,7 @@ let knightProps = null;
 let mageProps = null;
 let huntProps = null;
 let seaProps = null;
+let druidEgg = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -821,6 +823,7 @@ function syncHeroPresentation() {
     else delete slot.dataset.level;
   }
   syncFormSlots();
+  syncEgg();
   // One point may be left over that is not enough for anything.
   const left = canLearnMore(kit.hero, { learned: state.learned, points: progress.points }) ? pointsLeft() : 0;
   heroButtonLabel.textContent = kit.hero.name;
@@ -842,7 +845,7 @@ function syncFormSlots() {
     const isNow = kit.form?.body === form.body;
     const { name } = kit.hero.forms[form.body];
     slot.dataset.form = form.body;
-    const key = formKey(kit.hero, state.learned, form);
+    const { key } = form;
     slot.dataset.key = key;
     slot.querySelector('kbd').textContent = key;
     showAbility(slot, {
@@ -862,6 +865,17 @@ function buildHeroActors() {
     actor.root.removeFromParent();
     heroActors.set(heroId, actor);
   }
+}
+
+// The egg on the back of whoever raises one, in whichever body.
+function syncEgg() {
+  const egg = eggOf(kit.hero, state.learned);
+  if (!egg || !player) {
+    druidEgg.wear(null);
+    return;
+  }
+  const { color } = kit.hero.tree.find(({ forms }) => forms?.includes(egg.form)).ultimate;
+  druidEgg.wear(player, { share: egg.paid / egg.form.cost, color });
 }
 
 // The animals they can turn into, as soon as their models are there.
@@ -885,7 +899,9 @@ function syncBody({ atOnce = false } = {}) {
   stopWhirl();
   // The flash of a hit belongs to the coat it began on.
   hitFlash?.clear();
-  if (!player.takeShape(own) || atOnce) return;
+  if (!player.takeShape(own)) return;
+  syncEgg();
+  if (atOnce) return;
   spellShow.changedShape(player.root.position, player.height * 0.7);
   playSfx('change-shape');
 }
@@ -982,7 +998,8 @@ function learnSkill(entry) {
   playSfx('earned');
   spellShow.earned(player.root.position, kit.hero.color);
   const form = formOf(kit.hero, entry);
-  if (form && hasForm(state.learned, form)) queueToast(`You can become a ${kit.hero.forms[entry].name} now: press ${formKey(kit.hero, state.learned, form)}.`, 4200);
+  if (form?.egg && !hasForm(state.learned, form)) playSfx('egg-cracks');
+  if (form && hasForm(state.learned, form)) queueToast(`${form.egg ? 'The egg hatches. ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }
 
@@ -1502,6 +1519,7 @@ function buildVillage() {
   mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
   seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
+  druidEgg = createDruidEgg({ parent: combatFxRoot });
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
@@ -4199,7 +4217,7 @@ function aimFor(slot) {
 
 // What a spell sounds like while it gathers strength.
 const CAST_SOUNDS = {
-  heal: 'heal', ward: 'ward', brambles: 'thorn', roots: 'thorn', crushingRoots: 'thorn', healingGrove: 'thorn', moonbeam: 'pulse', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+  heal: 'heal', ward: 'ward', entangle: 'thorn', thornHedge: 'thorn', brambles: 'thorn', crushingRoots: 'thorn', healingGrove: 'thorn', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
 };
 const EARLY_PRESS_SECONDS = 0.45;
 
@@ -4210,6 +4228,7 @@ function useAction(slot, target = aimFor(slot)) {
   const ability = combat.abilityFor(slot);
   if (!ability) {
     if (kit.form) setToast(`The ${kit.form.name.toLowerCase()} has nothing on key ${SLOT_KEYS[slot]} yet.`, 1600);
+    else if (slot === 'guard' && kit.hero.forms) setToast(`Key ${SLOT_KEYS.guard} is for your animals.`, 1600);
     else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (heroProgress().level < ULTIMATE_LEVEL) setToast(`Your ultimate for key ${SLOT_KEYS.ultimate} unlocks at level ${ULTIMATE_LEVEL}.`, 1800);
@@ -4323,11 +4342,28 @@ function useForm(body) {
     setToast('Not in the village. You would scare the chickens.', 1600);
     return;
   }
-  if (combat.changeBlock(body) === 'cooldown') {
+  const block = combat.changeBlock(body);
+  if (block === 'resting') {
+    const { ancientRest } = state.combat;
+    const { name } = kit.hero.forms[body];
+    setToast(ancientRest > 0 ? `The ${name} rests for ${ancientRest === 1 ? 'one more fight' : `${ancientRest} more fights`}.` : `The ${name} has given all it had in this fight.`, 1600);
+    return;
+  }
+  if (block === 'cooldown') {
     setToast(`You can change again in ${state.combat.changeWait.toFixed(1)}s.`, 1000);
     return;
   }
   formAhead = { body, left: FORM_PATIENCE_SECONDS };
+}
+
+// What stands under the key of an animal. The ancient ones do not last.
+function formWords(body) {
+  const form = formOf(kit.hero, body);
+  if (!form) return '';
+  const { ancientLeft, ancientRest, animal } = state.combat;
+  if (form.lasts && ancientRest > 0) return ancientRest === 1 ? '1 FIGHT' : `${ancientRest} FIGHTS`;
+  if (form.lasts && ancientLeft !== null) return `${Math.ceil(ancientLeft)}s LEFT`;
+  return animal === body ? 'BACK' : 'CHANGE';
 }
 
 function updateForm(delta) {
@@ -4340,6 +4376,7 @@ function updateForm(delta) {
     slot.classList.toggle('is-cooling', wait > 0);
     setVariable(slot, '--cd-fill', `${(wait / CHANGE_SECONDS) * 100}%`);
     setText(slotParts.get(slot).count, wait > 0 ? wait.toFixed(1) : '');
+    setText(slotParts.get(slot).state, formWords(slot.dataset.form));
   }
   syncBody();
 }
@@ -5112,10 +5149,7 @@ function onKeyDown(event) {
     if (event.code === 'Space' && target.closest('button, a[href], [role="button"]')) return;
   }
   initAudio();
-  const form = combat.formsNow().find((one) => {
-    const key = formKey(kit.hero, state.learned, one);
-    return event.code === `Digit${key}` || event.code === `Numpad${key}`;
-  });
+  const form = combat.formsNow().find(({ key }) => event.code === `Digit${key}` || event.code === `Numpad${key}`);
   if (form) {
     if (!event.repeat) useForm(form.body);
     event.preventDefault();
@@ -5493,7 +5527,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, druidEgg, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }

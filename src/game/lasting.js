@@ -30,8 +30,9 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   // `cast` is the use of an ability it belongs to.
   function later(type, { slot, move = null, power }, seconds, details = {}) {
-    getState().combat.pending.push({
-      type, slot, move, power, in: seconds, ...details,
+    const { animal, pending } = getState().combat;
+    pending.push({
+      type, slot, move, power, in: seconds, ...getKit().hero.forms ? { animal } : {}, ...details,
     });
   }
 
@@ -47,7 +48,9 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   const byId = (id) => fight.living().find((enemy) => enemy.id === id) ?? null;
 
   function happen(event) {
-    const { slot, move, power } = event;
+    const { slot, move, power, animal } = event;
+    // The body that began it is gone, and so are its horns or its claws.
+    if (animal !== undefined && animal !== getState().combat.animal) return;
     const ability = fight.abilityFor(slot, move);
     if (!ability) return;
     const cast = { slot, move, ability, power, echo: false };
@@ -79,8 +82,12 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   // A zone follows its ability, or one part of it, such as the
   // fire a bolt leaves on the floor.
-  function rulesOf({ slot, move, part }) {
-    const ability = fight.abilityFor(slot, move);
+  // What a hero with several bodies casts in one of them goes on in the others.
+  const abilityOf = ({ slot, move, own }) => own ?? fight.abilityFor(slot, move);
+
+  function rulesOf(zone) {
+    const { part } = zone;
+    const ability = abilityOf(zone);
     if (!part) return ability?.kind === 'zone' ? ability : null;
     return ability?.[part] ? { radius: ability.radius, ...ability[part] } : null;
   }
@@ -98,17 +105,31 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     const zone = {
       id: combat.summonCount, slot, move, part, power, x, z, turn, follow,
       remaining: rules.seconds, every: rules.every, next: rules.every,
+      ...rules.snags ? { snagged: [] } : {},
+      ...getKit().hero.forms ? { own: cast.ability } : {},
     };
     combat.zones.push(zone);
     emit('zone', { zone, ability: cast.ability, rules });
     return zone;
   }
 
-  const isInside = (entity, zone, { radius }) => distanceBetween(positionOf(entity), zone) <= radius;
+  function isInside(entity, zone, { inner = 0, radius }) {
+    const distance = distanceBetween(positionOf(entity), zone);
+    return distance <= radius && distance >= inner;
+  }
 
-  const castOf = ({ slot, move, power }) => ({
-    slot, move, power, ability: fight.abilityFor(slot, move), echo: false,
+  const castOf = (zone) => ({
+    slot: zone.slot, move: zone.move, power: zone.power, ability: abilityOf(zone), echo: false,
   });
+
+  // Thorns hold on to everyone once. After that they can tear themselves loose.
+  function snag(zone, { snags }, enemies) {
+    for (const enemy of enemies) {
+      if (enemy.dead || zone.snagged.includes(enemy.id)) continue;
+      zone.snagged.push(enemy.id);
+      fight.root(enemy, snags);
+    }
+  }
 
   function stepZone(zone, rules) {
     const cast = castOf(zone);
@@ -118,6 +139,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       const blow = { ...rules, freeze: undefined, interrupts: false };
       for (const enemy of inside) fight.hit(cast, enemy, { blow, tick: true });
     }
+    if (rules.snags) snag(zone, rules, inside);
     if (rules.chill) {
       for (const enemy of near) {
         if (enemy.frozenTimer > 0) enemy.chill = 0;

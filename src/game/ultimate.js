@@ -199,6 +199,12 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     if (shape.healPct) fight.healEveryone(shape.healPct, ability.name, { onlyHero: true });
   }
 
+  // By how many seconds the hero can stay in another body for longer, all in all.
+  function mostExtra() {
+    const { seconds, longest = Infinity } = fight.abilityFor('ultimate')?.form ?? {};
+    return Math.max(0, longest - seconds);
+  }
+
   // Time stands still for everyone but the hero.
   function isStopped() {
     const ability = abilityNow();
@@ -262,6 +268,6 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   }
 
   return {
-    blockReason, end, fillFrom, fillFromHurt, foePace, form, holdsBack, isPosing, isSafe, isSparing, isStopped, start, sweep, tick,
+    blockReason, end, fillFrom, fillFromHurt, foePace, form, holdsBack, isPosing, isSafe, isSparing, isStopped, mostExtra, start, sweep, tick,
   };
 }

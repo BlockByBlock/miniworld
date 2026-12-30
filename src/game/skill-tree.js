@@ -35,19 +35,19 @@ export const formBefore = (hero, form) => {
 };
 export const formsOpen = (hero, learned) => formsOf(hero).filter((form) => hasForm(learned, form));
 
-// The keys for them: first for the side that was learned first, and then for the other.
-const FORM_KEYS = Object.freeze(['7', '8', '9', '0']);
-export function formKey(hero, learned, form) {
-  const sides = hero.tree.filter(({ forms }) => forms);
-  const since = ({ forms }) => {
-    const index = learned.findIndex((entry) => forms.some(({ body }) => body === entry));
-    return index < 0 ? Infinity : index;
-  };
-  const { forms } = sides.find((side) => side.forms.includes(form));
-  const own = since({ forms });
-  // A side nobody has begun comes after any that has.
-  const place = sides.filter((side) => side.forms !== forms && since(side) < own).length;
-  return FORM_KEYS[place * forms.length + forms.indexOf(form)];
+// An ancient animal comes out of an egg, and grows in it with every point. The hero carries
+// one as soon as the animal before it is there. The first point in it decides, because
+// nobody can raise two of them in one run.
+const begunEgg = (hero, learned) => formsOf(hero).find(({ body, egg }) => egg && skillLevel(learned, body) > 0) ?? null;
+
+// The egg on the hero's back, and how many points are in it, or null without one.
+export function eggOf(hero, learned) {
+  const begun = begunEgg(hero, learned);
+  const form = begun ?? formsOf(hero).filter((one) => one.egg && formBefore(hero, one))
+    .map((one) => ({ one, since: learned.indexOf(formBefore(hero, one).body) }))
+    .filter(({ since }) => since >= 0)
+    .sort((first, second) => first.since - second.since)[0]?.one;
+  return form && !hasForm(learned, form) ? { form, paid: skillLevel(learned, form.body) } : null;
 }
 
 const skillIdOf = (entry) => String(entry).split('.')[0];
@@ -154,6 +154,7 @@ export function learnBlock(hero, { learned, points }, entry) {
     if (hasForm(learned, form)) return 'highest-level';
     const before = formBefore(hero, form);
     if (before && !hasForm(learned, before)) return 'needs-form';
+    if (form.egg && (begunEgg(hero, learned) ?? form) !== form) return 'other-egg';
     return points !== Infinity && pointsLeft(hero, learned, points) < 1 ? 'no-points' : null;
   }
   const skill = findSkill(hero, entry);

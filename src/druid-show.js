@@ -68,12 +68,12 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
   const CHARGES = {
     thorn: quick,
     brambles: rooting,
-    roots: rooting,
-    crushingRoots: rooting,
-    moonbeam: (hero, hand, windup, target) => {
-      gather(at(hero, 1.8), windup, MOON, { count: 14, reach: 1.6, tile: TILE.star });
-      if (target) sigil(target, 1.6, SIGIL.mirror, MOON, { appear: windup, life: windup + 0.2, spin: 0.6, core: 0xffffff, alpha: 0.6 });
+    entangle: (hero, hand, windup) => {
+      gather(at(hero, 0.6), windup, LEAF, { count: 14, reach: 2, tile: TILE.flame });
+      ring(hero, 6, LEAF, { life: windup, from: 1.3 });
     },
+    thornHedge: (hero, hand, windup) => ring(hero, 4.6, PALE_LEAF, { life: windup, from: 1.4 }),
+    crushingRoots: rooting,
     healingGrove: (hero, hand, windup) => {
       gather(at(hero, 1), windup, PALE_LEAF, { count: 14, reach: 1.8, tile: TILE.flame });
       underfoot(1.8, SIGIL.life, LEAF, { appear: windup, life: windup + 0.4, core: PALE_LEAF });
@@ -117,22 +117,22 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       brambles(target, ability.radius);
       shockwave(target, ability.radius, PALE_LEAF, DEEP_LEAF, { height: 0.7, alpha: 0.5 });
     },
-    roots({ target, ability }) {
-      brambles(target, ability.radius, { height: 1.7, life: 1.4, count: 10 });
-      ring(target, ability.radius, LEAF, { life: 0.4 });
+    // Out of the floor all around, and shut like fingers.
+    entangle({ hero, ability }) {
+      const { radius } = ability;
+      sigil(hero, radius, SIGIL.thorns, LEAF, { reveal: REVEAL.spread, appear: 0.16, life: 1.6, grow: 1, core: PALE_LEAF, alpha: 0.8 });
+      times(7, (index) => {
+        const spot = ahead(hero, (index * TAU) / 7, radius * 0.6, 0);
+        spikes(spot, 5, 0.9, { height: 1.8, width: 0.24, life: 1.5, color: index % 2 === 0 ? BARK : 0x8fb050, delay: index * 0.02 });
+      });
+      ring(hero, radius, LEAF, { life: 0.45 });
+      rocks(hero, 10, { speed: radius, lift: 5, size: 0.15, color: 0x6a5a48 });
+      leaves(at(hero, 0.4), 10, { radius: radius * 0.6 });
+    },
+    thornHedge({ hero }) {
+      ring(hero, 5, PALE_LEAF, { life: 0.5 });
     },
     crushingRoots() {},
-    // It stands there for a moment, and the floor shines.
-    moonbeam({ target, ability }) {
-      const { radius } = ability;
-      pillar(target, MOON, { height: 13, width: radius * 1.1, life: 0.75, alpha: 0.9 });
-      volume({ x: target.x, z: target.z, radius: radius * 0.5, end: radius * 0.7, height: 8, top: 0.9, spin: 2, rise: -1.4, coarseness: 2, thickness: 0.5, life: 0.6, color: 0xffffff, deep: DEEP_MOON, alpha: 0.6 });
-      sigil(target, radius, SIGIL.mirror, MOON, { reveal: REVEAL.spread, appear: 0.1, life: 1, spin: 0.4, core: 0xffffff });
-      shockwave(target, radius * 1.1, 0xffffff, DEEP_MOON, { height: 1.3 });
-      ring(target, radius, MOON, { life: 0.45 });
-      motes(at(target, 0.2), 16, MOON, { radius, rise: 2.6, tile: TILE.star, size: 0.28, spin: 3 });
-      flash(at(target, 1.4), MOON, 1.8);
-    },
     healingGrove({ hero }) {
       ring(hero, 3, PALE_LEAF, { life: 0.5 });
     },
@@ -301,6 +301,24 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
         leaves(spot, 1, { radius, rise: 1.8, life: 1.3 });
         if (Math.random() < 0.5) motes(spot, 1, PALE_LEAF, { radius, rise: 2.2, life: 1.2, size: 0.18 });
         if (Math.random() < 0.1) spikes(spotIn(zone, radius * 0.85, 1), 3, 0.3, { height: 0.5, width: 0.1, life: 0.6, color: 0x8fb050 });
+      },
+    },
+    // A wall of wood and thorns, with the hero safe in the middle.
+    thornHedge: {
+      begin(zone, { inner, radius, seconds }) {
+        const life = seconds + 0.2;
+        const middle = (inner + radius) / 2;
+        sigil(zone, radius, SIGIL.thorns, LEAF, { reveal: REVEAL.spread, appear: 0.3, life, grow: 1, core: PALE_LEAF, alpha: 0.7 });
+        spikes(zone, 34, middle, { height: 2, width: 0.32, life: seconds, color: BARK, spread: 0.12 });
+        spikes(zone, 26, inner + 0.25, { height: 1.4, width: 0.24, life: seconds, color: 0x6f8f38, spread: 0.08 });
+        spikes(zone, 30, radius - 0.2, { height: 1.2, width: 0.22, life: seconds, color: 0x8fb050, spread: 0.08 });
+        shockwave({ x: zone.x, z: zone.z }, radius, PALE_LEAF, DEEP_LEAF, { height: 1.2 });
+        flash({ x: zone.x, y: 1, z: zone.z }, LEAF, 1);
+      },
+      linger(zone, { inner, radius }) {
+        const turn = random(0, TAU);
+        const away = random(inner, radius);
+        leaves({ x: zone.x + Math.sin(turn) * away, y: 0.6, z: zone.z + Math.cos(turn) * away }, 1, { radius: 0.4, rise: 1.2, life: 1 });
       },
     },
   };

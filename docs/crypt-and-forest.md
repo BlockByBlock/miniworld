@@ -138,10 +138,12 @@ its blows together. When each blow falls is in `src/game/ultimate.js`, and what 
 like in `src/ultimate-show.js`.
 
 A branch can have `forms` instead of skills: the animals a hero can turn into, one after the
-other. Each has its `cost` in points, `abilities`, `traits` (passives with a name), and
-sometimes a `style`. `learned` holds the name of its body once for every point paid. The one
-`great` form is the body the ultimate of the branch gives the hero. What the bodies look like is in `forms` of the hero. `state.combat.animal` says which one the hero is in,
-and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
+other. Each has its `key`, its `cost` in points, `abilities`, `traits` (passives with a name),
+and sometimes a `style`, an `egg` (what every point gives until it hatches), and `lasts` (how
+many seconds of a fight it is there, and how many fights it rests). `learned` holds the name of
+its body once for every point paid. The one `great` form is the body the ultimate of the branch
+gives the hero. What the bodies look like is in `forms` of the hero. `state.combat.animal` says
+which one the hero is in, and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
 wait on in `state.combat.resting`.
 
 The Druid says `unfinished`, because most of its skills are still being chosen. That lets a
