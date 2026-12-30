@@ -49,6 +49,31 @@ test('nobody can take a step before the crypt is built, and then nothing is left
   });
 });
 
+// `?pictures` keeps them up, as players get them. Other tests hurry.
+test('a picture stays until it has been seen, or until somebody goes on', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    await page.goto(`${origin}/?e2e&pictures`, { waitUntil: 'domcontentloaded' });
+    await ready(page);
+    await card(page).waitFor({ state: 'hidden' });
+    await page.evaluate(() => window.__cryptTest.talkToNpcByRole('Hunter'));
+    await card(page).waitFor({ state: 'visible' });
+    const since = Date.now();
+    await page.waitForFunction(() => window.__cryptTest.whereabouts().mode === 'dungeon');
+    assert.ok(Date.now() - since > 3000, 'the way was built long ago');
+    await card(page).waitFor({ state: 'hidden' });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await ready(page);
+    await card(page).waitFor({ state: 'hidden' });
+    await page.evaluate(() => window.__cryptTest.talkToNpcByRole('Hunter'));
+    await says(page, 'any key');
+    const pressed = Date.now();
+    await page.keyboard.press('w');
+    await page.waitForFunction(() => window.__cryptTest.whereabouts().mode === 'dungeon');
+    assert.ok(Date.now() - pressed < 3000, `it took ${Date.now() - pressed} ms`);
+  });
+});
+
 test('without the crypt the card says what is wrong', { timeout: 90_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     await page.route(LATE_MODEL, (route) => route.abort());

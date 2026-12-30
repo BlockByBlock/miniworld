@@ -36,6 +36,7 @@ import {
   setHtml, setLabel, setShare, setText, setVariable,
 } from './dom.js';
 import { createJob, runAll } from './in-steps.js';
+import { createStoryPicture } from './story-picture.js';
 import { createFrostCages } from './frost-cage.js';
 import {
   actFoe, dressFoe, moveFoeBody, tossFoe,
@@ -663,6 +664,8 @@ let projectilePool = null;
 let hitFlash = null;
 let hostileReticle = null;
 let dialogueTimeout;
+
+const storyPicture = createStoryPicture({ image: loadingArt, input: window });
 
 function setLoading(progress, label) {
   setShare(loadingFill, progress);
@@ -1795,11 +1798,14 @@ function showPicture(image, src) {
 const HOME_AGAIN = { eyebrow: 'THE ROAD HOME', title: 'Back to Ravenrest…', label: 'Walking up the hill', art: '/assets/scenes/ravenrest.webp' };
 
 function showDeparture(progress, { eyebrow, title, art }, label) {
-  showPicture(loadingArt, art);
+  storyPicture.show(art);
   loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
   loadingScreen.querySelector('h2').textContent = title;
   setLoading(progress, label);
 }
+
+// Tests look at pictures only if they ask for it, see tests/browser/village.test.mjs.
+const showsPictures = () => !diagnostics || pageParams.has('pictures');
 
 // The game is back once there is something to see, or it would come back black.
 function uncoverGame() {
@@ -1810,7 +1816,8 @@ function uncoverGame() {
   });
 }
 
-// Builds the next journey behind a picture, and then goes on with `then`.
+// Builds the next journey behind a picture, stays there until that has been seen, and
+// then goes on with `then`.
 async function waitForJourney(departure, then) {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
@@ -1827,14 +1834,24 @@ async function waitForJourney(departure, then) {
     showLoadingFailure();
     return;
   }
+  await seePicture();
   isAwaitingJourney = false;
   then();
   uncoverGame();
 }
 
+async function seePicture() {
+  if (!showsPictures()) return;
+  setLoading(1, 'Ready. Press any key or tap to go on.');
+  loadingScreen.classList.add('is-ready');
+  await storyPicture.stay();
+  loadingScreen.classList.remove('is-ready');
+}
+
+// Everyone gets to see where they are going, and by then the way is built.
 function enterDungeon() {
   if (!canPlay() || state.mode === 'dungeon' || state.chapter === 'home') return;
-  if (isJourneyReady()) arriveInDungeon();
+  if (isJourneyReady() && !showsPictures()) arriveInDungeon();
   else waitForJourney(DEPARTURES[state.chapter], arriveInDungeon);
 }
 
@@ -5492,7 +5509,8 @@ async function start() {
     const isOnTheWay = story && !story.inTown;
     if (isOnTheWay) showDeparture(BUILD_FROM, DEPARTURES[state.chapter], DEPARTURES[state.chapter].back);
     if (building) await hurryJourney(BUILD_FROM, isOnTheWay ? DEPARTURES[state.chapter].back : 'Finding the way below');
-      state.loaded = true;
+    await seePicture();
+    state.loaded = true;
     applySettingsEffects();
     updateModeUi();
     updateInterface(0, true);
