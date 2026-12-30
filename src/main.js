@@ -88,7 +88,6 @@ import {
   detectSoftwareRenderer,
   drawnCorner,
 } from './optimization-contracts.js';
-import { createFlashLog } from './flash-log.js';
 import {
   DUNGEON_ACTOR_PADDING,
   cameraRelativeDirection,
@@ -209,7 +208,6 @@ const fpsCapButton = $('#fps-cap-button');
 const reducedMotionButton = $('#reduced-motion-button');
 const autoLootButton = $('#auto-loot-button');
 const gpuStatusLine = $('#gpu-status-line');
-const flashLog = pageParams.has('flashes') ? createFlashLog({ canvas, beside: gpuStatusLine }) : null;
 const resumeButton = $('#resume-button');
 const soundButton = $('#sound-button');
 const pauseNewGameButton = $('#pause-new-game-button');
@@ -1125,7 +1123,6 @@ function applyAdaptiveResolutionScale(nextScale) {
   if (Math.abs(clamped - state.resolutionScale) < 0.001) return;
   state.resolutionScale = clamped;
   applySharpness();
-  flashLog?.note(`sharpness ${Math.round(clamped * 100)}%`);
   state.resolutionCooldown = RESOLUTION_CHANGE_COOLDOWN;
   updateGpuStatusLine();
 }
@@ -5231,7 +5228,6 @@ function animate() {
     });
   }
   drawGame();
-  if (canvas.style.visibility !== 'hidden') flashLog?.look(state.resolutionScale);
   for (const seen of frameWatchers.splice(0)) seen();
 }
 
@@ -5243,7 +5239,6 @@ window.addEventListener('resize', () => {
   renderer?.setSize(window.innerWidth, window.innerHeight);
   renderer?.setPixelRatio(rendererPixelRatio());
   if (renderer) applySharpness();
-  flashLog?.note(`window ${window.innerWidth} x ${window.innerHeight}, so a new canvas`);
   // It is empty now, and with a frame cap the next picture may take a moment.
   if (state.loaded && !renderingPaused) drawGame();
 });
