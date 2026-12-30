@@ -131,21 +131,22 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
   });
 });
 
-test('the Bell Keeper is worth the first skill point, and the way to spend it glows until then', { timeout: 60_000 }, async () => {
+test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after the other', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub&hero=knight`);
-    const button = page.locator('#hero-button');
-    const glows = async (locator) => (await locator.getAttribute('class')).includes('is-calling');
+    const [button, weapon, draft] = [page.locator('#hero-button'), page.locator('[data-gear="weapon"]'), page.locator('#draft-slot')];
+    const glowing = async () => Promise.all([button, weapon, draft].map(async (one) => (await one.getAttribute('class')).includes('is-calling')));
     await game.frames(4);
     assert.equal((await game.view()).objectives.title, 'Defeat the Bell Keeper');
-    assert.equal(await glows(button), false, 'there is nothing to spend yet');
+    assert.deepEqual(await glowing(), [false, false, false], 'there is nothing to spend yet');
     await game.fight();
     await game.frames(4);
     const { hero, objectives, loot, toast } = await game.view();
-    assert.deepEqual([hero.points, hero.pointsLeft, hero.learned, loot], [1, 1, [], []]);
+    assert.deepEqual([hero.points, hero.pointsLeft, hero.learned], [1, 1, []]);
+    assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), ['healingDraft', 'rustedBlade']);
     assert.equal(objectives.title, 'Learn a skill');
     assert.match(toast, /first skill point\. press k/i);
-    assert.equal(await glows(button), true);
+    assert.deepEqual(await glowing(), [true, false, false]);
     assert.equal(await page.locator('#hero-badge').textContent(), '1');
 
     await button.click();
@@ -159,10 +160,28 @@ test('the Bell Keeper is worth the first skill point, and the way to spend it gl
     assert.equal(await calling.count(), 0);
     await page.keyboard.press('Escape');
     await game.frames(4);
-    const after = await game.view();
-    assert.deepEqual([after.hero.learned, after.objectives.title], [[id], 'Claim the two seals']);
-    assert.equal(await glows(button), false);
-    assert.deepEqual(after.windowRuntimeErrors, []);
+    if ((await game.view()).objectives.title === 'Pick up what it dropped') {
+      await game.walkTo({ x: 0, z: 8.4 });
+      await game.frames(12);
+    }
+    const armed = await game.view();
+    assert.deepEqual([armed.hero.learned, armed.gear.weapon?.itemId, armed.drafts], [[id], 'rustedBlade', 1]);
+    assert.equal(armed.objectives.title, 'Look at your gear');
+    assert.match(armed.toast, /rusted blade now\. press i/i);
+    assert.deepEqual(await glowing(), [false, true, false]);
+
+    await page.keyboard.press('i');
+    await page.keyboard.press('Escape');
+    await game.frames(4);
+    assert.equal((await game.view()).objectives.title, 'Claim the two seals');
+    assert.deepEqual(await glowing(), [false, false, false], 'nobody has to drink when they are well');
+    await page.evaluate(() => window.__cryptTest.damagePlayer(70));
+    await game.frames(4);
+    assert.deepEqual(await glowing(), [false, false, true]);
+    await page.keyboard.press('q');
+    await game.frames(4);
+    assert.deepEqual(await glowing(), [false, false, false]);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
 

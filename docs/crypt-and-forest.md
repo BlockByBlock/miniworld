@@ -108,10 +108,14 @@ level 30, and every level gives two points (`pointsPerLevel`): 10 by the first s
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
 champions adds one more, and so does the Bell Keeper in the hub.
 
-The Bell Keeper is there to teach what skill points are for, before the first real fight.
-`teaches` in its profile makes it worth a point, and nothing else: no experience, no gear,
-and no key `5`, so everything after it stays as it was. Until the hero has learned a
-skill, the hero button glows, and so does every skill they can afford.
+The Bell Keeper is there to teach, before the first real fight. `teaches` in its profile
+makes it worth a skill point. It also drops one draft and its `treasure`, the Rusted Blade,
+which is weaker than any other weapon, so the next one replaces it by itself. It gives no
+experience and no key `5`, and counts for nothing in `findIn()`, so everything after it
+stays as it was. `nextLesson()` in the shared rules says what the player is shown next, one
+thing at a time: the glowing hero button and skills until a skill is learned, what lies on
+the floor, the weapon slot until the gear screen (`I`) was open, and the draft slot (`Q`)
+the first time the hero is badly hurt.
 
 Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
 

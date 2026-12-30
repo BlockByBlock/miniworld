@@ -166,6 +166,7 @@ import {
   isSafe,
   journeyComplete,
   journeyOf,
+  nextLesson,
   passageBlock,
   projectileFlightSeconds,
   resolveRoomEntry,
@@ -823,8 +824,8 @@ function syncHeroPresentation() {
   heroButtonLabel.textContent = kit.hero.name;
   heroBadge.classList.toggle('is-hidden', left === 0);
   heroBadge.textContent = left;
-  // Calls whoever has not learned anything yet, until they do.
-  heroButton.classList.toggle('is-calling', left > 0 && state.learned.length === 0);
+  canLearnNow = left > 0;
+  updateLesson();
   heroButton.setAttribute('aria-label', left > 0
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
@@ -2710,6 +2711,42 @@ function showGear() {
   if (state.gearScreenOpen) gearScreen.refresh();
 }
 
+// What the Bell Keeper leaves behind to wear.
+const FIRST_FIND = Object.values(ENEMY_PROFILES).find(({ teaches }) => teaches)?.treasure;
+let lesson = null;
+let canLearnNow = false;
+// In this run, or since it was loaded.
+let hasDrunk = false;
+let hasSeenGear = false;
+const lessonsTold = new Set();
+
+const isAtBell = () => state.mode === 'dungeon' && state.currentRoomId === WORLD_DATA.bell.roomId;
+
+// Lights up the one button that the hero has not used yet and has a reason to.
+function updateLesson() {
+  // Whatever comes next waits until the screen is closed.
+  if (state.heroScreenOpen || state.gearScreenOpen) return;
+  const next = isRunUnderWay(state) ? nextLesson({
+    vitality: state.playerHp / state.playerMaxHp,
+    drafts: state.mode === 'dungeon' ? state.drafts : 0,
+    hasDrunk,
+    canLearn: canLearnNow,
+    learned: state.learned,
+    hasDrops: isAtBell() && lootDrops.some((drop) => !drop.collected && drop.zoneId === state.currentRoomId && pullOfDrop(drop) === 2),
+    wearsFirstFind: state.gear.weapon?.itemId === FIRST_FIND,
+    hasSeenGear,
+  }) : null;
+  if (next === lesson) return;
+  lesson = next;
+  heroButton.classList.toggle('is-calling', lesson === 'learn');
+  draftSlot.classList.toggle('is-calling', lesson === 'drink');
+  gearSlots.find(({ dataset }) => dataset.gear === 'weapon').classList.toggle('is-calling', lesson === 'look');
+  if (lessonsTold.has(lesson)) return;
+  lessonsTold.add(lesson);
+  if (lesson === 'drink') queueToast('You are hurt. Press Q to drink a draft.', 3200, 'lesson');
+  if (lesson === 'look') queueToast(`You wear a ${ITEM_DEFS[FIRST_FIND].name} now. Press I to look at your gear.`, 4600, 'lesson');
+}
+
 // Why the hero cannot drink right now, or null.
 function drinkBlock() {
   if (state.mode !== 'dungeon') return 'You are safe here.';
@@ -2724,6 +2761,7 @@ function drinkDraft() {
     if (state.mode === 'dungeon' && !state.gearScreenOpen) setToast(reason, 1100);
     return;
   }
+  hasDrunk = true;
   showGear();
 }
 
@@ -2735,6 +2773,7 @@ function setGearScreenOpen(open) {
   if (open) setHeroScreenOpen(false);
   if (open && state.paused) setPaused(false);
   if (open) {
+    hasSeenGear = true;
     // What it said about gear is on this screen, and about points on the button for K.
     toast.classList.remove('is-visible');
     waitingToasts.length = 0;
@@ -2870,7 +2909,8 @@ function updateAutoLoot() {
     if (drop.collected || !visibleZoneIds.has(drop.zoneId)) continue;
     if (drop.age < AUTO_LOOT_DELAY) continue;
     if (player.root.position.distanceTo(drop.position) > INTERACT_RADII.loot) continue;
-    if (verdictOn(drop, state, ITEM_DEFS) === 'take') collectLootDrop(drop);
+    // At the bell, one lesson after the other says what it is.
+    if (verdictOn(drop, state, ITEM_DEFS) === 'take') collectLootDrop(drop, lesson !== null && isAtBell() ? () => {} : queueToast);
   }
 }
 
@@ -3028,14 +3068,24 @@ const CRYPT_LADDER = [
     detail: () => 'A seal lies at the end of the western wing, and another in the east. Take them in any order.',
   },
   {
-    when: () => state.currentRoomId === WORLD_DATA.bell.roomId && livingIn(state.currentRoomId) > 0,
+    when: () => isAtBell() && livingIn(state.currentRoomId) > 0,
     title: 'Defeat the Bell Keeper',
     detail: () => 'It stands before the bell, all alone, and it is worth a skill point.',
   },
   {
-    when: () => state.currentRoomId === WORLD_DATA.bell.roomId && heroButton.classList.contains('is-calling'),
+    when: () => isAtBell() && lesson === 'learn',
     title: 'Learn a skill',
     detail: () => 'Press K, or click on the glowing button at the top. Skills change how you fight.',
+  },
+  {
+    when: () => isAtBell() && lesson === 'pick-up',
+    title: 'Pick up what it dropped',
+    detail: () => (settings.autoLoot ? 'Walk over it. Weapons and armour go on by themselves if they are better.' : 'Stand next to it and press E. A weapon goes on at once.'),
+  },
+  {
+    when: () => isAtBell() && lesson === 'look',
+    title: 'Look at your gear',
+    detail: () => 'Press I, or click on the glowing weapon in the corner. It also says what your drafts are for.',
   },
   {
     when: () => !hasBranchSeals(state.seals),
@@ -3279,6 +3329,7 @@ function updateInterface(delta, force = false) {
   updateHealthUi();
   updateActionUi();
   updateTargetUi();
+  updateLesson();
   updateQuestUi();
   updateInteractionUi();
   diagnostics?.publish();

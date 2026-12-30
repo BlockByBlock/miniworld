@@ -5,7 +5,7 @@ import { createGameCore } from '../src/game/game-core.js';
 import { fight, runDelve } from '../src/game/delve-route.js';
 import { growthAt, resolveKit } from '../src/game/heroes.js';
 import { ULTIMATE_LEVEL, progressOf } from '../src/game/skill-tree.js';
-import { INTERACT_RADII, isTaleOpen, whoAnswers } from '../src/game/world-rules.js';
+import { INTERACT_RADII, isTaleOpen, nextLesson, whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -643,7 +643,7 @@ test('a draft from the floor heals the hero, up to full vitality', () => {
   core.clearRoom('westGate'); // accelerated combat affordance stops the damage
   assert.ok(core.describe().enemies.filter((enemy) => enemy.roomId === 'westGate')
     .every((enemy) => enemy.dead && enemy.hp === 0));
-  const draft = core.describe().loot.find((drop) => drop.itemId === 'healingDraft');
+  const draft = core.describe().loot.find((drop) => drop.itemId === 'healingDraft' && drop.x < -18);
   assert.ok(draft, 'rusher should drop a healing draft');
   assert.equal(core.moveTo(draft.x, draft.z).ok, true);
   assert.equal(core.interact().kind, 'loot');
@@ -749,7 +749,7 @@ test('a relic is swapped by hand, and the one put down lets a chest go first', (
   const [worn, found] = [{ itemId: 'emberCharm', value: 0.2 }, { itemId: 'frostRune', value: 0.3 }];
   const checkpoint = core.saveCheckpoint();
   checkpoint.state.gear.relic = worn;
-  checkpoint.state.loot.push(lying('frostRune', 0.3, -9.4, 13.6));
+  checkpoint.state.loot = [lying('frostRune', 0.3, -9.4, 13.6)];
   core.loadCheckpoint(checkpoint);
 
   assert.equal(core.interact().kind, 'loot');
@@ -820,7 +820,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.deepEqual(restored.describe(), core.describe());
 });
 
-test('the Bell Keeper stands alone, falls to any hero, and is worth the first skill point and nothing else', () => {
+test('the Bell Keeper stands alone, falls to any hero, and is worth the first skill point, a draft, and a poor blade', () => {
   for (const [heroId, { tree }] of Object.entries(WORLD_DATA.heroes.roster)) {
     for (const difficulty of ['standard', 'heroic']) {
       const core = freshCore();
@@ -838,7 +838,12 @@ test('the Bell Keeper stands alone, falls to any hero, and is worth the first sk
       const { hero, player, loot, elapsed } = core.describe();
       assert.ok(player.hp > player.maxHp * 0.6, `${heroId} on ${difficulty} is left with ${player.hp}`);
       assert.ok(elapsed - before.elapsed > 2 && elapsed - before.elapsed < 25, `${heroId} on ${difficulty} takes ${elapsed - before.elapsed} s`);
-      assert.deepEqual([hero.points, hero.pointsLeft, hero.level, hero.experience, hero.signatureUnlocked, loot], [1, 1, 1, 0, false, []]);
+      assert.deepEqual([hero.points, hero.pointsLeft, hero.level, hero.experience, hero.signatureUnlocked], [1, 1, 1, 0, false]);
+      assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), ['healingDraft', 'rustedBlade']);
+      assert.equal(core.moveTo(loot[0].x, loot[0].z).ok, true);
+      assert.deepEqual([core.interact().kind, core.interact().kind], ['loot', 'loot']);
+      const { gear, drafts } = core.describe().player;
+      assert.deepEqual([gear.weapon.itemId, gear.armour, gear.relic, drafts], ['rustedBlade', null, null, 1]);
       const [first] = tree[0].skills;
       assert.equal(core.learnSkill(first.id).ok, true);
       assert.equal(core.describe().hero.pointsLeft, 0);
@@ -852,8 +857,28 @@ test('the Bell Keeper stands alone, falls to any hero, and is worth the first sk
       core.moveTo(-8, 9);
       assert.equal(core.describe().room, 'hub');
       assert.equal(guardiansIn(core, 'hub').length, 0, 'nobody keeps the bell twice');
+      assert.equal(core.describe().loot.filter(({ itemId }) => itemId === 'rustedBlade').length, 0, 'and it drops nothing twice');
     }
   }
+});
+
+test('the lessons at the bell come one at a time, and end once the hero has done them', () => {
+  const start = {
+    vitality: 1, drafts: 0, hasDrunk: false, canLearn: true, learned: [], hasDrops: true, wearsFirstFind: false, hasSeenGear: false,
+  };
+  assert.equal(nextLesson(start), 'learn');
+  const learned = { ...start, canLearn: false, learned: ['parry'] };
+  assert.equal(nextLesson(learned), 'pick-up');
+  const wearing = { ...learned, hasDrops: false, wearsFirstFind: true, drafts: 1 };
+  assert.equal(nextLesson(wearing), 'look');
+  const seen = { ...wearing, hasSeenGear: true };
+  assert.equal(nextLesson(seen), null, 'nobody has to drink when they are well');
+  assert.equal(nextLesson({ ...seen, vitality: 0.5 }), 'drink');
+  assert.equal(nextLesson({ ...start, drafts: 1, vitality: 0.5 }), 'drink', 'which cannot wait');
+  assert.equal(nextLesson({ ...seen, vitality: 0.5, hasDrunk: true }), null);
+  assert.equal(nextLesson({ ...seen, vitality: 0.5, drafts: 0 }), null);
+  assert.equal(nextLesson({ ...wearing, wearsFirstFind: false }), null, 'a better weapon came first');
+  assert.equal(nextLesson({ ...start, canLearn: false, hasDrops: false }), null);
 });
 
 test('an ultimate unlocks once, with its bar full, and survives a checkpoint', () => {

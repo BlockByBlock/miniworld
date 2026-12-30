@@ -375,6 +375,21 @@ export function passageBlock({ passage, living, isOpened }) {
   return passage.needs && !isOpened(passage.needs) ? 'Take the Warden\'s spoils first. They hold up the stairs.' : null;
 }
 
+// --- The lessons at the bell -------------------------------------------------
+
+// Below this share of their vitality, a draft is not wasted on the hero.
+const THIRSTY_BELOW = 0.6;
+
+// What to show the hero next, one thing at a time, or null: how to drink as soon as they
+// are hurt, then what a skill point is for, then what the Bell Keeper dropped, and then
+// where to look at it. Each is over once the hero has done it.
+export function nextLesson({ vitality, drafts, hasDrunk, canLearn, learned, hasDrops, wearsFirstFind, hasSeenGear }) {
+  if (drafts > 0 && !hasDrunk && vitality < THIRSTY_BELOW) return 'drink';
+  if (canLearn && learned.length === 0) return 'learn';
+  if (hasDrops) return 'pick-up';
+  return wearsFirstFind && !hasSeenGear ? 'look' : null;
+}
+
 // --- The bell --------------------------------------------------------------
 
 // Why the bell cannot take the hero's skills back, or null when it can.
