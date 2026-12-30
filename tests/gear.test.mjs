@@ -173,6 +173,15 @@ test('Gale Plume: the guard throws them back, but no boss', () => {
   assert.deepEqual([near.x, far.x, boss.z], [5, 9, 2]);
 });
 
+test("Gulper's Gullet: Old Gulper leaves it, and it reaches farther than the Gale Plume", () => {
+  assert.equal(enemyProfiles.gulper.treasure, 'gulperGullet');
+  assert.ok(items.gulperGullet.radius > items.galePlume.radius);
+  const [near, far] = [foe(5.5, 0), foe(6.5, 0)];
+  const fight = arena({ heroId: 'berserker' }, [near, far], {}, { gear: { relic: of('gulperGullet', 3) } });
+  fight.use('guard', null);
+  assert.deepEqual([near.x, far.x], [8.5, 6.5]);
+});
+
 test("Runner's Flask: a draft makes the hero faster for a while", () => {
   const fight = arena({ heroId: 'knight' }, [], { drafts: 2 }, { gear: { relic: of('runnersFlask', 0.4) } });
   assert.equal(fight.combat.drinkDraft('Draft'), 'hp-full');

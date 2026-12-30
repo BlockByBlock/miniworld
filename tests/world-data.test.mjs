@@ -32,7 +32,7 @@ test('loads the canonical registry and derives runtime maps', () => {
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 25);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 26);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
   assert.equal(WORLD_DATA.chests.length, 20);
@@ -58,7 +58,7 @@ test('exposes the runtime content contracts', () => {
   assert.deepEqual(itemsOf('draft'), ['healingDraft']);
   assert.deepEqual(itemsOf('weapon'), ['ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
   assert.deepEqual(itemsOf('armour'), ['burialShroud', 'barkhideVest', 'drownedMail', 'tyrantPlate', 'captainsCoat']);
-  assert.equal(itemsOf('relic').length, 14);
+  assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image', 'mate', 'double']);

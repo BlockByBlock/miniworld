@@ -125,6 +125,12 @@ export const ITEM_ICONS = {
     <circle cx="8.4" cy="20.6" r="1.2" fill="#e6ffd0"/>
     <circle cx="15.6" cy="20.6" r="1.2" fill="#e6ffd0"/>
   </svg>`,
+  gulperGullet: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 9.6C5 6.4 8.2 5 12 5C15.8 5 19 6.4 21 9.6C20.6 15.8 17 20.2 12 20.2C7 20.2 3.4 15.8 3 9.6Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="7.4" cy="4.8" r="1.7" fill="currentColor"/>
+    <circle cx="16.6" cy="4.8" r="1.7" fill="currentColor"/>
+    <path d="M16.4 12.2C16 9.8 13.8 8.8 11.8 9C9.2 9.2 7.6 11.2 7.9 13.4C8.2 15.6 10.2 16.8 12.1 16.4C13.8 16 14.6 14.5 14.1 13.2C13.7 12.2 12.5 11.9 11.7 12.5" fill="none" stroke="#e0fbff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`,
   thornGlaive: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M20.4 3.2C14.6 3.4 10.8 6 9.6 11.2L12.8 14.4C18 13.2 20.6 9.4 20.4 3.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M11.2 12.8L3.8 20.2M7.6 12.4L5.8 10.4M11.6 16.4L13.6 18.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>

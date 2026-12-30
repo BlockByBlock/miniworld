@@ -248,6 +248,11 @@
       "description": "Heal is ready {value%} sooner.",
       "effect": "cooldown", "slots": ["heal"], "min": 0.25, "max": 0.35
     },
+    "gulperGullet": {
+      "name": "Gulper's Gullet", "kind": "relic", "rarity": "epic", "color": "#3cc6d8",
+      "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
+      "effect": "gust", "min": 2, "max": 3.5, "radius": 6
+    },
     "wardenRelic": {
       "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
       "description": "All damage +{value%}.",
@@ -395,7 +400,7 @@
       ]
     },
     "gulper": {
-      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
+      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "treasure": "gulperGullet", "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
       "phases": [
         {"below": 0.5, "label": "Old Gulper drinks the flood and hardens!", "haste": 0.15, "shield": 170}
       ],

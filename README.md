@@ -116,7 +116,7 @@ You wear one weapon, one armour, and one relic, and there is no backpack. The la
 of every room drops one piece. Each has a single bonus with a number of its own, which
 grows the deeper you go, and bosses and champions leave the best. Your first three finds
 are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
-yours; a weaker one stays on the floor. Relics are your choice, because five of them
+yours; a weaker one stays on the floor. Relics are your choice, because six of them
 change what an ability does: a card compares the one on the floor with yours, `E` swaps
 them, and the old one stays where you stand. Drafts restore 30 vitality. You carry up to
 six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
