@@ -54,6 +54,7 @@ export function createFoeState(spawn, profile) {
     boss: profile.boss === true,
     champion: profile.champion === true,
     stands: profile.stands,
+    teaches: profile.teaches === true,
     tough: profile.maxHp >= TOUGH_HP,
     dead: false,
     awake: false,
@@ -63,7 +64,12 @@ export function createFoeState(spawn, profile) {
     dormant: (spawn.wave ?? 1) > 1 || Boolean(spawn.calledBy),
     shield: 0,
     maxShield: 0,
+    // See setStrength().
     might: 1,
+    fury: 1,
+    marks: 1,
+    haste: 1,
+    markHaste: 1,
     phase: 0,
     attackCooldown: 0,
     attackLock: 0,
@@ -137,7 +143,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       color: move.color,
       move,
       shapes: shapesFor(foe, move, victim),
-      damage: move.damage ?? 0,
+      damage: (move.damage ?? 0) * foe.marks,
       duration: move.windup,
       remaining: move.windup,
       interruptible: move.interruptible !== false,
@@ -270,7 +276,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     if (move.type === 'heal') {
       const ally = weakestAlly(foe);
       if (!ally) return false;
-      const restored = Math.min(Math.round(move.heal * foe.might), ally.maxHp - ally.hp);
+      // It grows only half as fast, or a room with two healers would never be cleared.
+      const restored = Math.min(Math.round((move.heal * (1 + foe.might)) / 2), ally.maxHp - ally.hp);
       ally.hp += restored;
       foe.attackLock = 0.75;
       host.face(foe, positionOf(ally));
@@ -423,7 +430,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     for (const [index, move] of (profile.moves ?? []).entries()) {
       if (foe.moveTimers[index] > 0 || !tryMove(foe, move, victim, distance)) continue;
-      foe.moveTimers[index] = move.cooldown;
+      // Healing and calling for help take as long as ever.
+      foe.moveTimers[index] = move.cooldown / (move.damage ? foe.markHaste : 1);
       return;
     }
     const speed = profile.speed * swift;
@@ -441,7 +449,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         kind: 'melee', victim, label: profile.blow ?? 'STRIKE', damage: profile.damage,
         duration: profile.windup, remaining: profile.windup, interruptible: false,
       };
-      foe.attackCooldown = profile.attackCooldown / swift;
+      foe.attackCooldown = profile.attackCooldown / swift / foe.haste;
       foe.attackLock = profile.windup + 0.38;
       host.act(foe, 'strike', { landsIn: profile.windup });
       return;

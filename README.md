@@ -34,6 +34,9 @@ takes about half an hour.
   gate says who waits, and each one is worth a skill point.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
+- **The Bell Keeper,** a single enemy in the hub, is worth your first skill point, and
+  drops a poor weapon and a draft. One after the other, the buttons for them glow until
+  you have used them.
 - **The bell** gives every skill point back, as often as somebody rings it.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the
@@ -64,7 +67,7 @@ npm run dev
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
 Target in Ravenrest Village to test abilities and live DPS first), press `K` to
-choose a hero and optionally turn on **Heroic Crypt** (`+75%` foe HP, `+50%`
+choose a hero and optionally turn on **Heroic Crypt** (`+15%` foe HP, `+15%`
 foe damage, and `+50%` experience), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move around, drag with the mouse to orbit
 the view, and scroll to zoom. Press a number key or click the matching
@@ -142,7 +145,8 @@ tree, and the panel beside it says what it does, with what the next level change
 A skill that only fits another way to fight sleeps until its branch leads; the three new
 keys always work.
 
-A whole run reaches level 30 and earns 58 points, and each of the six champions one more.
+A whole run reaches level 30 and earns 58 points, and one more each for the Bell Keeper
+and the six champions.
 A single branch costs 54. Ring the bell in the hub to take all points back, or give
 single levels back while you are home in the village. Anywhere else a choice stands once
 you close the tree.
@@ -169,7 +173,7 @@ grows the deeper you go, and bosses and champions leave the best. Your first thr
 are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
 yours; a weaker one stays on the floor. Relics are your choice, because six of them
 change what an ability does: a card compares the one on the floor with yours, `E` swaps
-them, and the old one stays where you stand. Drafts restore 30 vitality. You carry up to
+them, and the old one stays where you stand. Drafts restore 35% of your vitality, and of your beasts'. You carry up to
 six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
 while the game waits. Point the mouse at an item on the floor to see what it does.
 With walk-over auto-loot off in the pause settings, you press `E` for everything.

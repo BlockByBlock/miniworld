@@ -190,7 +190,7 @@ Sources for the entry and terminal transitions. [Browser entry](../src/main.js#L
 | Uncollected loot | Interact in range with a free slot | Set collected, write the item to the first empty slot and retire the browser visual |
 | Uncollected loot | Interact with full backpack | Keep the drop and inventory. A repeat can select the same drop |
 | Equipment in slot | Use a valid slot | Equip or replace the current relic. Use the same slot again to unequip |
-| Draft in slot | Use below full HP | Heal up to 30 HP and clear the slot. At full HP the item stays |
+| Draft in slot | Use while the hero or a standing beast is hurt | Give each of them 35% of their health and clear the slot. While nobody is hurt the item stays |
 
 The browser objective table selects the first matching row on each HUD update. Its ordering is explicit.
 

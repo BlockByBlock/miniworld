@@ -11,7 +11,8 @@ import { fillText } from './heroes.js';
 
 export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
 export const MOST_DRAFTS = 6;
-export const DRAFT_HEAL = 30;
+// The share of their health that a draft gives back to the hero and to every beast.
+export const DRAFT_HEAL_PCT = 0.35;
 // What an enemy drops lies there for a moment before the hero picks it up.
 export const AUTO_LOOT_DELAY = 0.35;
 
@@ -171,21 +172,28 @@ function valueOf({ effect, found, min, max }, branch, luck) {
 const lastFight = ({ rooms, encounters }) => rooms.filter(({ id }) => encounters[id]).at(-1).id;
 
 // The one piece that a room holds for whoever has just cleared it, or null after the
-// last fight of a run, when nobody is left to use it on. The same hero who clears
-// the same rooms always finds the same. `enemies` is everyone in the run.
+// last fight of a run, when nobody is left to use it on. The same hero who clears the
+// same rooms always finds the same. `enemies` is everyone in the run. The lesson at the
+// bell holds one of its own, too poor to last, and leaves every other find as it is.
 export function findIn(world, { seed, roomId, enemies, kit }) {
-  const { items } = world;
+  const { items, enemyProfiles } = world;
+  const isLesson = ({ profileKey }) => enemyProfiles[profileKey].teaches;
   const index = world.rooms.findIndex(({ id }) => id === roomId);
   if (roomId === lastFight(world)) return null;
   const branch = world.roomBranch[roomId];
-  const nth = countCleared(enemies);
+  const luck = draw(seed, VALUE + index, FINE) / FINE;
+  const teacher = enemies.find((enemy) => enemy.roomId === roomId && isLesson(enemy));
+  if (teacher) {
+    const { treasure: itemId } = enemyProfiles[teacher.profileKey];
+    return itemId ? { itemId, value: valueOf(items[itemId], branch, luck) } : null;
+  }
+  const nth = countCleared(enemies.filter((enemy) => !isLesson(enemy)));
   // One of each comes first, so nobody goes without. After that it is luck.
   const kind = GEAR_KINDS[nth <= GEAR_KINDS.length ? ORDERS[draw(seed, ORDER, ORDERS.length)][nth - 1] : draw(seed, KIND + index, GEAR_KINDS.length)];
   const isWanted = (id) => isOfUse(items[id], kit);
   // Champions are bosses too.
   const owner = enemies.find((enemy) => enemy.roomId === roomId && enemy.boss);
-  const treasure = owner && world.enemyProfiles[owner.profileKey].treasure;
-  const luck = draw(seed, VALUE + index, FINE) / FINE;
+  const treasure = owner && enemyProfiles[owner.profileKey].treasure;
   const isTreasure = treasure && isWanted(treasure) && (nth > GEAR_KINDS.length || items[treasure].kind === kind);
   const choice = itemsIn(items, branch).filter((id) => items[id].kind === kind && isWanted(id));
   const itemId = isTreasure ? treasure : choice[draw(seed, ITEM + index, choice.length)];

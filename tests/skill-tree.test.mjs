@@ -43,8 +43,9 @@ test('kills give experience, and levels give points, vitality, and strength', ()
     experience: 20, level: 2, points: 2, champions: 0, share: 0.5, next: 30,
   });
   assert.deepEqual([progressFrom(steps, 99).share, progressFrom(steps, 99).next], [1, null]);
-  const { points, next } = progressFrom(steps, 20, 2);
+  const { points, next } = progressFrom(steps, 20, { champions: 2 });
   assert.deepEqual([points, next], [4, 30], 'a champion is worth a point, but no level');
+  assert.equal(progressFrom(steps, 20, { champions: 2, lessons: 1 }).points, 5, 'and so is the first lesson');
 });
 
 test('everything a hero does grows with their level, whatever it comes from', () => {

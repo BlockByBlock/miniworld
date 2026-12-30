@@ -87,15 +87,16 @@ export function experienceFrom(enemies, { enemyProfiles, difficulties, difficult
 }
 
 // `levels` lists the experience each new level needs. Every level is worth a few
-// points, and every fallen champion one more.
-export function progressFrom({ levels, pointsPerLevel }, experience, champions = 0) {
+// points. Every fallen champion is worth one more, and so is whoever teaches what the
+// points are for.
+export function progressFrom({ levels, pointsPerLevel }, experience, { champions = 0, lessons = 0 } = {}) {
   const gained = levels.filter((needed) => experience >= needed).length;
   const from = levels[gained - 1] ?? 0;
   const to = levels[gained] ?? null;
   return {
     experience,
     level: gained + 1,
-    points: gained * pointsPerLevel + champions,
+    points: gained * pointsPerLevel + champions + lessons,
     champions,
     // How far along the current level is, from 0 to 1.
     share: to === null ? 1 : (experience - from) / (to - from),
@@ -109,7 +110,10 @@ export function progressOf(enemies, world, difficulty) {
   return progressFrom(
     world.heroes,
     experienceFrom(enemies, { ...world, difficulty }),
-    enemies.filter(({ dead, champion }) => dead && champion).length,
+    {
+      champions: enemies.filter(({ dead, champion }) => dead && champion).length,
+      lessons: enemies.filter(({ dead, profileKey }) => dead && world.enemyProfiles[profileKey].teaches).length,
+    },
   );
 }
 

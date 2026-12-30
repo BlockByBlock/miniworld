@@ -119,12 +119,12 @@ export function createGameCore({
         maxHp: spawn.maxHp,
         lootDropped: false,
       };
-      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe, run));
       return foe;
     });
   }
 
-  // The health and shield an enemy has before difficulty and wing count.
+  // The health and shield an enemy has before it grows with the hero.
   const bodies = new Map();
   function bodyOf({ id }, runSeed) {
     if (!bodies.has(runSeed)) {
@@ -135,19 +135,21 @@ export function createGameCore({
     return bodies.get(runSeed).get(id);
   }
 
-  // Claiming a seal wakes the other wing, and so does a change of difficulty.
+  // For the difficulty and the hero's level. The dead as well, because some of them can
+  // be called again.
   function refreshStrength(run = state) {
-    for (const foe of run.enemies) {
-      if (!foe.dead) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
-    }
+    for (const foe of run.enemies) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe, run));
   }
 
   function makeState(runSeed = seed) {
     const choice = normalizeHeroChoice(heroes);
     const { maxHp } = resolveKit(heroes, choice);
-    const run = { seed: runSeed, difficulty: 'standard', seals: { west: false, east: false } };
+    const run = { seed: runSeed, difficulty: 'standard', foeLevel: 1 };
     return {
+      // `foeLevel` is the hero's level when they came into the room. Nobody grows in the
+      // middle of a fight.
       ...run,
+      seals: { west: false, east: false },
       mode: 'town',
       // How far the story is: see CHAPTERS.
       chapter: 'crypt',
@@ -397,6 +399,12 @@ export function createGameCore({
 
   // --- internal transitions ----------------------------------------------------
 
+  // Everyone is as strong as the hero deserves, from the moment they walk in.
+  function growFoes() {
+    state.foeLevel = progress().level;
+    refreshStrength();
+  }
+
   function enterDungeon() {
     if (state.mode === 'dungeon') return;
     // Mirrors the rendered trail: the actor always arrives where the journey
@@ -409,6 +417,7 @@ export function createGameCore({
     state.playerZ = z;
     state.currentRoomId = roomId;
     state.currentZoneId = roomId;
+    growFoes();
     state.discoveredRooms = [...new Set([...(state.chapter === 'crypt' ? [] : state.discoveredRooms), roomId])];
     recomputeVisibleZones();
     combat.resetCompanions();
@@ -456,6 +465,7 @@ export function createGameCore({
       record('gate-closed', { corridorId: traversedGate.corridorId, from: state.currentRoomId, to: transition.roomId });
     }
     state.currentRoomId = transition.roomId;
+    growFoes();
     if (!state.discoveredRooms.includes(transition.roomId)) state.discoveredRooms.push(transition.roomId);
     recomputeVisibleZones();
     leftBehind(state.companions, zoneById.get(transition.roomId), (companion) => companion).forEach(placeCompanion);
@@ -633,9 +643,6 @@ export function createGameCore({
     }
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
-    if (summary.kind === 'seal') {
-      refreshStrength();
-    }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
     return { ok: true, chestId: chest.id, summary };
   }
@@ -783,6 +790,7 @@ export function createGameCore({
     state.playerZ = z;
     state.currentRoomId = roomId;
     state.currentZoneId = roomId;
+    growFoes();
     if (!state.discoveredRooms.includes(roomId)) state.discoveredRooms.push(roomId);
     recomputeVisibleZones();
     state.companions.filter(({ down }) => !down).forEach(placeCompanion);
@@ -999,7 +1007,7 @@ export function createGameCore({
     const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
-    initial.seals = { ...restored.seals };
+    initial.foeLevel = restored.foeLevel;
     refreshStrength(initial);
     for (const companion of restored.companions) {
       validateCheckpointShape(companion, {

@@ -10,7 +10,7 @@
 import {
   companionMaxHp, createCompanion, getUp, isActive, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
-import { DRAFT_HEAL } from './gear.js';
+import { DRAFT_HEAL_PCT } from './gear.js';
 import { createLasting } from './lasting.js';
 import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
@@ -22,7 +22,7 @@ import {
 } from './statuses.js';
 import { createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
-import { difficultyMultipliers, isInterruptibleAttack } from './world-rules.js';
+import { difficultyMultipliers, isInterruptibleAttack, mostFromOneBlow } from './world-rules.js';
 
 const MIN_COOLDOWN = 0.3;
 // Between one change of shape and the next.
@@ -556,9 +556,10 @@ export function createCombat({
   function drinkDraft(name) {
     const state = getState();
     if (state.drafts <= 0) return 'no-drafts';
-    if (state.playerHp >= state.playerMaxHp) return 'hp-full';
+    if (!someoneHurt()) return 'hp-full';
     state.drafts -= 1;
-    const restored = healHero(DRAFT_HEAL, name, { countsForDeed: true });
+    const restored = healHero(state.playerMaxHp * DRAFT_HEAL_PCT, name, { countsForDeed: true });
+    healBeasts(DRAFT_HEAL_PCT);
     const swift = twistOf('swiftDraft');
     if (swift) state.combat.swift = swift.seconds;
     emit('draft-drunk', { restored, swift: swift?.seconds ?? 0 });
@@ -845,8 +846,9 @@ export function createCombat({
   // `last` is whoever fell last. What the room holds lies where they stood.
   function roomCleared(last) {
     const state = getState();
-    const earned = !state.signatureUnlocked;
-    state.signatureUnlocked = true;
+    // One thing at a time: the lesson at the bell is about skill points.
+    const earned = !state.signatureUnlocked && !last.teaches;
+    state.signatureUnlocked ||= earned;
     styles.rest();
     revive();
     restAncient();
@@ -1080,7 +1082,7 @@ export function createCombat({
     healHero(whole, source, { quiet: true });
   }
 
-  // What makes every blow against the hero or a companion weaker.
+  // What a blow against the hero or a companion comes to, before what only protects the hero.
   function incomingDamage(raw, victim, { attacker } = {}) {
     const state = getState();
     const { companions } = getKit();
@@ -1090,7 +1092,10 @@ export function createCombat({
       const { shelter: area } = companions[companion.kind];
       return area && isActive(companion) && distanceTo(victim, companion) <= area.radius ? Math.max(most, area.pct) : most;
     }, 0);
-    return raw * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
+    // A beast has as much health at any level, so only the hero feels all of it.
+    const blow = victim === 'hero' && attacker?.fury
+      ? Math.min(raw * attacker.fury, state.playerMaxHp * mostFromOneBlow(attacker)) : raw;
+    return blow * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
   }
 
   // The same, for what only protects the hero.
@@ -1507,6 +1512,8 @@ export function createCombat({
     kitChanged,
     halt,
     isCowed: styles.isCowed,
+    // Whether the hero or a beast that still stands has lost any health.
+    isSomeoneHurt: someoneHurt,
     moveSpeedMult,
     pickTarget,
     reachFor,

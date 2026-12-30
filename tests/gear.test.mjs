@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+  DRAFT_HEAL_PCT, GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
 import { ITEM_ICONS } from '../src/hud-fx.js';
@@ -21,7 +21,7 @@ function clearAll(seed, kit) {
   const enemies = planRun(WORLD_DATA, seed).map(({ id, profileKey, roomId, calledBy = null }) => ({
     id, profileKey, roomId, calledBy, boss: enemyProfiles[profileKey].boss === true, dead: false,
   }));
-  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id]).map(({ id: roomId }) => {
+  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id] && id !== WORLD_DATA.bell.roomId).map(({ id: roomId }) => {
     for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
     return { roomId, find: findIn(WORLD_DATA, { seed, roomId, enemies, kit }) };
   });
@@ -45,6 +45,18 @@ test('every cleared room holds one piece, and the first three are one of each', 
     }
   }
   assert.equal(orders.size, 6, 'in any order');
+
+  // The lesson at the bell holds the same poor blade for everyone, and changes no other find.
+  const enemies = planRun(WORLD_DATA, 1).map((spawn) => ({ ...spawn, dead: spawn.roomId === 'hub' }));
+  for (const kit of kits) {
+    const blade = findIn(WORLD_DATA, { seed: 1, roomId: 'hub', enemies, kit });
+    assert.equal(blade.itemId, 'rustedBlade');
+    assert.ok(isOfUse(items.rustedBlade, kit), `${kit.heroId} can use it`);
+    const weapons = Object.entries(items).filter(([itemId, { kind }]) => kind === 'weapon' && itemId !== 'rustedBlade');
+    for (const [itemId, { min }] of weapons) assert.equal(verdictOn({ itemId, value: min }, { gear: { ...emptyGear(), weapon: blade }, drafts: 1 }, items), 'take', `any ${itemId} is better`);
+  }
+  for (const enemy of enemies) if (enemy.roomId === 'westGate') enemy.dead = true;
+  assert.deepEqual(findIn(WORLD_DATA, { seed: 1, roomId: 'westGate', enemies, kit: kits[0] }), clearAll(1, kits[0])[0].find);
 });
 
 test('bosses give up their treasure, and never the poor end of it', () => {
@@ -194,7 +206,7 @@ test("Runner's Flask: a draft makes the hero faster for a while", () => {
   assert.equal(fight.combat.drinkDraft('Draft'), 'hp-full');
   fight.state.playerHp = 20;
   assert.equal(fight.combat.drinkDraft('Draft'), null);
-  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [50, 1, 1.4]);
+  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [Math.floor(20 + fight.state.playerMaxHp * DRAFT_HEAL_PCT), 1, 1.4]);
   fight.pass(6);
   assert.equal(fight.combat.moveSpeedMult(), 1);
   fight.combat.drinkDraft('Draft');

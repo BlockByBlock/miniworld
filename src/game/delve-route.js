@@ -32,7 +32,7 @@ const VILLAGE_STEPS = [
 
 // From the crypt's door to the village.
 export const CRYPT_STEPS = [
-  gate('entry-corridor'), move(0, 14),
+  gate('entry-corridor'), move(0, 14), clear('hub'), move(-4, 11),
 
   // West: out through the Burial Hall, and back through the Cinder Court.
   gate('west-corridor'), move(-26, 9), clear('westGate'),
@@ -205,6 +205,12 @@ export function createDodger(dodges) {
   };
 }
 
+// Drinks one draft if the hero has less than this share of their health.
+function drinkBelow(core, share) {
+  const { player } = core.describe();
+  return player.hp < player.maxHp * share && core.drink().ok;
+}
+
 // Fights through real useAction() calls until the room is clear: step out of
 // marks, heal when low, guard when pressed, then whatever hits. Returns false on
 // defeat.
@@ -216,6 +222,8 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   const forms = formsOpen(kit.hero, grown.learned);
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
+    // Two quick blows can take half of somebody's health, also on the way out of a mark.
+    drinkBelow(core, 0.5);
     const view = core.describe();
     if (view.failed) return false;
     const { player } = view;
@@ -289,6 +297,15 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
+// What a careful player does before opening the next gate: heals, and drinks what it
+// takes to go on with most of their health.
+function rest(core) {
+  const { player } = core.describe();
+  if (player.hp < player.maxHp * 0.9) core.useAction('heal');
+  core.tick(1);
+  while (drinkBelow(core, 0.75));
+}
+
 const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 // What someone goes by who has to choose between two relics.
@@ -339,6 +356,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom || until) gather(core, step.roomId);
+        if (everyRoom) rest(core);
         spendPoints(core, plan);
         break;
       case 'interact': {

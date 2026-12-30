@@ -242,9 +242,9 @@ export function resolveKit(heroes, choice) {
   };
 }
 
-// Key 5 is earned by clearing the first guarded room.
+// Key 5 is earned by clearing the first guarded room after the lesson at the bell.
 export function hasClearedRoom(enemies) {
-  return enemies.some((enemy) => enemy.dead && !enemy.calledBy
+  return enemies.some((enemy) => enemy.dead && !enemy.calledBy && !enemy.teaches
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
 }
 

@@ -152,7 +152,7 @@ export function createHeroScreen({
     const heroic = context.difficulty === 'heroic';
     const difficulty = button('hero-difficulty', 'difficulty', onToggleDifficulty, `Heroic Crypt: ${heroic ? 'on' : 'off'}`);
     setPressed(difficulty, 'is-heroic', heroic);
-    difficulty.title = 'Foes have 75% more health, hit 50% harder, and give 50% more experience.';
+    difficulty.title = 'Foes have 15% more health, hit 15% harder, and give 50% more experience.';
     actions.append(difficulty, button('hero-close', 'close', onClose, 'Done'));
     node.append(copy, actions);
     return node;
@@ -195,9 +195,10 @@ export function createHeroScreen({
     return node;
   }
 
-  function pointsNote({ pointsLeft }) {
+  function pointsNote({ kit, pointsLeft }) {
+    const isFirst = kit.learned.length === 0;
     const note = element('strong', 'hero-points', refusal
-      ?? (pointsLeft > 0 ? `${countOf(pointsLeft)} to spend` : 'No points to spend'));
+      ?? (pointsLeft > 0 ? `${countOf(pointsLeft)} to spend${isFirst ? '. Click on a glowing skill.' : ''}` : 'No points to spend'));
     note.setAttribute('role', 'status');
     note.classList.toggle('is-refusal', refusal !== null);
     note.classList.toggle('is-empty', refusal === null && pointsLeft === 0);
@@ -246,7 +247,7 @@ export function createHeroScreen({
 
   // Words that go with an ability, whatever it does.
   function abilityNotes(slot, locked) {
-    if (slot === 'signature') return [element('p', 'hero-note', locked ? 'Clear a room to earn this.' : 'Earned by clearing your first room each run.')];
+    if (slot === 'signature') return [element('p', 'hero-note', locked ? 'Clear a room in a wing to earn this.' : 'Earned by clearing your first room in a wing each run.')];
     if (slot === 'ultimate') return [element('p', 'hero-note', 'Fighting fills it, and it stays full until you need it.')];
     return [];
   }
@@ -501,6 +502,8 @@ export function createHeroScreen({
     tile.classList.toggle('is-learned', level > 0);
     tile.classList.toggle('is-mastered', isMastered(kit.learned, skill));
     tile.classList.toggle('is-waiting', level === 0 && !isReady);
+    // Shows whoever has not learned anything yet where to begin.
+    tile.classList.toggle('is-calling', isReady && kit.learned.length === 0);
     tile.classList.toggle('is-asleep', level > 0 && isAsleep(kit.hero, kit.learned, skill));
     return tile;
   }

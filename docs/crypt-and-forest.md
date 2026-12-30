@@ -76,8 +76,8 @@ Nobody has to sit on a throne: the crown only has to be whole and with the Warde
 The gate to the square opens once the yard, the market, and the forge are clear. A tale
 with a `gift` is somebody who hides in one of them. As soon as that room is clear they
 come out and help for the rest of the night, whether or not the hero speaks with them:
-12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). Like the
-strength of the wings, that follows from who is still standing, so nothing is stored.
+12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). That
+follows from who is still standing, so nothing is stored.
 
 `storyRole` and `storyStep` in the shared rules decide who in the village matters next
 and what talking to them does. What people in the village say is in `src/main.js`, and a
@@ -91,6 +91,7 @@ Nobody speaks in a fight.
 
 | Place | Lives there | Boss | Champion |
 | --- | --- | --- | --- |
+| The Bell Hub | The Bell Keeper, alone | | |
 | All of the crypt | Husks, guards, reavers, shieldbearers, ringers, menders | | |
 | West | Imps that blaze out, fiends with fire lances | The Ashen Tyrant | Slagheart |
 | East | Toads that pounce, spitters | Old Gulper | Greedmaw |
@@ -105,11 +106,31 @@ Nobody speaks in a fight.
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
 level 30, and every level gives two points (`pointsPerLevel`): 10 by the first seal, 18 by
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
-champions adds one more.
+champions adds one more, and so does the Bell Keeper in the hub.
 
-Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with. A
-room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
-they deal. Both rise along the way.
+The Bell Keeper is there to teach, before the first real fight. `teaches` in its profile
+makes it worth a skill point. It also drops one draft and its `treasure`, the Rusted Blade,
+which is weaker than any other weapon, so the next one replaces it by itself. It gives no
+experience and no key `5`, and counts for nothing in `findIn()`, so everything after it
+stays as it was. `nextLesson()` in the shared rules says what the player is shown next, one
+thing at a time: the glowing hero button and skills until a skill is learned, what lies on
+the floor, the weapon slot until the gear screen (`I`) was open, and the draft slot (`Q`)
+the first time the hero is badly hurt.
+
+Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
+
+Enemies grow with the hero. `foeGrowth()` in `src/game/world-rules.js` says what the numbers
+in `enemyProfiles` are multiplied by at every level, for ordinary enemies and for bosses:
+their health, what a blow costs the hero, what it costs a beast, whose health never grows,
+how often they attack, and how much harder still they hit with marks on the floor. The first
+four levels are gentle, and between the fifth and the seventh ordinary enemies catch up with
+the hero's skills. From then on a fight should cost about half of the hero's health, and some
+of the beasts. One blow never takes more than a fifth of the hero's health, or two fifths
+if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. An enemy takes its strength from the hero's level at the moment the
+hero walks into a room, so nobody grows in the middle of a fight. What makes fights endless grows half as fast:
+the health of whoever is called again and again, and how much healers heal. That also makes the
+second wing harder than the first, whichever it is. A room with a `strength` (health) and a
+`might` (damage) of its own does not grow. Only the last one, the Well Square, has them.
 
 A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
 which the hero picks one. Every level only names what it changes about the one before. The

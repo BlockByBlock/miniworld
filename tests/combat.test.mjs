@@ -4,8 +4,10 @@ import test from 'node:test';
 import {
   chooseVictim, createCompanion, isActive, leftBehind, stepCompanions,
 } from '../src/game/companions.js';
+import { DRAFT_HEAL_PCT } from '../src/game/gear.js';
 import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
 import { VERSION_LEVEL, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
+import { mostFromOneBlow } from '../src/game/world-rules.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -177,7 +179,39 @@ test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
     for (; isActive(state.companions[0]); hits += 1) combat.hurt(state.companions[0], 4);
     return hits;
   };
-  assert.equal(hitsToFall('heroic'), hitsToFall('standard'));
+  // Give or take one, because nobody has half a point of health.
+  assert.ok(Math.abs(hitsToFall('heroic') - hitsToFall('standard')) <= 1);
+});
+
+test('a draft gives the hero and every beast that stands the same share of their health', () => {
+  const { combat, state } = arena({ heroId: 'beastmaster' }, [], { drafts: 3 });
+  assert.equal(combat.drinkDraft('Draft'), 'hp-full');
+  const beast = state.companions[0];
+  beast.hp = 1;
+  assert.equal(combat.isSomeoneHurt(), true);
+  assert.equal(combat.drinkDraft('Draft'), null, 'worth it for a beast alone');
+  assert.ok(Math.abs(beast.hp - 1 - beast.maxHp * DRAFT_HEAL_PCT) <= 1);
+  state.playerHp = 1;
+  state.playerMaxHp = 400;
+  combat.drinkDraft('Draft');
+  assert.equal(state.playerHp, 1 + 400 * DRAFT_HEAL_PCT);
+});
+
+test('an enemy grown with the hero hits the hero harder, but not a beast', () => {
+  const lostTo = (fury, victimOf, boss = false) => {
+    const attacker = foe(1, 0, { fury, boss });
+    const { combat, state } = arena({ heroId: 'beastmaster' }, [attacker]);
+    const victim = victimOf(state);
+    const health = () => (victim === 'hero' ? state.playerHp : victim.hp);
+    const before = health();
+    combat.hurt(victim, 10, { attacker });
+    return before - health();
+  };
+  assert.deepEqual([1, 1.5].map((fury) => lostTo(fury, () => 'hero')), [10, 15]);
+  // Not even the strongest takes everything at once.
+  const { playerMaxHp } = arena({ heroId: 'beastmaster' }, []).state;
+  for (const boss of [false, true]) assert.equal(lostTo(50, () => 'hero', boss), Math.round(playerMaxHp * mostFromOneBlow({ boss })));
+  assert.deepEqual([1, 2.5].map((fury) => lostTo(fury, ({ companions }) => companions[0])), [10, 10]);
 });
 
 test('enemies attack whoever is closest, without flickering between two at the same distance', () => {

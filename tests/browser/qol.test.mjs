@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { MOST_DRAFTS } from '../../src/game/gear.js';
+import { DRAFT_HEAL_PCT, MOST_DRAFTS } from '../../src/game/gear.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
@@ -132,6 +132,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 14);
+      window.__cryptTest.clearRoom();
       window.__cryptTest.placeAt(-9.4, 13.6);
       window.__cryptTest.createLootAtPlayer('ossuaryEdge', 0.09);
     });
@@ -198,6 +199,7 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 12);
+      window.__cryptTest.clearRoom();
       window.__cryptTest.openGateById('west-corridor');
       window.__cryptTest.placeAt(-20.5, 9);
     });
@@ -231,6 +233,7 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
 test('a relic goes on when the player says so, and the one before it stays on the floor', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const card = page.locator('#find-card');
     const give = async (itemId, value) => {
       await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
@@ -250,7 +253,7 @@ test('a relic goes on when the player says so, and the one before it stays on th
     await game.frames(30);
     const swapped = await game.view();
     assert.deepEqual(swapped.gear.relic, { itemId: 'emberCharm', value: 0.16 });
-    assert.deepEqual(swapped.loot.filter(({ collected }) => !collected).map(({ itemId, value }) => ({ itemId, value })), [{ itemId: 'frostRune', value: 0.1 }]);
+    assert.deepEqual(swapped.loot.filter(({ collected, itemId }) => !collected && itemId !== 'rustedBlade').map(({ itemId, value }) => ({ itemId, value })), [{ itemId: 'frostRune', value: 0.1 }]);
 
     // A stronger one of the same kind needs no thought.
     await give('emberCharm', 0.2);
@@ -265,6 +268,7 @@ test('a relic goes on when the player says so, and the one before it stays on th
 test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const screen = page.locator('#gear-screen');
     await page.keyboard.press('q');
     assert.match((await game.view()).toast, /None left/);
@@ -274,18 +278,20 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
     await game.frames(20);
     const full = await game.view();
     assert.equal(full.drafts, MOST_DRAFTS);
-    assert.equal(full.loot.filter(({ collected }) => !collected).length, 1, 'the seventh stays on the floor');
+    assert.equal(full.loot.filter(({ collected, itemId }) => !collected && itemId === 'healingDraft').length, 1, 'the seventh stays on the floor');
     assert.match(await page.locator('#interaction').textContent(), /You carry 6 drafts/);
     await page.keyboard.press('q');
     assert.match((await game.view()).toast, /already full/);
 
     await game.walkTo({ x: 0, z: 9 });
-    await page.evaluate(() => window.__cryptTest.damagePlayer(70));
+    await page.evaluate(() => window.__cryptTest.damagePlayer(105));
     const hurt = await game.view();
     await page.keyboard.press('q');
     await page.keyboard.press('q');
     const better = await game.view();
-    assert.deepEqual([better.drafts, better.playerHp], [MOST_DRAFTS - 2, hurt.playerHp + 60]);
+    assert.equal(better.drafts, MOST_DRAFTS - 2);
+    const healed = better.playerHp - hurt.playerHp;
+    assert.ok(Math.abs(healed - 2 * DRAFT_HEAL_PCT * better.playerMaxHp) <= 1, `${healed} back`);
 
     await page.keyboard.press('i');
     assert.equal(await screen.isVisible(), true);
@@ -338,6 +344,7 @@ test('changing from one screen to another does not start the journey behind them
 test('pointing at an item on the floor says what it is', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const label = page.locator('.drop-label');
     const pointAt = async (itemId) => {
       const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), itemId);
@@ -358,7 +365,7 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
     await game.frames(20);
     assert.equal(await label.isVisible(), false);
 
-    for (const [itemId, kind, text] of [['ossuaryEdge', 'weapon', 'Main attack damage +9%.'], ['healingDraft', 'draft', 'Restore 30 vitality.']]) {
+    for (const [itemId, kind, text] of [['ossuaryEdge', 'weapon', 'Main attack damage +9%.'], ['healingDraft', 'draft', "Restore 35% of your vitality, and of your beasts'."]]) {
       const { name, rarity } = WORLD_DATA.items[itemId];
       await pointAt(itemId);
       assert.equal(await label.isVisible(), true, itemId);
@@ -402,6 +409,7 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
   await Promise.all([
     withBrowserPage(async ({ page, origin }) => {
       const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+      await page.evaluate(() => window.__cryptTest.clearRoom());
       await game.walkTo({ x: -5, z: 14.6 });
       await game.frames(30);
       const { interactionCount } = await game.view();

@@ -308,6 +308,50 @@ export function difficultyMultipliers(difficultyId, difficulties) {
   };
 }
 
+// --- How enemies grow -------------------------------------------------------
+
+// What an enemy's numbers in `enemyProfiles` are multiplied by, for a hero of some
+// levels, and in between for those between them. The first levels are for learning.
+//   hp         its health
+//   fury       how hard it hits the hero
+//   might      how hard it hits a beast, whose health never grows; it heals half as much more
+//   marks      how much harder still it hits with what it marks on the floor
+//   haste      how much sooner it strikes again
+//   markHaste  how much sooner it marks the floor again
+const GROWTH = {
+  ordinary: {
+    hp: [[1, 0.85], [4, 1.1], [7, 3.4], [15, 8.4], [30, 18.5]],
+    fury: [[1, 1], [4, 1.05], [7, 4], [15, 6.3], [30, 7.8]],
+    might: [[1, 1], [4, 1.05], [7, 5], [30, 12]],
+    marks: [[4, 1], [7, 2], [30, 2.5]],
+    haste: [[4, 1], [7, 1.3], [30, 1.6]],
+    markHaste: [[4, 1], [7, 1.8], [30, 2.4]],
+  },
+  boss: {
+    hp: [[1, 1.2], [5, 1.6], [9, 2.5], [18, 4], [30, 7]],
+    fury: [[1, 1.35], [5, 1.5], [9, 2.3], [18, 3], [30, 4.6]],
+    might: [[1, 1.15], [5, 1.3], [9, 3], [30, 8]],
+    marks: [[1, 1]],
+    haste: [[5, 1], [9, 1.15]],
+    markHaste: [[5, 1], [9, 1.15]],
+  },
+};
+
+function valueAt(points, level) {
+  const next = points.findIndex(([at]) => at >= level);
+  if (next < 0) return points.at(-1)[1];
+  if (next === 0) return points[0][1];
+  const [[from, low], [to, high]] = [points[next - 1], points[next]];
+  return low + ((high - low) * (level - from)) / (to - from);
+}
+
+export const foeGrowth = (isBoss, level) => Object.fromEntries(
+  Object.entries(GROWTH[isBoss ? 'boss' : 'ordinary']).map(([key, points]) => [key, valueAt(points, level)]));
+
+// However much an enemy has grown, one blow never costs more of the hero's health than
+// this, before the difficulty counts. A room full of them has to wear the hero down.
+export const mostFromOneBlow = ({ boss }) => (boss ? 0.4 : 0.2);
+
 // --- Run objectives / win condition --------------------------------------
 
 const JOURNEY_GOALS = {
@@ -337,6 +381,21 @@ export function isJourneyOver(journey, { objectivesComplete, x, z }) {
 export function passageBlock({ passage, living, isOpened }) {
   if (living > 0) return 'The stairs are sealed while guardians stand.';
   return passage.needs && !isOpened(passage.needs) ? 'Take the Warden\'s spoils first. They hold up the stairs.' : null;
+}
+
+// --- The lessons at the bell -------------------------------------------------
+
+// Below this share of their vitality, a draft is not wasted on the hero.
+const THIRSTY_BELOW = 0.6;
+
+// What to show the hero next, one thing at a time, or null: how to drink as soon as they
+// are hurt, then what a skill point is for, then what the Bell Keeper dropped, and then
+// where to look at it. Each is over once the hero has done it.
+export function nextLesson({ vitality, drafts, hasDrunk, canLearn, learned, hasDrops, wearsFirstFind, hasSeenGear }) {
+  if (drafts > 0 && !hasDrunk && vitality < THIRSTY_BELOW) return 'drink';
+  if (canLearn && learned.length === 0) return 'learn';
+  if (hasDrops) return 'pick-up';
+  return wearsFirstFind && !hasSeenGear ? 'look' : null;
 }
 
 // --- The bell --------------------------------------------------------------

@@ -5,6 +5,7 @@ import { foeStrength, groupFor, planRun, setStrength } from '../src/game/crypt-p
 import { stepClear } from '../src/game/delve-route.js';
 import { createFoeState, createFoes, isInside } from '../src/game/foes.js';
 import { distanceToLine, lineWithin } from '../src/game/lines.js';
+import { foeGrowth } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { enemyProfiles } = WORLD_DATA;
@@ -309,17 +310,67 @@ test('every group of a room is worth about the same experience', () => {
   }
 });
 
+test('enemies grow with the hero: gently up to level 4, and then ordinary ones the fastest', () => {
+  for (const isBoss of [false, true]) {
+    const at = Array.from({ length: 30 }, (_, index) => foeGrowth(isBoss, index + 1));
+    for (const key of Object.keys(at[0])) {
+      at.slice(1).forEach((growth, index) => assert.ok(growth[key] >= at[index][key], `${key} at level ${index + 2}`));
+      assert.ok(at[3][key] < at[0][key] * 1.35, `the first levels stay gentle: ${key}`);
+    }
+  }
+  for (const key of ['hp', 'fury', 'might']) {
+    const byLevel = (isBoss, level) => foeGrowth(isBoss, level)[key] / foeGrowth(isBoss, 4)[key];
+    for (const level of [5, 9, 20]) assert.ok(byLevel(false, level) > byLevel(true, level), `${key} at level ${level}`);
+  }
+});
+
+test('ordinary enemies attack more often after level 4, but heal no faster', () => {
+  const fight = (kind, level) => {
+    const { list, pass, named, hurt } = room([[kind, 1.5, 0], ['guard', 1.5, 1, { hp: 1, attackLock: Infinity }]]);
+    const { haste, markHaste, marks } = foeGrowth(list[0].boss, level);
+    Object.assign(list[0], { haste, markHaste, marks });
+    pass(40);
+    return { hits: hurt.length, healed: named('mended-foe').length };
+  };
+  for (const kind of ['guard', 'pulser']) {
+    assert.equal(fight(kind, 4).hits, fight(kind, 1).hits);
+    assert.ok(fight(kind, 7).hits > fight(kind, 4).hits * 1.15, kind);
+  }
+  assert.ok(fight('support', 4).healed > 1);
+  assert.ok(fight('support', 7).healed <= fight('support', 4).healed);
+});
+
+test('a grown healer heals half as much more', () => {
+  const mended = (might) => {
+    const { pass, named } = room([['support', 1.5, 0, { might }], ['guard', 1.5, 1, { hp: 1, maxHp: 1e4, attackLock: Infinity }]]);
+    pass(4);
+    return named('mended-foe')[0].restored;
+  };
+  assert.equal(mended(7), mended(1) * 4);
+});
+
+test('what a grown enemy marks on the floor hurts more, and its other blows do not', () => {
+  const blows = (kind, marks) => {
+    const { list, pass, hurt } = room([[kind, 1.5, 0]]);
+    list[0].marks = marks;
+    pass(20);
+    return hurt.map(({ amount }) => amount);
+  };
+  assert.deepEqual(blows('guard', 2), blows('guard', 1));
+  assert.deepEqual(blows('pulser', 2), blows('pulser', 1).map((amount) => amount * 2));
+});
+
 test('strength keeps the share of health someone has left', () => {
   const foe = { hp: 50, maxHp: 100, shield: 0, dead: false };
-  setStrength(foe, { baseMaxHp: 100, baseShield: 40 }, { hp: 1.5, might: 1.2 });
-  assert.deepEqual([foe.maxHp, foe.hp, foe.shield, foe.maxShield, foe.might], [150, 75, 60, 60, 1.2]);
-  const none = { west: false, east: false };
-  const plain = foeStrength(WORLD_DATA, 'eastGate', { seals: none, difficulty: 'standard' });
-  const second = foeStrength(WORLD_DATA, 'eastGate', { seals: { west: true, east: false }, difficulty: 'heroic' });
-  assert.deepEqual([plain.hp, plain.might], [1, 1]);
-  assert.ok(Math.abs(second.hp - 1.3 * 1.75) < 1e-9 && second.might === 1.25);
-  // Nobody has to face a champion, so waiting makes it neither harder nor easier.
-  const champion = [none, { west: true, east: false }, { west: true, east: true }]
-    .map((seals) => foeStrength(WORLD_DATA, 'reliquary', { seals, difficulty: 'standard' }));
-  assert.deepEqual(champion, Array(3).fill(champion[0]));
+  setStrength(foe, { baseMaxHp: 100, baseShield: 40 }, { hp: 1.5, fury: 3, might: 1.2, marks: 2, haste: 1.25 });
+  assert.deepEqual([foe.maxHp, foe.hp, foe.shield, foe.maxShield, foe.might, foe.fury, foe.marks, foe.haste, foe.markHaste], [150, 75, 60, 60, 1.2, 2.5, 2, 1.25, 1]);
+  const strengthOf = (roomId, boss, difficulty = 'standard', foeLevel = 12) => foeStrength(WORLD_DATA, { roomId, boss }, { difficulty, foeLevel });
+  assert.equal(strengthOf('eastGate', false, 'heroic').hp, strengthOf('eastGate', false).hp * WORLD_DATA.difficulties.heroic.enemyHpMult);
+  assert.deepEqual(strengthOf('eastGate', false), strengthOf('shoreHold', false), 'the hero counts, and not the room');
+  // Whoever is called again and again gains half as much health, and hits as hard.
+  const called = foeStrength(WORLD_DATA, { roomId: 'eastGate', boss: false, calledBy: 'caller' }, { difficulty: 'standard', foeLevel: 12 });
+  assert.deepEqual(called, { ...strengthOf('eastGate', false), hp: (1 + strengthOf('eastGate', false).hp) / 2 });
+  // The last fight has numbers of its own.
+  const { strength, might } = WORLD_DATA.roomById.get('ravenSquare');
+  for (const level of [20, 30]) assert.deepEqual(strengthOf('ravenSquare', true, 'standard', level), { hp: strength, fury: might, might });
 });
