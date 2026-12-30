@@ -104,6 +104,10 @@ export function createCombatState() {
     // null before anybody has used any, and how many fights it has to rest after that.
     ancientLeft: null,
     ancientRest: 0,
+    // Each body has a health of its own: how full those are that the hero is not in, with
+    // nothing here for a full one, and how many more fights the fallen ones are out.
+    vitality: {},
+    fallen: {},
   };
 }
 
@@ -819,6 +823,7 @@ export function createCombat({
     styles.rest();
     revive();
     restAncient();
+    restAnimals();
     state.combat.regrown = false;
     emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
@@ -834,7 +839,7 @@ export function createCombat({
     if (gained <= 0) return;
     renewKit();
     kitChanged();
-    healHero(state.playerMaxHp * LEVEL_HEAL_PCT, 'New level');
+    healHero(getKit().humanMaxHp * LEVEL_HEAL_PCT, 'New level');
     emit('level-up', { level, gained });
   }
 
@@ -898,6 +903,47 @@ export function createCombat({
     emit('changed-form', { form: null, isOver: true });
   }
 
+  // An animal that has nothing left is not the end of the hero, who is back on two feet with
+  // as much health as before. The rest of the blow is lost on the animal.
+  function animalFalls() {
+    const { combat } = getState();
+    const { animal: body } = combat;
+    calmDown();
+    delete combat.vitality[body];
+    // This fight counts, too, but not as one that it rests.
+    combat.fallen[body] = getKit().hero.animals.rest + 1;
+    combat.changeWait = changeSeconds();
+    emit('animal-fell', { body, rest: getKit().hero.animals.rest });
+  }
+
+  // How many fights an animal needs yet, before the hero can turn into it again.
+  function restOf(body) {
+    const { ancientRest, fallen } = getState().combat;
+    return Math.max(limitOf(body) ? ancientRest : 0, Math.min(fallen[body] ?? 0, getKit().hero.animals?.rest ?? 0));
+  }
+
+  // How much of its health a body has, from 0 to 1. The human's is there for `null`.
+  function vitalityOf(body) {
+    const { combat, playerHp, playerMaxHp } = getState();
+    if (combat.animal === body) return playerHp / playerMaxHp;
+    return combat.fallen[body] ? 0 : combat.vitality[body ?? 'human'] ?? 1;
+  }
+
+  // Between two fights the animals get some of theirs back, in or out of them.
+  function restAnimals() {
+    const { animals } = getKit().hero;
+    if (!animals) return;
+    const { combat } = getState();
+    for (const [body, share] of Object.entries(combat.vitality)) {
+      if (body !== 'human') combat.vitality[body] = Math.min(1, share + animals.recoverPct);
+    }
+    for (const body of Object.keys(combat.fallen)) {
+      combat.fallen[body] -= 1;
+      if (combat.fallen[body] <= 0) delete combat.fallen[body];
+    }
+    if (combat.animal && !ultimate.form()) healHero(getState().playerMaxHp * animals.recoverPct, 'Rest', { quiet: true });
+  }
+
   // One fight is over. Whoever was ancient in it needs a few without it.
   function restAncient() {
     const { combat } = getState();
@@ -917,14 +963,14 @@ export function createCombat({
     const { combat } = getState();
     if (body !== combat.animal && !formsNow().some((form) => form.body === body)) return 'not-learned';
     if (combat.ultimate || styles.isBusy()) return 'under-way';
-    if (body !== combat.animal && limitOf(body) && (combat.ancientRest > 0 || combat.ancientLeft === 0)) return 'resting';
+    if (body !== combat.animal && (restOf(body) > 0 || (limitOf(body) && combat.ancientLeft === 0))) return 'resting';
     return combat.changeWait > 0 ? 'cooldown' : null;
   }
 
   const changeSeconds = () => getKit().passives.quickChange?.wait ?? CHANGE_SECONDS;
 
-  // Into an animal, or with the same one again back to two feet. As much of the vitality is
-  // left as before, and the abilities of each body go on waiting while the hero is in another.
+  // Into an animal, or with the same one again back to two feet. Each body
+  // keeps its own health, and its abilities go on waiting while the hero is in another.
   function changeForm(body) {
     const reason = changeBlock(body);
     if (reason) return reason;
@@ -943,6 +989,7 @@ export function createCombat({
     combat.ultimate.former = { animal: combat.animal };
     combat.snared = 0;
     delete combat.resting[great.body];
+    delete combat.vitality[great.body];
     setAnimal(great.body);
   }
 
@@ -958,8 +1005,10 @@ export function createCombat({
   function setAnimal(animal) {
     const state = getState();
     const { combat, actionCooldowns } = state;
-    const share = state.playerHp / state.playerMaxHp;
     const before = combat.animal;
+    combat.vitality[before ?? 'human'] = state.playerHp / state.playerMaxHp;
+    const share = combat.vitality[animal ?? 'human'] ?? 1;
+    delete combat.vitality[animal ?? 'human'];
     // Heal is the same in every body.
     const { heal, ...left } = actionCooldowns;
     combat.resting[combat.animal ?? 'human'] = left;
@@ -1071,6 +1120,7 @@ export function createCombat({
       ultimate.fillFromHurt(amount / state.playerMaxHp);
       // The shape some ultimates give the hero cannot fall.
       if (state.playerHp <= 0 && ultimate.form()) state.playerHp = 1;
+      if (state.playerHp <= 0 && combat.animal) animalFalls();
       if (state.playerHp <= 0) styles.growBack();
       styles.hurtBy(amount, { ...info, whole });
     }
@@ -1405,6 +1455,8 @@ export function createCombat({
     blockReason,
     changeBlock,
     changeForm,
+    restOf,
+    vitalityOf,
     changeSeconds,
     formsNow,
     clearEffects,

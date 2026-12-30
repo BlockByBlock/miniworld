@@ -437,7 +437,10 @@ const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [
 const OWN_NEEDS = [
   ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter', 'onlyCalled',
 ];
-const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'forms', 'tree'];
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
+// How many fights an animal rests after it has fallen, and what share of its health any of
+// them gets back after each fight.
+const ANIMALS = shape({ rest: isCount, recoverPct: isShare });
 const BRANCHES = 3;
 const ROW_SKILLS = 3;
 const VERSIONS = 2;
@@ -613,6 +616,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       errors.add(path, 'skill ids must be unique non-empty strings without a dot');
       continue;
     }
+    if (hasBodies ? !ANIMALS(hero.animals) : hero.animals !== undefined) errors.add(`${path}.animals`, 'has an invalid value');
     const { forms: bodies = {} } = hero;
     for (const [name, body] of Object.entries(bodies)) {
       if (!BODY(body)) errors.add(`${path}.forms.${name}`, 'has an invalid value');

@@ -219,6 +219,10 @@ const objective = $('#objective');
 const objectiveDetail = $('#objective-detail');
 const healthValue = $('#health-value');
 const healthFill = $('#health-fill');
+const healthName = $('#health-name');
+const humanLine = $('#human-line');
+const humanValue = $('#human-value');
+const humanFill = $('#human-fill');
 const levelLine = $('#level-line');
 const levelValue = $('#level-value');
 const levelFill = $('#level-fill');
@@ -2143,7 +2147,7 @@ function saveCheckpoint() {
     roomId: inTown ? road.roomId : state.currentRoomId,
     position: inTown ? { x: road.x, z: road.z } : checkpointPosition,
     discoveredRooms: [...state.discoveredRooms],
-    playerHp: state.playerHp,
+    playerHp: humanHp(),
     difficulty: state.difficulty,
     heroId: state.heroId,
     learned: [...state.learned],
@@ -2533,8 +2537,19 @@ function updateTargetMarker(delta = 0) {
   hostileReticle.update(selectedTarget, delta, state.elapsed);
 }
 
+// What the human has left, also while they are an animal.
+const humanHp = () => (state.combat.animal ? Math.max(1, Math.round(combat.vitalityOf(null) * kit.humanMaxHp)) : state.playerHp);
+
 function updateHealthUi() {
   const ratio = Math.max(0, state.playerHp / state.playerMaxHp);
+  // Every body of a Druid has its own, so the bar says whose it is.
+  const isAnimal = Boolean(state.combat.animal);
+  setText(healthName, isAnimal ? kit.form.name.toUpperCase() : kit.hero.forms ? 'HUMAN' : 'VITALITY');
+  humanLine.classList.toggle('is-hidden', !isAnimal);
+  if (isAnimal) {
+    setText(humanValue, `${humanHp()} / ${kit.humanMaxHp}`);
+    setShare(humanFill, combat.vitalityOf(null));
+  }
   setText(healthValue, `${Math.ceil(state.playerHp)} / ${state.playerMaxHp}`);
   setShare(healthFill, ratio);
   healthFill.classList.toggle('is-low', ratio < 0.3);
@@ -3841,6 +3856,13 @@ const COMBAT_EFFECTS = {
     fitCompanionActor(companion);
   },
 
+  'animal-fell'({ body, rest }) {
+    const { name } = kit.hero.forms[body];
+    queueToast(`Your ${name.toLowerCase()} is down, and rests for ${rest} fights. You are human again.`, 2600);
+    playSfx('hurt');
+    addCameraFeedback(0.3, 1.6);
+  },
+
   'changed-form'({ form }) {
     // It is a move of its own, so whatever came before is over.
     cancelApproach();
@@ -4349,9 +4371,9 @@ function useForm(body) {
   }
   const block = combat.changeBlock(body);
   if (block === 'resting') {
-    const { ancientRest } = state.combat;
+    const rest = combat.restOf(body);
     const { name } = kit.hero.forms[body];
-    setToast(ancientRest > 0 ? `The ${name} rests for ${ancientRest === 1 ? 'one more fight' : `${ancientRest} more fights`}.` : `The ${name} has given all it had in this fight.`, 1600);
+    setToast(rest > 0 ? `The ${name} rests for ${rest === 1 ? 'one more fight' : `${rest} more fights`}.` : `The ${name} has given all it had in this fight.`, 1600);
     return;
   }
   if (block === 'cooldown') {
@@ -4365,8 +4387,9 @@ function useForm(body) {
 function formWords(body) {
   const form = formOf(kit.hero, body);
   if (!form) return '';
-  const { ancientLeft, ancientRest, animal } = state.combat;
-  if (form.lasts && ancientRest > 0) return ancientRest === 1 ? '1 FIGHT' : `${ancientRest} FIGHTS`;
+  const { ancientLeft, animal } = state.combat;
+  const rest = combat.restOf(body);
+  if (rest > 0) return rest === 1 ? '1 FIGHT' : `${rest} FIGHTS`;
   if (form.lasts && ancientLeft !== null) return `${Math.ceil(ancientLeft)}s LEFT`;
   return animal === body ? 'BACK' : 'CHANGE';
 }
@@ -4382,6 +4405,9 @@ function updateForm(delta) {
     setVariable(slot, '--cd-fill', `${(wait / combat.changeSeconds()) * 100}%`);
     setText(slotParts.get(slot).count, wait > 0 ? wait.toFixed(1) : '');
     setText(slotParts.get(slot).state, formWords(slot.dataset.form));
+    // How much health that animal has, or the hero has under it.
+    const { form } = slot.dataset;
+    if (form) setVariable(slot, '--charge', combat.vitalityOf(state.combat.animal === form ? null : form));
   }
   syncBody();
 }

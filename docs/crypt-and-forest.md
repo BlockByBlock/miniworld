@@ -148,7 +148,9 @@ wait on in `state.combat.resting`.
 
 A hero with `forms` has one branch of skills instead of three, with seven to nine of them, because
 animals take the place of the rest. An animal keeps what its human has learned: every passive, and the
-healing, which is the same in each body. The abilities on its other keys are its own. An ultimate with
+healing, which is the same in each body. The abilities on its other keys are its own. Each body
+keeps its own health: `combat.vitality` has how full those are that the hero is not in, and `animals`
+in the data says how much comes back after a fight and how long a fallen one rests. An ultimate with
 a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for

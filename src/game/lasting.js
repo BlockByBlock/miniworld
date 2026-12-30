@@ -151,7 +151,8 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
         fight.freeze(enemy, rules.chill);
       }
     }
-    if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getState().playerMaxHp * rules.healPct, cast.ability.name);
+    // Whatever body the hero is in, it is as much as a human gets.
+    if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getKit().humanMaxHp * rules.healPct, cast.ability.name);
   }
 
   // Bosses are too heavy to be moved.

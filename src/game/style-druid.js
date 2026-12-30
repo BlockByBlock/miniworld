@@ -450,7 +450,7 @@ export function createDruidStyles({
       flower.glows -= delta;
       if (!seedlings || flower.left <= 0) return false;
       if (needs && distanceBetween(hero, flower) <= reach) {
-        fight.healHero(playerMaxHp * seedlings.healPct, 'Seedlings');
+        fight.healHero(getKit().humanMaxHp * seedlings.healPct, 'Seedlings');
         emit('flower-picked', { x: flower.x, z: flower.z });
         needs = getState().playerHp < playerMaxHp;
         return false;

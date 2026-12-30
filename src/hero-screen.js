@@ -654,7 +654,7 @@ export function createHeroScreen({
     node.append(movesOf(own.chain, { named: true }), element('span', 'skill-text', own.abilities.attack.description));
     const list = giftsOf(own, form);
     if (list.childElementCount > 0) node.append(list);
-    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for the next ${NUMBERS[form.lasts.rest]}.` : ''}`));
+    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for ${form.lasts.rest === 1 ? 'the next one' : `the next ${NUMBERS[form.lasts.rest]}`}.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${NUMBERS[kit.hero.animals.rest]} fights.`));
     if (form.egg && !hasForm(kit.learned, form)) node.append(eggNote(context, form));
     if (!canChooseHero) node.append(formActions(context, form));
     return node;

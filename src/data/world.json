@@ -4470,6 +4470,7 @@
         "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
         "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
         "maxHp": 100, "weapons": { "main": { "assetKey": "staff" } }, "companions": ["moonWolf"],
+        "animals": { "rest": 2, "recoverPct": 0.5 },
         "forms": {
           "wolf": {
             "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -4533,7 +4534,7 @@
           "heal": {
             "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#8fe07a",
             "at": "hero",
-            "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second, on two feet or on four.",
+            "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. An animal gets no more of it than a human would.",
             "damage": 4, "wardenDamage": 3, "healPct": 0.03, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
             "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
             "clipSpeed": 2.4, "sound": "grove"
@@ -4786,7 +4787,7 @@
           {
             "name": "Predator",
             "great": {
-              "body": "trex", "maxHpPct": 0.6,
+              "body": "trex", "maxHpPct": 2.5,
               "style": {
                 "name": "T. rex",
                 "text": "Bite, bite, and a crushing bite. Each of them goes through the whole room as well.",
@@ -4850,7 +4851,7 @@
             },
             "forms": [
               {
-                "body": "wolf", "key": "6", "cost": 1, "maxHpPct": 0.35, "damagePct": 0.4,
+                "body": "wolf", "key": "6", "cost": 1, "maxHpPct": 0.6, "damagePct": 0.4,
                 "abilities": {
                   "interrupt": {
                     "name": "Pack Howl", "short": "Howl", "kind": "cry", "icon": "packHowl", "color": "#cfe4ff",
@@ -4893,8 +4894,8 @@
                 ]
               },
               {
-                "body": "raptor", "key": "8", "cost": 12, "egg": { "damagePct": 0.025 },
-                "lasts": { "seconds": 40, "rest": 2 }, "maxHpPct": 1, "damagePct": 0.95,
+                "body": "raptor", "key": "8", "cost": 26, "egg": { "damagePct": 0.01 },
+                "lasts": { "seconds": 40, "rest": 1 }, "maxHpPct": 1.5, "damagePct": 2,
                 "style": {
                   "name": "Raptor",
                   "text": "Claw, claw, and a tearing bite. A claw hits everyone in front of you for {moves.claw1.damage} damage. The bite deals {moves.tear.damage} to your enemy, and {moves.tear.bleed.damage} more as it bleeds.",
@@ -4998,7 +4999,7 @@
           {
             "name": "Guardian",
             "great": {
-              "body": "stegosaurus", "maxHpPct": 0.8,
+              "body": "stegosaurus", "maxHpPct": 3.5,
               "style": {
                 "name": "Stegosaurus",
                 "text": "Every swing of your spiked tail hits the whole room, and everyone in front of you for {moves.tail.damage} more damage.",
@@ -5057,7 +5058,7 @@
             },
             "forms": [
               {
-                "body": "bull", "key": "7", "cost": 1, "maxHpPct": 0.7, "damagePct": 1, "armorPct": 0.1,
+                "body": "bull", "key": "7", "cost": 1, "maxHpPct": 1.25, "damagePct": 1,
                 "abilities": {
                   "interrupt": {
                     "name": "Hoof Stomp", "short": "Stomp", "kind": "burst", "icon": "hoofStomp", "color": "#e8d0a0",
@@ -5071,7 +5072,7 @@
                     "color": "#ffd890",
                     "description": "You plant your hooves for {seconds} seconds and take {armorPct%} less damage. Then everything they did to you comes back at everyone near you, on top of {damage} damage.",
                     "damage": 40, "wardenDamage": 28, "radius": 6, "seconds": 2.5, "armorPct": 0.6, "payback": 1.8,
-                    "most": 1, "cooldown": 14, "range": 0, "windup": 0.1, "recovery": 0.4, "clip": "idle",
+                    "most": 0.75, "cooldown": 14, "range": 0, "windup": 0.1, "recovery": 0.4, "clip": "idle",
                     "clipSpeed": 1, "sound": "stand-ground"
                   },
                   "signature": {
@@ -5101,8 +5102,8 @@
                 ]
               },
               {
-                "body": "triceratops", "key": "8", "cost": 12, "egg": { "armorPct": 0.02 },
-                "lasts": { "seconds": 40, "rest": 2 }, "maxHpPct": 1.3, "damagePct": 1.4, "armorPct": 0.15,
+                "body": "triceratops", "key": "8", "cost": 26, "egg": { "armorPct": 0.01 },
+                "lasts": { "seconds": 40, "rest": 1 }, "maxHpPct": 2.25, "damagePct": 1.9,
                 "style": {
                   "name": "Triceratops",
                   "text": "Headbutt, headbutt, Heavy Headbutt. A headbutt hits everyone in front of you for {moves.butt1.damage} damage, and the heavy one for {moves.heavy.damage}.",

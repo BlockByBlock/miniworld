@@ -157,6 +157,20 @@ h1 {
   background: linear-gradient(90deg, #ad5e63, #d8866b);
 }
 
+/* The human under an animal, who has a health of their own. */
+.human-line {
+  margin-top: 6px;
+  opacity: 0.8;
+}
+
+.human-line .health-label {
+  margin-bottom: 4px;
+}
+
+.human-line .health-track {
+  height: 3px;
+}
+
 .threat-block {
   min-width: 104px;
   text-align: right;

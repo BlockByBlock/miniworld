@@ -208,6 +208,7 @@ export function resolveKit(heroes, choice) {
     damagePct: (carried.form.egg.damagePct ?? 0) * carried.paid,
     armorPct: (carried.form.egg.armorPct ?? 0) * carried.paid,
   };
+  const vitalityWith = (more) => Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0) + more) * growth.vitality);
   return {
     heroId,
     hero,
@@ -221,7 +222,9 @@ export function resolveKit(heroes, choice) {
     style,
     loaned,
     passives: sheet.passives,
-    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0) + (form?.maxHpPct ?? 0)) * growth.vitality),
+    maxHp: vitalityWith(form?.maxHpPct ?? 0),
+    // What is left of the hero under an animal, which has a health of its own.
+    humanMaxHp: vitalityWith(0),
     companions,
     charge: heroes.charge,
     // The animal the hero fights as, with what its body looks like, or null.

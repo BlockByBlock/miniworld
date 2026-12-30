@@ -90,21 +90,24 @@ Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts
 The Druid (100) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
 
-| Branch | First animal, one point | Ancient animal, an egg of 12 points | Ultimate, from level 13 |
+| Branch | First animal, one point | Ancient animal, an egg of 26 points | Ultimate, from level 13 |
 | --- | --- | --- | --- |
 | Predator | Key `6`, wolf: best alone, and against bosses | Key `8`, raptor: knocks down a crowd and tears through it | T. rex: made to end a boss |
 | Guardian | Key `7`, bull: fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: holds a whole room, and outlasts a boss |
 
-A key turns you into its animal, and the same key turns you back. You can change every three
+A key turns you into its animal, and the same key turns you back. Each animal has a health of its
+own, far more than the human's. One that falls leaves you on two feet, as healthy as you were
+before, and rests for two fights. The others get half of theirs back after every fight, and healing
+gives an animal as much as it gives a human. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
 on two feet goes on under an animal, too, and so do the passives of the third branch, Nature.
 Animals grow stronger with your level.
 
 With the first animal of a branch you find an egg, and carry it on your back. Every point you
-feed it makes you a little stronger: 2.5% more damage for the raptor's, 2% less damage taken for
+feed it makes you a little stronger: 1% more damage for the raptor's, 1% less damage taken for
 the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
 in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40
-seconds at most, and then rests for two.
+seconds at most, and then rests for one.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
