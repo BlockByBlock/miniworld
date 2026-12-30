@@ -171,6 +171,7 @@ export function createCombat({
       hit,
       strikeAt,
       damageEnemy,
+      isSparing: () => ultimate.isSparing(),
       wound,
       freeze,
       root,
@@ -725,11 +726,11 @@ export function createCombat({
       amount = info.source === 'hero' ? Math.round(amount * styles.throughShields()) : 0;
       if (amount <= 0) return;
     }
-    // The end of an ultimate is still to come, and nobody falls before it. What they were
-    // spared is added to that.
-    if (info.isSpared && amount >= enemy.hp) {
+    // The end of an ultimate is still to come, and nobody falls before it, whoever hits
+    // them. What they were spared is added to that.
+    if (amount >= enemy.hp && !enemy.isPracticeDummy && ultimate.isSparing()) {
       const left = Math.max(0, enemy.hp - 1);
-      enemy.held = amount - left;
+      enemy.held = (enemy.held ?? 0) + amount - left;
       if (left === 0) return;
       amount = left;
     }

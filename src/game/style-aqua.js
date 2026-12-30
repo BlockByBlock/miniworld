@@ -99,7 +99,8 @@ export function createAquaStyles({
 
   function sharkBites(cast, enemy, options = {}) {
     const { megalodon } = passives();
-    const isSwallowed = Boolean(megalodon?.swallows) && !isBig(enemy) && !(enemy.shield > 0) && enemy.hp < enemy.maxHp * megalodon.swallows;
+    // In Jaws of the Storm that is up to the greatest of all sharks.
+    const isSwallowed = Boolean(megalodon?.swallows) && !fight.isSparing() && !isBig(enemy) && !(enemy.shield > 0) && enemy.hp < enemy.maxHp * megalodon.swallows;
     if (isSwallowed) emit('swallowed', { target: enemy });
     shock(cast, enemy, {
       ...options, scale: 1 + (megalodon ? megalodon.pct * megalodon.most * grown() : 0), atLeast: isSwallowed ? enemy.hp : 0,

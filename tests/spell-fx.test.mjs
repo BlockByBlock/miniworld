@@ -59,7 +59,7 @@ test('light runs over a hero with Charges, more of it with every one', () => {
     for (let time = 0; time < 400; time += 1) show.electrified(origin, charges);
     return drawn.sprites;
   };
-  assert.ok(glow(5) > glow(1) * 2 && glow(1) > 0);
+  assert.ok(glow(5) > glow(1) * 1.3 && glow(1) > 300);
   assert.ok(glow(10) <= 800, 'and never so much that it takes the room of other effects');
 });
 

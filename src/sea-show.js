@@ -85,14 +85,15 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
     },
     // Light runs over the hero, more of it with every Charge. About 20 times a second.
     electrified(position, charges) {
-      const full = Math.min(1, charges / 5);
+      // From the first one, which is easy to see already, to all five.
+      const full = Math.min(1, (charges - 1) / 4);
       // A light at their feet that can be seen on any floor.
-      if (Math.random() < 0.15 + full * 0.3) floorGlow(position, 0.8 + full * 0.7, BOLT, { life: 0.4, alpha: 0.25 + full * 0.3 });
-      if (Math.random() > 0.25 + full * 0.65) return;
+      if (Math.random() < 0.35 + full * 0.1) floorGlow(position, 1.1 + full * 0.4, BOLT, { life: 0.4, alpha: 0.45 + full * 0.1 });
+      if (Math.random() > 0.6 + full * 0.3) return;
       const turn = random(0, TAU);
       const [x, z] = [position.x + Math.sin(turn) * 0.45, position.z + Math.cos(turn) * 0.45];
-      sprite({ tile: TILE.arcs, x, y: random(0.4, 1.8), z, life: 0.26, size: 0.7, end: 1 + full * 0.7, turn, color: 0xffffff, fade: BOLT });
-      if (Math.random() < full * 0.4) sprite({ tile: TILE.bolt, facing: FACING.upright, x, y: random(0.7, 1.2), z, life: 0.18, size: 0.7, end: 0.5, stretch: 2, color: SPARK, fade: DEEP_BOLT });
+      sprite({ tile: TILE.arcs, x, y: random(0.4, 1.8), z, life: 0.26, size: 0.7, end: 1.25 + full * 0.45, turn, color: 0xffffff, fade: BOLT });
+      if (Math.random() < 0.2 + full * 0.2) sprite({ tile: TILE.bolt, facing: FACING.upright, x, y: random(0.7, 1.2), z, life: 0.18, size: 0.7, end: 0.5, stretch: 2, color: SPARK, fade: DEEP_BOLT });
     },
     fullyCharged(position) {
       underfoot(1.3, SIGIL.ward, BOLT, { appear: 0.2, life: 0.7, spin: 1.4, core: 0xffffff, alpha: 0.6 });

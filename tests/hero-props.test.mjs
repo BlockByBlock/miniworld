@@ -128,17 +128,51 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   assert.deepEqual(props.count(), {
     rays: 3, sharks: 0, dolphins: 0, tridents: 0,
   });
-  // With a wall close by they come nearer, and none goes through it.
-  const isOpen = (x) => x < 1.2;
-  swim(1, { guards: 3, guardRadius: 6, isOpen });
-  for (let time = 0; time < 5; time += 0.02) {
-    props.update(0.02, hero, { guards: 3, guardRadius: 6, isOpen });
-    for (let index = 0; index < 3; index += 1) {
-      const spot = new THREE.Matrix4();
-      parent.getObjectByName('sea-ray').getMatrixAt(index, spot);
-      assert.ok(spot.elements[12] < 1.9, `a ray at ${spot.elements[12]}`);
+  // Along a wall, in a corner, and in a corridor they stay inside, and never jump.
+  const room = { minX: -16, maxX: 16, minZ: -70, maxZ: -50 };
+  const corridor = { minX: -2, maxX: 2, minZ: -50, maxZ: -44 };
+  const where = Array.from({ length: 3 }, () => new THREE.Vector3());
+  const heading = Array.from({ length: 3 }, () => new THREE.Vector3());
+  // Most a ray may move and turn in a frame at 30 frames a second.
+  const watch = (seconds, bounds, step = [0, 0], isSettled = true) => {
+    let [far, turned] = [0, 0];
+    for (let time = 0; time < seconds; time += 1 / 30) {
+      hero.position.x += step[0] / 30;
+      hero.position.z += step[1] / 30;
+      props.update(1 / 30, hero, { guards: 3, guardRadius: 6, room: bounds });
+      for (let index = 0; index < 3; index += 1) {
+        const spot = new THREE.Matrix4();
+        parent.getObjectByName('sea-ray').getMatrixAt(index, spot);
+        const now = new THREE.Vector3().setFromMatrixPosition(spot);
+        const ahead = new THREE.Vector3(0, 0, 1).transformDirection(spot);
+        if (time > 0) {
+          far = Math.max(far, now.distanceTo(where[index]));
+          turned = Math.max(turned, ahead.angleTo(heading[index]));
+        }
+        if (isSettled) assert.ok(now.x >= bounds.minX + 0.85 && now.x <= bounds.maxX - 0.85 && now.z >= bounds.minZ + 0.85 && now.z <= bounds.maxZ - 0.85, `a ray at ${now.x.toFixed(2)}, ${now.z.toFixed(2)}`);
+        where[index].copy(now);
+        heading[index].copy(ahead);
+      }
     }
+    return [far, turned];
+  };
+  for (const [name, bounds, x, z, step] of [
+    ['the corner', room, 15.4, -69.4], ['the wall', room, 15.4, -60], ['along the wall', room, 15.4, -65, [0, 3]], ['a corridor', corridor, 1.4, -47],
+  ]) {
+    props.clear();
+    hero.position.set(x, 0, z);
+    const [far, turned] = watch(4, bounds, step);
+    assert.ok(far < 0.35 && turned < 0.36, `${name}: ${far.toFixed(2)} m and ${turned.toFixed(2)} in a frame`);
   }
+  // Through a door the walls change at once, and they still do not jump.
+  props.clear();
+  hero.position.set(0, 0, -53);
+  watch(1, room, [0, 3]);
+  assert.ok(watch(1, corridor, [0, 3], false)[0] < 0.55);
+  // A hero with their back to the wall is not in the way.
+  hero.position.set(0, 0, 0);
+  props.clear();
+  swim(1, { guards: 3, guardRadius: 6 });
   const line = {
     x0: 0, z0: 0, x1: 0, z1: 9,
   };

@@ -3491,9 +3491,6 @@ function updateWhirl(delta) {
   player.visual.rotation.y = -Math.PI * 4 * left * left;
 }
 
-// As far from a wall or a pillar as a small ray is wide to one side.
-const hasRoomForRay = (x, z) => isWalkablePoint({ x, z, padding: 0.9, navigation });
-
 function updateAbilityVisuals(delta) {
   projectilePool.updateTime(state.elapsed);
   updateSpellProjectiles(delta);
@@ -3513,7 +3510,7 @@ function updateAbilityVisuals(delta) {
     isBowUp: state.combat.bow > 0,
   });
   seaProps.update(delta, player.root, {
-    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, isOpen: hasRoomForRay,
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);

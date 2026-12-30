@@ -39,8 +39,12 @@ const KINDS = {
   dolphin: { across: 'z', most: 4, pace: 1.7 },
 };
 
-// No small ray comes closer to the hero than this.
-const GUARD_NEAR = 0.8;
+// A small ray is this wide to either side, flies this many meters a second at most and
+// turns this fast, and rises over the hero when it is nearer than that.
+const GUARD_HALF = 0.9;
+const GUARD_SPEED = 14;
+const GUARD_TURN = 9;
+const GUARD_CLEAR = 1.3;
 
 // Three points down, as tall as two men, with its points on y = 0.
 function tridentShape() {
@@ -104,8 +108,8 @@ export function createSeaProps({ parent, noise }) {
   const storm = { age: Infinity, comes: 1, life: 0 };
   const tridents = Array.from({ length: 2 }, () => ({ age: Infinity, x: 0, z: 0, seconds: 1, size: 1 }));
   let guardSize = 0;
-  // How far out each small ray is now. Near a wall it comes closer.
-  const guardsOut = Array.from({ length: KINDS.ray.most }, () => 0);
+  // Where each small ray is now, and where that is from the hero.
+  const guardRays = Array.from({ length: KINDS.ray.most }, () => ({ isOut: false, x: 0, z: 0, offX: 0, offZ: 0, turn: 0 }));
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
 
@@ -154,20 +158,38 @@ export function createSeaProps({ parent, noise }) {
     }
   }
 
-  // They circle around the hero as far out as they can reach.
-  function drawGuards(delta, hero, count, radius, isOpen) {
+  // They circle around the hero as far out as they can reach, and along the wall where
+  // the `room` ends before that. `room` is where its walls are, or null outside.
+  function drawGuards(delta, hero, count, radius, room) {
     guardSize = Math.min(1, Math.max(0, guardSize + (count > 0 ? delta : -delta) * 3));
+    if (guardSize === 0) for (const ray of guardRays) ray.isOut = false;
     if (count === 0) return;
+    const { x, y, z } = hero.position;
     const far = Math.min(radius * 0.62, 2.9);
+    const within = (value, min, max) => (max - min < GUARD_HALF * 2 ? (min + max) / 2 : Math.min(max - GUARD_HALF, Math.max(min + GUARD_HALF, value)));
     for (let index = 0; index < count; index += 1) {
+      const ray = guardRays[index];
       const angle = time.value * 1.9 + (index / count) * TAU;
-      // It looks a little ahead, so that it has turned in before it gets to the wall.
-      let free = far;
-      while (free > GUARD_NEAR && !isOpen(hero.position.x + Math.sin(angle + 0.2) * free, hero.position.z + Math.cos(angle + 0.2) * free)) free -= 0.4;
-      guardsOut[index] += (Math.max(GUARD_NEAR, free) - guardsOut[index]) * Math.min(1, delta * 10);
-      const out = guardsOut[index];
-      place.position.set(hero.position.x + Math.sin(angle) * out, hero.position.y + 1.25 + Math.sin(time.value * 2 + index * 2) * 0.16, hero.position.z + Math.cos(angle) * out);
-      place.rotation.set(0, angle + Math.PI / 2, 0.3);
+      let [goalX, goalZ] = [x + Math.sin(angle) * far, z + Math.cos(angle) * far];
+      if (room) [goalX, goalZ] = [within(goalX, room.minX, room.maxX), within(goalZ, room.minZ, room.maxZ)];
+      // Around the hero they follow at once. Only through a door is the way too long for
+      // that, and up a stair they are simply there.
+      const [dx, dz] = [goalX - ray.x, goalZ - ray.z];
+      const way = Math.hypot(dx, dz);
+      const step = !ray.isOut || way > 8 ? 1 : Math.min(1, (GUARD_SPEED * delta) / Math.max(way, 1e-6));
+      if (step === 1) [ray.x, ray.z] = [goalX, goalZ];
+      else [ray.x, ray.z] = [ray.x + dx * step, ray.z + dz * step];
+      // It looks where it is going as seen from the hero, and never whips around.
+      const [offX, offZ] = [ray.x - x, ray.z - z];
+      const [alongX, alongZ] = [offX - ray.offX, offZ - ray.offZ];
+      const wanted = ray.isOut && Math.hypot(alongX, alongZ) > delta * 0.4 ? Math.atan2(alongX, alongZ) : angle + Math.PI / 2;
+      const turn = Math.atan2(Math.sin(wanted - ray.turn), Math.cos(wanted - ray.turn));
+      ray.turn += ray.isOut ? Math.max(-GUARD_TURN * delta, Math.min(GUARD_TURN * delta, turn)) : turn;
+      Object.assign(ray, { isOut: true, offX, offZ });
+      // Between the hero and a wall there may be no room, so there it goes over their head.
+      const over = Math.max(0, 1 - Math.hypot(offX, offZ) / GUARD_CLEAR) * 1.5;
+      place.position.set(ray.x, y + 1.25 + over + Math.sin(time.value * 2 + index * 2) * 0.16, ray.z);
+      place.rotation.set(0, ray.turn, 0.3);
       place.scale.setScalar(1.7 * guardSize);
       put('ray');
     }
@@ -284,14 +306,14 @@ export function createSeaProps({ parent, noise }) {
     clear() {
       for (const one of [...swims, storm, ...tridents]) one.age = Infinity;
       guardSize = 0;
+      for (const ray of guardRays) ray.isOut = false;
       for (const mesh of meshes) show(mesh, 0);
     },
-    // `guards` is how many small rays are with the hero, and `isOpen` says where one can
-    // be without going through a wall.
-    update(delta, hero, { guards, guardRadius = 0, isOpen = () => true }) {
+    // `guards` is how many small rays are with the hero, and `room` where the walls are.
+    update(delta, hero, { guards, guardRadius = 0, room = null }) {
       time.value += delta;
       for (const animal of Object.values(animals)) animal.count = 0;
-      drawGuards(delta, hero, guards, guardRadius, isOpen);
+      drawGuards(delta, hero, guards, guardRadius, room);
       drawSwims(delta);
       drawStorm(delta, hero);
       drawTridents(delta);
