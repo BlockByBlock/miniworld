@@ -32,7 +32,7 @@ test('loads the canonical registry and derives runtime maps', () => {
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 13);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 26);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
   assert.equal(WORLD_DATA.chests.length, 20);
@@ -54,21 +54,11 @@ test('loads the canonical registry and derives runtime maps', () => {
 
 test('exposes the runtime content contracts', () => {
   assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
-  assert.deepEqual(Object.keys(WORLD_DATA.items), [
-    'healingDraft',
-    'ossuaryEdge',
-    'emberCharm',
-    'frostRune',
-    'slagHeart',
-    'greedTooth',
-    'broodFang',
-    'wardenRelic',
-    'tidecutter',
-    'barnacleShell',
-    'powderHorn',
-    'widowLamp',
-    'fathomPearl',
-  ]);
+  const itemsOf = (kind) => Object.keys(WORLD_DATA.items).filter((id) => WORLD_DATA.items[id].kind === kind);
+  assert.deepEqual(itemsOf('draft'), ['healingDraft']);
+  assert.deepEqual(itemsOf('weapon'), ['ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
+  assert.deepEqual(itemsOf('armour'), ['burialShroud', 'barkhideVest', 'drownedMail', 'tyrantPlate', 'captainsCoat']);
+  assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
@@ -196,8 +186,31 @@ test('rejects enemies that would break or quietly do nothing in a fight', () => 
     [(profiles) => { profiles.wraith.ghost = 'yes'; }, /wraith\.ghost/],
     [(profiles) => { profiles.warden.blow = 7; }, /warden\.blow/],
     [(profiles) => { profiles.guard.loot = 'crown'; }, /unknown item crown/],
+    [(profiles) => { profiles.guard.loot = 'frostRune'; }, /guard\.loot.*no draft/],
+    [(profiles) => { profiles.warden.treasure = 'healingDraft'; }, /warden\.treasure.*no gear/],
+    [(profiles) => { profiles.husk.treasure = 'frostRune'; }, /husk\.treasure.*only a boss/],
   ];
   refuses(mistakes, ({ enemyProfiles }) => enemyProfiles);
+});
+
+test('rejects gear that would do nothing, or say something else than it does', () => {
+  refuses([
+    [(items) => { items.frostRune.kind = 'equipment'; }, /frostRune\.kind/],
+    [(items) => { items.frostRune.effect = 'shelter'; }, /no relic can do shelter/],
+    [(items) => { delete items.frostRune.slots; }, /frostRune\.slots/],
+    [(items) => { items.frostRune.slots = ['kick']; }, /unknown action kick/],
+    [(items) => { items.ossuaryEdge.slots = ['heal']; }, /main attack and nothing else/],
+    [(items) => { items.frostRune.max = 0.1; }, /frostRune\.max.*more than min/],
+    [(items) => { items.burialShroud.max = 1; }, /burialShroud\.max.*something over/],
+    [(items) => { delete items.fourthKnell.every; }, /fourthKnell\.every/],
+    [(items) => { items.fourthKnell.every = 2.5; }, /fourthKnell\.every.*whole number/],
+    [(items) => { items.fourthKnell.every = 1; }, /fourthKnell\.every.*at least 2/],
+    [(items) => { items.fourthKnell.description = 'Every fourth main attack strikes twice, for {value%}.'; }, /fourthKnell\.description.*every/],
+    [(items) => { items.galePlume.description = 'Guard is windy.'; }, /galePlume\.description/],
+    [(items) => { items.galePlume.found = ['shore', 'forest']; }, /galePlume\.found.*order/],
+    [(items) => { items.galePlume.found = ['attic']; }, /galePlume\.found/],
+    [(items) => { items.drownedMail.found = ['shore']; }, /no armour is found in the ravenrest/],
+  ], ({ items }) => items);
 });
 
 test('a champion waits behind a sign, and nothing else does', () => {
@@ -283,8 +296,8 @@ test('rejects notes and strangers that nobody could read or meet', () => {
     [(copy) => { giver(copy).gift.amount = 12; }, /tales\[4\]\.gift\.amount/],
     [(copy) => { delete giver(copy).gift.text; }, /tales\[4\]\.gift\.text/],
     [(copy) => { delete copy.encounters.ravenYard; }, /tales\[4\]\.gift: nobody guards the room/],
-    [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
-    [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
+    [(copy) => { copy.enemyProfiles.warden.blow = ''; }, /enemyProfiles\.warden\.blow/],
+    [(copy) => { copy.enemyProfiles.husk.hops = 'yes'; }, /enemyProfiles\.husk\.hops/],
   ];
   refuses(mistakes);
 });

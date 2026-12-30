@@ -10,7 +10,7 @@ import {
 
 export function createSkillShow({ sprite, chunk, volume }, strokes, { flash, zones }) {
   const {
-    times, ring, flare, sparks, motes, smoke, rocks, pillar, sigil, underfoot, shockwave, burst, gather, streak,
+    times, ring, flare, sparks, motes, smoke, rocks, shards, pillar, sigil, underfoot, shockwave, burst, gather, streak,
   } = strokes;
 
   const CHARGES = {
@@ -82,6 +82,20 @@ export function createSkillShow({ sprite, chunk, volume }, strokes, { flash, zon
         x0: position.x - Math.sin(turn) * 1.5, z0: position.z - Math.cos(turn) * 1.5, x1: position.x + Math.sin(turn) * 1.5, z1: position.z + Math.cos(turn) * 1.5,
       }, 0xffffff, { y: 1.1, life: 0.16, width: 0.3 });
       sparks(at(position, 1.1), 6, 0xffd090, { speed: 6, lift: 3 });
+    },
+    // A relic's work: a blow that jumps on to the next enemy, and the guard that
+    // throws everyone back.
+    forked(from, to) {
+      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xffe6a8, { life: 0.3, width: 0.5 });
+      flare(at(to, 1), 2, 0xffe6a8, { tile: TILE.burst });
+      sparks(at(to, 1), 6, 0xffe6a8, { speed: 4.5 });
+    },
+    gusted(position, radius) {
+      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: radius * 1.05, height: 0.7, life: 0.5, coarseness: 3, thickness: 0.8, rim: 1, color: 0xf0e4ff, deep: 0x7a40f0, alpha: 0.85 });
+      shockwave(position, radius, 0xe4d0ff, 0x6a30e0, { height: 1.4 });
+      shards(at(position, 1), 18, { out: 8, up: [1, 6], life: [0.5, 0.9], width: 0.2, height: 0.42, gravity: 9, spin: [6, 14], color: 0xc9a6ff });
+      for (const delay of [0, 0.12]) ring(position, radius, 0xb890ff, { delay });
+      flash(at(position, 1), 0xa87cff, 1.7);
     },
     // A stag's touch: a thread of light from it to whoever it heals.
     soothed(from, to) {

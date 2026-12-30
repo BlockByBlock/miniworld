@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 import { createBerserkerProps } from '../src/berserker-props.js';
 import {
-  createHitFlashController, prepareIron, wearIron, wearOwnCoat,
+  createHitFlashController, installCharacterRimGlow, prepareIron, wearIron, wearOwnCoat,
 } from '../src/character-fx.js';
 import { createDungeonLights } from '../src/dungeon-lights.js';
 import { createTorchFx } from '../src/torch-fx.js';
@@ -56,6 +56,20 @@ test('a companion glows in a coat of its own, and those alike share it', () => {
   assert.notEqual(first.part.material, village.part.material);
   assert.equal(shared.emissive.getHex(), 0);
   assert.equal(first.part.material.emissive.getHex(), 0xff0000);
+});
+
+test('iron needs no shader of its own, neither on the hero nor on their sword', () => {
+  const { visual, part } = actorIn(clothes());
+  installCharacterRimGlow(visual);
+  // Weapons come later, and without the glow.
+  const { part: sword } = actorIn(clothes());
+  visual.add(sword);
+  const shaders = () => [part, sword].map(({ material }) => material.customProgramCacheKey());
+  const before = shaders();
+  assert.notEqual(before[0], before[1]);
+  wearIron({ visual }, true);
+  assert.deepEqual(shaders(), before);
+  wearIron({ visual }, false);
 });
 
 test('axes that were cleared away are out of sight at once, and remember nobody', () => {

@@ -62,7 +62,7 @@ function picture(src, width, height) {
 const blockOf = ({ kit, progress }, entry) => learnBlock(kit.hero, { learned: kit.learned, points: progress.points }, entry);
 
 // One mark for every level a skill has, filled for the ones that are learned, and in
-// blue for those that the last run had.
+// green for those that only the last run had.
 function levelMarks(node, level, before, labels = []) {
   for (let index = 0; index < VERSION_LEVEL; index += 1) node.append(element('i', index < level ? 'is-filled' : index < before ? 'is-last' : '', labels[index]));
   return node;

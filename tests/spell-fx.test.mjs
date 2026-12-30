@@ -88,13 +88,18 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
   const loud = (name) => {
     assert.ok(SFX_RECIPES[name]?.length > 0, `there is no sound called ${name}`);
   };
+  // What some relics add to a fight is drawn too.
+  const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['gulperGullet', 3], ['winterPhial', 2]].map(([itemId, value]) => ({ itemId, value }));
+  let fights = 0;
   for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
     for (const { skills } of tree) {
       for (const pick of [0, 1]) {
+        const relic = relics[fights % relics.length];
+        fights += 1;
         const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: 300 * 10 ** index, maxHp: 1e5 }));
         for (const enemy of enemies) embody(enemy);
         const learned = skills.flatMap(({ id, versions }) => [id, id, `${id}.${versions[pick].id}`]);
-        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12 }, enemies);
+        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12 }, enemies, {}, { gear: { relic } });
         const { drawn, show } = stage();
         const body = { height: 1.8, face() {} };
         embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));
@@ -112,6 +117,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         for (let step = 0; step < 90; step += 1) {
           const target = enemies.find(({ dead }) => !dead);
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
+          // No help later on, when somebody has to come close to dying.
+          if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
           // Every other time by an arrow.
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isMissile: step % 2 === 0 });
           // Nobody dies of that for good, and nobody gets away.

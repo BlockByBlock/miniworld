@@ -7,9 +7,9 @@ import { difficultyMultipliers } from './world-rules.js';
 // Enemies in the second wing have had time to wake up.
 const SECOND_WING = Object.freeze({ hp: 1.3, might: 1.25 });
 
-// Scrambles the seed with the room's place in the list, so rooms do not all
-// change together.
-function draw(seed, index, count) {
+// One of `count` choices. Scrambles the seed with the room's place in the list, so
+// rooms do not all change together.
+export function draw(seed, index, count) {
   let value = Math.imul((seed | 0) ^ Math.imul(index + 1, 0x9e3779b1), 0x85ebca6b);
   value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
   return ((value ^ (value >>> 16)) >>> 0) % count;

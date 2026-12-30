@@ -17,11 +17,11 @@ const deathRecap = $('#death-recap');
 const deathRecapList = $('#death-recap-list');
 
 export function showJournal(world) {
-  const { heroes, guardians, relics, tips } = buildEncounterJournal(world);
+  const { heroes, guardians, gear, tips } = buildEncounterJournal(world);
   const groups = {
     Heroes: heroes.map(({ name, signature, color, detail }) => ({ title: name, meta: `Key ${SLOT_KEYS.signature} · ${signature}`, color, body: detail })),
     Guardians: guardians.map(({ name, role, detail }) => ({ title: name, meta: role, body: detail })),
-    'Relics & Drafts': relics.map(({ name, rarity, color, description }) => ({ title: name, meta: rarity, color, body: description })),
+    'Gear & Drafts': gear.map(({ name, kind, rarity, color, description }) => ({ title: name, meta: `${rarity} ${kind}`, color, body: description })),
     'Field Notes': tips.map((tip, index) => ({ title: `Tactic ${index + 1}`, meta: 'Crypt', body: tip })),
   };
   journalContent.replaceChildren(...Object.entries(groups).flatMap(([group, entries]) => [

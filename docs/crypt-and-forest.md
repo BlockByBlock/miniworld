@@ -59,15 +59,14 @@ What stands where, why, and how to add to it. All of it is data in
 The Crypt Warden's crown keeps the dead asleep. Wren, the last hero of Ravenrest, broke
 half of it off for glory, and the dead got up. Wren ran, threw their half off the harbor
 pier, and a drowned captain found it. In Ravenrest everybody blames the Warden, so the
-player kills the Warden and takes the other half, as in any game. From the first room
-on, the dead have been asking for one thing: "Put it back."
+player kills the Warden and takes the other half, as in any game. What the dead want is
+their Warden's crown whole again.
 
-Nothing may give this away before the forest. On a second run, the first room and the
-Warden's greeting mean something else.
+Nothing may give this away before the forest.
 
 | Chapter (`state.chapter`) | What the player learns | What moves it on |
 | --- | --- | --- |
-| `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The Warden asks whether the hero brought it. The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
+| `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
 | `shore` | The Warden is dead, and the dead still walk. Vale knows the crown and reads Wren's chart (`chartRead`), and Elin opens the coast road. Wren comes out in the harbor and says what they did. | The captain's chest with the other half, then the cliff path |
 | `ravenrest` | The dead are in the village, and they are after the crown. Rowan, Elin, and Vale are still in it. | The risen Warden, and then its grave (`crown-rest`), where both halves go back |
 | `home` | The dead lie down where they stand, and it is morning. | Speaking with Wren, which wins the run |
@@ -85,9 +84,8 @@ and what talking to them does. What people in the village say is in `src/main.js
 villager with a `chapter` is only there while it lasts.
 
 `tales` in `world.json` holds the notes and Wren in the harbor, with their words. Nobody
-has to find them: Vale and the objectives say what matters. An enemy with `mutters` is
-one of the dead, and a boss with a `greeting` says it when the fight begins.
-`src/tales.js` shows all of that.
+has to find them: Vale and the objectives say what matters. `src/tales.js` shows them.
+Nobody speaks in a fight.
 
 ## Who lives there
 
@@ -153,6 +151,11 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
+- **A piece of gear.** Add it to `items`: a kind, an `effect` from `src/game/gear.js`, and
+  the weakest and strongest it can be. `found` says where it turns up; without one, it is
+  the `treasure` of a boss or champion. It needs a picture in `src/hud-fx.js`. Nothing it
+  does may let one hero win much faster than another, which
+  `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
   knows which numbers an ability may have, and refuses the rest. How it looks is in the
   file of its hero, such as `src/hunt-show.js` for the Beastmaster; a test uses every

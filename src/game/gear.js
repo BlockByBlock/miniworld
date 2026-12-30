@@ -1,0 +1,205 @@
+// What the hero wears and drinks, and what a cleared room leaves behind. Pure rules
+// for the rendered game and the headless core. What gear does in a fight is in
+// combat.js, which reads it through resolveGear().
+//
+// The hero wears one piece of each kind. A piece is { itemId, value }: which item it
+// is, and how strong this one turned out. Every item has a single bonus, so for a
+// weapon or armour more is always better, and only relics leave anything to decide.
+
+import { draw } from './crypt-plan.js';
+import { fillText } from './heroes.js';
+
+export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
+export const MOST_DRAFTS = 6;
+export const DRAFT_HEAL = 30;
+// What an enemy drops lies there for a moment before the hero picks it up.
+export const AUTO_LOOT_DELAY = 0.35;
+
+// How far into a run a branch of the map is. Gear gets better from one to the next.
+export const STAGES = Object.freeze(['wings', 'north', 'forest', 'shore', 'ravenrest']);
+const stageOf = (branch) => Math.max(0, STAGES.indexOf(branch));
+
+// What a bonus can be. The first three make something stronger, and the others are
+// the twists that some relics give an ability. `needs` names the numbers an item has
+// to bring besides its value, `sign` and `unit` are how that value reads in short.
+export const GEAR_EFFECTS = Object.freeze({
+  damage: { kinds: ['weapon', 'relic'], needs: [], sign: '+', unit: '%' },
+  cooldown: { kinds: ['relic'], needs: [], sign: '−', unit: '%' },
+  shelter: { kinds: ['armour'], needs: [], sign: '−', unit: '%' },
+  // Heal freezes whoever is near.
+  frostHeal: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 's' },
+  // The interrupt hits one more.
+  fork: { kinds: ['relic'], needs: ['radius'], sign: '', unit: '%' },
+  // Every so many main attacks land twice.
+  knell: { kinds: ['relic'], needs: ['every'], sign: '', unit: '%' },
+  // The guard throws everyone back.
+  gust: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 'm' },
+  // A draft makes the hero faster.
+  swiftDraft: { kinds: ['relic'], needs: ['seconds'], sign: '+', unit: '%' },
+});
+export const NAMES_SLOTS = Object.freeze(['damage', 'cooldown']);
+// These take a share away, and must leave something over.
+export const TAKES_AWAY = Object.freeze(['cooldown', 'shelter']);
+
+export const emptyGear = () => ({ weapon: null, armour: null, relic: null });
+
+// --- In words ------------------------------------------------------------------
+
+export const pieceText = (item, value) => fillText(item.description, { ...item, value });
+
+// One number on its own, as in "+12.4%" or "2.1s".
+const inShort = (value, unit) => Math.round(value * (unit === '%' ? 1000 : 10)) / 10;
+export function pieceNumber({ effect }, value) {
+  const { sign, unit } = GEAR_EFFECTS[effect];
+  return `${sign}${inShort(value, unit)}${unit}`;
+}
+
+// What any piece of this kind can be, from the weakest to the strongest.
+export function itemText(item) {
+  if (!item.effect) return item.description;
+  const { unit } = GEAR_EFFECTS[item.effect];
+  const range = `${inShort(item.min, unit)}–${inShort(item.max, unit)}`;
+  return fillText(item.description.replace('{value%}', `${range}%`).replace('{value}', range), item);
+}
+
+// --- What it does ----------------------------------------------------------------
+
+// Everything the hero wears, as one set of numbers. What multiplies nothing is left
+// out, and `twist` is the effect of a relic that changes an ability.
+export function resolveGear(gear, items) {
+  const bonuses = { damage: {}, cooldown: {}, shelterPct: 0, twist: null };
+  for (const kind of GEAR_KINDS) {
+    const piece = gear[kind];
+    if (!piece) continue;
+    const { value } = piece;
+    const item = items[piece.itemId];
+    if (item.effect === 'damage') for (const slot of item.slots) bonuses.damage[slot] = (bonuses.damage[slot] ?? 1) * (1 + value);
+    else if (item.effect === 'cooldown') for (const slot of item.slots) bonuses.cooldown[slot] = 1 - value;
+    else if (item.effect === 'shelter') bonuses.shelterPct = value;
+    else bonuses.twist = { ...item, value };
+  }
+  return bonuses;
+}
+
+const dealsDamage = (part) => Object.entries(part).some(([key, value]) => (
+  value !== null && typeof value === 'object' ? dealsDamage(value) : key === 'damage' && value > 0));
+
+// Whether a hero with these abilities gets anything out of an item. Nobody has a use
+// for a relic that sharpens a skill they never learned.
+export function isOfUse({ effect, slots }, { abilities }) {
+  switch (effect) {
+    case 'damage': return slots.some((slot) => abilities[slot] && dealsDamage(abilities[slot]));
+    case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
+    // Whatever strikes a whole crowd needs no fork.
+    case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt.kind);
+    default: return true;
+  }
+}
+
+// --- On the floor ------------------------------------------------------------------
+
+// What falls from an enemy, or null. Small fry and whatever was called up carry nothing.
+export function lootFor(enemy, profiles) {
+  return enemy.calledBy ? null : profiles[enemy.profileKey].loot ?? null;
+}
+
+// What to make of something on the floor:
+// 'take'   worth having, and nothing to think about
+// 'ask'    another relic than the one the hero wears, so the player decides
+// 'worse'  no better than what the hero wears already
+// 'full'   a draft, when the hero has no hand free for it
+export function verdictOn({ itemId, value }, { gear, drafts }, items) {
+  const { kind } = items[itemId];
+  if (kind === 'draft') return drafts < MOST_DRAFTS ? 'take' : 'full';
+  const worn = gear[kind];
+  if (!worn) return 'take';
+  if (kind === 'relic' && worn.itemId !== itemId) return 'ask';
+  return value > worn.value ? 'take' : 'worse';
+}
+
+// How much key E wants something on the floor: 2 for right away, 1 for only when there
+// is nothing else to do here, and 0 for not at all. A relic that was just put down
+// must not get between the hero and a gate.
+export function pullOf(drop, carrier, items) {
+  const verdict = verdictOn(drop, carrier, items);
+  if (verdict === 'take') return 2;
+  if (verdict === 'ask') return drop.discarded ? 1 : 2;
+  return 0;
+}
+
+// Picks something up. Returns the relic that has to make room for it, or null. What
+// is no better than the new one in any way is no use to anybody, so it is just gone.
+export function takeUp(carrier, { itemId, value }, items) {
+  const { kind } = items[itemId];
+  if (kind === 'draft') {
+    carrier.drafts += 1;
+    return null;
+  }
+  const before = carrier.gear[kind];
+  carrier.gear[kind] = { itemId, value };
+  return kind === 'relic' && before?.itemId !== itemId ? before : null;
+}
+
+// --- What a cleared room holds --------------------------------------------------------
+
+const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+// Keeps the choices about one room apart from each other, and from who waits in it.
+const [ORDER, KIND, ITEM, VALUE] = [1000, 2000, 3000, 4000];
+const FINE = 1000;
+// Bosses and champions never carry the poor end of anything.
+const TREASURE_FLOOR = 0.7;
+
+export function countCleared(enemies) {
+  const rooms = new Map();
+  for (const { roomId, calledBy, dead } of enemies) if (!calledBy) rooms.set(roomId, (rooms.get(roomId) ?? true) && dead);
+  return [...rooms.values()].filter(Boolean).length;
+}
+
+// Which items turn up in a branch of the map.
+export const itemsIn = (items, branch) => Object.keys(items).filter((id) => items[id].found?.includes(STAGES[stageOf(branch)]));
+
+// How strong a piece is, from its luck between 0 and 1. An item that turns up in
+// several stages gets better from one to the next.
+function valueOf({ effect, found, min, max }, branch, luck) {
+  const stage = found?.indexOf(STAGES[stageOf(branch)]) ?? -1;
+  const share = stage < 0 ? luck : (stage + luck) / found.length;
+  const digits = GEAR_EFFECTS[effect].unit === '%' ? 1000 : 10;
+  return Math.round((min + (max - min) * share) * digits) / digits;
+}
+
+const lastFight = ({ rooms, encounters }) => rooms.filter(({ id }) => encounters[id]).at(-1).id;
+
+// The one piece that a room holds for whoever has just cleared it, or null after the
+// last fight of a run, when nobody is left to use it on. The same hero who clears
+// the same rooms always finds the same. `enemies` is everyone in the run.
+export function findIn(world, { seed, roomId, enemies, kit }) {
+  const { items } = world;
+  const index = world.rooms.findIndex(({ id }) => id === roomId);
+  if (roomId === lastFight(world)) return null;
+  const branch = world.roomBranch[roomId];
+  const nth = countCleared(enemies);
+  // One of each comes first, so nobody goes without. After that it is luck.
+  const kind = GEAR_KINDS[nth <= GEAR_KINDS.length ? ORDERS[draw(seed, ORDER, ORDERS.length)][nth - 1] : draw(seed, KIND + index, GEAR_KINDS.length)];
+  const isWanted = (id) => isOfUse(items[id], kit);
+  // Champions are bosses too.
+  const owner = enemies.find((enemy) => enemy.roomId === roomId && enemy.boss);
+  const treasure = owner && world.enemyProfiles[owner.profileKey].treasure;
+  const luck = draw(seed, VALUE + index, FINE) / FINE;
+  const isTreasure = treasure && isWanted(treasure) && (nth > GEAR_KINDS.length || items[treasure].kind === kind);
+  const choice = itemsIn(items, branch).filter((id) => items[id].kind === kind && isWanted(id));
+  const itemId = isTreasure ? treasure : choice[draw(seed, ITEM + index, choice.length)];
+  return { itemId, value: valueOf(items[itemId], branch, owner ? TREASURE_FLOOR + (1 - TREASURE_FLOOR) * luck : luck) };
+}
+
+// --- Saved runs ---------------------------------------------------------------------
+
+export const isDraftCount = (count) => Number.isInteger(count) && count >= 0 && count <= MOST_DRAFTS;
+
+// Whether this is an item of a strength that does no harm. Not held to its min and max,
+// so new numbers for an item never cost a player their run.
+export const isFind = (find, items) => Object.hasOwn(items, find?.itemId ?? '')
+  && Number.isFinite(find.value) && find.value >= 0
+  && (!TAKES_AWAY.includes(items[find.itemId].effect) || find.value < 1);
+
+// Whether this is something the hero can wear there, or nothing at all.
+export const isPiece = (piece, kind, items) => piece === null || (isFind(piece, items) && items[piece.itemId].kind === kind);

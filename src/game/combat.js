@@ -10,6 +10,7 @@
 import {
   companionMaxHp, createCompanion, getUp, isActive, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
+import { DRAFT_HEAL } from './gear.js';
 import { createLasting } from './lasting.js';
 import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
@@ -37,6 +38,8 @@ const FOLLOW_DISTANCE = 1.5;
 // A level gained in a fight is a second wind.
 const LEVEL_HEAL_PCT = 0.25;
 const ECHO_SECONDS = 0.35;
+// Between a main attack and its second strike.
+const KNELL_SECONDS = 0.18;
 const STAGGER_SECONDS = 0.28;
 // Whoever was stunned is easy prey for this much longer.
 const DAZE_SECONDS = 1.5;
@@ -64,6 +67,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'gust', 'hawkWait', 'thunderWait', 'cutsWait',
+  'swift',
 ];
 
 export function createCombatState() {
@@ -75,6 +79,8 @@ export function createCombatState() {
     spellCount: 0,
     killCount: 0,
     summonCount: 0,
+    // Main attacks that have landed since the last one that struck twice.
+    knell: 0,
     // Key 1 on the same enemy without a break.
     streakId: null,
     streak: 0,
@@ -91,10 +97,10 @@ export function createCombatState() {
 }
 
 // getState()       { playerHp, playerMaxHp, playerBuffTimer, actionCooldowns, difficulty,
-//                    signatureUnlocked, combat, companions, level, currentRoomId }
+//                    signatureUnlocked, combat, companions, level, currentRoomId, drafts }
 // getKit()         resolveKit() result
 // renewKit()       resolves the kit again, because the hero has reached a new level
-// getRelic()       equipped item definition or null
+// getGear()        what everything the hero wears adds up to, see resolveGear()
 // getLevel()       the level the experience so far is worth
 // giftOf(effect)   what the people saved in Ravenrest add, see giftBonus()
 // listEnemies()    every enemy, dead ones included
@@ -112,7 +118,7 @@ export function createCombatState() {
 // says which one of the chain on key 1 it is, and `power` multiplies its damage. An echo
 // is a spell from a moment ago, going off again by itself.
 export function createCombat({
-  getState, getKit, renewKit = () => {}, getRelic, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
+  getState, getKit, renewKit = () => {}, getGear, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
   positionOf, launch, companionHost, placeCompanion, field, emit,
 }) {
   // The enemy the hero last struck. Strikers go for it first.
@@ -209,10 +215,10 @@ export function createCombat({
   }
 
   function cooldownFor(slot) {
-    const relicMult = getRelic()?.cooldown?.[slot] ?? 1;
+    const gearMult = getGear().cooldown[slot] ?? 1;
     return Math.max(
       Math.min(styles.isRacing() ? RACING_COOLDOWN : MIN_COOLDOWN, abilityFor(slot).cooldown),
-      abilityFor(slot).cooldown * relicMult * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
+      abilityFor(slot).cooldown * gearMult * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
     );
   }
 
@@ -223,10 +229,14 @@ export function createCombat({
   // Inside the ice nothing gets through, and nobody walks.
   const isRooted = () => getState().combat.shell > 0 || ultimate.isPosing();
 
+  // The relic that changes an ability in this way, if the hero wears one.
+  const twistOf = (effect) => (getGear().twist?.effect === effect ? getGear().twist : null);
+
   function moveSpeedMult() {
     const { combat, playerBuffTimer } = getState();
     if (isRooted()) return 0;
-    return (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
+    const swift = combat.swift > 0 ? twistOf('swiftDraft')?.value ?? 0 : 0;
+    return (1 + swift) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
 
   // Swings reach through the whole room in the shape some ultimates give the hero.
@@ -312,9 +322,13 @@ export function createCombat({
     };
     emit('released', { slot, ability, target, echo });
     if (!echo) countUse(cast, target);
+    if (slot === 'guard' && twistOf('gust')) blowAway(twistOf('gust'));
     if (styles.isMove(ability)) {
       if (slot === 'attack' && !echo) {
-        if (target) countSwing(target);
+        if (target) {
+          countSwing(target);
+          ringKnell(cast, target);
+        }
         ultimate.sweep(facing(target));
       }
       styles.use(cast, target);
@@ -353,6 +367,7 @@ export function createCombat({
         break;
       case 'heal':
         healHero(state.playerMaxHp * ability.healPct, ability.name, { countsForDeed: true });
+        spreadFrost();
         break;
       case 'ward':
         state.playerBuffTimer = ability.seconds;
@@ -453,6 +468,54 @@ export function createCombat({
     }
   }
 
+  // --- what a relic adds to an ability ---------------------------------------------
+
+  // Heal freezes whoever is near.
+  function spreadFrost() {
+    const frost = twistOf('frostHeal');
+    if (!frost) return;
+    emit('frost-heal', { radius: frost.radius });
+    for (const enemy of enemiesNear('hero', frost.radius)) freeze(enemy, { seconds: frost.value });
+  }
+
+  // Every so many main attacks land twice.
+  function ringKnell(cast, target) {
+    const knell = twistOf('knell');
+    if (!knell || target.dead) return;
+    const { combat } = getState();
+    combat.knell = (combat.knell + 1) % knell.every;
+    if (combat.knell === 0) later('knell', cast, KNELL_SECONDS, { targetId: target.id, scale: knell.value });
+  }
+
+  // Key 2 hits one more: the closest that it does not reach anyway.
+  function forkedFrom({ slot, ability, echo }, target) {
+    const fork = slot === 'interrupt' && !echo ? twistOf('fork') : null;
+    if (!fork) return null;
+    const inArc = ability.arcDegrees ? enemiesInArc(target, ability, rangeFor(slot, ability)) : [];
+    const enemy = enemiesNear(target, fork.radius, target).find((other) => !inArc.includes(other));
+    return enemy ? { enemy, scale: fork.value } : null;
+  }
+
+  // A guard that throws everyone back. Bosses are too heavy.
+  function blowAway({ radius, value }) {
+    emit('gust', { radius });
+    for (const enemy of enemiesNear('hero', radius)) if (!enemy.boss) pushAway(enemy, 'hero', value);
+  }
+
+  // A draft heals at once, in the middle of anything. Returns why it cannot be drunk,
+  // or null.
+  function drinkDraft(name) {
+    const state = getState();
+    if (state.drafts <= 0) return 'no-drafts';
+    if (state.playerHp >= state.playerMaxHp) return 'hp-full';
+    state.drafts -= 1;
+    const restored = healHero(DRAFT_HEAL, name, { countsForDeed: true });
+    const swift = twistOf('swiftDraft');
+    if (swift) state.combat.swift = swift.seconds;
+    emit('draft-drunk', { restored, swift: swift?.seconds ?? 0 });
+    return null;
+  }
+
   // --- a blow --------------------------------------------------------------------
 
   // What each swing of key 1 brings along.
@@ -474,7 +537,14 @@ export function createCombat({
       countSwing(target);
       ultimate.sweep(facing(target));
     }
-    if (!target.dead) strikeAll(cast, target);
+    if (target.dead) return;
+    if (slot === 'attack' && !echo) ringKnell(cast, target);
+    // Work out who else is hit before anyone dies or moves.
+    const forked = forkedFrom(cast, target);
+    strikeAll(cast, target);
+    if (!forked) return;
+    emit('forked', { slot, ability: cast.ability, from: target, to: forked.enemy });
+    hit(cast, forked.enemy, { scale: forked.scale });
   }
 
   // Now and then a shot goes right through the head.
@@ -522,9 +592,9 @@ export function createCombat({
 
   function damageFor({ slot, ability, power }, enemy, blow, extra) {
     const ward = getState().playerBuffTimer > 0 ? WARD_DAMAGE_MULT : 1;
-    const relic = getRelic()?.damage?.[slot] ?? 1;
+    const gear = getGear().damage[slot] ?? 1;
     const bonus = extra + (blow.damagePct ?? 0) + heroBonus() + targetBonus(enemy, blow) + styles.bonusFor(ability);
-    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * relic * power;
+    return (enemy.boss ? blow.wardenDamage : blow.damage) * (1 + bonus) * ward * gear * power;
   }
 
   // One blow against one enemy. `blow` is the ability, or the part of it that hits,
@@ -677,7 +747,7 @@ export function createCombat({
     emit('enemy-killed', { enemy, ...info });
     rewardKill(info, enemy);
     syncLevel();
-    if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared();
+    if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared(enemy);
   }
 
   // What the hero gets out of a kill. Whatever they set on fire or made bleed
@@ -692,13 +762,14 @@ export function createCombat({
     if (info.source !== 'foe' && info.source !== 'trap') styles.killed(info, victim);
   }
 
-  function roomCleared() {
+  // `last` is whoever fell last. What the room holds lies where they stood.
+  function roomCleared(last) {
     const state = getState();
     const earned = !state.signatureUnlocked;
     state.signatureUnlocked = true;
     styles.rest();
     revive();
-    emit('room-cleared', { signatureEarned: earned });
+    emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
   }
 
@@ -796,7 +867,7 @@ export function createCombat({
   // The same, for what only protects the hero.
   function heroDefence() {
     const frenzied = getState().combat.frenzy > 0 ? getKit().abilities.signature.damageTakenMult ?? 1 : 1;
-    return frenzied * (1 - styles.armorPct());
+    return frenzied * (1 - styles.armorPct()) * (1 - getGear().shelterPct);
   }
 
   // Everyone an enemy may attack. Next to one that calls for attention, only that one,
@@ -1147,6 +1218,7 @@ export function createCombat({
     blockReason,
     clearEffects,
     cooldownFor,
+    drinkDraft,
     fillCharge,
     foePace: ultimate.foePace,
     // Some enemies are slower than the others.

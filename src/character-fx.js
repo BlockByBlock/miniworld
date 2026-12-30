@@ -331,7 +331,9 @@ function armorFor(material) {
     armor = material.clone();
     armor.map = iron;
     armor.roughness = 0.42;
-    patchRimGlowMaterial(armor);
+    // Only where the original glows. A sword and a shield do not, and with the glow
+    // their copy would need a shader of its own.
+    if (rimPatchedMaterials.has(material)) patchRimGlowMaterial(armor);
     armors.set(material, armor);
   }
   return armor;

@@ -62,6 +62,13 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
         fight.strikeAgain(cast, target);
         break;
       }
+      case 'knell': {
+        const target = byId(event.targetId);
+        if (!target) break;
+        emit('knell', { slot, ability, target });
+        fight.hit(cast, target, { scale: event.scale });
+        break;
+      }
       case 'echo':
         fight.release(slot, byId(event.targetId) ?? fight.aim(slot), { echo: true, power, move });
         break;

@@ -133,37 +133,15 @@
         </button>
       </div>
 
-      <aside id="backpack-card" class="hud backpack-card" aria-label="Six-slot backpack">
-        <div class="backpack-heading">
-          <span class="eyebrow">BACKPACK</span>
-          <span id="equipped-item" class="equipped-item">No relic equipped</span>
-        </div>
-        <div id="backpack-slots" class="backpack-slots">
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="0" type="button" aria-label="Empty backpack slot 1"></button>
-            <button class="backpack-drop" data-drop-slot="0" type="button" hidden>×</button>
-          </div>
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="1" type="button" aria-label="Empty backpack slot 2"></button>
-            <button class="backpack-drop" data-drop-slot="1" type="button" hidden>×</button>
-          </div>
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="2" type="button" aria-label="Empty backpack slot 3"></button>
-            <button class="backpack-drop" data-drop-slot="2" type="button" hidden>×</button>
-          </div>
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="3" type="button" aria-label="Empty backpack slot 4"></button>
-            <button class="backpack-drop" data-drop-slot="3" type="button" hidden>×</button>
-          </div>
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="4" type="button" aria-label="Empty backpack slot 5"></button>
-            <button class="backpack-drop" data-drop-slot="4" type="button" hidden>×</button>
-          </div>
-          <div class="backpack-cell">
-            <button class="backpack-slot" data-inventory-slot="5" type="button" aria-label="Empty backpack slot 6"></button>
-            <button class="backpack-drop" data-drop-slot="5" type="button" hidden>×</button>
-          </div>
-        </div>
+      <div id="find-card" class="hud find-card is-hidden" aria-live="polite"></div>
+
+      <aside id="gear-card" class="hud gear-card" aria-label="What you wear and drink">
+        <button class="gear-slot" data-gear="weapon" type="button"></button>
+        <button class="gear-slot" data-gear="armour" type="button"></button>
+        <button class="gear-slot" data-gear="relic" type="button"></button>
+        <button id="draft-slot" class="gear-slot draft-slot" type="button">
+          <kbd>Q</kbd><span id="draft-icon" class="item-icon" aria-hidden="true"></span><b id="draft-count">×0</b>
+        </button>
       </aside>
 
       <aside class="hud help-card">
@@ -172,6 +150,8 @@
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
         <div class="help-line"><kbd>1–8, R</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
+        <div class="help-line"><kbd>Q</kbd><span>Drink</span></div>
+        <div class="help-line"><kbd>I</kbd><span>Gear</span></div>
         <div class="help-line"><kbd>K</kbd><span>Hero</span></div>
       </aside>
 
@@ -217,7 +197,7 @@
         </div>
 
         <section id="pause-panel-settings" class="pause-panel" data-pause-panel="settings" role="tabpanel">
-          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for your hero, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
+          <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for your hero, <kbd>I</kbd> for your gear, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
           <div class="settings-grid">
             <div class="setting-row">
               <span>Heroic Crypt <small class="setting-hint">(+75% foe HP, +50% dmg)</small></span>
@@ -259,6 +239,7 @@
       </div>
 
       <div id="hero-screen" class="hero-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="hero-screen-title"></div>
+      <div id="gear-screen" class="hero-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="gear-screen-title"></div>
     </main>
 
     <script type="module" src="/src/main.js"></script>

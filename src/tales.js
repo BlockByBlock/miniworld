@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INTERACT_RADII, isTaleOpen } from './game/world-rules.js';
 
-// What the hero can read and hear on the way: Wren's notes, Wren, whoever is saved
-// from the dead, and what the dead keep saying. `tales` in world.json holds the words. None
-// of it is needed to finish, and world-rules.js says when it is there.
+// What the hero can read and hear on the way: Wren's notes, Wren, and whoever is saved
+// from the dead. `tales` in world.json holds the words. None of it is needed to finish,
+// and world-rules.js says when it is there.
 
 const PAPER = 0xe9dcb2;
 const INK = 0x4a3a2a;
@@ -119,36 +119,6 @@ export function createTales({ spawnPerson, groupOf, finishFor, livingIn, current
         // A note shines until it has been read to the end.
         } else if (shines && tale.told < tale.lines.length && isOpen(tale)) glint(tale);
       }
-    },
-  };
-}
-
-const FIRST_WORDS_AFTER = 1.4;
-const WORDS_EVERY = 9;
-
-// The dead have one thing to say, now and then, and louder once the hero has taken
-// the crown. `speak(foe, words, isLoud)` shows it above one of them.
-export function createMutters({ foes, canSpeak, isCrownTaken, speak }) {
-  let quietFor = FIRST_WORDS_AFTER;
-  return {
-    enterRoom() {
-      quietFor = FIRST_WORDS_AFTER;
-    },
-    update(delta) {
-      quietFor -= delta;
-      if (quietFor > 0) return;
-      let speaker = null;
-      let seen = 0;
-      for (const foe of foes) {
-        if (!canSpeak(foe)) continue;
-        seen += 1;
-        if (Math.random() * seen < 1) speaker = foe;
-      }
-      // Nobody is awake yet, so listen again soon.
-      quietFor = speaker ? WORDS_EVERY : 0.5;
-      if (!speaker) return;
-      const isLoud = isCrownTaken();
-      speak(speaker, isLoud ? 'PUT IT BACK' : 'Put it back.', isLoud);
     },
   };
 }

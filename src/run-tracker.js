@@ -1,6 +1,8 @@
 // Pure combat/run telemetry, Death Recap ring buffer, Delve Deeds persistence,
 // and Encounter Journal data derived from WORLD_DATA. Zero THREE or DOM imports.
 
+import { itemText } from './game/gear.js';
+
 export const DEEDS_KEY = 'forgotten-crypt:deeds';
 export const RECAP_LIMIT = 8;
 export const SPEEDRUN_SECONDS = 1500;
@@ -375,13 +377,13 @@ export function buildEncounterJournal(worldData) {
       signature: hero.abilities.signature.name,
       detail: `${hero.tagline} Interrupts with ${hero.abilities.interrupt.name}.`,
     })),
-    relics: Object.entries(items).map(([id, item]) => ({
+    gear: Object.entries(items).map(([id, item]) => ({
       id,
       name: item.name,
       kind: item.kind,
       rarity: item.rarity,
       color: item.color,
-      description: item.description,
+      description: itemText(item),
     })),
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
@@ -389,6 +391,8 @@ export function buildEncounterJournal(worldData) {
       'Marks on the floor fill up before the blow lands. Step out, or break a glowing cast with key 2.',
       'The wing you leave for last grows stronger, so start with the one your hero likes less.',
       'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',
+      'Every room you clear leaves one piece of gear. Better weapons and armour go on by themselves, and E swaps a relic.',
+      'Drink a draft with Q, even in the middle of a swing. You can carry six.',
       'Traps hurt enemies far more than they hurt you. Lead them over.',
       'The bell in the hub gives all your skill points back, as often as you like. An ultimate stays.',
       'At level 13 a branch with eight points in it unlocks its ultimate on key R. Dealing and taking damage fills its bar.',

@@ -112,7 +112,9 @@ export function installDiagnostics(game) {
       })),
       livingEnemies: countLivingEnemies(),
       threats: game.getThreats().map(({ label, damage, remaining, shapes }) => ({ label, damage, remaining, shapes })),
-      loot: lootDrops.map((drop) => ({ itemId: drop.itemId, collected: drop.collected })),
+      gear: structuredClone(state.gear),
+      drafts: state.drafts,
+      loot: lootDrops.map(({ itemId, value, collected, discarded }) => ({ itemId, value, collected, discarded })),
       objectives: {
         complete: runObjectivesComplete(),
         title: objective.textContent,
@@ -332,7 +334,7 @@ export function installDiagnostics(game) {
       enterDungeon();
       state.started = true;
       clearAllEnemies();
-      const lootDrop = createLootVisual('healingDraft', game.player.root.position);
+      const lootDrop = createLootVisual({ itemId: 'healingDraft' }, game.player.root.position);
       const lootGroup = zoneRenderGroups.get(lootDrop.zoneId);
       const lootPhase = lootDrop.phase;
       updateZoneVisibility('hub', true);
@@ -519,7 +521,7 @@ export function installDiagnostics(game) {
     // As if the hero had fought long enough for their ultimate.
     fillCharge() { state.combat.charge = 1; },
     // Answers nothing: a test would get a copy of the whole scene, which takes seconds.
-    createLootAtPlayer(itemId = 'healingDraft') { createLootVisual(itemId, game.player.root.position); },
+    createLootAtPlayer(itemId = 'healingDraft', value = WORLD_DATA.items[itemId].min) { createLootVisual({ itemId, value }, game.player.root.position); },
     // Where on the screen an item or a chest is, for tests that point the mouse at it.
     whereIs(id) {
       const { root } = state.chests.find((chest) => chest.id === id) ?? lootDrops.find((drop) => drop.itemId === id && !drop.collected);

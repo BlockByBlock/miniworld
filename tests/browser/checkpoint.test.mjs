@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { planRun } from '../../src/game/crypt-plan.js';
+import { emptyGear } from '../../src/game/gear.js';
 import { sceneSave } from '../../src/game/scenes.js';
 import { createRunTracker } from '../../src/run-tracker.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
@@ -15,8 +16,8 @@ const save = {
   position: { x: -5, z: -65.8 },
   discoveredRooms: WORLD_DATA.rooms.map(({ id }) => id),
   playerHp: 100,
-  inventory: Array(6).fill(null),
-  equippedSlot: null,
+  gear: emptyGear(),
+  drafts: 0,
   seals: { west: true, east: true },
   archiveKey: true,
   openedChests: ['west-seal', 'east-seal', 'archive-key'],
@@ -126,6 +127,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'thick_blood', 'iron_arm']);
+    assert.equal(await page.locator('.skill-tile .is-filled').count(), 0, 'something was learned before the run began');
   });
 });
 

@@ -1,6 +1,9 @@
 import worldJson from './data/world.json' with { type: 'json' };
 import { MOVE_TYPES } from './game/foes.js';
 import {
+  GEAR_EFFECTS, GEAR_KINDS, NAMES_SLOTS, STAGES, TAKES_AWAY,
+} from './game/gear.js';
+import {
   CHAPTERS,
   GATE_NEED_IDS,
   GIFT_EFFECTS,
@@ -45,7 +48,7 @@ const PASSAGE_NEEDS = new Set(['warden-spoils']);
 const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn', 'fallen', 'risen']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
-const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops', 'mutters'];
+const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
 const TALE_KINDS = new Set(['note', 'person']);
 const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
@@ -294,22 +297,53 @@ function validateItems(items, actions, errors) {
       errors.add(path, 'expected an object');
       continue;
     }
-    for (const field of ['name', 'kind', 'rarity', 'glyph', 'description']) {
+    for (const field of ['name', 'kind', 'rarity', 'description']) {
       if (typeof item[field] !== 'string' || item[field].length === 0) errors.add(`${path}.${field}`, 'expected a non-empty string');
     }
     if (typeof item.color !== 'string' || !COLOR_PATTERN.test(item.color)) errors.add(`${path}.color`, 'expected a #rrggbb color');
-    for (const field of ['damage', 'cooldown']) {
-      if (item[field] === undefined) continue;
-      if (!isRecord(item[field])) {
-        errors.add(`${path}.${field}`, 'expected an object');
-        continue;
-      }
-      for (const [actionId, multiplier] of Object.entries(item[field])) {
-        if (!hasOwn(actions, actionId)) errors.add(`${path}.${field}.${actionId}`, `unknown action ${actionId}`);
-        validatePositiveNumber(`${path}.${field}.${actionId}`, multiplier, errors);
+    if (item.kind === 'draft') continue;
+    if (!GEAR_KINDS.includes(item.kind)) {
+      errors.add(`${path}.kind`, `expected draft, ${GEAR_KINDS.join(', ')}`);
+      continue;
+    }
+    validateBonus(path, item, actions, errors);
+  }
+  // Without this, a cleared room could have nothing to give.
+  for (const stage of STAGES) {
+    for (const kind of GEAR_KINDS) {
+      if (!Object.values(items).some((item) => item?.kind === kind && Array.isArray(item.found) && item.found.includes(stage))) {
+        errors.add('items', `no ${kind} is found in the ${stage}`);
       }
     }
   }
+}
+
+// The one thing a piece of gear does, how strong it can be, and where it turns up.
+function validateBonus(path, item, actions, errors) {
+  const { effect, slots, min, max, found, kind, description } = item;
+  if (!hasOwn(GEAR_EFFECTS, effect ?? '') || !GEAR_EFFECTS[effect].kinds.includes(kind)) {
+    errors.add(`${path}.effect`, `no ${kind} can do ${effect}`);
+    return;
+  }
+  const { needs, unit } = GEAR_EFFECTS[effect];
+  for (const field of ['min', 'max', ...needs]) validatePositiveNumber(`${path}.${field}`, item[field], errors);
+  if (!(min < max)) errors.add(`${path}.max`, 'must be more than min');
+  if (TAKES_AWAY.includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
+  if (needs.includes('every') && !(Number.isInteger(item.every) && item.every >= 2)) errors.add(`${path}.every`, 'expected a whole number of at least 2');
+  if (needs.includes('every') && !String(description).includes('{every')) errors.add(`${path}.description`, 'expected {every} in it');
+  // The player has to be able to read what it does.
+  const blank = unit === '%' ? '{value%}' : '{value}';
+  if (!String(description).includes(blank)) errors.add(`${path}.description`, `expected ${blank} in it`);
+  if (NAMES_SLOTS.includes(effect)) {
+    if (!Array.isArray(slots) || slots.length === 0) errors.add(`${path}.slots`, 'expected at least one action');
+    else for (const slot of slots) if (!hasOwn(actions, slot)) errors.add(`${path}.slots`, `unknown action ${slot}`);
+    // Weapons are weighed against each other by their number alone.
+    if (kind === 'weapon' && String(slots) !== 'attack') errors.add(`${path}.slots`, 'a weapon sharpens the main attack and nothing else');
+  }
+  if (found === undefined) return;
+  if (!Array.isArray(found) || found.length === 0 || new Set(found).size < found.length || found.some((stage) => !STAGES.includes(stage))) {
+    errors.add(`${path}.found`, `expected some of ${STAGES.join(', ')}, each once`);
+  } else if (String(found) !== String(STAGES.filter((stage) => found.includes(stage)))) errors.add(`${path}.found`, 'expected the order of the run');
 }
 
 const MOVE_NUMBERS = ['damage', 'radius', 'inner', 'length', 'width', 'spread', 'count', 'degrees', 'range', 'minRange', 'snare', 'dazed', 'foeDamage', 'heal', 'first', 'phase'];
@@ -374,14 +408,19 @@ function validateEnemyProfiles(profiles, assets, items, errors) {
     if (profile.damage !== undefined) {
       for (const field of ['damage', 'attackCooldown', 'windup']) validatePositiveNumber(`${path}.${field}`, profile[field], errors);
     } else if (!profile.moves?.length) errors.add(path, 'can do no harm: give it damage or moves');
-    if (profile.loot !== undefined && !hasOwn(items, profile.loot)) errors.add(`${path}.loot`, `unknown item ${profile.loot}`);
+    for (const field of ['loot', 'treasure']) {
+      if (profile[field] !== undefined && !hasOwn(items, profile[field])) errors.add(`${path}.${field}`, `unknown item ${profile[field]}`);
+    }
+    if (hasOwn(items, profile.loot ?? '') && items[profile.loot].kind !== 'draft') errors.add(`${path}.loot`, `${profile.loot} is no draft`);
+    if (profile.treasure !== undefined) {
+      if (items[profile.treasure]?.kind === 'draft') errors.add(`${path}.treasure`, `${profile.treasure} is no gear`);
+      if (!profile.boss) errors.add(`${path}.treasure`, 'only a boss carries a treasure');
+    }
     if (profile.boss && !isText(profile.title)) errors.add(`${path}.title`, 'a boss needs a title');
     for (const flag of PROFILE_FLAGS) {
       if (profile[flag] !== undefined && typeof profile[flag] !== 'boolean') errors.add(`${path}.${flag}`, 'expected true or false');
     }
-    for (const field of ['blow', 'greeting']) {
-      if (profile[field] !== undefined && !isText(profile[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
-    }
+    if (profile.blow !== undefined && !isText(profile.blow)) errors.add(`${path}.blow`, 'expected a non-empty string');
     const phases = profile.phases ?? [];
     for (const [index, move] of (profile.moves ?? []).entries()) validateMove(`${path}.moves[${index}]`, move, phases.length, profiles, errors);
     for (const [index, phase] of phases.entries()) {

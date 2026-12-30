@@ -3,6 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { planRun } from './game/crypt-plan.js';
+import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
 import { normalizeHeroChoice } from './game/heroes.js';
 import {
   ULTIMATE_LEVEL, pointsSpent, progressOf, withoutSkill,
@@ -13,7 +14,8 @@ import { isFiniteNumber } from './world-data.js';
 
 export const CHECKPOINT_KEY = 'forgotten-crypt:checkpoint';
 // 2: the crypt was dug anew, so a run from the old one has nowhere to resume.
-export const CHECKPOINT_VERSION = 2;
+// 3: the hero wears what they find, so there is no backpack to unpack any more.
+export const CHECKPOINT_VERSION = 3;
 
 export function browserStorage() {
   try {
@@ -70,9 +72,8 @@ export function isValidCheckpoint(value, world) {
   const corridorIds = new Set(world.map.corridors.map((corridor) => corridor.id));
   const chestIds = new Set(world.chests.map((chest) => chest.id));
   const spawnIds = new Set(planRun(world, value.seed).map(({ id }) => id));
-  const itemIds = new Set(Object.keys(world.items));
   const difficultyIds = new Set(Object.keys(world.difficulties ?? { standard: true }));
-  const { inventory, equippedSlot } = value;
+  const { items } = world;
   const room = world.map.rooms.find((candidate) => candidate.id === value.roomId);
   // A room-entry position outside its room (for example after the layout
   // changed) would strand the player, so the whole save is discarded.
@@ -83,10 +84,8 @@ export function isValidCheckpoint(value, world) {
     && everyIn(value.discoveredRooms, roomIds)
     && isFiniteNumber(value.playerHp)
     && value.playerHp > 0
-    && Array.isArray(inventory)
-    && inventory.every((itemId) => itemId === null || itemIds.has(itemId))
-    && (equippedSlot === null
-      || (Number.isInteger(equippedSlot) && world.items[inventory[equippedSlot]]?.kind === 'equipment'))
+    && GEAR_KINDS.every((kind) => isPiece(value.gear?.[kind], kind, items))
+    && isDraftCount(value.drafts)
     && isBoolean(value.seals?.west)
     && isBoolean(value.seals?.east)
     && isBoolean(value.archiveKey)
@@ -98,7 +97,7 @@ export function isValidCheckpoint(value, world) {
     // How full the bar for the ultimate is.
     && (value.charge === undefined || (isFiniteNumber(value.charge) && value.charge >= 0 && value.charge <= 1))
     && Array.isArray(value.loot)
-    && value.loot.every((drop) => itemIds.has(drop?.itemId) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
+    && value.loot.every((drop) => isFind(drop, items) && isFiniteNumber(drop.x) && isFiniteNumber(drop.z))
     && Array.isArray(value.gates)
     && value.gates.every((gate) => corridorIds.has(gate?.corridorId)
       && roomIds.has(gate.wallRoomId)
@@ -118,7 +117,7 @@ export function readCheckpoint(storage, world) {
   return isValidCheckpoint(value, world) ? value : null;
 }
 
-// Whether a run was saved in a crypt that is no longer there.
+// Whether a run was saved by a game that has changed too much since.
 export function hasOutdatedCheckpoint(storage) {
   const version = parse(storage)?.version;
   return Number.isInteger(version) && version < CHECKPOINT_VERSION;

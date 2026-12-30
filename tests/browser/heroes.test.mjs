@@ -203,7 +203,7 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
   });
 });
 
-test('the last hero is remembered, and a run from the old crypt ends with an explanation', { timeout: 60_000 }, async () => {
+test('the last hero is remembered, and a run from an older version ends with an explanation', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
     // Nobody goes below here, so there is no crypt to wait for.
@@ -224,7 +224,7 @@ test('the last hero is remembered, and a run from the old crypt ends with an exp
     await page.evaluate(([key, version]) => localStorage.setItem(key, JSON.stringify({ version, roomId: 'hub' })), [CHECKPOINT_KEY, CHECKPOINT_VERSION - 1]);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
-    assert.match(await page.locator('#toast').textContent(), /crypt has been dug anew/i);
+    assert.match(await page.locator('#toast').textContent(), /gear works in a new way, so your last run cannot go on/i);
     assert.equal(await page.locator('#area-name').textContent(), 'Ravenrest Village');
     assert.equal(await chosen(), 'Berserker');
     assert.equal(await page.evaluate((key) => localStorage.getItem(key), CHECKPOINT_KEY), null);

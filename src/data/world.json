@@ -150,154 +150,163 @@
   },
   "items": {
     "healingDraft": {
-      "name": "Gravebloom Draft",
-      "kind": "consumable",
-      "rarity": "common",
-      "glyph": "✚",
-      "color": "#91cfa7",
+      "name": "Gravebloom Draft", "kind": "draft", "rarity": "common", "color": "#91cfa7",
       "description": "Restore 30 vitality."
     },
     "ossuaryEdge": {
-      "name": "Ossuary Edge",
-      "kind": "equipment",
-      "rarity": "uncommon",
-      "glyph": "⚔",
-      "color": "#8fc8bd",
-      "description": "Main attack damage +20%.",
-      "damage": { "attack": 1.2 }
+      "name": "Ossuary Edge", "kind": "weapon", "rarity": "uncommon", "color": "#8fc8bd",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.08, "max": 0.2, "found": ["wings", "north"]
     },
-    "emberCharm": {
-      "name": "Ember Charm",
-      "kind": "equipment",
-      "rarity": "rare",
-      "glyph": "✹",
-      "color": "#d68b65",
-      "description": "Key 5 is ready 20% sooner and hits 25% harder.",
-      "damage": { "signature": 1.25 },
-      "cooldown": { "signature": 0.8 }
+    "thornGlaive": {
+      "name": "Thorn Glaive", "kind": "weapon", "rarity": "rare", "color": "#b6cf6a",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.16, "max": 0.3, "found": ["north", "forest", "shore"]
     },
-    "frostRune": {
-      "name": "Rimebound Rune",
-      "kind": "equipment",
-      "rarity": "rare",
-      "glyph": "❄",
-      "color": "#87c8e8",
-      "description": "Interrupt cooldown -25%.",
-      "cooldown": { "interrupt": 0.75 }
-    },
-    "slagHeart": {
-      "name": "Slagheart",
-      "kind": "equipment",
-      "rarity": "epic",
-      "glyph": "⬢",
-      "color": "#ff8a3c",
-      "description": "Keys 6, 7 and 8 are ready 25% sooner.",
-      "cooldown": { "skill1": 0.75, "skill2": 0.75, "skill3": 0.75 }
+    "wreckersHook": {
+      "name": "Wrecker's Hook", "kind": "weapon", "rarity": "rare", "color": "#e0a06a",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.24, "max": 0.42, "found": ["shore", "ravenrest"]
     },
     "greedTooth": {
-      "name": "Greedmaw Tooth",
-      "kind": "equipment",
-      "rarity": "epic",
-      "glyph": "▼",
-      "color": "#ffc23c",
-      "description": "Main attack damage +35%.",
-      "damage": { "attack": 1.35 }
-    },
-    "broodFang": {
-      "name": "Brood Fang",
-      "kind": "equipment",
-      "rarity": "epic",
-      "glyph": "✦",
-      "color": "#a8e08a",
-      "description": "Heal is ready 30% sooner, and keys 6, 7 and 8 hit 15% harder.",
-      "damage": { "skill1": 1.15, "skill2": 1.15, "skill3": 1.15 },
-      "cooldown": { "heal": 0.7 }
-    },
-    "wardenRelic": {
-      "name": "Warden Relic",
-      "kind": "equipment",
-      "rarity": "epic",
-      "glyph": "◆",
-      "color": "#c49ae6",
-      "description": "All damage +12%.",
-      "damage": { "attack": 1.12, "interrupt": 1.12, "skill1": 1.12, "signature": 1.12, "skill2": 1.12, "skill3": 1.12 }
+      "name": "Greedmaw Tooth", "kind": "weapon", "rarity": "epic", "color": "#ffc23c",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.16, "max": 0.24
     },
     "tidecutter": {
-      "name": "Tidecutter",
-      "kind": "equipment",
-      "rarity": "legendary",
-      "glyph": "⚔",
-      "color": "#5fe0d0",
-      "description": "Main attack damage +50%.",
-      "damage": { "attack": 1.5 }
+      "name": "Tidecutter", "kind": "weapon", "rarity": "legendary", "color": "#5fe0d0",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.28, "max": 0.4
+    },
+    "burialShroud": {
+      "name": "Burial Shroud", "kind": "armour", "rarity": "uncommon", "color": "#c3bfae",
+      "description": "Every blow against you hurts {value%} less.",
+      "effect": "shelter", "min": 0.04, "max": 0.1, "found": ["wings", "north"]
+    },
+    "barkhideVest": {
+      "name": "Barkhide Vest", "kind": "armour", "rarity": "rare", "color": "#9ab06c",
+      "description": "Every blow against you hurts {value%} less.",
+      "effect": "shelter", "min": 0.07, "max": 0.14, "found": ["north", "forest", "shore"]
+    },
+    "drownedMail": {
+      "name": "Drowned Mail", "kind": "armour", "rarity": "rare", "color": "#79a7b8",
+      "description": "Every blow against you hurts {value%} less.",
+      "effect": "shelter", "min": 0.11, "max": 0.18, "found": ["shore", "ravenrest"]
+    },
+    "tyrantPlate": {
+      "name": "Cinder Tyrant Plate", "kind": "armour", "rarity": "epic", "color": "#f0704a",
+      "description": "Every blow against you hurts {value%} less.",
+      "effect": "shelter", "min": 0.07, "max": 0.1
+    },
+    "captainsCoat": {
+      "name": "Captain Pell's Coat", "kind": "armour", "rarity": "legendary", "color": "#d9b04f",
+      "description": "Every blow against you hurts {value%} less.",
+      "effect": "shelter", "min": 0.13, "max": 0.18
+    },
+    "emberCharm": {
+      "name": "Ember Charm", "kind": "relic", "rarity": "rare", "color": "#d68b65",
+      "description": "Key 5 hits {value%} harder.",
+      "effect": "damage", "slots": ["signature"], "min": 0.15, "max": 0.35, "found": ["wings", "north", "forest"]
+    },
+    "frostRune": {
+      "name": "Rimebound Rune", "kind": "relic", "rarity": "rare", "color": "#87c8e8",
+      "description": "Key 2 is ready {value%} sooner.",
+      "effect": "cooldown", "slots": ["interrupt"], "min": 0.18, "max": 0.35, "found": ["wings", "north", "forest"]
+    },
+    "twinClapper": {
+      "name": "Twin Bell Clapper", "kind": "relic", "rarity": "rare", "color": "#e3c56f",
+      "description": "Key 2 also strikes a second enemy near the first, for {value%} of its damage.",
+      "effect": "fork", "min": 0.6, "max": 1, "radius": 4, "found": ["wings", "north", "shore"]
+    },
+    "runnersFlask": {
+      "name": "Runner's Flask", "kind": "relic", "rarity": "uncommon", "color": "#7fe0a0",
+      "description": "Drinking a draft makes you {value%} faster for {seconds} seconds.",
+      "effect": "swiftDraft", "min": 0.25, "max": 0.5, "seconds": 6, "found": ["wings", "forest", "ravenrest"]
+    },
+    "winterPhial": {
+      "name": "Winter Phial", "kind": "relic", "rarity": "rare", "color": "#b9e6ff",
+      "description": "Heal also freezes every enemy within {radius} metres for {value} seconds.",
+      "effect": "frostHeal", "min": 1.5, "max": 3, "radius": 4.5, "found": ["north", "forest", "shore"]
+    },
+    "fourthKnell": {
+      "name": "The Fourth Knell", "kind": "relic", "rarity": "rare", "color": "#d7a6ff",
+      "description": "{every|Every|Every second|Every third|Every fourth|Every fifth} main attack strikes twice, the second time for {value%} damage.",
+      "effect": "knell", "min": 0.6, "max": 1.4, "every": 4, "found": ["north", "forest", "shore", "ravenrest"]
+    },
+    "galePlume": {
+      "name": "Gale Plume", "kind": "relic", "rarity": "rare", "color": "#a9f0dc",
+      "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
+      "effect": "gust", "min": 2.5, "max": 4.5, "radius": 4.5, "found": ["forest", "shore", "ravenrest"]
+    },
+    "slagHeart": {
+      "name": "Slagheart", "kind": "relic", "rarity": "epic", "color": "#ff8a3c",
+      "description": "Keys 6, 7 and 8 are ready {value%} sooner.",
+      "effect": "cooldown", "slots": ["skill1", "skill2", "skill3"], "min": 0.18, "max": 0.28
+    },
+    "broodFang": {
+      "name": "Brood Fang", "kind": "relic", "rarity": "epic", "color": "#a8e08a",
+      "description": "Heal is ready {value%} sooner.",
+      "effect": "cooldown", "slots": ["heal"], "min": 0.25, "max": 0.35
+    },
+    "gulperGullet": {
+      "name": "Gulper's Gullet", "kind": "relic", "rarity": "epic", "color": "#3cc6d8",
+      "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
+      "effect": "gust", "min": 2, "max": 3.5, "radius": 6
+    },
+    "wardenRelic": {
+      "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
+      "description": "All damage +{value%}.",
+      "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.08, "max": 0.13
     },
     "barnacleShell": {
-      "name": "Old Barnacle's Shell",
-      "kind": "equipment",
-      "rarity": "legendary",
-      "glyph": "◓",
-      "color": "#ff9a7a",
-      "description": "Guard is ready 35% sooner, and Heal 30% sooner.",
-      "cooldown": { "guard": 0.65, "heal": 0.7 }
+      "name": "Old Barnacle's Shell", "kind": "relic", "rarity": "legendary", "color": "#ff9a7a",
+      "description": "Key 4 is ready {value%} sooner.",
+      "effect": "cooldown", "slots": ["guard"], "min": 0.3, "max": 0.42
     },
     "powderHorn": {
-      "name": "Bram's Powder Horn",
-      "kind": "equipment",
-      "rarity": "legendary",
-      "glyph": "✹",
-      "color": "#ffb03c",
-      "description": "Key 5 is ready 30% sooner and hits 40% harder.",
-      "damage": { "signature": 1.4 },
-      "cooldown": { "signature": 0.7 }
+      "name": "Bram's Powder Horn", "kind": "relic", "rarity": "legendary", "color": "#ffb03c",
+      "description": "Key 5 is ready {value%} sooner.",
+      "effect": "cooldown", "slots": ["signature"], "min": 0.25, "max": 0.35
     },
     "widowLamp": {
-      "name": "The Widow's Lamp",
-      "kind": "equipment",
-      "rarity": "legendary",
-      "glyph": "❂",
-      "color": "#a8d0ff",
-      "description": "Keys 6, 7 and 8 are ready 25% sooner and hit 20% harder.",
-      "damage": { "skill1": 1.2, "skill2": 1.2, "skill3": 1.2 },
-      "cooldown": { "skill1": 0.75, "skill2": 0.75, "skill3": 0.75 }
+      "name": "The Widow's Lamp", "kind": "relic", "rarity": "legendary", "color": "#a8d0ff",
+      "description": "Keys 6, 7 and 8 hit {value%} harder.",
+      "effect": "damage", "slots": ["skill1", "skill2", "skill3"], "min": 0.2, "max": 0.32
     },
     "fathomPearl": {
-      "name": "Fathom's Pearl",
-      "kind": "equipment",
-      "rarity": "legendary",
-      "glyph": "●",
-      "color": "#7ab4ff",
-      "description": "All damage +22%.",
-      "damage": { "attack": 1.22, "interrupt": 1.22, "skill1": 1.22, "signature": 1.22, "skill2": 1.22, "skill3": 1.22 }
+      "name": "Fathom's Pearl", "kind": "relic", "rarity": "legendary", "color": "#7ab4ff",
+      "description": "All damage +{value%}.",
+      "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.13, "max": 0.19
     }
   },
   "enemyProfiles": {
     "husk": {
-      "stands": "close", "name": "Crypt Husk", "mutters": true, "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+      "stands": "close", "name": "Crypt Husk", "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 58, "speed": 1.35, "chaseMult": 1.5, "xp": 4, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
     },
     "guard": {
-      "stands": "close", "name": "Burial Guard", "mutters": true, "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+      "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
     "bulwark": {
-      "stands": "close", "name": "Shieldbearer", "mutters": true, "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "loot": "ossuaryEdge", "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
+      "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
     },
     "rusher": {
-      "stands": "close", "name": "Bone Reaver", "mutters": true, "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
+      "stands": "close", "name": "Bone Reaver", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
     },
     "pulser": {
-      "stands": "far", "name": "Grave Ringer", "mutters": true, "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "loot": "frostRune", "desiredRange": 5.4, "attackRange": 7.2,
+      "stands": "far", "name": "Grave Ringer", "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "desiredRange": 5.4, "attackRange": 7.2,
       "moves": [
         {"type": "circle", "label": "DEATH PULSE", "color": "#d57a62", "radius": 1.8, "damage": 6, "windup": 1.4, "cooldown": 3.6, "first": 1.2, "range": 7.2}
       ]
     },
     "support": {
-      "stands": "far", "name": "Dust Acolyte", "mutters": true, "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "loot": "emberCharm", "desiredRange": 5.8, "attackRange": 7.5,
+      "stands": "far", "name": "Dust Acolyte", "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "desiredRange": 5.8, "attackRange": 7.5,
       "moves": [
         {"type": "heal", "heal": 14, "cooldown": 4.4, "first": 3},
         {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 3, "windup": 1.4, "cooldown": 4.2, "first": 1.6, "range": 7.5}
       ]
     },
     "caller": {
-      "stands": "far", "name": "Bone Caller", "mutters": true, "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "loot": "emberCharm", "desiredRange": 6.4, "attackRange": 8,
+      "stands": "far", "name": "Bone Caller", "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "desiredRange": 6.4, "attackRange": 8,
       "moves": [
         {"type": "summon", "label": "RAISE THE DEAD", "color": "#7fd05a", "calls": "husk", "count": 2, "windup": 2.1, "cooldown": 10, "first": 2.2},
         {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 4, "windup": 1.45, "cooldown": 4, "first": 1, "range": 8}
@@ -328,7 +337,7 @@
       ]
     },
     "wraith": {
-      "stands": "close", "name": "Pale Wraith", "mutters": true, "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "loot": "frostRune", "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
+      "stands": "close", "name": "Pale Wraith", "assetKey": "wraith", "height": 1.6, "maxHp": 130, "speed": 1.3, "xp": 10, "ghost": true, "floats": 0.3, "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.9, "windup": 0.3,
       "moves": [
         {"type": "blink", "label": "COLD GRASP", "color": "#9a69cf", "radius": 1.5, "damage": 6, "windup": 0.8, "cooldown": 5.6, "first": 2.4, "interruptible": false, "act": "strike"}
       ]
@@ -343,20 +352,20 @@
       ]
     },
     "shaman": {
-      "stands": "far", "name": "Grove Mask", "assetKey": "shaman", "height": 1.65, "maxHp": 200, "speed": 1.0, "xp": 11, "loot": "emberCharm", "floats": 0.3, "desiredRange": 6, "attackRange": 8.5,
+      "stands": "far", "name": "Grove Mask", "assetKey": "shaman", "height": 1.65, "maxHp": 200, "speed": 1.0, "xp": 11, "floats": 0.3, "desiredRange": 6, "attackRange": 8.5,
       "moves": [
         {"type": "heal", "heal": 18, "cooldown": 4.6, "first": 3},
         {"type": "circle", "label": "TANGLEROOT", "hunts": true, "color": "#7fd05a", "radius": 1.9, "damage": 3, "snare": 1.8, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
       ]
     },
     "ogre": {
-      "stands": "close", "name": "Bramble Ogre", "assetKey": "ogre", "height": 2.35, "maxHp": 400, "speed": 1.0, "xp": 16, "loot": "ossuaryEdge", "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 2.4, "windup": 0.5,
+      "stands": "close", "name": "Bramble Ogre", "assetKey": "ogre", "height": 2.35, "maxHp": 400, "speed": 1.0, "xp": 16, "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 2.4, "windup": 0.5,
       "moves": [
         {"type": "circle", "at": "self", "label": "GROUND SLAM", "color": "#ff8a3c", "radius": 3.1, "damage": 10, "windup": 1.35, "cooldown": 6, "first": 2, "range": 3.4, "act": "slam"}
       ]
     },
     "slagGolem": {
-      "stands": "close", "name": "Slagheart", "title": "a stone giant with a shield of slag", "assetKey": "golem", "height": 2.9, "maxHp": 1150, "shield": 240, "speed": 0.95, "xp": 0, "loot": "slagHeart", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.2, "attackCooldown": 2.6, "windup": 0.55,
+      "stands": "close", "name": "Slagheart", "title": "a stone giant with a shield of slag", "assetKey": "golem", "height": 2.9, "maxHp": 1150, "shield": 240, "speed": 0.95, "xp": 0, "treasure": "slagHeart", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.2, "attackCooldown": 2.6, "windup": 0.55,
       "moves": [
         {"type": "shield", "cooldown": 16, "first": 14},
         {"type": "circle", "at": "self", "label": "QUAKE", "color": "#ff8a3c", "radius": 3.9, "damage": 11, "windup": 1.35, "cooldown": 7, "first": 3, "range": 4.4, "act": "slam"},
@@ -364,14 +373,14 @@
       ]
     },
     "greedmaw": {
-      "stands": "close", "name": "Greedmaw", "title": "treasure with teeth", "assetKey": "mimic", "height": 1.5, "maxHp": 1050, "speed": 1.7, "xp": 0, "loot": "greedTooth", "boss": true, "champion": true, "disguised": true, "sight": 4.6, "hops": true, "damage": 5, "desiredRange": 1.9, "attackRange": 2.6, "attackCooldown": 1.8, "windup": 0.3,
+      "stands": "close", "name": "Greedmaw", "title": "treasure with teeth", "assetKey": "mimic", "height": 1.5, "maxHp": 1050, "speed": 1.7, "xp": 0, "treasure": "greedTooth", "boss": true, "champion": true, "disguised": true, "sight": 4.6, "hops": true, "damage": 5, "desiredRange": 1.9, "attackRange": 2.6, "attackCooldown": 1.8, "windup": 0.3,
       "moves": [
         {"type": "leap", "label": "SNAP", "hunts": true, "color": "#ffc23c", "radius": 2.1, "damage": 10, "windup": 0.85, "cooldown": 4.4, "first": 1.4, "range": 11, "minRange": 2.4, "interruptible": false, "act": "leap"},
         {"type": "line", "label": "COIN VOLLEY", "color": "#ffc23c", "count": 5, "degrees": 26, "length": 10, "width": 1, "damage": 8, "windup": 1.45, "cooldown": 7, "first": 4, "act": "cast"}
       ]
     },
     "broodmother": {
-      "stands": "close", "name": "Broodmother", "title": "mother of every web in the crypt", "assetKey": "spider", "height": 2.1, "maxHp": 1100, "speed": 1.3, "xp": 0, "loot": "broodFang", "boss": true, "champion": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.9, "windup": 0.36,
+      "stands": "close", "name": "Broodmother", "title": "mother of every web in the crypt", "assetKey": "spider", "height": 2.1, "maxHp": 1100, "speed": 1.3, "xp": 0, "treasure": "broodFang", "boss": true, "champion": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.9, "windup": 0.36,
       "moves": [
         {"type": "summon", "label": "HATCH", "color": "#7fd05a", "calls": "spider", "count": 4, "windup": 1.6, "cooldown": 12, "first": 3},
         {"type": "circle", "label": "WEB", "color": "#d8dcf0", "count": 3, "spread": 3.2, "radius": 1.8, "damage": 4, "snare": 2.2, "windup": 1.45, "cooldown": 6.5, "first": 1.4, "range": 11},
@@ -379,7 +388,7 @@
       ]
     },
     "tyrant": {
-      "stands": "close", "name": "The Ashen Tyrant", "title": "lord of the burning wing", "assetKey": "fiend", "height": 3.1, "maxHp": 1000, "speed": 1.25, "xp": 30, "loot": "emberCharm", "boss": true, "damage": 5, "desiredRange": 2.5, "attackRange": 3.2, "attackCooldown": 2.1, "windup": 0.45,
+      "stands": "close", "name": "The Ashen Tyrant", "title": "lord of the burning wing", "assetKey": "fiend", "height": 3.1, "maxHp": 1000, "speed": 1.25, "xp": 30, "treasure": "tyrantPlate", "boss": true, "damage": 5, "desiredRange": 2.5, "attackRange": 3.2, "attackCooldown": 2.1, "windup": 0.45,
       "phases": [
         {"below": 0.5, "label": "The Tyrant sets the air on fire!", "haste": 0.15}
       ],
@@ -391,7 +400,7 @@
       ]
     },
     "gulper": {
-      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "loot": "frostRune", "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
+      "stands": "close", "name": "Old Gulper", "title": "the drowned maw", "assetKey": "toad", "height": 3.0, "maxHp": 1000, "speed": 1.1, "xp": 30, "treasure": "gulperGullet", "boss": true, "damage": 5, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.1, "windup": 0.45,
       "phases": [
         {"below": 0.5, "label": "Old Gulper drinks the flood and hardens!", "haste": 0.15, "shield": 170}
       ],
@@ -403,9 +412,9 @@
       ]
     },
     "warden": {
-      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "greeting": "“You came back. Did you bring it?”", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "loot": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
+      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "treasure": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
       "phases": [
-        {"below": 0.55, "label": "“Then you will not have the rest.” The Warden tears open the dark.", "haste": 0.2}
+        {"below": 0.55, "label": "The Warden tears open the dark.", "haste": 0.2}
       ],
       "moves": [
         {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 3.9, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3.5, "range": 5.5, "act": "slam"},
@@ -439,22 +448,22 @@
       ]
     },
     "deckhand": {
-      "stands": "close", "name": "Drowned Deckhand", "mutters": true, "assetKey": "skeletonMinion", "height": 1.42, "maxHp": 60, "speed": 1.4, "chaseMult": 1.5, "xp": 5, "damage": 2, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
+      "stands": "close", "name": "Drowned Deckhand", "assetKey": "skeletonMinion", "height": 1.42, "maxHp": 60, "speed": 1.4, "chaseMult": 1.5, "xp": 5, "damage": 2, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 1.5, "windup": 0.26
     },
     "bosun": {
-      "stands": "close", "name": "Drowned Bosun", "mutters": true, "assetKey": "skeletonWarrior", "height": 1.95, "maxHp": 215, "speed": 1.1, "xp": 12, "loot": "healingDraft", "damage": 3, "desiredRange": 1.75, "attackRange": 2.3, "attackCooldown": 1.9, "windup": 0.32,
+      "stands": "close", "name": "Drowned Bosun", "assetKey": "skeletonWarrior", "height": 1.95, "maxHp": 215, "speed": 1.1, "xp": 12, "loot": "healingDraft", "damage": 3, "desiredRange": 1.75, "attackRange": 2.3, "attackCooldown": 1.9, "windup": 0.32,
       "moves": [
         {"type": "line", "label": "ANCHOR CHAIN", "color": "#c8ccd8", "length": 6.5, "width": 1.4, "damage": 7, "windup": 1.0, "cooldown": 6, "first": 2.4, "range": 6.5, "minRange": 2.2, "interruptible": false, "act": "strike"}
       ]
     },
     "gunner": {
-      "stands": "far", "name": "Drowned Gunner", "mutters": true, "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 165, "speed": 1.05, "xp": 11, "loot": "healingDraft", "desiredRange": 6.4, "attackRange": 9,
+      "stands": "far", "name": "Drowned Gunner", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 165, "speed": 1.05, "xp": 11, "loot": "healingDraft", "desiredRange": 6.4, "attackRange": 9,
       "moves": [
         {"type": "circle", "label": "POWDER KEG", "hunts": true, "color": "#ffb03c", "radius": 2, "damage": 7, "windup": 1.45, "cooldown": 4, "first": 1.2, "range": 9, "act": "cast"}
       ]
     },
     "siren": {
-      "stands": "far", "name": "Tide Singer", "mutters": true, "assetKey": "wraith", "height": 1.6, "maxHp": 170, "speed": 1.0, "xp": 11, "loot": "healingDraft", "floats": 0.35, "desiredRange": 6, "attackRange": 8.5,
+      "stands": "far", "name": "Tide Singer", "assetKey": "wraith", "height": 1.6, "maxHp": 170, "speed": 1.0, "xp": 11, "loot": "healingDraft", "floats": 0.35, "desiredRange": 6, "attackRange": 8.5,
       "moves": [
         {"type": "heal", "heal": 20, "cooldown": 4.8, "first": 3},
         {"type": "circle", "label": "UNDERTOW", "color": "#3cc6d8", "radius": 1.8, "damage": 4, "snare": 1.6, "windup": 1.45, "cooldown": 4.4, "first": 1, "range": 8.5}
@@ -473,7 +482,7 @@
       ]
     },
     "oldBarnacle": {
-      "stands": "close", "name": "Old Barnacle", "title": "the crab that grew a reef", "assetKey": "crab", "height": 2.9, "maxHp": 1250, "shield": 260, "speed": 1.05, "xp": 0, "loot": "barnacleShell", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.4, "windup": 0.5,
+      "stands": "close", "name": "Old Barnacle", "title": "the crab that grew a reef", "assetKey": "crab", "height": 2.9, "maxHp": 1250, "shield": 260, "speed": 1.05, "xp": 0, "treasure": "barnacleShell", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.4, "windup": 0.5,
       "moves": [
         {"type": "shield", "cooldown": 17, "first": 15},
         {"type": "charge", "label": "SIDEWAYS RUSH", "color": "#ffd08a", "length": 12, "width": 2.4, "damage": 11, "dazed": 2.4, "windup": 1.05, "cooldown": 7.5, "first": 3, "minRange": 2.4, "interruptible": false, "act": "strike"},
@@ -482,7 +491,7 @@
       ]
     },
     "powderBram": {
-      "stands": "close", "name": "Blackpowder Bram", "title": "who never counted the kegs", "assetKey": "wreckerBrute", "height": 2.9, "maxHp": 1300, "speed": 1.05, "xp": 0, "loot": "powderHorn", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.2, "windup": 0.46,
+      "stands": "close", "name": "Blackpowder Bram", "title": "who never counted the kegs", "assetKey": "wreckerBrute", "height": 2.9, "maxHp": 1300, "speed": 1.05, "xp": 0, "treasure": "powderHorn", "boss": true, "champion": true, "damage": 6, "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 2.2, "windup": 0.46,
       "moves": [
         {"type": "line", "label": "BROADSIDE", "color": "#ffb03c", "count": 5, "degrees": 26, "length": 12, "width": 1.3, "damage": 10, "windup": 1.45, "cooldown": 7, "first": 2.5, "act": "cast"},
         {"type": "circle", "label": "SHORT FUSES", "color": "#ff6a1c", "count": 5, "spread": 4, "radius": 1.9, "damage": 9, "windup": 1.45, "cooldown": 6.5, "first": 5, "range": 12, "act": "cast"},
@@ -490,7 +499,7 @@
       ]
     },
     "lanternWidow": {
-      "stands": "close", "name": "The Lantern Widow", "title": "who still waits for one ship", "assetKey": "wraith", "height": 2.8, "maxHp": 1200, "speed": 1.35, "xp": 0, "loot": "widowLamp", "boss": true, "champion": true, "ghost": true, "floats": 0.5, "damage": 5, "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 1.9, "windup": 0.4,
+      "stands": "close", "name": "The Lantern Widow", "title": "who still waits for one ship", "assetKey": "wraith", "height": 2.8, "maxHp": 1200, "speed": 1.35, "xp": 0, "treasure": "widowLamp", "boss": true, "champion": true, "ghost": true, "floats": 0.5, "damage": 5, "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 1.9, "windup": 0.4,
       "moves": [
         {"type": "blink", "label": "WRONG LIGHT", "color": "#a8d0ff", "radius": 2.2, "damage": 10, "windup": 0.9, "cooldown": 6.5, "first": 2.5, "interruptible": false, "act": "strike"},
         {"type": "ring", "label": "LIGHTHOUSE", "color": "#ffe0a0", "inner": 2.8, "radius": 8.5, "damage": 11, "windup": 1.5, "cooldown": 11, "first": 6, "act": "slam"},
@@ -498,7 +507,7 @@
       ]
     },
     "motherGall": {
-      "stands": "close", "name": "Mother Gall", "title": "who lights the false fires", "assetKey": "wrecker", "height": 2.55, "maxHp": 1500, "speed": 1.45, "xp": 30, "loot": "tidecutter", "boss": true, "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 1.7, "windup": 0.36,
+      "stands": "close", "name": "Mother Gall", "title": "who lights the false fires", "assetKey": "wrecker", "height": 2.55, "maxHp": 1500, "speed": 1.45, "xp": 30, "treasure": "tidecutter", "boss": true, "damage": 5, "desiredRange": 2.1, "attackRange": 2.8, "attackCooldown": 1.7, "windup": 0.36,
       "phases": [
         {"below": 0.5, "label": "Mother Gall whistles for the whole camp!", "haste": 0.15}
       ],
@@ -510,7 +519,7 @@
       ]
     },
     "fathom": {
-      "stands": "close", "name": "Old Fathom", "title": "what swallowed the harbor", "assetKey": "spitter", "height": 3.4, "maxHp": 1750, "speed": 1.15, "xp": 34, "loot": "fathomPearl", "boss": true, "floats": 0.5, "damage": 5, "desiredRange": 2.6, "attackRange": 3.3, "attackCooldown": 2.0, "windup": 0.44,
+      "stands": "close", "name": "Old Fathom", "title": "what swallowed the harbor", "assetKey": "spitter", "height": 3.4, "maxHp": 1750, "speed": 1.15, "xp": 34, "treasure": "fathomPearl", "boss": true, "floats": 0.5, "damage": 5, "desiredRange": 2.6, "attackRange": 3.3, "attackCooldown": 2.0, "windup": 0.44,
       "phases": [
         {"below": 0.66, "label": "Old Fathom calls the tide in!", "haste": 0.1},
         {"below": 0.33, "label": "Old Fathom pulls the whole harbor under!", "haste": 0.2, "shield": 190}
@@ -524,7 +533,7 @@
       ]
     },
     "captain": {
-      "stands": "close", "name": "Captain Pell", "title": "who keeps what the sea gives", "greeting": "“It came down to me through the water. It is mine.”", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
+      "stands": "close", "name": "Captain Pell", "title": "who keeps what the sea gives", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "treasure": "captainsCoat", "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
       "phases": [
         {"below": 0.7, "label": "Captain Pell rings for the crew. All hands!", "haste": 0.1},
         {"below": 0.35, "label": "Captain Pell would rather go down with it!", "haste": 0.25}
@@ -539,10 +548,10 @@
       ]
     },
     "risenWarden": {
-      "stands": "close", "name": "The Risen Warden", "title": "who has come up for the crown", "greeting": "“Put it back.”", "assetKey": "skeletonGolem", "height": 3.3, "maxHp": 2900, "speed": 1.05, "xp": 0, "boss": true, "damage": 6, "blow": "HEAVY STRIKE", "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.05, "windup": 0.42,
+      "stands": "close", "name": "The Risen Warden", "title": "who has come up for the crown", "assetKey": "skeletonGolem", "height": 3.3, "maxHp": 2900, "speed": 1.05, "xp": 0, "boss": true, "damage": 6, "blow": "HEAVY STRIKE", "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.05, "windup": 0.42,
       "phases": [
-        {"below": 0.68, "label": "“All of us. Get up.” The Warden calls every grave in Ravenrest.", "haste": 0.1},
-        {"below": 0.34, "label": "“PUT IT BACK!” The square breaks open.", "haste": 0.25}
+        {"below": 0.68, "label": "The Warden calls every grave in Ravenrest.", "haste": 0.1},
+        {"below": 0.34, "label": "The square breaks open.", "haste": 0.25}
       ],
       "moves": [
         {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 4.2, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3, "range": 5.5, "act": "slam"},

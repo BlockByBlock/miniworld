@@ -1,6 +1,7 @@
 // One hero against a few enemies, without a level or a clock around them. For
 // tests of what abilities and skills do.
 import { createCombat, createCombatState } from '../../src/game/combat.js';
+import { emptyGear, resolveGear } from '../../src/game/gear.js';
 import { ABILITY_SLOTS, resolveKit } from '../../src/game/heroes.js';
 import { experienceFrom, findSkill, pathTo, progressFrom } from '../../src/game/skill-tree.js';
 import { clearStatuses, tickStatuses } from '../../src/game/statuses.js';
@@ -29,8 +30,12 @@ export function foe(x, z, fields = {}) {
 }
 
 // One hero at the origin facing the given foes. Bolts land at once.
-// `launch` and `canReach` stand in for bolts in flight and closed gates.
-export function arena(choice, enemies, fields = {}, { launch = (slot, ability, target, arrive) => arrive(), canReach = () => true } = {}) {
+// `launch` and `canReach` stand in for bolts in flight and closed gates, and `gear`
+// is what the hero wears, by kind.
+export function arena(choice, enemies, fields = {}, {
+  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {},
+} = {}) {
+  const bonuses = resolveGear({ ...emptyGear(), ...gear }, WORLD_DATA.items);
   let kit = resolveKit(heroes, choice);
   const state = {
     playerHp: kit.maxHp,
@@ -43,6 +48,7 @@ export function arena(choice, enemies, fields = {}, { launch = (slot, ability, t
     signatureUnlocked: true,
     companions: [],
     combat: createCombatState(),
+    drafts: 0,
     ...fields,
   };
   const hero = { x: 0, z: 0 };
@@ -51,7 +57,7 @@ export function arena(choice, enemies, fields = {}, { launch = (slot, ability, t
     getState: () => state,
     getKit: () => kit,
     renewKit: () => { kit = resolveKit(heroes, { ...choice, level: state.level }); },
-    getRelic: () => null,
+    getGear: () => bonuses,
     getLevel: () => Math.max(choice.level ?? 1, progressFrom(heroes, experienceFrom(enemies, WORLD_DATA)).level),
     difficulties: WORLD_DATA.difficulties,
     listEnemies: () => enemies,
