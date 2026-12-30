@@ -111,6 +111,12 @@ Every level also adds 4% (`growth`) to the vitality and the damage a hero starts
 room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
 they deal. Both rise along the way.
 
+From level 5 on, ordinary enemies also hit the hero harder and attack a quarter more often
+(`foeFury()` and `foeHaste()` in `src/game/world-rules.js`): twice as hard until level 12,
+and one and a half times from level 15, where `might` has grown. Without that, a hero
+outgrows them halfway through the crypt. Bosses, champions, traps, and what hits a beast
+stay out of it.
+
 A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
 which the hero picks one. Every level only names what it changes about the one before. The
 words of a skill are one `text`, whose `{blanks}` are filled with the numbers of the level

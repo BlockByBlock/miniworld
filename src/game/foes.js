@@ -12,6 +12,7 @@ import {
 import {
   SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
 } from './statuses.js';
+import { foeHaste } from './world-rules.js';
 
 export const MOVE_TYPES = Object.freeze([
   'circle', 'line', 'ring', 'burst', 'leap', 'charge', 'blink', 'summon', 'heal', 'shield',
@@ -71,7 +72,7 @@ export function createFoeState(spawn, profile) {
   };
 }
 
-// getState()       { currentRoomId, companions, playerHp }
+// getState()       { currentRoomId, companions, playerHp, level }
 // profiles         world.json enemyProfiles
 // boundsOf(roomId) { minX, maxX, minZ, maxZ }
 // trapsIn(roomId)  what lies in wait in a room's floor
@@ -392,7 +393,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     for (const [index, move] of (profile.moves ?? []).entries()) {
       if (foe.moveTimers[index] > 0 || !tryMove(foe, move, victim, distance)) continue;
-      foe.moveTimers[index] = move.cooldown;
+      // Healing and calling for help take as long as ever.
+      foe.moveTimers[index] = move.cooldown / (move.damage ? foeHaste(foe, getState().level) : 1);
       return;
     }
     const speed = profile.speed * swift;
@@ -410,7 +412,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         kind: 'melee', victim, label: profile.blow ?? 'STRIKE', damage: profile.damage,
         duration: profile.windup, remaining: profile.windup, interruptible: false,
       };
-      foe.attackCooldown = profile.attackCooldown / swift;
+      foe.attackCooldown = profile.attackCooldown / swift / foeHaste(foe, getState().level);
       foe.attackLock = profile.windup + 0.38;
       host.act(foe, 'strike', { landsIn: profile.windup });
       return;

@@ -5,6 +5,7 @@ import { foeStrength, groupFor, planRun, setStrength } from '../src/game/crypt-p
 import { stepClear } from '../src/game/delve-route.js';
 import { createFoeState, createFoes, isInside } from '../src/game/foes.js';
 import { distanceToLine, lineWithin } from '../src/game/lines.js';
+import { foeFury } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const { enemyProfiles } = WORLD_DATA;
@@ -306,6 +307,32 @@ test('every group of a room is worth about the same experience', () => {
     const worth = groups.map(({ foes }) => foes.reduce((sum, [profileKey]) => sum + enemyProfiles[profileKey].xp, 0));
     assert.ok(Math.max(...worth) - Math.min(...worth) <= 4, `${roomId}: ${worth}`);
   }
+});
+
+test('ordinary enemies hit harder from level 5 on, and bosses as hard as ever', () => {
+  const fury = (level) => foeFury({ boss: false }, level);
+  assert.deepEqual([1, 4, 5, 6, 12].map(fury), [1, 1, 1.5, 2, 2]);
+  assert.deepEqual([15, 22, 30].map(fury), [1.5, 1.5, 1.5]);
+  for (let level = 12; level < 15; level += 1) assert.ok(fury(level) > fury(level + 1), `level ${level}`);
+  assert.equal(foeFury({ boss: true }, 12), 1);
+  // A trap has nobody behind it.
+  assert.equal(foeFury(null, 12), 1);
+});
+
+test('from level 5 on ordinary enemies attack more often, but heal no faster', () => {
+  const fight = (kind, level) => {
+    const { pass, named, hurt, state } = room([[kind, 1.5, 0], ['guard', 1.5, 1, { hp: 1, attackLock: Infinity }]]);
+    state.level = level;
+    pass(40);
+    return { hits: hurt.length, healed: named('mended-foe').length };
+  };
+  for (const kind of ['guard', 'pulser']) {
+    assert.equal(fight(kind, 4).hits, fight(kind, 1).hits);
+    assert.ok(fight(kind, 5).hits > fight(kind, 4).hits * 1.15, kind);
+  }
+  assert.ok(fight('support', 4).healed > 1);
+  assert.ok(fight('support', 5).healed <= fight('support', 4).healed);
+  assert.equal(fight('slagGolem', 12).hits, fight('slagGolem', 4).hits);
 });
 
 test('strength keeps the share of health someone has left', () => {

@@ -21,7 +21,7 @@ import {
 } from './statuses.js';
 import { createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
-import { difficultyMultipliers, isInterruptibleAttack } from './world-rules.js';
+import { difficultyMultipliers, foeFury, isInterruptibleAttack } from './world-rules.js';
 
 const MIN_COOLDOWN = 0.3;
 // Only for a hero who races ahead of time.
@@ -859,7 +859,7 @@ export function createCombat({
     healHero(whole, 'Regeneration', { quiet: true });
   }
 
-  // What makes every blow against the hero or a companion weaker.
+  // What a blow against the hero or a companion comes to, before what only protects the hero.
   function incomingDamage(raw, victim, { attacker } = {}) {
     const state = getState();
     const { companions } = getKit();
@@ -869,7 +869,9 @@ export function createCombat({
       const { shelter: area } = companions[companion.kind];
       return area && isActive(companion) && distanceTo(victim, companion) <= area.radius ? Math.max(most, area.pct) : most;
     }, 0);
-    return raw * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
+    // A beast has as much health at any level, so only the hero feels it.
+    const fury = victim === 'hero' ? foeFury(attacker, state.level) : 1;
+    return raw * enemyDamageMult * fury * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
   }
 
   // The same, for what only protects the hero.

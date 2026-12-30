@@ -180,6 +180,21 @@ test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
   assert.equal(hitsToFall('heroic'), hitsToFall('standard'));
 });
 
+test('from level 5 on a blow costs the hero more, but not a beast', () => {
+  const lostTo = (level, attacker, victimOf = () => 'hero') => {
+    const { combat, state } = arena({ heroId: 'beastmaster', level }, [attacker]);
+    const victim = victimOf(state);
+    const health = () => (victim === 'hero' ? state.playerHp : victim.hp);
+    const before = health();
+    combat.hurt(victim, 10, { attacker });
+    return before - health();
+  };
+  const wolf = ({ companions }) => companions[0];
+  assert.deepEqual([4, 5, 8, 20].map((level) => lostTo(level, foe(1, 0))), [10, 15, 20, 15]);
+  assert.equal(lostTo(8, foe(1, 0, { boss: true })), 10);
+  assert.equal(lostTo(8, foe(1, 0), wolf), lostTo(4, foe(1, 0), wolf));
+});
+
 test('enemies attack whoever is closest, without flickering between two at the same distance', () => {
   const hero = { x: 0, z: 0 };
   const wolf = { x: 2, z: 0 };

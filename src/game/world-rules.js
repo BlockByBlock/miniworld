@@ -308,6 +308,23 @@ export function difficultyMultipliers(difficultyId, difficulties) {
   };
 }
 
+// --- Ordinary enemies -------------------------------------------------------
+
+// From this level on the hero has the skills to deal with more.
+const FOES_WAKE_LEVEL = 5;
+
+// How much harder an ordinary enemy hits a hero of this level: half as hard again at
+// level 5, and twice as hard after that. From level 13 it falls back to one and a half,
+// because the `might` of the rooms has grown by then. Bosses hit hard enough.
+export function foeFury(foe, level = 1) {
+  if (!foe || foe.boss || level < FOES_WAKE_LEVEL) return 1;
+  if (level === FOES_WAKE_LEVEL) return 1.5;
+  return Math.max(1.5, Math.min(2, 2 - (level - 12) / 6));
+}
+
+// How much sooner it attacks again. The warning before a blow stays as long as it was.
+export const foeHaste = (foe, level = 1) => (foe.boss || level < FOES_WAKE_LEVEL ? 1 : 1.25);
+
 // --- Run objectives / win condition --------------------------------------
 
 const JOURNEY_GOALS = {
