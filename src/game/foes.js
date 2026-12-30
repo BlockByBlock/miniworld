@@ -147,9 +147,12 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   }
 
   // Everyone standing in the marks when they go off.
-  function strikeShapes(attack, foe) {
+  // `origin` is where it all came from, if whoever did it has moved on since.
+  function strikeShapes(attack, foe, origin = foe && positionOf(foe)) {
     const { move, shapes } = attack;
     const might = foe?.might ?? 1;
+    // Whatever does not come with a body behind it is a spell.
+    const isSpell = foe !== null && !CROSSINGS.has(move.type);
     const victims = ['hero', ...getState().companions.filter(isActive)];
     const caught = victims.filter((victim) => shapes.some((shape) => isInside(positionOf(victim), shape)));
     if (move.foeDamage) {
@@ -160,10 +163,10 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
     emit('struck', { foe, attack, hitHero: caught.includes('hero') });
     for (const victim of caught) {
-      if (victim === 'hero' && move.snare) combat.snare(move.snare);
+      if (victim === 'hero' && move.snare) combat.snare(move.snare, { origin });
       if (attack.damage > 0) {
         combat.hurt(victim, attack.damage * might, {
-          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true,
+          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isSpell, origin,
         });
       }
     }
@@ -195,7 +198,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         const after = positionOf(foe);
         const path = { ...attack, shapes: [{ ...line, x1: after.x, z1: after.z }] };
         emit('charged', { foe, from: before, color: attack.color });
-        strikeShapes(path, foe);
+        strikeShapes(path, foe, before);
         if (move.dazed && covered < move.length * CHARGE_BLOCKED) {
           foe.stunTimer = Math.max(foe.stunTimer, move.dazed);
           emit('dazed', { foe });

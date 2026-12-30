@@ -2532,6 +2532,7 @@ function updateHealthUi() {
     ['frenzy', kit.abilities.signature?.name ?? '', 'is-danger'],
     ['rage', 'Frenzy', 'is-danger'],
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
+    ['hideTimer', `Old Hide ×${effect.hide}`],
     ['lifesteal', kit.abilities.guard?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
@@ -3713,6 +3714,8 @@ const combat = createCombat({
   placeCompanion,
   field: {
     moveHero,
+    pushHero: (dx, dz) => walkInSteps(player, dx, dz),
+    heroTurn: () => player.root.rotation.y,
     pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
     runCompanion: ({ actor }, dx, dz) => walkInSteps(actor, dx, dz, COMPANION_PADDING),
     putCompanion(companion, x, z) {
@@ -3945,6 +3948,12 @@ const COMBAT_EFFECTS = {
     updateHealthUi();
   },
 
+  // A spell met the crest.
+  'spell-broken'() {
+    spellShow.brokeOnCrest(player.root.position, player.root.rotation.y, player.height);
+    playSfx('crest-breaks');
+    spawnCombatText(player.root.position, 'BROKEN', '#f4ecd0', player.height + 0.15);
+  },
   'hero-hit'({ amount, absorbed, inLight, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
     runTracker.recordPlayerHit({
       t: runTracker.getDuration(state.elapsed),

@@ -165,7 +165,10 @@ export function createStyles(host) {
       druid.hurtBy(amount);
     },
     isMove,
+    calmDown: druid.calmDown,
+    isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
+    pastCrest: druid.pastCrest,
     isSafe: () => berserker.isSafe() || knight.isSafe(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }, victim) {

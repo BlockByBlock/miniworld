@@ -87,6 +87,12 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     rexRoar: (hero, hand, windup) => gather(at(hero, 2.6), windup, EMBER, { count: 16, reach: 2.6 }),
     rexStomp: (hero, hand, windup) => ring(hero, 6, EMBER, { life: windup, from: 1.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
+    hornSlam: (hero, hand, windup) => gather(at(hero, 1.6), windup, 0xffb060, { count: 14, reach: 2 }),
+    threeHorns: (hero, hand, windup) => gather(at(hero, 1.4), windup, BONE, { count: 9, reach: 1.4 }),
+    ram: (hero, hand, windup, target) => {
+      if (target) ring(target, 1.9, 0xffc080, { life: windup, from: 1.6 });
+      smoke(at(hero, 0.1), 7, DUST, { size: 1.6, push: 3, alpha: 0.4, delay: windup * 0.2 });
+    },
     hoofStomp: (hero, hand, windup) => ring(hero, 4, BONE, { life: windup, from: 1.3 }),
     standGround: (hero, hand, windup) => gather(at(hero, 0.8), windup, 0xffd890, { count: 10, reach: 1.6 }),
     hornCharge: (hero, hand, windup) => {
@@ -191,6 +197,25 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       rocks(hero, 18, { speed: radius, lift: 8, size: 0.24, color: 0x5a4a3c });
       times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.6, 0), 0.1), 1, DUST, { size: 1.8, push: 2.4, alpha: 0.4 }));
       flash(at(hero, 0.8), 0xffb060, 1.8);
+    },
+    hornSlam({ hero }) {
+      shockwave(hero, 2.8, BONE, 0x7a5a30, { height: 1, life: 0.34 });
+      flash(at(hero, 1), 0xffa050, 1);
+    },
+    threeHorns({ hero, yaw }) {
+      ring(hero, 1.8, BONE, { life: 0.24 });
+      slash(hero, yaw, { size: 4, side: 1, color: 0xffffff, fade: 0xe0b060, life: 0.2 });
+    },
+    heavyHeadbutt({ hero, yaw, ability }) {
+      const front = ahead(hero, yaw, 2, 0);
+      slash(hero, yaw, { size: ability.range * 1.3, side: 1, color: 0xffffff, fade: 0xe08a40, life: 0.26 });
+      shockwave(front, 2.8, BONE, 0x9a5a2c, { height: 1.1, life: 0.36 });
+      sparks(at(front, CHEST), 16, 0xffd890, { speed: 7, lift: 3.4, yaw, spread: 2 });
+      rocks(front, 5, { speed: 3.4, lift: 5, size: 0.17, color: 0x6a5a48 });
+    },
+    ram({ hero, target }) {
+      if (target) teeth(target, { size: 1.5, fade: 0xe0a050 });
+      smoke(at(hero, 0.1), 6, DUST, { size: 1.7, push: 3, alpha: 0.4 });
     },
     hoofStomp({ hero, ability }) {
       const { radius } = ability;
@@ -310,6 +335,41 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       burst(at(position, 1), 1.4 + share * 1.6, 0xfff0c8, 0xd0481c, { life: 0.36, from: 0.4, additive: 0.7 });
       rocks(position, 10 + Math.round(share * 12), { speed: radius, lift: 7, size: 0.2, color: 0x6a5a48 });
       flash(at(position, 1), 0xffa050, 1 + share * 1.4);
+    },
+    // One horn after the other, and the big one last.
+    hornsStab(position, turn, index, isLast) {
+      const side = isLast ? 0 : (index % 2 === 0 ? -0.6 : 0.6);
+      const from = ahead(position, turn, 1, 1);
+      const to = ahead(position, turn, isLast ? 6 : 4.8, 1);
+      const [dx, dz] = [Math.cos(turn) * side, -Math.sin(turn) * side];
+      const line = { x0: from.x + dx, z0: from.z + dz, x1: to.x + dx, z1: to.z + dz };
+      streak(line, BONE, { y: 1.1, life: 0.2, width: isLast ? 1.1 : 0.55 });
+      streak(line, 0xffffff, { y: 1.1, life: 0.14, width: isLast ? 0.4 : 0.2 });
+      sparks({ x: line.x1, y: 1.1, z: line.z1 }, isLast ? 14 : 6, 0xffd890, { speed: isLast ? 7 : 4.5, lift: 3, life: 0.36, yaw: turn, spread: 1.4 });
+      if (isLast) shockwave({ x: line.x1, y: 0, z: line.z1 }, 2.2, BONE, 0x9a5a2c, { height: 0.8, life: 0.3 });
+    },
+    // The floor opens along the way, a little later the farther it is.
+    floorCracked(line, width) {
+      streak(line, 0xff9a4a, { life: 0.6, width: width * 0.45, y: 0.12 });
+      streak(line, 0xffe8c0, { life: 0.4, width: width * 0.16, y: 0.16 });
+      alongLine(line, 7, (spot, share) => {
+        sigil(spot, width * 0.62, SIGIL.cracks, 0xe0a050, { reveal: REVEAL.spread, appear: 0.06 + share * 0.2, life: 1, turn: random(0, TAU), grow: 1, core: 0xffe0a0 });
+        rocks(spot, 3, { speed: 2.6, lift: 6.5, size: 0.22, color: 0x6a5a48 });
+        smoke(at(spot, 0.1), 1, DUST, { size: 1.4, push: 1.4, alpha: 0.36, delay: share * 0.18 });
+      });
+    },
+    rammed(position, isWall) {
+      burst(at(position, 1.1), isWall ? 1.7 : 1.3, 0xfff0c8, 0xb06a30, { life: 0.32, from: 0.5, additive: 0.6 });
+      shockwave(position, isWall ? 4 : 3, BONE, 0x7a5a30, { height: 1.2, life: 0.4 });
+      rocks(position, isWall ? 16 : 8, { speed: 5, lift: 7, size: 0.22, color: 0x7a6a58 });
+      smoke(at(position, 0.4), 5, DUST, { size: 1.8, push: 2.6, alpha: 0.42 });
+    },
+    // Splinters of light where a spell met the bone.
+    brokeOnCrest(position, turn, height) {
+      const front = ahead(position, turn, 1.8, height * 0.55);
+      sprite({ tile: TILE.crescent, ...front, life: 0.28, size: 2, end: 3.2, turn: Math.PI / 2, color: 0xffffff, fade: 0x9ac8ff });
+      sparks(front, 14, 0xc8e0ff, { speed: 6, lift: 2.6, life: 0.42, yaw: turn, spread: 2.2, fade: 0x4a6ac0 });
+      flash(front, 0xc8e0ff, 0.7);
     },
     clawed: raked,
     // On top of somebody who cannot get up.

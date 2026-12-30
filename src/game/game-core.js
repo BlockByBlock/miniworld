@@ -201,6 +201,8 @@ export function createGameCore({
   }
 
   let state = makeState();
+  // Which way the hero looks: along the last step, or at whoever is being hit.
+  let heroTurn = 0;
   let kit = resolveKit(heroes, state);
   // What everything the hero wears adds up to.
   let bonuses = resolveGear(state.gear, items);
@@ -331,6 +333,10 @@ export function createGameCore({
         state.playerX = point.x;
         state.playerZ = point.z;
       },
+      pushHero(dx, dz) {
+        this.moveHero(state.playerX + dx, state.playerZ + dz);
+      },
+      heroTurn: () => heroTurn,
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
@@ -546,6 +552,7 @@ export function createGameCore({
       state.started = true;
       state.playerX = point.x;
       state.playerZ = point.z;
+      heroTurn = Math.atan2(dx, dz);
       updateProgression();
       tick(SIM_STEP_SECONDS);
       // Whoever reaches the road home is where they wanted to be.
@@ -663,6 +670,7 @@ export function createGameCore({
     }
     if (reason) return { ok: false, reason };
     if (ability.rush) rushTo(target);
+    if (target) heroTurn = Math.atan2(target.x - state.playerX, target.z - state.playerZ);
     const recovery = combat.recoveryFor(slot);
     combat.begin(slot);
     combat.release(slot, target);

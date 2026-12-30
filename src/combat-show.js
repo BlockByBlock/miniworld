@@ -661,6 +661,29 @@ export function createCombatShow({
       shake(0.18 + share * 0.2, 2);
     },
 
+    'horns-stab'({ turn, index, isLast }) {
+      show.hornsStab(at(), turn, index, isLast);
+      if (index > 0) playSfx(isLast ? 'headbutt' : 'three-horns');
+      shake(isLast ? 0.2 : 0.09, 1);
+    },
+
+    'floor-cracks'({ ability, line }) {
+      show.floorCracked(line, ability.width);
+      shake(0.24, 1.8);
+    },
+
+    'on-the-horns'({ target }) {
+      show.leapLanded(target.root.position);
+      shake(0.12, 1);
+    },
+
+    rammed({ target, wall }) {
+      show.rammed(target.root.position, wall);
+      playSfx('crash');
+      shake(0.3, 2);
+      if (wall) shout('AGAINST THE WALL!', '#ffcf80', 0.7);
+    },
+
     // Whoever is swallowed is simply gone.
     devoured({ ability, target, isWhole }) {
       show.devoured(target.root.position, isWhole);

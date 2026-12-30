@@ -562,6 +562,18 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.16, gain: 0.09, frequency: 800 } },
     { tone: { frequency: 130, endFrequency: 40, duration: 0.5, gain: 0.09, type: 'sawtooth' } },
   ],
+  'horn-slam': [
+    { tone: { frequency: 120, endFrequency: 30, duration: 0.5, gain: 0.1, type: 'sine' } },
+    { noise: { duration: 0.45, gain: 0.07, frequency: 260 } },
+  ],
+  'three-horns': [
+    { tone: { frequency: 260, endFrequency: 120, duration: 0.12, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.1, gain: 0.05, frequency: 900 } },
+  ],
+  'crest-breaks': [
+    { tone: { frequency: 620, endFrequency: 1240, duration: 0.18, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.12, gain: 0.03, frequency: 2600 } },
+  ],
   'hoof-stomp': [
     { tone: { frequency: 90, endFrequency: 34, duration: 0.42, gain: 0.1, type: 'sine' } },
     { noise: { duration: 0.24, gain: 0.07, frequency: 340 } },

@@ -69,7 +69,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage', 'redTimer',
+  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer',
 ];
 
 export function createCombatState() {
@@ -185,6 +185,7 @@ export function createCombat({
       expose,
       healHero,
       trickle,
+      breakShield,
       pushAway,
       fly,
       later,
@@ -719,12 +720,16 @@ export function createCombat({
     emit(left > 0 ? 'shield-hit' : 'shield-broken', { enemy, amount: taken, ...info });
   }
 
+  function breakShield(enemy, { slot, ability }) {
+    if (enemy.shield > 0) hitShield(enemy, enemy.shield, { source: 'hero', slot, ability });
+  }
+
   // Something other than the hero hurts an enemy: a trap, or one of their own.
   const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, amount, info);
 
-  function snare(seconds) {
+  function snare(seconds, info = {}) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     emit('snared', { seconds });
   }
@@ -906,8 +911,9 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, red: 0, redTimer: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, hide: 0, hideTimer: 0 });
     renewKit();
+    styles.calmDown();
     kitChanged();
     state.playerHp = Math.max(1, Math.round(state.playerMaxHp * share));
   }
@@ -995,7 +1001,13 @@ export function createCombat({
     const warded = state.playerBuffTimer > 0;
     const absorbed = warded || combat.shell > 0;
     if (!absorbed && styles.meetBlow(info)) return;
-    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence()));
+    // How much of it gets past a crest of bone.
+    const past = absorbed ? 1 : styles.pastCrest(info);
+    if (past === 0) {
+      emit('spell-broken', info);
+      return;
+    }
+    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence() * past));
     if (!absorbed) {
       amount = styles.absorb(amount);
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -1098,7 +1110,7 @@ export function createCombat({
   function cry({ slot, ability }) {
     for (const enemy of enemiesNear('hero', ability.radius)) {
       enemy.awake = true;
-      if (enemy.shield > 0) hitShield(enemy, enemy.shield, { source: 'hero', slot, ability });
+      breakShield(enemy, { slot, ability });
       leaveStatuses(slot, enemy, ability);
     }
     if (ability.extraBeasts) callBeasts(ability.extraBeasts);
@@ -1111,7 +1123,7 @@ export function createCombat({
     const { ultimate: under } = getState().combat;
     const isWhole = !target.boss || target.champion;
     emit('devoured', { ability, target, isWhole });
-    if (target.shield > 0) hitShield(target, target.shield, { source: 'hero', slot, ability });
+    breakShield(target, { slot, ability });
     if (!isWhole) {
       hit(cast, target);
       return;
@@ -1299,7 +1311,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, ram: null, forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

@@ -115,6 +115,9 @@ const ABILITY_FIELDS = {
   most: isPositive,
   // A charge that goes as far as it can and throws everyone into the air.
   tosses: isFlag,
+  // How much harder the last of several stabs is, and what the wall does to somebody.
+  last: isPositive,
+  wall: blow({ stun: optional(statusEffect) }),
   extraBeasts: shape({ kind: isText, count: isCount, seconds: isPositive }),
   // The moves of a style, see styles.js. A family is what other skills call them.
   family: (value) => ['cut', 'axe', 'bash', 'jump', 'shot'].includes(value),
@@ -188,6 +191,9 @@ const KIND_NEEDS = {
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
   pounce: ['damage', 'wardenDamage', 'count', 'every', 'radius'],
   cry: ['radius'],
+  gore: ['damage', 'wardenDamage', 'count', 'every', 'last', 'arcDegrees'],
+  crack: ['damage', 'wardenDamage', 'length', 'width'],
+  ram: ['damage', 'wardenDamage', 'length', 'wall'],
   stand: ['damage', 'wardenDamage', 'seconds', 'armorPct', 'payback', 'most', 'radius'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
@@ -311,6 +317,11 @@ const PASSIVE_FIELDS = {
   // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
   seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
   stubborn: shape({ armorPct: isShare }),
+  // The anger of the last body comes along. From in front, blows are weaker and spells
+  // break, except for a boss's. And each blow in a row hurts less than the last.
+  stillAngry: shape({ pct: isPositive, seconds: isPositive }),
+  crestShield: shape({ degrees: isPositive, armorPct: isShare, bossPct: isShare }),
+  oldHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
   // Nothing slows it or takes hold of it, and key 1 hits bosses this much harder.
   tooBig: isFlag,
   kingSlayer: shape({ pct: isPositive }),

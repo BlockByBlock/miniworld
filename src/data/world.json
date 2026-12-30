@@ -4890,29 +4890,72 @@
                 ]
               },
               {
-                "body": "triceratops", "level": 8, "key": "8", "maxHpPct": 0.7, "damagePct": 0.4, "armorPct": 0.1,
+                "body": "triceratops", "level": 8, "key": "8", "maxHpPct": 0.7, "damagePct": 0.3, "armorPct": 0.1,
                 "style": {
                   "name": "Triceratops",
-                  "text": "Headbutt, headbutt, Horn Rush. A headbutt hits everyone in front of you for {moves.butt1.damage} damage. Horn Rush plows through everyone ahead for {moves.hornRush.damage}, stuns them, and interrupts their casts.",
+                  "text": "Headbutt, headbutt, Heavy Headbutt. A headbutt hits everyone in front of you for {moves.butt1.damage} damage, and the heavy one for {moves.heavy.damage}.",
                   "moves": {
                     "butt1": {
                       "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "cooldown": 0.55, "range": 4.2, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
                       "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
                     },
                     "butt2": {
                       "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "cooldown": 0.55, "range": 4.2, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
                       "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
                     },
-                    "hornRush": {
-                      "at": 3, "name": "Horn Rush", "short": "Rush", "kind": "charge", "icon": "hornRush",
-                      "color": "#f0d8a0", "damage": 32, "wardenDamage": 22, "length": 11, "width": 5.4,
-                      "interrupts": true, "stun": { "seconds": 0.8, "warden": 0.2 }, "cooldown": 0.8, "range": 9,
-                      "windup": 0.24, "recovery": 0.55, "clip": "leap", "clipSpeed": 1.5, "sound": "horn-rush"
+                    "heavy": {
+                      "at": 3, "name": "Heavy Headbutt", "short": "Heavy", "kind": "melee", "icon": "heavyHeadbutt",
+                      "color": "#f0d8a0", "cooldown": 0.75, "range": 4.6, "arcDegrees": 130, "windup": 0.26,
+                      "recovery": 0.58, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 38,
+                      "wardenDamage": 27, "stun": { "seconds": 0.6, "warden": 0.1 }
                     }
                   }
-                }
+                },
+                "abilities": {
+                  "interrupt": {
+                    "name": "Horn Slam", "short": "Slam", "kind": "crack", "icon": "hornSlam", "color": "#ffc890",
+                    "description": "You slam your horns into the ground, and it breaks open in a long line. Everyone on it takes {damage} damage, is stunned for {stun.seconds} seconds, and stops casting.",
+                    "damage": 32, "wardenDamage": 22, "length": 14, "width": 3.4, "interrupts": true,
+                    "stun": { "seconds": 1.8, "warden": 0.3 }, "cooldown": 9, "range": 12, "windup": 0.24,
+                    "recovery": 0.6, "clip": "attack", "clipSpeed": 1.1, "sound": "horn-slam"
+                  },
+                  "guard": {
+                    "name": "Three-Horn Thrust", "short": "Thrust", "kind": "gore", "icon": "threeHorns",
+                    "color": "#f4ecd0",
+                    "description": "{count} stabs with your horns, for {damage} damage each. The last one hits {last} times as hard and breaks shields.",
+                    "damage": 20, "wardenDamage": 15, "count": 3, "every": 0.2, "last": 2, "arcDegrees": 70,
+                    "cooldown": 8, "range": 4.4, "windup": 0.16, "recovery": 0.75, "clip": "attack", "clipSpeed": 1.6,
+                    "sound": "three-horns"
+                  },
+                  "signature": {
+                    "name": "Ram", "kind": "ram", "icon": "ram", "color": "#ffb070",
+                    "description": "You take an enemy on your horns for {damage} damage and push it all the way to the wall. There it takes {wall.damage} more and stays stunned for {wall.stun.seconds} seconds. Bosses are too heavy to push, but take all of it.",
+                    "damage": 30, "wardenDamage": 22, "length": 18, "rush": true, "interrupts": true,
+                    "stun": { "seconds": 1.2, "warden": 0.2 },
+                    "wall": { "damage": 60, "wardenDamage": 48, "stun": { "seconds": 2.5, "warden": 0.4 } },
+                    "cooldown": 12, "range": 9, "windup": 0.28, "recovery": 0.9, "clip": "leap", "clipSpeed": 1.3,
+                    "sound": "horn-rush"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Still Angry", "icon": "stillAngry",
+                    "text": "The strength your bull got from Seeing Red comes along when you change into the Triceratops, and stays for {stillAngry.seconds} seconds.",
+                    "passives": { "stillAngry": { "pct": 0.1, "seconds": 12 } }
+                  },
+                  {
+                    "name": "Old Hide", "icon": "oldHide",
+                    "text": "Every blow in a row hurts {oldHide.pct%} less than the last, up to {oldHide.most} times. After {oldHide.seconds} seconds without one, it starts again.",
+                    "passives": { "oldHide": { "pct": 0.06, "most": 5, "seconds": 4 } }
+                  },
+                  {
+                    "name": "Crest Shield", "icon": "crestShield",
+                    "text": "From in front, blows hurt {crestShield.armorPct%} less, nothing holds you, and spells break on your crest. Only a boss gets {crestShield.bossPct%} of its spells through. Your back is open.",
+                    "passives": { "crestShield": { "degrees": 140, "armorPct": 0.3, "bossPct": 0.5 } }
+                  }
+                ]
               }
             ],
             "style": {

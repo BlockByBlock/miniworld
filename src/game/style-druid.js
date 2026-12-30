@@ -2,7 +2,7 @@
 // enemy to enemy, raves, and fights best alone. The raptor
 // brings its enemies down, and hits those hardest. The bull runs through
 // everyone with its horns, which is the charge of a Knight without the shield, see
-// style-knight.js. styles.js says which move comes next, and combat.js owns the rules of
+// style-knight.js. The Triceratops turns its crest of bone to whoever comes. styles.js says which move comes next, and combat.js owns the rules of
 // a single blow, and those of changing shape. No THREE, no DOM.
 
 import { isActive } from './companions.js';
@@ -13,6 +13,14 @@ const EPSILON = 1e-9;
 export const LEAP_SECONDS = 0.16;
 // A leap ends right in front of its enemy.
 const STOPS_BEFORE = 1.3;
+// How fast somebody goes on the horns, and how far in front of the hero they are.
+const RAM_SPEED = 24;
+const ON_THE_HORNS = 2.2;
+// In short steps, because collisions only look at where a step ends. Whoever gets less
+// far than this share of a step has met a wall.
+const RAM_STEP = 0.3;
+const MET_WALL = 0.5;
+const THRUST_REACH = 1;
 
 export const createDruidState = () => ({
   // Leaps still to come: { left, next, done, bitten, slot, move, power }. `bitten` holds
@@ -25,6 +33,10 @@ export const createDruidState = () => ({
   stand: null,
   red: 0,
   redTimer: 0,
+  // Somebody on the horns: { id, turn, left, slot }, and how used the hide is to blows.
+  ram: null,
+  hide: 0,
+  hideTimer: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -32,7 +44,7 @@ export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
   // Key 1 has to wait until the last leap, or until the hooves are out of the ground.
-  const isBusy = () => Boolean(now().hunt || now().stand);
+  const isBusy = () => Boolean(now().hunt || now().stand || now().ram);
 
   // --- the pounce ------------------------------------------------------------------
 
@@ -65,7 +77,9 @@ export function createDruidStyles({
 
   function tick(delta) {
     if (now().redTimer === 0) now().red = 0;
+    if (now().hideTimer === 0) now().hide = 0;
     tickStand(delta);
+    tickRam(delta);
     if (now().chainTimer === 0) now().rageHits = 0;
     const { hunt } = now();
     if (!hunt) return;
@@ -138,11 +152,13 @@ export function createDruidStyles({
     emit('planted', { ability });
   }
   const standing = () => now().stand && fight.abilityFor(now().stand.slot);
-  const isPlanted = () => now().stand !== null;
+  // Hooves in the ground, or running with somebody on the horns.
+  const isPlanted = () => now().stand !== null || now().ram !== null;
 
   function hurtBy(amount) {
-    const { seeingRed } = passives();
+    const { oldHide, seeingRed } = passives();
     const combat = now();
+    if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
     // As hard as it would have been.
     if (standing()) combat.stand.stored += amount / (1 - standing().armorPct);
@@ -164,7 +180,99 @@ export function createDruidStyles({
 
   // The closer to its end, the harder to hurt.
   const stubborn = () => (passives().stubborn?.armorPct ?? 0) * (1 - getState().playerHp / getState().playerMaxHp);
-  const seesRed = () => (passives().seeingRed?.pct ?? 0) * now().red;
+  const seesRed = () => ((passives().seeingRed ?? passives().stillAngry)?.pct ?? 0) * now().red;
+
+  // In another body. Whoever stays angry takes all of it along, for a while.
+  function calmDown() {
+    const combat = now();
+    const { stillAngry } = passives();
+    if (stillAngry && combat.red > 0) combat.redTimer = stillAngry.seconds;
+    else Object.assign(combat, { red: 0, redTimer: 0 });
+  }
+
+  // --- what the Triceratops knows --------------------------------------------------
+
+  const isAhead = (point, turn, degrees) => {
+    const off = turnToward(heroSpot(), point) - turn;
+    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= (degrees / 2) * (Math.PI / 180);
+  };
+
+  // A crest of bone stands between the hero and whoever is in front.
+  function isInFront({ attacker, origin = attacker && positionOf(attacker) }) {
+    const { crestShield } = passives();
+    return Boolean(crestShield && origin) && isAhead(origin, field.heroTurn(), crestShield.degrees);
+  }
+
+  // How much of a blow gets past it. A spell breaks, unless it is a boss's.
+  function pastCrest(info) {
+    if (!isInFront(info)) return 1;
+    const { armorPct, bossPct } = passives().crestShield;
+    if (!info.isSpell) return 1 - armorPct;
+    return info.attacker?.boss ? 1 - bossPct : 0;
+  }
+  const hardened = () => (passives().oldHide?.pct ?? 0) * now().hide;
+
+  // Three stabs, and no shield survives the last one.
+  function gore(cast, target) {
+    const turn = turnToward(heroSpot(), positionOf(target));
+    for (let index = 0; index < cast.ability.count; index += 1) {
+      fight.later('horns-stab', cast, index * cast.ability.every, { turn, index });
+    }
+  }
+
+  // The floor breaks open in a long line, right through the one it was meant for.
+  function crack(cast, target) {
+    const { ability } = cast;
+    const hero = heroSpot();
+    const line = lineToward(hero, turnToward(hero, positionOf(target)), ability.length);
+    emit('floor-cracks', { ability, line });
+    for (const enemy of fight.enemiesAlong(line, ability.width)) fight.hit(cast, enemy);
+  }
+
+  // Onto the horns, and all the way to the wall. A boss is too heavy, and gets it all where
+  // it stands.
+  function ram(cast, target) {
+    const { slot, ability } = cast;
+    fight.hit(cast, target);
+    if (target.dead) return;
+    if (target.boss) {
+      emit('rammed', { ability, target, wall: false });
+      fight.hit(cast, target, { blow: ability.wall });
+      return;
+    }
+    const turn = turnToward(heroSpot(), positionOf(target));
+    now().ram = { id: target.id, turn, left: ability.length, slot };
+    emit('on-the-horns', { ability, target });
+  }
+
+  function tickRam(delta) {
+    const { ram: run } = now();
+    if (!run) return;
+    const enemy = byId(run.id);
+    const cast = castOf(run);
+    let hasMetWall = false;
+    for (let way = Math.min(run.left, RAM_SPEED * delta); enemy && way > EPSILON && !hasMetWall; way -= RAM_STEP) {
+      const { x, z } = positionOf(enemy);
+      const before = { x, z };
+      const step = Math.min(way, RAM_STEP);
+      const { x1, z1 } = lineToward(before, run.turn, step);
+      field.pushEnemy(enemy, x1 - before.x, z1 - before.z);
+      run.left -= step;
+      hasMetWall = distanceBetween(before, positionOf(enemy)) < step * MET_WALL;
+    }
+    if (enemy) {
+      // The hero stays right behind.
+      const hero = heroSpot();
+      const gap = distanceBetween(hero, positionOf(enemy)) - ON_THE_HORNS;
+      const { x1, z1 } = lineToward(hero, turnToward(hero, positionOf(enemy)), Math.max(0, gap));
+      if (gap > 0) field.pushHero(x1 - hero.x, z1 - hero.z);
+    }
+    if (enemy && !hasMetWall && run.left > EPSILON) return;
+    now().ram = null;
+    if (!enemy || !cast.ability) return;
+    emit('rammed', { ability: cast.ability, target: enemy, wall: hasMetWall });
+    fight.hit(cast, enemy, { blow: cast.ability.wall });
+  }
 
   // --- the roots -------------------------------------------------------------------
 
@@ -177,9 +285,19 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { pounce, stand, crush };
+  const MOVES = { pounce, stand, crush, gore, crack, ram };
 
   const EVENTS = {
+    'horns-stab'(cast, { turn, index }) {
+      const { ability } = cast;
+      const isLast = index === ability.count - 1;
+      emit('horns-stab', { ability, turn, index, isLast });
+      const reach = ability.range + THRUST_REACH;
+      for (const enemy of fight.enemiesNear('hero', reach).filter((other) => isAhead(positionOf(other), turn, ability.arcDegrees))) {
+        if (isLast) fight.breakShield(enemy, cast);
+        fight.hit(cast, enemy, { scale: isLast ? ability.last : 1 });
+      }
+    },
     'leap-lands'(cast, { targetId }) {
       const target = byId(targetId);
       if (!target) return;
@@ -192,21 +310,25 @@ export function createDruidStyles({
     const { hunt } = now();
     if (hunt && !fight.abilityFor(hunt.slot, hunt.move)?.count) now().hunt = null;
     if (now().stand && fight.abilityFor(now().stand.slot)?.kind !== 'stand') now().stand = null;
+    if (now().ram && fight.abilityFor(now().ram.slot)?.kind !== 'ram') now().ram = null;
   }
 
   return {
     EVENTS,
     MOVES,
-    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), standing()?.armorPct ?? 0].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), standing()?.armorPct ?? 0].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
+    calmDown,
     // How quick key 1 can get, or null for no quicker than usual.
     fastest: () => (isRaving() ? passives().rage.fastest : null),
     forget,
     hastePct: () => (isRaving() ? passives().rage.hastePct : 0),
     hurtBy,
     isBusy,
+    isInFront,
     isPlanted,
+    pastCrest,
     killed,
     power: () => lone('damagePct') + seesRed(),
     // A boss that a T. rex stares at takes its time.

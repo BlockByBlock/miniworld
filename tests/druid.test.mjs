@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { CHANGE_SECONDS } from '../src/game/combat.js';
 import { createGameCore } from '../src/game/game-core.js';
-import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
+import { ABILITY_SLOTS, needsTarget, normalizeHeroChoice } from '../src/game/heroes.js';
 import {
   choosesPath, learnBlock, openUltimates, pointsSpent, styleBranch, withoutSkill,
 } from '../src/game/skill-tree.js';
@@ -15,8 +15,8 @@ import {
 const { druid } = heroes.roster;
 const [nature, predator, guardian] = druid.tree;
 const strong = (x, z, fields = {}) => foe(x, z, { hp: 1e4, maxHp: 1e4, awake: true, ...fields });
-const changed = (body, enemies, { level = 13, fields = {}, side = predator.path.id } = {}) => {
-  const fight = arena({ heroId: 'druid', learned: [side], level }, enemies, fields);
+const changed = (body, enemies, { level = 13, fields = {}, side = predator.path.id, options = {} } = {}) => {
+  const fight = arena({ heroId: 'druid', learned: [side], level }, enemies, fields, options);
   assert.equal(fight.combat.changeForm(body), null);
   fight.pass(CHANGE_SECONDS);
   return fight;
@@ -367,7 +367,7 @@ test('a bull sees red, never tires, and is hardest to hurt when it is nearly dow
   assert.ok(state.playerHp > before && state.playerHp < before + state.playerMaxHp * 0.08);
 });
 
-test('Horn Rush plows through everyone ahead, and a Triceratops through more of them', () => {
+test('Horn Rush plows through everyone ahead, and a Triceratops butts instead', () => {
   const through = (body) => {
     const enemies = [strong(0, 3), strong(0, 7), strong(2.6, 5), strong(0, -4)];
     const fight = changed(body, enemies, { side: guardian.path.id });
@@ -376,7 +376,105 @@ test('Horn Rush plows through everyone ahead, and a Triceratops through more of 
     return enemies.map(lost).map((amount) => amount > 0);
   };
   assert.deepEqual(through('bull'), [true, true, false, false]);
-  assert.deepEqual(through('triceratops'), [true, true, true, false]);
+  assert.deepEqual(through('triceratops'), [true, false, false, false]);
+});
+
+test('whatever reaches for an enemy is aimed at one', () => {
+  const bodies = [predator, guardian].flatMap(({ forms, great }) => [...forms, great]);
+  const all = bodies.flatMap(({ abilities = {}, style }) => [...Object.values(abilities), ...Object.values(style?.moves ?? {})]);
+  assert.ok(all.length > 20);
+  for (const ability of all) assert.equal(needsTarget(ability), ability.range > 0, ability.name);
+});
+
+test('a Triceratops cracks the floor, stabs three times, and rams somebody into the wall', () => {
+  const spell = () => ({ kind: 'cast', label: 'DEATH PULSE', interruptible: true });
+  const [near, far, beside] = [strong(0, 3), strong(0, 11, { pendingEnemyAttack: spell() }), strong(6, 3, { pendingEnemyAttack: spell() })];
+  const slam = changed('triceratops', [near, far, beside], { side: 'guardian' });
+  assert.equal(slam.use('interrupt', near), 'used');
+  assert.deepEqual([near, far, beside].map(({ stunTimer }) => stunTimer > 1), [true, true, false]);
+  assert.deepEqual([far.pendingEnemyAttack, beside.pendingEnemyAttack !== null], [null, true]);
+
+  const held = strong(0, 3, { shield: 5000, maxShield: 5000 });
+  const thrust = changed('triceratops', [held, strong(0, -3)], { side: 'guardian' });
+  assert.equal(thrust.use('guard', held), 'used');
+  thrust.pass(0.3);
+  assert.ok(held.shield > 0 && held.shield < 5000);
+  assert.equal(lost(held), 0);
+  thrust.pass(0.3);
+  assert.ok(held.shield === 0 && lost(held) > 0, 'the third one breaks it, and hurts');
+  assert.equal(thrust.count('horns-stab'), 3);
+
+  const ram = (fields, wall = 9) => {
+    const enemy = strong(0, 2, fields);
+    const fight = changed('triceratops', [enemy], { side: 'guardian', options: { wall } });
+    assert.equal(fight.use('signature', enemy), 'used');
+    if (!enemy.boss) assert.equal(fight.combat.moveSpeedMult(), 0);
+    fight.pass(1.2);
+    assert.equal(fight.combat.moveSpeedMult(), 1);
+    return { enemy, hero: fight.hero, hit: fight.events.find(({ type }) => type === 'rammed') };
+  };
+  const pushed = ram({});
+  assert.deepEqual([pushed.enemy.z, pushed.hit.wall], [9, true]);
+  assert.ok(pushed.hero.z > 6 && pushed.hero.z < 8, 'with the hero right behind');
+  assert.ok(pushed.enemy.stunTimer > 1);
+  const heavy = ram({ boss: true });
+  assert.deepEqual([heavy.enemy.z, heavy.hit.wall], [2, false]);
+  assert.ok(lost(heavy.enemy) > lost(pushed.enemy) * 0.7, 'and still takes all of it');
+  assert.ok(ram({}, Infinity).enemy.z <= 21, 'but not forever');
+});
+
+test('nothing gets past the crest of a Triceratops from in front, and its back is open', () => {
+  const taken = (z, info = {}, fields = {}) => {
+    const attacker = strong(0, z, fields);
+    const fight = changed('triceratops', [attacker], { side: 'guardian' });
+    const before = fight.state.playerHp;
+    fight.combat.hurt('hero', 60, { attacker, ...info });
+    return before - fight.state.playerHp;
+  };
+  const isSpell = true;
+  assert.ok(taken(3) < taken(-3) * 0.8);
+  assert.deepEqual([taken(3, { isSpell }), taken(-3, { isSpell })], [0, taken(-3)]);
+  const [front, behind] = [3, -3].map((z) => taken(z, { isSpell }, { boss: true }));
+  assert.ok(front > 0 && front < behind * 0.7);
+  // Whoever charged through the hero came from in front.
+  assert.equal(taken(-3, { origin: { x: 0, z: 5 } }), taken(3));
+  const snared = (z) => {
+    const { combat, state } = changed('triceratops', [], { side: 'guardian' });
+    combat.snare(2, { origin: { x: 0, z } });
+    return state.combat.snared;
+  };
+  assert.deepEqual([snared(3), snared(-3)], [0, 2]);
+});
+
+test('the hide of a Triceratops gets used to blows, and it stays as angry as the bull was', () => {
+  const attacker = strong(0, 3);
+  const fight = changed('triceratops', [attacker], { side: 'guardian' });
+  const { state, combat } = fight;
+  const hurt = () => {
+    state.playerHp = state.playerMaxHp;
+    combat.hurt('hero', 80, { attacker });
+    return state.playerMaxHp - state.playerHp;
+  };
+  const blows = Array.from({ length: 12 }, hurt);
+  assert.ok(blows[1] < blows[0] && blows[4] < blows[1]);
+  assert.equal(blows[11], blows[6], 'up to a point');
+  assert.ok(blows[11] > blows[0] * 0.5);
+  fight.pass(5);
+  assert.equal(hurt(), blows[0]);
+
+  const angry = changed('bull', [attacker], { side: 'guardian' });
+  for (let blow = 0; blow < 4; blow += 1) angry.combat.hurt('hero', 20, { attacker });
+  assert.equal(angry.combat.changeForm('triceratops'), null);
+  angry.pass(6);
+  assert.equal(angry.state.combat.red, 4);
+  angry.pass(7);
+  assert.equal(angry.state.combat.red, 0);
+  // Nobody is angry on two feet.
+  assert.equal(angry.combat.changeForm('bull'), null);
+  angry.combat.hurt('hero', 20, { attacker });
+  angry.pass(CHANGE_SECONDS);
+  assert.equal(angry.combat.changeForm('bull'), null);
+  assert.equal(angry.state.combat.red, 0);
 });
 
 test('on two feet, roots crush, hold, and heal, and a grove heals whoever stands in it', () => {

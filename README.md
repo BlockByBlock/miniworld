@@ -93,14 +93,13 @@ a side in the hero screen, for free and for the rest of the run:
 | Side | Key `7`, from level 4 | Key `8`, from level 8 | Key `R`, from level 13 |
 | --- | --- | --- | --- |
 | Predator | Wolf: best alone, and against bosses | Raptor: knocks down a crowd and tears through it | T. rex |
-| Guardian | Bull | Triceratops | Stegosaurus |
+| Guardian | Bull: fights best when it is hurt | Triceratops: hardly anything gets past its crest from in front | Stegosaurus |
 
 A key turns you into its animal, and the same key turns you back. You keep both animals and
 can change every three seconds. Each has its own keys, which go on getting ready while you are
 something else, and its own strengths that need no key. Animals grow with your level, so all
-skill points go into what you can do on two feet. The wolf, the raptor, and the T. rex are
-complete. The keys of the bull, the Triceratops, and the Stegosaurus, and most skills of the
-third branch, Nature, are still to come.
+skill points go into what you can do on two feet. All animals but the Stegosaurus are complete.
+Its keys, and most skills of the third branch, Nature, are still to come.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`

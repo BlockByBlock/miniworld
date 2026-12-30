@@ -33,7 +33,7 @@ export function foe(x, z, fields = {}) {
 // `launch` and `canReach` stand in for bolts in flight and closed gates, and `gear`
 // is what the hero wears, by kind.
 export function arena(choice, enemies, fields = {}, {
-  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {},
+  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {}, wall = Infinity,
 } = {}) {
   const bonuses = resolveGear({ ...emptyGear(), ...gear }, WORLD_DATA.items);
   let kit = resolveKit(heroes, choice);
@@ -52,7 +52,7 @@ export function arena(choice, enemies, fields = {}, {
     drafts: 0,
     ...fields,
   };
-  const hero = { x: 0, z: 0 };
+  const hero = { x: 0, z: 0, turn: 0 };
   const events = [];
   const combat = createCombat({
     getState: () => state,
@@ -77,9 +77,12 @@ export function arena(choice, enemies, fields = {}, {
     placeCompanion: (companion) => Object.assign(companion, hero),
     field: {
       moveHero: (x, z) => Object.assign(hero, { x, z }),
+      pushHero: (dx, dz) => Object.assign(hero, { x: hero.x + dx, z: hero.z + dz }),
+      heroTurn: () => hero.turn,
+      // `wall` is how far north anyone can go.
       pushEnemy(enemy, dx, dz) {
         enemy.x += dx;
-        enemy.z += dz;
+        enemy.z = Math.min(wall, enemy.z + dz);
       },
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => Object.assign(companion, { x: companion.x + dx, z: companion.z + dz }),
