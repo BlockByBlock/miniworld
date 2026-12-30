@@ -160,14 +160,15 @@ export function createStyles(host) {
     happen,
     hastePct,
     isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
-    hurtBy(amount) {
+    hurtBy(amount, info) {
       mage.hurtBy(amount);
-      druid.hurtBy(amount);
+      druid.hurtBy(amount, info);
     },
     isMove,
     calmDown: druid.calmDown,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
+    mostFromOneBlow: druid.mostFromOneBlow,
     pastCrest: druid.pastCrest,
     isSafe: () => berserker.isSafe() || knight.isSafe(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.

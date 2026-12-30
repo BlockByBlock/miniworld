@@ -2533,6 +2533,7 @@ function updateHealthUi() {
     ['rage', 'Frenzy', 'is-danger'],
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
     ['hideTimer', `Old Hide ×${effect.hide}`],
+    ['plates', 'Hard Plates'],
     ['lifesteal', kit.abilities.guard?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],

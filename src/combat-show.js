@@ -684,6 +684,33 @@ export function createCombatShow({
       if (wall) shout('AGAINST THE WALL!', '#ffcf80', 0.7);
     },
 
+    // One side takes what it gives.
+    'hard-plates'({ ability }) {
+      show.hardPlates(at(), ability.seconds);
+      shake(0.12, 1);
+    },
+    'thrown-back'({ attacker }) {
+      show.thrownBack(at(), attacker.root.position);
+      playSfx('crest-breaks');
+    },
+    spiked({ attacker }) {
+      show.spiked(attacker.root.position);
+    },
+
+    skewered({ target }) {
+      show.skewered(target.root.position);
+      shake(0.24, 1.6);
+    },
+    thrown({ line, seconds }) {
+      show.skewered({ x: line.x0, y: 0, z: line.z0 });
+      show.thrown(line, seconds);
+    },
+    'thrown-lands'({ ability, spot }) {
+      show.thrownLanded({ ...spot, y: 0 }, ability.crash.radius);
+      playSfx('crash');
+      shake(0.3, 2);
+    },
+
     // Whoever is swallowed is simply gone.
     devoured({ ability, target, isWhole }) {
       show.devoured(target.root.position, isWhole);

@@ -126,8 +126,10 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
   const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['gulperGullet', 3], ['winterPhial', 2]].map(([itemId, value]) => ({ itemId, value }));
   let fights = 0;
   for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
-    for (const { skills, forms = [null] } of tree) {
-      for (const [pick, form] of [0, 1].map((index) => [index, forms[index % forms.length]])) {
+    for (const branch of tree) {
+      const { skills } = branch;
+      const bodies = branch.forms ? bodiesOf(branch) : [null, null];
+      for (const [pick, form] of bodies.entries()) {
         const relic = relics[fights % relics.length];
         fights += 1;
         const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: 300 * 10 ** index, maxHp: 1e5 }));
@@ -173,8 +175,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
       }
     }
   }
-  // These take an ultimate, many kills, luck, or somebody who is hurt.
-  const rare = ['axes-out', 'blinded', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended'];
+  // These take an ultimate, many kills, luck, a boss, or somebody who is hurt.
+  const rare = ['axes-out', 'blinded', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended', 'skewered'];
   assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 

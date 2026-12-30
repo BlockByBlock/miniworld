@@ -28,6 +28,8 @@ const WAVE_LEFT = 1;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
 // Moves that carry whoever makes them across the room.
+// How close whoever is mad at the hero comes.
+const LURED_RANGE = 2.6;
 const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
 const CHARGE_BLOCKED = 0.62;
@@ -401,11 +403,13 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       return;
     }
     const speed = profile.speed * swift;
-    if (distance > profile.desiredRange) {
+    // Somebody it is mad at. Those who fight from afar come close, too.
+    const isLured = foe.lureTimer > 0;
+    if (distance > (isLured ? Math.min(LURED_RANGE, profile.desiredRange) : profile.desiredRange)) {
       walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1));
       return;
     }
-    if (profile.stands === 'far' && distance < profile.desiredRange - 1.6) {
+    if (profile.stands === 'far' && !isLured && distance < profile.desiredRange - 1.6) {
       walk(foe, aim, -1, delta, speed * 0.75);
       return;
     }

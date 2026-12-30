@@ -87,6 +87,9 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     rexRoar: (hero, hand, windup) => gather(at(hero, 2.6), windup, EMBER, { count: 16, reach: 2.6 }),
     rexStomp: (hero, hand, windup) => ring(hero, 6, EMBER, { life: windup, from: 1.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
+    tailHammer: (hero, hand, windup) => ring(hero, 8, 0xffd08a, { life: windup, from: 1.2 }),
+    hardPlates: (hero, hand, windup) => ring(hero, 3, BONE, { life: windup, from: 1.4 }),
+    skewer: (hero, hand, windup, target) => { if (target) ring(target, 1.8, 0xff9a6a, { life: windup, from: 1.6 }); },
     hornSlam: (hero, hand, windup) => gather(at(hero, 1.6), windup, 0xffb060, { count: 14, reach: 2 }),
     threeHorns: (hero, hand, windup) => gather(at(hero, 1.4), windup, BONE, { count: 9, reach: 1.4 }),
     ram: (hero, hand, windup, target) => {
@@ -198,12 +201,31 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.6, 0), 0.1), 1, DUST, { size: 1.8, push: 2.4, alpha: 0.4 }));
       flash(at(hero, 0.8), 0xffb060, 1.8);
     },
+    spikedTail({ hero, yaw, ability }) {
+      slash(hero, yaw, { size: ability.range * 1.5, side: 1, color: 0xffffff, fade: 0xe0a050, life: 0.28 });
+      shockwave(ahead(hero, yaw, 2.4, 0), 2.4, BONE, 0x9a6a2c, { height: 0.8, life: 0.3, alpha: 0.6 });
+    },
+    tailHammer({ hero, ability }) {
+      const { radius } = ability;
+      sigil(hero, radius, SIGIL.cracks, 0xe0a050, { reveal: REVEAL.spread, appear: 0.12, life: 1.2, grow: 1, core: 0xffe0a0 });
+      shockwave(hero, radius, 0xffe0b0, 0x8a4a18, { height: 1.9, life: 0.55 });
+      rocks(hero, 20, { speed: radius, lift: 8, size: 0.24, color: 0x6a5a48 });
+      times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.5, 0), 0.1), 1, DUST, { size: 1.8, push: 2.6, alpha: 0.4 }));
+      flash(at(hero, 1), 0xffb060, 1.4);
+    },
+    hardPlates({ hero }) {
+      shockwave(hero, 3, BONE, 0x7a5a30, { height: 1, life: 0.32 });
+      smoke(at(hero, 0.2), 4, DUST, { size: 1.3, push: 2, alpha: 0.32 });
+    },
+    skewer({ hero, yaw }) {
+      shockwave(ahead(hero, yaw, 1.5, 0), 2, BONE, 0x9a5a2c, { height: 0.8, life: 0.28 });
+    },
     hornSlam({ hero }) {
       shockwave(hero, 2.8, BONE, 0x7a5a30, { height: 1, life: 0.34 });
       flash(at(hero, 1), 0xffa050, 1);
     },
     threeHorns({ hero, yaw }) {
-      ring(hero, 1.8, BONE, { life: 0.24 });
+      shockwave(ahead(hero, yaw, 1.2, 0), 1.6, BONE, 0x9a5a2c, { height: 0.6, life: 0.26 });
       slash(hero, yaw, { size: 4, side: 1, color: 0xffffff, fade: 0xe0b060, life: 0.2 });
     },
     heavyHeadbutt({ hero, yaw, ability }) {
@@ -215,6 +237,7 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     },
     ram({ hero, target }) {
       if (target) teeth(target, { size: 1.5, fade: 0xe0a050 });
+      shockwave(hero, 2.4, BONE, 0x9a5a2c, { height: 0.9, life: 0.3 });
       smoke(at(hero, 0.1), 6, DUST, { size: 1.7, push: 3, alpha: 0.4 });
     },
     hoofStomp({ hero, ability }) {
@@ -363,6 +386,34 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       shockwave(position, isWall ? 4 : 3, BONE, 0x7a5a30, { height: 1.2, life: 0.4 });
       rocks(position, isWall ? 16 : 8, { speed: 5, lift: 7, size: 0.22, color: 0x7a6a58 });
       smoke(at(position, 0.4), 5, DUST, { size: 1.8, push: 2.6, alpha: 0.42 });
+    },
+    // Slabs of bone all around, standing still. No light.
+    hardPlates(position, seconds) {
+      underfoot(2.8, SIGIL.cracks, 0xc8a878, { appear: 0.12, life: seconds, core: BONE });
+      spikes(position, 14, 2.5, { height: 1.7, width: 0.5, life: seconds, color: 0xb87040, spread: 0.06 });
+      rocks(position, 8, { speed: 3, lift: 4, size: 0.18, color: 0x7a6a58 });
+    },
+    thrownBack(position, to) {
+      streak({ x0: position.x, z0: position.z, x1: to.x, z1: to.z }, BONE, { y: 1.2, life: 0.2, width: 0.3 });
+      sparks(at(to, 1), 8, 0xffd8a0, { speed: 5, lift: 3, life: 0.34 });
+    },
+    spiked(position) {
+      spikes(position, 4, 0.5, { height: 1.2, width: 0.18, life: 0.35, color: BONE });
+      sparks(at(position, 0.8), 6, 0xe03a28, { speed: 4, lift: 3, life: 0.36, fade: 0x5a0808 });
+    },
+    skewered(position) {
+      spikes(position, 5, 0.6, { height: 2.4, width: 0.24, life: 0.4, color: BONE });
+      sparks(at(position, 1), 16, 0xe03a28, { speed: 6, lift: 5, life: 0.5, fade: 0x5a0808 });
+      shockwave(position, 2, BONE, 0x9a4a2c, { height: 0.9, life: 0.3 });
+    },
+    thrown(line, seconds) {
+      streak(line, BONE, { y: 1.6, life: seconds, width: 0.9 });
+      alongLine(line, 5, (spot, share) => smoke(at(spot, 1.2), 1, DUST, { size: 1, push: 1, alpha: 0.32, delay: share * seconds }));
+    },
+    thrownLanded(position, radius) {
+      shockwave(position, radius, BONE, 0x7a5a30, { height: 1.2, life: 0.42 });
+      sigil(position, radius * 0.8, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.08, life: 0.9, grow: 1, core: BONE });
+      rocks(position, 12, { speed: radius, lift: 6, size: 0.2, color: 0x6a5a48 });
     },
     // Splinters of light where a spell met the bone.
     brokeOnCrest(position, turn, height) {

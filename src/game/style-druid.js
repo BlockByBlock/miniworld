@@ -21,6 +21,11 @@ const ON_THE_HORNS = 2.2;
 const RAM_STEP = 0.3;
 const MET_WALL = 0.5;
 const THRUST_REACH = 1;
+// Somebody thrown off the tail: how long they are in the air, how far they go with nobody
+// else around, and how far away the others may be.
+export const THROW_SECONDS = 0.35;
+const THROWN_ALONE = 7;
+const THROW_REACH = 14;
 
 export const createDruidState = () => ({
   // Leaps still to come: { left, next, done, bitten, slot, move, power }. `bitten` holds
@@ -37,6 +42,8 @@ export const createDruidState = () => ({
   ram: null,
   hide: 0,
   hideTimer: 0,
+  // How long hard plates still throw every blow back.
+  plates: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -155,13 +162,15 @@ export function createDruidStyles({
   // Hooves in the ground, or running with somebody on the horns.
   const isPlanted = () => now().stand !== null || now().ram !== null;
 
-  function hurtBy(amount) {
+  function hurtBy(amount, { attacker, isSpell, whole }) {
     const { oldHide, seeingRed } = passives();
     const combat = now();
     if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
     // As hard as it would have been.
     if (standing()) combat.stand.stored += amount / (1 - standing().armorPct);
+    stayOn();
+    if (attacker && !attacker.dead) throwBack(attacker, whole, isSpell);
   }
 
   function tickStand(delta) {
@@ -274,6 +283,60 @@ export function createDruidStyles({
     fight.hit(cast, enemy, { blow: cast.ability.wall });
   }
 
+  // --- what the Stegosaurus knows --------------------------------------------------
+
+  // Every blow keeps the hero in this body for longer.
+  function stayOn() {
+    const { longDay } = passives();
+    const { ultimate } = now();
+    if (longDay && ultimate) ultimate.extra = Math.min(longDay.most, ultimate.extra + longDay.seconds);
+  }
+
+  const plates = () => (now().plates > 0 ? fight.abilityFor('guard') : null);
+
+  // Out of the plates comes whatever went in, from as far away as it likes. The spikes only
+  // reach whoever is close.
+  function throwBack(attacker, whole, isSpell) {
+    const { spikedBack } = passives();
+    const cast = castOf({ slot: 'guard' });
+    if (plates()?.reflect) {
+      emit('thrown-back', { attacker });
+      fight.damageEnemy(attacker, whole * plates().reflect, { source: 'hero', slot: 'guard', ability: cast.ability, tick: true });
+    }
+    if (!spikedBack || isSpell || attacker.dead || distanceBetween(heroSpot(), positionOf(attacker)) > spikedBack.radius) return;
+    emit('spiked', { attacker });
+    fight.hit(cast, attacker, { blow: spikedBack, statuses: false, tick: true });
+  }
+
+  function harden({ ability }) {
+    now().plates = ability.seconds;
+    emit('hard-plates', { ability });
+  }
+
+  const mostFromOneBlow = () => (passives().thickAsStone ? getState().playerMaxHp * passives().thickAsStone.pct : Infinity);
+
+  // Onto the tail, and off again into whoever is closest to it. That makes everyone mad. A
+  // boss stays where it is.
+  function skewer(cast, target) {
+    const { ability } = cast;
+    const hero = heroSpot();
+    const { x, z } = positionOf(target);
+    const [other] = fight.enemiesNear(target, THROW_REACH, target);
+    fight.hit(cast, target);
+    for (const enemy of fight.living()) Object.assign(enemy, { awake: true, lureTimer: ability.lure.seconds });
+    if (target.boss) {
+      emit('skewered', { ability, target });
+      return;
+    }
+    const goal = other ? positionOf(other) : lineToward({ x, z }, turnToward(hero, { x, z }), THROWN_ALONE);
+    if (!target.dead) field.pushEnemy(target, (goal.x ?? goal.x1) - x, (goal.z ?? goal.z1) - z);
+    const to = target.dead ? { x: goal.x ?? goal.x1, z: goal.z ?? goal.z1 } : positionOf(target);
+    const line = { x0: x, z0: z, x1: to.x, z1: to.z };
+    emit('thrown', { ability, target, line, seconds: THROW_SECONDS });
+    if (!target.dead) emit('tossed', { enemy: target });
+    fight.later('thrown-lands', cast, THROW_SECONDS, { line, targetId: target.id });
+  }
+
   // --- the roots -------------------------------------------------------------------
 
   // They close over everyone around the enemy, and what they press out heals the hero.
@@ -285,9 +348,18 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { pounce, stand, crush, gore, crack, ram };
+  const MOVES = { pounce, stand, crush, gore, crack, ram, plates: harden, skewer };
 
   const EVENTS = {
+    // Down goes everyone it hits on its way, and whoever it lands on.
+    'thrown-lands'(cast, { line, targetId }) {
+      const { crash } = cast.ability;
+      const spot = { x: line.x1, z: line.z1 };
+      const down = fight.living().filter((enemy) => distanceBetween(positionOf(enemy), spot) <= crash.radius);
+      const passed = fight.enemiesAlong(line, crash.width).filter((enemy) => !down.includes(enemy));
+      emit('thrown-lands', { ability: cast.ability, spot, targetId });
+      for (const enemy of [...down, ...passed]) fight.hit(cast, enemy, { blow: crash });
+    },
     'horns-stab'(cast, { turn, index }) {
       const { ability } = cast;
       const isLast = index === ability.count - 1;
@@ -316,7 +388,7 @@ export function createDruidStyles({
   return {
     EVENTS,
     MOVES,
-    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), standing()?.armorPct ?? 0].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), standing()?.armorPct ?? 0, plates()?.armorPct ?? 0].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     calmDown,
@@ -330,6 +402,7 @@ export function createDruidStyles({
     isPlanted,
     pastCrest,
     killed,
+    mostFromOneBlow,
     power: () => lone('damagePct') + seesRed(),
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),

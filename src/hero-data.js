@@ -115,6 +115,14 @@ const ABILITY_FIELDS = {
   most: isPositive,
   // A charge that goes as far as it can and throws everyone into the air.
   tosses: isFlag,
+  // How many times as hard a blow comes back to whoever dealt it.
+  reflect: isPositive,
+  // What somebody who is thrown does to the others, and for how long that makes all of
+  // them go for the hero.
+  crash: blow({ radius: isPositive, width: isPositive, stun: optional(statusEffect) }),
+  lure: shape({ seconds: isPositive }),
+  // What only a boss takes from a roar: more of every blow, for a while.
+  bossExpose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive) }),
   // How much harder the last of several stabs is, and what the wall does to somebody.
   last: isPositive,
   wall: blow({ stun: optional(statusEffect) }),
@@ -193,6 +201,8 @@ const KIND_NEEDS = {
   cry: ['radius'],
   gore: ['damage', 'wardenDamage', 'count', 'every', 'last', 'arcDegrees'],
   crack: ['damage', 'wardenDamage', 'length', 'width'],
+  plates: ['seconds', 'armorPct', 'reflect'],
+  skewer: ['damage', 'wardenDamage', 'crash', 'lure'],
   ram: ['damage', 'wardenDamage', 'length', 'wall'],
   stand: ['damage', 'wardenDamage', 'seconds', 'armorPct', 'payback', 'most', 'radius'],
   devour: ['wardenDamage', 'seconds'],
@@ -319,6 +329,11 @@ const PASSIVE_FIELDS = {
   stubborn: shape({ armorPct: isShare }),
   // The anger of the last body comes along. From in front, blows are weaker and spells
   // break, except for a boss's. And each blow in a row hurts less than the last.
+  // A body that lasts longer with every blow it takes, that hurts whoever comes close to
+  // land one, and that no single blow does much to.
+  longDay: shape({ seconds: isPositive, most: isPositive }),
+  spikedBack: blow({ radius: isPositive }),
+  thickAsStone: shape({ pct: isShare }),
   stillAngry: shape({ pct: isPositive, seconds: isPositive }),
   crestShield: shape({ degrees: isPositive, armorPct: isShare, bossPct: isShare }),
   oldHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),

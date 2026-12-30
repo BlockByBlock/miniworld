@@ -69,7 +69,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer',
+  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'plates',
 ];
 
 export function createCombatState() {
@@ -729,7 +729,7 @@ export function createCombat({
 
   function snare(seconds, info = {}) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || styles.isInFront(info)) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || combat.plates > 0 || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     emit('snared', { seconds });
   }
@@ -911,7 +911,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, hide: 0, hideTimer: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, hide: 0, hideTimer: 0, plates: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1007,14 +1007,15 @@ export function createCombat({
       emit('spell-broken', info);
       return;
     }
-    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence() * past));
+    const whole = incomingDamage(raw, 'hero', info);
+    let amount = Math.max(1, Math.round(Math.min(whole * heroDefence() * past, styles.mostFromOneBlow())));
     if (!absorbed) {
       amount = styles.absorb(amount);
       state.playerHp = Math.max(0, state.playerHp - amount);
       ultimate.fillFromHurt(amount / state.playerMaxHp);
       // The shape some ultimates give the hero cannot fall.
       if (state.playerHp <= 0 && ultimate.form()) state.playerHp = 1;
-      styles.hurtBy(amount);
+      styles.hurtBy(amount, { ...info, whole });
     }
     // A shield of light may take all of it, too.
     const inLight = !absorbed && amount === 0;
@@ -1112,6 +1113,7 @@ export function createCombat({
       enemy.awake = true;
       breakShield(enemy, { slot, ability });
       leaveStatuses(slot, enemy, ability);
+      if (ability.bossExpose && enemy.boss) expose(enemy, ability.bossExpose);
     }
     if (ability.extraBeasts) callBeasts(ability.extraBeasts);
   }
