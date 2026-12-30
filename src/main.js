@@ -3288,7 +3288,7 @@ function updateLastingEffects(delta) {
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.mad) spellShow.mad(position);
-  if (effect.charges > 0) spellShow.charged(position, effect.charges);
+  if (effect.charges > 0) spellShow.electrified(position, effect.charges);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
@@ -5262,6 +5262,12 @@ function parkHeroEffects(visible) {
   wardDome.mesh.visible = visible;
 }
 
+// Those whose shapes come out of the models of the first journey, after the village has
+// drawn the rest.
+function parkLateEffects(visible) {
+  for (const pool of [knightProps, huntProps, seaProps]) pool.setPrewarmVisible(visible);
+}
+
 function parkFoeEffects(visible) {
   for (const pool of [telegraphPool, hostileReticle]) pool.setPrewarmVisible(visible);
   gateFx.setPrewarmVisible(state.gates, visible);
@@ -5354,6 +5360,11 @@ function* prepareJourneyGraphics() {
   drawStep();
   parkMarker(clickMarkers.meshes.dungeon, false);
   parkFoeEffects(false);
+  yield;
+  // The hero is still in the village, and their effects are with them.
+  parkLateEffects(true);
+  drawParked(combatFxRoot.parent);
+  parkLateEffects(false);
   yield;
 
   const seen = new Set();

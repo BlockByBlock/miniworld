@@ -79,12 +79,12 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
       });
       flash(body, BOLT, 0.8);
     },
-    // Light runs over the hero, brighter with every Charge. About 20 times a second.
-    charged(position, charges) {
-      if (Math.random() > 0.05 + charges * 0.05) return;
+    // Light runs over the hero, more of it with every Charge. About 20 times a second.
+    electrified(position, charges) {
+      if (Math.random() > charges * 0.14) return;
       const turn = random(0, TAU);
       sprite({
-        tile: TILE.arcs, x: position.x + Math.sin(turn) * 0.4, y: random(0.5, 1.6), z: position.z + Math.cos(turn) * 0.4, life: 0.2, size: 0.35, end: 0.6 + charges * 0.05, turn, color: SPARK, fade: DEEP_BOLT,
+        tile: TILE.arcs, x: position.x + Math.sin(turn) * 0.4, y: random(0.5, 1.6), z: position.z + Math.cos(turn) * 0.4, life: 0.24, size: 0.4, end: 0.7 + charges * 0.05, turn, color: SPARK, fade: DEEP_BOLT,
       });
     },
     fullyCharged(position) {

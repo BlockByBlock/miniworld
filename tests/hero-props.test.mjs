@@ -113,6 +113,11 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   props.clear();
   props.buildAnimals({ ray, shark, dolphin });
   const mesh = (name) => parent.getObjectByName(`sea-${name}`);
+  // Now all of them can go to the graphics card, before the first fight.
+  props.setPrewarmVisible(true);
+  assert.ok(parent.children.every(({ count, geometry, visible }) => visible && count === 1 && geometry.attributes.position));
+  props.setPrewarmVisible(false);
+  assert.ok(parent.children.every(({ count, visible }) => !visible && count === 0));
   for (const name of ['ray', 'shark', 'dolphin']) assert.ok(mesh(name).geometry.index.count > mesh(`${name}Belly`).geometry.index.count, `${name} has a back and a belly`);
   // The tail of a shark is its narrow end, and it swims the other way.
   const { array, count } = mesh('shark').geometry.attributes.position;

@@ -7,6 +7,14 @@ import { createCombatShow } from '../src/combat-show.js';
 import { createSpellFx } from '../src/spell-fx.js';
 import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
+import { createStrokes } from '../src/spell-strokes.js';
+import { createBerserkerShow } from '../src/berserker-show.js';
+import { createFoeEffects } from '../src/foe-effects.js';
+import { createHuntShow } from '../src/hunt-show.js';
+import { createKnightShow } from '../src/knight-show.js';
+import { createMageShow } from '../src/mage-show.js';
+import { createSeaShow } from '../src/sea-show.js';
+import { createSkillShow } from '../src/skill-show.js';
 import { mergeCharacter } from '../src/character-merge.js';
 import { mergeStatics } from '../src/static-merge.js';
 import { createUltimateShow } from '../src/ultimate-show.js';
@@ -31,6 +39,29 @@ function stage() {
   };
   return { drawn, fx, show: createSpellShow(fx, { flash() {} }) };
 }
+
+test('no two effects share a name, or one of them would never be seen', () => {
+  const { fx } = stage();
+  const strokes = createStrokes(fx);
+  const light = { flash() {} };
+  const { CHARGES, ...skills } = createSkillShow(fx, strokes, { ...light, zones: {} });
+  const parts = [
+    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow].map((create) => create(fx, strokes, light).effects),
+    createFoeEffects(fx, strokes, light), skills,
+  ];
+  const names = parts.flatMap(Object.keys);
+  assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
+});
+
+test('light runs over a hero with Charges, more of it with every one', () => {
+  const glow = (charges) => {
+    const { drawn, show } = stage();
+    for (let time = 0; time < 400; time += 1) show.electrified(origin, charges);
+    return drawn.sprites;
+  };
+  assert.ok(glow(5) > glow(1) * 2 && glow(1) > 0);
+  assert.ok(glow(10) <= 400, 'and never so much that it takes the room of other effects');
+});
 
 // Every way to learn every skill, and nothing at all.
 const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
