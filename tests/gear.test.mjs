@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+  DRAFT_HEAL_PCT, GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
 import { ITEM_ICONS } from '../src/hud-fx.js';
@@ -200,7 +200,7 @@ test("Runner's Flask: a draft makes the hero faster for a while", () => {
   assert.equal(fight.combat.drinkDraft('Draft'), 'hp-full');
   fight.state.playerHp = 20;
   assert.equal(fight.combat.drinkDraft('Draft'), null);
-  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [50, 1, 1.4]);
+  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [Math.floor(20 + fight.state.playerMaxHp * DRAFT_HEAL_PCT), 1, 1.4]);
   fight.pass(6);
   assert.equal(fight.combat.moveSpeedMult(), 1);
   fight.combat.drinkDraft('Draft');

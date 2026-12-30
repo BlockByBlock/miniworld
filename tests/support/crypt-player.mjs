@@ -8,22 +8,25 @@ import { createGameCore } from '../../src/game/game-core.js';
 // Fights every room with real abilities, noticing two of every three marks on
 // the floor. Nobody dodges while an ability winds up and furniture is missing,
 // so this compares heroes with each other; it does not say how hard the game is.
-function play({ heroId, plan, difficulty, seed }) {
+function play({ heroId, plan, difficulty, seed, retries = 0 }) {
   const core = createGameCore({ seed });
   core.startNewGame();
   core.setHero(heroId);
   core.setDifficulty(difficulty);
   // How much was learned by the time each chest was opened.
   const learnedAt = {};
+  const falls = [];
   runDelve(core, {
     everyRoom: true,
     champions: true,
     plan,
+    retries,
+    onFall: (roomId) => falls.push(roomId),
     onStep: (step) => { if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length; },
   });
   const { elapsed, hero, enemies } = core.describe();
   return {
-    seconds: elapsed, learned: hero.learned.length, learnedAt, standing: enemies.filter(({ dead, calledBy }) => !dead && !calledBy).length,
+    falls, seconds: elapsed, learned: hero.learned.length, learnedAt, standing: enemies.filter(({ dead, calledBy }) => !dead && !calledBy).length,
   };
 }
 

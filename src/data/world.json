@@ -154,7 +154,7 @@
   "items": {
     "healingDraft": {
       "name": "Gravebloom Draft", "kind": "draft", "rarity": "common", "color": "#91cfa7",
-      "description": "Restore 30 vitality."
+      "description": "Restore 35% of your vitality, and of your beasts'."
     },
     "ossuaryEdge": {
       "name": "Ossuary Edge", "kind": "weapon", "rarity": "uncommon", "color": "#8fc8bd",
@@ -1060,9 +1060,9 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +20% health and +20% damage, and give +50% experience.",
-      "enemyHpMult": 1.2,
-      "enemyDamageMult": 1.2,
+      "description": "Enemies gain +15% health and +15% damage, and give +50% experience.",
+      "enemyHpMult": 1.15,
+      "enemyDamageMult": 1.15,
       "xpMult": 1.5
     }
   },
@@ -1706,18 +1706,18 @@
               "light": { "pct": 0.11, "layers": 1 },
               "moves": {
                 "swing1": {
-                  "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
-                  "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+                  "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
+                  "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
                   "sound": "sword", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
                 },
                 "swing2": {
-                  "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
-                  "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+                  "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
+                  "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
                   "sound": "sword", "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
                 },
                 "pillar": {
                   "at": 3, "name": "Pillar of Light", "short": "Pillar", "kind": "pillar", "icon": "pillar", "color": "#fff0a8",
-                  "damage": 32, "wardenDamage": 23, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
+                  "damage": 40, "wardenDamage": 29, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
                   "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
                 }
               }
@@ -1864,20 +1864,20 @@
                       "moves": {
                         "hammer": {
                           "at": 4, "name": "Hammer of Light", "short": "Hammer", "kind": "hammer", "icon": "lightHammer",
-                          "color": "#ffe08a", "damage": 12, "wardenDamage": 8, "length": 13, "width": 2.6, "cooldown": 0.75,
+                          "color": "#ffe08a", "damage": 15, "wardenDamage": 10, "length": 13, "width": 2.6, "cooldown": 0.75,
                           "range": 10, "windup": 0.24, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3,
                           "sound": "light-hammer"
                         }
                       }
                     }
                   },
-                  { "style": { "moves": { "hammer": { "damage": 19, "wardenDamage": 13 } } } }
+                  { "style": { "moves": { "hammer": { "damage": 24, "wardenDamage": 16 } } } }
                 ],
                 "versions": [
                   {
                     "id": "giants_hammer", "name": "A Giant's Hammer",
                     "text": "After the pillar you throw a hammer of light, {moves.hammer.width} metres wide. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time.",
-                    "levels": [{ "style": { "moves": { "hammer": { "damage": 28, "wardenDamage": 20, "width": 5 } } } }]
+                    "levels": [{ "style": { "moves": { "hammer": { "damage": 35, "wardenDamage": 25, "width": 5 } } } }]
                   },
                   {
                     "id": "thunder_hammer", "name": "Thunder Hammer",
@@ -1885,7 +1885,7 @@
                     "levels": [
                       {
                         "style": {
-                          "moves": { "hammer": { "damage": 25, "wardenDamage": 18, "stun": { "seconds": 0.9, "warden": 0.26 } } }
+                          "moves": { "hammer": { "damage": 31, "wardenDamage": 22, "stun": { "seconds": 0.9, "warden": 0.26 } } }
                         }
                       }
                     ]

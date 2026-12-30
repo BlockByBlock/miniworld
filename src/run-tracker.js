@@ -400,7 +400,7 @@ export function buildEncounterJournal(worldData) {
       'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
       'The road home from the forest is not the end. Show Tinker Vale what you took, and Guard Elin keeps the coast road.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
-      'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+20% HP, +20% dmg) before entering.',
+      'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+15% HP, +15% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',
     ],
   };

@@ -49,18 +49,22 @@ export function planRun(world, seed) {
 export function foeStrength(world, { roomId, boss }, { difficulty, foeLevel }) {
   const { enemyHpMult } = difficultyMultipliers(difficulty, world.difficulties);
   const { strength, might } = world.roomById.get(roomId);
-  const { hp, ...growth } = strength ? { hp: strength, fury: might, might, haste: 1 } : foeGrowth(boss, foeLevel);
+  const { hp, ...growth } = strength ? { hp: strength, fury: might, might } : foeGrowth(boss, foeLevel);
   return { hp: hp * enemyHpMult, ...growth };
 }
 
 // Gives an enemy its health and strength. One who is already hurt keeps the
 // same share of it.
-export function setStrength(foe, { baseMaxHp, baseShield = 0 }, { hp, fury, might, haste }) {
+export function setStrength(foe, { baseMaxHp, baseShield = 0 }, {
+  hp, fury, might, marks = 1, haste = 1, markHaste = 1,
+}) {
   const share = foe.maxHp > 0 ? foe.hp / foe.maxHp : 1;
   foe.maxHp = Math.max(1, Math.round(baseMaxHp * hp));
   foe.hp = foe.dead ? 0 : Math.max(1, Math.round(foe.maxHp * share));
   foe.maxShield = Math.round(baseShield * hp);
   foe.shield = foe.dead ? 0 : foe.maxShield;
   // How much harder it hits the hero than a beast.
-  Object.assign(foe, { might, fury: fury / might, haste });
+  Object.assign(foe, {
+    might, fury: fury / might, marks, haste, markHaste,
+  });
 }

@@ -10,7 +10,7 @@
 import {
   companionMaxHp, createCompanion, getUp, isActive, isGuest, reviveCompanions, stepCompanions,
 } from './companions.js';
-import { DRAFT_HEAL } from './gear.js';
+import { DRAFT_HEAL_PCT } from './gear.js';
 import { createLasting } from './lasting.js';
 import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
@@ -21,7 +21,7 @@ import {
 } from './statuses.js';
 import { createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
-import { difficultyMultipliers, isInterruptibleAttack } from './world-rules.js';
+import { difficultyMultipliers, isInterruptibleAttack, mostFromOneBlow } from './world-rules.js';
 
 const MIN_COOLDOWN = 0.3;
 // Only for a hero who races ahead of time.
@@ -505,9 +505,10 @@ export function createCombat({
   function drinkDraft(name) {
     const state = getState();
     if (state.drafts <= 0) return 'no-drafts';
-    if (state.playerHp >= state.playerMaxHp) return 'hp-full';
+    if (!someoneHurt()) return 'hp-full';
     state.drafts -= 1;
-    const restored = healHero(DRAFT_HEAL, name, { countsForDeed: true });
+    const restored = healHero(state.playerMaxHp * DRAFT_HEAL_PCT, name, { countsForDeed: true });
+    healBeasts(DRAFT_HEAL_PCT);
     const swift = twistOf('swiftDraft');
     if (swift) state.combat.swift = swift.seconds;
     emit('draft-drunk', { restored, swift: swift?.seconds ?? 0 });
@@ -871,8 +872,9 @@ export function createCombat({
       return area && isActive(companion) && distanceTo(victim, companion) <= area.radius ? Math.max(most, area.pct) : most;
     }, 0);
     // A beast has as much health at any level, so only the hero feels all of it.
-    const fury = victim === 'hero' ? attacker?.fury ?? 1 : 1;
-    return raw * enemyDamageMult * fury * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
+    const blow = victim === 'hero' && attacker?.fury
+      ? Math.min(raw * attacker.fury, state.playerMaxHp * mostFromOneBlow(attacker)) : raw;
+    return blow * enemyDamageMult * (1 - calm) * (1 - giftOf('shelterPct')) * (1 - styles.weaknessOf(attacker));
   }
 
   // The same, for what only protects the hero.
@@ -1237,6 +1239,8 @@ export function createCombat({
     hurtFoe,
     healHero,
     kitChanged,
+    // Whether the hero or a beast that still stands has lost any health.
+    isSomeoneHurt: someoneHurt,
     moveSpeedMult,
     pickTarget,
     reachFor,

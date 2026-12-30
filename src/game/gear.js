@@ -11,7 +11,8 @@ import { fillText } from './heroes.js';
 
 export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
 export const MOST_DRAFTS = 6;
-export const DRAFT_HEAL = 30;
+// The share of their health that a draft gives back to the hero and to every beast.
+export const DRAFT_HEAL_PCT = 0.35;
 // What an enemy drops lies there for a moment before the hero picks it up.
 export const AUTO_LOOT_DELAY = 0.35;
 

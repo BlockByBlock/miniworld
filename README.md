@@ -63,7 +63,7 @@ npm run dev
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
 Target in Ravenrest Village to test abilities and live DPS first), press `K` to
-choose a hero and optionally turn on **Heroic Crypt** (`+20%` foe HP, `+20%`
+choose a hero and optionally turn on **Heroic Crypt** (`+15%` foe HP, `+15%`
 foe damage, and `+50%` experience), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move around, drag with the mouse to orbit
 the view, and scroll to zoom. Press a number key or click the matching
@@ -144,7 +144,7 @@ grows the deeper you go, and bosses and champions leave the best. Your first thr
 are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
 yours; a weaker one stays on the floor. Relics are your choice, because six of them
 change what an ability does: a card compares the one on the floor with yours, `E` swaps
-them, and the old one stays where you stand. Drafts restore 30 vitality. You carry up to
+them, and the old one stays where you stand. Drafts restore 35% of your vitality, and of your beasts'. You carry up to
 six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
 while the game waits. Point the mouse at an item on the floor to see what it does.
 With walk-over auto-loot off in the pause settings, you press `E` for everything.

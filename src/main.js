@@ -1937,7 +1937,7 @@ function arriveInDungeon(checkpoint = null) {
   } else {
     showDialogue('Ranger Rowan', `Wren went down there and never came back, ${kit.hero.name}, and the dead have walked ever since. End the Warden, and it stops.`, 7000);
     setToast(state.difficulty === 'heroic'
-      ? 'Entered the Heroic Crypt (+20% foe HP, +20% damage).'
+      ? 'Entered the Heroic Crypt (+15% foe HP, +15% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
   }
   saveCheckpoint();
@@ -2241,7 +2241,7 @@ function talkToTownNpc(npc) {
   }
   showDialogue(
     npc.name,
-    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+20% foe HP, +20% damage) before Rowan opens the trail.',
+    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+15% foe HP, +15% damage) before Rowan opens the trail.',
     6000,
     [{
       id: 'toggle-heroic',
@@ -2714,7 +2714,7 @@ function showGear() {
 function drinkBlock() {
   if (state.mode !== 'dungeon') return 'You are safe here.';
   if (state.drafts === 0) return 'None left. Enemies drop them.';
-  return state.playerHp >= state.playerMaxHp ? 'Vitality is already full.' : null;
+  return combat.isSomeoneHurt() ? null : 'Vitality is already full.';
 }
 
 function drinkDraft() {

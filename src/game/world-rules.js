@@ -311,23 +311,31 @@ export function difficultyMultipliers(difficultyId, difficulties) {
 // --- How enemies grow -------------------------------------------------------
 
 // What an enemy's numbers in `enemyProfiles` are multiplied by, for a hero of some
-// levels, and in between for those between them. `hp` is its health, `fury` how hard it
-// hits the hero, and `might` how hard it hits a beast, whose health never grows, and how
-// much it heals. The first levels are for learning.
+// levels, and in between for those between them. The first levels are for learning.
+//   hp         its health
+//   fury       how hard it hits the hero
+//   might      how hard it hits a beast, whose health never grows, and how much it heals
+//   marks      how much harder still it hits with what it marks on the floor
+//   haste      how much sooner it strikes again
+//   markHaste  how much sooner it marks the floor again
 const GROWTH = {
   ordinary: {
-    hp: [[1, 0.85], [4, 1.1], [7, 2.5], [30, 11.7]],
-    fury: [[1, 1], [4, 1.05], [7, 4], [30, 6.4]],
-    might: [[1, 1], [4, 1.05], [9, 1.4], [30, 5]],
+    hp: [[1, 0.85], [4, 1.1], [7, 3.4], [15, 8.4], [30, 18.5]],
+    fury: [[1, 1], [4, 1.05], [7, 4], [15, 6.5], [30, 9.2]],
+    might: [[1, 1], [4, 1.05], [7, 5], [30, 12]],
+    marks: [[4, 1], [7, 2], [30, 3]],
+    haste: [[4, 1], [7, 1.3], [30, 1.6]],
+    markHaste: [[4, 1], [7, 1.8], [30, 2.4]],
   },
   boss: {
-    hp: [[1, 1.2], [5, 1.6], [9, 2.4], [30, 6.9]],
-    fury: [[1, 1.35], [5, 1.5], [9, 2.1], [30, 5]],
-    might: [[1, 1.15], [10, 1.4], [30, 3.65]],
+    hp: [[1, 1.2], [5, 1.6], [9, 2.6], [18, 4.3], [30, 7.5]],
+    fury: [[1, 1.35], [5, 1.5], [9, 2.5], [18, 3.6], [30, 6.2]],
+    might: [[1, 1.15], [5, 1.3], [9, 3], [30, 8]],
+    marks: [[1, 1]],
+    haste: [[5, 1], [9, 1.15]],
+    markHaste: [[5, 1], [9, 1.15]],
   },
 };
-// From this level on, ordinary enemies attack more often, too.
-const HASTE_LEVEL = 5;
 
 function valueAt(points, level) {
   const next = points.findIndex(([at]) => at >= level);
@@ -337,12 +345,12 @@ function valueAt(points, level) {
   return low + ((high - low) * (level - from)) / (to - from);
 }
 
-export function foeGrowth(isBoss, level) {
-  const { hp, fury, might } = GROWTH[isBoss ? 'boss' : 'ordinary'];
-  return {
-    hp: valueAt(hp, level), fury: valueAt(fury, level), might: valueAt(might, level), haste: !isBoss && level >= HASTE_LEVEL ? 1.25 : 1,
-  };
-}
+export const foeGrowth = (isBoss, level) => Object.fromEntries(
+  Object.entries(GROWTH[isBoss ? 'boss' : 'ordinary']).map(([key, points]) => [key, valueAt(points, level)]));
+
+// However much an enemy has grown, one blow never costs more of the hero's health than
+// this, before the difficulty counts. A room full of them has to wear the hero down.
+export const mostFromOneBlow = ({ boss }) => (boss ? 0.4 : 0.25);
 
 // --- Run objectives / win condition --------------------------------------
 

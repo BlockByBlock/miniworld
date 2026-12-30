@@ -63,7 +63,9 @@ export function createFoeState(spawn, profile) {
     // See setStrength().
     might: 1,
     fury: 1,
+    marks: 1,
     haste: 1,
+    markHaste: 1,
     phase: 0,
     attackCooldown: 0,
     attackLock: 0,
@@ -137,7 +139,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       color: move.color,
       move,
       shapes: shapesFor(foe, move, victim),
-      damage: move.damage ?? 0,
+      damage: (move.damage ?? 0) * foe.marks,
       duration: move.windup,
       remaining: move.windup,
       interruptible: move.interruptible !== false,
@@ -397,7 +399,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     for (const [index, move] of (profile.moves ?? []).entries()) {
       if (foe.moveTimers[index] > 0 || !tryMove(foe, move, victim, distance)) continue;
       // Healing and calling for help take as long as ever.
-      foe.moveTimers[index] = move.cooldown / (move.damage ? foe.haste : 1);
+      foe.moveTimers[index] = move.cooldown / (move.damage ? foe.markHaste : 1);
       return;
     }
     const speed = profile.speed * swift;

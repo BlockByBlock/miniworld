@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { MOST_DRAFTS } from '../../src/game/gear.js';
+import { DRAFT_HEAL_PCT, MOST_DRAFTS } from '../../src/game/gear.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
@@ -284,12 +284,14 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
     assert.match((await game.view()).toast, /already full/);
 
     await game.walkTo({ x: 0, z: 9 });
-    await page.evaluate(() => window.__cryptTest.damagePlayer(70));
+    await page.evaluate(() => window.__cryptTest.damagePlayer(105));
     const hurt = await game.view();
     await page.keyboard.press('q');
     await page.keyboard.press('q');
     const better = await game.view();
-    assert.deepEqual([better.drafts, better.playerHp], [MOST_DRAFTS - 2, hurt.playerHp + 60]);
+    assert.equal(better.drafts, MOST_DRAFTS - 2);
+    const healed = better.playerHp - hurt.playerHp;
+    assert.ok(Math.abs(healed - 2 * DRAFT_HEAL_PCT * better.playerMaxHp) <= 1, `${healed} back`);
 
     await page.keyboard.press('i');
     assert.equal(await screen.isVisible(), true);
@@ -363,7 +365,7 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
     await game.frames(20);
     assert.equal(await label.isVisible(), false);
 
-    for (const [itemId, kind, text] of [['ossuaryEdge', 'weapon', 'Main attack damage +9%.'], ['healingDraft', 'draft', 'Restore 30 vitality.']]) {
+    for (const [itemId, kind, text] of [['ossuaryEdge', 'weapon', 'Main attack damage +9%.'], ['healingDraft', 'draft', "Restore 35% of your vitality, and of your beasts'."]]) {
       const { name, rarity } = WORLD_DATA.items[itemId];
       await pointAt(itemId);
       assert.equal(await label.isVisible(), true, itemId);
