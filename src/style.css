@@ -2211,14 +2211,16 @@ kbd {
   font-weight: 800;
 }
 
-/* The first skill point: the button that leads to the skills, and then every skill it
-   can buy. Only the light around them breathes, which costs no layout and no paint. */
-.hero-button.is-calling {
+/* One lesson at a time: the button that leads to the skills, then every skill the first
+   point can buy, then the weapon the hero found, and the draft once they are hurt. Only the light around them breathes, which costs no layout and no paint. */
+.hero-button.is-calling,
+.gear-slot.is-calling {
   border-color: rgba(255, 224, 138, 0.85);
   background: rgba(255, 206, 98, 0.24);
 }
 
 .hero-button.is-calling::after,
+.gear-slot.is-calling::after,
 .skill-tile.is-calling .skill-ring::after {
   position: absolute;
   border-radius: inherit;
@@ -2231,6 +2233,7 @@ kbd {
 }
 
 body:not(.is-calm) .hero-button.is-calling::after,
+body:not(.is-calm) .gear-slot.is-calling::after,
 body:not(.is-calm) .skill-tile.is-calling .skill-ring::after {
   animation: calling 1100ms ease-in-out infinite alternate;
 }

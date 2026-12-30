@@ -32,7 +32,7 @@ test('loads the canonical registry and derives runtime maps', () => {
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
-  assert.equal(Object.keys(WORLD_DATA.items).length, 26);
+  assert.equal(Object.keys(WORLD_DATA.items).length, 27);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 39);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 38);
   assert.equal(WORLD_DATA.chests.length, 20);
@@ -56,7 +56,7 @@ test('exposes the runtime content contracts', () => {
   assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
   const itemsOf = (kind) => Object.keys(WORLD_DATA.items).filter((id) => WORLD_DATA.items[id].kind === kind);
   assert.deepEqual(itemsOf('draft'), ['healingDraft']);
-  assert.deepEqual(itemsOf('weapon'), ['ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
+  assert.deepEqual(itemsOf('weapon'), ['rustedBlade', 'ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
   assert.deepEqual(itemsOf('armour'), ['burialShroud', 'barkhideVest', 'drownedMail', 'tyrantPlate', 'captainsCoat']);
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);

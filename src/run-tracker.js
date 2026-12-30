@@ -327,7 +327,7 @@ export function recordDeedProgress(storage, {
 const ENEMY_NOTES = {
   husk: ['Everywhere · Swarm', 'Weak alone, and never alone. Hit many at once.'],
   guard: ['Everywhere · Fighter', 'Slow and steady. Leave it for last.'],
-  bellKeeper: ['Bell Hub · Fighter', 'Slow, and all alone. Beating it is worth your first skill point.'],
+  bellKeeper: ['Bell Hub · Fighter', 'Slow, and all alone. Beating it is worth your first skill point, a poor weapon, and a draft.'],
   bulwark: ['Everywhere · Shield', 'Its shield takes every blow until key 2 breaks it at once.'],
   rusher: ['Everywhere · Fighter', 'Fast, and hits harder than a guard.'],
   pulser: ['Everywhere · Caster', 'Marks the floor under you. Step away, or break the cast with key 2.'],

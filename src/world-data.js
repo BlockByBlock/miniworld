@@ -414,7 +414,7 @@ function validateEnemyProfiles(profiles, assets, items, errors) {
     if (hasOwn(items, profile.loot ?? '') && items[profile.loot].kind !== 'draft') errors.add(`${path}.loot`, `${profile.loot} is no draft`);
     if (profile.treasure !== undefined) {
       if (items[profile.treasure]?.kind === 'draft') errors.add(`${path}.treasure`, `${profile.treasure} is no gear`);
-      if (!profile.boss) errors.add(`${path}.treasure`, 'only a boss carries a treasure');
+      if (!profile.boss && !profile.teaches) errors.add(`${path}.treasure`, 'only a boss, or whoever teaches, carries a treasure');
     }
     if (profile.boss && !isText(profile.title)) errors.add(`${path}.title`, 'a boss needs a title');
     for (const flag of PROFILE_FLAGS) {

@@ -32,8 +32,9 @@ takes about half an hour.
   gate says who waits, and each one is worth a skill point.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
-- **The Bell Keeper,** a single enemy in the hub, is worth your first skill point. The
-  button that spends it glows until you do.
+- **The Bell Keeper,** a single enemy in the hub, is worth your first skill point, and
+  drops a poor weapon and a draft. One after the other, the buttons for them glow until
+  you have used them.
 - **The bell** gives every skill point back, as often as somebody rings it.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the

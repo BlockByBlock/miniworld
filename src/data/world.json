@@ -156,6 +156,11 @@
       "name": "Gravebloom Draft", "kind": "draft", "rarity": "common", "color": "#91cfa7",
       "description": "Restore 35% of your vitality, and of your beasts'."
     },
+    "rustedBlade": {
+      "name": "Rusted Blade", "kind": "weapon", "rarity": "common", "color": "#b98a6e",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.03, "max": 0.05
+    },
     "ossuaryEdge": {
       "name": "Ossuary Edge", "kind": "weapon", "rarity": "uncommon", "color": "#8fc8bd",
       "description": "Main attack damage +{value%}.",
@@ -290,7 +295,7 @@
       "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
     "bellKeeper": {
-      "stands": "close", "name": "Bell Keeper", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 150, "speed": 1.05, "xp": 0, "teaches": true, "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+      "stands": "close", "name": "Bell Keeper", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 150, "speed": 1.05, "xp": 0, "teaches": true, "loot": "healingDraft", "treasure": "rustedBlade", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
     "bulwark": {
       "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36

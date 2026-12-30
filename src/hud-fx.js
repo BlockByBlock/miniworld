@@ -55,6 +55,11 @@ export const ITEM_ICONS = {
     <path d="M7.6 14H16.4C16.2 16.4 14.7 17.8 12 17.8C9.3 17.8 7.8 16.4 7.6 14Z" fill="currentColor"/>
     <path d="M8.5 3.5H15.5" stroke="#eefcf3" stroke-width="1.6" stroke-linecap="round"/>
   </svg>`,
+  rustedBlade: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M18.4 4.2L12.6 6.1L11.6 9.2L9.4 9.3L7.3 11.4L12.6 16.7L14.8 14.5L14.7 12.3L17.9 11.4L19.8 5.6Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M5.6 10.8L13.2 18.4M8 16L4.5 19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14.6 8.4h.01M12.3 12h.01" stroke="#ffe3cf" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`,
   ossuaryEdge: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M18.8 3.8L13 5.7L7.3 11.4L12.6 16.7L18.3 11L20.2 5.2Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M5.6 10.8L13.2 18.4M8 16L4.5 19.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>

@@ -46,9 +46,15 @@ test('every cleared room holds one piece, and the first three are one of each', 
   }
   assert.equal(orders.size, 6, 'in any order');
 
-  // The lesson at the bell is worth a skill point instead, and changes no other find.
+  // The lesson at the bell holds the same poor blade for everyone, and changes no other find.
   const enemies = planRun(WORLD_DATA, 1).map((spawn) => ({ ...spawn, dead: spawn.roomId === 'hub' }));
-  assert.equal(findIn(WORLD_DATA, { seed: 1, roomId: 'hub', enemies, kit: kits[0] }), null);
+  for (const kit of kits) {
+    const blade = findIn(WORLD_DATA, { seed: 1, roomId: 'hub', enemies, kit });
+    assert.equal(blade.itemId, 'rustedBlade');
+    assert.ok(isOfUse(items.rustedBlade, kit), `${kit.heroId} can use it`);
+    const weapons = Object.entries(items).filter(([itemId, { kind }]) => kind === 'weapon' && itemId !== 'rustedBlade');
+    for (const [itemId, { min }] of weapons) assert.equal(verdictOn({ itemId, value: min }, { gear: { ...emptyGear(), weapon: blade }, drafts: 1 }, items), 'take', `any ${itemId} is better`);
+  }
   for (const enemy of enemies) if (enemy.roomId === 'westGate') enemy.dead = true;
   assert.deepEqual(findIn(WORLD_DATA, { seed: 1, roomId: 'westGate', enemies, kit: kits[0] }), clearAll(1, kits[0])[0].find);
 });
