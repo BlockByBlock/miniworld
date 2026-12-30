@@ -22,13 +22,13 @@ describe('new skills', { concurrency: 2 }, () => {
           window.__cryptTest.setHero(id);
           window.__cryptTest.enterDungeon();
           // Both wings are worth more points than this takes.
-          for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8], [26, 9], [50, 9], [53, -9]]) {
+          for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8], [-47, -29], [26, 9], [50, 9], [53, -9], [53, -29]]) {
             window.__cryptTest.placeAt(x, z);
             window.__cryptTest.clearRoom();
           }
           window.__cryptTest.placeAt(28, -6);
           return skills.map((skillId) => window.__cryptTest.learnSkill(skillId).ok);
-        }, [heroId, hero.tree.flatMap(({ skills }) => pathTo(hero, skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))).id, 2))]);
+        }, [heroId, hero.tree.flatMap(({ skills }) => pathTo(hero, skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))).id))]);
         assert.ok(learned.every(Boolean), `learned ${learned}`);
         await game.frames(40);
         const metrics = () => page.evaluate(() => window.__cryptTest.renderMetrics());

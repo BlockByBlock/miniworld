@@ -112,7 +112,7 @@ import { WORLD_DATA } from './world-data.js';
 import {
   RUSH_STOP_DISTANCE, createCombat, createCombatState,
 } from './game/combat.js';
-import { COMPANION_PADDING, isActive, leftBehind } from './game/companions.js';
+import { COMPANION_PADDING, isActive, leftBehind, stoodIn } from './game/companions.js';
 import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './game/foes.js';
 import { pointAlong } from './game/lines.js';
@@ -3475,7 +3475,10 @@ const combat = createCombat({
       actor.faceDirection(tempVector.set(dx, 0, dz));
       return Math.hypot(actor.root.position.x - x, actor.root.position.z - z);
     },
-    warp: placeCompanionBesideHero,
+    warp(companion) {
+      leapFrom(companion.actor, LEAP_SECONDS, 1.3);
+      placeCompanionBesideHero(companion);
+    },
     act: animateCompanion,
   },
   placeCompanion,
@@ -3485,9 +3488,8 @@ const combat = createCombat({
     runCompanion: ({ actor }, dx, dz) => walkInSteps(actor, dx, dz, COMPANION_PADDING),
     putCompanion(companion, x, z) {
       companion.actor.root.position.set(x, 0, z);
-      // A leaping beast lands beside its prey, not inside it.
-      if (companion.definition.role !== 'decoy') moveActorWithinMap(companion.actor, 0.9, 0.5, COMPANION_PADDING);
     },
+    isInRoom: ({ actor }) => Boolean(actor) && state.mode === 'dungeon' && stoodIn(ZONE_BY_ID.get(state.currentRoomId), actor.root.position),
   },
   emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),
 });

@@ -323,7 +323,7 @@ test('the bell takes every skill back, as often as anyone likes, and the points 
   const { maxHp } = WORLD_DATA.heroes.roster.knight;
   assert.equal(player.maxHp, Math.round(maxHp * growthAt(WORLD_DATA.heroes, hero.level).vitality));
   assert.match(core.ringBell().reason, /no skills to give back/);
-  assert.equal(core.learnSkill('perfect_moment').ok, true);
+  assert.equal(core.learnSkill('three_stabs').ok, true);
   assert.equal(core.ringBell().ok, true, 'again');
 });
 
@@ -794,8 +794,8 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.learnSkill('ring_of_ice').ok, true, 'and its second level');
   assert.equal(core.learnSkill('ring_of_ice').reason, 'needs-version');
   assert.equal(core.learnSkill('ring_of_ice.never_alone').reason, 'no-points');
-  assert.equal(core.learnSkill('blizzard').ok, true);
-  assert.equal(core.learnSkill('blizzard').reason, 'no-points');
+  assert.equal(core.learnSkill('ice_armor').ok, true);
+  assert.equal(core.learnSkill('blizzard').reason, 'no-points', 'four points opened its row');
 
   const stolen = core.saveCheckpoint();
   stolen.state.learned.push('blizzard');

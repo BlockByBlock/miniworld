@@ -18,7 +18,7 @@ import {
   stepActorWithinMap,
 } from '../movement-contracts.js';
 import { RUSH_STOP_DISTANCE, createCombat, createCombatState } from './combat.js';
-import { COMPANION_PADDING, companionMaxHp, leftBehind } from './companions.js';
+import { COMPANION_PADDING, companionMaxHp, leftBehind, stoodIn } from './companions.js';
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
@@ -337,6 +337,7 @@ export function createGameCore({
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
+      isInRoom: (companion) => state.mode === 'dungeon' && stoodIn(zoneById.get(state.currentRoomId), companion),
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);

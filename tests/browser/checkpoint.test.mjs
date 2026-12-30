@@ -100,14 +100,14 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await load();
     await page.keyboard.press('k');
     assert.deepEqual(await learned(), ['fed']);
-    for (const id of ['go_mad', 'iron_arm']) {
+    for (const id of ['thick_blood', 'iron_arm']) {
       await page.locator(`[data-tile="${id}"]`).click();
       await page.locator(`[data-learn="${id}"]`).click();
     }
     await page.reload({ waitUntil: 'domcontentloaded' });
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['fed', 'go_mad', 'iron_arm']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     assert.equal(await page.locator('.skill-undo').count(), 0, 'a reload settles what was learned');
     await page.keyboard.press('Escape');
 
@@ -116,7 +116,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await page.locator('#restart-button').click();
     await load();
     await page.keyboard.press('k');
-    assert.deepEqual(await learned(), ['fed', 'go_mad', 'iron_arm']);
+    assert.deepEqual(await learned(), ['fed', 'thick_blood', 'iron_arm']);
     await page.keyboard.press('Escape');
 
     // A new game starts fresh and remembers what was learned.
@@ -125,7 +125,7 @@ test('learned skills survive a reload and a defeat, and the next run marks them'
     await load();
     await page.keyboard.press('k');
     assert.equal(await page.locator('[data-hero="berserker"]').getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'go_mad', 'iron_arm']);
+    assert.deepEqual(await page.locator('.skill-tile .is-last').evaluateAll((marks) => marks.map((mark) => mark.closest('.skill-tile').dataset.tile)), ['fed', 'thick_blood', 'iron_arm']);
   });
 });
 

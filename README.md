@@ -94,21 +94,22 @@ next move of a chain, which the dots on the key count:
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
 | Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump spends them all. |
 | Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Nothing is better against bosses. |
-| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned three times as hard. |
+| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. |
 | Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
 | Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
-| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite three times as fast. |
-| Beastmaster | Trapper | Shot, shot, bear trap | The trap holds an enemy, and your shots hit whoever is held three times as hard. |
+| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
+| Beastmaster | Trapper | Shot, shot, bear trap | The trap holds an enemy, and your shots hit whoever is held twice as hard. |
 | Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
 
-Skills add moves to the chain, up to six, or make it stronger, and one of every branch is a
-new ability on key `6`, `7`, or `8`. They stand in three rows of three, and the second and
-third row open with 4 and 10 points in the branch. Each has three levels, for 1, 2, and 3
-points, and at the third it becomes one of two things. What the next level changes is in
-bold. A skill that only fits another way to fight sleeps until its branch leads; the three
-new keys always work.
+Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
+three, and the second and third row open with 4 and 10 points in the branch. One skill in
+every second row is a new ability on key `6`, `7`, or `8`. Each skill has three levels, for 1,
+2, and 3 points, and at the third it becomes one of two things. Click on anything in the
+tree, and the panel beside it says what it does, with what the next level changes in bold.
+A skill that only fits another way to fight sleeps until its branch leads; the three new
+keys always work.
 
 A whole run reaches level 30 and earns 58 points, and each of the six champions one more.
 A single branch costs 54. Ring the bell in the hub to take all points back, or give

@@ -1,7 +1,9 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
+import {
+  chooseVictim, createCompanion, isActive, leftBehind, stepCompanions,
+} from '../src/game/companions.js';
 import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
 import { VERSION_LEVEL, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
 import {
@@ -196,6 +198,45 @@ test('beasts left in the last room are found, and fallen ones are not dragged al
   // The gate closes on anyone who is only just through it.
   const inTheGate = { x: 5, z: 9.6, down: false };
   assert.deepEqual(leftBehind([inside, outside, fallen, inTheGate], room, (beast) => beast), [outside, inTheGate]);
+});
+
+test('a wolf keeps biting whoever stands still, wherever that is', () => {
+  for (const [x, z] of [[0, 7], [3.7, 5.3], [-29.3, 41.7]]) {
+    const enemy = foe(x, z, { hp: 9999, maxHp: 9999, awake: true });
+    const { events, hero, kit, pass, state } = arena({ heroId: 'beastmaster' }, [enemy]);
+    for (const body of [hero, ...state.companions]) Object.assign(body, { x: x - 2, z: z - 6 });
+    pass(20);
+    const bites = events.filter(({ type, source }) => type === 'enemy-hit' && source === 'companion');
+    assert.ok(bites.length >= (20 / kit.companions.wolf.attackCooldown) * 0.8, `${bites.length} bites at (${x}, ${z})`);
+  }
+});
+
+test('a wolf in a fight goes back to nobody: it chases far, and leaps over what is in its way', () => {
+  const { companions: definitions } = arena({ heroId: 'beastmaster' }, []).kit;
+  const walk = ({ from, foes, isBlocked }) => {
+    const wolf = Object.assign(createCompanion('wolf', definitions.wolf), from);
+    const seen = [];
+    const host = {
+      positionOf: (entity) => entity,
+      move(companion, dx, dz) {
+        if (isBlocked) return 0;
+        companion.x += dx;
+        companion.z += dz;
+        return Math.hypot(dx, dz);
+      },
+      act() {}, strike() {}, someoneHurt: () => false,
+      leap: (companion, target) => { seen.push('leap'); Object.assign(companion, { x: target.x, z: target.z - 1 }); },
+      warp: (companion) => { seen.push('warp'); Object.assign(companion, { x: 0, z: 0 }); },
+    };
+    for (let step = 0; step < 60; step += 1) {
+      stepCompanions({ companions: [wolf], definitions, delta: 0.05, heroPosition: { x: 0, z: 0 }, focus: null, foes, host });
+    }
+    return seen;
+  };
+  const enemy = { x: 0, z: 10 };
+  assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [enemy] }), []);
+  assert.deepEqual(walk({ from: { x: 0, z: 3 }, foes: [enemy], isBlocked: true }), ['leap']);
+  assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [] }), ['warp'], 'with nobody left to fight');
 });
 
 test('the Berserker can take the most, and the Mage and the Beastmaster the least', () => {

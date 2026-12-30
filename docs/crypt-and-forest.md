@@ -124,7 +124,8 @@ chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`, and
 `style-beastmaster.js` know what the moves do. The branch with the most points leads
 (`styleBranch()`), and a hero without one fights with the `style` of the hero. Its nine
 skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the branch
-(`ROW_POINTS`). A skill with `onlyWith` sleeps while another branch leads, unless the hero
+(`ROW_POINTS`). One that brings an ability on a key cannot stand in the first row, because
+it would make the first few rooms too easy. A skill with `onlyWith` sleeps while another branch leads, unless the hero
 has one of the skills it names.
 
 `learned` is a list in the order things were learned, such as `['wildfire', 'wildfire',

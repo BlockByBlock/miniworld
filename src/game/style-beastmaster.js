@@ -12,7 +12,7 @@ const EPSILON = 1e-9;
 // How often the hero looks who is near.
 const LOOK_SECONDS = 0.1;
 // Animals that have gone wild live this many times as fast.
-const WILD_HASTE = 3;
+const WILD_HASTE = 2;
 const WOLVES = ['wolf', 'secondWolf', 'thirdWolf'];
 const TRAP_SECONDS = 0.12;
 const LOG_SECONDS = 0.3;

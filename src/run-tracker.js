@@ -3,7 +3,7 @@
 
 export const DEEDS_KEY = 'forgotten-crypt:deeds';
 export const RECAP_LIMIT = 8;
-export const SPEEDRUN_SECONDS = 1200;
+export const SPEEDRUN_SECONDS = 1500;
 export const INTERRUPT_DEED_TARGET = 3;
 const CHAMPION_DEED_TARGET = 6;
 
@@ -32,7 +32,7 @@ export const DEED_DEFS = Object.freeze([
   Object.freeze({
     id: 'speedrun',
     name: 'Swift Cryptwalker',
-    description: 'Finish a run in under 20 minutes.',
+    description: 'Finish a run in under 25 minutes.',
   }),
   Object.freeze({
     id: 'heroic_clear',

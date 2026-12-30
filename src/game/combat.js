@@ -105,7 +105,8 @@ export function createCombatState() {
 // companionHost    movement callbacks for stepCompanions()
 // placeCompanion(companion)  gives a new or returning companion its position
 // field            { moveHero(x, z), pushEnemy(enemy, dx, dz),
-//                    putCompanion(companion, x, z), runCompanion(companion, dx, dz) }
+//                    putCompanion(companion, x, z), runCompanion(companion, dx, dz),
+//                    isInRoom(companion) says whether it is in the room with the hero }
 //
 // A `cast` is one use of an ability: { slot, move, ability, power, echo }. `move`
 // says which one of the chain on key 1 it is, and `power` multiplies its damage. An echo
@@ -905,10 +906,16 @@ export function createCombat({
   }
 
   function revive() {
-    for (const companion of reviveCompanions(getState().companions)) {
-      placeCompanion(companion);
-      emit('companion-up', { companion });
-    }
+    reviveCompanions(getState().companions).forEach(standUp);
+  }
+
+  // Where it fell, unless the hero has left it behind.
+  function standUp(companion) {
+    const { x, z } = positionOf(companion);
+    const isInRoom = field.isInRoom(companion);
+    placeCompanion(companion);
+    if (isInRoom) field.putCompanion(companion, x, z);
+    emit('companion-up', { companion });
   }
 
   function callPack({ seconds, extraBeasts }) {
@@ -936,8 +943,7 @@ export function createCombat({
     for (const companion of getState().companions) {
       if (!companion.down || isGuest(companion) || kinds?.includes(companion.kind) === false) continue;
       getUp(companion, share);
-      placeCompanion(companion);
-      emit('companion-up', { companion });
+      standUp(companion);
     }
   }
 
@@ -947,15 +953,21 @@ export function createCombat({
     }
   }
 
+  // It lands beside its prey, not inside it.
+  function leapAt(companion, target) {
+    const { x, z } = positionOf(target);
+    emit('leapt', { companion, target });
+    field.putCompanion(companion, x, z);
+    field.runCompanion(companion, 0.9, 0.5);
+  }
+
   // They leap at somebody, and bite as they land.
   function sendBeasts(target, kinds, label) {
     focus = target;
     for (const companion of beasts()) {
       if (target.dead) return;
       if (!kinds.includes(companion.kind)) continue;
-      const { x, z } = positionOf(target);
-      emit('leapt', { companion, target });
-      field.putCompanion(companion, x, z);
+      leapAt(companion, target);
       companionStrike(companion, target, label);
     }
   }
@@ -1052,7 +1064,7 @@ export function createCombat({
       emit('companion-left', { companion });
     }
     host ??= {
-      ...companionHost, positionOf, strike: companionStrike, mend, someoneHurt,
+      ...companionHost, positionOf, leap: leapAt, strike: companionStrike, mend, someoneHurt,
     };
     stepCompanions({
       companions,

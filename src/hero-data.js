@@ -407,6 +407,8 @@ function checkSkill(path, skill, index, companions, errors) {
     errors.add(path, `needs ${VERSION_LEVEL - 1} levels, and ${VERSIONS} versions with one more each`);
     return false;
   }
+  // A key of its own is worth a few points first.
+  if (skill.row === 0 && levelsOf(skill).some((level) => level?.abilities)) errors.add(`${path}.row`, 'a skill on a key cannot be in the first row');
   // One that changes a style is of no use without it, and has to say so.
   if (levelsOf(skill).some(({ style }) => style) && !Array.isArray(skill.onlyWith)) {
     errors.add(`${path}.onlyWith`, 'has to say what it works with besides its own style');

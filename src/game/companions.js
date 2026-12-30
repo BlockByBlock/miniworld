@@ -17,6 +17,8 @@ const CATCH_UP_DISTANCE = 3.4;
 const WARP_DISTANCE = 11;
 const ENGAGE_DISTANCE = 12;
 const STUCK_SECONDS = 1.2;
+// Close enough. A last step can be so tiny that adding it to a position changes nothing.
+const ARRIVED = 0.02;
 // How much faster they run while they are wild.
 const WILD_PACE = 1.4;
 // A foe changes who it attacks only for someone clearly closer, so two targets
@@ -69,15 +71,13 @@ export function reviveCompanions(companions) {
   return revived;
 }
 
+export const stoodIn = (room, { x, z }) => zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
+
 // Companions that are not fully inside the room the hero just entered. The gate
 // has closed behind the hero, on top of anyone still in it, so the caller brings
 // them through.
 export function leftBehind(companions, room, positionOf) {
-  return companions.filter((companion) => {
-    if (companion.down) return false;
-    const { x, z } = positionOf(companion);
-    return !zoneContains(room, x, z, ROOM_ENTRY_CLEARANCE);
-  });
+  return companions.filter((companion) => !companion.down && !stoodIn(room, positionOf(companion)));
 }
 
 // Enemies attack whoever is closest. `victims` holds the hero and every active
@@ -124,6 +124,7 @@ function chooseCompanionTarget(isGuard, { self, hero, focus, foes, positionOf })
 // host.positionOf(entity)            -> { x, z }
 // host.move(companion, dx, dz)       moves with collisions, returns distance covered
 // host.warp(companion)               puts it beside the hero
+// host.leap(companion, target)       puts it beside its prey, over whatever is in the way
 // host.act(companion, name, target)  reports 'idle' | 'walk' | 'run' | 'attack'
 // host.strike(companion, target)     lands a hit
 // host.someoneHurt()                 whether a healer has anyone to heal
@@ -176,13 +177,15 @@ export function stepCompanions({
     const goal = target ? host.positionOf(target) : followPoint(heroPosition, self, slot);
     const distance = distanceBetween(self, goal);
     const fromHero = distanceBetween(self, heroPosition);
-    if (fromHero > WARP_DISTANCE || companion.stuck > STUCK_SECONDS) {
+    // Nobody leaves a fight to go back to the hero.
+    if (companion.stuck > STUCK_SECONDS || (!target && fromHero > WARP_DISTANCE)) {
       companion.stuck = 0;
-      host.warp(companion);
+      if (target) host.leap(companion, target);
+      else host.warp(companion);
       continue;
     }
     const stopAt = target ? definition.attackRange * 0.85 : 0.35;
-    if (distance <= stopAt) {
+    if (distance <= stopAt + ARRIVED) {
       companion.stuck = 0;
       if (target && companion.cooldown <= 0) {
         companion.cooldown = definition.attackCooldown;

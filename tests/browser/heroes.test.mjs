@@ -72,48 +72,62 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     await learn('the_bull').click({ force: true });
     assert.equal(await points.textContent(), 'Put 4 more points into Pack Leader first.');
     assert.deepEqual(await learned(), []);
-    await tile('the_alpha').click();
-    await learn('the_alpha').click();
+    await tile('second_wolf').click();
+    await learn('second_wolf').click();
     // What the next level changes stands out.
-    const next = page.locator('.skill-panel', { has: learn('the_alpha') }).locator('.skill-next');
+    const next = page.locator('.skill-panel', { has: learn('second_wolf') }).locator('.skill-next');
     assert.match(await next.textContent(), /^Level 2 /);
     assert.ok(await next.locator('b').count() > 0);
-    await learn('the_alpha').click();
+    await learn('second_wolf').click();
     // At the third level it becomes one of two things, and either has its own button.
     const endings = page.locator('button.skill-version');
     assert.equal(await endings.count(), 2);
     await endings.first().click({ force: true });
-    assert.equal(await points.textContent(), 'The next level of The Alpha costs 3 points.');
-    // It says so where the branches are stacked and the reader scrolled down, too.
+    assert.equal(await points.textContent(), 'The next level of Second Wolf costs 3 points.');
+    // It says so where there is no room for a fourth column and the reader scrolled down, too.
     const wide = page.viewportSize();
     await page.setViewportSize({ width: 760, height: 700 });
-    await page.locator('.skill-ultimate').first().click({ force: true });
+    await page.locator('.skill-ultimate').first().click();
     assert.equal(await points.textContent(), 'Unlocks at level 13, with 5 more points in Pack Leader.');
     assert.ok((await points.boundingBox()).y > 0, 'scrolled out of view');
     await page.setViewportSize(wide);
     // Points come back one level at a time.
-    await page.locator('[data-undo="the_alpha"]').click();
-    assert.deepEqual(await learned(), ['the_alpha']);
-    await learn('the_alpha').click();
-    assert.equal(await tile('the_alpha').locator('.is-filled').count(), 2);
+    await tile('second_wolf').click();
+    await page.locator('[data-undo="second_wolf"]').click();
+    assert.deepEqual(await learned(), ['second_wolf']);
+    await learn('second_wolf').click();
+    assert.equal(await tile('second_wolf').locator('.is-filled').count(), 2);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#hero-badge').textContent(), '1');
-    // The new ability is on the bar, and what is settled stays.
-    assert.ok((await game.view()).ready.includes('skill1'));
-    assert.equal(await page.locator('[data-ability="skill1"]').getAttribute('data-level'), '2');
-    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /as big as a house/);
+    // Four points in the first row, and the second one brings a new ability to the bar.
+    await page.keyboard.press('k');
+    await tile('up_again').click();
+    await learn('up_again').click();
+    await tile('the_alpha').click();
+    await learn('the_alpha').click({ force: true });
+    assert.equal(await points.textContent(), 'The Alpha costs 1 point.');
+    await page.keyboard.press('Escape');
+    // What is settled stays.
     await page.evaluate(() => {
-      window.__cryptTest.placeAt(-47, 5);
-      window.__cryptTest.clearRoom();
+      for (const z of [5, -8]) {
+        window.__cryptTest.placeAt(-47, z);
+        window.__cryptTest.clearRoom();
+      }
     });
     await game.frames(4);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-undo').count(), 0);
-    await page.locator('[data-version="the_alpha.pack_of_giants"]').click();
-    assert.deepEqual(await learned(), ['the_alpha', 'the_alpha', 'the_alpha.pack_of_giants']);
+    await tile('second_wolf').click();
+    await page.locator('[data-version="second_wolf.third_wolf"]').click();
+    assert.deepEqual(await learned(), ['second_wolf', 'second_wolf', 'up_again', 'second_wolf.third_wolf']);
     assert.equal(await endings.count(), 0, 'the other one is gone');
     assert.equal(await page.locator('.skill-undo').count(), 1);
+    await tile('the_alpha').click();
+    await learn('the_alpha').click();
     await page.keyboard.press('Escape');
+    assert.ok((await game.view()).ready.includes('skill1'));
+    assert.equal(await page.locator('[data-ability="skill1"]').getAttribute('data-level'), '1');
+    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /as big as a house/);
 
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
@@ -245,25 +259,39 @@ test('a branch in rows opens step by step, and key 1 shows the next move of its 
     const tile = (id) => page.locator(`[data-tile="${id}"]`);
     const learn = (id) => page.locator(`[data-learn="${id}"]`);
     await page.keyboard.press('k');
-    // A click on a skill shows it, and only the button below learns it.
-    await tile('head_start').click();
+    // A click on a skill shows it, and only the button beside the branches learns it.
+    const wide = page.viewportSize();
+    for (const [width, height] of [[1440, 900], [1280, 720], [820, 700]]) {
+      await page.setViewportSize({ width, height });
+      await tile('rock_hard').click();
+      const [button, scrolled] = [await learn('rock_hard').boundingBox(), await page.locator('.hero-shell').evaluate(({ scrollTop }) => scrollTop)];
+      assert.ok(button.y > 0 && button.y + button.height <= height && scrolled === 0, `the button is out of view at ${width} by ${height}`);
+    }
+    await page.setViewportSize(wide);
+    // The way to fight and the ultimate of a branch are explained there, too.
+    const panel = page.locator('.skill-panel');
+    await page.locator('.hero-branch-name', { hasText: 'Thrower' }).click();
+    assert.match(await panel.textContent(), /key 1.*Thrower/i);
+    await page.locator('.skill-ultimate', { hasText: 'World Breaker' }).click();
+    assert.match(await panel.textContent(), /key R.*World Breaker.*Unlocks at level 13/i);
+    await tile('boulder').click();
     assert.deepEqual(await learned(), []);
-    await learn('head_start').click({ force: true });
+    await learn('boulder').click({ force: true });
     assert.equal(await page.locator('.hero-points').textContent(), 'Put 4 more points into Earthshaker first.');
     await tile('rock_hard').click();
     await learn('rock_hard').click();
     await learn('rock_hard').click();
     // The third level is one of two things, each with a button of its own.
     assert.equal(await page.locator('button.skill-version').count(), 2);
-    await tile('boulder').click();
-    await learn('boulder').click();
     await tile('head_start').click();
     await learn('head_start').click();
-    assert.deepEqual(await learned(), ['rock_hard', 'rock_hard', 'boulder', 'head_start']);
+    await tile('boulder').click();
+    await learn('boulder').click();
+    assert.deepEqual(await learned(), ['rock_hard', 'rock_hard', 'head_start', 'boulder']);
     assert.match(await page.locator('.hero-branch', { has: tile('rock_hard') }).locator('h4').textContent(), /5 points/);
     // What kept the row open takes along whoever stands in it.
-    await tile('boulder').click();
-    await page.locator('[data-undo="boulder"]').click();
+    await tile('head_start').click();
+    await page.locator('[data-undo="head_start"]').click();
     assert.deepEqual(await learned(), ['rock_hard', 'rock_hard']);
     await page.keyboard.press('Escape');
 
@@ -354,7 +382,7 @@ test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 
 
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'knight', 'iron_giant');
+    const game = await enterWith(page, origin, 'knight', 'big_shield', 'big_shield', 'walking_fortress', 'iron_giant');
     await page.keyboard.press('e');
     await game.frames(1);
     await page.keyboard.press('7');
@@ -420,7 +448,7 @@ test('with two branches open, a click unlocks one and the other goes dark', { ti
     }
     assert.match((await game.view()).toast, /the bell gives back/i);
     const learned = await page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), [
-      'second_wolf', 'up_again', 'the_alpha', 'poison_bolts', 'watch_your_step', 'the_big_net',
+      'second_wolf', 'up_again', 'never_enough', 'poison_bolts', 'watch_your_step', 'good_dog',
     ].flatMap((id) => [id, id]));
     assert.ok(learned.every(Boolean), `learned ${learned}`);
     await page.keyboard.press('r');
