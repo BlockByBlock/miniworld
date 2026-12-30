@@ -61,7 +61,7 @@ npm run dev
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
 Target in Ravenrest Village to test abilities and live DPS first), press `K` to
-choose a hero and optionally turn on **Heroic Crypt** (`+75%` foe HP, `+50%`
+choose a hero and optionally turn on **Heroic Crypt** (`+20%` foe HP, `+20%`
 foe damage, and `+50%` experience), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move around, drag with the mouse to orbit
 the view, and scroll to zoom. Press a number key or click the matching

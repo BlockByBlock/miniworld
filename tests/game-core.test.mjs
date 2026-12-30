@@ -256,19 +256,22 @@ test('a wing leads back to the hub through a gate that opens only from its far e
   assert.equal(core.openGate('west-return').ok, true, 'from now on it works both ways');
 });
 
-test('the wing left for last is stronger, whichever it is', () => {
-  for (const [first, second] of [['west', 'eastGate'], ['east', 'westGate']]) {
-    const core = freshCore();
-    const before = guardiansIn(core, second);
-    const other = guardiansIn(core, 'northHall');
-    claimSeal(core, first);
-    const after = guardiansIn(core, second);
-    after.forEach(({ maxHp, hp }, index) => {
-      assert.equal(maxHp, Math.round(before[index].maxHp * 1.3));
-      assert.equal(hp, maxHp);
-    });
-    assert.deepEqual(guardiansIn(core, 'northHall').map(({ maxHp }) => maxHp), other.map(({ maxHp }) => maxHp));
-  }
+test('enemies grow with the hero, but only when the hero walks in', () => {
+  const core = freshCore();
+  const healthIn = (roomId) => core.describe().enemies.filter((enemy) => enemy.roomId === roomId).map(({ maxHp }) => maxHp);
+  const [guards, last] = ['eastGate', 'ravenSquare'].map(healthIn);
+  claimSeal(core, 'west');
+  assert.ok(core.describe().hero.level >= 5);
+  assert.deepEqual(healthIn('eastGate'), guards, 'not before the hero has moved on');
+  core.moveTo(-21, -3);
+  core.openGate('west-return');
+  core.moveTo(-9, -3);
+  assert.ok(healthIn('eastGate').every((maxHp, index) => maxHp > guards[index] * 1.3));
+  assert.ok(guardiansIn(core, 'eastGate').every(({ hp, maxHp }) => hp === maxHp));
+  assert.deepEqual(healthIn('ravenSquare'), last, 'the last fight is always the same');
+  const saved = core.saveCheckpoint();
+  core.loadCheckpoint(saved);
+  assert.deepEqual(core.saveCheckpoint(), saved);
 });
 
 test('the stairs to the forest open with the Warden\'s spoils, and lead both ways', () => {
@@ -436,7 +439,6 @@ test('full delve: New Game to victory via the shared delve route', async () => {
   assert.ok(core.describe().hero.pointsLeft > hero.pointsLeft && core.describe().hero.learned.length < hero.learned.length);
   assert.equal(core.takeBackSkill('nonsense').reason, 'not-learned');
 
-  // How strong the living are depends on the seals.
   const allDead = (state) => { for (const enemy of state.enemies) enemy.dead = true; };
   const reopen = (state, id) => { state.chests.find((chest) => chest.id === id).opened = false; };
   const stir = (roomId) => (state) => {
@@ -757,7 +759,7 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.setDifficulty('heroic').ok, true);
   assert.equal(core.describe().difficulty, 'heroic');
   const heroicHp = core.describe().enemies.find((e) => e.id === 'westGate:0').maxHp;
-  assert.equal(heroicHp, Math.round(standardHp * 1.75));
+  assert.ok(Math.abs(heroicHp - standardHp * WORLD_DATA.difficulties.heroic.enemyHpMult) <= 1);
 
   enterDungeon(core);
   assert.equal(core.setDifficulty('standard').ok, false);

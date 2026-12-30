@@ -308,22 +308,41 @@ export function difficultyMultipliers(difficultyId, difficulties) {
   };
 }
 
-// --- Ordinary enemies -------------------------------------------------------
+// --- How enemies grow -------------------------------------------------------
 
-// From this level on the hero has the skills to deal with more.
-const FOES_WAKE_LEVEL = 5;
+// What an enemy's numbers in `enemyProfiles` are multiplied by, for a hero of some
+// levels, and in between for those between them. `hp` is its health, `fury` how hard it
+// hits the hero, and `might` how hard it hits a beast, whose health never grows, and how
+// much it heals. The first levels are for learning.
+const GROWTH = {
+  ordinary: {
+    hp: [[1, 0.85], [4, 1.1], [7, 2.5], [30, 11.7]],
+    fury: [[1, 1], [4, 1.05], [7, 4], [30, 6.4]],
+    might: [[1, 1], [4, 1.05], [9, 1.4], [30, 5]],
+  },
+  boss: {
+    hp: [[1, 1.2], [5, 1.6], [9, 2.4], [30, 6.9]],
+    fury: [[1, 1.35], [5, 1.5], [9, 2.1], [30, 5]],
+    might: [[1, 1.15], [10, 1.4], [30, 3.65]],
+  },
+};
+// From this level on, ordinary enemies attack more often, too.
+const HASTE_LEVEL = 5;
 
-// How much harder an ordinary enemy hits a hero of this level: half as hard again at
-// level 5, and twice as hard after that. From level 13 it falls back to one and a half,
-// because the `might` of the rooms has grown by then. Bosses hit hard enough.
-export function foeFury(foe, level = 1) {
-  if (!foe || foe.boss || level < FOES_WAKE_LEVEL) return 1;
-  if (level === FOES_WAKE_LEVEL) return 1.5;
-  return Math.max(1.5, Math.min(2, 2 - (level - 12) / 6));
+function valueAt(points, level) {
+  const next = points.findIndex(([at]) => at >= level);
+  if (next < 0) return points.at(-1)[1];
+  if (next === 0) return points[0][1];
+  const [[from, low], [to, high]] = [points[next - 1], points[next]];
+  return low + ((high - low) * (level - from)) / (to - from);
 }
 
-// How much sooner it attacks again. The warning before a blow stays as long as it was.
-export const foeHaste = (foe, level = 1) => (foe.boss || level < FOES_WAKE_LEVEL ? 1 : 1.25);
+export function foeGrowth(isBoss, level) {
+  const { hp, fury, might } = GROWTH[isBoss ? 'boss' : 'ordinary'];
+  return {
+    hp: valueAt(hp, level), fury: valueAt(fury, level), might: valueAt(might, level), haste: !isBoss && level >= HASTE_LEVEL ? 1.25 : 1,
+  };
+}
 
 // --- Run objectives / win condition --------------------------------------
 

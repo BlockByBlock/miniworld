@@ -195,7 +195,7 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
     assert.equal(difficulty, 'heroic');
     const { enemyHpMult } = WORLD_DATA.difficulties.heroic;
     enemies.forEach(({ id, maxHp }, index) => {
-      assert.equal(maxHp, Math.round(standard[index].maxHp * enemyHpMult), `${id} is not tougher`);
+      assert.ok(Math.abs(maxHp - standard[index].maxHp * enemyHpMult) <= 1, `${id} is not tougher`);
     });
     assert.match(await page.locator('#player-status').textContent(), /HEROIC/);
     assert.equal(await page.evaluate(() => window.__cryptTest.setDifficulty('standard').ok), false);

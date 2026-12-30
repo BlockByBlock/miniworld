@@ -12,7 +12,6 @@ import {
 import {
   SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
 } from './statuses.js';
-import { foeHaste } from './world-rules.js';
 
 export const MOVE_TYPES = Object.freeze([
   'circle', 'line', 'ring', 'burst', 'leap', 'charge', 'blink', 'summon', 'heal', 'shield',
@@ -60,7 +59,10 @@ export function createFoeState(spawn, profile) {
     dormant: (spawn.wave ?? 1) > 1 || Boolean(spawn.calledBy),
     shield: 0,
     maxShield: 0,
+    // See setStrength().
     might: 1,
+    fury: 1,
+    haste: 1,
     phase: 0,
     attackCooldown: 0,
     attackLock: 0,
@@ -72,7 +74,7 @@ export function createFoeState(spawn, profile) {
   };
 }
 
-// getState()       { currentRoomId, companions, playerHp, level }
+// getState()       { currentRoomId, companions, playerHp }
 // profiles         world.json enemyProfiles
 // boundsOf(roomId) { minX, maxX, minZ, maxZ }
 // trapsIn(roomId)  what lies in wait in a room's floor
@@ -394,7 +396,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     for (const [index, move] of (profile.moves ?? []).entries()) {
       if (foe.moveTimers[index] > 0 || !tryMove(foe, move, victim, distance)) continue;
       // Healing and calling for help take as long as ever.
-      foe.moveTimers[index] = move.cooldown / (move.damage ? foeHaste(foe, getState().level) : 1);
+      foe.moveTimers[index] = move.cooldown / (move.damage ? foe.haste : 1);
       return;
     }
     const speed = profile.speed * swift;
@@ -412,7 +414,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
         kind: 'melee', victim, label: profile.blow ?? 'STRIKE', damage: profile.damage,
         duration: profile.windup, remaining: profile.windup, interruptible: false,
       };
-      foe.attackCooldown = profile.attackCooldown / swift / foeHaste(foe, getState().level);
+      foe.attackCooldown = profile.attackCooldown / swift / foe.haste;
       foe.attackLock = profile.windup + 0.38;
       host.act(foe, 'strike', { landsIn: profile.windup });
       return;

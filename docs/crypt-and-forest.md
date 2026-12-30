@@ -76,8 +76,8 @@ Nobody has to sit on a throne: the crown only has to be whole and with the Warde
 The gate to the square opens once the yard, the market, and the forge are clear. A tale
 with a `gift` is somebody who hides in one of them. As soon as that room is clear they
 come out and help for the rest of the night, whether or not the hero speaks with them:
-12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). Like the
-strength of the wings, that follows from who is still standing, so nothing is stored.
+12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). That
+follows from who is still standing, so nothing is stored.
 
 `storyRole` and `storyStep` in the shared rules decide who in the village matters next
 and what talking to them does. What people in the village say is in `src/main.js`, and a
@@ -107,15 +107,16 @@ level 30, and every level gives two points (`pointsPerLevel`): 10 by the first s
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
 champions adds one more.
 
-Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with. A
-room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
-they deal. Both rise along the way.
+Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
 
-From level 5 on, ordinary enemies also hit the hero harder and attack a quarter more often
-(`foeFury()` and `foeHaste()` in `src/game/world-rules.js`): twice as hard until level 12,
-and one and a half times from level 15, where `might` has grown. Without that, a hero
-outgrows them halfway through the crypt. Bosses, champions, traps, and what hits a beast
-stay out of it.
+Enemies grow with the hero. `foeGrowth()` in `src/game/world-rules.js` says what the numbers
+in `enemyProfiles` are multiplied by at every level, for ordinary enemies and for bosses:
+their health, what a blow costs the hero, and what it costs a beast, whose health never
+grows. The first four levels are gentle, and from the fifth ordinary enemies attack a
+quarter more often. An enemy takes its strength from the hero's level at the moment the
+hero walks into a room, so nobody grows in the middle of a fight. That also makes the
+second wing harder than the first, whichever it is. A room with a `strength` (health) and a
+`might` (damage) of its own does not grow. Only the last one, the Well Square, has them.
 
 A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
 which the hero picks one. Every level only names what it changes about the one before. The

@@ -730,11 +730,12 @@ function syncDifficultyUi() {
   difficultyButton.disabled = locked;
 }
 
-// Difficulty, and the wing left for last, make enemies tougher.
-function refreshStrength() {
-  for (const enemy of enemies) {
-    if (!enemy.dead) setStrength(enemy, enemy, foeStrength(WORLD_DATA, enemy.roomId, state));
-  }
+// Enemies grow with the hero, but only when the hero comes into a room, and never in
+// the middle of a fight.
+function growFoes() {
+  const choice = { difficulty: state.difficulty, foeLevel: heroProgress().level };
+  // The dead as well, because some of them can be called again.
+  for (const enemy of enemies) setStrength(enemy, enemy, foeStrength(WORLD_DATA, enemy, choice));
 }
 
 function setDifficulty(difficultyId) {
@@ -747,7 +748,7 @@ function setDifficulty(difficultyId) {
     return { ok: false, reason: `Unknown difficulty "${difficultyId}".` };
   }
   state.difficulty = difficultyId;
-  refreshStrength();
+  growFoes();
   syncDifficultyUi();
   heroScreen?.refresh();
   const def = WORLD_DATA.difficulties[difficultyId];
@@ -1588,7 +1589,7 @@ function* buildJourney(journey) {
   }
   areAllCompanionsBuilt = true;
   yield* buildFoes(journey);
-  refreshStrength();
+  growFoes();
   yield BUILD_PARTS.light;
   for (const region of JOURNEY_REGIONS[journey]) {
     const roots = zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id));
@@ -1902,10 +1903,11 @@ function arriveInDungeon(checkpoint = null) {
   if (checkpoint) {
     applyRunProgress(checkpoint);
     applyJourneyProgress(checkpoint);
-  } else {
-    if (isNewRun) state.signatureUnlocked = false;
-    refreshStrength();
+  } else if (isNewRun) {
+    state.signatureUnlocked = false;
   }
+  // Once it is known who has fallen, and so what level the hero is.
+  growFoes();
   growToLevel(checkpoint?.playerHp);
   combat.resetCompanions();
   syncHeroPresentation();
@@ -1933,7 +1935,7 @@ function arriveInDungeon(checkpoint = null) {
   } else {
     showDialogue('Ranger Rowan', `Wren went down there and never came back, ${kit.hero.name}, and the dead have walked ever since. End the Warden, and it stops.`, 7000);
     setToast(state.difficulty === 'heroic'
-      ? 'Entered the Heroic Crypt (+75% foe HP, +50% damage).'
+      ? 'Entered the Heroic Crypt (+20% foe HP, +20% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
   }
   saveCheckpoint();
@@ -2111,7 +2113,6 @@ function applyRunProgress(checkpoint) {
   state.combat.charge = checkpoint.charge ?? 0;
   Object.assign(state.seals, checkpoint.seals);
   applyHeroChoice(heroChoiceFromCheckpoint(checkpoint, WORLD_DATA));
-  refreshStrength();
   for (const kind of GEAR_KINDS) state.gear[kind] = checkpoint.gear[kind];
   state.drafts = checkpoint.drafts;
   refreshGear();
@@ -2238,7 +2239,7 @@ function talkToTownNpc(npc) {
   }
   showDialogue(
     npc.name,
-    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+75% foe HP, +50% damage) before Rowan opens the trail.',
+    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+20% foe HP, +20% damage) before Rowan opens the trail.',
     6000,
     [{
       id: 'toggle-heroic',
@@ -2306,6 +2307,7 @@ function updateProgression() {
     traversedGate.toRoomId = null;
   }
   state.currentRoomId = transition.roomId;
+  growFoes();
   gateFrames.mountAll(state.gates, transition.roomId);
   state.discoveredRooms.add(transition.roomId);
   areaName.textContent = transition.label;
@@ -4586,7 +4588,6 @@ function openChest(chest) {
   spellShow.unsealed(chest.position, chest.kind === 'archive' ? 0x9a5cff : 0xe09020);
   applyChestRewards(state, chest);
   if (chest.kind === 'seal') {
-    refreshStrength();
     syncHeroPresentation();
     spawnCombatText(chest.position, `${chest.branch.toUpperCase()} SEAL`, '#f2cf7c', 1.8);
     setToast(hasBranchSeals(state.seals)
@@ -4666,6 +4667,7 @@ function takePassage(passage) {
   camera.position.z += z - fromZ;
   controls.target.set(x, 0.8, z);
   state.currentRoomId = roomId;
+  growFoes();
   state.currentZoneId = roomId;
   state.discoveredRooms.add(roomId);
   gateFrames.mountAll(state.gates, roomId);
