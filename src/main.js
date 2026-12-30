@@ -127,7 +127,7 @@ import {
 import { pointAlong } from './game/lines.js';
 import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
-  ULTIMATE_LEVEL, canLearnMore, choosesPath, couldOpenAnother, findSkill, learnBlock, openUltimates, pathLevel, pathOf, pathTaken, pointsLeft as pointsLeftFor,
+  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, formKey, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
   leastForUltimate, progressFrom, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './game/skill-tree.js';
 import {
@@ -777,9 +777,7 @@ function heroProgress() {
 const pointsLeft = () => pointsLeftFor(kit.hero, state.learned, heroProgress().points);
 // Which of the three ultimates could be unlocked right now.
 const ultimatesOpen = () => (isRunUnderWay(state) ? openUltimates(kit.hero, { ...state, level: heroProgress().level }) : []);
-const skillsLearned = () => new Set(state.learned.map((entry) => findSkill(kit.hero, entry)?.id).filter(Boolean)).size;
-// What a side to fight on brings no longer costs anything, so only skills have levels.
-const levelsLearned = () => state.learned.filter((entry) => findSkill(kit.hero, entry)).length;
+const skillsLearned = () => new Set(state.learned.map((entry) => findSkill(kit.hero, entry)?.id ?? entry)).size;
 
 // What key R shows when it is time for an ultimate, and there is none yet.
 const NO_ULTIMATE_YET = Object.freeze({
@@ -825,10 +823,9 @@ function syncHeroPresentation() {
   syncFormSlots();
   // One point may be left over that is not enough for anything.
   const left = canLearnMore(kit.hero, { learned: state.learned, points: progress.points }) ? pointsLeft() : 0;
-  const isAtFork = isRunUnderWay(state) && choosesPath(kit.hero, { learned: state.learned, level: progress.level });
   heroButtonLabel.textContent = kit.hero.name;
-  heroBadge.classList.toggle('is-hidden', left === 0 && !isAtFork);
-  heroBadge.textContent = left > 0 ? left : '!';
+  heroBadge.classList.toggle('is-hidden', left === 0);
+  heroBadge.textContent = left;
   heroButton.setAttribute('aria-label', left > 0
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
@@ -845,12 +842,13 @@ function syncFormSlots() {
     const isNow = kit.form?.body === form.body;
     const { name } = kit.hero.forms[form.body];
     slot.dataset.form = form.body;
-    slot.dataset.key = form.key;
-    slot.querySelector('kbd').textContent = form.key;
+    const key = formKey(kit.hero, state.learned, form);
+    slot.dataset.key = key;
+    slot.querySelector('kbd').textContent = key;
     showAbility(slot, {
       name: isNow ? kit.hero.name : name, icon: isNow ? 'human' : form.body, color: kit.hero.color, description: isNow ? 'Back to two feet.' : `Turn into the ${name.toLowerCase()}.`,
     });
-    setLabel(slot, `${isNow ? 'Back to two feet' : `Turn into the ${name.toLowerCase()}`}. Press ${form.key}.`);
+    setLabel(slot, `${isNow ? 'Back to two feet' : `Turn into the ${name.toLowerCase()}`}. Press ${key}.`);
   });
 }
 
@@ -977,13 +975,15 @@ function changeSkills(learned) {
 // `entry` is a skill, or one of its versions. See skill-tree.js.
 function learnSkill(entry) {
   if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-  const { points, level } = heroProgress();
-  const reason = learnBlock(kit.hero, { learned: state.learned, points, level }, entry);
+  const { points } = heroProgress();
+  const reason = learnBlock(kit.hero, { learned: state.learned, points }, entry);
   if (reason) return { ok: false, reason };
   changeSkills([...state.learned, entry]);
   playSfx('earned');
   spellShow.earned(player.root.position, kit.hero.color);
-  return { ok: true, skillId: entry, level: skillLevel(state.learned, pathOf(kit.hero, entry) ? entry : findSkill(kit.hero, entry).id) };
+  const form = formOf(kit.hero, entry);
+  if (form && hasForm(state.learned, form)) queueToast(`You can become a ${kit.hero.forms[entry].name} now: press ${formKey(kit.hero, state.learned, form)}.`, 4200);
+  return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }
 
 // The one ultimate of this run. It is ready at once, and goes off for show as soon
@@ -3808,11 +3808,6 @@ const COMBAT_EFFECTS = {
     spellShow.leveledUp(player.root.position, kit.hero.color);
     playSfx('level-up');
     spawnCombatText(player.root.position, `LEVEL ${level}`, '#ffe08a', player.height + 1.5, 'boss');
-    const isAtFork = choosesPath(kit.hero, { learned: state.learned, level });
-    const fresh = combat.formsNow().find((form) => form.level === level);
-    if (isAtFork && level === pathLevel(kit.hero)) queueToast('Choose a side now, and become its animal: press K.', 4200);
-    else if (fresh) queueToast(`You can become a ${kit.hero.forms[fresh.body].name} now: press ${fresh.key}.`, 4200);
-    else if (pathTaken(kit.hero, state.learned)?.path.ultimateAt === level) queueToast(`As an animal you can become a ${pathTaken(kit.hero, state.learned).ultimate.name} now: press ${SLOT_KEYS.ultimate}.`, 4200);
     queueToast(`Level ${level}. ${left === 1 ? 'You have a skill point' : `You have ${left} skill points`} to spend: press K.`, 3800);
     syncHeroPresentation();
     updateProgressUi();
@@ -4900,7 +4895,7 @@ function finishRun(success) {
   showSummary([
     ['Hero', kit.hero.name],
     ['Level', heroProgress().level],
-    ['Skills learned', `${skillsLearned()} (${levelsLearned()} levels)`],
+    ['Skills learned', `${skillsLearned()} (${state.learned.length} levels)`],
     ['Difficulty', difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name],
     ['Delve Time', stats.complete ? formatDuration(stats.durationSeconds) : 'Unknown'],
     ['Damage Dealt', stats.damageDealt],
@@ -5117,7 +5112,10 @@ function onKeyDown(event) {
     if (event.code === 'Space' && target.closest('button, a[href], [role="button"]')) return;
   }
   initAudio();
-  const form = combat.formsNow().find(({ key }) => event.code === `Digit${key}` || event.code === `Numpad${key}`);
+  const form = combat.formsNow().find((one) => {
+    const key = formKey(kit.hero, state.learned, one);
+    return event.code === `Digit${key}` || event.code === `Numpad${key}`;
+  });
   if (form) {
     if (!event.repeat) useForm(form.body);
     event.preventDefault();

@@ -15,7 +15,8 @@ import { createLasting } from './lasting.js';
 import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, turnToward,
 } from './lines.js';
-import { formsOpen, needsTarget } from './heroes.js';
+import { needsTarget } from './heroes.js';
+import { formsOpen } from './skill-tree.js';
 import {
   WOUNDS, advanceWound, clearStatuses, exposureOf, wound,
 } from './statuses.js';
@@ -858,8 +859,8 @@ export function createCombat({
     addStartingCompanions();
   }
 
-  // The animals the hero can turn into by now.
-  const formsNow = () => formsOpen(getKit().hero, getState().learned ?? [], getState().level);
+  // The animals the hero has learned to turn into.
+  const formsNow = () => formsOpen(getKit().hero, getState().learned ?? []);
 
   // Why the hero cannot take this shape right now, or null when they can.
   function changeBlock(body) {

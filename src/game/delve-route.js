@@ -11,7 +11,7 @@ import { isInside } from './foes.js';
 import { verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { learnBlock, nextEntries, openUltimates, pathTaken, skillLevel } from './skill-tree.js';
+import { formsOpen, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -129,6 +129,14 @@ export function worthUsing(ability, distance) {
 // skill becomes.
 export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
   for (const index of branches) {
+    const { forms } = hero.tree[index];
+    if (forms) {
+      // One side is enough for anybody.
+      const other = hero.tree.some((branch) => branch.forms && branch.forms !== forms && skillLevel(learned, branch.forms[0].body) > 0);
+      const next = other ? null : forms.find(({ body }) => learnBlock(hero, { learned, points: Infinity }, body) === null);
+      if (next) return learnBlock(hero, { learned, points }, next.body) === null ? next.body : null;
+      continue;
+    }
     const open = hero.tree[index].skills
       .map((skill) => {
         const entries = nextEntries(learned, skill);
@@ -147,15 +155,7 @@ export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
   return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
 }
 
-// A side with animals to turn into costs nothing, and belongs to whoever wants it first.
-export function chooseSide(core, { branches = [0] } = {}) {
-  const { hero } = core.describe();
-  const { path } = WORLD_DATA.heroes.roster[hero.id].tree[branches[0]];
-  if (path) core.learnSkill(path.id);
-}
-
 export function spendPoints(core, plan) {
-  chooseSide(core, plan);
   for (;;) {
     const { hero } = core.describe();
     const entry = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
@@ -210,7 +210,7 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
   let kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, combat: core.describe().effects });
-  const forms = (pathTaken(kit.hero, grown.learned)?.forms ?? []).filter(({ level }) => level <= grown.level);
+  const forms = formsOpen(kit.hero, grown.learned);
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     const view = core.describe();

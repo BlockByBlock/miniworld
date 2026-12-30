@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, findUltimate, isAsleep, normalizeLearned, pathTaken, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, then what a run
@@ -121,21 +121,8 @@ function chainOf(attack, moves) {
     .map(([id, { at, ...move }]) => ({ ...attack, ...move, id }));
 }
 
-// The animals a hero can turn into at this level: those of the path they chose, each from
-// a level of its own on.
-export const formsOpen = (hero, learned, level) => (pathTaken(hero, learned)?.forms ?? []).filter((form) => form.level <= level);
-
-// Every body a path has: the animals on their keys, and the great one of its ultimate.
+// Every body a side has: the animals on their keys, and the great one of its ultimate.
 export const bodiesOf = ({ forms = [], great }) => (great ? [...forms, great] : forms);
-
-// Every animal has the ultimate of its path, which comes by itself. On two feet it is the
-// one the hero has unlocked, or else that of the path as well.
-function ultimateOf(hero, { learned, level, ultimateId, path, form }) {
-  if (form && form === path.great) return path.ultimate;
-  if (!form && ultimateId) return findUltimate(hero, ultimateId);
-  const taken = form ? path : pathTaken(hero, learned);
-  return taken && level >= taken.path.ultimateAt ? taken.ultimate : null;
-}
 
 // What key 1 of an animal starts from, because nothing of the hero's own is in its blow.
 const barePaws = ({ name, text }) => ({ name, description: text });
@@ -148,9 +135,9 @@ export function resolveKit(heroes, choice) {
   const growth = growthAt(heroes, level);
   const hero = heroes.roster[heroId];
   const animal = choice.animal ?? choice.combat?.animal ?? null;
-  const path = animal && hero.tree.find((entry) => bodiesOf(entry).some(({ body }) => body === animal));
-  const form = path ? bodiesOf(path).find(({ body }) => body === animal) : null;
-  const branch = form ? path : styleBranch(hero, learned);
+  const side = animal && hero.tree.find((entry) => bodiesOf(entry).some(({ body }) => body === animal));
+  const form = side ? bodiesOf(side).find(({ body }) => body === animal) : null;
+  const branch = form ? side : styleBranch(hero, learned);
   // An animal knows nothing of what the hero learned with two hands.
   const known = (form ? [] : hero.tree).flatMap(({ skills }) => skills)
     .filter(({ id }) => skillLevel(learned, id) > 0)
@@ -163,7 +150,8 @@ export function resolveKit(heroes, choice) {
   // skill changes it.
   const abilities = form ? { attack: barePaws(branch.style), heal: heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
   for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
-  const great = ultimateOf(hero, { learned, level, ultimateId, path, form });
+  // The same one in every body.
+  const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
   if (great) abilities.ultimate = great;
   let sheet = {
     abilities, passives: form ? (form.traits ?? []).reduce((all, trait) => merge(all, trait.passives), {}) : hero.passives ?? {}, companionStats: {}, style: form?.style?.moves ? form.style : (branch ?? hero).style,

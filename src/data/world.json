@@ -4544,7 +4544,7 @@
         },
         "style": {
           "name": "Wild Magic",
-          "text": "Thorn, thorn, and brambles. A thorn hits for {moves.thorn1.damage} damage, and the brambles everyone around your enemy for {moves.brambles.damage}. At level 4 you choose a side, and can turn into its animal.",
+          "text": "Thorn, thorn, and brambles. A thorn hits for {moves.thorn1.damage} damage, and the brambles everyone around your enemy for {moves.brambles.damage}. With one skill point you can turn into an animal.",
           "moves": {
             "thorn1": {
               "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
@@ -4619,7 +4619,7 @@
             ]
           },
           {
-            "name": "Predator", "path": { "id": "predator", "ultimateAt": 13 },
+            "name": "Predator",
             "great": {
               "body": "trex", "maxHpPct": 0.6,
               "style": {
@@ -4685,7 +4685,7 @@
             },
             "forms": [
               {
-                "body": "wolf", "level": 4, "key": "7", "maxHpPct": 0.35, "damagePct": 0.4,
+                "body": "wolf", "cost": 1, "maxHpPct": 0.35, "damagePct": 0.4,
                 "abilities": {
                   "interrupt": {
                     "name": "Pack Howl", "short": "Howl", "kind": "cry", "icon": "packHowl", "color": "#cfe4ff",
@@ -4728,7 +4728,7 @@
                 ]
               },
               {
-                "body": "raptor", "level": 8, "key": "8", "maxHpPct": 0.45, "damagePct": 0.3,
+                "body": "raptor", "cost": 8, "maxHpPct": 0.45, "damagePct": 0.3,
                 "style": {
                   "name": "Raptor",
                   "text": "Claw, claw, and a tearing bite. A claw hits everyone in front of you for {moves.claw1.damage} damage. The bite deals {moves.tear.damage} to your enemy, and {moves.tear.bleed.damage} more as it bleeds.",
@@ -4830,7 +4830,7 @@
             "skills": []
           },
           {
-            "name": "Guardian", "path": { "id": "guardian", "ultimateAt": 13 },
+            "name": "Guardian",
             "great": {
               "body": "stegosaurus", "maxHpPct": 0.8,
               "style": {
@@ -4891,7 +4891,7 @@
             },
             "forms": [
               {
-                "body": "bull", "level": 4, "key": "7", "maxHpPct": 0.7, "damagePct": 0.35, "armorPct": 0.1,
+                "body": "bull", "cost": 1, "maxHpPct": 0.7, "damagePct": 0.35, "armorPct": 0.1,
                 "abilities": {
                   "interrupt": {
                     "name": "Hoof Stomp", "short": "Stomp", "kind": "burst", "icon": "hoofStomp", "color": "#e8d0a0",
@@ -4935,7 +4935,7 @@
                 ]
               },
               {
-                "body": "triceratops", "level": 8, "key": "8", "maxHpPct": 0.7, "damagePct": 0.3, "armorPct": 0.1,
+                "body": "triceratops", "cost": 8, "maxHpPct": 0.7, "damagePct": 0.3, "armorPct": 0.1,
                 "style": {
                   "name": "Triceratops",
                   "text": "Headbutt, headbutt, Heavy Headbutt. A headbutt hits everyone in front of you for {moves.butt1.damage} damage, and the heavy one for {moves.heavy.damage}.",

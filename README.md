@@ -87,20 +87,20 @@ The hero is locked once a run starts. Key `5` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
 Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts fresh.
 
-The Druid (100) starts on two feet, with thorns, roots, and healing. At level 4 you choose
-a side in the hero screen, for free and for the rest of the run:
+The Druid (100) starts on two feet, with thorns, roots, and healing. Two of the three branches
+have animals to turn into:
 
-| Side | Key `7`, from level 4 | Key `8`, from level 8 | Key `R`, from level 13 |
+| Branch | First animal, one point | Ancient animal, eight points | Ultimate, from level 13 |
 | --- | --- | --- | --- |
 | Predator | Wolf: best alone, and against bosses | Raptor: knocks down a crowd and tears through it | T. rex: made to end a boss |
 | Guardian | Bull: fights best when it is hurt | Triceratops: hardly anything gets past its crest from in front | Stegosaurus: holds a whole room, and outlasts a boss |
 
 A key turns you into its animal, and the same key turns you back. You keep both animals and
 can change every three seconds. Each has its own keys, which go on getting ready while you are
-something else, and its own strengths that need no key. Animals grow with your level, so all
-
-skill points go into what you can do on two feet. Most skills of the third branch, Nature, are
-still to come.
+something else, and its own strengths that need no key. The keys are `7` and `8`,
+and `9` and `0` for whoever learns the animals of both branches. You can pay for an ancient
+animal point by point, and it needs the first one. After that animals grow stronger with your
+level. Most skills of the third branch, Nature, are still to come.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`

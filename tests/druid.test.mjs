@@ -6,7 +6,7 @@ import { CHANGE_SECONDS } from '../src/game/combat.js';
 import { createGameCore } from '../src/game/game-core.js';
 import { ABILITY_SLOTS, needsTarget, normalizeHeroChoice } from '../src/game/heroes.js';
 import {
-  choosesPath, learnBlock, openUltimates, pointsSpent, styleBranch, withoutSkill,
+  canLearnMore, formKey, formsOpen, learnBlock, openUltimates, pointsSpent, styleBranch, withoutSkill,
 } from '../src/game/skill-tree.js';
 import {
   arena, damageOf, foe, heroes, lost,
@@ -14,9 +14,15 @@ import {
 
 const { druid } = heroes.roster;
 const [nature, predator, guardian] = druid.tree;
+// Everything it takes to become these, one entry for each point.
+const paid = (...bodies) => bodies.flatMap((body) => {
+  const { forms } = druid.tree.find((branch) => branch.forms?.some((form) => form.body === body));
+  return forms.slice(0, forms.findIndex((form) => form.body === body) + 1).flatMap((form) => Array(form.cost).fill(form.body));
+});
 const strong = (x, z, fields = {}) => foe(x, z, { hp: 1e4, maxHp: 1e4, awake: true, ...fields });
-const changed = (body, enemies, { level = 13, fields = {}, side = predator.path.id, options = {} } = {}) => {
-  const fight = arena({ heroId: 'druid', learned: [side], level }, enemies, fields, options);
+const changed = (body, enemies, { level = 13, fields = {}, options = {} } = {}) => {
+  const { forms, ultimate } = druid.tree.find((branch) => branch.forms?.some((form) => form.body === body));
+  const fight = arena({ heroId: 'druid', learned: paid(forms.at(-1).body), level, ultimateId: ultimate.id }, enemies, fields, options);
   assert.equal(fight.combat.changeForm(body), null);
   fight.pass(CHANGE_SECONDS);
   return fight;
@@ -29,30 +35,32 @@ const bite = (fight, target, times) => {
   }
 };
 
-test('at level 4 a Druid chooses a side for free, and it stays', () => {
-  const at = (level, learned = []) => learnBlock(druid, { learned, points: 0, level }, 'predator');
-  assert.deepEqual([at(3), at(4), at(9, ['guardian']), at(9, ['predator'])], ['needs-level', null, 'path-taken', 'path-taken']);
-  assert.deepEqual([3, 4].map((level) => choosesPath(druid, { learned: [], level })), [false, true]);
-  assert.equal(choosesPath(druid, { learned: ['guardian'], level: 9 }), false);
-  assert.equal(pointsSpent(druid, ['predator', 'healing_grove']), 1, 'only skills cost anything');
-  assert.deepEqual(normalizeHeroChoice(heroes, { heroId: 'druid', learned: ['predator', 'guardian', 'healing_grove'] }).learned, ['predator', 'healing_grove']);
-  assert.deepEqual(withoutSkill(druid, ['predator', 'healing_grove'], 'predator'), ['healing_grove']);
-  assert.equal(styleBranch(druid, ['predator', 'healing_grove']), nature, 'whoever has not changed fights with thorns');
+test('an animal is paid for point by point, and the ancient one needs the first', () => {
+  const [wolf, raptor] = predator.forms;
+  const block = (entry, learned, points = 30) => learnBlock(druid, { learned, points }, entry);
+  assert.deepEqual([wolf.cost, raptor.cost > 4], [1, true]);
+  assert.deepEqual([block('wolf', [], 0), block('wolf', []), block('wolf', ['wolf'])], ['no-points', null, 'highest-level']);
+  assert.deepEqual([block('raptor', []), block('raptor', ['wolf']), block('raptor', ['wolf'], 1), block('raptor', paid('raptor'))], ['needs-form', null, 'no-points', 'highest-level']);
+  assert.equal(pointsSpent(druid, [...paid('raptor'), 'healing_grove']), wolf.cost + raptor.cost + 1);
+  const bodies = (learned) => formsOpen(druid, learned).map(({ body }) => body);
+  assert.deepEqual([bodies(paid('raptor').slice(0, -1)), bodies(paid('raptor')), bodies(paid('raptor', 'bull'))], [['wolf'], ['wolf', 'raptor'], ['wolf', 'raptor', 'bull']]);
+  // Nobody keeps the ancient one without the first.
+  assert.deepEqual(withoutSkill(druid, ['wolf', 'raptor', 'raptor', 'healing_grove'], 'wolf'), ['healing_grove']);
+  assert.deepEqual(withoutSkill(druid, ['wolf', 'raptor', 'raptor'], 'raptor'), ['wolf', 'raptor']);
+  assert.deepEqual(normalizeHeroChoice(heroes, { heroId: 'druid', learned: ['raptor', 'wolf', 'wolf', 'predator', 'raptor'] }).learned, ['wolf', 'raptor']);
+  assert.equal(styleBranch(druid, [...paid('raptor'), 'healing_grove']), nature, 'whoever has not changed fights with thorns');
+  assert.ok(canLearnMore(druid, { learned: [], points: 1 }));
 });
 
-test('a second animal comes on top of the first one, and each has a key', () => {
-  for (const { path, forms } of [predator, guardian]) {
-    const bodies = (level) => arena({ heroId: 'druid', learned: [path.id], level }, []).combat.formsNow().map(({ body }) => body);
-    const [first, second] = forms.map(({ body }) => body);
-    assert.deepEqual([bodies(3), bodies(4), bodies(8)], [[], [first], [first, second]]);
-    assert.deepEqual(forms.map(({ key }) => key), ['7', '8']);
-  }
-  const fight = arena({ heroId: 'druid', learned: ['predator'], level: 5 }, []);
+test('the side that was begun first has the closer keys', () => {
+  const keys = (learned) => [...predator.forms, ...guardian.forms].map((form) => formKey(druid, learned, form)).join('');
+  assert.deepEqual([keys([]), keys(['wolf']), keys(['bull']), keys(['bull', 'wolf']), keys(['wolf', 'bull'])], ['7878', '7890', '9078', '9078', '7890']);
+  const fight = arena({ heroId: 'druid', learned: ['wolf'], level: 5 }, []);
   assert.deepEqual(['raptor', 'bull', 'poodle'].map(fight.combat.changeBlock), ['not-learned', 'not-learned', 'not-learned']);
 });
 
 test('changing shape keeps the share of vitality, and the same key leads back', () => {
-  const fight = arena({ heroId: 'druid', learned: ['predator'], level: 8 }, [strong(0, 2)]);
+  const fight = arena({ heroId: 'druid', learned: paid('raptor'), level: 8 }, [strong(0, 2)]);
   const { combat, state } = fight;
   const human = state.playerMaxHp;
   state.playerHp = human / 2;
@@ -76,7 +84,7 @@ test('changing shape keeps the share of vitality, and the same key leads back', 
 
 test('the keys of a body go on waiting while the hero is in another, and heal is the same in all', () => {
   const enemy = strong(0, 2);
-  const fight = arena({ heroId: 'druid', learned: ['predator'], level: 8 }, [enemy]);
+  const fight = arena({ heroId: 'druid', learned: paid('raptor'), level: 8 }, [enemy]);
   const { combat, state } = fight;
   state.playerHp = 20;
   assert.deepEqual([fight.use('signature', enemy), fight.use('heal')], ['used', 'used']);
@@ -90,22 +98,22 @@ test('the keys of a body go on waiting while the hero is in another, and heal is
 });
 
 test('an animal knows its own keys and nothing the hero learned with two hands', () => {
-  const { kit } = arena({ heroId: 'druid', learned: ['predator', 'healing_grove'], level: 8, animal: 'raptor' }, []);
+  const { kit } = arena({ heroId: 'druid', learned: [...paid('raptor'), 'healing_grove'], level: 8, animal: 'raptor' }, []);
   assert.equal(kit.abilities.skill1, undefined);
   assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt', 'heal', 'guard', 'signature']);
   // Animals grow with the level of the hero, both alike.
-  const hits = (body, level) => arena({ heroId: 'druid', learned: ['predator'], level, animal: body }, []).kit.abilities.attack.damage;
+  const hits = (body, level) => arena({ heroId: 'druid', learned: paid('raptor'), level, animal: body }, []).kit.abilities.attack.damage;
   assert.ok(Math.abs(hits('wolf', 20) / hits('wolf', 8) - hits('raptor', 20) / hits('raptor', 8)) < 1e-9);
   assert.ok(hits('wolf', 20) > hits('wolf', 8));
 });
 
-test('the ultimate of a side belongs to its animals, from level 13', () => {
-  const has = (level, animal) => arena({ heroId: 'druid', learned: ['predator'], level, animal }, []).kit.abilities.ultimate?.id;
-  assert.deepEqual([has(12, 'wolf'), has(13, 'wolf'), has(13, 'raptor'), has(13, null)], [undefined, 'trex', 'trex', 'trex']);
-  const both = { heroId: 'druid', learned: ['predator'], level: 13, ultimateId: 'forestWrath' };
-  assert.deepEqual([null, 'wolf'].map((animal) => arena({ ...both, animal }, []).kit.abilities.ultimate.id), ['forestWrath', 'trex'], 'each body has its own');
-  assert.deepEqual(openUltimates(druid, { learned: ['predator'], level: 20 }), []);
-  assert.deepEqual(openUltimates(druid, { learned: ['healing_grove', 'healing_grove'], level: 13 }), ['forestWrath']);
+test('there is one ultimate for all bodies, from level 13 and eight points in its branch', () => {
+  const open = (learned, level = 13) => openUltimates(druid, { learned, level });
+  assert.deepEqual([open(paid('raptor'), 12), open(['wolf']), open(paid('raptor')), open(paid('raptor', 'triceratops'))], [[], [], ['trex'], ['trex', 'stegosaurus']]);
+  assert.deepEqual(open(['healing_grove', 'healing_grove']), ['forestWrath']);
+  const mine = { heroId: 'druid', learned: paid('raptor'), level: 13, ultimateId: 'trex' };
+  for (const animal of [null, 'wolf', 'raptor']) assert.equal(arena({ ...mine, animal }, []).kit.abilities.ultimate.id, 'trex');
+  assert.equal(arena({ ...mine, ultimateId: null }, []).kit.abilities.ultimate, undefined);
   const enemies = [strong(0, 3), strong(4, 9)];
   const fight = changed('wolf', enemies);
   fight.state.combat.charge = 1;
@@ -312,7 +320,7 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
 
 test('a bull stomps, charges through a whole line, and gives back every blow it took', () => {
   const [near, far] = [strong(0, 3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } }), strong(0, 12)];
-  const fight = changed('bull', [near, far], { side: 'guardian' });
+  const fight = changed('bull', [near, far]);
   assert.equal(fight.use('interrupt'), 'used');
   assert.deepEqual([near.stunTimer > 1, near.pendingEnemyAttack, far.stunTimer], [true, null, 0]);
   assert.equal(fight.use('signature', near), 'used');
@@ -320,7 +328,7 @@ test('a bull stomps, charges through a whole line, and gives back every blow it 
   assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [near.id, far.id]);
   const payback = (blows) => {
     const enemy = strong(0, 2);
-    const { combat, hero, pass, state, use } = changed('bull', [enemy], { side: 'guardian' });
+    const { combat, hero, pass, state, use } = changed('bull', [enemy]);
     use('guard');
     assert.equal(combat.moveSpeedMult(), 0, 'it does not move');
     assert.equal(use('attack', enemy), 'under-way');
@@ -340,7 +348,7 @@ test('a bull stomps, charges through a whole line, and gives back every blow it 
 
 test('a bull sees red, never tires, and is hardest to hurt when it is nearly down', () => {
   const attacker = strong(0, 2);
-  const fight = changed('bull', [attacker], { side: 'guardian' });
+  const fight = changed('bull', [attacker]);
   const { combat, state } = fight;
   const blow = () => {
     state.actionCooldowns.attack = 0;
@@ -370,7 +378,7 @@ test('a bull sees red, never tires, and is hardest to hurt when it is nearly dow
 test('Horn Rush plows through everyone ahead, and a Triceratops butts instead', () => {
   const through = (body) => {
     const enemies = [strong(0, 3), strong(0, 7), strong(2.6, 5), strong(0, -4)];
-    const fight = changed(body, enemies, { side: guardian.path.id });
+    const fight = changed(body, enemies);
     fight.state.combat.step = 2;
     fight.use('attack', enemies[0]);
     return enemies.map(lost).map((amount) => amount > 0);
@@ -381,7 +389,7 @@ test('Horn Rush plows through everyone ahead, and a Triceratops butts instead', 
 
 // Halfway through the ultimate, in the greatest body of its side.
 const great = (side, enemies, fields = {}) => {
-  const fight = arena({ heroId: 'druid', learned: [side], level: 13 }, enemies, fields);
+  const fight = arena({ heroId: 'druid', learned: paid(side.forms[1].body), level: 13, ultimateId: side.ultimate.id }, enemies, fields);
   fight.state.combat.charge = 1;
   assert.equal(fight.use('ultimate'), 'used');
   fight.pass(1.6);
@@ -392,21 +400,21 @@ const great = (side, enemies, fields = {}) => {
 test('a Stegosaurus stuns all around, and throws somebody into the others', () => {
   const casting = { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } };
   const [ahead, behind, far] = [strong(0, 4), strong(0, -7), strong(0, 14)];
-  const hammer = great('guardian', [ahead, behind, far]);
+  const hammer = great(guardian, [ahead, behind, far]);
   Object.assign(behind, casting);
   assert.equal(hammer.use('interrupt'), 'used');
   assert.deepEqual([ahead, behind, far].map(({ stunTimer }) => stunTimer > 2), [true, true, false]);
   assert.equal(behind.pendingEnemyAttack, null);
 
   const [thrown, near, beside, away] = [strong(0, 4), strong(5, 9), strong(2.6, 6), strong(-14, 0)];
-  const skewer = great('guardian', [thrown, near, beside, away]);
+  const skewer = great(guardian, [thrown, near, beside, away]);
   assert.equal(skewer.use('signature', thrown), 'used');
   skewer.pass(0.5);
   assert.deepEqual([thrown, near, beside, away].map(({ stunTimer }) => stunTimer > 1), [true, true, true, false]);
   assert.notEqual(thrown.z, 4);
   assert.ok([thrown, near, beside, away].every(({ lureTimer, awake }) => awake && lureTimer > 5), 'and now everyone is mad');
   const boss = strong(0, 4, { boss: true });
-  const heavy = great('guardian', [boss]);
+  const heavy = great(guardian, [boss]);
   assert.equal(heavy.use('signature', boss), 'used');
   heavy.pass(0.5);
   assert.deepEqual([boss.z, boss.lureTimer > 5, lost(boss) > 100], [4, true, true]);
@@ -414,7 +422,7 @@ test('a Stegosaurus stuns all around, and throws somebody into the others', () =
 
 test('hard plates give back every blow, and only for a while', () => {
   const [close, archer] = [strong(0, 3), strong(0, 15)];
-  const fight = great('guardian', [close, archer]);
+  const fight = great(guardian, [close, archer]);
   const { combat, state } = fight;
   const blow = (attacker, isSpell) => {
     const before = [lost(attacker), state.playerHp];
@@ -437,7 +445,7 @@ test('hard plates give back every blow, and only for a while', () => {
 test('every blow keeps a Stegosaurus here for longer, and none does much to it', () => {
   const lasts = (blows) => {
     const attacker = strong(0, 12);
-    const fight = great('guardian', [attacker]);
+    const fight = great(guardian, [attacker]);
     for (let blow = 0; blow < blows; blow += 1) fight.combat.hurt('hero', 5, { attacker });
     let seconds = 1.6;
     for (; fight.state.combat.animal === 'stegosaurus' && seconds < 60; seconds += 0.1) fight.pass(0.1);
@@ -446,7 +454,7 @@ test('every blow keeps a Stegosaurus here for longer, and none does much to it',
   const [none, some, many] = [0, 5, 200].map(lasts);
   assert.ok(some > none + 2 && some < none + 4);
   assert.ok(many > none + 9 && many < none + 11, 'but not forever');
-  const { combat, state } = great('guardian', [strong(0, 3)]);
+  const { combat, state } = great(guardian, [strong(0, 3)]);
   state.playerHp = state.playerMaxHp;
   combat.hurt('hero', 5000, {});
   assert.ok(state.playerHp >= state.playerMaxHp * 0.96);
@@ -454,7 +462,7 @@ test('every blow keeps a Stegosaurus here for longer, and none does much to it',
 
 test('a T. rex is for bosses, and a Stegosaurus for a crowd', () => {
   const [boss, small] = [strong(0, 3, { boss: true }), strong(2, 3)];
-  const fight = great('predator', [boss, small]);
+  const fight = great(predator, [boss, small]);
   assert.equal(fight.use('interrupt'), 'used');
   assert.ok(boss.exposeTimer > 4 && small.exposeTimer === 0);
   assert.ok(small.stunTimer > 0 && small.stunTimer < 2);
@@ -474,13 +482,13 @@ test('whatever reaches for an enemy is aimed at one', () => {
 test('a Triceratops cracks the floor, stabs three times, and rams somebody into the wall', () => {
   const spell = () => ({ kind: 'cast', label: 'DEATH PULSE', interruptible: true });
   const [near, far, beside] = [strong(0, 3), strong(0, 11, { pendingEnemyAttack: spell() }), strong(6, 3, { pendingEnemyAttack: spell() })];
-  const slam = changed('triceratops', [near, far, beside], { side: 'guardian' });
+  const slam = changed('triceratops', [near, far, beside]);
   assert.equal(slam.use('interrupt', near), 'used');
   assert.deepEqual([near, far, beside].map(({ stunTimer }) => stunTimer > 1), [true, true, false]);
   assert.deepEqual([far.pendingEnemyAttack, beside.pendingEnemyAttack !== null], [null, true]);
 
   const held = strong(0, 3, { shield: 5000, maxShield: 5000 });
-  const thrust = changed('triceratops', [held, strong(0, -3)], { side: 'guardian' });
+  const thrust = changed('triceratops', [held, strong(0, -3)]);
   assert.equal(thrust.use('guard', held), 'used');
   thrust.pass(0.3);
   assert.ok(held.shield > 0 && held.shield < 5000);
@@ -491,7 +499,7 @@ test('a Triceratops cracks the floor, stabs three times, and rams somebody into 
 
   const ram = (fields, wall = 9) => {
     const enemy = strong(0, 2, fields);
-    const fight = changed('triceratops', [enemy], { side: 'guardian', options: { wall } });
+    const fight = changed('triceratops', [enemy], { options: { wall } });
     assert.equal(fight.use('signature', enemy), 'used');
     if (!enemy.boss) assert.equal(fight.combat.moveSpeedMult(), 0);
     fight.pass(1.2);
@@ -511,7 +519,7 @@ test('a Triceratops cracks the floor, stabs three times, and rams somebody into 
 test('nothing gets past the crest of a Triceratops from in front, and its back is open', () => {
   const taken = (z, info = {}, fields = {}) => {
     const attacker = strong(0, z, fields);
-    const fight = changed('triceratops', [attacker], { side: 'guardian' });
+    const fight = changed('triceratops', [attacker]);
     const before = fight.state.playerHp;
     fight.combat.hurt('hero', 60, { attacker, ...info });
     return before - fight.state.playerHp;
@@ -524,7 +532,7 @@ test('nothing gets past the crest of a Triceratops from in front, and its back i
   // Whoever charged through the hero came from in front.
   assert.equal(taken(-3, { origin: { x: 0, z: 5 } }), taken(3));
   const snared = (z) => {
-    const { combat, state } = changed('triceratops', [], { side: 'guardian' });
+    const { combat, state } = changed('triceratops', []);
     combat.snare(2, { origin: { x: 0, z } });
     return state.combat.snared;
   };
@@ -533,7 +541,7 @@ test('nothing gets past the crest of a Triceratops from in front, and its back i
 
 test('the hide of a Triceratops gets used to blows, and it stays as angry as the bull was', () => {
   const attacker = strong(0, 3);
-  const fight = changed('triceratops', [attacker], { side: 'guardian' });
+  const fight = changed('triceratops', [attacker]);
   const { state, combat } = fight;
   const hurt = () => {
     state.playerHp = state.playerMaxHp;
@@ -547,7 +555,7 @@ test('the hide of a Triceratops gets used to blows, and it stays as angry as the
   fight.pass(5);
   assert.equal(hurt(), blows[0]);
 
-  const angry = changed('bull', [attacker], { side: 'guardian' });
+  const angry = changed('bull', [attacker]);
   for (let blow = 0; blow < 4; blow += 1) angry.combat.hurt('hero', 20, { attacker });
   assert.equal(angry.combat.changeForm('triceratops'), null);
   angry.pass(6);

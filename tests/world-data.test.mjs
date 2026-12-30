@@ -409,11 +409,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
-    // A path has animals, each on a key of its own, and somebody to be.
-    [({ roster }) => { roster.druid.tree[1].forms = []; }, /path.*at least one form/],
+    // Animals to turn into come one after the other, and each has its price.
+    [({ roster }) => { roster.druid.tree[1].forms = []; }, /forms.*at least one form/],
     [({ roster }) => { roster.druid.tree[1].forms[0].body = 'poodle'; }, /unknown form poodle/],
-    [({ roster }) => { roster.druid.tree[1].forms[1].level = 2; }, /has to come after the form before it/],
-    [({ roster }) => { delete roster.druid.tree[2].forms[0].key; }, /key.*required/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].cost = 0; }, /cost/],
+    [({ roster }) => { delete roster.druid.tree[2].forms[0].cost; }, /cost.*required/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
     [({ roster }) => { delete roster.druid.unfinished; }, /skills, and an ultimate each/],
@@ -503,7 +503,7 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     // A level names a clip or an icon only where it changes one.
     const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
     assert.ok(learned.length >= (hero.unfinished ? 1 : 3));
-    const moves = [hero, ...hero.tree.filter(({ path }) => !path), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
+    const moves = [hero, ...hero.tree.filter(({ forms }) => !forms), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
     for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {

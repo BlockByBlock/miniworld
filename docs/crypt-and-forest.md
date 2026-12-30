@@ -137,11 +137,10 @@ much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
 like in `src/ultimate-show.js`.
 
-A branch with a `path` has no skills. It has `forms`, the animals a hero can turn into from a
-level of their own on, each with a key, `abilities`, `traits` (passives with a name), and
-sometimes a `style`, and one `great` form, which is the body its ultimate gives the hero.
-The hero chooses one path, which costs nothing and stands in `learned` by its id. What the
-bodies look like is in `forms` of the hero. `state.combat.animal` says which one the hero is in,
+A branch can have `forms` instead of skills: the animals a hero can turn into, one after the
+other. Each has its `cost` in points, `abilities`, `traits` (passives with a name), and
+sometimes a `style`. `learned` holds the name of its body once for every point paid. The one
+`great` form is the body the ultimate of the branch gives the hero. What the bodies look like is in `forms` of the hero. `state.combat.animal` says which one the hero is in,
 and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
 wait on in `state.combat.resting`.
 

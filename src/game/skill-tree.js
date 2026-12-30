@@ -22,14 +22,33 @@ export const ROW_POINTS = Object.freeze([0, 4, 10]);
 const skillsOf = (hero) => hero.tree.flatMap(({ skills }) => skills);
 const branchOf = (hero, skillId) => hero.tree.find(({ skills }) => skills.some(({ id }) => id === skillId));
 
-// A path has animals to turn into instead of skills. A hero chooses one of them, for free
-// and for the rest of the run, and that is learned like a skill, by the id of the path.
-export const pathOf = (hero, entry) => hero.tree.find(({ path }) => path?.id === entry) ?? null;
-export const pathTaken = (hero, learned) => hero.tree.find(({ path }) => path && learned.includes(path.id)) ?? null;
-// From this level on there is a path to choose, or null for a hero without any.
-export const pathLevel = (hero) => hero.tree.find(({ path }) => path)?.forms[0].level ?? null;
+// A branch can have animals to turn into instead of skills, one after the other. Each is
+// learned by the name of its body, with an entry for every point that was put into it,
+// and is there once all of it is paid. See formsOpen().
+const formsOf = (hero) => hero.tree.flatMap(({ forms = [] }) => forms);
+export const formOf = (hero, entry) => formsOf(hero).find(({ body }) => body === entry) ?? null;
+export const hasForm = (learned, { body, cost }) => skillLevel(learned, body) >= cost;
+// Whichever has to be there before this one, or null.
+export const formBefore = (hero, form) => {
+  const { forms } = hero.tree.find((branch) => branch.forms?.includes(form));
+  return forms[forms.indexOf(form) - 1] ?? null;
+};
+export const formsOpen = (hero, learned) => formsOf(hero).filter((form) => hasForm(learned, form));
 
-export const choosesPath = (hero, { learned, level }) => hero.tree.some(({ path }) => path && learnBlock(hero, { learned, level, points: 0 }, path.id) === null);
+// The keys for them: first for the side that was learned first, and then for the other.
+const FORM_KEYS = Object.freeze(['7', '8', '9', '0']);
+export function formKey(hero, learned, form) {
+  const sides = hero.tree.filter(({ forms }) => forms);
+  const since = ({ forms }) => {
+    const index = learned.findIndex((entry) => forms.some(({ body }) => body === entry));
+    return index < 0 ? Infinity : index;
+  };
+  const { forms } = sides.find((side) => side.forms.includes(form));
+  const own = since({ forms });
+  // A side nobody has begun comes after any that has.
+  const place = sides.filter((side) => side.forms !== forms && since(side) < own).length;
+  return FORM_KEYS[place * forms.length + forms.indexOf(form)];
+}
 
 const skillIdOf = (entry) => String(entry).split('.')[0];
 const versionIdOf = (entry) => String(entry).split('.')[1] ?? null;
@@ -94,8 +113,8 @@ export function progressOf(enemies, world, difficulty) {
   );
 }
 
-export const pointsIn = ({ skills }, learned) => skills.flatMap((skill) => LEVEL_COSTS.slice(0, skillLevel(learned, skill.id)))
-  .reduce((sum, cost) => sum + cost, 0);
+export const pointsIn = ({ skills, forms = [] }, learned) => skills.flatMap((skill) => LEVEL_COSTS.slice(0, skillLevel(learned, skill.id)))
+  .reduce((sum, cost) => sum + cost, 0) + forms.reduce((sum, { body }) => sum + skillLevel(learned, body), 0);
 export const pointsSpent = ({ tree }, learned) => tree.reduce((sum, branch) => sum + pointsIn(branch, learned), 0);
 export const pointsLeft = (hero, learned, points) => points - pointsSpent(hero, learned);
 
@@ -129,10 +148,13 @@ export function isAsleep(hero, learned, skill) {
 
 // Why the next level of a skill cannot be learned now, or null when it can. A skill
 // waits for its row, and one that improves what another brings waits for that one, too.
-export function learnBlock(hero, { learned, points, level = Infinity }, entry) {
-  if (pathOf(hero, entry)) {
-    if (pathTaken(hero, learned)) return 'path-taken';
-    return level < pathLevel(hero) ? 'needs-level' : null;
+export function learnBlock(hero, { learned, points }, entry) {
+  const form = formOf(hero, entry);
+  if (form) {
+    if (hasForm(learned, form)) return 'highest-level';
+    const before = formBefore(hero, form);
+    if (before && !hasForm(learned, before)) return 'needs-form';
+    return points !== Infinity && pointsLeft(hero, learned, points) < 1 ? 'no-points' : null;
   }
   const skill = findSkill(hero, entry);
   if (!skill) return 'unknown-skill';
@@ -158,7 +180,8 @@ export const nextEntries = (learned, skill) => (skillLevel(learned, skill.id) + 
 
 // Whether the points left are enough for anything at all.
 export const canLearnMore = (hero, progress) => skillsOf(hero)
-  .some((skill) => nextEntries(progress.learned, skill).some((entry) => learnBlock(hero, progress, entry) === null));
+  .some((skill) => nextEntries(progress.learned, skill).some((entry) => learnBlock(hero, progress, entry) === null))
+  || formsOf(hero).some(({ body }) => learnBlock(hero, progress, body) === null);
 
 // Keeps what this hero can really have learned: known skills, no higher than they
 // go, and each one only after what it needs.
@@ -207,16 +230,16 @@ export function pathTo(hero, skillId, level = 1, version = undefined) {
 // --- the ultimate ---------------------------------------------------------------
 
 // Every branch ends in an ultimate. A hero of this level unlocks one of them, for
-// free and for the rest of the run: one out of three. On a path it
-// comes by itself instead.
+// free and for the rest of the run: one out of three.
 export const ULTIMATE_LEVEL = 13;
 // Only a branch the hero really uses unlocks its own: one with this many points in
 // it. By that level there are enough for all three.
 export const ULTIMATE_POINTS = 8;
 // Or all there are, for a branch that is still growing.
-export const pointsForUltimate = ({ skills }) => Math.min(ULTIMATE_POINTS, skills.reduce((sum, { versions }) => (
-  sum + LEVEL_COSTS.slice(0, versions.length > 0 ? VERSION_LEVEL : VERSION_LEVEL - 1).reduce((all, cost) => all + cost, 0)), 0));
-export const leastForUltimate = (hero) => Math.min(...hero.tree.filter(({ path }) => !path).map(pointsForUltimate));
+export const pointsForUltimate = ({ skills, forms = [] }) => Math.min(ULTIMATE_POINTS, skills.reduce((sum, { versions }) => (
+  sum + LEVEL_COSTS.slice(0, versions.length > 0 ? VERSION_LEVEL : VERSION_LEVEL - 1).reduce((all, cost) => all + cost, 0)), 0)
+  + forms.reduce((sum, { cost }) => sum + cost, 0));
+export const leastForUltimate = (hero) => Math.min(...hero.tree.map(pointsForUltimate));
 
 export const findUltimate = (hero, id) => hero.tree.find(({ ultimate }) => ultimate.id === id)?.ultimate ?? null;
 
@@ -224,7 +247,6 @@ export const findUltimate = (hero, id) => hero.tree.find(({ ultimate }) => ultim
 export function ultimateBlock(hero, { learned, level, ultimateId }, id) {
   if (!findUltimate(hero, id)) return 'unknown-ultimate';
   const branch = hero.tree.find(({ ultimate }) => ultimate.id === id);
-  if (branch.path) return 'on-a-path';
   if (ultimateId) return 'already-unlocked';
   if (level < ULTIMATE_LEVEL) return 'needs-level';
   return pointsIn(branch, learned) < pointsForUltimate(branch) ? 'needs-points' : null;
@@ -238,7 +260,6 @@ export const openUltimates = (hero, progress) => hero.tree.map(({ ultimate }) =>
 export function couldOpenAnother(hero, { learned, points }) {
   const left = pointsLeft(hero, learned, points);
   return hero.tree.some((branch) => {
-    if (branch.path) return false;
     const missing = pointsForUltimate(branch) - pointsIn(branch, learned);
     return missing > 0 && missing <= left;
   });

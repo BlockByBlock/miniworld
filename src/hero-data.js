@@ -394,8 +394,7 @@ const TRAIT = shape({ name: isText, icon: isText, text: isText, passives: isReco
 // What a path makes of the hero, from this level on, and on which key.
 const FORM_FIELDS = {
   body: isText,
-  level: isCount,
-  key: isText,
+  cost: isCount,
   maxHpPct: isPositive,
   damagePct: isPositive,
   armorPct: isShare,
@@ -403,7 +402,6 @@ const FORM_FIELDS = {
   traits: (value) => Array.isArray(value) && value.every(TRAIT),
   style: isRecord,
 };
-const PATH = shape({ id: isText, ultimateAt: isCount });
 const HERO_FIELDS = {
   name: isText,
   tagline: isText,
@@ -584,7 +582,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     if (hero.unfinished !== undefined && !unfinished) errors.add(`${path}.unfinished`, 'expected true, or nothing');
     if (!isRecord(hero.abilities) || !isRecord(hero.style) || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
       || hero.tree.some((branch) => !isText(branch?.name) || !isRecord(branch.style) || !isText(branch.ultimate?.id)
-        || !Array.isArray(branch.skills) || (branch.path ? branch.skills.length > 0 : !unfinished && branch.skills.length !== ROW_SKILLS * ROW_POINTS.length))) {
+        || !Array.isArray(branch.skills) || (branch.forms ? branch.skills.length > 0 : !unfinished && branch.skills.length !== ROW_SKILLS * ROW_POINTS.length))) {
       errors.add(path, `needs abilities, a style, and a tree of ${BRANCHES} named branches with a style, ${ROW_SKILLS * ROW_POINTS.length} skills, and an ultimate each`);
       continue;
     }
@@ -603,19 +601,18 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard', 'signature'], 'unknown ability slot', errors);
     let complete = true;
     for (const branch of hero.tree) {
-      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'path', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
-      if (Boolean(branch.path) !== Boolean(branch.forms?.length) || Boolean(branch.path) !== Boolean(branch.great) || (branch.path && !PATH(branch.path))) {
-        errors.add(`${path}.tree.${branch.name}.path`, 'needs an id and the level of its ultimate, at least one form, and a great one');
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      if ((branch.forms || branch.great) && !(branch.forms?.length > 0 && branch.great)) {
+        errors.add(`${path}.tree.${branch.name}.forms`, 'needs at least one form, and a great one');
         complete = false;
         continue;
       }
-      if (branch.path && ids.includes(branch.path.id)) errors.add(`${path}.tree.${branch.name}.path`, 'needs an id of its own');
       bodiesOf(branch).forEach((form, index) => {
         const isGreat = form === branch.great;
         const where = `${path}.tree.${branch.name}.${isGreat ? 'great' : `forms[${index}]`}`;
-        checkFields(where, form, FORM_FIELDS, isGreat ? ['body'] : ['body', 'level', 'key'], errors);
+        checkFields(where, form, FORM_FIELDS, isGreat ? ['body'] : ['body', 'cost'], errors);
         if (!Object.hasOwn(bodies, form.body)) errors.add(`${where}.body`, `unknown form ${form.body}`);
-        if (index > 0 && !isGreat && !(form.level > branch.forms[index - 1].level)) errors.add(`${where}.level`, 'has to come after the form before it');
+        if (ids.includes(form.body)) errors.add(`${where}.body`, 'has the name of a skill');
         checkNames(`${where}.abilities`, form.abilities ?? {}, SKILL_SLOTS.filter((slot) => !['attack', 'heal'].includes(slot)), 'unknown ability slot', errors);
       });
       branch.skills.forEach((skill, index) => {
