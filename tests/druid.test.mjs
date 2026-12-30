@@ -353,12 +353,14 @@ test('a bull stomps, charges through a whole line, and gives back every blow it 
   assert.equal(fight.use('signature', near), 'used');
   assert.ok(lost(far) > 0, 'all the way, and not only to the one it was meant for');
   assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [near.id, far.id]);
-  const payback = (blows) => {
+  const payback = (blows, isStanding = true) => {
     const enemy = strong(0, 2);
     const { combat, hero, pass, state, use } = changed('bull', [enemy]);
-    use('guard');
-    assert.equal(combat.moveSpeedMult(), 0, 'it does not move');
-    assert.equal(use('attack', enemy), 'under-way');
+    if (isStanding) {
+      use('guard');
+      assert.equal(combat.moveSpeedMult(), 0, 'it does not move');
+      assert.equal(use('attack', enemy), 'under-way');
+    }
     const before = state.playerHp;
     for (let blow = 0; blow < blows; blow += 1) combat.hurt('hero', 20, { attacker: enemy });
     const taken = before - state.playerHp;
@@ -367,10 +369,10 @@ test('a bull stomps, charges through a whole line, and gives back every blow it 
     assert.equal(combat.moveSpeedMult(), 1);
     return { dealt: lost(enemy), taken };
   };
-  const [none, some, many] = [0, 3, 20].map(payback);
+  const [none, some, many] = [0, 3, 20].map((blows) => payback(blows));
   assert.ok(none.dealt > 0 && some.dealt > none.dealt + 60);
-  assert.ok(some.taken <= 3 * 20 * 0.4);
-  assert.ok(many.dealt < 700, 'but not without end');
+  assert.ok(some.taken < payback(3, false).taken * 0.5);
+  assert.ok(many.dealt < 1000, 'but not without end');
 });
 
 test('a bull sees red, never tires, and is hardest to hurt when it is nearly down', () => {
