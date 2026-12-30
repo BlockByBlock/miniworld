@@ -2629,7 +2629,7 @@
               },
               {
                 "id": "fast_forward", "name": "Fast Forward", "icon": "fastForward", "row": 1,
-                "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once. Ready again after {skill3.cooldown} seconds.",
+                "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once. Ready again after {skill3.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
@@ -2645,12 +2645,12 @@
                 "versions": [
                   {
                     "id": "longer_day", "name": "Longer Day",
-                    "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once.",
+                    "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once.",
                     "levels": [{ "abilities": { "skill3": { "seconds": 8 } } }]
                   },
                   {
                     "id": "double_time", "name": "Double Time",
-                    "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once, {skill3.repeats|once|twice} over.",
+                    "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once, {skill3.repeats|once|twice} over.",
                     "levels": [{ "abilities": { "skill3": { "repeats": 2, "cooldown": 20 } } }]
                   }
                 ]
@@ -3709,7 +3709,7 @@
                   },
                   {
                     "id": "big_brothers", "name": "Big Brothers",
-                    "text": "Two enormous wolves run with you, always. They have twice the health, bite for {secondWolf.damage} damage, and get up again after every fight.",
+                    "text": "Two enormous wolves run with you, always. They have half as much health again, bite for {secondWolf.damage} damage, and get up again after every fight.",
                     "levels": [
                       {
                         "companionStats": {
@@ -3771,7 +3771,7 @@
                 "versions": [
                   {
                     "id": "raging_bull", "name": "Raging Bull",
-                    "text": "A bull joins you. It charges twice as often, through everyone in its way, for {bull.damage} damage, and throws them into the air.",
+                    "text": "A bull joins you. It charges much more often, through everyone in its way, for {bull.damage} damage, and throws them into the air.",
                     "levels": [{ "companionStats": { "bull": { "damage": 17, "wardenDamage": 13, "attackCooldown": 1.4 } } }]
                   },
                   {
@@ -4385,20 +4385,20 @@
                 "id": "exploding_tip", "name": "Exploding Tip", "icon": "explodingTip", "row": 2, "onlyWith": ["giant_crossbow"],
                 "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
                 "levels": [
-                  { "style": { "tip": { "damage": 24, "wardenDamage": 14, "radius": 3.5 } } },
-                  { "style": { "tip": { "damage": 41, "wardenDamage": 25 } } }
+                  { "passives": { "tip": { "damage": 24, "wardenDamage": 14, "radius": 3.5 } } },
+                  { "passives": { "tip": { "damage": 41, "wardenDamage": 25 } } }
                 ],
                 "versions": [
                   {
                     "id": "barrel_tip", "name": "Twice the Powder",
                     "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
-                    "levels": [{ "style": { "tip": { "damage": 51, "wardenDamage": 31, "radius": 5.5 } } }]
+                    "levels": [{ "passives": { "tip": { "damage": 51, "wardenDamage": 31, "radius": 5.5 } } }]
                   },
                   {
                     "id": "short_and_loud", "name": "Short and Loud",
                     "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage and is stunned for {tip.stun.seconds} second.",
                     "levels": [
-                      { "style": { "tip": { "damage": 63, "wardenDamage": 38, "stun": { "seconds": 0.7, "warden": 0.16 } } } }
+                      { "passives": { "tip": { "damage": 63, "wardenDamage": 38, "stun": { "seconds": 0.7, "warden": 0.16 } } } }
                     ]
                   }
                 ]

@@ -219,7 +219,6 @@ const STYLE_FIELDS = {
   cracks: blow({ splinters: isCount, pct: isPositive, most: isCount }),
   cleanBreak: shape({ below: isShare, times: isPositive }),
   guarded: isFlag,
-  tip: blow({ radius: isPositive, stun: optional(statusEffect) }),
 };
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
@@ -284,6 +283,8 @@ const PASSIVE_FIELDS = {
   keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
   steady: shape({ pct: isPositive, most: isCount, armorPct: optional(isShare) }),
+  // What the big bolt does in the end, whichever branch leads.
+  tip: blow({ radius: isPositive, stun: optional(statusEffect) }),
 };
 const COMPANION_FIELDS = {
   name: isText,

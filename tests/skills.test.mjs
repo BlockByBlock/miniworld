@@ -397,6 +397,15 @@ test('Mage, Time: spells that go off again, and health that comes back', () => {
   about(press(undo, fresh), moveOf(undo, 'rewind').damage, 'only once');
 });
 
+test('a move borrowed from another branch brings nothing of the blow it replaces', () => {
+  const { rewind } = arena(besides('mage', 'triple_bolt', 'fast_forward'), []).kit.loaned;
+  assert.deepEqual([rewind.flames, rewind.splits], [undefined, undefined], 'no fire');
+  const { rewind: cold } = arena(besides('mage', 'ring_of_ice', 'fast_forward'), []).kit.loaned;
+  assert.deepEqual([cold.cold, cold.slowSeconds], [undefined, undefined], 'and no ice');
+  const { perfect } = arena(besides('knight', 'big_shield', 'riposte'), []).kit.loaned;
+  assert.equal(perfect.stun, undefined);
+});
+
 test('Mage, Time: racing ahead, and all of it again at the end', () => {
   for (const [style, move] of [['undo', 'pulse1'], ['triple_bolt', 'bolt1']]) {
     const target = tank(0, 5);
@@ -415,6 +424,13 @@ test('Mage, Time: racing ahead, and all of it again at the end', () => {
     assert.ok(lost(target) - before >= before, 'everything twice');
     fight.state.combat.step = 0;
     assert.equal(fight.combat.cooldownFor('attack'), slow);
+
+    // Whoever takes the stairs meanwhile starts afresh below.
+    fight.state.actionCooldowns.skill3 = 0;
+    assert.equal(fight.use('skill3'), 'used');
+    fight.combat.leaveBehind();
+    fight.pass(fight.kit.abilities.skill3.seconds + 0.5);
+    assert.equal(fight.count('rewind'), 1);
   }
 });
 
@@ -1004,6 +1020,20 @@ test('Berserker, Blood: madness cuts by itself, looks for the next one, and feed
   safe.combat.hurt('hero', 50);
   assert.equal(safe.state.playerHp, before);
 
+  const both = arena(berserker(...open, ...three('madness', 'blind_fury')), [target]);
+  swing(both, target, 4);
+  both.use('skill1', target);
+  both.combat.hurt('hero', 50);
+  assert.equal(both.state.playerHp, both.state.playerMaxHp, 'going mad as well takes nothing away');
+  both.pass(both.kit.chain[3].count * both.kit.abilities.skill1.every + 0.1);
+  both.combat.hurt('hero', 50);
+  assert.ok(both.state.combat.mad && both.state.playerHp < both.state.playerMaxHp, 'and gives nothing either');
+
+  const called = foe(0, 2, { hp: 1, calledBy: 'warden' });
+  const hungry = arena(berserker('fed'), [called, tank(0, 9)]);
+  swing(hungry, called, 1);
+  assert.deepEqual([called.dead, hungry.count('fed')], [true, 0], 'whoever was called feeds nobody');
+
   const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.2)];
   const lust = arena(berserker(...open, 'bloodlust'), crowd);
   lust.use('skill1', crowd[0]);
@@ -1142,6 +1172,12 @@ test('Berserker, Thrower: a storm of axes that all come home', () => {
   assert.equal(fight.events.findLast(({ type }) => type === 'axes-caught').count, length);
   // Nobody needs an endless floor full of them.
   const target = tank(0, 5);
+  // However far the last of them has to go, it comes home with the others.
+  const wide = tank(0, 13);
+  const late = arena(berserker(...upTo('berserker', 'axe_frenzy').learned, 'both_hands'), [wide]);
+  late.use('skill2', wide);
+  late.pass(late.kit.abilities.skill2.seconds + 2);
+  assert.equal(late.state.combat.axes.length, 0);
   const long = arena(berserker(...upTo('berserker', 'axe_frenzy.no_end').learned, 'both_hands'), [target]);
   long.use('skill2', target);
   long.pass(long.kit.abilities.skill2.seconds + 0.3);
@@ -1191,6 +1227,10 @@ test('Berserker, Earthshaker: a head start, a third bash, and skulls that ring',
   assert.equal(ready.combat.abilityFor('attack').kind, 'jump', 'it opens the fight');
   swing(ready, target, 4);
   assert.deepEqual(movesOf(ready), ['jump', 'bash1', 'bash2', 'jump']);
+  // Learning something or growing a level in the middle of it is no new start.
+  ready.combat.kitChanged();
+  assert.deepEqual([ready.state.combat.stones, ready.state.combat.isFresh], [0, false]);
+  target.awake = false;
   const bare = arena(berserker(...row, ...three('head_start', 'leftovers')), [target]);
   bare.combat.kitChanged();
   swing(bare, target, 1);
@@ -1677,8 +1717,22 @@ test('Beastmaster, Sniper: two at once, a second bolt, a tip that blows up, and 
   tip.state.combat.step = 2;
   swing(tip, hit, 1);
   tip.pass(0.6);
-  near(lost(beside), tip.kit.style.tip.damage);
+  near(lost(beside), tip.kit.passives.tip.damage);
   assert.equal(lost(elsewhere), 0);
+  const sniper = [...upTo('beastmaster', 'exploding_tip').learned.slice(0, -1), 'giant_crossbow', 'exploding_tip'];
+  for (const [index, name] of ['Pack Leader', 'Stormhawk'].entries()) {
+    const [first, next] = [tank(0, 5), tank(2.5, 6)];
+    const { tree } = heroes.roster.beastmaster;
+    const most = tree[index].skills.slice(0, 6).flatMap(({ id }) => [id, id]);
+    const other = alone({ heroId: 'beastmaster', learned: normalizeLearned(heroes.roster.beastmaster, [...most, ...sniper]) }, [first, next]);
+    assert.equal(tree[index].name, name);
+    assert.equal(other.kit.style.name, tree[index].style.name);
+    assert.equal(other.use('skill3', first), 'used');
+    swing(other, first, 1);
+    other.pass(0.6);
+    assert.equal(other.count('tip-bursts'), 1, `whichever branch leads: ${name}`);
+    assert.ok(lost(next) > 0);
+  }
 
   const crowd = [tank(0, 5), tank(9, 5), tank(-9, -5)];
   const firstRow = ['headshot', 'headshot', 'keep_away', 'keep_away', 'steady_hands', 'steady_hands'];

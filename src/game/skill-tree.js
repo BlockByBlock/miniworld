@@ -124,6 +124,8 @@ export function learnBlock(hero, { learned, points }, entry) {
   const skill = findSkill(hero, entry);
   if (!skill) return 'unknown-skill';
   const versionId = versionIdOf(entry);
+  // An old or edited save may say anything.
+  if (versionId === '' || String(entry).split('.').length > 2) return 'unknown-version';
   const next = skillLevel(learned, skill.id) + 1;
   if (next > VERSION_LEVEL) return 'highest-level';
   if (versionId && (next !== VERSION_LEVEL || !skill.versions.some(({ id }) => id === versionId))) return 'unknown-version';

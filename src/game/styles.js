@@ -153,8 +153,8 @@ export function createStyles(host) {
     isMove,
     isSafe: () => berserker.isSafe() || knight.isSafe(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
-    killed({ source }) {
-      if (source !== 'companion') berserker.killed();
+    killed({ source }, victim) {
+      if (source !== 'companion') berserker.killed(victim);
       beastmaster.killed();
     },
     landed(cast, target) {

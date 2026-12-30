@@ -27,7 +27,8 @@ const GOLDEN_ANGLE = 2.39996;
 export const createBerserkerState = () => ({
   // Health that was spent and not won back yet.
   owed: 0,
-  // Free cuts that follow by themselves: { left, done, next, waited, slot, move, power }.
+  // Free cuts that follow by themselves: { left, safeLeft, done, next, waited, slot, move, power }.
+  // Nothing hurts the hero during those in `safeLeft`.
   mad: null,
   // Axes on the floor, those that came home last, and all that were ever thrown.
   axes: [],
@@ -51,7 +52,7 @@ export function createBerserkerStyles({
   // While the hero is out of their mind, or throws without a break, key 1 has to wait.
   const isBusy = () => Boolean(now().mad || now().storm);
   // Some kinds of madness feel no pain.
-  const isSafe = () => Boolean(now().mad) && fight.abilityFor(now().mad.slot, now().mad.move)?.untouchable === true;
+  const isSafe = () => (now().mad?.safeLeft ?? 0) > 0;
 
   // What makes this kind of blow harder, whoever it hits.
   function bonusFor({ family, kind }) {
@@ -95,9 +96,10 @@ export function createBerserkerStyles({
   // Two kinds of madness at once only last longer.
   function goMad(cast) {
     const combat = now();
-    const { left = 0, done = 0 } = combat.mad ?? {};
+    const { left = 0, safeLeft = 0, done = 0 } = combat.mad ?? {};
+    const { count, untouchable } = cast.ability;
     combat.mad = {
-      left: left + cast.ability.count, done, next: 0, waited: 0, slot: cast.slot, move: cast.move, power: cast.power,
+      left: left + count, safeLeft: safeLeft + (untouchable ? count : 0), done, next: 0, waited: 0, slot: cast.slot, move: cast.move, power: cast.power,
     };
     emit('madness', { ability: cast.ability });
   }
@@ -131,6 +133,7 @@ export function createBerserkerStyles({
     mad.next += ability.every;
     mad.waited = 0;
     mad.left -= 1;
+    mad.safeLeft = Math.max(0, mad.safeLeft - 1);
     mad.done += 1;
     const bonus = (getKit().passives.bloodlust?.hotterPct ?? 0) * (mad.done - 1);
     emit('mad-cut', { ability, target: near[0], index: mad.done });
@@ -147,14 +150,16 @@ export function createBerserkerStyles({
   }
 
   // A kill, by whatever the hero does.
-  function killed() {
+  function killed({ calledBy }) {
     const { mad } = now();
     const { bloodlust, fed } = getKit().passives;
     if (mad && bloodlust) {
       mad.left += bloodlust.cuts;
+      if (isSafe()) mad.safeLeft += bloodlust.cuts;
       emit('bloodlust', { cuts: bloodlust.cuts });
     }
-    if (fed && fight.killCount() % fed.every === 0 && fight.killCount() / fed.every <= (fed.most ?? Infinity)) emit('fed', { times: fedTimes() });
+    // Whoever was called into the fight does not count.
+    if (fed && !calledBy && fight.killCount() > 0 && fight.killCount() % fed.every === 0 && fight.killCount() / fed.every <= (fed.most ?? Infinity)) emit('fed', { times: fedTimes() });
   }
 
   // --- Thrower ---------------------------------------------------------------------
@@ -272,6 +277,8 @@ export function createBerserkerStyles({
     emit('axe-storm', { ability: cast.ability });
   }
 
+  const stormReach = ({ ability }) => ability.range + reachOf(ability);
+
   function tickStorm(delta) {
     const { storm } = now();
     if (!storm) return;
@@ -280,12 +287,15 @@ export function createBerserkerStyles({
     storm.next -= delta;
     while (storm.next <= EPSILON && storm.left > EPSILON) {
       storm.next += cast.ability.every;
-      const near = fight.enemiesNear('hero', cast.ability.range);
+      const near = fight.enemiesNear('hero', stormReach(cast));
       if (near.length > 0) throwAxes(cast, near[now().axeCount % Math.min(near.length, 6)]);
     }
     if (storm.left > EPSILON) return;
     now().storm = null;
-    fight.later('storm-over', cast, STORM_ENDS_SECONDS);
+    // The very last axe may have the whole way to go, and left the other hand later.
+    const { hands } = getKit().passives.axes ?? {};
+    const flight = FIRST_AXE_SECONDS + (hands?.more ?? 0) * NEXT_AXE_SECONDS + stormReach(cast) / AXE_SPEED;
+    fight.later('storm-over', cast, Math.max(STORM_ENDS_SECONDS, flight + 0.05));
     emit('axe-storm-over', {});
   }
 
@@ -425,7 +435,8 @@ export function createBerserkerStyles({
     if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
     if (!chain.some(({ kind }) => kind === 'jump')) combat.stones = 0;
     if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
-    if (style.start) getReady();
+    // In the middle of a fight nobody gets a second head start.
+    if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
   }
 
   return {

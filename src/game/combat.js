@@ -646,7 +646,8 @@ export function createCombat({
   function damageEnemy(enemy, raw, info) {
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
-    const amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy))));
+    // What time held back was counted when it was struck, and is not made stronger again.
+    const amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
     enemy.awake = true;
     if (ultimate.holdsBack(enemy, amount, info)) return;
     const { combat } = getState();
@@ -674,21 +675,21 @@ export function createCombat({
     clearStatuses(enemy);
     if (focus === enemy) focus = null;
     emit('enemy-killed', { enemy, ...info });
-    rewardKill(info);
+    rewardKill(info, enemy);
     syncLevel();
     if (!enemy.calledBy && !listEnemies().some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId)) roomCleared();
   }
 
   // What the hero gets out of a kill. Whatever they set on fire or made bleed
   // counts as theirs.
-  function rewardKill(info) {
+  function rewardKill(info, victim) {
     const { borrowed } = getKit().passives;
     getState().combat.killCount += 1;
     if (borrowed) {
       for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== 'attack') sooner(slot, borrowed.seconds);
       if (borrowed.healPct) healHero(getState().playerMaxHp * borrowed.healPct, 'Borrowed Time');
     }
-    if (info.source !== 'foe' && info.source !== 'trap') styles.killed(info);
+    if (info.source !== 'foe' && info.source !== 'trap') styles.killed(info, victim);
   }
 
   function roomCleared() {
@@ -806,7 +807,8 @@ export function createCombat({
     const loud = others.filter(({ kind }) => companions[kind].taunts);
     const heard = loud.filter((companion) => distanceTo(enemy, companion) <= companions[companion.kind].taunts);
     if (heard.length > 0) return heard;
-    if (others.some((companion) => distanceTo(enemy, companion) <= styles.guardReach())) return others;
+    const reach = styles.guardReach();
+    if (reach > 0 && others.some((companion) => distanceTo(enemy, companion) <= reach)) return others;
     return ['hero', ...others];
   }
 
@@ -1112,7 +1114,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

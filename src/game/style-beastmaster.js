@@ -237,7 +237,7 @@ export function createBeastmasterStyles({
       fight.later('bolt-through', cast, distance / BOLT_SPEED, { targetId: enemy.id, index });
     });
     const last = struck.at(-1);
-    if (!styleNow().tip || !last) return;
+    if (!passives().tip || !last) return;
     const { x, z } = positionOf(last.enemy);
     fight.later('tip-bursts', cast, last.distance / BOLT_SPEED + TIP_SECONDS, { x, z });
   }
@@ -335,7 +335,7 @@ export function createBeastmasterStyles({
       fight.hit(cast, target, { scale: 1 + cast.ability.perBodyPct * index });
     },
     'tip-bursts'(cast, { x, z }) {
-      const { tip } = styleNow();
+      const { tip } = passives();
       if (!tip) return;
       emit('tip-bursts', { x, z, radius: tip.radius });
       for (const enemy of fight.enemiesNear({ x, z }, tip.radius)) fight.hit(castOf({ slot: 'attack' }), enemy, { blow: tip, tick: true });

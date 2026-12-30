@@ -131,6 +131,10 @@ test('the branch with the most points is the way to fight, and the skills of the
   for (const owner of [berserker, ...berserker.tree]) assert.doesNotMatch(styleText(heroes, owner, 30), /[{}]|NaN|undefined/);
 });
 
+test('an entry with a dot too many, or nothing after it, is no skill', () => {
+  for (const entry of ['parry.', 'parry.bad.extra']) assert.equal(learnBlock(heroes.roster.knight, { learned: [], points: Infinity }, entry), 'unknown-version', entry);
+});
+
 test('a skill that improves another one waits for it', () => {
   const lastRow = [...pathTo(knight, 'burning_halo'), 'double_shield'].filter((entry) => entry !== 'guardian_angel');
   assert.equal(block(lastRow, 99, 'second_angel', knight), 'needs-skill');

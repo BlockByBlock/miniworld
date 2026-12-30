@@ -82,12 +82,14 @@ test('for show it hits nobody, costs nothing, and stops when somebody comes', ()
     fight.state.companions.length = 0;
     fight.state.combat.charge = 1;
     fight.combat.rehearse(0);
+    fight.state.playerHp = 10;
     assert.equal(fight.use('ultimate'), 'under-way');
     fight.pass(1.6);
     assert.ok(fight.state.combat.ultimate, `${ultimate.id} is under way`);
     play(fight, 9);
     assert.deepEqual([fight.state.combat.ultimate, fight.state.combat.charge, lost(far)], [null, 1, 0], ultimate.id);
     assert.ok(fight.count('ultimate-blow') >= 1 && fight.count('ultimate-over') === 1, ultimate.id);
+    assert.ok(fight.state.playerHp < 20, `${ultimate.id} heals nobody`);
     fight.combat.rehearse(0);
     fight.pass(0.2);
     far.roomId = 'room';
@@ -197,9 +199,24 @@ test('Time Stop: nobody moves, nothing waits, and all of it lands at once', () =
   const { held } = target;
   assert.ok(held > 0);
   fight.pass(secondsOf(fight.kit.abilities.ultimate));
-  const { share, stop } = fight.kit.abilities.ultimate;
+  const ability = fight.kit.abilities.ultimate;
+  const { share, stop } = ability;
   assert.ok(lost(target) >= held * (1 + stop.pct) + 1e6 * share.boss * 0.99);
   assert.equal(target.held, 0);
+
+  // Whatever makes an enemy weaker counts once for a blow that waited.
+  const weak = foe(0, 5, { hp: 1e6, maxHp: 1e6, boss: true, exposePct: 0.35, exposeTimer: 99 });
+  const again = arena(having('mage', 'timeStop'), [weak]);
+  again.state.combat.charge = 1;
+  again.use('ultimate');
+  again.pass(0.7);
+  again.use('attack', weak);
+  again.pass(0.05);
+  const { held: waiting } = weak;
+  assert.ok(waiting > 0);
+  again.pass(secondsOf(ability));
+  const blow = 1e6 * share.boss * 1.35;
+  assert.ok(Math.abs(lost(weak) - blow - waiting * (1 + stop.pct)) <= 3, `${lost(weak)}`);
 });
 
 test('some ultimates heal, and two of them do not let the hero die', () => {

@@ -155,15 +155,17 @@ export function resolveKit(heroes, choice) {
     ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
   }
   const { style } = sheet;
-  const chain = chainOf(sheet.abilities.attack, style.moves);
+  const plain = sheet.abilities.attack;
+  const chain = chainOf(plain, style.moves);
   sheet.abilities.attack = {
     ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
   };
   // Some moves belong to one style, and a skill of any other can still bring them.
+  // They bring nothing of the move that this style begins with.
   const loaned = {};
   for (const { style: { moves } } of hero.tree) {
     for (const id of LOANED) {
-      if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(sheet.abilities.attack, { [id]: grow(moves[id], growth.damage) })[0];
+      if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
     }
   }
   const companions = Object.fromEntries(beasts.map((kind) => {

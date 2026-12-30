@@ -131,11 +131,11 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   function strike(enemy, ability, pct, { tick }) {
     const held = (enemy.held ?? 0) * (1 + (ability.stop?.pct ?? 0));
     enemy.held = 0;
-    const info = { source: 'hero', slot: 'ultimate', ability, tick };
+    const info = { source: 'hero', slot: 'ultimate', ability, tick, held };
     if (enemy.shield > 0) fight.hitShield(enemy, Infinity, info);
     const before = enemy.hp;
     fight.leaveStatuses('ultimate', enemy, ability);
-    fight.damageEnemy(enemy, enemy.maxHp * ability.share[sizeOf(enemy)] * pct + held, info);
+    fight.damageEnemy(enemy, enemy.maxHp * ability.share[sizeOf(enemy)] * pct, info);
     if (!enemy.dead) fight.leaveWounds(enemy, ability);
     return before - (enemy.dead ? 0 : enemy.hp);
   }
@@ -160,6 +160,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     ultimate.sweptAt = ultimate.time;
     const enemies = fight.living();
     emit('ultimate-sweep', { ability, turn, enemies });
+    if (now().isRehearsal) return;
     for (const enemy of enemies) strike(enemy, ability, pct, { tick: true });
     if (shape.healPct) fight.healEveryone(shape.healPct, ability.name, { onlyHero: true });
   }
