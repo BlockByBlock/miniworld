@@ -164,7 +164,7 @@ export function createStyles(host) {
     isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
     hurtBy(amount, info) {
       mage.hurtBy(amount);
-      druid.hurtBy(amount, info);
+      druid.hurtBy(info);
     },
     isMove,
     calmDown: druid.calmDown,

@@ -270,10 +270,8 @@ export function createCombatShow({
       playSfx('shield-struck');
     },
 
-    // The same rush, behind a shield or behind horns.
     charge({ ability, line, count }) {
-      if (['hornRush', 'hornCharge'].includes(ability.icon)) show.hornsWentThrough(line, ability.width, count);
-      else show.ranThrough(line, ability.width, count);
+      show.ranThrough(line, ability.width, count);
       if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
       shake(0.14 + Math.min(5, count) * 0.03, 1.5);
     },
@@ -678,19 +676,6 @@ export function createCombatShow({
       text(target.root.position, 'CRITICAL!', '#ffd070', target.height + 1.2, 'boss');
       playSfx('critical-bite');
       shake(0.36, 2.2);
-    },
-
-    planted({ ability }) {
-      show.planted(at(), ability.seconds);
-      shout('COME ON!', ability.color, 0.9, 'boss');
-      shake(0.1, 1);
-    },
-
-    'paid-back'({ ability, share }) {
-      show.paidBack(at(), ability.radius, share);
-      shout('PAYBACK!', '#ff8a5a', 0.9, 'boss');
-      playSfx('rex-stomp');
-      shake(0.18 + share * 0.2, 2);
     },
 
     'horns-stab'({ turn, index, isLast }) {

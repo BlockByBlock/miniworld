@@ -113,19 +113,17 @@ const ABILITY_FIELDS = {
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
   damageTakenMult: isPositive,
-  // How much less every blow hurts for as long as it lasts, how much of it all comes back
-  // at the end, and up to how much of the hero's vitality.
+  // How much less every blow hurts for as long as it lasts.
   armorPct: isShare,
-  payback: isPositive,
-  most: isPositive,
+  // Breaks a shield, and whoever had it takes more of every blow for a while.
+  sunder: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive) }),
   // What key 1 becomes on top of somebody who is pinned down: how much harder and faster
   // every blow is than the last, up to so many times, how fast at most, and for how long
   // each of them holds on.
   shred: isRecord,
+  most: isCount,
   fastest: isPositive,
   grip: isPositive,
-  // A charge that goes as far as it can and throws everyone into the air.
-  tosses: isFlag,
   // How many times as hard a blow comes back to whoever dealt it.
   reflect: isPositive,
   // What somebody who is thrown does to the others, and for how long that makes all of
@@ -215,7 +213,6 @@ const KIND_NEEDS = {
   skewer: ['damage', 'wardenDamage', 'crash', 'lure'],
   ram: ['damage', 'wardenDamage', 'length', 'wall'],
   shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
-  stand: ['damage', 'wardenDamage', 'seconds', 'armorPct', 'payback', 'most', 'radius'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
   giant: ['seconds', 'tremor'],

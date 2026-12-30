@@ -4813,9 +4813,9 @@
               "abilities": {
                 "interrupt": {
                   "name": "King's Roar", "short": "Roar", "kind": "cry", "icon": "rexRoar", "color": "#ffc27a",
-                  "description": "Your roar stuns the whole room for {stun.seconds} seconds, stops every spell, and breaks all shields. For {expose.seconds} seconds everyone takes {expose.pct%} more damage. Your next bite is critical, and hits {crit} times as hard.",
+                  "description": "Your roar stuns the whole room for {stun.seconds} seconds, stops every spell, and breaks all shields. For {sunder.seconds} seconds everyone takes {sunder.pct%} more damage. Your next bite is critical, and hits {crit} times as hard.",
                   "radius": 40, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.6 },
-                  "expose": { "pct": 0.3, "seconds": 6, "warden": 6 }, "crit": 2, "cooldown": 9, "range": 0,
+                  "sunder": { "pct": 0.3, "seconds": 6, "warden": 6 }, "crit": 2, "cooldown": 9, "range": 0,
                   "windup": 0.24, "recovery": 0.7, "clip": "attack", "clipSpeed": 0.9, "sound": "rex-roar"
                 }
               },
@@ -4973,8 +4973,8 @@
                 "moves": {
                   "tail": {
                     "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
-                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "arcDegrees": 200, "windup": 0.32,
-                    "recovery": 0.62, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 50,
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 200, "damage": 50,
                     "wardenDamage": 9
                   }
                 }
@@ -5028,27 +5028,13 @@
                 "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1,
                 "abilities": {
                   "interrupt": {
-                    "name": "Hoof Stomp", "short": "Stomp", "kind": "burst", "icon": "hoofStomp", "color": "#e8d0a0",
-                    "description": "Your hooves shake the ground. Everyone near you takes {damage} damage, is stunned for {stun.seconds} seconds, and stops casting.",
-                    "damage": 30, "wardenDamage": 21, "radius": 5, "interrupts": true,
-                    "stun": { "seconds": 1.6, "warden": 0.3 }, "cooldown": 9, "range": 0, "windup": 0.16,
-                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.3, "sound": "hoof-stomp"
-                  },
-                  "guard": {
-                    "name": "Stand Your Ground", "short": "Stand", "kind": "stand", "icon": "standGround",
-                    "color": "#ffd890",
-                    "description": "You plant your hooves for {seconds} seconds and take {armorPct%} less damage. Then everything they did to you comes back at everyone near you, on top of {damage} damage.",
-                    "damage": 40, "wardenDamage": 28, "radius": 6, "seconds": 2.5, "armorPct": 0.6, "payback": 1.8,
-                    "most": 0.75, "cooldown": 14, "range": 0, "windup": 0.1, "recovery": 0.4, "clip": "idle",
-                    "clipSpeed": 1, "sound": "stand-ground"
-                  },
-                  "signature": {
-                    "name": "Horn Charge", "short": "Charge", "kind": "charge", "icon": "hornCharge",
-                    "color": "#ffb070",
-                    "description": "You run straight through everyone in your way for {damage} damage, throw them into the air, and leave them stunned for {stun.seconds} seconds.",
-                    "damage": 62, "wardenDamage": 44, "length": 15, "width": 3.8, "tosses": true,
-                    "stun": { "seconds": 1.4, "warden": 0.3 }, "cooldown": 11, "range": 12, "windup": 0.3,
-                    "recovery": 0.7, "clip": "leap", "clipSpeed": 1.7, "sound": "horn-rush"
+                    "name": "Horn Charge", "short": "Charge", "kind": "ram", "icon": "hornCharge", "color": "#ffb070",
+                    "description": "You take an enemy on your horns for {damage} damage, stop its spell, and run with it all the way to the wall. There it takes {wall.damage} more and is stunned for {wall.stun.seconds} seconds. A boss is too heavy to push, but takes all of it.",
+                    "damage": 30, "wardenDamage": 22, "length": 40, "rush": true, "interrupts": true,
+                    "stun": { "seconds": 1.2, "warden": 0.2 },
+                    "wall": { "damage": 70, "wardenDamage": 50, "stun": { "seconds": 2.5, "warden": 0.4 } },
+                    "cooldown": 10, "range": 9, "windup": 0.28, "recovery": 0.9, "clip": "leap", "clipSpeed": 1.5,
+                    "sound": "horn-rush"
                   }
                 },
                 "traits": [
@@ -5077,18 +5063,18 @@
                   "moves": {
                     "butt1": {
                       "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 3.6, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
-                      "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
+                      "cooldown": 0.55, "range": 3.6, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                      "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 130, "damage": 25, "wardenDamage": 18
                     },
                     "butt2": {
                       "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                      "cooldown": 0.55, "range": 3.6, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
-                      "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
+                      "cooldown": 0.55, "range": 3.6, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                      "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 130, "damage": 25, "wardenDamage": 18
                     },
                     "heavy": {
                       "at": 3, "name": "Heavy Headbutt", "short": "Heavy", "kind": "melee", "icon": "heavyHeadbutt",
-                      "color": "#f0d8a0", "cooldown": 0.75, "range": 4, "arcDegrees": 130, "windup": 0.26,
-                      "recovery": 0.58, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 38,
+                      "color": "#f0d8a0", "cooldown": 0.75, "range": 4, "windup": 0.26, "recovery": 0.58,
+                      "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 130, "damage": 38,
                       "wardenDamage": 27, "stun": { "seconds": 0.6, "warden": 0.1 }
                     }
                   }
@@ -5140,23 +5126,23 @@
             ],
             "style": {
               "name": "Guardian",
-              "text": "Headbutt, headbutt, Horn Rush. A headbutt hits everyone in front of you for {moves.butt1.damage} damage. Horn Rush plows through everyone ahead for {moves.hornRush.damage}, stuns them, and interrupts their casts.",
+              "text": "Headbutt, headbutt, Hoof Stomp. A headbutt hits one enemy for {moves.butt1.damage} damage. Then your hooves come down on it for {moves.stomp.damage}, break its shield, and make it take {moves.stomp.sunder.pct%} more damage for {moves.stomp.sunder.seconds} seconds.",
               "moves": {
                 "butt1": {
                   "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                  "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48, "clip": "attack",
-                  "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
+                  "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack", "clipSpeed": 1.3,
+                  "sound": "headbutt", "damage": 26, "wardenDamage": 17
                 },
                 "butt2": {
                   "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
-                  "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48, "clip": "attack",
-                  "clipSpeed": 1.3, "sound": "headbutt", "damage": 25, "wardenDamage": 18
+                  "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack", "clipSpeed": 1.3,
+                  "sound": "headbutt", "damage": 26, "wardenDamage": 17
                 },
-                "hornRush": {
-                  "at": 3, "name": "Horn Rush", "short": "Rush", "kind": "charge", "icon": "hornRush",
-                  "color": "#f0d8a0", "damage": 32, "wardenDamage": 22, "length": 11, "width": 3.6, "interrupts": true,
-                  "stun": { "seconds": 0.8, "warden": 0.2 }, "cooldown": 0.8, "range": 9, "windup": 0.24,
-                  "recovery": 0.55, "clip": "leap", "clipSpeed": 1.5, "sound": "horn-rush"
+                "stomp": {
+                  "at": 3, "name": "Hoof Stomp", "short": "Stomp", "kind": "melee", "icon": "hoofStomp",
+                  "color": "#e8d0a0", "cooldown": 0.7, "range": 3.8, "windup": 0.26, "recovery": 0.55,
+                  "clip": "attack", "clipSpeed": 1.3, "sound": "hoof-stomp", "damage": 48, "wardenDamage": 31,
+                  "sunder": { "pct": 0.2, "seconds": 5, "warden": 5 }
                 }
               }
             },

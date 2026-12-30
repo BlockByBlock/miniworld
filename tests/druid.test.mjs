@@ -204,7 +204,7 @@ test('every third bite of a T. rex swallows somebody whole, but no champion and 
     const meals = Array.from({ length: 30 }, (_, index) => strong(index % 3, 3));
     const other = start(strong(0, 16), ...meals);
     let seconds = 0;
-    for (; other.kit.form.body === 'trex'; seconds += 0.05) {
+    for (; other.kit.form?.body === 'trex'; seconds += 0.05) {
       other.state.combat.step = 2;
       if (meals.filter(({ dead }) => dead).length < swallows) other.use('attack', meals.find(({ dead }) => !dead));
       other.pass(0.05);
@@ -448,34 +448,31 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
   assert.ok(hurt('raptor', 3) < hurt('raptor', 20), 'whoever is close is afraid');
 });
 
-test('a bull stomps, charges through a whole line, and gives back every blow it took', () => {
-  const [near, far] = [strong(0, 3, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } }), strong(0, 12)];
-  const fight = changed('bull', [near, far]);
-  assert.equal(fight.use('interrupt'), 'used');
-  assert.deepEqual([near.stunTimer > 1, near.pendingEnemyAttack, far.stunTimer], [true, null, 0]);
-  assert.equal(fight.use('signature', near), 'used');
-  assert.ok(lost(far) > 0, 'all the way, and not only to the one it was meant for');
-  assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [near.id, far.id]);
-  const payback = (blows, isStanding = true) => {
-    const enemy = strong(0, 2);
-    const { combat, hero, pass, state, use } = changed('bull', [enemy]);
-    if (isStanding) {
-      use('guard');
-      assert.equal(combat.moveSpeedMult(), 0, 'it does not move');
-      assert.equal(use('attack', enemy), 'under-way');
-    }
-    const before = state.playerHp;
-    for (let blow = 0; blow < blows; blow += 1) combat.hurt('hero', 20, { attacker: enemy });
-    const taken = before - state.playerHp;
-    Object.assign(hero, { x: 0, z: 0 });
-    pass(2.6);
-    assert.equal(combat.moveSpeedMult(), 1.2);
-    return { dealt: lost(enemy), taken };
+test('a bull goes for one enemy, breaks its shield, and carries it to the wall', () => {
+  const [held, beside] = [strong(0, 3, { shield: 5000, maxShield: 5000 }), strong(0.8, 3)];
+  const fight = changed('bull', [held, beside]);
+  bite(fight, held, 2);
+  assert.ok(held.shield > 0 && held.shield < 5000 && lost(held) === 0);
+  bite(fight, held, 1);
+  assert.ok(held.shield === 0 && lost(held) > 0, 'nothing keeps the hooves off');
+  assert.ok(held.exposeTimer > 4 && held.stunTimer === 0);
+  assert.deepEqual([lost(beside), beside.exposeTimer], [0, 0]);
+
+  const charge = (fields) => {
+    const enemy = strong(0, 2, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true }, ...fields });
+    const other = strong(1, 2);
+    const run = changed('bull', [enemy, other], { options: { wall: 30 } });
+    assert.equal(run.use('interrupt', enemy), 'used');
+    assert.equal(enemy.pendingEnemyAttack, null);
+    run.pass(1.6);
+    assert.equal(lost(other), 0);
+    return { enemy, hit: run.events.find(({ type }) => type === 'rammed') };
   };
-  const [none, some, many] = [0, 3, 20].map((blows) => payback(blows));
-  assert.ok(none.dealt > 0 && some.dealt > none.dealt + 60);
-  assert.ok(some.taken < payback(3, false).taken * 0.5);
-  assert.ok(many.dealt < 1000, 'but not without end');
+  const pushed = charge({});
+  assert.deepEqual([pushed.enemy.z, pushed.hit.wall, pushed.enemy.stunTimer > 1.5], [30, true, true], 'however far that is');
+  const boss = charge({ boss: true });
+  assert.deepEqual([boss.enemy.z, boss.hit.wall], [2, false]);
+  assert.ok(lost(boss.enemy) > lost(pushed.enemy) * 0.6, 'and still takes all of it');
 });
 
 test('a bull sees red, never tires, and is hardest to hurt when it is nearly down', () => {
@@ -507,16 +504,15 @@ test('a bull sees red, never tires, and is hardest to hurt when it is nearly dow
   assert.ok(state.playerHp > before && state.playerHp < before + state.playerMaxHp * 0.08);
 });
 
-test('Horn Rush plows through everyone ahead, and a Triceratops butts instead', () => {
+test('a Triceratops butts everyone in front, and a bull only one', () => {
   const through = (body) => {
-    const enemies = [strong(0, 3), strong(0, 7), strong(2.6, 5), strong(0, -4)];
+    const enemies = [strong(0, 3), strong(1, 3), strong(0, -3)];
     const fight = changed(body, enemies);
-    fight.state.combat.step = 2;
     fight.use('attack', enemies[0]);
     return enemies.map(lost).map((amount) => amount > 0);
   };
-  assert.deepEqual(through('bull'), [true, true, false, false]);
-  assert.deepEqual(through('triceratops'), [true, false, false, false]);
+  assert.deepEqual(through('bull'), [true, false, false]);
+  assert.deepEqual(through('triceratops'), [true, true, false]);
 });
 
 // Halfway through the ultimate, in the greatest body of its side.
@@ -851,7 +847,7 @@ test('a T. rex is for bosses, and a Stegosaurus for a crowd', () => {
 test('whatever reaches for an enemy is aimed at one', () => {
   const bodies = [predator, guardian].flatMap(({ forms, great }) => [...forms, great]);
   const all = bodies.flatMap(({ abilities = {}, style }) => [...Object.values(abilities), ...Object.values(style?.moves ?? {})]);
-  assert.ok(all.length > 20);
+  assert.ok(all.length > 16);
   for (const ability of all) assert.equal(needsTarget(ability), ability.range > 0, ability.name);
 });
 

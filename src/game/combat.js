@@ -715,6 +715,7 @@ export function createCombat({
   // What stops an enemy or gets in its way.
   function leaveStatuses(slot, enemy, blow) {
     if (blow.interrupts) interrupt(enemy, slot);
+    if (blow.sunder) breakShield(enemy, { slot, ability: blow });
     if (blow.freeze) freeze(enemy, blow.freeze);
     if (blow.stun) stun(enemy, blow.stun);
     if (blow.slowSeconds) enemy.slowTimer = Math.max(enemy.slowTimer, blow.slowSeconds);
@@ -732,6 +733,7 @@ export function createCombat({
   // What goes on hurting it, or makes the next blows hurt more.
   function leaveWounds(enemy, blow) {
     if (blow.expose) expose(enemy, blow.expose);
+    if (blow.sunder) expose(enemy, blow.sunder);
     for (const kind of WOUNDS) if (blow[kind]) wound(enemy, kind, blow[kind]);
     if (blow.flames) styles.setAlight(enemy, blow.flames);
     if (blow.cold) styles.addCold(enemy, blow.cold);
@@ -1029,7 +1031,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, stand: null, ram: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1227,14 +1229,12 @@ export function createCombat({
     for (let index = here.length; index < count; index += 1) callBeast(kind, seconds);
   }
 
-  // A voice that stops every spell, breaks every shield, and leaves whatever else it does
-  // on everybody who hears it.
+  // A voice that leaves whatever it does on everybody who hears it.
   function cry({ slot, ability }) {
     for (const enemy of enemiesNear('hero', ability.radius)) {
       enemy.awake = true;
-      breakShield(enemy, { slot, ability });
       leaveStatuses(slot, enemy, ability);
-      if (ability.expose) expose(enemy, ability.expose);
+      leaveWounds(enemy, ability);
     }
     if (ability.crit) styles.promiseCrit(ability.crit);
   }
@@ -1436,7 +1436,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, stand: null, ram: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }

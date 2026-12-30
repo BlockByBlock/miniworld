@@ -96,20 +96,18 @@ export function createKnightStyles({
 
   const isDazed = ({ stunTimer, dazeTimer }) => stunTimer > 0 || dazeTimer > 0;
 
-  // Straight through everyone, to just behind the one it was meant for, or as far as it
-  // goes for one that throws them into the air.
+  // Straight through everyone, to just behind the one it was meant for.
   function charge(cast, target) {
     const { ability } = cast;
     const { pileUp, plow, unstoppable } = styleNow();
     const hero = heroSpot();
     const turn = turnToward(hero, positionOf(target));
-    const line = lineToward(hero, turn, ability.tosses ? ability.length : Math.min(ability.length, distanceBetween(hero, positionOf(target)) + CHARGE_BEYOND));
+    const line = lineToward(hero, turn, Math.min(ability.length, distanceBetween(hero, positionOf(target)) + CHARGE_BEYOND));
     const struck = fight.enemiesAlong(line, ability.width);
     const crowd = 1 + (pileUp?.pct ?? 0) * Math.max(0, struck.length - 1);
     emit('charge', { ability, line, count: struck.length });
     for (const enemy of struck) {
       fight.hit(cast, enemy, { scale: crowd * (isDazed(enemy) ? ability.vsDazed ?? 1 : 1), bonus: unstoppable?.damagePct ?? 0 });
-      if (ability.tosses && !enemy.dead && !enemy.boss) emit('tossed', { enemy });
     }
     healShare((pileUp?.healPct ?? 0) * struck.length, 'Pile-Up');
     field.moveHero(line.x1, line.z1);

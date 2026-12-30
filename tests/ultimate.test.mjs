@@ -148,6 +148,8 @@ for (const { heroId, ultimate } of EVERY) {
     assert.deepEqual([lost(enemies.front), lost(enemies.tough)], [0, 0], 'first the pose');
     const { x } = fight.hero;
     play(fight, secondsOf(ability) + 0.1);
+    // Some last longer for whoever is swallowed.
+    play(fight, state.combat.ultimate?.extra ?? 0);
     assert.equal(state.combat.ultimate, null, 'over');
     assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
     assert.deepEqual([enemies.front.dead, enemies.back.dead], [true, true], 'the ordinary ones');

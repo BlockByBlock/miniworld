@@ -1,7 +1,7 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, random, turnOf,
+  TAU, ahead, alongLine, at, random,
 } from './spell-strokes.js';
 
 // What the Druid's skills look like, keyed like the other effects by an ability's
@@ -155,15 +155,10 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       if (target) ring(target, 1.9, 0xffc080, { life: windup, from: 1.6 });
       smoke(at(hero, 0.1), 7, DUST, { size: 1.6, push: 3, alpha: 0.4, delay: windup * 0.2 });
     },
-    hoofStomp: (hero, hand, windup) => ring(hero, 4, BONE, { life: windup, from: 1.3 }),
-    standGround: (hero, hand, windup) => gather(at(hero, 0.8), windup, 0xffd890, { count: 10, reach: 1.6 }),
+    hoofStomp: (hero, hand, windup, target) => { if (target) ring(target, 1.7, BONE, { life: windup, from: 1.5 }); },
     hornCharge: (hero, hand, windup) => {
       gather(at(hero, 0.9), windup, 0xff9a5a, { count: 12, reach: 1.6 });
       smoke(at(hero, 0.1), 6, DUST, { size: 1.3, push: 2.8, alpha: 0.38, delay: windup * 0.2 });
-    },
-    hornRush: (hero, hand, windup) => {
-      gather(at(hero, 0.9), windup, BONE, { count: 8, reach: 1.2 });
-      smoke(at(hero, 0.1), 4, DUST, { size: 1.1, push: 2.4, alpha: 0.34, delay: windup * 0.3 });
     },
   };
 
@@ -274,16 +269,14 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       shockwave(hero, 2.4, BONE, 0x9a5a2c, { height: 0.9, life: 0.3 });
       smoke(at(hero, 0.1), 6, DUST, { size: 1.7, push: 3, alpha: 0.4 });
     },
-    hoofStomp({ hero, ability }) {
-      const { radius } = ability;
-      sigil(hero, radius, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.08, life: 0.9, grow: 1, core: BONE });
-      shockwave(hero, radius, BONE, 0x7a5a30, { height: 1.2, life: 0.42 });
-      rocks(hero, 12, { speed: radius, lift: 6, size: 0.18, color: 0x6a5a48 });
-      times(6, (index) => smoke(at(ahead(hero, (index * TAU) / 6, radius * 0.55, 0), 0.1), 1, DUST, { size: 1.4, push: 2, alpha: 0.36 }));
-    },
-    standGround({ hero }) {
-      shockwave(hero, 1.8, 0xffe0a0, 0x7a5a30, { height: 0.7, life: 0.3 });
-      sparks(at(hero, 0.8), 6, 0xffd890, { speed: 3, lift: 3 });
+    // Both hooves on one enemy, and nobody else.
+    hoofStomp({ hero, yaw, target }) {
+      const spot = target ?? ahead(hero, yaw, 2, 0);
+      sigil(spot, 1.8, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.06, life: 0.9, grow: 1, core: BONE });
+      shockwave(spot, 1.9, BONE, 0x7a5a30, { height: 1.3, life: 0.34 });
+      burst(at(spot, 0.8), 1.1, 0xfff0c8, 0xb06a30, { life: 0.24, from: 0.5, additive: 0.5 });
+      rocks(spot, 8, { speed: 3, lift: 6, size: 0.18, color: 0x6a5a48 });
+      smoke(at(spot, 0.1), 3, DUST, { size: 1.2, push: 1.6, alpha: 0.36 });
     },
     hornCharge({ hero }) {
       ring(hero, 2.4, 0xffc080, { life: 0.35 });
@@ -299,10 +292,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       slash(hero, yaw, { size: ability.range * 1.15, side: ability.id === 'butt2' ? -1 : 1, color: 0xffffff, fade: 0xe0b060, life: 0.22 });
       shockwave(front, 1.6, BONE, 0x9a6a2c, { height: 0.7, life: 0.3, alpha: 0.6 });
       sparks(at(front, CHEST), 8, 0xffe0a0, { speed: 5.6, lift: 2.6, yaw, spread: 1.8 });
-    },
-    hornRush({ hero }) {
-      ring(hero, 1.8, BONE, { life: 0.3 });
-      smoke(at(hero, 0.1), 5, DUST, { size: 1.4, push: 2.6, alpha: 0.36 });
     },
   };
 
@@ -426,20 +415,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       if (isWhole) burst(at(position, 1), 1.6, 0xffe0c0, 0xc02a10, { life: 0.3, from: 1, additive: 0.7 });
       flash(at(position, 1.2), 0xff7a4a, 1.8);
     },
-    // Hooves deep in the floor, and light that gathers with every second.
-    planted(position, seconds) {
-      underfoot(2, SIGIL.cracks, 0xe0a050, { appear: 0.15, life: seconds, core: 0xffe0a0 });
-      rocks(position, 8, { speed: 2.6, lift: 4, size: 0.16, color: 0x6a5a48 });
-      volume({ x: position.x, z: position.z, radius: 1.5, end: 1.3, height: 2, top: 0.8, spin: 1.5, rise: 0.8, coarseness: 3, thickness: 0.4, life: seconds, color: 0xffd890, deep: 0x8a4a18, alpha: 0.45 });
-    },
-    // Everything they did to it, all at once.
-    paidBack(position, radius, share) {
-      shockwave(position, radius, 0xffe0a0, 0xb03a10, { height: 1.1 + share * 1.4, life: 0.5 });
-      ring(position, radius, BONE, { life: 0.4 });
-      burst(at(position, 1), 1.4 + share * 1.6, 0xfff0c8, 0xd0481c, { life: 0.36, from: 0.4, additive: 0.7 });
-      rocks(position, 10 + Math.round(share * 12), { speed: radius, lift: 7, size: 0.2, color: 0x6a5a48 });
-      flash(at(position, 1), 0xffa050, 1 + share * 1.4);
-    },
     // One horn after the other, and the big one last.
     hornsStab(position, turn, index, isLast) {
       const side = isLast ? 0 : (index % 2 === 0 ? -0.6 : 0.6);
@@ -555,20 +530,6 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     torn(position, index) {
       teeth(position, { size: 1.2 + (index % 2) * 0.3, fade: 0xe0402a });
       sparks(at(position, 0.7), 8, 0xe03a28, { speed: 5, lift: 4, life: 0.45, fade: 0x5a0808 });
-    },
-    // The floor shakes along the way, and whoever stood there is flat.
-    hornsWentThrough(line, width, count) {
-      const turn = turnOf(line);
-      const end = { x: line.x1, y: 0, z: line.z1 };
-      streak(line, BONE, { life: 0.34, width });
-      streak(line, 0xffffff, { life: 0.24, width: width * 0.4, y: 1.1 });
-      alongLine(line, 8, (spot, share) => {
-        smoke(at(spot, 0.1), 2, DUST, { size: 1.5, push: 1.8, alpha: 0.38, delay: share * 0.12 });
-        rocks(spot, 2, { speed: 3.4, lift: 4.5, size: 0.17, color: 0x8a7a68 });
-      });
-      sprite({ tile: TILE.crescent, facing: FACING.floor, ...ahead(end, turn, 0.6, 0.9), life: 0.3, size: width * 0.7, end: width * 1.4, turn, color: 0xffffff, fade: 0xe0b060 });
-      shockwave(end, 2 + Math.min(5, count) * 0.25, BONE, 0x9a6a2c, { height: 1, life: 0.36, alpha: 0.75 });
-      flash(at(end, 1), 0xffe0a0, 0.9 + Math.min(5, count) * 0.15);
     },
   };
 

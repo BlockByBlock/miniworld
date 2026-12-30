@@ -557,10 +557,6 @@ export const SFX_RECIPES = {
     { tone: { frequency: 220, endFrequency: 36, duration: 0.6, gain: 0.12, type: 'sawtooth' } },
     { tone: { frequency: 880, endFrequency: 440, duration: 0.3, gain: 0.04, type: 'triangle' } },
   ],
-  'rex-stomp': [
-    { tone: { frequency: 70, endFrequency: 26, duration: 0.7, gain: 0.13, type: 'sine' } },
-    { noise: { duration: 0.4, gain: 0.08, frequency: 260 } },
-  ],
   devour: [
     { noise: { duration: 0.16, gain: 0.09, frequency: 800 } },
     { tone: { frequency: 130, endFrequency: 40, duration: 0.5, gain: 0.09, type: 'sawtooth' } },
@@ -603,10 +599,6 @@ export const SFX_RECIPES = {
   'hoof-stomp': [
     { tone: { frequency: 90, endFrequency: 34, duration: 0.42, gain: 0.1, type: 'sine' } },
     { noise: { duration: 0.24, gain: 0.07, frequency: 340 } },
-  ],
-  'stand-ground': [
-    { tone: { frequency: 110, endFrequency: 82, duration: 0.5, gain: 0.05, type: 'sawtooth' } },
-    { noise: { duration: 0.3, gain: 0.04, frequency: 300 } },
   ],
   headbutt: [
     { noise: { duration: 0.09, gain: 0.05, frequency: 520 } },

@@ -37,8 +37,7 @@ export const createDruidState = () => ({
   // How long the wolf still raves, and how many blows it has landed toward the next time.
   rage: 0,
   rageHits: 0,
-  // Hooves in the ground: { left, stored, slot }, and how often the bull was hit lately.
-  stand: null,
+  // How often the bull was hit lately.
   red: 0,
   redTimer: 0,
   // Somebody on the horns: { id, turn, left, slot }, and how used the hide is to blows.
@@ -70,13 +69,12 @@ export const createDruidState = () => ({
 export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
-  // Key 1 has to wait until the hooves are out of the ground.
-  const isBusy = () => Boolean(now().stand || now().ram || isSprout());
+  // Key 1 has to wait until nobody is on the horns anymore.
+  const isBusy = () => Boolean(now().ram || isSprout());
 
   function tick(delta) {
     if (now().redTimer === 0) now().red = 0;
     if (now().hideTimer === 0) now().hide = 0;
-    tickStand(delta);
     tickRam(delta);
     tickPrey(delta);
     tickReserve(delta);
@@ -205,39 +203,17 @@ export function createDruidStyles({
 
   // --- what the bull knows ---------------------------------------------------------
 
-  // It does not move, hardly feels a thing, and remembers every blow.
-  function stand({ slot, ability }) {
-    now().stand = { left: ability.seconds, stored: 0, slot };
-    emit('planted', { ability });
-  }
-  const standing = () => now().stand && fight.abilityFor(now().stand.slot);
-  // Hooves in the ground, or running with somebody on the horns.
-  const isPlanted = () => now().stand !== null || now().ram !== null || isSprout();
+  // Running with somebody on the horns, or still a sprout.
+  const isPlanted = () => now().ram !== null || isSprout();
 
-  function hurtBy(amount, { attacker, isSpell, whole, isBossTelegraph }) {
+  function hurtBy({ attacker, isSpell, whole, isBossTelegraph }) {
     const { oldHide, seeingRed } = passives();
     const combat = now();
     if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
-    // As hard as it would have been.
-    if (standing()) combat.stand.stored += amount / (1 - standing().armorPct);
     stayOn();
     if (isSpell || isBossTelegraph) letGo({ isThrown: true });
     if (attacker && !attacker.dead) throwBack(attacker, whole, isSpell);
-  }
-
-  function tickStand(delta) {
-    const { stand: planted } = now();
-    if (!planted) return;
-    planted.left -= delta;
-    if (planted.left > EPSILON) return;
-    const cast = castOf({ slot: planted.slot });
-    now().stand = null;
-    if (!cast.ability) return;
-    const { payback, most, radius } = cast.ability;
-    const plus = Math.min(planted.stored * payback, getState().playerMaxHp * most);
-    emit('paid-back', { ability: cast.ability, share: plus / (getState().playerMaxHp * most) });
-    for (const enemy of fight.enemiesNear('hero', radius)) fight.hit(cast, enemy, { plus });
   }
 
   // The closer to its end, the harder to hurt.
@@ -436,7 +412,7 @@ export function createDruidStyles({
     if (!evergreen || now().regrown) return;
     getState().playerHp = 1;
     if (isAnimal()) fight.toTwoFeet();
-    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, stand: null, ram: null, prey: null });
+    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, ram: null, prey: null });
     emit('sprouts', { seconds: evergreen.seconds });
   }
 
@@ -501,7 +477,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { shred, stand, crush, gore, crack, ram, plates: harden, skewer };
+  const MOVES = { shred, crush, gore, crack, ram, plates: harden, skewer };
 
   const EVENTS = {
     // Down goes everyone it hits on its way, and whoever it lands on.
@@ -526,7 +502,6 @@ export function createDruidStyles({
   };
 
   function forget() {
-    if (now().stand && fight.abilityFor(now().stand.slot)?.kind !== 'stand') now().stand = null;
     if (now().prey && !getKit().loaned.shred) now().prey = null;
     if (now().ram && fight.abilityFor(now().ram.slot)?.kind !== 'ram') now().ram = null;
   }
@@ -534,7 +509,7 @@ export function createDruidStyles({
   return {
     EVENTS,
     MOVES,
-    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), standing()?.armorPct ?? 0, plates()?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), plates()?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     calmDown,
