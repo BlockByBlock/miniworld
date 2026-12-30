@@ -35,12 +35,12 @@ export const formBefore = (hero, form) => {
 };
 export const formsOpen = (hero, learned) => formsOf(hero).filter((form) => hasForm(learned, form));
 
-// An ancient animal comes out of an egg, and grows in it with every point. The hero carries
+// An ancient animal comes out of an egg, and grows in it with every point. The hero has
 // one as soon as the animal before it is there. The first point in it decides, because
 // nobody can raise two of them in one run.
 const begunEgg = (hero, learned) => formsOf(hero).find(({ body, egg }) => egg && skillLevel(learned, body) > 0) ?? null;
 
-// The egg on the hero's back, and how many points are in it, or null without one.
+// The egg of this hero, and how many points are in it, or null without one.
 export function eggOf(hero, learned) {
   const begun = begunEgg(hero, learned);
   const form = begun ?? formsOf(hero).filter((one) => one.egg && formBefore(hero, one))

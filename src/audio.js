@@ -588,8 +588,15 @@ export const SFX_RECIPES = {
     { tone: { frequency: 420, endFrequency: 140, duration: 0.2, gain: 0.06, type: 'sawtooth' } },
     { noise: { duration: 0.22, gain: 0.07, frequency: 800 } },
   ],
+  'egg-hatches': [
+    { noise: { duration: 0.06, gain: 0.08, frequency: 2600 } },
+    { noise: { duration: 0.3, gain: 0.07, frequency: 1300 } },
+    { tone: { frequency: 330, endFrequency: 990, duration: 0.7, gain: 0.05, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 1320, duration: 0.9, gain: 0.03, type: 'sine' } },
+  ],
   'egg-cracks': [
     { noise: { duration: 0.05, gain: 0.06, frequency: 3200 } },
+    { tone: { frequency: 120, endFrequency: 70, duration: 0.16, gain: 0.06, type: 'sine' } },
     { tone: { frequency: 520, endFrequency: 780, duration: 0.22, gain: 0.04, type: 'triangle' } },
   ],
   'hoof-stomp': [

@@ -219,7 +219,7 @@ export class Actor {
     holder.add(visual);
     this.root.add(holder);
     this.shapes.set(name, {
-      ...this.ownBody(), name, holder, visual, mixer: new THREE.AnimationMixer(visual), clips: source.animations, actions: new Map(), height: body.height, words: body.clips, contact: body.contact,
+      ...this.ownBody(), name, holder, visual, mixer: new THREE.AnimationMixer(visual), clips: source.animations, actions: new Map(), height: body.height, words: body.clips, contact: body.contact, stride: body.stride,
     });
   }
 
@@ -278,7 +278,14 @@ export class Actor {
     const words = this.shape?.words;
     const clip = findClip(this.clips, words ? [words[ANIMAL_ACTS[patterns[0].toLowerCase()] ?? 'attack']] : patterns);
     if (!clip) return;
-    if (!force && this.currentClipName === clip.name) return;
+    if (!force && this.currentClipName === clip.name) {
+      // The same run, but faster or slower.
+      if (!once && speed !== this.strikeSpeed) {
+        this.currentAction.setEffectiveTimeScale(speed);
+        this.strikeSpeed = speed;
+      }
+      return;
+    }
     const next = this.actionFor(clip);
     const previous = this.currentAction;
     if (previous && previous !== next) previous.fadeOut(0.11);

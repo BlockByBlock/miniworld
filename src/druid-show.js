@@ -428,6 +428,17 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       smoke(at(position, 0.1), 4, 0x6f7a60, { size: 1.2, push: 2, alpha: 0.3 });
       flash(at(position, 1), LEAF, 1);
     },
+    // An egg breaks: pieces of shell fly off, and the light that was in it goes up.
+    hatched(position) {
+      const middle = at(position, 1);
+      pillar(position, PALE_GOLD, { height: 8, width: 2.8, life: 1.5, alpha: 0.75 });
+      volume({ x: position.x, z: position.z, radius: 0.8, end: 2.6, height: 5, top: 0.7, twist: 3, spin: 3, rise: 1.6, coarseness: 3, thickness: 0.5, life: 1.3, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.8 });
+      burst(middle, 1.8, PALE_GOLD, DEEP_GOLD, { life: 0.5, from: 0.3, additive: 0.8 });
+      shockwave(position, 4.6, PALE_GOLD, DEEP_GOLD, { height: 1 });
+      rocks(middle, 18, { speed: 5.5, lift: 6, size: 0.22, color: 0xf0e4c8 });
+      motes(at(position, 0.3), 34, PALE_GOLD, { radius: 1.7, rise: 3, life: 1.7, tile: TILE.star, size: 0.32, spin: 2 });
+      flash(middle, PALE_GOLD, 1.6);
+    },
     // Dust where it left the floor.
     leaptAt(from, to) {
       streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xffe0b0, { y: 0.8, life: 0.22, width: 0.5, alpha: 0.7 });

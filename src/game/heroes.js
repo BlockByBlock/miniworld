@@ -199,14 +199,14 @@ export function resolveKit(heroes, choice) {
     for (const field of ['damage', 'wardenDamage']) if (body[field]) body[field] *= 1 + damagePct;
     return [kind, body];
   }));
-  // What grows on the hero's back helps in every body, a little more with each point.
-  const carried = eggOf(hero, learned);
-  const egg = carried && {
-    body: carried.form.body,
-    paid: carried.paid,
-    cost: carried.form.cost,
-    damagePct: (carried.form.egg.damagePct ?? 0) * carried.paid,
-    armorPct: (carried.form.egg.armorPct ?? 0) * carried.paid,
+  // What grows in the egg helps in every body, a little more with each point.
+  const raised = eggOf(hero, learned);
+  const egg = raised && {
+    body: raised.form.body,
+    paid: raised.paid,
+    cost: raised.form.cost,
+    damagePct: (raised.form.egg.damagePct ?? 0) * raised.paid,
+    armorPct: (raised.form.egg.armorPct ?? 0) * raised.paid,
   };
   const vitalityWith = (more) => Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0) + more) * growth.vitality);
   return {

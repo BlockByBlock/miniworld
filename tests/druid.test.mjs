@@ -56,6 +56,15 @@ test('an animal is learned with points, and the ancient one hatches from an egg'
   assert.deepEqual(['raptor', 'bull', 'poodle'].map(fight.combat.changeBlock), ['not-learned', 'not-learned', 'not-learned']);
 });
 
+test('every animal runs faster than its human, and only while it is there', () => {
+  const pace = ({ body }) => changed(body, [strong(0, 9)]).combat.moveSpeedMult();
+  assert.deepEqual([...predator.forms, ...guardian.forms].map(pace), [1.3, 1.4, 1.2, 1.15]);
+  assert.deepEqual([predator, guardian].map(({ great }) => great.speedPct), [0.2, 0.1]);
+  const fight = changed('wolf', [strong(0, 9)]);
+  assert.equal(fight.combat.changeForm('wolf'), null);
+  assert.equal(fight.combat.moveSpeedMult(), 1);
+});
+
 test('an egg helps in every body while it grows, and no longer once it has hatched', () => {
   const carried = (learned) => {
     const egg = eggOf(druid, learned);
@@ -195,10 +204,10 @@ test('nothing slows a T. rex, and its bites are worst for bosses', () => {
   fight.state.combat.charge = 1;
   fight.use('ultimate', boss);
   fight.pass(1);
-  assert.equal(fight.combat.moveSpeedMult(), 1);
+  assert.equal(fight.combat.moveSpeedMult(), 1.2);
   fight.pass(1);
   fight.combat.snare(3);
-  assert.equal(fight.combat.moveSpeedMult(), 1);
+  assert.equal(fight.combat.moveSpeedMult(), 1.2);
   const bitten = () => {
     const before = lost(boss);
     fight.state.combat.ultimate.sweptAt = fight.state.combat.ultimate.time - 0.8;
@@ -366,7 +375,7 @@ test('a bull stomps, charges through a whole line, and gives back every blow it 
     const taken = before - state.playerHp;
     Object.assign(hero, { x: 0, z: 0 });
     pass(2.6);
-    assert.equal(combat.moveSpeedMult(), 1);
+    assert.equal(combat.moveSpeedMult(), 1.2);
     return { dealt: lost(enemy), taken };
   };
   const [none, some, many] = [0, 3, 20].map((blows) => payback(blows));
@@ -777,7 +786,7 @@ test('a Triceratops cracks the floor, stabs three times, and rams somebody into 
     assert.equal(fight.use('signature', enemy), 'used');
     if (!enemy.boss) assert.equal(fight.combat.moveSpeedMult(), 0);
     fight.pass(1.2);
-    assert.equal(fight.combat.moveSpeedMult(), 1);
+    assert.equal(fight.combat.moveSpeedMult(), 1.15);
     return { enemy, hero: fight.hero, hit: fight.events.find(({ type }) => type === 'rammed') };
   };
   const pushed = ram({});

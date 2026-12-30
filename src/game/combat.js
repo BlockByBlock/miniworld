@@ -264,7 +264,7 @@ export function createCombat({
     const { combat, playerBuffTimer } = getState();
     if (isRooted()) return 0;
     const swift = combat.swift > 0 ? twistOf('swiftDraft')?.value ?? 0 : 0;
-    return (1 + swift) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
+    return (1 + swift) * (1 + (getKit().form?.speedPct ?? 0)) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
 
   // Swings reach through the whole room in the shape some ultimates give the hero.

@@ -4477,7 +4477,8 @@
             "colors": { "Main": "#3a5a2e", "Main_Light": "#d6dca0" },
             "clips": {
               "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack", "leap": "Gallop"
-            }
+            },
+            "stride": 4.9
           },
           "raptor": {
             "name": "Raptor", "assetKey": "raptor", "height": 2.1,
@@ -4485,13 +4486,14 @@
             "clips": {
               "idle": "Velociraptor_Idle", "run": "Velociraptor_Run", "hit": "Velociraptor_Idle",
               "attack": "Velociraptor_Attack", "leap": "Velociraptor_Jump"
-            }
+            },
+            "stride": 5.5
           },
           "trex": {
             "name": "T. rex", "assetKey": "trex", "height": 4.6,
             "colors": { "Green": "#4c7038", "LightGreen": "#d6dca0" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
-            "contact": 0.48
+            "contact": 0.48, "stride": 8
           },
           "bull": {
             "name": "Bull", "assetKey": "bull", "height": 1.9,
@@ -4502,19 +4504,19 @@
               "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack_Headbutt",
               "leap": "Gallop"
             },
-            "contact": 0.55
+            "contact": 0.55, "stride": 4.5
           },
           "triceratops": {
             "name": "Triceratops", "assetKey": "triceratops", "height": 4.2,
             "colors": { "Purple": "#557540", "LightBrown": "#d6dca0", "Brown": "#f4ecd0" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Run" },
-            "contact": 0.46
+            "contact": 0.46, "stride": 3.7
           },
           "stegosaurus": {
             "name": "Stegosaurus", "assetKey": "stegosaurus", "height": 4.4,
             "colors": { "DarkBrown": "#4c7038", "LightBrown": "#d6dca0", "Brown": "#c8662c" },
             "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
-            "contact": 0.8
+            "contact": 0.8, "stride": 5
           }
         },
         "abilities": {
@@ -4787,7 +4789,7 @@
           {
             "name": "Predator",
             "great": {
-              "body": "trex", "maxHpPct": 2.5,
+              "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
               "style": {
                 "name": "T. rex",
                 "text": "Bite, bite, and a crushing bite. Each of them goes through the whole room as well.",
@@ -4851,7 +4853,7 @@
             },
             "forms": [
               {
-                "body": "wolf", "key": "6", "cost": 1, "maxHpPct": 0.6, "damagePct": 0.4,
+                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 0.6, "damagePct": 0.4,
                 "abilities": {
                   "interrupt": {
                     "name": "Pack Howl", "short": "Howl", "kind": "cry", "icon": "packHowl", "color": "#cfe4ff",
@@ -4895,7 +4897,7 @@
               },
               {
                 "body": "raptor", "key": "8", "cost": 26, "egg": { "damagePct": 0.01 },
-                "lasts": { "seconds": 40, "rest": 1 }, "maxHpPct": 1.5, "damagePct": 2,
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2,
                 "style": {
                   "name": "Raptor",
                   "text": "Claw, claw, and a tearing bite. A claw hits everyone in front of you for {moves.claw1.damage} damage. The bite deals {moves.tear.damage} to your enemy, and {moves.tear.bleed.damage} more as it bleeds.",
@@ -4999,7 +5001,7 @@
           {
             "name": "Guardian",
             "great": {
-              "body": "stegosaurus", "maxHpPct": 3.5,
+              "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
               "style": {
                 "name": "Stegosaurus",
                 "text": "Every swing of your spiked tail hits the whole room, and everyone in front of you for {moves.tail.damage} more damage.",
@@ -5058,7 +5060,7 @@
             },
             "forms": [
               {
-                "body": "bull", "key": "7", "cost": 1, "maxHpPct": 1.25, "damagePct": 1,
+                "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1,
                 "abilities": {
                   "interrupt": {
                     "name": "Hoof Stomp", "short": "Stomp", "kind": "burst", "icon": "hoofStomp", "color": "#e8d0a0",
@@ -5103,7 +5105,7 @@
               },
               {
                 "body": "triceratops", "key": "8", "cost": 26, "egg": { "armorPct": 0.01 },
-                "lasts": { "seconds": 40, "rest": 1 }, "maxHpPct": 2.25, "damagePct": 1.9,
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 1.9,
                 "style": {
                   "name": "Triceratops",
                   "text": "Headbutt, headbutt, Heavy Headbutt. A headbutt hits everyone in front of you for {moves.butt1.damage} damage, and the heavy one for {moves.heavy.damage}.",

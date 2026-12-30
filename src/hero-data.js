@@ -402,6 +402,8 @@ const BODY = shape({
   height: isPositive,
   colors: (value) => isRecord(value) && Object.values(value).every(isColor),
   clips: shape({ idle: isText, run: isText, hit: isText, attack: isText, leap: isText }),
+  // How many metres its feet cover in a second of its run.
+  stride: isPositive,
   // When the blow falls in its own attack, in seconds.
   contact: optional(isPositive),
 });
@@ -415,6 +417,8 @@ const FORM_FIELDS = {
   egg: shape({ damagePct: optional(isShare), armorPct: optional(isShare) }),
   // For so many seconds of one fight, and then not in the next few.
   lasts: shape({ seconds: isPositive, rest: isCount }),
+  // How much faster it runs than the hero on two feet.
+  speedPct: isShare,
   maxHpPct: isPositive,
   damagePct: isPositive,
   armorPct: isShare,
@@ -636,8 +640,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       bodiesOf(branch).forEach((form, index) => {
         const isGreat = form === branch.great;
         const where = `${path}.tree.${branch.name}.${isGreat ? 'great' : `forms[${index}]`}`;
-        checkFields(where, form, FORM_FIELDS, isGreat ? ['body'] : ['body', 'key', 'cost'], errors);
-        if (form.egg && index === 0) errors.add(`${where}.egg`, 'needs an animal before it, to carry it');
+        checkFields(where, form, FORM_FIELDS, isGreat ? ['body', 'speedPct'] : ['body', 'key', 'cost', 'speedPct'], errors);
+        if (form.egg && index === 0) errors.add(`${where}.egg`, 'needs an animal before it');
         if (!Object.hasOwn(bodies, form.body)) errors.add(`${where}.body`, `unknown form ${form.body}`);
         if (ids.includes(form.body)) errors.add(`${where}.body`, 'has the name of a skill');
         checkNames(`${where}.abilities`, form.abilities ?? {}, SKILL_SLOTS.filter((slot) => !['attack', 'heal'].includes(slot)), 'unknown ability slot', errors);

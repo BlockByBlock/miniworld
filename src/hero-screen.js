@@ -641,7 +641,7 @@ export function createHeroScreen({
     const node = element('div', 'egg-note');
     node.append(bar('egg-track', paid / cost), element('strong', '', `${paid} / ${cost}`));
     const what = (points) => (egg.damagePct ? `${percent(egg.damagePct * points)} more damage` : `${percent(egg.armorPct * points)} less damage taken`);
-    node.append(element('p', 'hero-note', `${paid > 0 && paid < cost ? `The egg on your back gives you ${what(paid)} now, in every body. ` : ''}It hatches with ${countOf(cost)}, as many at a time as you like. Until then each of them gives you ${what(1)}. You can raise only one egg in a run.`));
+    node.append(element('p', 'hero-note', `${paid > 0 && paid < cost ? `The egg gives you ${what(paid)} now, in every body. ` : ''}It hatches with ${countOf(cost)}, as many at a time as you like. Until then each of them gives you ${what(1)}. You can raise only one egg in a run.`));
     return node;
   }
 
@@ -654,7 +654,7 @@ export function createHeroScreen({
     node.append(movesOf(own.chain, { named: true }), element('span', 'skill-text', own.abilities.attack.description));
     const list = giftsOf(own, form);
     if (list.childElementCount > 0) node.append(list);
-    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for ${form.lasts.rest === 1 ? 'the next one' : `the next ${NUMBERS[form.lasts.rest]}`}.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${NUMBERS[kit.hero.animals.rest]} fights.`));
+    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. It runs ${percent(form.speedPct)} faster than you. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for ${form.lasts.rest === 1 ? 'the next one' : `the next ${NUMBERS[form.lasts.rest]}`}.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${NUMBERS[kit.hero.animals.rest]} fights.`));
     if (form.egg && !hasForm(kit.learned, form)) node.append(eggNote(context, form));
     if (!canChooseHero) node.append(formActions(context, form));
     return node;
@@ -682,7 +682,7 @@ export function createHeroScreen({
     const node = openPanel(ultimate.color, ultimate.name, icon(ultimate.icon), `${branch.name}, key ${SLOT_KEYS.ultimate}`);
     node.append(
       element('span', 'skill-text', ultimateText(heroes, ultimate, kit.level)),
-      ...branch.great ? [giftsOf(kitOf(context, branch.great), branch.great)] : [],
+      ...branch.great ? [giftsOf(kitOf(context, branch.great), branch.great), element('p', 'hero-note', `It runs ${percent(branch.great.speedPct)} faster than you.`)] : [],
       element('p', 'hero-note', reason === null || isMine ? note : ultimateHurdle(context, branch, reason)),
     );
     return node;

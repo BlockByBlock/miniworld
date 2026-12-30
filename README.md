@@ -101,9 +101,9 @@ before, and rests for two fights. The others get half of theirs back after every
 gives an animal as much as it gives a human. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
 on two feet goes on under an animal, too, and so do the passives of the third branch, Nature.
-Animals grow stronger with your level.
+Animals run 10 to 40% faster than you, and grow stronger with your level.
 
-With the first animal of a branch you find an egg, and carry it on your back. Every point you
+With the first animal of a branch you find an egg. Every point you
 feed it makes you a little stronger: 1% more damage for the raptor's, 1% less damage taken for
 the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
 in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40

@@ -25,7 +25,6 @@ import {
   createFloorSigils,
 } from './crypt-atmosphere.js';
 import { createClickMarkers } from './click-marker.js';
-import { createDruidEgg } from './druid-egg.js';
 import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
@@ -128,7 +127,7 @@ import {
 import { pointAlong } from './game/lines.js';
 import { clearStatuses, exposureOf } from './game/statuses.js';
 import {
-  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, eggOf, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
+  ULTIMATE_LEVEL, canLearnMore, couldOpenAnother, findSkill, formOf, hasForm, learnBlock, openUltimates, pointsLeft as pointsLeftFor,
   leastForUltimate, progressFrom, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './game/skill-tree.js';
 import {
@@ -669,7 +668,6 @@ let knightProps = null;
 let mageProps = null;
 let huntProps = null;
 let seaProps = null;
-let druidEgg = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -827,7 +825,6 @@ function syncHeroPresentation() {
     else delete slot.dataset.level;
   }
   syncFormSlots();
-  syncEgg();
   // One point may be left over that is not enough for anything.
   const left = canLearnMore(kit.hero, { learned: state.learned, points: progress.points }) ? pointsLeft() : 0;
   heroButtonLabel.textContent = kit.hero.name;
@@ -871,17 +868,6 @@ function buildHeroActors() {
   }
 }
 
-// The egg on the back of whoever raises one, in whichever body.
-function syncEgg() {
-  const egg = eggOf(kit.hero, state.learned);
-  if (!egg || !player) {
-    druidEgg.wear(null);
-    return;
-  }
-  const { color } = kit.hero.tree.find(({ forms }) => forms?.includes(egg.form)).ultimate;
-  druidEgg.wear(player, { share: egg.paid / egg.form.cost, color });
-}
-
 // The animals they can turn into, as soon as their models are there.
 function buildHeroShapes() {
   for (const [heroId, { forms = {} }] of Object.entries(HEROES.roster)) {
@@ -904,7 +890,6 @@ function syncBody({ atOnce = false } = {}) {
   // The flash of a hit belongs to the coat it began on.
   hitFlash?.clear();
   if (!player.takeShape(own)) return;
-  syncEgg();
   if (atOnce) return;
   spellShow.changedShape(player.root.position, player.height * 0.7);
   playSfx('change-shape');
@@ -992,18 +977,25 @@ function changeSkills(learned) {
   diagnostics?.publish(true);
 }
 
-// `entry` is a skill, or one of its versions. See skill-tree.js.
-function learnSkill(entry) {
+// `entry` is a skill, or one of its versions. See skill-tree.js. An egg can take many
+// points at once.
+function learnSkill(entry, count = 1) {
   if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
   const { points } = heroProgress();
   const reason = learnBlock(kit.hero, { learned: state.learned, points }, entry);
   if (reason) return { ok: false, reason };
-  changeSkills([...state.learned, entry]);
-  playSfx('earned');
-  spellShow.earned(player.root.position, kit.hero.color);
   const form = formOf(kit.hero, entry);
-  if (form?.egg && !hasForm(state.learned, form)) playSfx('egg-cracks');
-  if (form && hasForm(state.learned, form)) queueToast(`${form.egg ? 'The egg hatches. ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, 4200);
+  const most = form?.egg ? Math.min(pointsLeft(), form.cost - skillLevel(state.learned, entry)) : 1;
+  changeSkills([...state.learned, ...Array(Math.max(1, Math.min(count, most))).fill(entry)]);
+  const isMine = form && hasForm(state.learned, form);
+  if (form?.egg) {
+    playSfx(isMine ? 'egg-hatches' : 'egg-cracks');
+    if (isMine) spellShow.hatched(player.root.position);
+  } else {
+    playSfx('earned');
+    spellShow.earned(player.root.position, kit.hero.color);
+  }
+  if (isMine) queueToast(`${form.egg ? 'The egg hatches! ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, form.egg ? 5200 : 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }
 
@@ -1053,11 +1045,14 @@ function celebrate(delta) {
   setToast(`${kit.abilities.ultimate.name} is yours, and its bar is full. Press ${SLOT_KEYS.ultimate} in a fight.`, 4600);
 }
 
-// One level at a time.
-function takeBackSkill(skillId) {
+// One level, or as many as there are to take back.
+function takeBackSkill(skillId, count = 1) {
   if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
-  if (skillLevel(undecided(), skillId) === 0) return { ok: false, reason: 'settled' };
-  changeSkills(withoutSkill(kit.hero, state.learned, skillId));
+  const most = skillLevel(undecided(), skillId);
+  if (most === 0) return { ok: false, reason: 'settled' };
+  let { learned } = state;
+  for (let left = Math.min(count, most); left > 0; left -= 1) learned = withoutSkill(kit.hero, learned, skillId);
+  changeSkills(learned);
   playSfx('drop');
   return { ok: true, skillId };
 }
@@ -1523,7 +1518,6 @@ function buildVillage() {
   mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
   seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
-  druidEgg = createDruidEgg({ parent: combatFxRoot });
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
@@ -4462,6 +4456,16 @@ function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph 
   combat.hurt('hero', amount, { source, label: attackLabel, isBossTelegraph });
 }
 
+// The run of whichever body the hero has, as fast as its feet have to go to keep up.
+function runOn() {
+  const pace = combat.moveSpeedMult();
+  const { stride } = player.shape ?? {};
+  player.play(['running', 'walking'], { speed: stride ? (player.speed * pace) / stride : 1 });
+  if (state.footstepTimer > 0) return;
+  playSfx('step');
+  state.footstepTimer = 0.34 / Math.max(1, pace);
+}
+
 // One step toward a point, around whatever stands in the way. Returns false once
 // the hero is close enough or cannot get any closer.
 function walkToward(goal, closeEnough, step) {
@@ -4476,11 +4480,7 @@ function walkToward(goal, closeEnough, step) {
   moveActorWithinMap(player, tempVector.x * Math.min(left, step), tempVector.z * Math.min(left, step), DUNGEON_ACTOR_PADDING);
   if (step > 0.005 && Math.hypot(position.x - x, position.z - z) < 0.001) return false;
   player.faceDirection(tempVector);
-  player.play(['running', 'walking']);
-  if (state.footstepTimer <= 0) {
-    playSfx('step');
-    state.footstepTimer = 0.34;
-  }
+  runOn();
   return true;
 }
 
@@ -4594,11 +4594,7 @@ function updatePlayer(delta) {
       movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
       moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
       player.faceDirection(movementDirection);
-      player.play(['running', 'walking']);
-      if (state.footstepTimer <= 0) {
-        playSfx('step');
-        state.footstepTimer = 0.34;
-      }
+      runOn();
     } else if (approach) {
       updateApproach(speed * delta);
     } else if (clickMoveActive) {
@@ -5569,7 +5565,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, druidEgg, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }

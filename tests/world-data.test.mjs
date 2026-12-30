@@ -415,6 +415,8 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.druid.tree[1].forms[1].cost = 0; }, /cost/],
     [({ roster }) => { delete roster.druid.tree[2].forms[0].cost; }, /cost.*required/],
     [({ roster }) => { roster.druid.tree[1].forms[1].key = '5'; }, /key/],
+    [({ roster }) => { delete roster.druid.tree[1].forms[0].speedPct; }, /speedPct.*required/],
+    [({ roster }) => { roster.druid.forms.wolf.stride = 0; }, /forms.wolf/],
     [({ roster }) => { roster.druid.tree[1].forms[1].egg.damagePct = 2; }, /egg/],
     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
