@@ -489,6 +489,12 @@ test('no two skills, versions, or ultimates of a hero share a name', () => {
   }
 });
 
+test('every boss and champion has a picture for the health bar, and no picture is left over', () => {
+  const grand = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss || champion).map(([key]) => `${key}.webp`);
+  const pictures = readdirSync(publicPath('/assets/bosses')).filter((name) => name.endsWith('.webp'));
+  assert.deepEqual(pictures.sort(), grand.sort());
+});
+
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
   const { heal, roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');

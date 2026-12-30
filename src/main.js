@@ -3725,13 +3725,8 @@ function updateCombatTexts(delta) {
   combatTextPool.update(delta, camera, viewport);
 }
 
-const BOSS_PORTRAITS = {
-  warden: '/assets/bosses/warden.webp',
-  drake: '/assets/bosses/drake.webp',
-  fathom: '/assets/bosses/fathom.webp',
-  captain: '/assets/bosses/captain.webp',
-  risenWarden: '/assets/bosses/risenWarden.webp',
-};
+// Every boss and champion has a picture. A test checks that.
+const portraitOf = ({ profileKey }) => `/assets/bosses/${profileKey}.webp`;
 
 let bossShown = null;
 
@@ -3746,13 +3741,7 @@ function updateBossBar() {
     if (boss) {
       playSfx('growl');
       bossName.textContent = boss.name;
-      const portrait = BOSS_PORTRAITS[boss.profileKey];
-      if (portrait) {
-        showPicture(bossPortrait, portrait);
-        bossPortrait.classList.remove('is-hidden');
-      } else {
-        bossPortrait.classList.add('is-hidden');
-      }
+      showPicture(bossPortrait, portraitOf(boss));
       const { phases = [] } = ENEMY_PROFILES[boss.profileKey];
       // A stripe where each phase begins.
       bossBar.querySelectorAll('i').forEach((mark, index) => {
