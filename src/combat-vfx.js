@@ -318,6 +318,7 @@ const PROJECTILE_PALETTES = {
   spear: { core: 0xd8f4ff, trail: 0x4ab4ff, trailCore: 0xffffff },
   pulse: { core: 0xb890ff, trail: 0x9a60ff, trailCore: 0xf4ecff },
   arrow: { core: 0xfff1cf, trail: 0xcaa873, trailCore: 0xfff6df },
+  thorn: { core: 0xeaffb8, trail: 0x7cc038, trailCore: 0xf4ffd8 },
   silence: { core: 0xe4fff4, trail: 0x58c9a5, trailCore: 0xe9fff7 },
 };
 
@@ -332,6 +333,7 @@ export function createProjectilePool(scene, capacity = 12) {
     pulse: new THREE.TetrahedronGeometry(0.26, 1),
     // A crossbow bolt, pointing along its flight.
     arrow: new THREE.ConeGeometry(0.045, 0.75, 5).rotateX(Math.PI / 2),
+    thorn: new THREE.ConeGeometry(0.11, 0.7, 4).rotateX(Math.PI / 2),
   };
   shapes.silence = shapes.arrow;
   const trailGeometry = buildProjectileTrailGeometry();

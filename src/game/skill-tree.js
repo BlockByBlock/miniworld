@@ -22,6 +22,15 @@ export const ROW_POINTS = Object.freeze([0, 4, 10]);
 const skillsOf = (hero) => hero.tree.flatMap(({ skills }) => skills);
 const branchOf = (hero, skillId) => hero.tree.find(({ skills }) => skills.some(({ id }) => id === skillId));
 
+// A path has animals to turn into instead of skills. A hero chooses one of them, for free
+// and for the rest of the run, and that is learned like a skill, by the id of the path.
+export const pathOf = (hero, entry) => hero.tree.find(({ path }) => path?.id === entry) ?? null;
+export const pathTaken = (hero, learned) => hero.tree.find(({ path }) => path && learned.includes(path.id)) ?? null;
+// From this level on there is a path to choose, or null for a hero without any.
+export const pathLevel = (hero) => hero.tree.find(({ path }) => path)?.forms[0].level ?? null;
+
+export const choosesPath = (hero, { learned, level }) => hero.tree.some(({ path }) => path && learnBlock(hero, { learned, level, points: 0 }, path.id) === null);
+
 const skillIdOf = (entry) => String(entry).split('.')[0];
 const versionIdOf = (entry) => String(entry).split('.')[1] ?? null;
 // Without cutting the entry apart, because everything here asks it again and again.
@@ -120,7 +129,11 @@ export function isAsleep(hero, learned, skill) {
 
 // Why the next level of a skill cannot be learned now, or null when it can. A skill
 // waits for its row, and one that improves what another brings waits for that one, too.
-export function learnBlock(hero, { learned, points }, entry) {
+export function learnBlock(hero, { learned, points, level = Infinity }, entry) {
+  if (pathOf(hero, entry)) {
+    if (pathTaken(hero, learned)) return 'path-taken';
+    return level < pathLevel(hero) ? 'needs-level' : null;
+  }
   const skill = findSkill(hero, entry);
   if (!skill) return 'unknown-skill';
   const versionId = versionIdOf(entry);
@@ -194,20 +207,27 @@ export function pathTo(hero, skillId, level = 1, version = undefined) {
 // --- the ultimate ---------------------------------------------------------------
 
 // Every branch ends in an ultimate. A hero of this level unlocks one of them, for
-// free and for the rest of the run: one out of three.
+// free and for the rest of the run: one out of three. On a path it
+// comes by itself instead.
 export const ULTIMATE_LEVEL = 13;
 // Only a branch the hero really uses unlocks its own: one with this many points in
 // it. By that level there are enough for all three.
 export const ULTIMATE_POINTS = 8;
+// Or all there are, for a branch that is still growing.
+export const pointsForUltimate = ({ skills }) => Math.min(ULTIMATE_POINTS, skills.reduce((sum, { versions }) => (
+  sum + LEVEL_COSTS.slice(0, versions.length > 0 ? VERSION_LEVEL : VERSION_LEVEL - 1).reduce((all, cost) => all + cost, 0)), 0));
+export const leastForUltimate = (hero) => Math.min(...hero.tree.filter(({ path }) => !path).map(pointsForUltimate));
 
 export const findUltimate = (hero, id) => hero.tree.find(({ ultimate }) => ultimate.id === id)?.ultimate ?? null;
 
 // Why an ultimate cannot be unlocked now, or null when it can.
 export function ultimateBlock(hero, { learned, level, ultimateId }, id) {
   if (!findUltimate(hero, id)) return 'unknown-ultimate';
+  const branch = hero.tree.find(({ ultimate }) => ultimate.id === id);
+  if (branch.path) return 'on-a-path';
   if (ultimateId) return 'already-unlocked';
   if (level < ULTIMATE_LEVEL) return 'needs-level';
-  return pointsIn(hero.tree.find(({ ultimate }) => ultimate.id === id), learned) < ULTIMATE_POINTS ? 'needs-points' : null;
+  return pointsIn(branch, learned) < pointsForUltimate(branch) ? 'needs-points' : null;
 }
 
 // The ultimates that could be unlocked right now.
@@ -218,7 +238,8 @@ export const openUltimates = (hero, progress) => hero.tree.map(({ ultimate }) =>
 export function couldOpenAnother(hero, { learned, points }) {
   const left = pointsLeft(hero, learned, points);
   return hero.tree.some((branch) => {
-    const missing = ULTIMATE_POINTS - pointsIn(branch, learned);
+    if (branch.path) return false;
+    const missing = pointsForUltimate(branch) - pointsIn(branch, learned);
     return missing > 0 && missing <= left;
   });
 }

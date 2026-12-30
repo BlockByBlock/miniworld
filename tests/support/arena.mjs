@@ -41,6 +41,7 @@ export function arena(choice, enemies, fields = {}, {
     playerHp: kit.maxHp,
     playerMaxHp: kit.maxHp,
     level: choice.level ?? 1,
+    learned: choice.learned ?? [],
     currentRoomId: 'room',
     playerBuffTimer: 0,
     actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
@@ -56,7 +57,7 @@ export function arena(choice, enemies, fields = {}, {
   const combat = createCombat({
     getState: () => state,
     getKit: () => kit,
-    renewKit: () => { kit = resolveKit(heroes, { ...choice, level: state.level }); },
+    renewKit: () => { kit = resolveKit(heroes, { ...choice, learned: state.learned, level: state.level, combat: state.combat }); },
     getGear: () => bonuses,
     getLevel: () => Math.max(choice.level ?? 1, progressFrom(heroes, experienceFrom(enemies, WORLD_DATA)).level),
     difficulties: WORLD_DATA.difficulties,
@@ -96,7 +97,8 @@ export function arena(choice, enemies, fields = {}, {
     return 'used';
   };
   const learn = (...learned) => {
-    kit = resolveKit(heroes, { ...choice, learned });
+    state.learned = learned;
+    kit = resolveKit(heroes, { ...choice, learned, combat: state.combat });
     combat.kitChanged();
   };
   // Time goes by for the hero, for wounds, and for the beasts.

@@ -9,12 +9,14 @@ coast road leads on to Saltgrave Shore and to the last hero who went below. By t
 the two come home, the dead are in the village, and they want something returned. A run
 takes about half an hour.
 
-- **Four heroes** play the same run differently: the Knight, Mage, Berserker, and
-  Beastmaster each have their own model, weapon, abilities, vitality, and skill tree.
+- **Five heroes** play the same run differently: the Knight, Mage, Berserker,
+  Beastmaster, and Druid each have their own model, weapon, abilities, vitality, and skill tree.
 - **Every skill has a few levels,** and at the third it becomes one of two different things
   for the rest of the run. Nobody can afford them all, so two runs with the same hero differ.
 - **One ultimate per run** ends a fight on its own: the sky falls, time stops, or a pack of
   ghosts runs through the room. Each hero has three, and unlocks one of them at level 13.
+- **The Druid turns into animals** in the middle of a fight: a wolf and a raptor, or a bull
+  and a Triceratops, each with keys of its own.
 - **The Bell Hub** opens into two side wings. Take them in either order; the one
   you leave for last grows stronger. Each ends with a boss, a seal, and a gate
   back to the hub, and both seals open the north and the Warden's Keep.
@@ -84,6 +86,21 @@ one instead:
 The hero is locked once a run starts. Key `5` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
 Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts fresh.
+
+The Druid (100) starts on two feet, with thorns, roots, and healing. At level 4 you choose
+a side in the hero screen, for free and for the rest of the run:
+
+| Side | Key `7`, from level 4 | Key `8`, from level 8 | Key `R`, from level 13 |
+| --- | --- | --- | --- |
+| Predator | Wolf: best alone, and against bosses | Raptor: knocks down a crowd and tears through it | T. rex |
+| Guardian | Bull | Triceratops | Stegosaurus |
+
+A key turns you into its animal, and the same key turns you back. You keep both animals and
+can change every three seconds. Each has its own keys, which go on getting ready while you are
+something else, and its own strengths that need no key. Animals grow with your level, so all
+skill points go into what you can do on two feet. The wolf, the raptor, and the T. rex are
+complete. The keys of the bull, the Triceratops, and the Stegosaurus, and most skills of the
+third branch, Nature, are still to come.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
@@ -189,7 +206,7 @@ The game rules are split from the 3D presentation:
 - `src/game/delve-route.js` and `src/game/scenes.js` — the one route through a whole run, which the tests and the headless runner follow, and the scenes that open the game part of the way along it.
 - `src/game/room-decorations.js` — which furniture stands in which room.
 - `src/movement-contracts.js` and `src/optimization-contracts.js` — walking and path finding, and the performance budget with the frame pacing and resolution rules. Neither draws anything.
-- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
+- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`, `changeForm`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
 - `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for what lies on the floor or on an enemy, `berserker-show.js`, `berserker-props.js`, `knight-show.js`, `knight-props.js`, `mage-show.js`, `mage-props.js`, `hunt-show.js`, `hunt-props.js`, `sea-show.js`, and `sea-props.js` for the chains of key 1 and what comes with them, `ultimate-show.js` and `ultimate-props.js` for the ultimates, and `foe-effects.js` for enemies. `frozen-pose.js` turns a moving character into one still shape for a crowd. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
 - `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
 - `src/main.js` — the rendered client's frame loop, input, and UI, and what combat does to the run and its panels; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `combat-show.js` (how what `combat.js` reports looks and sounds), `nameplates.js` (the names and health over everybody), `blob-shadows.js`, `dungeon-lights.js` (the five lamps that follow the hero from room to room), `gates.js` (gates and the walls around them), `village-folk.js` (villagers, animals, and the practice target), `loot-models.js`, `click-marker.js`, `tales.js` (Wren and their notes), `drop-label.js` (what an item on the floor is, under the mouse), `gear-panels.js` (what the hero wears, the card that compares relics, and the gear screen), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `overrun.js` (Ravenrest full of the dead), `standing-dead.js` (the crowd behind its fences, in one draw call), `barricade.js` (the gates of both), `chest-lid.js` (what an opened chest looks like), `meadow.js` (ground and grass, for the forest, the shore, and both villages), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey in short steps, so its loading card can say how far it is), `story-picture.js` (keeps the picture on that card until it has been seen), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero, spending skill points, and unlocking an ultimate), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `run-tracker.js` (run stats, Death Recap, deeds, and the journal), `run-panels.js` (the panels that show those), `dom.js` (helpers that change a panel only when it has something new to say), `settings.js` (remembered preferences), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
@@ -213,7 +230,7 @@ skills to put points into first, which of the two things each skill becomes, or 
 
 `npm run test:browser` plays the rendered game with real keys and clicks: it
 walks the whole run, fights the Warden, and checks gates, checkpoints, and
-rendering. Pages that only check rules skip all drawing, which is most of the work. `npm run test:playthrough` plays the whole game with all four heroes,
+rendering. Pages that only check rules skip all drawing, which is most of the work. `npm run test:playthrough` plays the whole game with all the heroes,
 who share the rooms between them and each fight every boss. Both need
 a browser: run `npx playwright install chromium`, install Chrome, or point
 `CHROMIUM_PATH` at a Chromium executable.

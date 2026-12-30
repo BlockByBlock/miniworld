@@ -55,10 +55,13 @@ function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
   return new Set([...profiles, ...called].map(({ assetKey }) => assetKey));
 }
 
+// The animals a hero can turn into, wherever they are.
+const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = {} }) => Object.values(forms).map(({ assetKey }) => assetKey));
+
 // Everything but what only the shore shows.
 export function cryptAssets(world) {
   const here = foesIn(world, (region) => region !== 'shore');
-  const onlyThere = new Set([...COAST, ...[...foesIn(world, (region) => region === 'shore')].filter((key) => !here.has(key))]);
+  const onlyThere = new Set([...COAST, ...[...foesIn(world, (region) => region === 'shore')].filter((key) => !here.has(key) && !formsOf(world).includes(key))]);
   return new Set(Object.keys(world.assets).filter((key) => !onlyThere.has(key)));
 }
 
@@ -70,7 +73,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...SEA, 'chest', 'chestGold']);
+  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);

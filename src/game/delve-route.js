@@ -11,7 +11,7 @@ import { isInside } from './foes.js';
 import { verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
+import { learnBlock, nextEntries, openUltimates, pathTaken, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -147,7 +147,15 @@ export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
   return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
 }
 
+// A side with animals to turn into costs nothing, and belongs to whoever wants it first.
+export function chooseSide(core, { branches = [0] } = {}) {
+  const { hero } = core.describe();
+  const { path } = WORLD_DATA.heroes.roster[hero.id].tree[branches[0]];
+  if (path) core.learnSkill(path.id);
+}
+
 export function spendPoints(core, plan) {
+  chooseSide(core, plan);
   for (;;) {
     const { hero } = core.describe();
     const entry = nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
@@ -201,7 +209,8 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   const dodge = createDodger(dodges);
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
-  const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
+  let kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, combat: core.describe().effects });
+  const forms = (pathTaken(kit.hero, grown.learned)?.forms ?? []).filter(({ level }) => level <= grown.level);
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     const view = core.describe();
@@ -225,6 +234,11 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
     if (health < 0.4 && player.drafts > 0) core.drink();
+    // The first animal for one or two, and the second one for a crowd.
+    const wanted = forms[foes.length > 2 ? forms.length - 1 : 0]?.body;
+    if (wanted && wanted !== kit.form?.body && core.changeForm(wanted).ok) {
+      kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal: wanted });
+    }
     const distance = distanceTo(foes[0]);
     let recovery = 0;
     const isUsed = [

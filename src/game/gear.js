@@ -91,7 +91,7 @@ export function isOfUse({ effect, slots }, { abilities }) {
     case 'damage': return slots.some((slot) => abilities[slot] && dealsDamage(abilities[slot]));
     case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
     // Whatever strikes a whole crowd needs no fork.
-    case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt.kind);
+    case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt?.kind);
     default: return true;
   }
 }

@@ -36,8 +36,7 @@ const CLIP_CONTACT = {
 
 // How to play a clip so that its blow lands after `landsIn` seconds: where to
 // start, and for how long to play the wind-up at another speed first.
-function timeStrike(clipName, landsIn, speed = 1) {
-  const contact = CLIP_CONTACT[clipName];
+function timeStrike(clipName, landsIn, speed = 1, contact = CLIP_CONTACT[clipName]) {
   if (!contact || landsIn === null) return { start: 0, leadSeconds: 0, leadSpeed: speed };
   if (landsIn * speed <= contact.at) return { start: contact.at - landsIn * speed, leadSeconds: 0, leadSpeed: speed };
   const leadSeconds = landsIn - contact.snap;
@@ -45,6 +44,11 @@ function timeStrike(clipName, landsIn, speed = 1) {
   if (leadSeconds <= 0 || lead <= 0) return { start: 0, leadSeconds: 0, leadSpeed: speed };
   return { start: 0, leadSeconds, leadSpeed: lead / leadSeconds };
 }
+
+// What an animal does while the hero does this. Whatever they cast, it strikes.
+const ANIMAL_ACTS = {
+  idle: 'idle', running: 'run', walking: 'run', hit: 'hit', attack: 'attack', leap: 'leap',
+};
 
 function findClip(clips, patterns) {
   const wanted = patterns.map((pattern) => pattern.toLowerCase());
@@ -145,7 +149,11 @@ export class Actor {
       }
     }
     if (weapons?.off) attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
-    this.root.add(this.visual);
+    // In a holder of its own, because an actor can have more than one body, and Three.js
+    // works out the bones of an invisible one too.
+    this.holder = new VisibilityGroup();
+    this.holder.add(this.visual);
+    this.root.add(this.holder);
     sceneRoot.add(this.root);
 
     this.mixer = new THREE.AnimationMixer(this.visual);
@@ -171,6 +179,9 @@ export class Actor {
     this.deathTimer = 0;
     this.deathBurstTriggered = false;
     this.height = height;
+    // The animals this actor can turn into, and the one it is now, or null.
+    this.shapes = new Map();
+    this.shape = null;
     this.maxHp = maxHp;
     this.hp = maxHp;
     this.speed = speed;
@@ -186,6 +197,50 @@ export class Actor {
         ? createTownNameplate(this)
         : null;
     this.play(type === 'player' ? ['idle'] : ['idle_combat', 'idle']);
+  }
+
+  // Another body in the same place. `body` is one of the forms of a hero in world.json.
+  addShape(name, body) {
+    const source = assets.get(body.assetKey);
+    if (this.shapes.has(name) || !source) return;
+    const visual = SkeletonUtils.clone(source.scene);
+    alignVisualToGround(visual, body.height);
+    visual.traverse((part) => {
+      if (!part.isMesh) return;
+      part.material = part.material.clone();
+      const color = body.colors[part.material.name];
+      if (color) part.material.color.set(color);
+      part.material.metalness = 0;
+      part.material.roughness = 0.75;
+    });
+    installCharacterRimGlow(visual);
+    const holder = new VisibilityGroup();
+    holder.visible = false;
+    holder.add(visual);
+    this.root.add(holder);
+    this.shapes.set(name, {
+      ...this.ownBody(), name, holder, visual, mixer: new THREE.AnimationMixer(visual), clips: source.animations, actions: new Map(), height: body.height, words: body.clips, contact: body.contact,
+    });
+  }
+
+  // What has to change with the body.
+  ownBody() {
+    const { holder, visual, mixer, clips, actions, height } = this;
+    return { name: null, holder, visual, mixer, clips, actions, height };
+  }
+
+  // Turns into one of them, or back with null. Says whether anything changed.
+  takeShape(name) {
+    const next = name === null ? this.person : this.shapes.get(name);
+    if (!next || (this.shape?.name ?? null) === name) return false;
+    this.person ??= this.ownBody();
+    this.currentAction?.stop();
+    this.holder.visible = false;
+    const { holder, visual, mixer, clips, actions, height } = next;
+    Object.assign(this, { holder, visual, mixer, clips, actions, height, shape: name === null ? null : next, currentAction: null, currentClipName: '', raisedFor: 0 });
+    holder.visible = true;
+    this.play(['idle'], { force: true });
+    return true;
   }
 
   setWeaponSheathed(sheathed) {
@@ -220,13 +275,15 @@ export class Actor {
   // With `landsIn`, a swing connects after that many seconds: a quick one skips
   // part of its wind-up, and a slow one holds the weapon up for longer.
   play(patterns, { once = false, force = false, speed = 1, landsIn = null } = {}) {
-    const clip = findClip(this.clips, patterns);
+    const words = this.shape?.words;
+    const clip = findClip(this.clips, words ? [words[ANIMAL_ACTS[patterns[0].toLowerCase()] ?? 'attack']] : patterns);
     if (!clip) return;
     if (!force && this.currentClipName === clip.name) return;
     const next = this.actionFor(clip);
     const previous = this.currentAction;
     if (previous && previous !== next) previous.fadeOut(0.11);
-    const strike = timeStrike(clip.name, landsIn, speed);
+    const isOwnBlow = this.shape?.contact && clip.name === words.attack;
+    const strike = timeStrike(clip.name, landsIn, speed, isOwnBlow ? { at: this.shape.contact, snap: DOWNSWING } : undefined);
     next.reset().setEffectiveTimeScale(strike.leadSpeed).fadeIn(0.11);
     next.time = strike.start;
     this.raisedFor = strike.leadSeconds;

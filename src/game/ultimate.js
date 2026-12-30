@@ -54,13 +54,17 @@ const endOf = ({ first, form }, blows) => Math.max(blows.at(-1)?.at ?? 0, form ?
 export const secondsOf = (ability) => endOf(ability, timelineOf(ability));
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, damageEnemy,
-//        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady }
+//        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady,
+//        growGreat, shrinkBack, bonusAgainst }
 export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   const now = () => getState().combat.ultimate;
   function abilityNow() {
     const ability = now() && fight.abilityFor('ultimate');
     if (!ability) return null;
-    return now().isRehearsal ? shortened(ability) : ability;
+    if (now().isRehearsal) return shortened(ability);
+    // Some of what the hero does in another body lets them keep it for longer.
+    const { extra } = now();
+    return extra ? { ...ability, form: { ...ability.form, seconds: ability.form.seconds + extra } } : ability;
   }
 
   // --- the bar --------------------------------------------------------------------
@@ -124,9 +128,10 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const { x, z } = positionOf('hero');
     if (!isRehearsal) combat.charge = 0;
     combat.ultimate = {
-      time: 0, next: 0, sweptAt: -Infinity, turn, x, z, isRehearsal, middle: middleOf(fight.living(), { x, z }),
+      time: 0, next: 0, sweptAt: -Infinity, extra: 0, turn, x, z, isRehearsal, middle: middleOf(fight.living(), { x, z }),
     };
     const ability = abilityNow();
+    if (!isRehearsal) fight.growGreat();
     emit('ultimate', {
       ability, x, z, turn, seconds: secondsOf(ability), isRehearsal, middle: ability.drag ? combat.ultimate.middle : null,
     });
@@ -184,13 +189,13 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     if (!shape || ultimate.time < ultimate.sweptAt + shape.every - EPSILON) return;
     // A slow swing makes up for it, or the slowest hero would do the least.
     const ability = abilityNow();
-    const share = Math.min(ultimate.time - ultimate.sweptAt, shape.every * SLOW_SWING) / shape.seconds;
+    const share = Math.min(ultimate.time - ultimate.sweptAt, shape.every * SLOW_SWING) / (shape.seconds - ultimate.extra);
     const pct = share * (1 - (ability.again?.pct ?? 0));
     ultimate.sweptAt = ultimate.time;
     const enemies = fight.living();
     emit('ultimate-sweep', { ability, turn, enemies });
     if (now().isRehearsal) return;
-    for (const enemy of enemies) strike(enemy, ability, pct, { tick: true });
+    for (const enemy of enemies) strike(enemy, ability, pct * (1 + fight.bonusAgainst(enemy, 'attack')), { tick: true });
     if (shape.healPct) fight.healEveryone(shape.healPct, ability.name, { onlyHero: true });
   }
 
@@ -238,6 +243,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     if (ability.drag) moveStorm(delta);
     if (ability.drag && time > POSE_SECONDS) fight.drawIn(ability.drag * delta, now().middle);
     if (isStopped()) fight.getReady();
+    if (ability.form && !form()) fight.shrinkBack();
     const blows = timelineOf(ability);
     // The last blow may clear the room, and that may end the ultimate.
     while (now() && blows[now().next]?.at <= time + EPSILON) {
@@ -249,6 +255,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
 
   function end() {
     if (!now()) return;
+    fight.shrinkBack();
     getState().combat.ultimate = null;
     for (const enemy of fight.living()) enemy.held = 0;
     emit('ultimate-over', {});

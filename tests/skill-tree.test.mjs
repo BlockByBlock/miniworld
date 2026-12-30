@@ -18,7 +18,9 @@ import {
 
 const { beastmaster: hunter, berserker, knight } = heroes.roster;
 const block = (learned, points, entry, hero = hunter) => learnBlock(hero, { learned, points }, entry);
-const everySkill = Object.entries(heroes.roster).flatMap(([heroId, hero]) => hero.tree.flatMap(({ skills }) => skills.map((skill) => ({ heroId, hero, skill }))));
+// The ones whose skills have all been chosen.
+const finished = Object.fromEntries(Object.entries(heroes.roster).filter(([, { unfinished }]) => !unfinished));
+const everySkill = Object.entries(finished).flatMap(([heroId, hero]) => hero.tree.flatMap(({ skills }) => skills.map((skill) => ({ heroId, hero, skill }))));
 
 test('kills give experience, and levels give points, vitality, and strength', () => {
   const enemies = [foe(0, 2, { hp: 1 }), foe(0, -2, { hp: 1 }), foe(0, -3, { hp: 1, calledBy: 'somebody' }), foe(4, 4)];
@@ -186,7 +188,7 @@ test('a run pays for a last skill early on, and never for everything', () => {
   assert.ok(crypt.level < shore.level && shore.level < least.level, 'the last level comes among the dead in Ravenrest, not before');
   assert.ok(after('heroic', { champions: true, journeys: ['crypt'] }).points > crypt.points);
   assert.ok(most.points > least.points);
-  for (const [heroId, hero] of Object.entries(heroes.roster)) {
+  for (const [heroId, hero] of Object.entries(finished)) {
     const whole = hero.tree.map(({ skills }) => normalizeLearned(hero, skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL))));
     const [first, second] = whole.map((learned) => pointsSpent(hero, learned)).sort((one, other) => one - other);
     assert.ok(first <= least.points, `${heroId} can finish one branch`);

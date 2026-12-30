@@ -33,9 +33,9 @@ function play(fight, seconds) {
   }
 }
 
-test('there are twelve ultimates, no two alike, and a hero starts without one', () => {
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 12);
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 12);
+test('there are fifteen ultimates, no two alike, and a hero starts without one', () => {
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 15);
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 15);
   for (const { heroId, ultimate } of EVERY) {
     assert.equal(arena({ heroId, learned: [] }, []).kit.abilities.ultimate, undefined);
     assert.equal(arena(having(heroId, ultimate.id), []).kit.abilities.ultimate.name, ultimate.name);
@@ -152,8 +152,11 @@ for (const { heroId, ultimate } of EVERY) {
     assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
     assert.deepEqual([enemies.front.dead, enemies.back.dead], [true, true], 'the ordinary ones');
     // Wounds, and a hero who keeps swinging, take a little more.
+    const { great } = heroes.roster[heroId].tree.find((branch) => branch.ultimate === ultimate);
+    const kings = great?.traits?.find(({ passives }) => passives.kingSlayer)?.passives.kingSlayer.pct ?? 0;
     for (const kind of ['tough', 'boss']) {
-      const share = lost(enemies[kind]) / enemies[kind].maxHp;
+      // Some bite bosses harder with every swing.
+      const share = lost(enemies[kind]) / enemies[kind].maxHp / (kind === 'boss' ? 1 + kings * (1 - (ability.again?.pct ?? 0)) : 1);
       assert.ok(share >= ability.share[kind] * 0.9 && share <= ability.share[kind] * 1.25, `a ${kind} one lost ${share} instead of ${ability.share[kind]}`);
     }
   });

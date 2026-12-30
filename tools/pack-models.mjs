@@ -1,7 +1,7 @@
 // Rebuilds the bundled hero, beast, and scenery models from a World of
 // ClaudeCraft checkout, keeping only what this game uses.
 //
-//   node tools/pack-models.mjs <path to its public/models>
+//   node tools/pack-models.mjs <path to its public/models> [names of single models]
 //
 // Every KayKit adventurer has the same skeleton and the same clips, so the
 // clips are stored once in hero_clips.glb and stripped from each character.
@@ -13,7 +13,7 @@
 import { createHash } from 'node:crypto';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const OUTPUT_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'assets', 'models');
@@ -37,7 +37,7 @@ const BEAST_CLIPS = ['Attack', 'Attack_Headbutt', 'Death', 'Gallop', 'Idle_HitRe
 
 const JOBS = [
   { from: 'chars/players/knight.glb', to: 'chars/players/hero_clips.glb', clips: HERO_CLIPS, clipsOnly: true },
-  ...['knight', 'ranger', 'rogue', 'rogue_hooded', 'mage', 'barbarian'].map((name) => ({
+  ...['knight', 'ranger', 'rogue', 'rogue_hooded', 'mage', 'barbarian', 'druid'].map((name) => ({
     from: `chars/players/${name}.glb`, to: `chars/players/${name}.glb`, clips: [],
   })),
   ...['mage', 'warrior', 'golem'].map((name) => ({
@@ -297,13 +297,13 @@ function shareTextures() {
   console.log(`${owners.size} pictures shared by ${Object.keys(world.assets).length} models`);
 }
 
-const sourceRoot = process.argv[2];
+const [sourceRoot, ...only] = process.argv.slice(2);
 if (!sourceRoot) {
-  console.error('Usage: node tools/pack-models.mjs <path to World of ClaudeCraft public/models>');
+  console.error('Usage: node tools/pack-models.mjs <path to World of ClaudeCraft public/models> [names of single models]');
   process.exit(1);
 }
 await MeshoptDecoder.ready;
-for (const job of JOBS) {
+for (const job of JOBS.filter(({ to }) => only.length === 0 || only.includes(basename(to, '.glb')))) {
   const { to, bytes } = pack(job, sourceRoot);
   console.log(`${to} ${Math.round(bytes / 1024)} KB`);
 }

@@ -19,7 +19,7 @@ are distributed under the Apache License 2.0 by Binomial LLC as part of the
 ## 3D models and particle sprites
 
 The bundled models by Kay Lousberg (KayKit) and Quaternius, including the hero,
-skeleton, weapon, wolf, bull, stag, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
+skeleton, weapon, wolf, bull, stag, dinosaur, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
 ship models, and the camp, beach rock, and
 rowboat models and particle sprites by
 [Kenney](https://kenney.nl) are dedicated

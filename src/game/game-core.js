@@ -357,6 +357,7 @@ export function createGameCore({
     combat: {
       victimsFor: combat.victimsFor,
       paceOf: combat.paceOf,
+      restPaceOf: combat.restPaceOf,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,
@@ -685,13 +686,22 @@ export function createGameCore({
   // 'parry.not_even_close'.
   function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);
+    const reason = learnBlock(kit.hero, { ...progress(), learned: state.learned }, entry);
     if (reason) return { ok: false, reason };
     state.learned = [...state.learned, entry];
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('skill-learned', { skillId: entry });
     return { ok: true, skillId: entry };
+  }
+
+  // Into the animal with this body, or with the same one again back to two feet.
+  function changeForm(body) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    const reason = combat.changeBlock(body);
+    if (reason) return { ok: false, reason };
+    combat.changeForm(body);
+    return { ok: true, form: kit.form?.body ?? null };
   }
 
   // The one ultimate of a run. It costs no points, and stays.
@@ -1152,6 +1162,7 @@ export function createGameCore({
     setHero,
     learnSkill,
     takeBackSkill,
+    changeForm,
     unlockUltimate,
     ringBell,
     canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),

@@ -376,7 +376,7 @@ export function wearOwnCoat(actor, coats, { glow }) {
 }
 
 // One of its kind, out of ice or stone, and lit a little from inside.
-export function carveOutOf(actor, { color, glow }) {
+export function carveOutOf(actor, { color, glow, light }) {
   actor.visual.traverse((part) => {
     if (!part.isMesh) return;
     part.material = part.material.clone();
@@ -384,7 +384,7 @@ export function carveOutOf(actor, { color, glow }) {
     part.material.metalness = 0;
     part.material.roughness = 0.2;
     part.material.emissive.set(glow);
-    part.material.emissiveIntensity = 0.03;
+    part.material.emissiveIntensity = light;
   });
   installCharacterRimGlow(actor.visual);
 }

@@ -17,9 +17,9 @@ export const WHIRL_SECONDS = 0.5;
 // `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
 // hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
 // bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
-// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
+// hero for some seconds, `hop` takes them off the floor for some, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
+  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hop, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -46,9 +46,12 @@ export function createCombatShow({
     },
 
     flurry({ ability, target, index }) {
-      if (ability.arcDegrees) show.slashed(target.root.position, index);
+      const isAnimal = ['claws', 'rakingClaws', 'pinDown'].includes(ability.icon);
+      if (ability.icon === 'pinDown') show.torn(target.root.position, index);
+      else if (isAnimal) show.clawed(at(), yawTo(target.root.position), index);
+      else if (ability.arcDegrees) show.slashed(target.root.position, index);
       else show.stabbed(at(), yawTo(target.root.position), index);
-      playSfx('sword');
+      playSfx(isAnimal ? 'claws' : 'sword');
       shake(0.1, 0.8);
     },
 
@@ -266,8 +269,10 @@ export function createCombatShow({
       playSfx('shield-struck');
     },
 
+    // The same rush, behind a shield or behind horns.
     charge({ ability, line, count }) {
-      show.ranThrough(line, ability.width, count);
+      if (ability.icon === 'hornRush') show.hornsWentThrough(line, ability.width, count);
+      else show.ranThrough(line, ability.width, count);
       if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
       shake(0.14 + Math.min(5, count) * 0.03, 1.5);
     },
@@ -629,6 +634,40 @@ export function createCombatShow({
       show.tridentFell({ x, y: 0, z }, radius);
       playSfx('trident');
       shake(radius > 4.5 ? 0.32 : 0.22, 1.9);
+    },
+
+    // --- the roots and the animals of a Druid, see style-druid.js ---
+
+    'roots-crush'({ x, z, radius }) {
+      show.rootsCrushed({ x, y: 0, z }, radius, at());
+      shake(0.16, 1.4);
+    },
+
+    raving() {
+      shout('FRENZY!', '#ff7a60', 0.9, 'boss');
+      playSfx('frenzy');
+    },
+
+    // Whoever is swallowed is simply gone.
+    devoured({ ability, target, isWhole }) {
+      show.devoured(target.root.position, isWhole);
+      text(target.root.position, isWhole ? 'SWALLOWED!' : 'CHOMP!', ability.color, target.height + 0.9, 'boss');
+      shake(0.3, 2);
+    },
+
+    // Every leap is one bound of the animal, with its teeth at the end of it.
+    leaps({ target, from, index, seconds }) {
+      show.leaptAt(from, target.root.position);
+      hero().face(target.root.position);
+      hero().play(['attack'], { once: true, force: true, speed: 1.6, landsIn: seconds });
+      hop(0.9, seconds);
+      if (index > 0) playSfx('pounce');
+    },
+
+    'leap-lands'({ target }) {
+      show.leapLanded(target.root.position);
+      playSfx('wolf-bite');
+      shake(0.09, 0.9);
     },
 
     'enemy-status'({ enemy, status }) {

@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, findUltimate, isAsleep, normalizeLearned, pathTaken, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, then what a run
@@ -108,6 +108,9 @@ export const ultimateText = (heroes, ultimate, heroLevel) => (
 // How a style is fought, in words.
 export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, grow(style, growthAt(heroes, heroLevel).damage));
 
+// What an animal can do without a key, in words.
+export const traitText = ({ text, passives }) => fillText(text, passives);
+
 // The perfect blow, turning back time, and the big bolt.
 const LOANED = ['perfect', 'rewind', 'pierce'];
 
@@ -118,12 +121,38 @@ function chainOf(attack, moves) {
     .map(([id, { at, ...move }]) => ({ ...attack, ...move, id }));
 }
 
+// The animals a hero can turn into at this level: those of the path they chose, each from
+// a level of its own on.
+export const formsOpen = (hero, learned, level) => (pathTaken(hero, learned)?.forms ?? []).filter((form) => form.level <= level);
+
+// Every body a path has: the animals on their keys, and the great one of its ultimate.
+export const bodiesOf = ({ forms = [], great }) => (great ? [...forms, great] : forms);
+
+// Every animal has the ultimate of its path, which comes by itself. On two feet it is the
+// one the hero has unlocked, or else that of the path as well.
+function ultimateOf(hero, { learned, level, ultimateId, path, form }) {
+  if (form && form === path.great) return path.ultimate;
+  if (!form && ultimateId) return findUltimate(hero, ultimateId);
+  const taken = form ? path : pathTaken(hero, learned);
+  return taken && level >= taken.path.ultimateAt ? taken.ultimate : null;
+}
+
+// What key 1 of an animal starts from, because nothing of the hero's own is in its blow.
+const barePaws = ({ name, text }) => ({ name, description: text });
+
+// `animal` is the body the hero is in right now, if it is not their own. A run keeps that
+// with everything else that only counts in a fight, see changeForm() in combat.js.
 export function resolveKit(heroes, choice) {
   const { heroId, learned, ultimateId } = normalizeHeroChoice(heroes, choice);
   const level = choice.level ?? 1;
   const growth = growthAt(heroes, level);
   const hero = heroes.roster[heroId];
-  const known = hero.tree.flatMap(({ skills }) => skills)
+  const animal = choice.animal ?? choice.combat?.animal ?? null;
+  const path = animal && hero.tree.find((entry) => bodiesOf(entry).some(({ body }) => body === animal));
+  const form = path ? bodiesOf(path).find(({ body }) => body === animal) : null;
+  const branch = form ? path : styleBranch(hero, learned);
+  // An animal knows nothing of what the hero learned with two hands.
+  const known = (form ? [] : hero.tree).flatMap(({ skills }) => skills)
     .filter(({ id }) => skillLevel(learned, id) > 0)
     .map((skill) => {
       const version = versionOf(learned, skill);
@@ -132,12 +161,12 @@ export function resolveKit(heroes, choice) {
     });
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it.
-  const abilities = startingAbilities(heroes, hero);
+  const abilities = form ? { attack: barePaws(branch.style), heal: heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
   for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
-  if (ultimateId) abilities.ultimate = findUltimate(hero, ultimateId);
-  const branch = styleBranch(hero, learned);
+  const great = ultimateOf(hero, { learned, level, ultimateId, path, form });
+  if (great) abilities.ultimate = great;
   let sheet = {
-    abilities, passives: hero.passives ?? {}, companionStats: {}, style: (branch ?? hero).style,
+    abilities, passives: form ? (form.traits ?? []).reduce((all, trait) => merge(all, trait.passives), {}) : hero.passives ?? {}, companionStats: {}, style: form?.style?.moves ? form.style : (branch ?? hero).style,
   };
   const beasts = [...hero.companions ?? []];
   for (const { skill, effects } of known) {
@@ -188,9 +217,11 @@ export function resolveKit(heroes, choice) {
     style,
     loaned,
     passives: sheet.passives,
-    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0)) * growth.vitality),
+    maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0) + (form?.maxHpPct ?? 0)) * growth.vitality),
     companions,
     charge: heroes.charge,
+    // The animal the hero fights as, with what its body looks like, or null.
+    form: form && { ...hero.forms[form.body], ...form },
   };
 }
 
@@ -203,7 +234,7 @@ export function hasClearedRoom(enemies) {
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
   'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
-  'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain',
+  'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain', 'pounce', 'crush', 'devour',
 ]);
 
 export function needsTarget(ability) {

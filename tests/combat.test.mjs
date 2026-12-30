@@ -314,7 +314,7 @@ test('nothing that a skill started outlives it', () => {
 
 // Skills change each other's abilities and beasts, so what works alone can break
 // together: a stag that only heals once joined in a bite and dealt NaN damage.
-for (const [heroId, hero] of Object.entries(heroes.roster)) {
+for (const [heroId, hero] of Object.entries(heroes.roster).filter(([, { unfinished }]) => !unfinished)) {
   for (const [last, branch] of hero.tree.entries()) {
     for (const version of [0, 1]) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {

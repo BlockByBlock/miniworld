@@ -13,9 +13,13 @@
     "heroClips": "/assets/models/chars/players/hero_clips.glb",
     "mage": "/assets/models/chars/players/mage.glb",
     "barbarian": "/assets/models/chars/players/barbarian.glb",
+    "druid": "/assets/models/chars/players/druid.glb",
     "wolf": "/assets/models/chars/beasts/wolf.glb",
     "bull": "/assets/models/chars/beasts/bull.glb",
     "stag": "/assets/models/chars/beasts/stag.glb",
+    "trex": "/assets/models/chars/beasts/trex.glb",
+    "triceratops": "/assets/models/chars/beasts/triceratops.glb",
+    "stegosaurus": "/assets/models/chars/beasts/stegosaurus.glb",
     "mantaRay": "/assets/models/chars/beasts/sea_manta_ray.glb",
     "shark": "/assets/models/chars/beasts/sea_shark.glb",
     "dolphin": "/assets/models/chars/beasts/sea_dolphin.glb",
@@ -4460,9 +4464,456 @@
             ]
           }
         ]
+      },
+      "druid": {
+        "name": "Druid",
+        "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
+        "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
+        "maxHp": 100, "unfinished": true, "weapons": { "main": { "assetKey": "staff" } }, "companions": ["moonWolf"],
+        "forms": {
+          "wolf": {
+            "name": "Wolf", "assetKey": "wolf", "height": 1.5,
+            "colors": { "Main": "#3a5a2e", "Main_Light": "#d6dca0" },
+            "clips": {
+              "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack", "leap": "Gallop"
+            }
+          },
+          "raptor": {
+            "name": "Raptor", "assetKey": "raptor", "height": 2.1,
+            "colors": { "LightBrown": "#d6dca0", "Brown": "#3f6a30" },
+            "clips": {
+              "idle": "Velociraptor_Idle", "run": "Velociraptor_Run", "hit": "Velociraptor_Idle",
+              "attack": "Velociraptor_Attack", "leap": "Velociraptor_Jump"
+            }
+          },
+          "trex": {
+            "name": "T. rex", "assetKey": "trex", "height": 4.6,
+            "colors": { "Green": "#4c7038", "LightGreen": "#d6dca0" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
+            "contact": 0.48
+          },
+          "bull": {
+            "name": "Bull", "assetKey": "bull", "height": 1.9,
+            "colors": {
+              "Main": "#4a6a35", "Main_Light": "#93ab62", "Muzzle": "#7a5a40", "Horns": "#f4ecd0", "Hooves": "#caa060"
+            },
+            "clips": {
+              "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack_Headbutt",
+              "leap": "Gallop"
+            },
+            "contact": 0.55
+          },
+          "triceratops": {
+            "name": "Triceratops", "assetKey": "triceratops", "height": 4.2,
+            "colors": { "Purple": "#557540", "LightBrown": "#d6dca0", "Brown": "#f4ecd0" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Run" },
+            "contact": 0.46
+          },
+          "stegosaurus": {
+            "name": "Stegosaurus", "assetKey": "stegosaurus", "height": 4.4,
+            "colors": { "DarkBrown": "#4c7038", "LightBrown": "#d6dca0", "Brown": "#c8662c" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
+            "contact": 0.8
+          }
+        },
+        "abilities": {
+          "attack": {
+            "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+            "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 14,
+            "wardenDamage": 8
+          },
+          "interrupt": {
+            "name": "Roots", "kind": "blast", "icon": "roots", "color": "#b8d060",
+            "description": "Roots shoot up around your enemy. They deal {damage} damage, stun everyone there for {stun.seconds} second, hold them for {pin.seconds}, and interrupt their casts.",
+            "damage": 12, "wardenDamage": 8, "radius": 2.2, "cooldown": 7.5, "range": 8.5, "interrupts": true,
+            "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3, "warden": 1 }, "windup": 0.42,
+            "recovery": 0.7, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
+          },
+          "guard": {
+            "name": "Bark Skin", "short": "Bark", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
+            "description": "Block all damage for 8 seconds and hit 40% harder.", "seconds": 8, "cooldown": 18,
+            "range": 0, "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
+          },
+          "signature": {
+            "name": "Moonbeam", "kind": "blast", "icon": "moonbeam", "color": "#dfe8ff",
+            "description": "A beam of moonlight falls on your enemy. It deals {damage} damage to everyone within {radius} metres.",
+            "damage": 64, "wardenDamage": 46, "radius": 3.4, "cooldown": 12, "range": 8.5, "windup": 0.34,
+            "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "moonbeam"
+          }
+        },
+        "style": {
+          "name": "Wild Magic",
+          "text": "Thorn, thorn, and brambles. A thorn hits for {moves.thorn1.damage} damage, and the brambles everyone around your enemy for {moves.brambles.damage}. At level 4 you choose a side, and can turn into its animal.",
+          "moves": {
+            "thorn1": {
+              "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+              "clipSpeed": 2.9, "damage": 17, "wardenDamage": 11
+            },
+            "thorn2": {
+              "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+              "clipSpeed": 2.9, "damage": 17, "wardenDamage": 11
+            },
+            "brambles": {
+              "at": 3, "name": "Brambles", "kind": "blast", "icon": "brambles", "color": "#a6e05a", "cooldown": 0.7,
+              "range": 8.5, "windup": 0.24, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.8,
+              "damage": 26, "wardenDamage": 17, "radius": 2.8, "sound": "brambles"
+            }
+          }
+        },
+        "tree": [
+          {
+            "name": "Nature",
+            "style": {
+              "name": "Nature",
+              "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
+              "moves": {
+                "thorn1": {
+                  "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+                },
+                "thorn2": {
+                  "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+                },
+                "crush": {
+                  "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
+                  "color": "#c8e070", "damage": 42, "wardenDamage": 27, "radius": 3.2,
+                  "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.05, "cooldown": 0.75, "range": 9,
+                  "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
+                }
+              }
+            },
+            "ultimate": {
+              "id": "forestWrath", "name": "Wrath of the Forest", "icon": "forestWrath", "color": "#7fe08a",
+              "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1, "count": 6,
+              "every": 1, "again": { "after": 1, "pct": 0.3 }, "stun": { "seconds": 1.2, "warden": 0.3 },
+              "lifestealPct": 0.12,
+              "description": "Giant roots burst out of the floor and crush everyone for {count} seconds, until thorns burst out of every root. What they lose heals you. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+            },
+            "skills": [
+              {
+                "id": "healing_grove", "name": "Healing Grove", "icon": "healingGrove", "row": 0,
+                "text": "A grove grows around you for {skill1.seconds} seconds. Inside it you get back {skill1.healPct/s%} of your vitality each second, and its thorns deal {skill1.damage/s} damage each second to every enemy in it.",
+                "levels": [
+                  {
+                    "abilities": {
+                      "skill1": {
+                        "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove",
+                        "color": "#8fe07a", "at": "hero", "damage": 7, "wardenDamage": 5, "healPct": 0.035,
+                        "slowSeconds": 0.8, "radius": 5, "seconds": 6, "every": 0.5, "cooldown": 26, "range": 0,
+                        "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4,
+                        "sound": "grove"
+                      }
+                    }
+                  },
+                  { "abilities": { "skill1": { "damage": 11, "wardenDamage": 8, "healPct": 0.045 } } }
+                ],
+                "versions": []
+              }
+            ]
+          },
+          {
+            "name": "Predator", "path": { "id": "predator", "ultimateAt": 13 },
+            "great": {
+              "body": "trex", "maxHpPct": 0.6,
+              "style": {
+                "name": "T. rex",
+                "text": "Bite, bite, and a crushing bite. Each of them goes through the whole room as well.",
+                "moves": {
+                  "chomp1": {
+                    "at": 1, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.7,
+                    "range": 3.6, "windup": 0.3, "recovery": 0.62, "clip": "attack", "clipSpeed": 1.4,
+                    "sound": "wolf-bite", "damage": 20, "wardenDamage": 14
+                  },
+                  "chomp2": {
+                    "at": 2, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.7,
+                    "range": 3.6, "windup": 0.3, "recovery": 0.62, "clip": "attack", "clipSpeed": 1.4,
+                    "sound": "wolf-bite", "damage": 20, "wardenDamage": 14
+                  },
+                  "crunch": {
+                    "at": 3, "name": "Crushing Bite", "short": "Crush", "kind": "melee", "icon": "rexDevour",
+                    "color": "#ffb27a", "cooldown": 0.8, "range": 3.6, "windup": 0.3, "recovery": 0.72,
+                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 40, "wardenDamage": 29,
+                    "arcDegrees": 140, "stun": { "seconds": 0.6, "warden": 0.1 }
+                  }
+                }
+              },
+              "abilities": {
+                "interrupt": {
+                  "name": "Roar", "kind": "cry", "icon": "rexRoar", "color": "#ffc27a",
+                  "description": "Your roar shakes the whole room. Everyone in it is stunned for {stun.seconds} seconds.",
+                  "radius": 40, "interrupts": true, "stun": { "seconds": 2.5, "warden": 0.8 }, "cooldown": 9,
+                  "range": 0, "windup": 0.24, "recovery": 0.7, "clip": "attack", "clipSpeed": 0.9, "sound": "rex-roar"
+                },
+                "guard": {
+                  "name": "Stomp", "kind": "burst", "icon": "rexStomp", "color": "#e8b070",
+                  "description": "The ground breaks under your foot. Everyone near you takes {damage} damage and is stunned for {stun.seconds} seconds.",
+                  "damage": 85, "wardenDamage": 62, "radius": 7, "stun": { "seconds": 1.8, "warden": 0.5 },
+                  "cooldown": 5, "range": 0, "windup": 0.26, "recovery": 0.6, "clip": "attack", "clipSpeed": 1,
+                  "sound": "rex-stomp"
+                },
+                "signature": {
+                  "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
+                  "description": "You swallow an enemy whole, however strong it is, and stay a T. rex {seconds} seconds longer. Only bosses are too big, and take {wardenDamage} damage.",
+                  "wardenDamage": 170, "seconds": 1.5, "cooldown": 6, "range": 7, "windup": 0.3, "recovery": 1.5,
+                  "clip": "attack", "clipSpeed": 1, "sound": "devour"
+                }
+              },
+              "traits": [
+                {
+                  "name": "Too Big to Stop", "icon": "tooBig",
+                  "text": "Nothing can stun, slow, or push you, or stop your skills.", "passives": { "tooBig": true }
+                },
+                {
+                  "name": "King Slayer", "icon": "kingSlayer",
+                  "text": "Your bites deal {kingSlayer.pct%} more damage to bosses.",
+                  "passives": { "kingSlayer": { "pct": 0.75 } }
+                },
+                {
+                  "name": "Staredown", "icon": "staredown",
+                  "text": "Bosses that face you wait {staredown.pct%} longer between their attacks.",
+                  "passives": { "staredown": { "pct": 0.8 } }
+                }
+              ]
+            },
+            "forms": [
+              {
+                "body": "wolf", "level": 4, "key": "7", "maxHpPct": 0.35, "damagePct": 0.4,
+                "abilities": {
+                  "interrupt": {
+                    "name": "Pack Howl", "short": "Howl", "kind": "cry", "icon": "packHowl", "color": "#cfe4ff",
+                    "description": "Your howl stops every spell nearby and breaks shields. Two wolves of moonlight fight beside you for {extraBeasts.seconds} seconds.",
+                    "radius": 9, "interrupts": true,
+                    "extraBeasts": { "kind": "moonWolf", "count": 2, "seconds": 8 },
+                    "cooldown": 14, "range": 0, "windup": 0.12, "recovery": 0.45, "clip": "attack", "clipSpeed": 1.1,
+                    "sound": "pack-howl"
+                  },
+                  "guard": {
+                    "name": "Claws", "kind": "melee", "icon": "claws", "color": "#ffd0b0",
+                    "description": "{flurry.count} fast slashes hit everyone in front of you for {damage} damage each, and leave them bleeding for {bleed.damage} more.",
+                    "damage": 8, "wardenDamage": 7, "arcDegrees": 150, "flurry": { "count": 5, "every": 0.1 },
+                    "bleed": { "damage": 18, "seconds": 4 }, "cooldown": 10, "range": 4, "windup": 0.12,
+                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.8, "sound": "claws"
+                  },
+                  "signature": {
+                    "name": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
+                    "description": "One massive bite for {damage} damage. The less health your enemy has left, the harder it hits, up to {woundedPct%} more.",
+                    "damage": 60, "wardenDamage": 43, "woundedPct": 1.5, "cooldown": 9, "range": 3.6, "windup": 0.24,
+                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.2, "sound": "fangs"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Blood Thirst", "icon": "bloodThirst",
+                    "text": "Every bite and slash heals you by {bloodThirst.healPct%} of your vitality.",
+                    "passives": { "bloodThirst": { "healPct": 0.006 } }
+                  },
+                  {
+                    "name": "Frenzy", "icon": "frenzy",
+                    "text": "{rage.hits} bites in a row, or a kill, and you attack twice as fast for {rage.seconds} seconds.",
+                    "passives": { "rage": { "hits": 6, "seconds": 4, "most": 6, "hastePct": 1, "fastest": 0.21 } }
+                  },
+                  {
+                    "name": "Lone Wolf", "icon": "loneWolf",
+                    "text": "While nobody fights beside you, you hit {loneWolf.damagePct%} harder and take {loneWolf.armorPct%} less damage.",
+                    "passives": { "loneWolf": { "damagePct": 0.25, "armorPct": 0.15 } }
+                  }
+                ]
+              },
+              {
+                "body": "raptor", "level": 8, "key": "8", "maxHpPct": 0.45, "damagePct": 0.3,
+                "style": {
+                  "name": "Raptor",
+                  "text": "Claw, claw, and a tearing bite. A claw hits everyone in front of you for {moves.claw1.damage} damage. The bite deals {moves.tear.damage} to your enemy, and {moves.tear.bleed.damage} more as it bleeds.",
+                  "moves": {
+                    "claw1": {
+                      "at": 1, "name": "Claw", "kind": "melee", "icon": "claws", "color": "#ffb27a", "cooldown": 0.42,
+                      "range": 3.8, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                      "sound": "claws", "damage": 25, "wardenDamage": 13, "arcDegrees": 150
+                    },
+                    "claw2": {
+                      "at": 2, "name": "Claw", "kind": "melee", "icon": "claws", "color": "#ffb27a", "cooldown": 0.42,
+                      "range": 3.8, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                      "sound": "claws", "damage": 25, "wardenDamage": 13, "arcDegrees": 150
+                    },
+                    "tear": {
+                      "at": 3, "name": "Tearing Bite", "short": "Tear", "kind": "melee", "icon": "tear",
+                      "color": "#ffb27a", "cooldown": 0.6, "range": 3.6, "windup": 0.18, "recovery": 0.5,
+                      "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 32, "wardenDamage": 23,
+                      "bleed": { "damage": 14, "seconds": 3 }
+                    }
+                  }
+                },
+                "abilities": {
+                  "interrupt": {
+                    "name": "Tail Swipe", "short": "Tail", "kind": "burst", "icon": "tailSwipe", "color": "#d8e8a0",
+                    "description": "Your tail sweeps all the way around. It deals {damage} damage, knocks everyone down for {stun.seconds} seconds, and stops their spells.",
+                    "damage": 38, "wardenDamage": 24, "radius": 4.8, "interrupts": true,
+                    "stun": { "seconds": 1.6, "warden": 0.3 }, "cooldown": 10, "range": 0, "windup": 0.16,
+                    "recovery": 0.5, "clip": "attack", "clipSpeed": 1.3, "sound": "tail-swipe"
+                  },
+                  "guard": {
+                    "name": "Raking Claws", "short": "Rake", "kind": "melee", "icon": "rakingClaws",
+                    "color": "#ffc890",
+                    "description": "You leap in with both feet and rake everyone in front of you twice, for {damage} damage each time.",
+                    "damage": 42, "wardenDamage": 26, "arcDegrees": 160, "rush": true,
+                    "flurry": { "count": 2, "every": 0.16 }, "cooldown": 9, "range": 9, "windup": 0.26,
+                    "recovery": 0.55, "clip": "leap", "clipSpeed": 1.4, "sound": "pounce"
+                  },
+                  "signature": {
+                    "name": "Pin Down", "short": "Pin", "kind": "melee", "icon": "pinDown", "color": "#ff8a5a",
+                    "description": "You jump on an enemy, hold it to the ground for {stun.seconds} seconds, and tear at it {flurry.count} times for {damage} damage. Bosses cannot be held, so they take more.",
+                    "damage": 18, "wardenDamage": 20, "rush": true, "interrupts": true,
+                    "stun": { "seconds": 2.2, "warden": 0.3 }, "flurry": { "count": 6, "every": 0.24 }, "cooldown": 12,
+                    "range": 9, "windup": 0.26, "recovery": 1.1, "clip": "leap", "clipSpeed": 1.4, "sound": "pin-down"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Primal Fear", "icon": "primalFear",
+                    "text": "Everyone near you is scared, and hits {primalFear.pct%} more weakly.",
+                    "passives": { "primalFear": { "pct": 0.2, "radius": 6 } }
+                  },
+                  {
+                    "name": "Ancient Scales", "icon": "ancientScales",
+                    "text": "Every kind of damage hurts you {ancientScales.armorPct%} less.",
+                    "passives": { "ancientScales": { "armorPct": 0.2 } }
+                  },
+                  {
+                    "name": "Ancient Hunter", "icon": "ancientHunter",
+                    "text": "You hit {ancientHunter.pct%} harder, {ancientHunter.lowPct%} more below half health, and {ancientHunter.downPct%} more against anyone knocked down or pinned.",
+                    "passives": {
+                      "ancientHunter": {
+                        "pct": 0.15, "below": 0.5, "lowPct": 0.2, "downPct": 0.4, "bossSeconds": 4, "most": 0.6
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "style": {
+              "name": "Predator",
+              "text": "Bite, bite, Pounce. A bite hits for {moves.bite1.damage} damage. Then you leap from enemy to enemy, up to {moves.pounce.count} of them, bite each for {moves.pounce.damage}, and interrupt their casts.",
+              "moves": {
+                "bite1": {
+                  "at": 1, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
+                  "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12
+                },
+                "bite2": {
+                  "at": 2, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
+                  "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12
+                },
+                "pounce": {
+                  "at": 3, "name": "Pounce", "kind": "pounce", "icon": "pounce", "color": "#ffb27a", "damage": 23,
+                  "wardenDamage": 20, "count": 4, "every": 0.22, "radius": 6.5, "interrupts": true, "cooldown": 0.7,
+                  "range": 8, "windup": 0.16, "recovery": 0.4, "clip": "leap", "clipSpeed": 1.4, "sound": "pounce"
+                }
+              }
+            },
+            "ultimate": {
+              "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
+              "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
+              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
+              "form": { "seconds": 15, "every": 0.8, "size": 1 }, "again": { "after": 0.1, "pct": 0.3 },
+              "stun": { "seconds": 0.9, "warden": 0.2 },
+              "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. Everyone cowers before you, and every bite hits the whole room. One last roar shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+            },
+            "skills": []
+          },
+          {
+            "name": "Guardian", "path": { "id": "guardian", "ultimateAt": 13 },
+            "great": {
+              "body": "stegosaurus", "maxHpPct": 0.8,
+              "style": {
+                "name": "Stegosaurus", "text": "Every swing of your tail hits the whole room, and heals you.",
+                "moves": {
+                  "tail": {
+                    "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "headbutt",
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 3.8, "arcDegrees": 130, "windup": 0.4,
+                    "recovery": 0.7, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 19,
+                    "wardenDamage": 13
+                  }
+                }
+              }
+            },
+            "forms": [
+              { "body": "bull", "level": 4, "key": "7", "maxHpPct": 0.7, "damagePct": 0.4, "armorPct": 0.1 },
+              {
+                "body": "triceratops", "level": 8, "key": "8", "maxHpPct": 0.7, "damagePct": 0.4, "armorPct": 0.1,
+                "style": {
+                  "name": "Triceratops",
+                  "text": "Headbutt, headbutt, Horn Rush. A headbutt hits everyone in front of you for {moves.butt1.damage} damage. Horn Rush plows through everyone ahead for {moves.hornRush.damage}, stuns them, and interrupts their casts.",
+                  "moves": {
+                    "butt1": {
+                      "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                      "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 19, "wardenDamage": 13
+                    },
+                    "butt2": {
+                      "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                      "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48,
+                      "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 19, "wardenDamage": 13
+                    },
+                    "hornRush": {
+                      "at": 3, "name": "Horn Rush", "short": "Rush", "kind": "charge", "icon": "hornRush",
+                      "color": "#f0d8a0", "damage": 32, "wardenDamage": 22, "length": 11, "width": 5.4,
+                      "interrupts": true, "stun": { "seconds": 0.8, "warden": 0.2 }, "cooldown": 0.8, "range": 9,
+                      "windup": 0.24, "recovery": 0.55, "clip": "leap", "clipSpeed": 1.5, "sound": "horn-rush"
+                    }
+                  }
+                }
+              }
+            ],
+            "style": {
+              "name": "Guardian",
+              "text": "Headbutt, headbutt, Horn Rush. A headbutt hits everyone in front of you for {moves.butt1.damage} damage. Horn Rush plows through everyone ahead for {moves.hornRush.damage}, stuns them, and interrupts their casts.",
+              "moves": {
+                "butt1": {
+                  "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                  "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                  "clipSpeed": 1.3, "sound": "headbutt", "damage": 19, "wardenDamage": 13
+                },
+                "butt2": {
+                  "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                  "cooldown": 0.55, "range": 3.8, "arcDegrees": 130, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                  "clipSpeed": 1.3, "sound": "headbutt", "damage": 19, "wardenDamage": 13
+                },
+                "hornRush": {
+                  "at": 3, "name": "Horn Rush", "short": "Rush", "kind": "charge", "icon": "hornRush",
+                  "color": "#f0d8a0", "damage": 32, "wardenDamage": 22, "length": 11, "width": 3.6, "interrupts": true,
+                  "stun": { "seconds": 0.8, "warden": 0.2 }, "cooldown": 0.8, "range": 9, "windup": 0.24,
+                  "recovery": 0.55, "clip": "leap", "clipSpeed": 1.5, "sound": "horn-rush"
+                }
+              }
+            },
+            "ultimate": {
+              "id": "stegosaurus", "name": "Stegosaurus", "icon": "stegosaurus", "color": "#e0b45a",
+              "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
+              "form": { "seconds": 15, "every": 0.9, "size": 1, "healPct": 0.05 },
+              "again": { "after": 0.1, "pct": 0.3 },
+              "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Every swing of your spiked tail hits the whole room and heals you by {form.healPct%}. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+            },
+            "skills": []
+          }
+        ]
       }
     },
     "companions": {
+      "moonWolf": {
+        "name": "Moon Wolf", "role": "striker", "description": "Comes when you howl, and fades with the moonlight.",
+        "assetKey": "wolf", "height": 1.35, "color": "#6fa4ff", "tint": "#a8cdff", "onlyCalled": true, "maxHp": 60, "damage": 13, "wardenDamage": 9,
+        "speed": 5.8, "attackRange": 1.8, "attackCooldown": 0.8, "windup": 0.25,
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death" }
+      },
       "wolf": {
         "name": "Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf", "height": 1.15,
         "color": "#b9c4d6", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7, "attackCooldown": 1.1,

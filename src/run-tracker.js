@@ -12,7 +12,7 @@ const CHAMPION_DEED_TARGET = 6;
 // Winning once with each of these earns the All Heroes deed. Heroes added later
 // do not raise the bar for players who already have it.
 export const DEED_HERO_IDS = Object.freeze(['knight', 'mage', 'berserker', 'beastmaster']);
-const VALID_HERO_IDS = new Set(DEED_HERO_IDS);
+const VALID_HERO_IDS = new Set([...DEED_HERO_IDS, 'druid']);
 const HERO_BY_OATH = { vanguard: 'knight', pyromancy: 'mage', rimeguard: 'mage' };
 
 export const DEED_DEFS = Object.freeze([

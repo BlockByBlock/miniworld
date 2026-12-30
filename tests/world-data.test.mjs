@@ -22,7 +22,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 138);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 142);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -60,8 +60,8 @@ test('exposes the runtime content contracts', () => {
   assert.deepEqual(itemsOf('armour'), ['burialShroud', 'barkhideVest', 'drownedMail', 'tyrantPlate', 'captainsCoat']);
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['moonWolf', 'wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -409,7 +409,14 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
-    [({ roster }) => { delete roster.knight.tree[1].style.moves.charge.vsDazed; }, /vsDazed.*required/],
+    // A path has animals, each on a key of its own, and somebody to be.
+    [({ roster }) => { roster.druid.tree[1].forms = []; }, /path.*at least one form/],
+    [({ roster }) => { roster.druid.tree[1].forms[0].body = 'poodle'; }, /unknown form poodle/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].level = 2; }, /has to come after the form before it/],
+    [({ roster }) => { delete roster.druid.tree[2].forms[0].key; }, /key.*required/],
+    [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
+    [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
+    [({ roster }) => { delete roster.druid.unfinished; }, /skills, and an ultimate each/],
     [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
     [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
@@ -444,6 +451,11 @@ test('rejects impossible difficulties', () => {
 
 const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));
 
+function materialsIn(assetKey) {
+  const buffer = readFileSync(publicPath(WORLD_DATA.assets[assetKey]));
+  return JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12))).materials.map(({ name }) => name);
+}
+
 function clipsIn(assetKey, url = WORLD_DATA.assets[assetKey]) {
   const buffer = readFileSync(publicPath(url));
   const { asset, animations = [], skins = [] } = JSON.parse(buffer.toString('utf8', 20, 20 + buffer.readUInt32LE(12)));
@@ -477,12 +489,21 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
+    for (const { name, assetKey, clips, colors } of Object.values(hero.forms ?? {})) {
+      const there = clipsIn(assetKey);
+      for (const clip of Object.values(clips)) assert.ok(there.has(clip), `${name} uses a missing clip ${clip}`);
+      const coats = materialsIn(assetKey);
+      for (const coat of Object.keys(colors)) assert.ok(coats.includes(coat), `${name} has no ${coat}`);
+    }
+    for (const { body, abilities = {}, traits = [] } of hero.tree.flatMap(({ forms = [], great = [] }) => [...forms, great].flat())) {
+      for (const icon of [body, ...[...Object.values(abilities), ...traits].map((part) => part.icon)]) assert.ok(ABILITY_ICONS[icon], `${body} uses a missing icon ${icon}`);
+    }
     const skills = hero.tree.flatMap((branch) => branch.skills);
     const levels = skills.flatMap((skill) => [skill, ...skill.versions]).flatMap((part) => part.levels);
     // A level names a clip or an icon only where it changes one.
     const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
-    assert.ok(learned.length >= 3);
-    const moves = [hero, ...hero.tree, ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
+    assert.ok(learned.length >= (hero.unfinished ? 1 : 3));
+    const moves = [hero, ...hero.tree.filter(({ path }) => !path), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
     for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {

@@ -32,9 +32,9 @@ export function createBlobShadows(scene, { name, most, crowds }) {
   for (let index = 0; index < most; index += 1) mesh.setColorAt(index, white);
   scene.add(mesh);
 
-  function put({ root, type, height, body, dead, companion }) {
+  function put({ root, type, height, shape, body, dead, companion }) {
     if (dead || companion?.down || !root.visible || mesh.count >= most) return;
-    const radius = type === 'enemy' ? Math.max(0.5, height * 0.33) : RADII[type] ?? RADII.other;
+    const radius = type === 'enemy' ? Math.max(0.5, height * 0.33) : shape ? Math.max(RADII.player, height * 0.36) : RADII[type] ?? RADII.other;
     position.set(root.position.x + (body?.shiftX ?? 0), LIFT, root.position.z + (body?.shiftZ ?? 0));
     mesh.setMatrixAt(mesh.count, matrix.compose(position, FLAT, scale.set(radius, radius, 1)));
     mesh.count += 1;

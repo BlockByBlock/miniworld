@@ -77,7 +77,7 @@ export function createFoeState(spawn, profile) {
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included
 // positionOf(e)    { x, z } of 'hero', a companion, or an enemy
-// combat           { victimsFor, paceOf, hurt, hurtFoe, snare, mightOf }
+// combat           { victimsFor, paceOf, restPaceOf, hurt, hurtFoe, snare, mightOf }
 // host             { move(foe, dx, dz, { ghost }) -> distance covered,
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
@@ -350,7 +350,9 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     tickStatuses(foe, seconds);
     // Time may pass more slowly for some of them.
     const delta = seconds * combat.paceOf(foe);
-    foe.attackCooldown = Math.max(0, foe.attackCooldown - delta);
+    // And some only take longer from one attack to the next. The warning before it stays.
+    const waited = delta * combat.restPaceOf(foe);
+    foe.attackCooldown = Math.max(0, foe.attackCooldown - waited);
     foe.attackLock = Math.max(0, foe.attackLock - delta);
     const self = positionOf(foe);
     const victim = chooseVictim(self, combat.victimsFor(foe), positionOf, foe.victim);
@@ -369,7 +371,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       emit('revealed', { foe });
     }
     const swift = 1 + (profile.phases?.[foe.phase - 1]?.haste ?? 0);
-    foe.moveTimers.forEach((timer, index) => { foe.moveTimers[index] = Math.max(0, timer - delta * swift); });
+    foe.moveTimers.forEach((timer, index) => { foe.moveTimers[index] = Math.max(0, timer - waited * swift); });
     advancePhase(foe);
     const attack = foe.pendingEnemyAttack;
     // Nothing stops a boss in the middle of a leap or a charge.
