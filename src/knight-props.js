@@ -213,6 +213,7 @@ export function createKnightProps({ parent, noise }) {
     // Out of the model of a hero and one of their clips. It takes a moment, so it waits
     // until the village is open.
     buildGuardian(source) {
+      guardMesh.geometry.dispose();
       guardMesh.geometry = guardianShape(source);
     },
     struck() {

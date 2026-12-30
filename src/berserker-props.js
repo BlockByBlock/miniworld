@@ -107,6 +107,9 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
     isAxeDirty = true;
   }
 
+  // Lets go of whoever it was thrown at, too.
+  const putAway = (axe) => Object.assign(axe, { way: null, victim: null });
+
   // Where this axe is now, and which way it is turned. False when it is not there.
   function poseAxe(axe, hero) {
     const { way, from, to, turn, victim } = axe;
@@ -139,7 +142,7 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
       if (axe.way !== 'lying' || axe.age < 0.3) isMoving = true;
       if (axe.way !== 'lying' && axe.age >= axe.seconds) {
         // The rules say where one that was thrown lands, or takes it along again.
-        if (axe.way === 'home' || axe.age > axe.seconds + 0.5) axe.way = null;
+        if (axe.way === 'home' || axe.age > axe.seconds + 0.5) putAway(axe);
       }
       if (!axe.way || !poseAxe(axe, hero)) continue;
       put(axeMesh, count, axe.big);
@@ -205,7 +208,7 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
     },
     axeGone({ id }) {
       const axe = find(id);
-      if (axe) axe.way = null;
+      if (axe) putAway(axe);
       isAxeDirty = true;
     },
     axesHome({ axes: spots, seconds }) {
@@ -228,8 +231,10 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
       Object.assign(boulder, { line, seconds, age: 0, size: width * 0.42 });
     },
     clear() {
-      for (const axe of axes) axe.way = null;
+      axes.forEach(putAway);
       for (const boulder of boulders) boulder.line = null;
+      // Nothing may draw them again, when the run is over.
+      for (const mesh of [axeMesh, rockMesh]) Object.assign(mesh, { count: 0, visible: false });
       stones.wanted = 0;
       stones.sizes.fill(0);
       isAxeDirty = true;

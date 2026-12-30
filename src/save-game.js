@@ -55,8 +55,10 @@ function isValidStory(value, world) {
   if (!CHAPTERS.includes(chapter) || !isBoolean(chartRead) || !isBoolean(inTown)) return false;
   if (chapter === 'crypt') return !chartRead && !inTown && journeyOf(world.roomBranch, value.roomId) === 'crypt';
   if (!value.openedChests.includes('warden-spoils')) return false;
+  // Someone in the village came by one road, and only one.
+  if (inTown && value.roomId !== Object.values(JOURNEYS).find(({ then }) => then === chapter)?.exit.roomId) return false;
   if (chapter !== 'shore' && !value.openedChests.includes('captain-chest')) return false;
-  if (chapter === 'home') return inTown && value.openedChests.includes('crown-rest');
+  if (chapter === 'home') return inTown && chartRead && value.openedChests.includes('crown-rest');
   if (inTown) return !JOURNEYS[chapter].needsNoStop;
   return chartRead && journeyOf(world.roomBranch, value.roomId) === chapter;
 }

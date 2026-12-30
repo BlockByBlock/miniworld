@@ -283,6 +283,7 @@ export function createHuntProps({ parent, noise }) {
     // until the village is open.
     buildHerd({ scene, clip }) {
       herdMeshes.forEach((mesh, pose) => {
+        mesh.geometry.dispose();
         mesh.geometry = join(freezePose({ scene, clip, time: clip.duration * (pose === 0 ? 0.12 : 0.55), height: BULL_HEIGHT }).parts);
       });
     },

@@ -263,7 +263,8 @@ export function createUltimateShow({
             const second = Math.floor(time) + easeOut(clamp01((time % 1) * 6));
             const rush = Math.max(0, time - stopped + 0.5) ** 2 * 40;
             const isLong = index === 0;
-            const long = face * (isLong ? 0.95 : 0.6) * easeOut(clamp01(time * 2.5));
+            // Never quite nothing, or its light would have no direction.
+            const long = face * (isLong ? 0.95 : 0.6) * Math.max(0.01, easeOut(clamp01(time * 2.5)));
             place.position.set(center.x, isLong ? 0.62 : 0.44, center.z);
             place.rotation.set(0, -(second * (isLong ? 0.52 : 0.09) + rush * (isLong ? 1 : 0.2)) + (isLong ? 0 : 2.1), 0);
             place.scale.set(long * 0.85, 1, long);

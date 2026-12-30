@@ -109,7 +109,11 @@ export function createHitFlashController() {
   // Makes the copies this actor will need, so none is made in a fight.
   function prepare(actor) {
     actor.visual.traverse(({ isMesh, material, userData }) => {
-      if (isMesh && material && !userData.skipHitFlash) [material].flat().forEach(getFlashMaterial);
+      if (!isMesh || !material || userData.skipHitFlash) return;
+      for (const base of [material].flat()) {
+        getFlashMaterial(base);
+        if (armors.has(base)) getFlashMaterial(armors.get(base));
+      }
     });
   }
 
@@ -315,19 +319,58 @@ export function createHostileReticle(scene) {
 const iron = new THREE.DataTexture(new Uint8Array([124, 136, 160, 255]), 1, 1);
 iron.colorSpace = THREE.SRGBColorSpace;
 iron.needsUpdate = true;
-const clothes = new Map();
+// A copy, because others in the village wear the same clothes as the hero.
+const armors = new Map();
 let whoIsIron = null;
+
+const isCloth = (material) => Boolean(material?.isMeshStandardMaterial && material.map);
+
+function armorFor(material) {
+  let armor = armors.get(material);
+  if (!armor) {
+    armor = material.clone();
+    armor.map = iron;
+    armor.roughness = 0.42;
+    patchRimGlowMaterial(armor);
+    armors.set(material, armor);
+  }
+  return armor;
+}
+
+// Makes the copies beforehand, so none is made in a fight.
+export function prepareIron(actor) {
+  actor.visual.traverse(({ material }) => { if (isCloth(material)) armorFor(material); });
+}
 
 export function wearIron(actor, isIron) {
   if (isIron === (whoIsIron === actor)) return;
   whoIsIron = isIron ? actor : null;
-  actor.visual.traverse(({ material }) => {
-    if (!material?.map) return;
-    if (!clothes.has(material)) clothes.set(material, { map: material.map, roughness: material.roughness });
-    const own = clothes.get(material);
-    material.map = isIron ? iron : own.map;
-    material.roughness = isIron ? 0.42 : own.roughness;
+  actor.visual.traverse((part) => {
+    const { userData } = part;
+    const worn = userData.baseMaterial ?? part.material;
+    if (isIron ? !isCloth(worn) : !userData.cloth) return;
+    const next = isIron ? armorFor(worn) : userData.cloth;
+    userData.cloth = isIron ? worn : null;
+    // In the middle of the white flash of a hit, the flash puts it on when it is over.
+    if (part.material === worn) part.material = next;
+    if (userData.baseMaterial) userData.baseMaterial = next;
   });
+}
+
+// Lit a little from inside, in a coat that no other animal of its kind wears. `coats`
+// holds what those who look alike have in common.
+export function wearOwnCoat(actor, coats, { glow }) {
+  actor.visual.traverse((part) => {
+    if (!part.isMesh || !part.material) return;
+    if (!coats.has(part.material)) {
+      const coat = part.material.clone();
+      coat.emissive.set(glow);
+      coat.emissiveIntensity = 0.03;
+      coats.set(part.material, coat);
+    }
+    part.material = coats.get(part.material);
+  });
+  installCharacterRimGlow(actor.visual);
 }
 
 // One of its kind, out of ice or stone, and lit a little from inside.

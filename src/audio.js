@@ -18,12 +18,17 @@ export function initAudio() {
   if (!audioContext) {
     const AudioContextClass = window.AudioContext ?? window.webkitAudioContext;
     if (!AudioContextClass) return;
-    audioContext = new AudioContextClass();
+    // A browser may refuse, and the game goes on without a sound.
+    try {
+      audioContext = new AudioContextClass();
+    } catch {
+      return;
+    }
     noiseBuffer = audioContext.createBuffer(1, Math.floor(audioContext.sampleRate * 0.35), audioContext.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1;
   }
-  if (audioContext.state === 'suspended') audioContext.resume();
+  if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
 }
 
 function playTone({ frequency = 220, endFrequency = frequency, duration = 0.12, gain = 0.035, type = 'sine' } = {}) {
@@ -48,6 +53,8 @@ function playNoise({ duration = 0.08, gain = 0.025, frequency = 900 } = {}) {
   const filter = audioContext.createBiquadFilter();
   const volume = audioContext.createGain();
   source.buffer = noiseBuffer;
+  // Some sounds are longer than the noise.
+  source.loop = true;
   filter.type = 'lowpass';
   filter.frequency.value = frequency;
   volume.gain.setValueAtTime(gain, now);

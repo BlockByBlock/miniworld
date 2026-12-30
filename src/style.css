@@ -1419,6 +1419,20 @@ kbd {
   transform: translate(-50%, 0);
 }
 
+/* Next to a chart there is no room for a message, so it goes between the cards at the top. */
+@media (min-width: 981px) {
+  #app:has(> .dialogue-card.has-chart:not(.is-hidden)) .toast {
+    top: 124px;
+    bottom: auto;
+    max-width: min(440px, calc(100vw - 740px));
+    background: rgb(10, 11, 18);
+  }
+
+  #app:has(> .gpu-notice:not(.is-hidden)):has(> .dialogue-card.has-chart:not(.is-hidden)) .toast {
+    top: 204px;
+  }
+}
+
 /* Over a screen that covers the game, messages keep clear of its text. */
 #app:has(> #pause-screen:not(.is-hidden)) .toast {
   bottom: 18px;
@@ -1496,6 +1510,7 @@ kbd {
 
 .loading-track span {
   background: linear-gradient(90deg, #bd7a72, #e6bd7d);
+  transform: scaleX(0);
 }
 
 .loading-card p {
@@ -3285,6 +3300,10 @@ button.skill-version[aria-disabled='true'] {
   .dialogue-card.has-chart {
     grid-template-columns: minmax(0, 1fr);
     width: min(285px, calc(100vw - 26px));
+    /* Up to the bar at the top. What does not fit can be scrolled to. */
+    max-height: calc(100vh - 282px - 165px);
+    overflow-y: auto;
+    pointer-events: auto;
   }
 
   .toast {
@@ -3313,8 +3332,16 @@ button.skill-version[aria-disabled='true'] {
 
   .hero-details.has-beasts,
   .ultimate-cards,
+  .ultimate-cards.has-one,
   .hero-tree {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* "Later" gets a line of its own, above the words. */
+  .ultimate-header .hero-close {
+    position: static;
+    order: -1;
+    justify-self: end;
   }
 
   .hero-branch-name {
@@ -3452,6 +3479,10 @@ button.skill-version[aria-disabled='true'] {
 
   .dialogue-card {
     bottom: 316px;
+  }
+
+  .dialogue-card.has-chart {
+    max-height: calc(100vh - 316px - 165px);
   }
 
   .help-card {

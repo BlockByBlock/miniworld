@@ -93,19 +93,20 @@ test('a run resumes where its story is, and never in the middle of nowhere', () 
   };
   assert.deepEqual(resumed(checkpoint), { chapter: 'crypt', chartRead: false, inTown: false }, 'saved before there was a shore');
   assert.deepEqual(resumed(onTheShore), { chapter: 'shore', chartRead: true, inTown: false });
-  const inTown = { ...checkpoint, chapter: 'shore', inTown: true, openedChests: opened };
+  const inTown = { ...checkpoint, chapter: 'shore', inTown: true, openedChests: opened, roomId: 'forestRoad', position: { x: -9, z: -172 } };
   assert.deepEqual(resumed(inTown), { chapter: 'shore', chartRead: false, inTown: true });
   const bothHalves = [...opened, 'captain-chest'];
   const overrun = { ...onTheShore, chapter: 'ravenrest', roomId: 'ravenGate', position: { x: 0, z: -360 }, openedChests: bothHalves };
   assert.deepEqual(resumed(overrun), { chapter: 'ravenrest', chartRead: true, inTown: false });
-  const home = { ...onTheShore, chapter: 'home', inTown: true, openedChests: [...bothHalves, 'crown-rest'] };
+  const home = { ...onTheShore, chapter: 'home', inTown: true, openedChests: [...bothHalves, 'crown-rest'], roomId: 'ravenSquare', position: { x: 0, z: -432.4 } };
   assert.deepEqual(resumed(home), { chapter: 'home', chartRead: true, inTown: true });
   for (const broken of [
     { ...checkpoint, chapter: 'moon' }, { ...checkpoint, chapter: 'shore' }, { ...checkpoint, inTown: true }, { ...checkpoint, chartRead: 'yes' },
     { ...onTheShore, chapter: 'crypt' }, { ...onTheShore, chartRead: false }, { ...onTheShore, openedChests: [] },
     { ...onTheShore, roomId: 'westGate', position: { x: -26, z: 9 } }, { ...home, inTown: false }, { ...home, openedChests: bothHalves },
     { ...overrun, inTown: true }, { ...overrun, openedChests: opened }, { ...overrun, roomId: 'shoreRoad', position: { x: -67, z: -296 } },
-    { ...overrun, chapter: 'shore' },
+    { ...overrun, chapter: 'shore' }, { ...home, chartRead: false }, { ...home, roomId: 'shoreRoad', position: { x: -67, z: -296 } },
+    { ...inTown, roomId: 'westGate', position: { x: -26, z: 9 } },
   ]) assert.equal(resumed(broken), null, JSON.stringify(broken).slice(0, 90));
 });
 

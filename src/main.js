@@ -10,7 +10,9 @@ import {
   createHostileReticle,
   carveOutOf,
   setCharacterRimMood,
+  prepareIron,
   wearIron,
+  wearOwnCoat,
 } from './character-fx.js';
 import { WHIRL_SECONDS, createCombatShow } from './combat-show.js';
 import {
@@ -377,9 +379,11 @@ function isSpell(ability) {
 const CALM_PACE = 0.2;
 
 const runInProgress = () => state.loaded && !state.finished && !state.failed;
-const isRunActive = () => runInProgress() && !state.paused && !state.heroScreenOpen;
+// Nor does anything go on behind the picture of a journey that is still being built.
+const isRunActive = () => runInProgress() && !state.paused && !state.heroScreenOpen && !isAwaitingJourney;
 const canPlay = () => isRunActive() && !renderingPaused;
 let renderingPaused = false;
+let isAwaitingJourney = false;
 let checkpointPosition = null;
 const MUTED_KEY = 'forgotten-crypt:muted';
 const prefersReducedMotion = !E2E_ENABLED && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -626,7 +630,6 @@ const sceneries = {};
 // is still there. One journey at a time: the shore waits for the crypt to be over.
 let building = null;
 let isBuildingHurried = false;
-let isAwaitingJourney = false;
 const isJourneyReady = () => building?.isReady === true;
 const BUILD_MS_PER_FRAME = 6;
 // Where every frame takes long anyway, a little more hardly shows.
@@ -984,6 +987,7 @@ function getHeroState() {
 
 function setHeroScreenOpen(open, { unlocks = false } = {}) {
   if (open === state.heroScreenOpen || !runInProgress()) return;
+  if (open && isAwaitingJourney) return;
   state.heroScreenOpen = open;
   if (open && state.paused) setPaused(false);
   clearInputState();
@@ -1600,6 +1604,9 @@ function leaveJourney(journey) {
   state.chests = [];
   state.gates = [];
   visibleZoneIds.clear();
+  const left = new Set(JOURNEY_REGIONS[journey].flatMap((region) => zonesIn(region, MAP.zones).map(({ id }) => id)));
+  torchFx.forget(left);
+  dungeonLights.forget(left);
   for (const region of JOURNEY_REGIONS[journey]) {
     roots.push(...zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id)), sceneries[region].group);
     for (const { id } of zonesIn(region, MAP.zones)) zoneRenderGroups.delete(id);
@@ -1610,8 +1617,10 @@ function leaveJourney(journey) {
   cryptParticles = null;
   floorSigils = null;
   landmarks = null;
-  // Shapes that a model lends stay with it. The rest was made for this place.
-  const lent = new Set();
+  // Shapes that a model lends stay with it, and every gate there will ever be shares
+  // one. The rest was made for this place. Materials hold nothing on the graphics card
+  // but their shaders, and those are ready for the next journey.
+  const lent = new Set([gateFx.sharedGeometry]);
   for (const { scene: model } of assets.values()) model.traverse(({ geometry }) => lent.add(geometry));
   for (const root of roots) {
     root.removeFromParent();
@@ -1671,15 +1680,17 @@ const NPC_PORTRAITS = {
 };
 
 function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false } = {}) {
+  // Nobody is there to talk any more.
+  if (isAwaitingJourney) return;
   const portrait = NPC_PORTRAITS[npcName];
   if (portrait) {
-    if (dialoguePortrait.getAttribute('src') !== portrait) dialoguePortrait.src = portrait;
+    showPicture(dialoguePortrait, portrait);
     dialoguePortrait.classList.remove('is-hidden');
   } else {
     dialoguePortrait.classList.add('is-hidden');
   }
   if (chart) {
-    if (dialogueChart.getAttribute('src') !== '/assets/scenes/chart.webp') dialogueChart.src = '/assets/scenes/chart.webp';
+    showPicture(dialogueChart, '/assets/scenes/chart.webp');
     dialogueChart.classList.remove('is-hidden');
   } else {
     dialogueChart.classList.add('is-hidden');
@@ -1749,17 +1760,29 @@ const DEPARTURES = {
   ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI, art: '/assets/scenes/overrun.webp' },
 };
 
+// Until a new picture is there, nothing shows, rather than the one before it.
+function showPicture(image, src) {
+  if (image.getAttribute('src') === src) return;
+  image.style.visibility = 'hidden';
+  image.onload = () => { image.style.visibility = ''; };
+  image.src = src;
+}
+
+function showDeparture(progress, { eyebrow, title, art }, label) {
+  showPicture(loadingArt, art);
+  loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
+  loadingScreen.querySelector('h2').textContent = title;
+  setLoading(progress, label);
+}
+
 // Whoever wants to leave before the way is done waits for the rest of it.
 async function waitForJourney() {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
-  const { eyebrow, title, label, art } = DEPARTURES[state.chapter];
+  const departure = DEPARTURES[state.chapter];
   window.clearTimeout(dialogueTimeout);
   dialogueCard.classList.add('is-hidden');
-  if (loadingArt.getAttribute('src') !== art) loadingArt.src = art;
-  loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
-  loadingScreen.querySelector('h2').textContent = title;
-  setLoading(0.6, label);
+  showDeparture(0.6, departure, departure.label);
   loadingScreen.classList.remove('is-hidden');
   canvas.style.visibility = 'hidden';
   try {
@@ -1877,6 +1900,8 @@ function clearCombatView() {
   bossShown = null;
   ultimateShow.clear();
   moodLighting?.cast(null);
+  // An ultimate hangs one of the lamps over the hero.
+  dungeonLights.apply();
   player.root.scale.setScalar(1);
   wardDome.mesh.visible = false;
   frostCages?.clear();
@@ -1904,6 +1929,8 @@ function comeHome() {
   standInVillage();
   // Nobody can rest in a village that burns.
   if (JOURNEYS[state.chapter]?.needsNoStop) {
+    // Whatever keeps the hero from leaving right now, they are on their way.
+    state.teleporting = true;
     enterDungeon();
     return;
   }
@@ -3830,6 +3857,7 @@ function* buildCompanionActors({ early }) {
     const {
       assetKey, name, height, color, tint,
     } = HEROES.companions[kind];
+    const coats = new Map();
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
         assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
@@ -3841,7 +3869,7 @@ function* buildCompanionActors({ early }) {
       actor.companion = null;
       if (tint) carveOutOf(actor, { color: tint, glow: color });
       // Dark coats vanish against the crypt floor without a little light of their own.
-      else actor.visual.traverse(({ material }) => { material?.emissive.set(color); if (material) material.emissiveIntensity = 0.03; });
+      else wearOwnCoat(actor, coats, { glow: color });
       actor.root.visible = false;
       companionActors.push(actor);
       yield;
@@ -4698,6 +4726,7 @@ function startNewGame() {
 
 function setPaused(paused) {
   if (paused === state.paused || !runInProgress()) return;
+  if (paused && isAwaitingJourney) return;
   // Set before the other screen closes, or closing it would let the game run on.
   state.paused = paused;
   if (paused && state.heroScreenOpen) setHeroScreenOpen(false);
@@ -5255,7 +5284,8 @@ const bytesOf = ({ attributes, index }) => Object.values(attributes).reduce((sum
 function* prepareJourneyGraphics() {
   const lootSamples = createLootSamples();
   // No sea is in sight of the crypt, but its shader has to be ready by the shore.
-  lootSamples.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), seaMaterial));
+  const seaSample = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), seaMaterial);
+  lootSamples.add(seaSample);
   scene.add(lootSamples);
   const meshes = [];
   for (const root of [scene, combatFxRoot, player.root]) root.traverse((object) => { if (object.material) meshes.push(object); });
@@ -5313,12 +5343,14 @@ function* prepareJourneyGraphics() {
   drawStep();
   still.removeFromParent();
   lootSamples.removeFromParent();
+  seaSample.geometry.dispose();
   yield;
 
   // Beasts and called enemies first appear in the middle of a fight. One of each
   // kind is enough, because the others share its shape.
   const kinds = new Map(enemies.map((enemy) => [enemy.assetKey, enemy]));
-  // The white flash of a hit needs its own copy of every coat.
+  // The white flash of a hit needs its own copy of every coat, armor of iron included.
+  prepareIron(heroActors.get('knight'));
   for (const actor of [...heroActors.values(), ...companionActors, ...new Map(enemies.map((enemy) => [enemy.profileKey, enemy])).values()]) hitFlash.prepare(actor);
   yield;
   for (const { root } of [...companionActors.filter((actor) => !actor.companion), ...kinds.values()]) {
@@ -5364,7 +5396,8 @@ async function start() {
     if (state.chapter !== 'home') startBuilding(state.chapter);
     // Someone in the middle of a journey has nothing to do in the village.
     if (story && !story.inTown) {
-      setLoading(0.96, DEPARTURES[state.chapter].back);
+      const departure = DEPARTURES[state.chapter];
+      showDeparture(0.96, departure, departure.back);
       await hurryJourney();
     }
     state.loaded = true;

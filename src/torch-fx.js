@@ -46,7 +46,7 @@ function buildFlameGeometry() {
 // pools for all crypt torches and candles. Keeps the entire dungeon flame pass
 // to 4 fixed instanced draw calls and zero runtime shader recompilations.
 export function createTorchFx(scene) {
-  const sites = [];
+  let sites = [];
   const flameGeometry = buildFlameGeometry();
   const haloTexture = createRadialGlowTexture([
     [0, 'rgba(255, 255, 255, 0.96)'],
@@ -371,6 +371,10 @@ export function createTorchFx(scene) {
 
   return {
     addSite,
+    // The flames of places where nobody goes any more.
+    forget(zoneIds) {
+      sites = sites.filter(({ zoneId }) => !zoneIds.has(zoneId));
+    },
     update,
   };
 }

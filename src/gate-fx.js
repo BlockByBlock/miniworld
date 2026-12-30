@@ -139,6 +139,8 @@ export function createGateFxController() {
   }
 
   return {
+    // Whoever takes a gate down leaves this alone.
+    sharedGeometry,
     attachBarrier,
     setClosedImmediate,
     update,

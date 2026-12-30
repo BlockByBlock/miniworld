@@ -20,7 +20,15 @@ function posed(assetKey, clipName) {
   mixer.clipAction(animations.find(({ name }) => name === clipName)).play();
   mixer.setTime(0.3);
   alignVisualToGround(body, HEIGHT);
-  return body;
+  return {
+    body,
+    // Only its shape was needed.
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(body);
+      body.traverse(({ skeleton }) => skeleton?.dispose());
+    },
+  };
 }
 
 // Joins corners that are close together, in space and on the picture, and drops
@@ -50,8 +58,9 @@ function* simplify(body) {
       }
       joined.push(corners.get(key));
     }
-    for (let at = 0; at < geometry.index.count; at += 3) {
-      const [a, b, c] = [0, 1, 2].map((corner) => joined[geometry.index.getX(at + corner)]);
+    const order = geometry.index;
+    for (let at = 0; at < (order ?? uv).count; at += 3) {
+      const [a, b, c] = [0, 1, 2].map((corner) => joined[order ? order.getX(at + corner) : at + corner]);
       if (a !== b && b !== c && c !== a) indices.push(a, b, c);
     }
     yield;
@@ -66,7 +75,9 @@ function* simplify(body) {
 
 // `spots` are where they stand, and all of them look at `center`.
 export function* createStandingDead({ spots, center, finish }) {
-  const { geometry, map } = yield* simplify(posed('skeletonMinion', 'Idle'));
+  const model = posed('skeletonMinion', 'Idle');
+  const { geometry, map } = yield* simplify(model.body);
+  model.dispose();
   const mesh = new THREE.InstancedMesh(geometry, finish.tinted({ map }, 0x9fb0d0), spots.length);
   mesh.name = 'standing-dead';
   mesh.userData.castsNoShade = true;
