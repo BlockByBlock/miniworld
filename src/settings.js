@@ -5,7 +5,7 @@ export const SETTINGS_KEY = 'forgotten-crypt:settings';
 export const VALID_FPS_CAPS = Object.freeze(['auto', '60', '30']);
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  fpsCap: 'auto',
+  fpsCap: '30',
   reducedMotion: false,
   autoLoot: true,
 });

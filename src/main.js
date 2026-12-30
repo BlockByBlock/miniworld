@@ -393,6 +393,8 @@ let checkpointPosition = null;
 const MUTED_KEY = 'forgotten-crypt:muted';
 const prefersReducedMotion = !E2E_ENABLED && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 let settings = readSettings(saveStorage, { prefersReducedMotion });
+// Tests count and measure every frame, so none may be left out.
+if (E2E_ENABLED) settings.fpsCap = 'auto';
 let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
