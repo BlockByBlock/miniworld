@@ -66,6 +66,8 @@ test('a picture stays until it has been seen, or until somebody goes on', { time
     await ready(page);
     await card(page).waitFor({ state: 'hidden' });
     await page.evaluate(() => window.__cryptTest.talkToNpcByRole('Hunter'));
+    // The card still says what it said the last time until it is up again.
+    await card(page).waitFor({ state: 'visible' });
     await says(page, 'any key');
     const pressed = Date.now();
     await page.keyboard.press('w');
