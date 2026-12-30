@@ -420,9 +420,7 @@ function validateEnemyProfiles(profiles, assets, items, errors) {
     for (const flag of PROFILE_FLAGS) {
       if (profile[flag] !== undefined && typeof profile[flag] !== 'boolean') errors.add(`${path}.${flag}`, 'expected true or false');
     }
-    for (const field of ['blow', 'greeting']) {
-      if (profile[field] !== undefined && !isText(profile[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
-    }
+    if (profile.blow !== undefined && !isText(profile.blow)) errors.add(`${path}.blow`, 'expected a non-empty string');
     const phases = profile.phases ?? [];
     for (const [index, move] of (profile.moves ?? []).entries()) validateMove(`${path}.moves[${index}]`, move, phases.length, profiles, errors);
     for (const [index, phase] of phases.entries()) {

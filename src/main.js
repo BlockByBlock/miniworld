@@ -3279,8 +3279,7 @@ function updateBossBar() {
     if (boss) {
       playSfx('growl');
       bossName.textContent = boss.name;
-      const { greeting, phases = [] } = ENEMY_PROFILES[boss.profileKey];
-      if (greeting) showDialogue(boss.name, greeting, 5000);
+      const { phases = [] } = ENEMY_PROFILES[boss.profileKey];
       // A stripe where each phase begins.
       bossBar.querySelectorAll('i').forEach((mark, index) => {
         mark.classList.toggle('is-hidden', !phases[index]);

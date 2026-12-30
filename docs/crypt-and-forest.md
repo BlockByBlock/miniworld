@@ -60,14 +60,13 @@ The Crypt Warden's crown keeps the dead asleep. Wren, the last hero of Ravenrest
 half of it off for glory, and the dead got up. Wren ran, threw their half off the harbor
 pier, and a drowned captain found it. In Ravenrest everybody blames the Warden, so the
 player kills the Warden and takes the other half, as in any game. What the dead want is
-for somebody to put it back.
+their Warden's crown whole again.
 
-Nothing may give this away before the forest. On a second run, the Warden's greeting
-means something else.
+Nothing may give this away before the forest.
 
 | Chapter (`state.chapter`) | What the player learns | What moves it on |
 | --- | --- | --- |
-| `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The Warden asks whether the hero brought it. The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
+| `crypt` | Rowan says to end the Warden. Half a note in the hub says so too: "…kill the Warden." The other half of the note lies at the top of the stairs: "…whatever you do, do not…" | Reaching the end of the road home |
 | `shore` | The Warden is dead, and the dead still walk. Vale knows the crown and reads Wren's chart (`chartRead`), and Elin opens the coast road. Wren comes out in the harbor and says what they did. | The captain's chest with the other half, then the cliff path |
 | `ravenrest` | The dead are in the village, and they are after the crown. Rowan, Elin, and Vale are still in it. | The risen Warden, and then its grave (`crown-rest`), where both halves go back |
 | `home` | The dead lie down where they stand, and it is morning. | Speaking with Wren, which wins the run |
@@ -85,8 +84,8 @@ and what talking to them does. What people in the village say is in `src/main.js
 villager with a `chapter` is only there while it lasts.
 
 `tales` in `world.json` holds the notes and Wren in the harbor, with their words. Nobody
-has to find them: Vale and the objectives say what matters. `src/tales.js` shows them. A
-boss with a `greeting` says it when the fight begins.
+has to find them: Vale and the objectives say what matters. `src/tales.js` shows them.
+Nobody speaks in a fight.
 
 ## Who lives there
 

@@ -412,9 +412,9 @@
       ]
     },
     "warden": {
-      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "greeting": "“You came back. Did you bring it?”", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "treasure": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
+      "stands": "close", "name": "Crypt Warden", "title": "keeper of the dead", "assetKey": "skeletonGolem", "height": 2.75, "maxHp": 1500, "speed": 0.86, "xp": 20, "treasure": "wardenRelic", "boss": true, "damage": 5, "blow": "HEAVY STRIKE", "desiredRange": 2.2, "attackRange": 2.9, "attackCooldown": 2.15, "windup": 0.42,
       "phases": [
-        {"below": 0.55, "label": "“Then you will not have the rest.” The Warden tears open the dark.", "haste": 0.2}
+        {"below": 0.55, "label": "The Warden tears open the dark.", "haste": 0.2}
       ],
       "moves": [
         {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 3.9, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3.5, "range": 5.5, "act": "slam"},
@@ -533,7 +533,7 @@
       ]
     },
     "captain": {
-      "stands": "close", "name": "Captain Pell", "title": "who keeps what the sea gives", "greeting": "“It came down to me through the water. It is mine.”", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "treasure": "captainsCoat", "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
+      "stands": "close", "name": "Captain Pell", "title": "who keeps what the sea gives", "assetKey": "drownedCaptain", "height": 3.1, "maxHp": 2200, "speed": 1.2, "xp": 45, "treasure": "captainsCoat", "boss": true, "damage": 6, "blow": "CUTLASS", "desiredRange": 2.4, "attackRange": 3.1, "attackCooldown": 1.95, "windup": 0.42,
       "phases": [
         {"below": 0.7, "label": "Captain Pell rings for the crew. All hands!", "haste": 0.1},
         {"below": 0.35, "label": "Captain Pell would rather go down with it!", "haste": 0.25}
@@ -548,10 +548,10 @@
       ]
     },
     "risenWarden": {
-      "stands": "close", "name": "The Risen Warden", "title": "who has come up for the crown", "greeting": "“Put it back.”", "assetKey": "skeletonGolem", "height": 3.3, "maxHp": 2900, "speed": 1.05, "xp": 0, "boss": true, "damage": 6, "blow": "HEAVY STRIKE", "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.05, "windup": 0.42,
+      "stands": "close", "name": "The Risen Warden", "title": "who has come up for the crown", "assetKey": "skeletonGolem", "height": 3.3, "maxHp": 2900, "speed": 1.05, "xp": 0, "boss": true, "damage": 6, "blow": "HEAVY STRIKE", "desiredRange": 2.5, "attackRange": 3.3, "attackCooldown": 2.05, "windup": 0.42,
       "phases": [
-        {"below": 0.68, "label": "“All of us. Get up.” The Warden calls every grave in Ravenrest.", "haste": 0.1},
-        {"below": 0.34, "label": "“PUT IT BACK!” The square breaks open.", "haste": 0.25}
+        {"below": 0.68, "label": "The Warden calls every grave in Ravenrest.", "haste": 0.1},
+        {"below": 0.34, "label": "The square breaks open.", "haste": 0.25}
       ],
       "moves": [
         {"type": "circle", "at": "self", "label": "WARDEN SLAM", "color": "#c44743", "radius": 4.2, "damage": 14, "windup": 1.35, "cooldown": 6.4, "first": 3, "range": 5.5, "act": "slam"},
