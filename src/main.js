@@ -249,6 +249,10 @@ const dialogueCard = $('#dialogue-card');
 const dialogueName = $('#dialogue-name');
 const dialogueCopy = $('#dialogue-copy');
 const dialogueActions = $('#dialogue-actions');
+const dialoguePortrait = $('#dialogue-portrait');
+const dialogueChart = $('#dialogue-chart');
+const loadingArt = $('#loading-art');
+const endArt = $('#end-art');
 
 const MAX_RENDER_PIXEL_RATIO = PERFORMANCE_BUDGET.maxPixelRatio;
 const MAX_RENDER_PIXELS = PERFORMANCE_BUDGET.maxRenderPixels;
@@ -1659,7 +1663,28 @@ function updateZoneVisibility(roomId, force = false) {
   if (profile?.active) profile.zones.push({ t: performance.now(), visible: [...visibleZoneIds] });
 }
 
-function showDialogue(npcName, copy, duration = 2400, actions = []) {
+const NPC_PORTRAITS = {
+  Wren: '/assets/npcs/wren.webp',
+  'Ranger Rowan': '/assets/npcs/rowan.webp',
+  'Guard Elin': '/assets/npcs/elin.webp',
+  'Tinker Vale': '/assets/npcs/vale.webp',
+};
+
+function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false } = {}) {
+  const portrait = NPC_PORTRAITS[npcName];
+  if (portrait) {
+    if (dialoguePortrait.getAttribute('src') !== portrait) dialoguePortrait.src = portrait;
+    dialoguePortrait.classList.remove('is-hidden');
+  } else {
+    dialoguePortrait.classList.add('is-hidden');
+  }
+  if (chart) {
+    if (dialogueChart.getAttribute('src') !== '/assets/scenes/chart.webp') dialogueChart.src = '/assets/scenes/chart.webp';
+    dialogueChart.classList.remove('is-hidden');
+  } else {
+    dialogueChart.classList.add('is-hidden');
+  }
+  dialogueCard.classList.toggle('has-chart', chart);
   dialogueName.textContent = npcName;
   dialogueCopy.textContent = copy;
   if (dialogueActions) {
@@ -1719,16 +1744,19 @@ async function hurryJourney() {
 // How the hero sets out on each journey: what the screen says meanwhile, and which
 // way they look when they arrive.
 const DEPARTURES = {
-  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0 },
-  shore: { eyebrow: 'LEAVING RAVENREST', title: 'Down to the shore…', label: 'Clearing the coast road', back: 'Finding the way back to the shore', facing: -Math.PI / 2 },
-  ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI },
+  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0, art: '/assets/scenes/ravenrest.webp' },
+  shore: { eyebrow: 'LEAVING RAVENREST', title: 'Down to the shore…', label: 'Clearing the coast road', back: 'Finding the way back to the shore', facing: -Math.PI / 2, art: '/assets/scenes/shore.webp' },
+  ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI, art: '/assets/scenes/overrun.webp' },
 };
 
 // Whoever wants to leave before the way is done waits for the rest of it.
 async function waitForJourney() {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
-  const { eyebrow, title, label } = DEPARTURES[state.chapter];
+  const { eyebrow, title, label, art } = DEPARTURES[state.chapter];
+  window.clearTimeout(dialogueTimeout);
+  dialogueCard.classList.add('is-hidden');
+  if (loadingArt.getAttribute('src') !== art) loadingArt.src = art;
   loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
   loadingScreen.querySelector('h2').textContent = title;
   setLoading(0.6, label);
@@ -2066,6 +2094,8 @@ function readChart(npc) {
     npc.name,
     'This is half of the Warden\'s crown. Whole, it kept the dead asleep. The chart is Wren\'s, so Wren has the other half. The cross is the Old Harbor. Ask Elin to open the coast road.',
     10000,
+    [],
+    { chart: true },
   );
   playSfx('earned');
   updateQuestUi();
@@ -4621,6 +4651,8 @@ function finishRun(success) {
     ['Attacks Dodged', stats.attacksDodged],
   ]);
   if (success) {
+    if (!endArt.getAttribute('src')) endArt.src = '/assets/scenes/dawn.webp';
+    endArt.classList.remove('is-hidden');
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
     endTitle.textContent = 'The crown is back.';
     endCopy.textContent = `You gave back what was taken, and every one of the dead lay down. Crypt, forest, shore, and Ravenrest itself, crossed as the ${kit.hero.name} on ${difficultyMultipliers(state.difficulty, WORLD_DATA.difficulties).name}.`;
@@ -4638,6 +4670,7 @@ function finishRun(success) {
     showRecap([]);
     showDeeds(sessionDeedRecord);
   } else {
+    endArt.classList.add('is-hidden');
     endEyebrow.textContent = DEFEATS[state.chapter].title.toUpperCase();
     endTitle.textContent = DEFEATS[state.chapter].last;
     endCopy.textContent = checkpoint

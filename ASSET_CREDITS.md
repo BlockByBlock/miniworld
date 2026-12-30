@@ -25,6 +25,8 @@ name and branding are not used by this preview.
 | `public/assets/favicon.svg` | Drawn for this game (golden split crown) | Forgotten Crypt | Original to this repository |
 | `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
 | `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
+| `public/assets/scenes/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (chapter loading backdrops, Wren's harbor chart, dawn ending) | Forgotten Crypt | Original to this repository |
+| `public/assets/npcs/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (Wren, Rowan, Elin, and Vale dialogue portraits) | Forgotten Crypt | Original to this repository |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb`, `public/assets/models/weapons/skeleton_staff.glb`, `skeleton_axe.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | Every other file in `public/assets/models/dungeon/`, and `public/assets/models/biome/kcas_barrel.glb`, `kcas_bench.glb` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/biome/dungeon_cobweb.glb`, `dungeon_statue_horse.glb`, `dungeon_wood_support.glb` | Quaternius Modular Dungeons Pack | Quaternius | CC0 1.0 |
