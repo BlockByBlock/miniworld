@@ -249,11 +249,22 @@ test('Jaws of the Storm drags everyone to the boss, or else into the middle betw
   };
   drag([left, right]);
   for (const { x, z } of [left, right]) assert.ok(Math.hypot(x, z - 6) < 2.1, `${x}, ${z}`);
+  // A boss is too heavy, so the storm goes to them, and after them.
   Object.assign(left, { x: -7, z: 6 });
-  const { events, kit } = drag([left, boss]);
-  assert.deepEqual([boss.x, boss.z], [3, 8], 'a boss is too heavy');
-  assert.ok(Math.hypot(left.x - 3, left.z - 8) < 2.1);
-  assert.deepEqual(events.find(({ type }) => type === 'ultimate').middle, { x: 3, z: 8 });
+  Object.assign(boss, { x: 3, z: 4 });
+  const { count, events, hero, kit, pass, state } = drag([left, boss]);
+  assert.deepEqual([boss.x, boss.z], [3, 4]);
+  assert.deepEqual(events.find(({ type }) => type === 'ultimate').middle, { x: 3, z: 4 });
+  assert.ok(Math.hypot(left.x - 3, left.z - 4) < 2.1);
+  const middle = () => state.combat.ultimate.middle;
+  boss.x = -3;
+  pass(1);
+  assert.ok(Math.hypot(middle().x + 3, middle().z - 4) < 0.1);
+  // But never out of sight.
+  boss.x = -30;
+  pass(1);
+  assert.ok(Math.abs(Math.hypot(middle().x - hero.x, middle().z - hero.z) - 6) < 0.1);
+  assert.equal(count('ultimate-over'), 0);
   assert.ok(kit.abilities.ultimate.again, 'and then the jaws close');
 });
 

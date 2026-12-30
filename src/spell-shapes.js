@@ -30,9 +30,10 @@ const DECAL_VERT = /* glsl */ `
   attribute vec4 aLook;   // design, life, reveal, additive
   attribute vec4 aColor;  // rgb, alpha
   attribute vec4 aCore;   // rgb where the ink is thickest, seconds to appear
-  attribute vec2 aStand;  // upright, follows the hero
+  attribute vec2 aStand;  // upright, follows the hero (1) or the eye of a storm (2)
   uniform float uTime;
   uniform vec3 uHero;
+  uniform vec3 uEye;
   varying vec2 vUv;
   varying vec2 vAt;
   varying vec4 vColor;
@@ -50,7 +51,7 @@ const DECAL_VERT = /* glsl */ `
     float shown = clamp(age / aCore.w, 0.0, 1.0);
     float size = mix(aSize.x, aSize.y, 1.0 - (1.0 - t) * (1.0 - t));
     vAt = position.xy * 2.0;
-    vec3 world = aOrigin.xyz + uHero * aStand.y;
+    vec3 world = aOrigin.xyz + (aStand.y > 1.5 ? uEye : uHero * aStand.y);
     float turn = aSize.z + (aStand.x > 0.5 ? 0.0 : aSize.w * age);
     float c = cos(turn);
     float s = sin(turn);
@@ -119,6 +120,7 @@ const VOLUME_VERT = /* glsl */ `
   attribute float aFollow;
   uniform float uTime;
   uniform vec3 uHero;
+  uniform vec3 uEye;
   uniform sampler2D uNoise;
   varying vec2 vSheet;
   varying float vHeight;
@@ -157,7 +159,7 @@ const VOLUME_VERT = /* glsl */ `
       local = vec3(out2.x * width * radius, level * radius * aForm.z, out2.y * width * radius);
       normal = normalize(vec3(out2.x * width, level, out2.y * width));
     }
-    vec4 view = modelViewMatrix * vec4(aOrigin.xyz + aVelocity.xyz * age + uHero * aFollow + local, 1.0);
+    vec4 view = modelViewMatrix * vec4(aOrigin.xyz + aVelocity.xyz * age + (aFollow > 1.5 ? uEye : uHero * aFollow) + local, 1.0);
     vNormal = normalize((viewMatrix * vec4(normal, 0.0)).xyz);
     vToCamera = normalize(-view.xyz);
     gl_Position = projectionMatrix * view;
@@ -224,6 +226,7 @@ export function createSpellShapes({ time, sigils, noise }) {
   sigils.colorSpace = THREE.NoColorSpace;
   sigils.format = THREE.RedFormat;
   const hero = { value: new THREE.Vector3() };
+  const eye = { value: new THREE.Vector3() };
   const group = new THREE.Group();
   group.name = 'spell-shapes';
 
@@ -232,7 +235,7 @@ export function createSpellShapes({ time, sigils, noise }) {
   ], DECAL_CAPACITY);
   const decals = new THREE.Mesh(decalData.geometry, new THREE.ShaderMaterial({
     name: 'spell-decals',
-    uniforms: { uTime: time, uHero: hero, uSheet: { value: sigils }, uNoise: { value: noise } },
+    uniforms: { uTime: time, uHero: hero, uEye: eye, uSheet: { value: sigils }, uNoise: { value: noise } },
     vertexShader: DECAL_VERT,
     fragmentShader: DECAL_FRAG,
     ...premultiplied,
@@ -244,7 +247,7 @@ export function createSpellShapes({ time, sigils, noise }) {
   ], VOLUME_CAPACITY);
   const volumes = new THREE.Mesh(volumeData.geometry, new THREE.ShaderMaterial({
     name: 'spell-volumes',
-    uniforms: { uTime: time, uHero: hero, uNoise: { value: noise } },
+    uniforms: { uTime: time, uHero: hero, uEye: eye, uNoise: { value: noise } },
     vertexShader: VOLUME_VERT,
     fragmentShader: VOLUME_FRAG,
     ...premultiplied,
@@ -262,10 +265,11 @@ export function createSpellShapes({ time, sigils, noise }) {
   // Colors go to the screen as written, because these shaders skip tone mapping.
   const read = (target, color) => target.set(color).convertLinearToSRGB();
 
-  // `size` is the diameter. With `follow`, x, y, and z are measured from the hero.
+  // `size` is the diameter. With `follow`, x, y, and z are measured from the
+  // hero, and with `followEye` from the eye of a storm, see `moveEye`.
   function decal({
     design, x = 0, y = 0.2, z = 0, delay = 0, life = 1, size = 2, end = size, turn = 0, spin = 0, reveal = REVEAL.sweep,
-    appear = 0.25, color = 0xffffff, core = 0xffffff, alpha = 1, additive = 1, upright = false, follow = false,
+    appear = 0.25, color = 0xffffff, core = 0xffffff, alpha = 1, additive = 1, upright = false, follow = false, followEye = false,
   }) {
     const index = decalRing.claim(time.value, time.value + delay + life);
     const [origin, sizes, look, colors, cores, stand] = decalData.attributes;
@@ -276,7 +280,7 @@ export function createSpellShapes({ time, sigils, noise }) {
     look.setXYZW(index, design, life, reveal, additive);
     colors.setXYZW(index, from.r, from.g, from.b, alpha);
     cores.setXYZW(index, to.r, to.g, to.b, Math.max(appear, 0.001));
-    stand.setXY(index, upright ? 1 : 0, follow ? 1 : 0);
+    stand.setXY(index, upright ? 1 : 0, followEye ? 2 : follow ? 1 : 0);
   }
 
   // `radius` grows to `end`. A sphere is centered on its origin; tubes and domes
@@ -285,7 +289,7 @@ export function createSpellShapes({ time, sigils, noise }) {
   function volume({
     form = FORM.tube, x = 0, y = 0.1, z = 0, vx = 0, vy = 0, vz = 0, delay = 0, life = 0.6, radius = 1, end = radius, height = 1,
     top = 1, bulge = 0, twist = 0, spin = 0, rise = 0.6, coarseness = 2, thickness = 0.6, rim = 0,
-    color = 0xffffff, deep = color, alpha = 1, additive = 1, follow = false,
+    color = 0xffffff, deep = color, alpha = 1, additive = 1, follow = false, followEye = false,
   }) {
     const index = volumeRing.claim(time.value, time.value + delay + life);
     const [origin, velocity, forms, profile, flow, colors, deeps, following] = volumeData.attributes;
@@ -298,7 +302,7 @@ export function createSpellShapes({ time, sigils, noise }) {
     flow.setXYZW(index, rise, coarseness, thickness, rim);
     colors.setXYZW(index, from.r, from.g, from.b, alpha);
     deeps.setXYZW(index, to.r, to.g, to.b, additive);
-    following.setX(index, follow ? 1 : 0);
+    following.setX(index, followEye ? 2 : follow ? 1 : 0);
   }
 
   return {
@@ -312,6 +316,9 @@ export function createSpellShapes({ time, sigils, noise }) {
     rebase(seconds) {
       decalRing.rebase(seconds);
       volumeRing.rebase(seconds);
+    },
+    moveEye({ x, z }) {
+      eye.value.set(x, 0, z);
     },
     update(position) {
       if (position) hero.value.set(position.x, 0, position.z);

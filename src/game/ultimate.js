@@ -15,6 +15,10 @@ export const SAFE_SECONDS = 1.5;
 const SLOW_SWING = 1.5;
 // How long the hero can go on with it after the last blow.
 const TAIL_SECONDS = 0.6;
+// A storm that drags everyone along stays this close to the hero, or nobody would see it,
+// and it can keep up with anybody.
+const STORM_REACH = 6;
+const STORM_SPEED = 9;
 
 // The moment a hero unlocks it, it goes off once in the empty room, for show and
 // without the long ones taking their time.
@@ -88,13 +92,30 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   // --- what it does ---------------------------------------------------------------
 
   // Where a storm drags everyone: to whoever is too heavy to be moved, or else into the
-  // middle between all of them.
+  // middle between all of them, as far as the hero can see.
   function middleOf(enemies, hero) {
     const heavy = enemies.find(({ boss }) => boss);
     const spots = (heavy ? [heavy] : enemies).map(positionOf);
     if (spots.length === 0) return hero;
     const middle = (axis) => spots.reduce((sum, spot) => sum + spot[axis], 0) / spots.length;
-    return { x: middle('x'), z: middle('z') };
+    return inSight({ x: middle('x'), z: middle('z') }, hero);
+  }
+
+  function inSight({ x, z }, hero) {
+    const far = Math.hypot(x - hero.x, z - hero.z);
+    const share = Math.min(1, STORM_REACH / Math.max(far, EPSILON));
+    return { x: hero.x + (x - hero.x) * share, z: hero.z + (z - hero.z) * share };
+  }
+
+  // It goes after a boss who walks away, and comes along with the hero.
+  function moveStorm(delta) {
+    const { middle } = now();
+    const hero = positionOf('hero');
+    const boss = fight.living().find((enemy) => enemy.boss);
+    const goal = boss ? middleOf([boss], hero) : inSight(middle, hero);
+    const [dx, dz] = [goal.x - middle.x, goal.z - middle.z];
+    const share = Math.min(1, (STORM_SPEED * delta) / Math.max(Math.hypot(dx, dz), EPSILON));
+    now().middle = { x: middle.x + dx * share, z: middle.z + dz * share };
   }
 
   // A rehearsal costs nothing and hits nobody.
@@ -208,6 +229,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const { time } = now();
     if (now().isRehearsal && form()) sweep(now().turn + time);
     if (ability.pull && time > POSE_SECONDS) fight.drawIn(ability.pull * delta);
+    if (ability.drag) moveStorm(delta);
     if (ability.drag && time > POSE_SECONDS) fight.drawIn(ability.drag * delta, now().middle);
     if (isStopped()) fight.getReady();
     const blows = timelineOf(ability);

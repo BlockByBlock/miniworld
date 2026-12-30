@@ -13,6 +13,8 @@ const TICK_SECONDS = 0.05;
 // How long something takes to fall out of the sky, and how high up it starts.
 const FALL_SECONDS = 0.42;
 const FALL_HEIGHT = 17;
+// Nothing higher than this is in the picture while the camera has stepped back.
+const SHARK_TOP = 7;
 
 // The light of the room while each of them lasts, and of the lamps in it.
 const LIGHTS = {
@@ -669,17 +671,19 @@ export function createUltimateShow({
     jawsOfTheStorm: {
       begin({ reach, ability, middle, sharkSize = 1 }) {
         summon(0x5fe0ff, 0xffffff, SIGIL.ward);
-        // Where everyone is dragged to, see src/game/ultimate.js.
+        // Where everyone is dragged to. It moves, see `update` and src/game/ultimate.js.
         const eye = inside(middle ?? now.center);
         now.eye = eye;
+        fx.moveEye(eye);
         const delay = ability.first * 0.4;
         const bite = lastBlow() + ability.again.after;
-        const wall = { x: eye.x, z: eye.z, delay, life: bite - delay + 0.15, coarseness: 4 };
+        // It is gone when the shark comes, so that nothing hides that.
+        const wall = { followEye: true, delay, life: bite - delay - 0.15, coarseness: 4 };
         // Thin at its foot and as wide as the room at the top, with a second one inside.
         volume({ ...wall, radius: reach * 0.16, end: reach * 0.34, height: 9, top: 2.4, twist: 5, spin: 7, rise: 0.8, thickness: 0.62, rim: 0.4, color: 0xe4fbff, deep: 0x1c74c0, alpha: 0.85, additive: 0.45 });
         volume({ ...wall, radius: reach * 0.1, end: reach * 0.18, height: 10, top: 2.8, twist: 7, spin: -10, rise: 1, thickness: 0.5, color: 0xaef0ff, deep: 0x2a58d8, alpha: 0.6, additive: 0.7 });
         volume({ ...wall, radius: reach * 0.4, end: reach, height: 1.7, top: 1.05, twist: 4, spin: 4, rise: 0.3, thickness: 0.56, color: 0xd0f4ff, deep: 0x0e4a88, alpha: 0.7, additive: 0.35 });
-        sigil(eye, now.fit, SIGIL.cracks, 0x5fe0ff, { delay, appear: 0.8, reveal: REVEAL.spread, life: bite, spin: 0.6, grow: 1, alpha: 0.4, core: 0xffffff });
+        sigil({ x: 0, z: 0 }, now.fit, SIGIL.cracks, 0x5fe0ff, { followEye: true, delay, appear: 0.8, reveal: REVEAL.spread, life: bite, spin: 0.6, grow: 1, alpha: 0.4, core: 0xffffff });
         // The ray and the dolphins go round and round with it, higher and closer all the time.
         const circle = (kind, start, { far, high, pace, size }) => sea.swim(kind, bite + 0.1, (place, age) => {
           const here = clamp01((age - delay) / 0.6) * clamp01((bite + 0.1 - age) / 0.35);
@@ -693,17 +697,19 @@ export function createUltimateShow({
         circle('dolphin', 2.1, { far: 0.5, high: 2, pace: 2.6, size: 2.6 });
         circle('dolphin', 4.2, { far: 0.46, high: 2.9, pace: 2.6, size: 2.6 });
         // It comes straight up through the middle with its mouth open, and falls back.
-        const size = Math.min(now.fit * 1.15, 11.5) * (0.78 + sharkSize * 0.22);
-        const up = 1.5;
+        const size = Math.min(now.fit, 8.5) * (0.78 + sharkSize * 0.22);
+        // The camera looks down from not much higher, so a bigger one keeps its tail below.
+        const top = Math.min(size * 0.33, SHARK_TOP - size / 2);
+        const [early, up] = [0.4, 1.9];
         sea.swim('shark', bite + up, (place, age) => {
-          const share = clamp01((age - bite + 0.28) / (up + 0.28));
+          const share = clamp01((age - bite + early) / (up + early));
           const rise = Math.sin(Math.min(1, share * 1.15) * Math.PI);
-          place.position.set(eye.x, -size * 0.62 + rise * size * 0.95, eye.z);
+          place.position.set(eye.x, -size * 0.62 + rise * (size * 0.62 + top), eye.z);
           place.rotation.set(-Math.PI / 2 + share * share * 1.5, ACROSS_VIEW, share * 1.1);
           // Below the floor until it is its turn.
           place.scale.setScalar(share > 0 ? size : 0.001);
         });
-        sigil(eye, Math.min(now.fit, size * 0.75), SIGIL.ward, 0x9ff0ff, { delay: lastBlow(), appear: ability.again.after * 0.8, life: ability.again.after + 0.1, spin: 3, grow: 1, core: 0xffffff });
+        sigil({ x: 0, z: 0 }, Math.min(now.fit, size * 0.75), SIGIL.ward, 0x9ff0ff, { followEye: true, delay: lastBlow(), appear: ability.again.after * 0.8, life: ability.again.after + 0.1, spin: 3, grow: 1, core: 0xffffff });
       },
       // Spray, foam and lightning, all of it on the way to the middle.
       tick() {
@@ -733,12 +739,13 @@ export function createUltimateShow({
       blow({ part, index, enemies }) {
         const { eye, reach } = now;
         if (part === 'again') {
-          blast(eye, reach, 0xd8f8ff, 0x1c6ad0);
-          upheaval(eye, reach, 0x7c98a8);
-          for (const [share, height, delay] of [[0.4, 9, 0], [0.75, 5, 0.06]]) {
-            volume({ x: eye.x, z: eye.z, delay, radius: reach * share * 0.5, end: reach * share, height, top: 1.5, bulge: -0.2, twist: 1, spin: 1.4, rise: 2.8, coarseness: 4, thickness: 0.6, life: 0.95, color: 0xf0fcff, deep: 0x2a88d0, alpha: 0.9, additive: 0.4 });
-          }
-          sparks(at(eye, 1), 60, 0xe4faff, { speed: 13, lift: 14, life: 1.1, size: 0.17, fade: 0x3aa0e0 });
+          // Water and light along the floor and all around, but nothing in front of the shark.
+          for (const [share, height, delay] of [[1.3, 1.5, 0], [1, 2.2, 0.08], [0.7, 1.6, 0.16]]) shockwave(eye, reach * share, 0xd8f8ff, 0x1c6ad0, { height, delay, life: 0.7, additive: 0.35 });
+          for (const delay of [0, 0.12, 0.26]) ring(eye, reach * 1.2, 0x9fe8ff, { delay, life: 0.6 });
+          sigil(eye, now.fit, SIGIL.cracks, 0x5fe0ff, { reveal: REVEAL.spread, appear: 0.15, life: 1.4, turn: random(0, TAU), grow: 1, alpha: 0.7, core: 0xe8fbff });
+          rocks(eye, 26, { speed: reach * 1.1, lift: 9, size: 0.28, color: 0x7c98a8, glow: 0.2 });
+          sparks(at(eye, 0.4), 60, 0xe4faff, { speed: 13, lift: 13, life: 1.1, size: 0.16, fade: 0x3aa0e0 });
+          flash(at(eye, 2), 0x7fd8ff, 1.6);
           for (const enemy of enemies) show.gulped(enemy);
           playSfx('shark-bite');
           playSfx('swallowed');
@@ -873,9 +880,14 @@ export function createUltimateShow({
       now = null;
       props.clear();
     },
-    update(delta) {
+    // `middle` is where a storm that drags everyone along is by now.
+    update(delta, middle = null) {
       props.update(delta);
       if (!now) return;
+      if (middle && now.eye) {
+        Object.assign(now.eye, inside(middle));
+        fx.moveEye(now.eye);
+      }
       now.time += delta;
       sinceTick += delta;
       if (sinceTick < TICK_SECONDS) return;

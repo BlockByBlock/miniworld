@@ -35,7 +35,7 @@ function stage() {
     if (spec.coarseness) assert.ok(Number.isInteger(spec.coarseness), 'a volume with a fraction shows a seam');
   };
   const fx = {
-    sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'),
+    sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'), moveEye({ x, z }) { assert.ok(Number.isFinite(x + z)); },
   };
   return { drawn, fx, show: createSpellShow(fx, { flash() {} }) };
 }
@@ -207,7 +207,7 @@ test('every ultimate fills the room from its first moment to its last, and leave
       assert.ok(ultimateShow.light && drawn.shapes > 0, `${ultimate.id} begins with something to see`);
       for (let step = 0; step < 20 * 20 && fight.state.combat.ultimate; step += 1) {
         fight.pass(0.05);
-        ultimateShow.update(0.05);
+        ultimateShow.update(0.05, fight.state.combat.ultimate?.middle);
         catchUp();
       }
       assert.ok(blows > 0, `${ultimate.id} strikes with something to see`);

@@ -269,6 +269,7 @@ export function createSpellFx({ particles, sigils, noise }) {
     chunk,
     decal: shapes.decal,
     volume: shapes.volume,
+    moveEye: shapes.moveEye,
     clear,
     // `hero` is where effects that follow the hero go.
     update(delta, hero) {
