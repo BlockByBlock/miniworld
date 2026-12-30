@@ -117,7 +117,7 @@ export function createBerserkerStyles({
     const from = heroSpot();
     const { x1, z1 } = lineToward(from, turnToward(from, positionOf(closest)), distanceBetween(from, positionOf(closest)) - LUNGE_STOPS);
     emit('lunge', { target: closest });
-    field.moveHero(x1, z1, { how: 'dash' });
+    field.moveHero(x1, z1);
   }
 
   function cutAround(cast) {

@@ -21,408 +21,11 @@ function swing(fight, target, times) {
   }
 }
 
-// --- Mage --------------------------------------------------------------------
-
-test('Mage, Fire: a hotter flame, on one enemy or for longer', () => {
-  const first = arena(upTo('mage', 'firestarter'), [tank(0, 5)]);
-  assert.deepEqual([first.kit.abilities.attack.castWhileMoving, first.kit.abilities.signature.castWhileMoving], [true, true]);
-
-  const [one, other] = [tank(0, 5), tank(2, 5)];
-  const heat = arena(upTo('mage', 'firestarter.white_heat'), [one, other]);
-  const { heat: { pct, max }, damage, damagePct } = heat.kit.abilities.attack;
-  swing(heat, one, max + 2);
-  const blows = heat.events.filter(({ type }) => type === 'enemy-hit').map(({ amount }) => amount);
-  near(blows[0], damage * (1 + damagePct));
-  near(blows[1], damage * (1 + damagePct + pct));
-  near(blows.at(-1), damage * (1 + damagePct + pct * max), 'no hotter than that');
-  swing(heat, other, 1);
-  near(lost(other), damage * (1 + damagePct), 'someone else starts cold');
-
-  const target = tank(0, 5);
-  const smoulder = arena(upTo('mage', 'firestarter.smoulder'), [target]);
-  swing(smoulder, target, 3);
-  const struck = lost(target);
-  smoulder.pass(6);
-  near(lost(target) - struck, smoulder.kit.abilities.attack.burn.damage * 3, 'three burns');
-});
-
-test('Mage, Fire: Pyroclasm takes over key 5, as an explosion or a lance', () => {
-  const pack = [foe(0, 5), foe(1, 5), foe(8, 5)];
-  const blast = arena(upTo('mage', 'pyroclasm'), pack);
-  assert.equal(blast.kit.abilities.signature.name, 'Pyroclasm');
-  blast.use('signature', pack[0]);
-  assert.ok(lost(pack[1]) > 0 && lost(pack[2]) === 0);
-  const struck = lost(pack[1]);
-  blast.pass(6);
-  near(lost(pack[1]) - struck, blast.kit.abilities.signature.burn.damage, 'the burn');
-
-  // Each falls on fire and sets off the next.
-  const row = [0, 3, 6].map((x) => foe(x, 6, { hp: 30, maxHp: 100 }));
-  const chain = arena(upTo('mage', 'pyroclasm.chain_reaction'), [...row, tank(0, 40)]);
-  chain.use('signature', row[0]);
-  chain.pass(0.1);
-  assert.ok(row.every(({ dead }) => dead), 'one after the other');
-  assert.equal(chain.count('chain-reaction'), 3);
-
-  const [target, beside] = [tank(0, 9), tank(1, 9)];
-  const lance = arena(upTo('mage', 'pyroclasm.fire_lance'), [target, beside]);
-  assert.equal(lance.use('signature', target), 'used');
-  assert.ok(lost(target) >= lance.kit.abilities.signature.damage && target.burnTimer > 0);
-  assert.equal(lost(beside), 0, 'no explosion');
-});
-
-test('Mage, Fire: a wall across the way, a ring, or a last blaze', () => {
-  // The wall runs from side to side in front of the hero.
-  const crowd = [foe(0, 6), foe(3, 6), foe(0, 3), foe(8, 6)];
-  const wall = arena(upTo('mage', 'flame_wall'), crowd);
-  wall.use('skill1', crowd[0]);
-  wall.pass(1);
-  assert.ok(lost(crowd[0]) > 0 && lost(crowd[1]) > 0 && crowd[0].burnTimer > 0);
-  assert.deepEqual([lost(crowd[2]), lost(crowd[3])], [0, 0]);
-
-  const around = [tank(0, 2), tank(0, -2), tank(0, 9)];
-  const ring = arena(upTo('mage', 'flame_wall.ring_of_fire'), around);
-  ring.use('skill1');
-  ring.pass(1.1);
-  assert.deepEqual(around.map((enemy) => lost(enemy) > 0), [true, true, false]);
-
-  const target = tank(0, 6);
-  const blaze = arena(upTo('mage', 'flame_wall.final_blaze'), [target]);
-  blaze.use('skill1', target);
-  const { seconds, finale } = blaze.kit.abilities.skill1;
-  blaze.pass(seconds - 0.2);
-  const before = lost(target);
-  blaze.pass(0.3);
-  assert.ok(lost(target) - before >= finale.damage, 'it goes off at the end');
-});
-
-test('Mage, Fire: splashes that burn the floor, or jump from one to the next', () => {
-  const pack = [tank(0, 5), tank(1, 5), tank(9, 5)];
-  arena(upTo('mage', 'ember_splash'), pack).use('attack', pack[0]);
-  assert.deepEqual(pack.map((enemy) => lost(enemy) > 0), [true, true, false]);
-
-  const target = tank(0, 5);
-  const scorched = arena(upTo('mage', 'ember_splash.scorched_ground'), [target]);
-  scorched.use('attack', target);
-  const struck = lost(target);
-  const { damage, every, seconds } = scorched.kit.abilities.attack.scorch;
-  scorched.pass(seconds + 0.2);
-  near(lost(target) - struck, damage * Math.round(seconds / every), 'the floor burns');
-
-  const chain = [tank(0, 5), tank(4, 5), tank(8, 5)];
-  const spark = arena(upTo('mage', 'ember_splash.fire_bounce'), chain);
-  spark.use('attack', chain[0]);
-  assert.ok(chain.every((enemy) => lost(enemy) > 0), 'from one to the next');
-  assert.equal(spark.events.find(({ type }) => type === 'bounced').path.length, 3);
-});
-
-test('Mage, Fire: meteors with key 5, one giant, or a steady rain', () => {
-  const far = [tank(0, 6), tank(0, 14)];
-  const shower = arena(upTo('mage', 'meteor_shower'), far);
-  shower.use('signature', far[0]);
-  shower.pass(6);
-  assert.equal(shower.count('meteor-landed'), shower.kit.abilities.signature.meteors.count);
-  assert.ok(far.every((enemy) => lost(enemy) > 0), 'they spread out');
-
-  const target = tank(0, 6);
-  const big = arena(upTo('mage', 'meteor_shower.the_big_one'), [target]);
-  big.use('signature', target);
-  big.pass(5);
-  assert.equal(big.count('meteor-landed'), 1);
-  assert.ok(lost(target) >= big.kit.abilities.signature.meteors.damage);
-
-  const enemy = tank(0, 6);
-  const rain = arena(upTo('mage', 'meteor_shower.endless_rain'), [enemy]);
-  const { every } = rain.kit.abilities.attack.rain;
-  swing(rain, enemy, every * 2);
-  rain.pass(1);
-  assert.equal(rain.count('meteor-landed'), 2, 'without key 5');
-});
-
-test('Mage, Frost: Shatter breaks the ice, or keeps it frozen', () => {
-  const frozen = tank(0, 5, { frozenTimer: 3 });
-  const plain = arena(upTo('mage', 'shatter'), [frozen]);
-  plain.use('attack', frozen);
-  near(lost(frozen), damageOf('mage', 'attack') * (1 + plain.kit.abilities.attack.vsFrozenPct));
-
-  const ice = tank(0, 5, { frozenTimer: 3 });
-  const breaker = arena(upTo('mage', 'shatter.break_the_ice'), [ice]);
-  breaker.use('attack', ice);
-  near(lost(ice), damageOf('mage', 'attack') * (1 + breaker.kit.abilities.attack.thaw.pct));
-  assert.equal(ice.frozenTimer, 0, 'the ice is gone');
-
-  const deep = tank(0, 5);
-  const freeze = arena(upTo('mage', 'shatter.deep_freeze'), [deep]);
-  freeze.use('interrupt', deep);
-  const { freeze: { seconds } } = freeze.kit.abilities.interrupt;
-  near(deep.frozenTimer, seconds * (1 + freeze.kit.passives.freezing.longerPct));
-  const before = deep.frozenTimer;
-  swing(freeze, deep, 1);
-  assert.ok(deep.frozenTimer > before, 'every hit holds it longer');
-});
-
-test('Mage, Frost: a nova on key 5, thrown at someone, or from inside a block of ice', () => {
-  const close = foe(0, 3, { pendingEnemyAttack: { label: 'GRAVE BOLT', interruptible: true } });
-  const nova = arena(upTo('mage', 'glacial_nova'), [close]);
-  assert.equal(nova.use('signature'), 'used');
-  assert.ok(close.frozenTimer > 0 && close.pendingEnemyAttack === null && nova.state.playerBuffTimer > 0);
-
-  const far = [tank(0, 8), tank(2, 8)];
-  const bomb = arena(upTo('mage', 'glacial_nova.frost_bomb'), far);
-  assert.equal(bomb.use('signature', far[0]), 'used');
-  assert.ok(far.every((enemy) => enemy.frozenTimer > 0 && lost(enemy) > 0), 'where the enemies are');
-
-  const enemy = tank(0, 3);
-  const block = arena(upTo('mage', 'glacial_nova.ice_block'), [enemy], { playerHp: 20 });
-  block.use('signature');
-  const healed = block.state.playerHp;
-  assert.ok(healed > 20);
-  block.combat.hurt('hero', 50);
-  assert.deepEqual([block.state.playerHp, block.combat.moveSpeedMult()], [healed, 0], 'nothing gets in, and nobody walks');
-  assert.equal(lost(enemy), 0);
-  block.pass(block.kit.abilities.signature.shell.seconds + 0.1);
-  assert.ok(lost(enemy) > 0, 'and then it bursts');
-});
-
-test('Mage, Frost: a storm that freezes, or stays with the hero', () => {
-  const pair = [tank(0, 6), tank(1.5, 6)];
-  const storm = arena(upTo('mage', 'blizzard'), pair);
-  storm.use('skill2', pair[0]);
-  storm.pass(0.7);
-  assert.ok(pair.every((enemy) => lost(enemy) > 0 && enemy.slowTimer > 0));
-
-  const target = tank(0, 6);
-  const white = arena(upTo('mage', 'blizzard.whiteout'), [target]);
-  white.use('skill2', target);
-  white.pass(0.6);
-  assert.equal(target.frozenTimer, 0);
-  white.pass(white.kit.abilities.skill2.chill.after);
-  assert.ok(target.frozenTimer > 0 || white.events.some(({ status }) => status === 'frozen'), 'whoever stays freezes');
-
-  const [here, there] = [tank(-6, 6), tank(6, 6)];
-  const both = arena(upTo('mage', 'blizzard.whiteout'), [here, there]);
-  for (const target of [here, there]) {
-    both.state.actionCooldowns.skill2 = 0;
-    both.use('skill2', target);
-  }
-  both.pass(both.kit.abilities.skill2.chill.after + 0.6);
-  assert.ok([here, there].every(({ frozenTimer }) => frozenTimer > 0), 'a second storm elsewhere does not warm anyone up');
-
-  const close = tank(0, 2);
-  const eye = arena(upTo('mage', 'blizzard.eye_of_the_storm'), [close]);
-  eye.use('skill2');
-  eye.pass(1);
-  const before = lost(close);
-  assert.ok(before > 0);
-  Object.assign(eye.hero, { x: 30, z: 30 });
-  Object.assign(close, { x: 30, z: 32 });
-  eye.pass(1);
-  assert.ok(lost(close) > before, 'it came along');
-});
-
-test('Mage, Frost: a snap that spreads, holds one, or comes twice', () => {
-  const group = [tank(0, 6), tank(1.5, 6), tank(9, 6)];
-  arena(upTo('mage', 'cold_snap'), group).use('interrupt', group[0]);
-  assert.deepEqual(group.map(({ frozenTimer }) => frozenTimer > 0), [true, true, false]);
-
-  const pair = [tank(0, 6), tank(1.5, 6)];
-  const prison = arena(upTo('mage', 'cold_snap.ice_prison'), pair);
-  prison.use('interrupt', pair[0]);
-  assert.ok(pair[0].frozenTimer > 10 && pair[0].exposePct > 0 && pair[1].frozenTimer === 0, 'only the one');
-
-  const target = tank(0, 6);
-  const quick = arena(upTo('mage', 'cold_snap.two_bolts'), [target]);
-  const bolts = [];
-  for (let cast = 0; cast < 3; cast += 1) {
-    bolts.push([quick.use('interrupt', target), quick.combat.chargesLeft('interrupt')]);
-    quick.pass(0.8);
-  }
-  assert.deepEqual(bolts, [['used', 1], ['used', 0], ['cooldown', 0]]);
-});
-
-test('Mage, Frost: whoever dies frozen bursts, freezes others, or feeds the hero', () => {
-  const pair = [foe(0, 6, { hp: 1, frozenTimer: 9 }), tank(1.5, 6)];
-  const burst = arena(upTo('mage', 'icy_death'), pair);
-  burst.use('attack', pair[0]);
-  assert.equal(lost(pair[1]), burst.kit.passives.icyDeath.damage);
-
-  // One after the other bursts, and the room is cleared once.
-  const row = [0, 1.5, 3].map((x) => foe(x, 6, { hp: 1, frozenTimer: 9 }));
-  const chain = arena(upTo('mage', 'icy_death.cold_spreads'), row);
-  chain.use('attack', row[0]);
-  assert.ok(row.every(({ dead }) => dead));
-  assert.equal(chain.count('room-cleared'), 1);
-  // Also when someone who was called up is the last to burst.
-  const called = [foe(0, 6, { hp: 1, frozenTimer: 9 }), foe(1.5, 6, { hp: 1, frozenTimer: 9, calledBy: 'somebody' })];
-  const last = arena(upTo('mage', 'icy_death'), called);
-  last.use('attack', called[0]);
-  assert.equal(last.count('room-cleared'), 1);
-
-  const spread = [foe(0, 6, { hp: 1, frozenTimer: 9 }), tank(1.5, 6)];
-  arena(upTo('mage', 'icy_death.cold_spreads'), spread).use('attack', spread[0]);
-  assert.ok(spread[1].frozenTimer > 0, 'the cold jumps over');
-
-  const food = [foe(0, 6, { hp: 1, frozenTimer: 9 }), tank(0, 12)];
-  const harvest = arena(upTo('mage', 'icy_death.cold_harvest'), food, { playerHp: 10 });
-  harvest.state.actionCooldowns.guard = 9;
-  harvest.use('attack', food[0]);
-  assert.ok(harvest.state.playerHp > 10);
-  near(harvest.state.actionCooldowns.guard, 9 - harvest.kit.passives.icyDeath.soonerSeconds);
-});
-
-test('Mage, Arcane: always ready sooner, and better for changing or for killing', () => {
-  const slow = arena({ heroId: 'mage' }, []).combat.cooldownFor('guard');
-  const calm = arena(upTo('mage', 'clear_mind'), []);
-  near(calm.combat.cooldownFor('guard') * 10, slow * (1 - calm.kit.passives.cooldownPct) * 10);
-
-  const target = tank(0, 5);
-  const flow = arena(upTo('mage', 'clear_mind.flow'), [target]);
-  swing(flow, target, 1);
-  const first = lost(target);
-  flow.use('interrupt', target);
-  target.hp = target.maxHp;
-  target.frozenTimer = 0;
-  swing(flow, target, 1);
-  assert.ok(lost(target) > first, 'something else in between');
-  flow.pass(flow.kit.passives.flow.seconds + 0.1);
-  assert.equal(flow.state.combat.flow, 0);
-
-  const { kit } = arena(upTo('mage', 'clear_mind.second_wind'), []);
-  const weak = Array.from({ length: kit.passives.secondWind.every }, (_, index) => foe(index, 5, { hp: 1 }));
-  const wind = arena(upTo('mage', 'clear_mind.second_wind'), [...weak, tank(0, 20)]);
-  Object.assign(wind.state.actionCooldowns, { guard: 9, heal: 4 });
-  for (const enemy of weak) swing(wind, enemy, 1);
-  assert.deepEqual([wind.state.actionCooldowns.guard, wind.state.actionCooldowns.heal], [0, 4], 'only the longest wait');
-});
-
-test('Mage, Arcane: a well that pulls, holds, or bursts harder in a crowd', () => {
-  const ring = (more) => [tank(0, 5), ...Array.from({ length: more }, (_, index) => tank(3 * (index % 2 ? 1 : -1), 5 + index))];
-  const pull = (choice, enemies) => {
-    const fight = arena(choice, enemies);
-    assert.equal(fight.use('signature', enemies[0]), 'used');
-    return fight;
-  };
-  // Every mage starts with it.
-  const plain = ring(2);
-  const base = pull({ heroId: 'mage' }, plain);
-  base.pass(1.1);
-  assert.ok(Math.hypot(plain[1].x, plain[1].z - 5) < 2.9, 'dragged in');
-  assert.equal(lost(plain[1]), 0);
-  base.pass(0.3);
-  near(lost(plain[1]), base.kit.abilities.signature.finale.damage);
-
-  const held = ring(2);
-  const hole = pull(upTo('mage', 'gravity_well.black_hole'), held);
-  hole.pass(1.5);
-  assert.ok(held[1].rootTimer > 0, 'nobody gets out');
-
-  const [few, many] = [ring(0), ring(4)];
-  for (const enemies of [few, many]) pull(upTo('mage', 'gravity_well.collapse'), enemies).pass(2);
-  assert.ok(lost(many[0]) > lost(few[0]) * 1.5);
-});
-
-test('Mage, Arcane: gone in a blink, leaving an image that bursts or casts', () => {
-  const close = tank(0, 2);
-  const blink = arena(upTo('mage', 'blink'), [close]);
-  blink.use('skill3');
-  near(blink.hero.z, -blink.kit.abilities.skill3.distance, 'away from the enemy');
-  const [image] = blink.state.companions;
-  assert.deepEqual(blink.events.find(({ type }) => type === 'companion-up').at, { x: 0, z: 0 }, 'the image appears where the hero was');
-  assert.ok(blink.combat.victimsFor(close).includes(image));
-  blink.pass(blink.kit.abilities.skill3.image.seconds + 0.2);
-  assert.equal(blink.state.companions.length, 0);
-  assert.equal(lost(close), 0, 'an image does not fight');
-  assert.ok(blink.count('companion-left') > 0);
-
-  const crowd = tank(0, 1);
-  const bang = arena(upTo('mage', 'blink.exploding_image'), [crowd]);
-  bang.use('skill3');
-  bang.combat.hurt(bang.state.companions[0], 9999);
-  bang.pass(0.1);
-  assert.equal(lost(crowd), bang.kit.abilities.skill3.image.burst.damage);
-
-  const target = tank(0, 5);
-  const mirror = arena(upTo('mage', 'blink.mirror_caster'), [target]);
-  mirror.use('skill3');
-  Object.assign(mirror.hero, { x: 0, z: 0 });
-  swing(mirror, target, 1);
-  const own = lost(target);
-  mirror.pass(1);
-  near(lost(target), own * (1 + mirror.kit.abilities.skill3.image.castPct), 'the image casts too');
-});
-
-test('Mage, Arcane: a Ward that bursts, remembers, or strikes back', () => {
-  const close = tank(0, 2);
-  const ward = arena(upTo('mage', 'unstable_ward'), [close]);
-  ward.use('guard');
-  ward.pass(ward.kit.abilities.guard.seconds - 0.1);
-  assert.equal(lost(close), 0);
-  ward.pass(0.3);
-  assert.equal(lost(close), ward.kit.passives.wardBurst.damage);
-  assert.ok(close.z > 4, 'thrown back');
-
-  const target = tank(0, 2);
-  const pain = arena(upTo('mage', 'unstable_ward.stored_pain'), [target]);
-  pain.use('guard');
-  for (let blow = 0; blow < 3; blow += 1) pain.combat.hurt('hero', 9);
-  pain.pass(pain.kit.abilities.guard.seconds + 0.1);
-  const { damage, perBlowPct } = pain.kit.passives.wardBurst;
-  near(lost(target), damage * (1 + 3 * perBlowPct));
-
-  const archer = tank(0, 12);
-  const shell = arena(upTo('mage', 'unstable_ward.arcane_shell'), [archer]);
-  shell.combat.hurt('hero', 5, { attacker: archer });
-  assert.equal(lost(archer), 0, 'only behind the Ward');
-  shell.use('guard');
-  shell.combat.hurt('hero', 5, { attacker: archer });
-  assert.equal(lost(archer), shell.kit.passives.riposte.damage);
-});
-
-test('Mage, Arcane: spells that echo, the big ones every time, or a whole double', () => {
-  const dummy = tank(0, 5);
-  const echo = arena(upTo('mage', 'echo'), [dummy]);
-  for (let cast = 0; cast < echo.kit.passives.echo.every; cast += 1) {
-    swing(echo, dummy, 1);
-    echo.pass(2);
-  }
-  const hits = echo.events.filter(({ type }) => type === 'enemy-hit').map(({ amount }) => amount);
-  assert.equal(hits.length, echo.kit.passives.echo.every + 1);
-  assert.equal(hits.at(-1), hits.at(-2), 'the same spell again');
-
-  const target = tank(0, 5);
-  const big = arena(upTo('mage', 'echo.big_echo'), [target]);
-  swing(big, target, 4);
-  big.pass(1);
-  assert.equal(big.count('enemy-hit'), 4, 'Fire does not echo');
-  big.use('signature', target);
-  big.pass(3);
-  assert.equal(big.count('finale'), 2);
-
-  const enemy = tank(0, 5);
-  const double = arena(upTo('mage', 'echo.your_double'), [enemy]);
-  double.use('signature', enemy);
-  const [copy] = double.state.companions;
-  assert.equal(copy.kind, 'double');
-  double.pass(3);
-  double.combat.hurt(copy, 9999);
-  assert.ok(isActive(copy) && !double.combat.victimsFor(enemy).includes(copy), 'nobody can hurt it');
-  swing(double, enemy, 1);
-  double.pass(1);
-  const [own, again] = double.events.filter(({ type }) => type === 'enemy-hit').slice(-2).map(({ amount }) => amount);
-  near(again, own * double.kit.passives.double.pct);
-  double.state.actionCooldowns.signature = 0;
-  double.use('signature', enemy);
-  assert.equal(double.state.companions.length, 1, 'only one at a time');
-});
-
-// --- Knight ------------------------------------------------------------------
-
 // Learned in this order, and nothing that cannot be learned.
 const knows = (heroId) => (...entries) => {
   assert.deepEqual(normalizeLearned(heroes.roster[heroId], entries), entries, 'nothing that cannot be learned');
   return { heroId, learned: entries };
 };
-const knight = knows('knight');
 // For numbers that are rounded more than once.
 const about = (value, wanted, message) => assert.ok(Math.abs(value / wanted - 1) < 0.06, `${message ?? 'got'} ${value} instead of ${wanted}`);
 const movesOf = (fight) => fight.events.filter(({ type }) => type === 'released').map(({ ability }) => ability.id);
@@ -435,6 +38,423 @@ function press(fight, target) {
   swing(fight, target, 1);
   return lost(target) - before;
 }
+
+// --- Mage --------------------------------------------------------------------
+
+const mage = knows('mage');
+
+test('Mage: three ways to cast, and the first skill decides', () => {
+  const chain = (...entries) => arena(mage(...entries), []).kit.chain.map(({ name }) => name).join(', ');
+  assert.equal(chain(), 'Spark, Spark, Blast');
+  assert.equal(chain('triple_bolt'), 'Bolt, Bolt, Fireball');
+  assert.equal(chain('ring_of_ice'), 'Shard, Shard, Ice Spear');
+  assert.equal(chain('echo'), 'Pulse, Pulse, Rewind');
+  assert.equal(arena(upTo('mage', 'meteor'), []).kit.chain.map(({ name }) => name).join(', '), 'Bolt, Bolt, Fireball, Meteor');
+});
+
+test('Mage, Fire: bolts set flames, and the fireball blows up every flame in the room', () => {
+  const [one, other, clean] = [tank(0, 5), tank(7, 4), tank(-7, 4)];
+  const fight = arena(mage('too_hot'), [one, other, clean]);
+  const { flame } = fight.kit.style;
+  swing(fight, one, 1);
+  swing(fight, other, 1);
+  assert.deepEqual([one.flames, other.flames, clean.flames], [1, 1, 0]);
+  const before = lost(other);
+  about(press(fight, one), moveOf(fight, 'fireball').damage + flame.damage);
+  about(lost(other) - before, flame.damage, 'as far away as it is');
+  assert.equal(lost(clean), 0);
+  assert.deepEqual([one.flames, other.flames], [0, 0]);
+
+  // Flames burn a little, and go out.
+  swing(fight, one, 1);
+  const struck = lost(one);
+  fight.pass(flame.seconds + 0.1);
+  near(lost(one) - struck, flame.burn.damage);
+  assert.equal(one.flames, 0);
+
+  // It goes off where the target stood, whoever is left.
+  const falling = tank(0, 5);
+  const flights = [];
+  const late = arena(mage('too_hot'), [falling, clean], {}, { launch: (slot, ability, target, arrive) => flights.push(arrive) });
+  late.state.combat.step = 2;
+  swing(late, falling, 1);
+  Object.assign(falling, { dead: true });
+  Object.assign(clean, { x: 1, z: 5, flames: 2, flameTimer: 5 });
+  flights.pop()();
+  assert.ok(lost(clean) >= moveOf(late, 'fireball').damage + 2 * flame.damage - 1);
+});
+
+test('Mage, Fire: a bolt splits, or hits one enemy with all of it', () => {
+  const crowd = [tank(0, 5), tank(2, 5), tank(-2, 5), tank(20, 5)];
+  const fight = arena(mage('triple_bolt'), crowd);
+  swing(fight, crowd[0], 1);
+  assert.deepEqual(crowd.map(({ flames }) => flames), [1, 1, 1, 0]);
+  const alone = tank(0, 5);
+  const one = arena(mage('triple_bolt'), [alone]);
+  about(press(one, alone), 3 * moveOf(one, 'bolt1').damage);
+  assert.equal(alone.flames, 3);
+  const five = arena(mage(...three('triple_bolt', 'five_bolts')), [alone]);
+  five.use('attack', alone);
+  assert.equal(alone.flames, 8);
+});
+
+test('Mage, Fire: whoever comes close is burnt and thrown back, but not all the time', () => {
+  const [close, far, boss] = [tank(0, 2, { awake: true }), tank(0, 6, { awake: true }), tank(1, 0, { awake: true, boss: true })];
+  const fight = arena(mage('too_hot'), [close, far, boss]);
+  fight.pass(0.2);
+  const { tooHot } = fight.kit.passives;
+  assert.ok(close.z > tooHot.radius && close.flames === tooHot.flames);
+  assert.deepEqual([lost(far), boss.x], [0, 1], 'a boss is too heavy');
+  assert.ok(lost(boss) >= tooHot.wardenDamage);
+  Object.assign(close, { x: 0, z: 2 });
+  const struck = fight.count('too-hot');
+  fight.pass(1);
+  assert.equal(fight.count('too-hot'), struck);
+  fight.pass(tooHot.wait);
+  assert.ok(fight.count('too-hot') > struck);
+});
+
+test('Mage, Fire: a breath that covers everyone in flames, and the fireball right after it', () => {
+  const [ahead, beside, behind] = [tank(0, 6), tank(2, 6), tank(0, -4)];
+  const fight = arena(mage('triple_bolt', 'dragon_breath'), [ahead, beside, behind]);
+  assert.equal(fight.use('skill1', ahead), 'used');
+  fight.pass(1);
+  assert.equal(fight.use('attack', ahead), 'under-way', 'no breath left for anything else');
+  const { seconds, every, damage } = fight.kit.abilities.skill1;
+  fight.pass(seconds);
+  assert.ok(lost(ahead) >= (seconds / every) * Math.floor(damage), `${lost(ahead)}`);
+  assert.ok(ahead.flames >= 4 && beside.flames >= 4);
+  assert.equal(lost(behind), 0);
+  assert.equal(fight.combat.abilityFor('attack').id, 'fireball');
+
+  const round = arena(mage(...three('dragon_breath', 'three_heads')), [ahead, behind]);
+  round.use('skill1', ahead);
+  round.pass(1);
+  assert.ok(lost(behind) > 0);
+  // In another style it still burns, and key 1 goes on as before.
+  const cold = arena(mage('ring_of_ice', 'ice_armor', 'dragon_breath'), [tank(0, 6)]);
+  cold.use('skill1', cold.combat.pickTarget('skill1'));
+  cold.pass(seconds + 0.1);
+  assert.equal(cold.combat.abilityFor('attack').id, 'shard1');
+});
+
+test('Mage, Fire: flames that jump, a floor that burns, and warmth from every flame', () => {
+  const crowd = [tank(0, 5), tank(3, 5), tank(6, 5), tank(30, 5)];
+  const fight = arena(upTo('mage', 'wildfire'), crowd);
+  swing(fight, crowd[0], 1);
+  const { every } = fight.kit.style.wildfire;
+  fight.pass(every * 2 + 0.2);
+  assert.deepEqual(crowd.map(({ flames }) => flames > 0), [true, true, true, false], 'from one to the next');
+  const alone = tank(0, 5);
+  const grows = arena(upTo('mage', 'wildfire'), [alone]);
+  swing(grows, alone, 1);
+  grows.pass(every * 2 + 0.2);
+  assert.ok(alone.flames > 1, 'with nobody near, the fire grows');
+
+  const target = tank(0, 5);
+  const ground = arena(upTo('mage', 'burning_ground'), [target]);
+  ground.state.combat.step = 2;
+  swing(ground, target, 1);
+  const struck = lost(target);
+  const { scorch } = moveOf(ground, 'fireball');
+  ground.pass(scorch.seconds + 0.1);
+  assert.ok(lost(target) - struck >= scorch.seconds * scorch.damage);
+  assert.equal(target.flames, Math.floor(scorch.seconds));
+
+  const burning = tank(0, 5, { flames: 5, flameTimer: 5 });
+  const warm = arena(upTo('mage', 'warm_heart'), [burning], { playerHp: 10 });
+  warm.state.combat.step = 2;
+  swing(warm, burning, 1);
+  near(warm.state.playerHp - 10, 5 * warm.kit.style.flame.healPct * warm.kit.maxHp);
+});
+
+test('Mage, Fire: a spirit that throws along, too many flames, and a meteor', () => {
+  const target = tank(0, 5);
+  const fight = arena(upTo('mage', 'fire_spirit.spirit_twins'), [target]);
+  const { spirit } = fight.kit.passives;
+  swing(fight, target, 1);
+  const before = lost(target);
+  fight.pass(0.5);
+  assert.equal(fight.count('spirit-throws'), 2);
+  assert.ok(lost(target) - before >= 2 * Math.round(spirit.damage));
+
+  const [hot, beside, away] = [tank(0, 5), tank(2, 5), tank(20, 5)];
+  const white = arena(upTo('mage', 'white_hot'), [hot, beside, away]);
+  const { whiteHot, flame } = white.kit.style;
+  Object.assign(hot, { flames: whiteHot.at - 1, flameTimer: 5 });
+  swing(white, hot, 1);
+  const struck = lost(hot);
+  white.pass(0.35);
+  const [{ count }] = white.events.filter(({ type }) => type === 'white-hot');
+  assert.ok(count >= whiteHot.at && lost(hot) - struck >= count * flame.damage * whiteHot.times - 1);
+  assert.deepEqual([hot.flames, lost(beside) > 0, lost(away)], [0, true, 0]);
+
+  const crowd = [tank(0, 5), tank(8, 5), tank(9, 5), tank(8, 6)];
+  const sky = arena(upTo('mage', 'meteor'), crowd);
+  sky.state.combat.step = 3;
+  swing(sky, crowd[0], 1);
+  sky.pass(1);
+  assert.deepEqual(crowd.map((enemy) => lost(enemy) > 0), [false, true, true, true], 'on the biggest crowd');
+  assert.ok(crowd[1].flames >= moveOf(sky, 'meteor').flames);
+});
+
+test('Mage, Frost: two shards freeze, and the spear shatters whoever is frozen', () => {
+  const [target, beside, far] = [tank(0, 5), tank(2, 5), tank(9, 5)];
+  const fight = arena(mage('ring_of_ice'), [target, beside, far]);
+  const spear = moveOf(fight, 'spear');
+  swing(fight, target, 1);
+  assert.equal(target.frozenTimer, 0);
+  swing(fight, target, 1);
+  assert.equal(target.frozenTimer, fight.kit.style.frost.freeze.seconds);
+  about(press(fight, target), spear.damage * spear.vsIce);
+  assert.deepEqual([target.frozenTimer, lost(beside), lost(far)], [0, spear.pieces.damage, 0]);
+
+  // A boss moves again at once, but the ice is still on it.
+  const boss = tank(0, 5, { boss: true });
+  const cold = arena(mage('ring_of_ice'), [boss]);
+  swing(cold, boss, 2);
+  cold.pass(0.6);
+  assert.equal(boss.frozenTimer, 0);
+  about(press(cold, boss), spear.wardenDamage * spear.vsIce);
+  Object.assign(boss, { hp: boss.maxHp });
+  cold.state.combat.step = 2;
+  about(press(cold, boss), spear.wardenDamage, 'nothing to shatter');
+});
+
+test('Mage, Frost: a ring of ice around the hero, and ice for whoever hits them', () => {
+  const [close, far] = [tank(0, 2, { awake: true }), tank(0, 9, { awake: true })];
+  const fight = arena(mage('ring_of_ice'), [close, far]);
+  const { iceRing } = fight.kit.passives;
+  fight.pass(0.2);
+  assert.ok(close.frozenTimer > 0 && lost(close) > 0 && lost(far) === 0);
+  assert.equal(fight.count('ice-ring'), 1);
+  fight.pass(iceRing.wait - 0.5);
+  assert.equal(fight.count('ice-ring'), 1);
+  fight.pass(0.6);
+  assert.equal(fight.count('ice-ring'), 2);
+
+  const [attacker, beside] = [tank(0, 5), tank(2, 5)];
+  const armor = arena(mage('ice_armor'), [attacker, beside]);
+  armor.combat.hurt('hero', 10, { attacker });
+  assert.deepEqual([attacker.frozenTimer, beside.frozenTimer], [armor.kit.passives.iceArmor.freeze.seconds, 0]);
+  const shock = arena(mage(...three('ice_armor', 'cold_shock')), [attacker, beside]);
+  shock.combat.hurt('hero', 10, { attacker });
+  assert.ok(beside.frozenTimer > 0);
+  const [thin, thick] = [armor, arena(mage(...three('ice_armor', 'thick_ice')), [])].map((one) => {
+    one.state.playerHp = one.state.playerMaxHp;
+    one.combat.hurt('hero', 40, {});
+    return one.state.playerMaxHp - one.state.playerHp;
+  });
+  assert.ok(thick < thin);
+});
+
+test('Mage, Frost: nobody walks through a blizzard', () => {
+  const [close, far, boss] = [tank(0, 1.5), tank(0, 12), tank(1, 0, { boss: true })];
+  const fight = arena(mage('blizzard'), [close, far, boss]);
+  const { radius, seconds, chill } = fight.kit.abilities.skill2;
+  assert.equal(fight.use('skill2'), 'used');
+  fight.pass(chill.after + 0.1);
+  assert.ok(close.z > radius - 1 && close.z < radius, 'pushed to its edge');
+  assert.ok(close.frozenTimer > 0 && lost(close) > 0);
+  assert.deepEqual([lost(far), boss.x], [0, 1]);
+  Object.assign(fight.hero, { x: 0, z: 9 });
+  fight.pass(0.6);
+  assert.ok(lost(far) > 0, 'it goes where the hero goes');
+  fight.pass(seconds);
+  assert.equal(fight.count('zone-over'), 1);
+});
+
+test('Mage, Frost: cracks in the ice, and whoever thaws is weaker for good', () => {
+  const target = tank(0, 5);
+  const fight = arena(upTo('mage', 'cracks'), [target]);
+  const { cracks } = fight.kit.style;
+  swing(fight, target, 1);
+  fight.pass(0.5);
+  swing(fight, target, 1);
+  assert.equal(target.cracks, 0, 'the shard that froze it');
+  fight.pass(0.5);
+  assert.equal(target.cracks, cracks.splinters);
+  const spear = moveOf(fight, 'spear');
+  about(press(fight, target), spear.damage * spear.vsIce * (1 + cracks.pct * cracks.splinters));
+  assert.equal(target.cracks, 0);
+
+  const attacker = tank(0, 2);
+  const bitten = arena(mage(...three('ring_of_ice', 'never_alone'), 'ice_armor', 'frostbite'), [attacker]);
+  const hurtBy = () => {
+    bitten.state.playerHp = bitten.state.playerMaxHp;
+    bitten.combat.hurt('hero', 60, { attacker });
+    return bitten.state.playerMaxHp - bitten.state.playerHp;
+  };
+  const whole = hurtBy();
+  bitten.pass(5);
+  assert.equal(attacker.frozenTimer, 0);
+  about(hurtBy(), whole * (1 - bitten.kit.passives.frostbite.pct));
+});
+
+test('Mage, Frost: colder and colder, a clean break, and a block of ice', () => {
+  const [enemy, asleep] = [tank(0, 9, { awake: true }), tank(0, 9)];
+  const cold = arena(upTo('mage', 'colder'), [enemy]);
+  const { colder } = cold.kit.passives;
+  assert.equal(cold.combat.paceOf(enemy), 1);
+  cold.pass(colder.seconds / 2);
+  about(cold.combat.paceOf(enemy), 1 - colder.pct / 2);
+  assert.equal(cold.count('all-frozen'), 0);
+  cold.pass(colder.seconds / 2 + 0.1);
+  about(cold.combat.paceOf(enemy), 1 - colder.pct);
+  assert.equal(cold.count('all-frozen'), 1);
+  cold.combat.roomCleared();
+  assert.equal(cold.combat.paceOf(enemy), 1, 'the next fight starts warm');
+  const quiet = arena(upTo('mage', 'colder'), [asleep]);
+  quiet.pass(colder.seconds);
+  assert.equal(quiet.combat.paceOf(asleep), 1);
+
+  const [weak, strong] = [0.4, 0.9].map((share) => {
+    const target = foe(0, 5, { hp: 1e6 * share, maxHp: 1e6 });
+    const fight = arena(upTo('mage', 'clean_break'), [target, tank(0, 50)]);
+    swing(fight, target, 3);
+    return target;
+  });
+  assert.deepEqual([weak.dead, strong.dead], [true, false]);
+
+  const attacker = tank(0, 9);
+  const block = arena(upTo('mage', 'block_of_ice'), [attacker]);
+  block.combat.hurt('hero', 1e6, { attacker });
+  const { seconds, healPct } = block.kit.passives.block;
+  near(block.state.playerHp, 1 + block.kit.maxHp * healPct, 'saved from the last blow');
+  assert.equal(block.count('hero-down'), 0);
+  const hp = block.state.playerHp;
+  block.combat.hurt('hero', 1e6, { attacker });
+  assert.equal(block.state.playerHp, hp, 'nothing gets in');
+  block.pass(seconds + 0.1);
+  block.combat.hurt('hero', 1e6, { attacker });
+  assert.equal(block.count('hero-down'), 1, 'only once in a fight');
+});
+
+test('Mage, Frost: a golem takes the blows meant for the hero, and freezes', () => {
+  const target = tank(0, 3, { awake: true });
+  const fight = arena(upTo('mage', 'ice_golem'), [target]);
+  const [golem] = fight.state.companions;
+  Object.assign(golem, { x: 0, z: 1.5 });
+  assert.deepEqual(fight.combat.victimsFor(target), [golem]);
+  for (let step = 0; step < 60 && lost(target) === 0; step += 1) fight.combat.updateCompanions(0.05, [target]);
+  assert.ok(lost(target) > 0 && target.frozenTimer > 0);
+  Object.assign(golem, { z: -20 });
+  assert.deepEqual(fight.combat.victimsFor(target), ['hero', golem], 'out of hearing');
+  fight.combat.hurt(golem, 1e6, { attacker: target });
+  assert.deepEqual(fight.combat.victimsFor(target), ['hero']);
+  fight.combat.roomCleared();
+  assert.ok(isActive(golem));
+  assert.equal(arena(upTo('mage', 'ice_golem.two_golems'), []).state.companions.length, 2);
+});
+
+test('Mage, Time: Rewind does it all again, but never what it did itself', () => {
+  const [target, other] = [tank(0, 5), tank(30, 5)];
+  const fight = arena(mage('echo'), [target, other]);
+  fight.kit.passives.echo.every = 1000;
+  const pulse = moveOf(fight, 'pulse1').damage;
+  const { damage, seconds } = moveOf(fight, 'rewind');
+  swing(fight, target, 2);
+  about(press(fight, target), damage + 2 * pulse);
+  assert.equal(lost(other), damage, 'everyone in the room');
+  swing(fight, target, 2);
+  about(press(fight, target), damage + 4 * pulse, 'the first two are not forgotten yet');
+  fight.pass(seconds + 0.5);
+  fight.state.combat.step = 2;
+  about(press(fight, target), damage, 'but now they are');
+
+  const long = arena(upTo('mage', 'long_memory'), [target]);
+  swing(long, target, 2);
+  long.pass(seconds + long.kit.passives.rewind.moreSeconds - 0.5);
+  long.state.combat.step = 2;
+  assert.ok(press(long, target) > 2 * pulse);
+});
+
+test('Mage, Time: spells that go off again, and health that comes back', () => {
+  const target = tank(0, 5);
+  const fight = arena(mage('echo'), [target]);
+  const { every } = fight.kit.passives.echo;
+  swing(fight, target, every);
+  fight.pass(0.5);
+  const [again] = fight.events.filter(({ type, echo }) => type === 'released' && echo);
+  assert.equal(again.ability.id, 'pulse1', 'the same move, and the chain goes on');
+  assert.equal(fight.combat.abilityFor('attack').id, 'pulse2');
+  assert.equal(fight.events.filter(({ type, echo }) => type === 'released' && echo).length, 1, 'an echo has no echo');
+
+  const fresh = tank(0, 5);
+  const undo = arena(mage(...three('undo', 'give_it_back')), [fresh]);
+  undo.combat.hurt('hero', 30, {});
+  const wound = undo.state.playerMaxHp - undo.state.playerHp;
+  undo.state.combat.step = 2;
+  const hit = press(undo, fresh);
+  assert.equal(undo.state.playerHp, undo.state.playerMaxHp);
+  about(hit, moveOf(undo, 'rewind').damage + wound * undo.kit.passives.rewind.paybackPct);
+  undo.state.combat.step = 2;
+  about(press(undo, fresh), moveOf(undo, 'rewind').damage, 'only once');
+});
+
+test('Mage, Time: racing ahead, and all of it again at the end', () => {
+  for (const [style, move] of [['undo', 'pulse1'], ['triple_bolt', 'bolt1']]) {
+    const target = tank(0, 5);
+    const fight = arena(mage(style, 'fast_forward'), [target]);
+    const slow = fight.combat.cooldownFor('attack');
+    fight.state.combat.step = 0;
+    assert.equal(fight.use('skill3'), 'used');
+    assert.ok(fight.combat.cooldownFor('attack') < slow / 2);
+    swing(fight, target, 2);
+    if (style === 'undo') assert.equal(fight.combat.abilityFor('attack').id, 'pulse1', 'Rewind waits for the end');
+    assert.equal(movesOf(fight)[1], move);
+    fight.pass(0.4);
+    const before = lost(target);
+    fight.pass(fight.kit.abilities.skill3.seconds);
+    assert.equal(fight.count('rewind'), 1);
+    assert.ok(lost(target) - before >= before, 'everything twice');
+    fight.state.combat.step = 0;
+    assert.equal(fight.combat.cooldownFor('attack'), slow);
+  }
+});
+
+test('Mage, Time: a slow world, a moment that stands still, and time from the fallen', () => {
+  const [close, far] = [tank(0, 4, { awake: true }), tank(0, 12, { awake: true })];
+  const slow = arena(upTo('mage', 'slow_world'), [close, far]);
+  assert.equal(slow.combat.paceOf(close), 1 - slow.kit.passives.slowWorld.pct);
+  assert.equal(slow.combat.paceOf(far), 1);
+
+  const still = arena(upTo('mage', 'stand_still'), [close, far]);
+  still.state.combat.step = 2;
+  swing(still, close, 1);
+  assert.ok(close.stunTimer > 0 && far.stunTimer > 0);
+
+  const [falling, standing] = [foe(0, 5, { hp: 1 }), tank(9, 9)];
+  const borrow = arena(upTo('mage', 'borrowed_time'), [falling, standing]);
+  borrow.state.actionCooldowns.signature = 9;
+  swing(borrow, falling, 1);
+  near(borrow.state.actionCooldowns.signature, 9 - borrow.kit.passives.borrowed.seconds);
+
+  const thief = arena(upTo('mage', 'stolen_time'), [close, far]);
+  const alone = thief.combat.cooldownFor('attack');
+  thief.pass(0.2);
+  about(thief.combat.cooldownFor('attack'), alone / (1 + thief.kit.passives.stolen.pct), 'one of them is near');
+});
+
+test('Mage, Time: somebody who would have died gets another try', () => {
+  const attacker = tank(0, 9, { awake: true });
+  const fight = arena(upTo('mage', 'try_again'), [attacker]);
+  fight.pass(1);
+  fight.combat.hurt('hero', 20, { attacker });
+  fight.pass(1);
+  fight.combat.hurt('hero', 1e6, { attacker });
+  assert.equal(fight.count('hero-down'), 0);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp, 'as five seconds ago');
+  fight.combat.hurt('hero', 1e6, { attacker });
+  assert.equal(fight.count('hero-down'), 1);
+  const more = arena(upTo('mage', 'try_again.and_again'), [attacker]);
+  for (let blow = 0; blow < 4; blow += 1) more.combat.hurt('hero', 1e6, { attacker });
+  assert.deepEqual([more.count('time-jumped'), more.count('hero-down')], [3, 1]);
+});
+
+// --- Knight ------------------------------------------------------------------
+
+const knight = knows('knight');
 
 test('Knight: three ways to fight, and the first skill decides', () => {
   const chain = (...entries) => arena(knight(...entries), []).kit.chain.map(({ name }) => name).join(', ');
@@ -578,7 +598,7 @@ test('Knight, Duelist: nothing hurts right after a perfect blow, and key 6 makes
   }
   const better = arena(knight(...three('perfect_moment', 'more_than_perfect')), [target]);
   better.use('skill1');
-  about(press(better, target), better.kit.perfect.damage * (1 + better.kit.abilities.skill1.harderPct));
+  about(press(better, target), better.kit.loaned.perfect.damage * (1 + better.kit.abilities.skill1.harderPct));
 });
 
 test('Knight, Juggernaut: a bash stuns, and a charge runs down whoever was stunned', () => {

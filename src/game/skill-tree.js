@@ -6,7 +6,7 @@
 // What a hero has learned is a list with one entry for every level, in the order
 // they were learned. An entry is the id of the skill. At VERSION_LEVEL a skill
 // turns into one of two versions, and that entry names it too:
-// ['firestarter', 'firestarter', 'firestarter.smoulder', 'firestarter'].
+// ['second_bite', 'second_bite', 'second_bite.blood_scent', 'second_bite'].
 //
 // A branch is laid out in one of two ways. In some, the first skill opens the others.
 // One with a `style` changes how the hero fights, has its skills in rows, and a row
@@ -94,12 +94,6 @@ export const pointsIn = ({ skills }, learned) => skills.flatMap((skill) => costs
 export const pointsSpent = ({ tree }, learned) => tree.reduce((sum, branch) => sum + pointsIn(branch, learned), 0);
 export const pointsLeft = (hero, learned, points) => points - pointsSpent(hero, learned);
 
-// The skills this one shuts out, and is shut out by: those that want the same key.
-export const rivalsOf = (hero, skill) => skillsOf(hero)
-  .filter((other) => other !== skill && skill.claims && other.claims === skill.claims);
-
-export const closedBy = (hero, learned, skill) => rivalsOf(hero, skill).find(({ id }) => skillLevel(learned, id) > 0) ?? null;
-
 // How many points a branch still needs before this row of it opens.
 export const pointsToOpen = (branch, learned, row) => Math.max(0, ROW_POINTS[row] - pointsIn(branch, learned));
 
@@ -143,7 +137,6 @@ export function learnBlock(hero, { learned, points }, entry) {
     if (skillLevel(learned, branch.skills[0].id) < (skill.needs ?? 0)) return 'needs-root';
     if (branch.style && pointsToOpen(branch, learned, skill.row) > 0) return 'needs-row';
     if (skill.improves && !basisOf(hero, skill).some(({ id }) => skillLevel(learned, id) > 0)) return 'needs-skill';
-    if (closedBy(hero, learned, skill)) return 'closed';
   }
   if (next === VERSION_LEVEL && !versionId) return 'needs-version';
   // Nobody has to count points that never run out.

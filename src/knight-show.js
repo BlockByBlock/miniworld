@@ -179,7 +179,7 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
 
     // --- Juggernaut ------------------------------------------------------------------
 
-    charged(line, width, count) {
+    ranThrough(line, width, count) {
       const turn = turnOf(line);
       const end = { x: line.x1, y: 0, z: line.z1 };
       streak(line, 0xffd89a, { life: 0.34, width });

@@ -54,7 +54,7 @@ export function createKnightStyles({
 
   // --- Duelist -----------------------------------------------------------------------
 
-  const isExtra = () => Boolean(getKit().perfect) && (now().extra !== null || now().moment > 0);
+  const isExtra = () => Boolean(getKit().loaned.perfect) && (now().extra !== null || now().moment > 0);
   const harderPct = () => (now().extra?.harderPct ?? 0) + (now().moment > 0 ? getKit().abilities.skill1?.harderPct ?? 0 : 0);
 
   // Always the weak spot. It ends whoever is nearly beaten.
@@ -110,7 +110,7 @@ export function createKnightStyles({
       fight.hit(cast, enemy, { scale: crowd * (isDazed(enemy) ? ability.vsDazed : 1), bonus: unstoppable?.damagePct ?? 0 });
     }
     healShare((pileUp?.healPct ?? 0) * struck.length, 'Pile-Up');
-    field.moveHero(line.x1, line.z1, { how: 'dash' });
+    field.moveHero(line.x1, line.z1);
     if (plow) pushAlong(cast, struck.filter(({ dead, boss }) => !dead && !boss), turn);
     const heavy = plow ? struck.filter(({ dead }) => !dead).map(({ id }) => id) : [];
     if (heavy.length > 0) fight.later('slammed-down', cast, PLOW_SECONDS, { ids: heavy });
@@ -301,10 +301,10 @@ export function createKnightStyles({
 
   function forget() {
     const combat = now();
-    const { abilities, perfect } = getKit();
+    const { abilities, loaned } = getKit();
     if (!styleNow().light) combat.light = 0;
     else combat.light = Math.min(combat.light, layerSize() * styleNow().light.layers);
-    if (!perfect) combat.extra = null;
+    if (!loaned.perfect) combat.extra = null;
     if (abilities.skill1?.kind !== 'moment') combat.moment = 0;
     if (abilities.skill2?.kind !== 'giant') combat.giant = 0;
   }

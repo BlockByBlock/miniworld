@@ -167,7 +167,7 @@ test('remembers the last hero and the skills of each, and clears retired builds'
   assert.deepEqual(readHeroPrefs(storage, heroes), { heroId: 'knight', learned: {} });
   assert.equal(storage.getItem('forgotten-crypt:builds'), null);
 
-  const prefs = { heroId: 'mage', learned: { mage: ['shatter', 'shatter', 'shatter.deep_freeze'], knight: ['parry'] } };
+  const prefs = { heroId: 'mage', learned: { mage: ['ring_of_ice', 'ring_of_ice', 'ring_of_ice.never_alone'], knight: ['parry'] } };
   writeHeroPrefs(storage, prefs);
   assert.deepEqual(readHeroPrefs(storage, heroes), prefs);
 

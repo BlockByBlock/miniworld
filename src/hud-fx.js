@@ -34,21 +34,8 @@ export const ABILITY_ICONS = {
     <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>
     <path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
   </svg>`,
-  pyroclasm: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="13.5" r="7.2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/>
-    <path d="M12 3L14.3 9.2L20.5 10.5L15.4 14.3L16.8 20.4L12 17L7.2 20.4L8.6 14.3L3.5 10.5L9.7 9.2Z" fill="currentColor" fill-opacity="0.34" stroke="#ffe5b5" stroke-width="1.35" stroke-linejoin="round"/>
-  </svg>`,
-  glacialNova: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3.2 2"/>
-    <path d="M12 3.2V20.8M3.2 12H20.8M5.8 5.8L18.2 18.2M18.2 5.8L5.8 18.2" stroke="#e8f9ff" stroke-width="1.45" stroke-linecap="round"/>
-    <polygon points="12,8 16,12 12,16 8,12" fill="currentColor" stroke="#fff" stroke-width="1.1"/>
-  </svg>`,
-  stride: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 15.5L11 11L9 7.5L15.5 4.5L14 10.5L19.5 9.5L13 19.5L13.5 14L4.5 15.5Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
-  cleave: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5C7 10 12.5 5.5 19.5 4.5C18.5 11.5 14 17 5.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8.5 15.5L16.5 7.5" stroke="#fff5df" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  march: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H18M13 6L19.5 12L13 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 8L10.5 12L6.5 16" fill="none" stroke="#fff3d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   execute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M18 18L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.3" stroke="#ffe4c4" stroke-width="1.4"/></svg>`,
   splash: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><path d="M12 3V6.2M12 17.8V21M3 12H6.2M17.8 12H21M5.6 5.6L7.9 7.9M16.1 16.1L18.4 18.4M18.4 5.6L16.1 7.9M7.9 16.1L5.6 18.4" stroke="#ffe7bd" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  surge: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16C7.5 9.5 11.5 6 19 5C17.5 12.5 14 17 7.5 19.5" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.5" cy="8.5" r="2.2" fill="#fff0bf"/></svg>`,
   shatter: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 17,9 14,20 7,15 8,8" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3L11 11L17 9M11 11L7 15" stroke="#e9faff" stroke-width="1.3"/></svg>`,
   bash: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-2 7 2v6c0 5-3 8-7 10-4-2-7-5-7-10z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 8l2-1M20.5 12H23M20 16l2 1" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   axe: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4c4-1.5 7 0 8 3.5-2.500.2-4 1.300-5 3.500l-5-5z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M15 6l3 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,

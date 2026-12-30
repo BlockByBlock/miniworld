@@ -77,7 +77,7 @@ export function createFoeState(spawn, profile) {
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included
 // positionOf(e)    { x, z } of 'hero', a companion, or an enemy
-// combat           { victimsFor, hurt, hurtFoe, snare, mightOf }
+// combat           { victimsFor, paceOf, hurt, hurtFoe, snare, mightOf }
 // host             { move(foe, dx, dz, { ghost }) -> distance covered,
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
@@ -345,9 +345,11 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     emit('phase', { foe, phase: foe.phase, label: next.label });
   }
 
-  function stepFoe(foe, delta) {
+  function stepFoe(foe, seconds) {
     const profile = profileOf(foe);
-    tickStatuses(foe, delta);
+    tickStatuses(foe, seconds);
+    // Time may pass more slowly for some of them.
+    const delta = seconds * combat.paceOf(foe);
     foe.attackCooldown = Math.max(0, foe.attackCooldown - delta);
     foe.attackLock = Math.max(0, foe.attackLock - delta);
     const self = positionOf(foe);

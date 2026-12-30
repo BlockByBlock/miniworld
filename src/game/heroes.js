@@ -108,6 +108,9 @@ export const ultimateText = (heroes, ultimate, heroLevel) => (
 // How a style is fought, in words.
 export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, grow(style, growthAt(heroes, heroLevel).damage));
 
+// The perfect blow, and turning back time.
+const LOANED = ['perfect', 'rewind'];
+
 // Key 1 as a chain of different moves, each a whole ability of its own. They come in
 // the order of `at`, so a skill can put a new one between two others.
 function chainOf(attack, moves) {
@@ -158,10 +161,15 @@ export function resolveKit(heroes, choice) {
       ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
     };
   }
-  // Whoever knows how to strike a perfect blow can do so in any style.
-  const perfectMove = hero.tree.map((one) => one.style?.moves.perfect).find(Boolean);
-  const perfect = !chain || !perfectMove ? null : chain.find(({ id }) => id === 'perfect')
-    ?? chainOf(sheet.abilities.attack, { perfect: grow(perfectMove, growth.damage) })[0];
+  // Some moves belong to one style, and a skill of any other can still bring them.
+  const loaned = {};
+  if (chain) {
+    for (const { style: { moves } } of hero.tree.filter((one) => one.style)) {
+      for (const id of LOANED) {
+        if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(sheet.abilities.attack, { [id]: grow(moves[id], growth.damage) })[0];
+      }
+    }
+  }
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};
@@ -180,7 +188,7 @@ export function resolveKit(heroes, choice) {
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,
-    perfect,
+    loaned,
     passives: sheet.passives,
     maxHp: Math.round(hero.maxHp * (1 + (sheet.passives.maxHpPct ?? 0) + (sheet.passives.fed?.hpPct ?? 0)) * growth.vitality),
     companions,
@@ -196,7 +204,7 @@ export function hasClearedRoom(enemies) {
 
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'pounce', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
-  'perfect', 'charge', 'slam', 'pillar', 'hammer',
+  'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
 ]);
 
 export function needsTarget(ability) {

@@ -1,12 +1,13 @@
 // How a hero fights with key 1 once a branch has given them a style: a chain of
 // different moves, one after the other. What each hero's moves do, and what they leave
-// behind, is in style-berserker.js and style-knight.js. combat.js owns the rules of a
-// single blow. No THREE, no DOM.
+// behind, is in style-berserker.js, style-knight.js and style-mage.js. combat.js owns the
+// rules of a single blow. No THREE, no DOM.
 //
 // All of it lives in state.combat as plain data, so a run can be saved in the middle.
 
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
+import { createMageState, createMageStyles } from './style-mage.js';
 
 // The chain starts over when the hero does nothing for this long.
 export const CHAIN_SECONDS = 5;
@@ -25,11 +26,13 @@ export function createStyleState() {
     tempoTimer: 0,
     ...createBerserkerState(),
     ...createKnightState(),
+    ...createMageState(),
   };
 }
 
-// fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit,
-//        damageEnemy, stun, root, healHero, pushAway, later, placeZone, killCount }
+// fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
+//        damageEnemy, wound, freeze, stun, root, healHero, pushAway, fly, later, placeZone,
+//        killCount }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -43,18 +46,27 @@ export function createStyles(host) {
     },
     byId: (id) => fight.living().find((enemy) => enemy.id === id) ?? null,
     castOf: ({ slot, move = null, power = 1 }) => ({
-      slot, move, power, from: 'hero', echo: false, ability: fight.abilityFor(slot, move),
+      slot, move, power, echo: false, ability: fight.abilityFor(slot, move),
     }),
+    // Makes a move the next one, if it is one of the chain.
+    prime(move) {
+      const step = getKit().chain?.findIndex(({ id }) => id === move) ?? -1;
+      if (step >= 0) Object.assign(now(), { step, chainTimer: CHAIN_SECONDS });
+    },
   };
   const berserker = createBerserkerStyles(core);
   const knight = createKnightStyles(core);
+  const mage = createMageStyles(core);
+  const all = [berserker, knight, mage];
 
   // --- the chain -------------------------------------------------------------------
 
   // The move that comes next, unless a perfect blow takes its place.
   function comingMove() {
     const { chain } = getKit();
-    return knight.isExtra() ? 'perfect' : chain[now().step % chain.length].id;
+    if (knight.isExtra()) return 'perfect';
+    const { id } = chain[now().step % chain.length];
+    return mage.isPutOff(id) ? chain[0].id : id;
   }
 
   // The hero sets out on a move, and may take their time for it. Whatever happens on
@@ -87,14 +99,14 @@ export function createStyles(host) {
     combat.tempo = Math.min(faster.max, combat.tempo + 1);
     combat.tempoTimer = faster.seconds;
   }
-  const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style?.hastePct ?? 0) + knight.hastePct();
+  const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style?.hastePct ?? 0) + knight.hastePct() + mage.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -102,8 +114,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.chainTimer === 0) combat.step = berserker.openingStep();
     if (combat.tempoTimer === 0 && !(getKit().passives.faster?.holds && fight.living().some(({ awake }) => awake))) combat.tempo = 0;
-    berserker.tick(delta);
-    knight.tick(delta);
+    for (const styles of all) styles.tick(delta);
   }
 
   // Whatever the hero no longer knows goes, and another way to fight starts afresh.
@@ -114,26 +125,35 @@ export function createStyles(host) {
     if (combat.taken && !fight.abilityFor('attack', combat.taken.move)) combat.taken = null;
     if (combat.step >= (chain?.length ?? 1)) combat.step = 0;
     if (!getKit().passives.faster) combat.tempo = 0;
-    berserker.forget();
-    knight.forget();
+    for (const styles of all) styles.forget();
   }
 
   return {
     ...berserker,
     ...knight,
-    armorPct: () => 1 - (1 - berserker.armorPct()) * (1 - knight.armorPct()),
+    ...mage,
+    armorPct: () => 1 - all.reduce((left, styles) => left * (1 - styles.armorPct()), 1),
     comingMove,
+    followUp(cast, target) {
+      knight.followUp(cast, target);
+      mage.followUp(cast, target);
+    },
     forget,
     giveUp,
     handles,
     happen,
     hastePct,
+    isBusy: () => berserker.isBusy() || mage.isBusy(),
     isMove,
     isSafe: () => berserker.isSafe() || knight.isSafe(),
     moveTaken,
     nextMove,
-    power: () => berserker.power() + knight.power(),
+    power: () => all.reduce((sum, styles) => sum + styles.power(), 0),
     quicken,
+    rest() {
+      berserker.rest();
+      mage.rest();
+    },
     setOut,
     size: () => berserker.size() * knight.size(),
     tick,

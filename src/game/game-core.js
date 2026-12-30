@@ -337,7 +337,6 @@ export function createGameCore({
       },
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
-      heading: () => null,
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
@@ -358,6 +357,7 @@ export function createGameCore({
     positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
     combat: {
       victimsFor: combat.victimsFor,
+      paceOf: combat.paceOf,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,
@@ -682,7 +682,7 @@ export function createGameCore({
   }
 
   // Learns the next level of a skill. The third one names a version of it, such as
-  // 'firestarter.smoulder'.
+  // 'parry.not_even_close'.
   function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);

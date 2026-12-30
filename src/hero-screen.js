@@ -4,7 +4,7 @@ import {
   ABILITY_SLOTS, SLOT_KEYS, newSlotOf, skillText, styleText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  ROW_POINTS, ULTIMATE_LEVEL, ULTIMATE_POINTS, VERSION_LEVEL, basisOf, closedBy, entryFor, findUltimate, highestLevel, isAsleep, isMastered,
+  ROW_POINTS, ULTIMATE_LEVEL, ULTIMATE_POINTS, VERSION_LEVEL, basisOf, entryFor, findUltimate, highestLevel, isAsleep, isMastered,
   learnBlock, nextCost, nextEntries, pointsIn, pointsToOpen, skillLevel, styleBranch, ultimateBlock, versionOf,
 } from './game/skill-tree.js';
 
@@ -225,7 +225,6 @@ export function createHeroScreen({
     if (reason === 'needs-root') return `Raise ${branch.skills[0].name} to level ${skill.needs} first.`;
     if (reason === 'needs-row') return `Put ${morePoints(pointsToOpen(branch, kit.learned, skill.row))} into ${branch.name} first.`;
     if (reason === 'needs-skill') return `Learn ${basisNames(kit, skill)} first.`;
-    if (reason === 'closed') return `You already have ${closedBy(kit.hero, kit.learned, skill).name}, and a hero can only have one of the two.`;
     if (reason === 'needs-version') return `${skill.name} becomes one of two things now. Pick one of them.`;
     if (reason === 'highest-level') return `${skill.name} is at its highest level.`;
     if (reason === 'no-points') return `${level > 0 ? `The next level of ${skill.name}` : skill.name} costs ${countOf(nextCost(kit.learned, skill))}.`;
@@ -373,8 +372,7 @@ export function createHeroScreen({
   }
 
   // What still stands between the hero and a skill, in a few words.
-  function hurdleOf({ kit }, skill, [root], reason) {
-    if (reason === 'closed') return 'Closed for this run';
+  function hurdleOf({ kit }, skill, [root]) {
     const missing = [];
     if (skillLevel(kit.learned, root.id) < (skill.needs ?? 0)) missing.push(`${root.name} ${skill.needs}`);
     if (skill.improves && skillLevel(kit.learned, skill.improves) === 0) missing.push(basisNames(kit, skill));
@@ -403,7 +401,7 @@ export function createHeroScreen({
     if (version) name.append(element('b', '', version.name));
     if (slot) name.append(element('kbd', '', `Key ${SLOT_KEYS[slot]}`));
     name.append(levelDots(level, highestLevel(skill)));
-    const hurdle = level === 0 && hurdleOf(context, skill, branch.skills, reasons[0]);
+    const hurdle = level === 0 && hurdleOf(context, skill, branch.skills);
     const cost = nextCost(kit.learned, skill);
     if (hurdle) name.append(element('em', 'is-hurdle', hurdle));
     else if (cost > 1) name.append(element('em', '', countOf(cost)));
@@ -422,7 +420,6 @@ export function createHeroScreen({
     if (isMastered(kit.learned, skill)) node.classList.add('is-mastered');
     if (isReady) node.classList.add('is-ready');
     else if (level === 0) node.classList.add('is-waiting');
-    if (reasons[0] === 'closed') node.classList.add('is-closed');
     node.setAttribute('aria-disabled', String(!isReady));
     if (skillLevel(undecided, skill.id) > 0) row.append(undoButton(skill));
     return row;

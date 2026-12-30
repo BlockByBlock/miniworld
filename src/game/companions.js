@@ -9,9 +9,9 @@
 import { distanceBetween } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer fights only with a blow of its own, a decoy just stands there to be
-// attacked, and a double follows the hero and does what combat.js says.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy', 'double']);
+// A healer fights only with a blow of its own, and a decoy just stands there to be
+// attacked.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
 // 'summon': comes back when called again or when the room is cleared.
 // 'seal': stays down until the next seal is claimed.
 export const COMPANION_RETURNS = Object.freeze(['summon', 'seal']);
@@ -55,7 +55,7 @@ export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) 
 export const isActive = (companion) => !companion.down;
 // One that was called for a while, or until it falls, on top of the hero's own.
 export const isGuest = ({ uid, kind }) => uid !== kind;
-export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy' && role !== 'double';
+export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy';
 
 export function getUp(companion, share = 1) {
   Object.assign(companion, {

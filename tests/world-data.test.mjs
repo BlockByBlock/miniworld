@@ -71,7 +71,7 @@ test('exposes the runtime content contracts', () => {
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'image', 'mate', 'double']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'mate', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -369,13 +369,12 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
     [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
     [({ roster }) => { roster.knight.tree[0].skills[2].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
-    [({ roster }) => { delete roster.mage.tree[2].skills.find(({ id }) => id === 'blink').levels[0].companions; }, /does not have/],
+    [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
     [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
-    [({ roster }) => { delete roster.mage.tree[0].skills[1].claims; }, /has to claim it/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // A misspelled bonus.
-    [({ roster }) => { roster.mage.tree[1].skills[0].levels[1].abilities.attack = { vsFrozn: 0.5 }; }, /vsFrozn.*unknown field/],
-    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { coldownPct: 0.5 }; }, /coldownPct.*unknown field/],
+    [({ roster }) => { roster.mage.tree[1].skills[2].levels[1].abilities.skill2.chil = { after: 1 }; }, /chil.*unknown field/],
+    [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
     // A way to fight, its moves, and its rows.
     [({ roster }) => { roster.berserker.tree[0].skills.pop(); }, /or 9 with a style, and an ultimate each/],
@@ -395,6 +394,10 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
+    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
+    [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
+    [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],

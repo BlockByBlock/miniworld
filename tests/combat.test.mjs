@@ -14,8 +14,8 @@ test('unknown or missing choices still give a playable hero', () => {
   assert.deepEqual(normalizeHeroChoice(heroes), { heroId: 'knight', learned: [], ultimateId: null });
   assert.equal(normalizeHeroChoice(heroes, { heroId: 'constructor' }).heroId, 'knight');
   assert.deepEqual(
-    normalizeHeroChoice(heroes, { heroId: 'mage', learned: ['stampede', 'firestarter'], ultimateId: 'angel' }),
-    { heroId: 'mage', learned: ['firestarter'], ultimateId: null },
+    normalizeHeroChoice(heroes, { heroId: 'mage', learned: ['stampede', 'triple_bolt'], ultimateId: 'angel' }),
+    { heroId: 'mage', learned: ['triple_bolt'], ultimateId: null },
   );
 });
 
@@ -243,9 +243,9 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
 // Whatever a skill put on the floor, in the air, or on the hero goes with it, also
 // while it is at work.
 test('nothing that a skill started outlives it', () => {
-  for (const [heroId, entry, slot, ...others] of [
-    ['mage', 'meteor_shower', 'signature', 'pyroclasm'], ['mage', 'flame_wall.ring_of_fire', 'skill1'], ['mage', 'blizzard.eye_of_the_storm', 'skill2'],
-    ['mage', 'ember_splash.scorched_ground', 'attack'], ['mage', 'echo.your_double', 'signature', 'firestarter', 'pyroclasm'],
+  for (const [heroId, entry, slot] of [
+    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'fast_forward', 'skill3'],
+    ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'cracks', 'attack'], ['mage', 'echo.every_other', 'attack'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
     ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
     ['beastmaster', 'thorn_snare.hedge', 'skill2'], ['beastmaster', 'volley.hunting_rain', 'skill3'],
@@ -253,11 +253,10 @@ test('nothing that a skill started outlives it', () => {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
       combat, count, kit, learn, state, use,
-    } = arena({ heroId, learned: [...upTo(heroId, entry).learned, ...others] }, [enemy]);
+    } = arena(upTo(heroId, entry), [enemy]);
     // The move that this skill is about.
-    state.combat.step = Math.max(0, kit.chain?.findIndex(({ flurry, kind }) => flurry || ['charge', 'hammer'].includes(kind)) ?? 0);
+    state.combat.step = Math.max(0, kit.chain?.findLastIndex(({ flurry, kind, scorch }) => flurry || scorch || ['charge', 'hammer', 'meteor'].includes(kind)) ?? 0);
     assert.equal(use(slot, enemy), 'used', entry);
-    if (state.combat.pending.some(({ type }) => type === 'meteor')) combat.tick(0.4);
     const zones = state.combat.zones.length;
     const over = count('zone-over');
     learn();
@@ -299,6 +298,8 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
           const target = enemies.find(({ dead }) => !dead);
           const slot = ABILITY_SLOTS[step % ABILITY_SLOTS.length];
           if (slot === 'ultimate' && step % 90 === 89) state.combat.charge = 1;
+          // Some are never hurt for long.
+          if (slot === 'heal') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
           if (use(slot, target) === 'used') used.add(slot);
           if (step % 50 === 0) combat.hurt('hero', 20, { attacker: target });
           pass(0.05);

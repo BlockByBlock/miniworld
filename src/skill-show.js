@@ -1,8 +1,8 @@
 import { TILE } from './spell-fx.js';
-import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
+import { FORM, SIGIL } from './spell-shapes.js';
 import { createVersionShow } from './version-show.js';
 import {
-  TAU, ahead, at, random, spotIn, turnOf,
+  TAU, at, random, spotIn, turnOf,
 } from './spell-strokes.js';
 
 // What the skills from the hero trees look like, keyed like the other effects by
@@ -11,36 +11,12 @@ import {
 
 export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash, zones }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, spikes, pillar, scorch, sigil, underfoot, shockwave, burst, gather, streak, fallingArrow, shards,
+    times, ring, floorGlow, flare, sparks, motes, smoke, rocks, spikes, pillar, sigil, underfoot, shockwave, burst, gather, streak, fallingArrow,
   } = strokes;
 
   const versions = createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash });
 
-  // A small meteor's rock, fire, and tail, on its way down.
-  function fall({ x, z }, seconds) {
-    const drop = { x: -2.6, y: 8, z: -2.9 };
-    const start = { x: x + drop.x, y: drop.y + 0.4, z: z + drop.z };
-    const speed = { vx: -drop.x / seconds, vy: -drop.y / seconds, vz: -drop.z / seconds };
-    volume({ form: FORM.sphere, ...start, ...speed, life: seconds * 1.4, spin: 8, radius: 0.55, coarseness: 1, thickness: 0.95, rise: -1.6, color: 0xffb040, deep: 0xd02c06, additive: 0.7 });
-    times(12, (index, total) => {
-      const share = index / total;
-      sprite({
-        tile: TILE.blast, x: start.x - drop.x * share, y: start.y - drop.y * share, z: start.z - drop.z * share, delay: seconds * share,
-        life: random(0.25, 0.45), size: 0.95, end: 0.25, turn: random(0, TAU), spin: random(-3, 3), color: 0xff8a2a, fade: 0x8a1405, alpha: 0.85, additive: 0.7,
-      });
-    });
-  }
-
   const CHARGES = {
-    flameWall: (hero, hand, windup) => {
-      gather(hand, windup, 0xff8a2c, { tile: TILE.flame, count: 14 });
-      underfoot(1.2, SIGIL.fire, 0xff6a1c, { appear: windup * 0.8, life: windup + 0.3, spin: 1.2, alpha: 0.8, core: 0xffe0a0 });
-    },
-    blizzard: (hero, hand, windup) => {
-      gather(hand, windup, 0xbfeaff, { tile: TILE.star, count: 18, reach: 1.6 });
-      underfoot(1.3, SIGIL.frost, 0x5fc4ff, { appear: windup * 0.8, life: windup + 0.3, spin: -1, alpha: 0.8, core: 0xeafaff });
-    },
-    blink: (hero) => underfoot(1.2, SIGIL.mirror, 0xa98aff, { appear: 0.06, life: 0.35, spin: 2, alpha: 0.8, core: 0xf0e8ff }),
     throat: (hero, hand, windup) => gather(at(hero, 1), windup, 0x8fe0b0, { count: 12, reach: 1.6 }),
     thornSnare: (hero, hand, windup) => gather(hand, windup, 0x9be86a, { count: 12, tile: TILE.flame }),
     volley: (hero, hand, windup) => gather(hand, windup, 0xf0e2c4, { count: 10, tile: TILE.star }),
@@ -63,68 +39,9 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
 
   // What lies on the floor for a while: `begin` when it appears, and `linger`
   // about twenty times a second after that.
-  const wallSpot = (zone, ability, share) => {
-    const across = zone.turn + Math.PI / 2;
-    const offset = (share - 0.5) * ability.length;
-    return { x: zone.x + Math.sin(across) * offset, y: 0, z: zone.z + Math.cos(across) * offset };
-  };
   const ZONES = {
     ...versions.ZONES,
     ...zones,
-    flameWall: {
-      begin(zone, ability) {
-        // Close enough together to leave no gap, however long the wall is.
-        const parts = Math.round(ability.length / 1.4);
-        for (let index = 0; index < parts; index += 1) {
-          const share = (index + 0.5) / parts;
-          const spot = wallSpot(zone, ability, share);
-          const delay = Math.abs(share - 0.5) * 0.4;
-          volume({ x: spot.x, z: spot.z, delay, life: ability.seconds, radius: 0.5, end: 0.86, height: 2.5, top: 0.5, bulge: 0.15, twist: 0.7, spin: 0.8, rise: 1.9, coarseness: 2, thickness: 0.55, color: 0xffb040, deep: 0xc02204, alpha: 0.85, additive: 0.8 });
-          scorch(spot, 1.1, { life: ability.seconds + 2, alpha: 0.6 });
-          flames(at(spot, 0.1), 8, { radius: 0.7, rise: 5, size: 1.2, life: 0.7, delay });
-          floorGlow(spot, 1.3, 0xff4a10, { life: ability.seconds, delay, alpha: 0.26 });
-        }
-        const half = wallSpot(zone, ability, 0);
-        const other = wallSpot(zone, ability, 1);
-        streak({ x0: half.x, z0: half.z, x1: other.x, z1: other.z }, 0xffd080, { y: 0.4, life: 0.4, width: 0.8 });
-        flash(at({ x: zone.x, y: 0, z: zone.z }, 1.2), 0xff7a24, 1.9);
-      },
-      linger(zone, ability) {
-        const spot = wallSpot(zone, ability, Math.random());
-        flames(at(spot, 0.1), 1, { radius: 0.4, rise: 3.6, size: 1.1, life: 0.6 });
-        if (Math.random() < 0.35) sparks(at(spot, 0.6), 1, 0xffb050, { speed: 1, lift: 5, gravity: 3, life: 0.9 });
-        if (Math.random() < 0.1) smoke(at(spot, 2), 1, 0x2a2128, { size: 1.4, alpha: 0.3, rise: 1.6 });
-      },
-    },
-    blizzard: {
-      begin(zone, ability) {
-        const { radius, seconds } = ability;
-        sigil(zone, radius, SIGIL.frost, 0x5fc4ff, { appear: 0.4, life: seconds, spin: -0.5, grow: 1, alpha: 0.6, core: 0xcdeeff });
-        sigil(zone, radius * 0.98, SIGIL.rime, 0x9fe0ff, { reveal: REVEAL.spread, appear: 0.5, life: seconds + 1.5, turn: random(0, TAU), grow: 1, additive: 0.3, alpha: 0.6, core: 0xc8ecff });
-        for (const [share, height, spin, alpha] of [[0.98, 2.4, 2.6, 0.34], [0.6, 3.6, -3.4, 0.26]]) {
-          volume({ x: zone.x, z: zone.z, radius: radius * 0.3 * share, end: radius * share, height, top: 1.1, twist: 1.6, spin, rise: 0.5, coarseness: 4, thickness: 0.4, life: seconds, color: 0xd8f4ff, deep: 0x3a8ae0, alpha, additive: 0.7 });
-        }
-        smoke({ x: zone.x, y: 3.4, z: zone.z }, 10, 0x8fb4d8, { radius: radius * 1.4, size: 2.6, rise: 0.1, push: 1.2, alpha: 0.24, life: seconds * 0.8 });
-        ring(zone, radius, 0x8fdcff, { life: 0.6 });
-        flash(at({ x: zone.x, y: 0, z: zone.z }, 1.4), 0x8fdcff, 1.5);
-      },
-      linger(zone, ability) {
-        times(3, () => {
-          const { x, z } = spotIn(zone, ability.radius);
-          const turn = Math.atan2(x - zone.x, z - zone.z);
-          sprite({
-            tile: TILE.star, x, y: random(2, 3.6), z, vx: Math.cos(turn) * 3.4, vy: random(-3.4, -2), vz: -Math.sin(turn) * 3.4, life: random(0.7, 1.1),
-            size: random(0.14, 0.3), end: 0.08, spin: random(-5, 5), color: 0xeafaff, fade: 0x8fd4ff,
-          });
-        });
-        if (Math.random() < 0.25) {
-          const spot = spotIn(zone, ability.radius * 0.9);
-          chunk({ x: spot.x, y: 4.2, z: spot.z, vy: -9, life: 0.45, width: 0.13, height: 0.6, leanX: 0.2, leanZ: 1, lean: 0.2, color: 0xbfeeff });
-          spikes(spot, 2, 0.2, { height: 0.6, width: 0.14, life: 0.6, delay: 0.4 });
-        }
-        if (Math.random() < 0.2) smoke(at(spotIn(zone, ability.radius), 0.2), 1, 0xc4e8ff, { size: 1.6, alpha: 0.2, rise: 0.3 });
-      },
-    },
     volley: {
       begin(zone, ability) {
         sigil(zone, ability.radius, SIGIL.arrows, 0xffcf7a, { appear: 0.25, life: ability.seconds + 0.3, spin: 0.25, grow: 1, alpha: 0.75, core: 0xfff4d8 });
@@ -172,55 +89,9 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
     linger(look, zone, ability) {
       ZONES[look]?.linger(zone, ability);
     },
-    meteorFalling(position, seconds, radius) {
-      sigil(position, radius * 0.77, SIGIL.fire, 0xff5a1c, { appear: seconds * 0.7, life: seconds + 0.15, spin: 1.4, grow: 1, core: 0xffe0a0, alpha: 0.8 });
-      fall(position, seconds);
-    },
-    meteorLanded(position, radius) {
-      burst(at(position, 0.6), radius * 0.95, 0xffc060, 0xb02a08, { life: 0.5, additive: 0.55 });
-      shockwave(position, radius * 1.2, 0xffb060, 0xb02408, { height: 0.9 });
-      flames(at(position, 0.1), 10, { radius: 0.9, rise: 3.4, size: 1 });
-      sparks(at(position, 0.4), 16, 0xffb050, { speed: 6, lift: 6, fade: 0xe03408 });
-      rocks(position, 6, { speed: 3.6, lift: 5, size: 0.15, color: 0x8a3a18, glow: 0.5 });
-      scorch(position, radius * 0.7, { life: 3.4 });
-      ring(position, radius, 0xff8a34, { life: 0.4 });
-      flash(at(position, 1), 0xff7a24, 1.3);
-    },
-    // A frozen enemy flying apart.
-    iceBurst(position, radius) {
-      burst(at(position, 0.9), radius * 0.7, 0xffffff, 0x3a94e8, { life: 0.4, rim: 1, thickness: 0.8, alpha: 0.8 });
-      shockwave(position, radius * 1.1, 0xd8f4ff, 0x2f86e0, { height: 1, life: 0.45 });
-      spikes(position, 11, radius * 0.55, { height: 1.1, width: 0.28, life: 0.9 });
-      shards(at(position, 0.9), 22, { out: 7, up: [2, 8], life: [0.6, 1.1], width: 0.16, height: 0.5, gravity: 13, spin: [6, 16], color: 0xb8ecff });
-      ring(position, radius, 0x9be4ff);
-      flash(at(position, 1), 0x9be4ff, 1.4);
-    },
-    wardBurst(position, radius) {
-      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: radius * 1.05, height: 0.7, life: 0.5, coarseness: 3, thickness: 0.8, rim: 1, color: 0xf0e4ff, deep: 0x7a40f0, alpha: 0.85 });
-      shockwave(position, radius, 0xe4d0ff, 0x6a30e0, { height: 1.4 });
-      shards(at(position, 1), 18, { out: 8, up: [1, 6], life: [0.5, 0.9], width: 0.2, height: 0.42, gravity: 9, spin: [6, 14], color: 0xc9a6ff });
-      for (const delay of [0, 0.12]) ring(position, radius, 0xb890ff, { delay });
-      flash(at(position, 1), 0xa87cff, 1.7);
-    },
-    // Out of one place and into another, with a shattered mirror in between.
-    blinked(from, to) {
-      for (const [spot, delay] of [[from, 0], [to, 0.05]]) {
-        decal({ design: SIGIL.mirror, x: spot.x, y: 1.1, z: spot.z, upright: true, turn: Math.PI / 4, spin: 3, reveal: REVEAL.whole, delay, life: 0.5, size: 0.8, end: 2.6, color: 0xa98aff, core: 0xffffff });
-        volume({ x: spot.x, z: spot.z, delay, radius: 0.9, end: 0.25, height: 2.8, top: 0.8, twist: 4, spin: 14, rise: 2, coarseness: 3, thickness: 0.5, life: 0.5, color: 0xeadcff, deep: 0x5a2ce0, alpha: 0.85, additive: 0.85 });
-        motes(at(spot, 0.4), 16, 0xd4bcff, { radius: 0.8, rise: 2.4, delay, tile: TILE.star, size: 0.26, spin: 4 });
-      }
-      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xb89aff, { life: 0.35, width: 0.6 });
-      ring(to, 1.6, 0xb89aff);
-      flash(at(to, 1), 0xa87cff, 1.2);
-    },
     // About twenty times a second, for as long as a mirror image stands.
     shimmering(position) {
       if (Math.random() < 0.5) motes(at(position, 0.4), 1, 0xcdb4ff, { radius: 0.6, rise: 1.4, tile: TILE.star, size: 0.2, spin: 3 });
-    },
-    riposted(hero, enemy) {
-      const turn = Math.atan2(enemy.x - hero.x, enemy.z - hero.z);
-      decal({ design: SIGIL.shield, ...ahead(hero, turn, 0.9, 1.15), upright: true, turn, reveal: REVEAL.whole, life: 0.3, size: 0.9, end: 1.9, color: 0xffc04a, core: 0xffffff });
-      sparks(at(enemy, 1.1), 12, 0xffd070, { speed: 6, lift: 3, yaw: turn, spread: 1.6 });
     },
     stoodFast(position) {
       underfoot(2, SIGIL.shield, 0xffc04a, { appear: 0.15, life: 1.6, core: 0xffffff });

@@ -59,7 +59,7 @@ function playNoise({ duration = 0.08, gain = 0.025, frequency = 900 } = {}) {
 
 // Synth recipes per effect name: each entry is a list of playNoise/playTone
 // parameter sets, played in order. Adding a sound is data, not a branch.
-const SFX_RECIPES = {
+export const SFX_RECIPES = {
   sword: [
     { noise: { duration: 0.09, gain: 0.035, frequency: 1800 } },
     { tone: { frequency: 210, endFrequency: 105, duration: 0.1, gain: 0.018, type: 'triangle' } },
@@ -75,6 +75,60 @@ const SFX_RECIPES = {
   'frost-impact': [
     { tone: { frequency: 1080, endFrequency: 260, duration: 0.24, gain: 0.022, type: 'sine' } },
     { noise: { duration: 0.1, gain: 0.018, frequency: 2400 } },
+  ],
+  'spear-launch': [
+    { tone: { frequency: 1240, endFrequency: 480, duration: 0.18, gain: 0.022, type: 'triangle' } },
+    { noise: { duration: 0.12, gain: 0.024, frequency: 3000 } },
+  ],
+  'spear-impact': [
+    { noise: { duration: 0.1, gain: 0.036, frequency: 2800 } },
+    { tone: { frequency: 620, endFrequency: 130, duration: 0.2, gain: 0.03, type: 'triangle' } },
+  ],
+  splinter: [{ tone: { frequency: 1760, endFrequency: 1320, duration: 0.07, gain: 0.012, type: 'triangle' } }],
+  blizzard: [
+    { noise: { duration: 0.34, gain: 0.04, frequency: 1500 } },
+    { tone: { frequency: 880, endFrequency: 240, duration: 0.7, gain: 0.022, type: 'sine' } },
+    { tone: { frequency: 196, endFrequency: 392, duration: 0.6, gain: 0.02, type: 'triangle' } },
+  ],
+  'fireball-launch': [
+    { noise: { duration: 0.18, gain: 0.034, frequency: 1000 } },
+    { tone: { frequency: 150, endFrequency: 320, duration: 0.2, gain: 0.022, type: 'sawtooth' } },
+  ],
+  'fireball-impact': [
+    { noise: { duration: 0.28, gain: 0.05, frequency: 820 } },
+    { tone: { frequency: 170, endFrequency: 48, duration: 0.32, gain: 0.038, type: 'triangle' } },
+  ],
+  'flames-blown': [
+    { noise: { duration: 0.32, gain: 0.05, frequency: 620 } },
+    { tone: { frequency: 110, endFrequency: 36, duration: 0.42, gain: 0.044, type: 'sawtooth' } },
+  ],
+  breath: [
+    { noise: { duration: 0.34, gain: 0.044, frequency: 700 } },
+    { tone: { frequency: 74, endFrequency: 96, duration: 0.4, gain: 0.026, type: 'sawtooth' } },
+  ],
+  'meteor-call': [
+    { noise: { duration: 0.34, gain: 0.03, frequency: 420 } },
+    { tone: { frequency: 540, endFrequency: 90, duration: 0.6, gain: 0.024, type: 'sine' } },
+  ],
+  'cast-pulse': [{ tone: { frequency: 340, endFrequency: 860, duration: 0.2, gain: 0.014, type: 'sine' } }],
+  'pulse-launch': [{ tone: { frequency: 720, endFrequency: 1180, duration: 0.09, gain: 0.014, type: 'triangle' } }],
+  'pulse-impact': [
+    { tone: { frequency: 940, endFrequency: 320, duration: 0.16, gain: 0.022, type: 'sine' } },
+    { noise: { duration: 0.06, gain: 0.016, frequency: 2000 } },
+  ],
+  // Rising instead of falling away: a blow played backward.
+  rewind: [
+    { tone: { frequency: 110, endFrequency: 1240, duration: 0.24, gain: 0.03, type: 'sawtooth' } },
+    { tone: { frequency: 220, endFrequency: 1660, duration: 0.3, gain: 0.02, type: 'sine' } },
+    { noise: { duration: 0.2, gain: 0.034, frequency: 1800 } },
+  ],
+  'fast-forward': [
+    { tone: { frequency: 440, endFrequency: 1760, duration: 0.34, gain: 0.024, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 2640, duration: 0.44, gain: 0.016, type: 'sine' } },
+  ],
+  'time-jump': [
+    { tone: { frequency: 60, endFrequency: 980, duration: 0.6, gain: 0.034, type: 'sawtooth' } },
+    { tone: { frequency: 1320, endFrequency: 660, duration: 0.7, gain: 0.02, type: 'sine' } },
   ],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
@@ -141,11 +195,6 @@ const SFX_RECIPES = {
     { noise: { duration: 0.22, gain: 0.04, frequency: 1600 } },
     { tone: { frequency: 240, endFrequency: 110, duration: 0.24, gain: 0.026, type: 'sawtooth' } },
   ],
-  pyroclasm: [
-    { noise: { duration: 0.28, gain: 0.042, frequency: 980 } },
-    { tone: { frequency: 145, endFrequency: 56, duration: 0.34, gain: 0.032, type: 'sawtooth' } },
-    { tone: { frequency: 310, endFrequency: 140, duration: 0.24, gain: 0.02, type: 'triangle' } },
-  ],
   'glacial-nova': [
     { noise: { duration: 0.16, gain: 0.03, frequency: 2600 } },
     { tone: { frequency: 1120, endFrequency: 260, duration: 0.32, gain: 0.028, type: 'sine' } },
@@ -164,23 +213,9 @@ const SFX_RECIPES = {
     { tone: { frequency: 196, endFrequency: 98, duration: 0.34, gain: 0.034, type: 'triangle' } },
     { tone: { frequency: 392, endFrequency: 294, duration: 0.4, gain: 0.016, type: 'sine' } },
   ],
-  'flame-wall': [
-    { noise: { duration: 0.34, gain: 0.04, frequency: 860 } },
-    { tone: { frequency: 110, endFrequency: 330, duration: 0.36, gain: 0.024, type: 'sawtooth' } },
-  ],
   meteor: [
     { noise: { duration: 0.18, gain: 0.036, frequency: 620 } },
     { tone: { frequency: 170, endFrequency: 48, duration: 0.24, gain: 0.03, type: 'triangle' } },
-  ],
-  blizzard: [
-    { noise: { duration: 0.35, gain: 0.036, frequency: 3000 } },
-    { tone: { frequency: 880, endFrequency: 330, duration: 0.5, gain: 0.016, type: 'sine' } },
-    { tone: { frequency: 1320, endFrequency: 660, duration: 0.42, gain: 0.01, type: 'triangle' } },
-  ],
-  blink: [
-    { tone: { frequency: 300, endFrequency: 1560, duration: 0.14, gain: 0.024, type: 'sine' } },
-    { tone: { frequency: 1560, endFrequency: 520, duration: 0.22, gain: 0.014, type: 'triangle' } },
-    { noise: { duration: 0.08, gain: 0.018, frequency: 3400 } },
   ],
   'ward-burst': [
     { noise: { duration: 0.2, gain: 0.04, frequency: 1100 } },

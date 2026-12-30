@@ -98,13 +98,9 @@ test('a skill has five levels, and the third is a choice that stands', () => {
   assert.deepEqual(normalizeLearned(hunter, [...two, 'shared_healing', bond, growth, 'shared_healing']), [...two, bond, 'shared_healing']);
 });
 
-test('the last skills of two branches go together, but only one spell fits on key 5', () => {
-  const { mage } = heroes.roster;
+test('the last skills of two branches go together', () => {
   const [first, second] = hunter.tree.map(({ skills }) => skills.at(-1).id);
   assert.equal(block([...pathTo(hunter, first), ...pathTo(hunter, second).slice(0, -1)], 99, second), null);
-  const fire = pathTo(mage, 'pyroclasm');
-  assert.equal(block([...fire, 'shatter'], 99, 'glacial_nova', mage), 'closed');
-  assert.equal(block([...fire, 'clear_mind'], 99, 'gravity_well', mage), 'closed', 'it would change nothing');
 });
 
 test('in a branch with a style, points in it open the next row', () => {

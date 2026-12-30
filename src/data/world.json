@@ -1921,7 +1921,7 @@
       },
       "mage": {
         "name": "Mage",
-        "tagline": "Burns groups or freezes them solid, from a safe distance.",
+        "tagline": "Burns whole rooms, freezes whoever comes close, or makes it all happen twice.",
         "color": "#a78bf0",
         "portrait": "/assets/portraits/mage.webp",
         "assetKey": "mage",
@@ -1930,9 +1930,9 @@
         "weapons": { "main": { "assetKey": "staff" } },
         "abilities": {
           "attack": {
-            "name": "Fire", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
-            "description": "A quick bolt of fire from range, {damage} damage each.", "damage": 15, "wardenDamage": 10,
-            "cooldown": 0.55, "range": 8.5, "windup": 0.2, "recovery": 0.5, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
+            "name": "Spark", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
+            "description": "A quick spark of magic from range, {damage} damage each.", "damage": 14, "wardenDamage": 8,
+            "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9
           },
           "interrupt": {
             "name": "Frostbolt", "kind": "bolt", "icon": "freeze", "color": "#9fd8f0", "projectile": "frost",
@@ -1954,9 +1954,52 @@
             "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 4.3, "sound": "gravity-well"
           }
         },
+        "style": {
+          "name": "Magic",
+          "text": "Spark, spark, and a blast. A spark hits for {moves.spark1.damage} damage, and the blast everyone around your enemy for {moves.blast.damage}. Your first skill gives you a style of your own.",
+          "moves": {
+            "spark1": {
+              "at": 1, "name": "Spark", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+              "damage": 14, "wardenDamage": 8
+            },
+            "spark2": {
+              "at": 2, "name": "Spark", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+              "damage": 14, "wardenDamage": 8
+            },
+            "blast": {
+              "at": 3, "name": "Blast", "kind": "blast", "icon": "arcaneBlast", "color": "#c39bff", "cooldown": 0.7, "range": 8.5,
+              "windup": 0.24, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.8, "damage": 20, "wardenDamage": 12,
+              "radius": 2.8, "sound": "pulse-impact"
+            }
+          }
+        },
         "tree": [
           {
             "name": "Fire",
+            "style": {
+              "name": "Fire",
+              "text": "Bolt, bolt, fireball. A bolt hits for {moves.bolt1.damage} damage and sets a flame on your enemy. The fireball hits everyone around it for {moves.fireball.damage}, and blows up every flame in the room at once, for {flame.damage} damage each.",
+              "flame": { "damage": 10, "wardenDamage": 6, "seconds": 7, "max": 10, "burn": { "damage": 2, "seconds": 3 } },
+              "moves": {
+                "bolt1": {
+                  "at": 1, "name": "Bolt", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+                  "damage": 14, "wardenDamage": 8, "flames": 1
+                },
+                "bolt2": {
+                  "at": 2, "name": "Bolt", "kind": "bolt", "icon": "fire", "color": "#ff7a2a", "projectile": "fire",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+                  "damage": 14, "wardenDamage": 8, "flames": 1
+                },
+                "fireball": {
+                  "at": 3, "name": "Fireball", "kind": "fireball", "icon": "fireball", "color": "#ff6a1c",
+                  "projectile": "fireball", "damage": 30, "wardenDamage": 18, "radius": 3, "cooldown": 0.75, "range": 9,
+                  "windup": 0.28, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6
+                }
+              }
+            },
             "ultimate": {
               "id": "skyFalls", "name": "The Sky Falls", "short": "Sky Falls", "icon": "skyFalls", "color": "#ff6a2c",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
@@ -1966,144 +2009,152 @@
             },
             "skills": [
               {
-                "id": "firestarter", "name": "Firestarter", "icon": "stride",
-                "text": "Fire hits {attack.damagePct%} harder, and you can walk while casting it and your key 5 spell.",
-                "levels": [
-                  { "abilities": { "attack": { "castWhileMoving": true, "damagePct": 0.12 }, "signature": { "castWhileMoving": true } } },
-                  { "abilities": { "attack": { "damagePct": 0.24 } } }
-                ],
-                "versions": [
-                  {
-                    "id": "white_heat", "name": "White Heat",
-                    "text": "Fire hits {attack.damagePct%} harder. Every Fire on the same enemy hits {attack.heat.pct%} harder than the last, up to {attack.heat.max} times.",
-                    "levels": [
-                      { "abilities": { "attack": { "damagePct": 0.3, "heat": { "pct": 0.09, "max": 5 } } } },
-                      { "abilities": { "attack": { "damagePct": 0.36, "heat": { "pct": 0.11, "max": 6 } } } },
-                      { "abilities": { "attack": { "damagePct": 0.45, "heat": { "pct": 0.15, "max": 8 } } } }
-                    ]
-                  },
-                  {
-                    "id": "smoulder", "name": "Smoulder",
-                    "text": "Fire hits {attack.damagePct%} harder and sets its target alight for {attack.burn.damage} damage over {attack.burn.seconds} seconds. Every further hit adds to the burn.",
-                    "levels": [
-                      { "abilities": { "attack": { "damagePct": 0.3, "burn": { "damage": 6, "seconds": 4, "adds": true } } } },
-                      { "abilities": { "attack": { "damagePct": 0.36, "burn": { "damage": 9 } } } },
-                      { "abilities": { "attack": { "damagePct": 0.45, "burn": { "damage": 15 } } } }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": "pyroclasm", "name": "Pyroclasm", "icon": "pyroclasm", "needs": 1, "claims": "signature",
-                "text": "Your key 5 spell becomes an explosion that deals {signature.damage} damage around your target and sets everyone in it on fire for {signature.burn.damage} more.",
+                "id": "triple_bolt", "name": "Triple Bolt", "icon": "tripleBolt", "row": 0, "onlyWith": [],
+                "text": "Every bolt splits into {moves.bolt1.splits}, for {moves.bolt1.damage} damage each. Each flies at another enemy, if there is one, and sets a flame on it.",
                 "levels": [
                   {
-                    "abilities": {
-                      "signature": {
-                        "name": "Pyroclasm", "kind": "blast", "icon": "pyroclasm", "color": "#ff7a3d", "damage": 44,
-                        "wardenDamage": 32, "cooldown": 12, "range": 8.5, "radius": 3.2, "burn": { "damage": 24, "seconds": 4 },
-                        "windup": 0.42, "recovery": 0.72, "clip": "Spellcast_Shoot", "clipSpeed": 2.1, "sound": "pyroclasm"
+                    "style": {
+                      "moves": {
+                        "bolt1": { "icon": "tripleBolt", "splits": 3, "splitRadius": 9, "damage": 8, "wardenDamage": 5 },
+                        "bolt2": { "icon": "tripleBolt", "splits": 3, "splitRadius": 9, "damage": 8, "wardenDamage": 5 }
                       }
                     }
                   },
-                  { "abilities": { "signature": { "damage": 56, "wardenDamage": 40, "burn": { "damage": 30 } } } }
+                  {
+                    "style": {
+                      "moves": { "bolt1": { "damage": 12, "wardenDamage": 7 }, "bolt2": { "damage": 12, "wardenDamage": 7 } }
+                    }
+                  }
                 ],
                 "versions": [
                   {
-                    "id": "chain_reaction", "name": "Chain Reaction",
-                    "text": "Explode for {signature.damage} damage around your target and set everyone on fire. Whoever dies burning explodes too, for {chainReaction.damage} damage, and can set off the next one.",
-                    "levels": [
-                      {
-                        "abilities": { "signature": { "damage": 66, "wardenDamage": 48, "burn": { "damage": 38 } } },
-                        "passives": { "chainReaction": { "damage": 40, "radius": 3.2 } }
-                      },
-                      {
-                        "abilities": { "signature": { "damage": 76, "wardenDamage": 55, "burn": { "damage": 46 } } },
-                        "passives": { "chainReaction": { "damage": 60, "radius": 3.5 } }
-                      },
-                      {
-                        "abilities": { "signature": { "damage": 92, "wardenDamage": 66, "burn": { "damage": 58 } } },
-                        "passives": { "chainReaction": { "damage": 95, "radius": 4.2 } }
-                      }
-                    ]
+                    "id": "five_bolts", "name": "Handful of Fire",
+                    "text": "Every bolt splits into {moves.bolt1.splits}, for {moves.bolt1.damage} damage each. Each flies at another enemy, if there is one, and sets a flame on it.",
+                    "levels": [{ "style": { "moves": { "bolt1": { "splits": 5 }, "bolt2": { "splits": 5 } } } }]
                   },
                   {
-                    "id": "fire_lance", "name": "Fire Lance",
-                    "text": "A lance of fire hits one enemy for {signature.damage} damage and sets it on fire for {signature.burn.damage} more. No explosion.",
+                    "id": "hot_sparks", "name": "Hot Sparks",
+                    "text": "Every bolt splits into {moves.bolt1.splits}, for {moves.bolt1.damage} damage each, and each of them sets {moves.bolt1.flames} flames at once.",
                     "levels": [
                       {
-                        "abilities": {
-                          "signature": {
-                            "name": "Fire Lance", "look": "fireLance", "kind": "bolt", "projectile": "fire", "damage": 170,
-                            "wardenDamage": 122, "radius": null, "burn": { "damage": 40 }, "range": 10
+                        "style": {
+                          "moves": {
+                            "bolt1": { "flames": 2, "damage": 12, "wardenDamage": 7 },
+                            "bolt2": { "flames": 2, "damage": 12, "wardenDamage": 7 }
                           }
                         }
-                      },
-                      { "abilities": { "signature": { "damage": 220, "wardenDamage": 158, "burn": { "damage": 55 } } } },
-                      { "abilities": { "signature": { "damage": 320, "wardenDamage": 230, "burn": { "damage": 80 }, "cooldown": 10 } } }
+                      }
                     ]
                   }
                 ]
               },
               {
-                "id": "flame_wall", "name": "Flame Wall", "icon": "flameWall", "needs": 2,
-                "text": "Draw a burning wall, {skill1.length} metres long, for {skill1.seconds} seconds. It deals {skill1.damage/s} damage a second and sets everyone in it on fire.",
+                "id": "too_hot", "name": "Too Hot to Touch", "icon": "tooHot", "row": 0,
+                "text": "Whoever comes within {tooHot.radius} metres of you catches fire, takes {tooHot.damage} damage, and is thrown back. That can happen to each enemy every {tooHot.wait} seconds.",
+                "levels": [
+                  {
+                    "passives": {
+                      "tooHot": { "damage": 20, "wardenDamage": 12, "radius": 2.6, "push": 3.5, "wait": 4, "flames": 1 }
+                    }
+                  },
+                  { "passives": { "tooHot": { "damage": 34, "wardenDamage": 20, "wait": 3 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "stay_away", "name": "Stay Away",
+                    "text": "Whoever comes within {tooHot.radius} metres of you catches fire, takes {tooHot.damage} damage, and is thrown back twice as far. That can happen to each enemy every {tooHot.wait} seconds.",
+                    "levels": [{ "passives": { "tooHot": { "damage": 60, "wardenDamage": 36, "push": 7, "wait": 2.5 } } }]
+                  },
+                  {
+                    "id": "human_torch", "name": "Living Torch",
+                    "text": "Whoever comes within {tooHot.radius} metres of you gets {tooHot.flames} flames at once, takes {tooHot.damage} damage, and is thrown back. That can happen to each enemy every {tooHot.wait} seconds.",
+                    "levels": [{ "passives": { "tooHot": { "damage": 44, "wardenDamage": 26, "radius": 4, "flames": 3 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "dragon_breath", "name": "Dragon's Breath", "icon": "dragonBreath", "row": 0,
+                "text": "For {skill1.seconds} seconds you breathe fire across the room. It deals {skill1.damage/s} damage a second to everyone in front of you and covers them in flames. Ready again after {skill1.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill1": {
-                        "name": "Flame Wall", "kind": "zone", "at": "target", "icon": "flameWall", "color": "#ff7a2a", "damage": 7,
-                        "wardenDamage": 5, "seconds": 6, "radius": 1.3, "length": 7, "every": 0.5,
-                        "burn": { "damage": 15, "seconds": 3 }, "cooldown": 12, "range": 8.5, "windup": 0.3, "recovery": 0.56,
-                        "clip": "Spellcast_Shoot", "clipSpeed": 2.4, "sound": "flame-wall"
+                        "name": "Dragon's Breath", "short": "Breath", "kind": "breath", "icon": "dragonBreath",
+                        "color": "#ff8a2c", "damage": 15, "wardenDamage": 9, "seconds": 4, "every": 0.25, "length": 11,
+                        "arcDegrees": 70, "flames": 1, "flamesEvery": 2, "cooldown": 20, "range": 9, "windup": 0.24,
+                        "recovery": 0.4, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "breath"
                       }
                     }
                   },
-                  { "abilities": { "skill1": { "damage": 9, "wardenDamage": 6.5, "seconds": 7, "length": 8, "burn": { "damage": 18 } } } }
+                  { "abilities": { "skill1": { "damage": 24, "wardenDamage": 14, "cooldown": 17 } } }
                 ],
                 "versions": [
                   {
-                    "id": "ring_of_fire", "name": "Ring of Fire",
-                    "text": "The flames close in a circle around you for {skill1.seconds} seconds and move with you. They deal {skill1.damage/s} damage a second to everyone inside and set them on fire.",
+                    "id": "dragon_lungs", "name": "Lungs of a Dragon",
+                    "text": "For {skill1.seconds} seconds you breathe fire across the room. It deals {skill1.damage/s} damage a second to everyone in front of you and covers them in flames.",
+                    "levels": [{ "abilities": { "skill1": { "seconds": 7, "damage": 30, "wardenDamage": 18 } } }]
+                  },
+                  {
+                    "id": "three_heads", "name": "Three Heads",
+                    "text": "For {skill1.seconds} seconds you breathe fire to all sides at once. It deals {skill1.damage/s} damage a second to everyone around you and covers them in flames.",
+                    "levels": [{ "abilities": { "skill1": { "arcDegrees": 360, "damage": 36, "wardenDamage": 22 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "wildfire", "name": "Wildfire", "icon": "wildfire", "row": 1, "onlyWith": [],
+                "text": "Flames jump by themselves. Every {wildfire.every} seconds, each burning enemy sets another one within {wildfire.radius} metres alight. If nobody is near, its own fire grows.",
+                "levels": [
+                  { "style": { "wildfire": { "every": 1.6, "radius": 5, "count": 1 } } },
+                  { "style": { "wildfire": { "every": 1.1 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "everything_burns", "name": "Everything Burns",
+                    "text": "Flames jump by themselves. Every {wildfire.every} seconds, each burning enemy sets another one within {wildfire.radius} metres alight. If nobody is near, its own fire grows.",
+                    "levels": [{ "style": { "wildfire": { "every": 0.6 } } }]
+                  },
+                  {
+                    "id": "far_leaps", "name": "Far Leaps",
+                    "text": "Flames jump by themselves. Every {wildfire.every} seconds, each burning enemy sets {wildfire.count} others within {wildfire.radius} metres alight. If nobody is near, its own fire grows.",
+                    "levels": [{ "style": { "wildfire": { "every": 1, "radius": 12, "count": 2 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "burning_ground", "name": "Burning Ground", "icon": "burningGround", "row": 1, "onlyWith": [],
+                "text": "The floor burns for {moves.fireball.scorch.seconds} seconds where a fireball lands. Everyone there takes {moves.fireball.scorch.damage/s} damage a second and gets a new flame every second.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "fireball": {
+                          "scorch": { "damage": 16, "wardenDamage": 10, "radius": 3, "seconds": 4, "every": 1, "flames": 1 }
+                        }
+                      }
+                    }
+                  },
+                  { "style": { "moves": { "fireball": { "scorch": { "damage": 27, "wardenDamage": 16 } } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "lake_of_fire", "name": "Lake of Fire",
+                    "text": "The floor burns for {moves.fireball.scorch.seconds} seconds where a fireball lands, {moves.fireball.scorch.radius} metres to every side. Everyone there takes {moves.fireball.scorch.damage/s} damage a second and gets a new flame every second.",
                     "levels": [
                       {
-                        "abilities": {
-                          "skill1": {
-                            "name": "Ring of Fire", "look": "ringOfFire", "at": "hero", "follow": "hero", "length": null,
-                            "range": 0, "radius": 3.4, "damage": 11, "wardenDamage": 8, "seconds": 8, "burn": { "damage": 21 }
-                          }
+                        "style": {
+                          "moves": { "fireball": { "scorch": { "damage": 34, "wardenDamage": 20, "radius": 5, "seconds": 6 } } }
                         }
-                      },
-                      { "abilities": { "skill1": { "radius": 3.8, "damage": 14, "wardenDamage": 10, "seconds": 9, "burn": { "damage": 26 } } } },
-                      { "abilities": { "skill1": { "radius": 4.4, "damage": 20, "wardenDamage": 14, "seconds": 11, "burn": { "damage": 36 } } } }
+                      }
                     ]
                   },
                   {
-                    "id": "final_blaze", "name": "Final Blaze",
-                    "text": "Draw a burning wall for {skill1.seconds} seconds. It deals {skill1.damage/s} damage a second, and when it ends it explodes along its whole length for {skill1.finale.damage} damage.",
+                    "id": "molten_floor", "name": "Molten Floor",
+                    "text": "The floor melts for {moves.fireball.scorch.seconds} seconds where a fireball lands. Everyone there takes {moves.fireball.scorch.damage/s} damage a second, gets a new flame every second, and hardly gets anywhere.",
                     "levels": [
                       {
-                        "abilities": {
-                          "skill1": {
-                            "damage": 11, "wardenDamage": 8, "length": 9, "burn": { "damage": 21 },
-                            "finale": { "damage": 70, "wardenDamage": 50, "radius": 2.4 }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "damage": 13, "wardenDamage": 9.5, "length": 10, "burn": { "damage": 25 },
-                            "finale": { "damage": 100, "wardenDamage": 72, "radius": 2.7 }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill1": {
-                            "damage": 16, "wardenDamage": 11.5, "length": 12, "burn": { "damage": 32 },
-                            "finale": { "damage": 170, "wardenDamage": 122, "radius": 3.2 }
-                          }
+                        "style": {
+                          "moves": { "fireball": { "scorch": { "damage": 50, "wardenDamage": 30, "slowSeconds": 1.4 } } }
                         }
                       }
                     ]
@@ -2111,87 +2162,90 @@
                 ]
               },
               {
-                "id": "ember_splash", "name": "Ember Splash", "icon": "splash", "needs": 3,
-                "text": "Fire also hits enemies within {attack.splash.radius} metres of the target, for {attack.splash.pct%} damage.",
-                "levels": [
-                  { "abilities": { "attack": { "splash": { "pct": 0.5, "radius": 3 } } } },
-                  { "abilities": { "attack": { "splash": { "pct": 0.65, "radius": 3.5 } } } }
-                ],
+                "id": "warm_heart", "name": "Warm Heart", "icon": "warmHeart", "row": 1, "onlyWith": [],
+                "text": "Every flame that blows up gives you {flame.healPct%} of your health back.",
+                "levels": [{ "style": { "flame": { "healPct": 0.008 } } }, { "style": { "flame": { "healPct": 0.013 } } }],
                 "versions": [
                   {
-                    "id": "fire_bounce", "name": "Fire Bounce",
-                    "text": "Instead of splashing, Fire jumps from enemy to enemy, up to {attack.bounce.count} times, for {attack.bounce.pct%} damage each.",
-                    "levels": [
-                      { "abilities": { "attack": { "splash": null, "bounce": { "count": 3, "pct": 0.75, "radius": 6 } } } },
-                      { "abilities": { "attack": { "bounce": { "pct": 0.9, "radius": 7 } } } },
-                      { "abilities": { "attack": { "bounce": { "pct": 1.2, "radius": 8 } } } }
-                    ]
+                    "id": "fireplace", "name": "Fireplace",
+                    "text": "Every flame that blows up gives you {flame.healPct%} of your health back.",
+                    "levels": [{ "style": { "flame": { "healPct": 0.026 } } }]
                   },
                   {
-                    "id": "scorched_ground", "name": "Scorched Ground",
-                    "text": "Fire splashes for {attack.splash.pct%} damage and leaves the floor under its target burning for {attack.scorch.seconds} seconds. Whoever stands there takes {attack.scorch.damage/s} damage a second.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "attack": {
-                            "splash": { "pct": 0.7 },
-                            "scorch": { "damage": 7, "wardenDamage": 5, "every": 0.5, "seconds": 3, "radius": 2 }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "attack": { "splash": { "pct": 0.78 }, "scorch": { "damage": 10, "wardenDamage": 7, "seconds": 4, "radius": 2.3 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "attack": { "splash": { "pct": 0.9 }, "scorch": { "damage": 16, "wardenDamage": 11.5, "seconds": 5, "radius": 2.8 } }
-                        }
-                      }
-                    ]
+                    "id": "hot_blooded", "name": "Hot-Blooded",
+                    "text": "Every flame that blows up gives you {flame.healPct%} of your health back, and hits for {flame.damage} damage.",
+                    "levels": [{ "style": { "flame": { "healPct": 0.015, "damage": 17, "wardenDamage": 10 } } }]
                   }
                 ]
               },
               {
-                "id": "meteor_shower", "name": "Meteor Shower", "icon": "meteorShower", "needs": 4,
-                "text": "Your key 5 spell is followed by {signature.meteors.count} small meteors that hit for {signature.meteors.damage} damage each.",
+                "id": "fire_spirit", "name": "Fire Spirit", "icon": "fireSpirit", "row": 2,
+                "text": "A spirit of fire floats beside you. Whenever you use key 1, it throws a bolt too, for {spirit.damage} damage and with a flame of its own.",
                 "levels": [
-                  { "abilities": { "signature": { "meteors": { "count": 5, "damage": 22, "wardenDamage": 16, "radius": 2.2, "every": 0.35 } } } },
-                  { "abilities": { "signature": { "meteors": { "count": 7, "damage": 27, "wardenDamage": 19, "radius": 2.3 } } } }
+                  { "passives": { "spirit": { "count": 1, "damage": 9, "wardenDamage": 5, "flames": 1 } } },
+                  { "passives": { "spirit": { "damage": 15, "wardenDamage": 9 } } }
                 ],
                 "versions": [
                   {
-                    "id": "the_big_one", "name": "The Big One",
-                    "text": "Your key 5 spell calls down one giant meteor. It takes a while to fall, then deals {signature.meteors.damage} damage to everyone within {signature.meteors.radius} metres.",
-                    "levels": [
-                      { "abilities": { "signature": { "meteors": { "count": 1, "damage": 210, "wardenDamage": 151, "radius": 4.2, "fall": 1.5 } } } },
-                      { "abilities": { "signature": { "meteors": { "damage": 290, "wardenDamage": 209, "radius": 4.8 } } } },
-                      { "abilities": { "signature": { "meteors": { "damage": 440, "wardenDamage": 317, "radius": 5.8 } } } }
-                    ]
+                    "id": "spirit_twins", "name": "Twins",
+                    "text": "Two spirits of fire float beside you. Whenever you use key 1, each throws a bolt too, for {spirit.damage} damage and with a flame of its own.",
+                    "levels": [{ "passives": { "spirit": { "count": 2, "damage": 16, "wardenDamage": 10 } } }]
                   },
                   {
-                    "id": "endless_rain", "name": "Endless Rain",
-                    "text": "For as long as you keep casting Fire, small meteors fall on the enemies near you: one for every {attack.rain.every} casts, for {attack.rain.damage} damage. Your key 5 spell brings {signature.meteors.count} more.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "signature": { "meteors": { "damage": 30, "wardenDamage": 22 } },
-                          "attack": { "rain": { "every": 3, "damage": 34, "wardenDamage": 24, "radius": 2.3 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "meteors": { "count": 8, "damage": 34, "wardenDamage": 24 } },
-                          "attack": { "rain": { "every": 2, "damage": 38, "wardenDamage": 27, "radius": 2.4 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "meteors": { "count": 10, "damage": 42, "wardenDamage": 30 } },
-                          "attack": { "rain": { "every": 2, "damage": 62, "wardenDamage": 45, "radius": 2.8 } }
+                    "id": "hot_headed", "name": "Hot-Headed",
+                    "text": "A spirit of fire floats beside you. Whenever you use key 1, it throws a bolt too, for {spirit.damage} damage and with {spirit.flames} flames.",
+                    "levels": [{ "passives": { "spirit": { "damage": 28, "wardenDamage": 17, "flames": 2 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "white_hot", "name": "White Hot", "icon": "whiteHot", "row": 2, "onlyWith": [],
+                "text": "An enemy with {whiteHot.at} flames turns white and blows up by itself. Its flames hit {whiteHot.times} times as hard, and everyone within {whiteHot.radius} metres takes {whiteHot.pct%} of that.",
+                "levels": [
+                  { "style": { "whiteHot": { "at": 5, "times": 1.5, "radius": 3.5, "pct": 0.5 } } },
+                  { "style": { "whiteHot": { "times": 2 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "short_fuse", "name": "Short Fuse",
+                    "text": "An enemy with {whiteHot.at} flames already turns white and blows up by itself. Its flames hit {whiteHot.times} times as hard, and everyone within {whiteHot.radius} metres takes {whiteHot.pct%} of that.",
+                    "levels": [{ "style": { "whiteHot": { "at": 3, "times": 2.6 } } }]
+                  },
+                  {
+                    "id": "one_after_another", "name": "One After Another",
+                    "text": "An enemy with {whiteHot.at} flames turns white and blows up by itself. Its flames hit {whiteHot.times} times as hard. Everyone within {whiteHot.radius} metres takes {whiteHot.pct%} of that and gets {whiteHot.flames} flames.",
+                    "levels": [{ "style": { "whiteHot": { "radius": 5, "pct": 0.7, "flames": 2, "times": 2 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "meteor", "name": "Meteor", "icon": "meteor", "row": 2, "onlyWith": [],
+                "text": "After the fireball a meteor falls on the biggest crowd. It hits everyone within {moves.meteor.radius} metres for {moves.meteor.damage} damage and sets {moves.meteor.flames} flames on them.",
+                "levels": [
+                  {
+                    "style": {
+                      "moves": {
+                        "meteor": {
+                          "at": 5, "name": "Meteor", "kind": "meteor", "icon": "meteor", "color": "#ff5a14", "damage": 75,
+                          "wardenDamage": 45, "radius": 4, "count": 1, "flames": 2, "cooldown": 0.9, "range": 11, "windup": 0.36,
+                          "recovery": 0.65, "clip": "Spellcast_Raise", "clipSpeed": 2.2, "sound": "meteor-call"
                         }
                       }
+                    }
+                  },
+                  { "style": { "moves": { "meteor": { "damage": 120, "wardenDamage": 72 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "three_meteors", "name": "Falling Stars",
+                    "text": "After the fireball {moves.meteor.count} meteors fall on the biggest crowds. Each hits everyone within {moves.meteor.radius} metres for {moves.meteor.damage} damage and sets {moves.meteor.flames} flames on them.",
+                    "levels": [{ "style": { "moves": { "meteor": { "damage": 95, "wardenDamage": 57, "count": 3 } } } }]
+                  },
+                  {
+                    "id": "fallen_moon", "name": "The Moon Itself",
+                    "text": "After the fireball something enormous falls on the biggest crowd. It hits everyone within {moves.meteor.radius} metres for {moves.meteor.damage} damage and sets {moves.meteor.flames} flames on them.",
+                    "levels": [
+                      { "style": { "moves": { "meteor": { "damage": 190, "wardenDamage": 114, "radius": 6.5, "flames": 3 } } } }
                     ]
                   }
                 ]
@@ -2200,6 +2254,29 @@
           },
           {
             "name": "Frost",
+            "style": {
+              "name": "Frost",
+              "text": "Shard, shard, ice spear. A shard hits for {moves.shard1.damage} damage, and {frost.after|one|two|three} of them freeze an enemy solid. The spear hits for {moves.spear.damage}. It shatters ice for {moves.spear.vsIce} times that, and the pieces hit everyone near for {moves.spear.pieces.damage}.",
+              "frost": { "after": 2, "freeze": { "seconds": 2.4, "warden": 0.5 } },
+              "moves": {
+                "shard1": {
+                  "at": 1, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
+                  "slowSeconds": 1.5, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 13, "wardenDamage": 8
+                },
+                "shard2": {
+                  "at": 2, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
+                  "slowSeconds": 1.5, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 13, "wardenDamage": 8
+                },
+                "spear": {
+                  "at": 3, "name": "Ice Spear", "short": "Spear", "kind": "spear", "icon": "iceSpear", "color": "#c8f0ff",
+                  "projectile": "spear", "damage": 28, "wardenDamage": 17, "vsIce": 3,
+                  "pieces": { "damage": 24, "wardenDamage": 14, "radius": 4 }, "cooldown": 0.75, "range": 9, "windup": 0.26,
+                  "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6
+                }
+              }
+            },
             "ultimate": {
               "id": "endlessWinter", "name": "Endless Winter", "short": "Winter", "icon": "blizzard", "color": "#9fe3ff",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
@@ -2210,164 +2287,206 @@
             },
             "skills": [
               {
-                "id": "shatter", "name": "Shatter", "icon": "shatter",
-                "text": "Fire and your key 5 spell deal {attack.vsFrozenPct%} more damage to frozen enemies.",
-                "levels": [
-                  { "abilities": { "attack": { "vsFrozenPct": 0.4 }, "signature": { "vsFrozenPct": 0.4 } } },
-                  { "abilities": { "attack": { "vsFrozenPct": 0.65 }, "signature": { "vsFrozenPct": 0.65 } } }
-                ],
-                "versions": [
-                  {
-                    "id": "break_the_ice", "name": "Break the Ice",
-                    "text": "Your first Fire or key 5 spell on a frozen enemy deals {attack.thaw.pct%} more damage, but thaws it.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "attack": { "vsFrozenPct": null, "thaw": { "pct": 4 } },
-                          "signature": { "vsFrozenPct": null, "thaw": { "pct": 4 } }
-                        }
-                      },
-                      { "abilities": { "attack": { "thaw": { "pct": 5.5 } }, "signature": { "thaw": { "pct": 5.5 } } } },
-                      { "abilities": { "attack": { "thaw": { "pct": 9 } }, "signature": { "thaw": { "pct": 9 } } } }
-                    ]
-                  },
-                  {
-                    "id": "deep_freeze", "name": "Deep Freeze",
-                    "text": "Enemies stay frozen {freezing.longerPct%} longer, and every hit you land keeps them frozen a little longer still. You deal {attack.vsFrozenPct%} more damage to them.",
-                    "levels": [
-                      {
-                        "abilities": { "attack": { "vsFrozenPct": 0.85 }, "signature": { "vsFrozenPct": 0.85 } },
-                        "passives": { "freezing": { "longerPct": 0.4, "perHit": 0.2 } }
-                      },
-                      {
-                        "abilities": { "attack": { "vsFrozenPct": 1.05 }, "signature": { "vsFrozenPct": 1.05 } },
-                        "passives": { "freezing": { "longerPct": 0.6, "perHit": 0.25 } }
-                      },
-                      {
-                        "abilities": { "attack": { "vsFrozenPct": 1.4 }, "signature": { "vsFrozenPct": 1.4 } },
-                        "passives": { "freezing": { "longerPct": 1, "perHit": 0.3 } }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": "glacial_nova", "name": "Glacial Nova", "icon": "glacialNova", "needs": 1, "claims": "signature",
-                "text": "Your key 5 spell becomes a burst of ice. It deals {signature.damage} damage to everyone around you, freezes them for {signature.freeze.seconds} seconds, interrupts their casts, and gives you a brief Ward.",
+                "id": "ring_of_ice", "name": "Ring of Ice", "icon": "ringOfIce", "row": 0,
+                "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage and freezes them for {iceRing.freeze.seconds} seconds. Ready again after {iceRing.wait} seconds.",
                 "levels": [
                   {
-                    "abilities": {
-                      "signature": {
-                        "name": "Glacial Nova", "kind": "burst", "icon": "glacialNova", "color": "#7ecdf2", "damage": 28,
-                        "wardenDamage": 20, "cooldown": 12, "range": 4.5, "radius": 4.5, "interrupts": true,
-                        "freeze": { "seconds": 3.5, "warden": 2.5 }, "wardSeconds": 1.5, "windup": 0.14, "recovery": 0.52,
-                        "clip": "Spellcast_Raise", "clipSpeed": 3.4, "sound": "glacial-nova"
+                    "passives": {
+                      "iceRing": {
+                        "damage": 30, "wardenDamage": 18, "reach": 3, "radius": 4.5, "wait": 9,
+                        "freeze": { "seconds": 2, "warden": 0.4 }
                       }
                     }
                   },
-                  { "abilities": { "signature": { "damage": 38, "wardenDamage": 27, "radius": 5, "range": 5, "freeze": { "seconds": 4 } } } }
+                  { "passives": { "iceRing": { "damage": 60, "wardenDamage": 36, "wait": 6 } } }
                 ],
                 "versions": [
                   {
-                    "id": "ice_block", "name": "Ice Block",
-                    "text": "You turn to ice for {signature.shell.seconds} seconds. You cannot walk, but nothing can hurt you, and you heal {signature.shell.healPct%} of your vitality. Then the nova goes off for {signature.damage} damage.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "signature": {
-                            "name": "Ice Block", "shell": { "seconds": 3, "healPct": 0.18 }, "wardSeconds": null, "damage": 80,
-                            "wardenDamage": 58
-                          }
-                        }
-                      },
-                      {
-                        "abilities": { "signature": { "shell": { "healPct": 0.26 }, "damage": 110, "wardenDamage": 79, "radius": 5.4, "range": 5.4 } }
-                      },
-                      {
-                        "abilities": {
-                          "signature": {
-                            "shell": { "healPct": 0.4 }, "damage": 170, "wardenDamage": 122, "radius": 6.2, "range": 6.2,
-                            "freeze": { "seconds": 5, "warden": 3 }
-                          }
-                        }
-                      }
-                    ]
+                    "id": "never_alone", "name": "Again and Again",
+                    "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage and freezes them for {iceRing.freeze.seconds} seconds. Ready again after only {iceRing.wait} seconds.",
+                    "levels": [{ "passives": { "iceRing": { "wait": 2.8, "damage": 64, "wardenDamage": 38 } } }]
                   },
                   {
-                    "id": "frost_bomb", "name": "Frost Bomb",
-                    "text": "The nova goes off at your target instead of around you. It deals {signature.damage} damage and freezes everyone within {signature.radius} metres for {signature.freeze.seconds} seconds.",
+                    "id": "garden_of_ice", "name": "Garden of Ice",
+                    "text": "When somebody comes close, huge spikes of ice shoot up around you. They hit everyone within {iceRing.radius} metres for {iceRing.damage} damage and freeze them for {iceRing.freeze.seconds} seconds. Ready again after {iceRing.wait} seconds.",
                     "levels": [
                       {
-                        "abilities": {
-                          "signature": {
-                            "name": "Frost Bomb", "look": "frostBomb", "kind": "blast", "range": 9.5, "wardSeconds": null,
-                            "damage": 56, "wardenDamage": 40, "radius": 4.2
-                          }
+                        "passives": {
+                          "iceRing": { "damage": 170, "wardenDamage": 102, "radius": 6.5, "freeze": { "seconds": 3 } }
                         }
-                      },
-                      { "abilities": { "signature": { "damage": 74, "wardenDamage": 53, "radius": 4.7, "freeze": { "seconds": 4.5 } } } },
-                      {
-                        "abilities": { "signature": { "damage": 110, "wardenDamage": 79, "radius": 5.6, "freeze": { "seconds": 5.5, "warden": 3 } } }
                       }
                     ]
                   }
                 ]
               },
               {
-                "id": "blizzard", "name": "Blizzard", "icon": "blizzard", "needs": 2,
-                "text": "A snowstorm slows everyone inside it and deals {skill2.damage/s} damage a second, for {skill2.seconds} seconds.",
+                "id": "ice_armor", "name": "Ice Armor", "icon": "iceArmor", "row": 0,
+                "text": "Every enemy who hits you freezes solid on the spot, for {iceArmor.freeze.seconds} seconds.",
+                "levels": [
+                  { "passives": { "iceArmor": { "freeze": { "seconds": 1.5, "warden": 0.3 } } } },
+                  { "passives": { "iceArmor": { "freeze": { "seconds": 2.4, "warden": 0.4 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "thick_ice", "name": "Thick Ice",
+                    "text": "Every enemy who hits you freezes solid on the spot, for {iceArmor.freeze.seconds} seconds, and every hit against you is {iceArmor.pct%} weaker.",
+                    "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 3 }, "pct": 0.3 } } }]
+                  },
+                  {
+                    "id": "cold_shock", "name": "Cold Shock",
+                    "text": "Every enemy who hits you freezes solid on the spot, together with everyone within {iceArmor.radius} metres of it, for {iceArmor.freeze.seconds} seconds.",
+                    "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 3, "warden": 0.6 }, "radius": 4 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "blizzard", "name": "Blizzard", "icon": "blizzard", "row": 0,
+                "text": "A storm of ice circles you for {skill2.seconds} seconds. Nobody can walk through it. Whoever is in it takes {skill2.damage/s} damage a second and freezes again and again. Ready again after {skill2.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill2": {
-                        "name": "Blizzard", "kind": "zone", "at": "target", "icon": "blizzard", "color": "#9fdcff", "damage": 7,
-                        "wardenDamage": 5, "seconds": 5, "radius": 3.8, "every": 0.5, "slowSeconds": 0.8, "cooldown": 14,
-                        "range": 9, "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 4.3,
-                        "sound": "blizzard"
+                        "name": "Blizzard", "kind": "zone", "icon": "blizzard", "color": "#a8dcff", "at": "hero",
+                        "follow": "hero", "damage": 9, "wardenDamage": 5, "radius": 4.5, "seconds": 6, "every": 0.5, "push": 4.5,
+                        "chill": { "after": 1, "seconds": 1.3, "warden": 0.25 }, "cooldown": 22, "range": 0, "windup": 0.24,
+                        "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "blizzard"
                       }
                     }
                   },
-                  { "abilities": { "skill2": { "damage": 9, "wardenDamage": 6.5, "seconds": 6, "radius": 4.2 } } }
+                  { "abilities": { "skill2": { "damage": 16, "wardenDamage": 10, "cooldown": 19 } } }
                 ],
                 "versions": [
                   {
-                    "id": "eye_of_the_storm", "name": "Eye of the Storm",
-                    "text": "The storm stays around you for {skill2.seconds} seconds. It slows everyone near, deals {skill2.damage/s} damage a second, and you take {skill2.shelterPct%} less damage inside it.",
+                    "id": "polar_night", "name": "Polar Night",
+                    "text": "A storm of ice circles you for {skill2.seconds} seconds, {skill2.radius} metres to every side. Nobody can walk through it. Whoever is in it takes {skill2.damage/s} damage a second and freezes again and again.",
+                    "levels": [{ "abilities": { "skill2": { "seconds": 9, "radius": 7, "damage": 20, "wardenDamage": 12 } } }]
+                  },
+                  {
+                    "id": "razor_ice", "name": "Razor Ice",
+                    "text": "A storm of ice as sharp as knives circles you for {skill2.seconds} seconds. Nobody can walk through it. Whoever is in it takes {skill2.damage/s} damage a second and freezes again and again.",
+                    "levels": [{ "abilities": { "skill2": { "damage": 40, "wardenDamage": 24 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "cracks", "name": "Cracks", "icon": "cracks", "row": 1, "onlyWith": [],
+                "text": "After every shard, {cracks.splinters} splinters fly at the same enemy for {cracks.damage} damage each. Every hit on a frozen enemy cracks the ice, and every crack makes it shatter {cracks.pct%} harder.",
+                "levels": [
+                  { "style": { "cracks": { "damage": 4, "wardenDamage": 2.4, "splinters": 2, "pct": 0.25, "most": 8 } } },
+                  { "style": { "cracks": { "damage": 5, "wardenDamage": 3.0, "splinters": 3, "pct": 0.3 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "spider_web", "name": "Like Glass",
+                    "text": "After every shard, {cracks.splinters} splinters fly at the same enemy for {cracks.damage} damage each. Every hit on a frozen enemy cracks the ice, and every crack makes it shatter {cracks.pct%} harder.",
+                    "levels": [{ "style": { "cracks": { "pct": 0.6 } } }]
+                  },
+                  {
+                    "id": "hailstorm", "name": "Hail",
+                    "text": "After every shard, {cracks.splinters} splinters fly at the same enemy for {cracks.damage} damage each. Every hit on a frozen enemy cracks the ice, and every crack makes it shatter {cracks.pct%} harder.",
+                    "levels": [{ "style": { "cracks": { "damage": 9, "wardenDamage": 5, "splinters": 6, "most": 12 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "frostbite", "name": "Frostbite", "icon": "frostbite", "row": 1,
+                "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker.",
+                "levels": [{ "passives": { "frostbite": { "pct": 0.3 } } }, { "passives": { "frostbite": { "pct": 0.42 } } }],
+                "versions": [
+                  {
+                    "id": "numb_hands", "name": "Numb Hands",
+                    "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker.",
+                    "levels": [{ "passives": { "frostbite": { "pct": 0.65 } } }]
+                  },
+                  {
+                    "id": "stiff_joints", "name": "Stiff Joints",
+                    "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker, and move and strike {frostbite.slowerPct%} slower.",
+                    "levels": [{ "passives": { "frostbite": { "pct": 0.45, "slowerPct": 0.4 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "colder", "name": "Colder and Colder", "icon": "colder", "row": 1,
+                "text": "The longer a fight lasts, the slower everyone gets: up to {colder.pct%} after {colder.seconds} seconds. From then on, all of them freeze every {colder.every} seconds.",
+                "levels": [
+                  {
+                    "passives": {
+                      "colder": { "pct": 0.3, "seconds": 12, "every": 9, "freeze": { "seconds": 1.2, "warden": 0.3 } }
+                    }
+                  },
+                  { "passives": { "colder": { "pct": 0.4, "seconds": 9, "every": 7 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "ice_age", "name": "Ice Age",
+                    "text": "The longer a fight lasts, the slower everyone gets: up to {colder.pct%} after {colder.seconds} seconds. From then on, all of them freeze every {colder.every} seconds.",
+                    "levels": [{ "passives": { "colder": { "pct": 0.62, "seconds": 6 } } }]
+                  },
+                  {
+                    "id": "heartbeat", "name": "Cold Snap",
+                    "text": "The longer a fight lasts, the slower everyone gets: up to {colder.pct%} after {colder.seconds} seconds. From then on, all of them freeze every {colder.every} seconds, for {colder.freeze.seconds} seconds.",
+                    "levels": [
+                      { "passives": { "colder": { "every": 4, "seconds": 6, "freeze": { "seconds": 2, "warden": 0.5 } } } }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "clean_break", "name": "Clean Break", "icon": "cleanBreak", "row": 2, "onlyWith": [],
+                "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
+                "levels": [
+                  { "style": { "cleanBreak": { "below": 0.5, "times": 1.5 } } },
+                  { "style": { "cleanBreak": { "below": 0.62, "times": 1.8 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "one_touch", "name": "One Touch",
+                    "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
+                    "levels": [{ "style": { "cleanBreak": { "below": 0.95, "times": 2 } } }]
+                  },
+                  {
+                    "id": "the_bigger", "name": "The Bigger They Are",
+                    "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
+                    "levels": [{ "style": { "cleanBreak": { "times": 3.2 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "ice_golem", "name": "Ice Golem", "icon": "iceGolem", "row": 2,
+                "text": "A golem of ice walks in front of you and takes the blows meant for you. It hits for {iceGolem.damage} damage and freezes whoever it hits for {iceGolem.freeze.seconds} seconds. It stands up again after every fight.",
+                "levels": [
+                  {
+                    "companions": ["iceGolem"],
+                    "companionStats": {
+                      "iceGolem": { "damage": 16, "wardenDamage": 10, "freeze": { "seconds": 1.4, "warden": 0.3 } }
+                    }
+                  },
+                  { "companionStats": { "iceGolem": { "damage": 28, "wardenDamage": 17, "maxHpPct": 0.5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "ice_giant", "name": "Ice Giant",
+                    "text": "A giant of ice walks in front of you and takes the blows meant for you. It has twice the health, hits for {iceGolem.damage} damage, and freezes whoever it hits for {iceGolem.freeze.seconds} seconds.",
                     "levels": [
                       {
-                        "abilities": {
-                          "skill2": {
-                            "look": "eyeOfTheStorm", "at": "hero", "follow": "hero", "range": 0, "damage": 11, "wardenDamage": 8,
-                            "seconds": 8, "shelterPct": 0.2
+                        "companionStats": {
+                          "iceGolem": {
+                            "damage": 62, "wardenDamage": 37, "maxHpPct": 1.8, "height": 2.9, "freeze": { "seconds": 2 }
                           }
                         }
-                      },
-                      { "abilities": { "skill2": { "damage": 14, "wardenDamage": 10, "seconds": 9, "radius": 4.6, "shelterPct": 0.28 } } },
-                      { "abilities": { "skill2": { "damage": 20, "wardenDamage": 14, "seconds": 11, "radius": 5.4, "shelterPct": 0.4 } } }
+                      }
                     ]
                   },
                   {
-                    "id": "whiteout", "name": "Whiteout",
-                    "text": "The storm deals {skill2.damage/s} damage a second for {skill2.seconds} seconds. Whoever stays in it for {skill2.chill.after} seconds freezes solid for {skill2.chill.seconds} seconds.",
+                    "id": "two_golems", "name": "Two of Them",
+                    "text": "Two golems of ice walk in front of you and take the blows meant for you. Each hits for {iceGolem.damage} damage and freezes whoever it hits for {iceGolem.freeze.seconds} seconds.",
                     "levels": [
                       {
-                        "abilities": {
-                          "skill2": {
-                            "damage": 11, "wardenDamage": 8, "seconds": 7, "radius": 4.5,
-                            "chill": { "after": 2, "seconds": 2.5, "warden": 1.2 }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill2": { "damage": 13, "wardenDamage": 9.5, "seconds": 8, "radius": 5, "chill": { "after": 1.5, "seconds": 3 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "skill2": {
-                            "damage": 18, "wardenDamage": 13, "seconds": 9, "radius": 5.8,
-                            "chill": { "after": 1, "seconds": 4, "warden": 1.6 }
+                        "companions": ["secondGolem"],
+                        "companionStats": {
+                          "iceGolem": { "damage": 30, "wardenDamage": 18 },
+                          "secondGolem": {
+                            "damage": 30, "wardenDamage": 18, "maxHpPct": 0.5, "freeze": { "seconds": 1.4, "warden": 0.3 }
                           }
                         }
                       }
@@ -2376,72 +2495,50 @@
                 ]
               },
               {
-                "id": "cold_snap", "name": "Cold Snap", "icon": "coldSnap", "needs": 3,
-                "text": "Frostbolt also freezes enemies within {interrupt.splash.radius} metres of its target.",
+                "id": "block_of_ice", "name": "Block of Ice", "icon": "blockOfIce", "row": 2,
+                "text": "When you have less than {block.below%} of your health left, ice closes around you for {block.seconds} seconds. Nothing gets in, and you get {block.healPct%} of your health back. It comes even if the blow would kill you, once in every fight.",
                 "levels": [
-                  { "abilities": { "interrupt": { "splash": { "pct": 0.6, "radius": 2.8, "statuses": true } } } },
-                  { "abilities": { "interrupt": { "damage": 16, "wardenDamage": 12, "splash": { "pct": 0.7, "radius": 3.5 } } } }
+                  { "passives": { "block": { "below": 0.35, "seconds": 3, "healPct": 0.35 } } },
+                  { "passives": { "block": { "healPct": 0.55 } } }
                 ],
                 "versions": [
                   {
-                    "id": "ice_prison", "name": "Ice Prison",
-                    "text": "Frostbolt freezes only its target, but for {interrupt.freeze.seconds} seconds, and it takes {interrupt.expose.pct%} more damage from everything for as long.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "interrupt": {
-                            "splash": null, "damage": 30, "wardenDamage": 22, "freeze": { "seconds": 12, "warden": 5 },
-                            "expose": { "pct": 0.35, "seconds": 12, "warden": 6 }
-                          }
-                        }
-                      },
-                      { "abilities": { "interrupt": { "damage": 42, "wardenDamage": 30, "expose": { "pct": 0.5 } } } },
-                      { "abilities": { "interrupt": { "damage": 64, "wardenDamage": 46, "expose": { "pct": 0.8 } } } }
-                    ]
+                    "id": "deep_sleep", "name": "Winter Sleep",
+                    "text": "When you have less than {block.below%} of your health left, ice closes around you for {block.seconds} seconds. Nothing gets in, and you get {block.healPct%} of your health back. It comes even if the blow would kill you, once in every fight.",
+                    "levels": [{ "passives": { "block": { "seconds": 5, "healPct": 1 } } }]
                   },
                   {
-                    "id": "two_bolts", "name": "Two Bolts",
-                    "text": "You can cast Frostbolt twice before it has to recharge. It deals {interrupt.damage} damage and freezes everyone within {interrupt.splash.radius} metres.",
-                    "levels": [
-                      { "abilities": { "interrupt": { "charges": 2, "damage": 22, "wardenDamage": 16, "splash": { "pct": 0.8, "radius": 3.8 } } } },
-                      { "abilities": { "interrupt": { "damage": 30, "wardenDamage": 22, "splash": { "pct": 0.9, "radius": 4.3 } } } },
-                      { "abilities": { "interrupt": { "damage": 44, "wardenDamage": 32, "splash": { "pct": 1, "radius": 5.2 } } } }
-                    ]
-                  }
-                ]
-              },
-              {
-                "id": "icy_death", "name": "Icy Death", "icon": "icyDeath", "needs": 4,
-                "text": "A frozen enemy bursts when it dies and deals {icyDeath.damage} damage to everyone within {icyDeath.radius} metres.",
-                "levels": [
-                  { "passives": { "icyDeath": { "damage": 45, "radius": 3.6 } } },
-                  { "passives": { "icyDeath": { "damage": 65, "radius": 4 } } }
-                ],
-                "versions": [
-                  {
-                    "id": "cold_spreads", "name": "Cold Spreads",
-                    "text": "A frozen enemy bursts when it dies, deals {icyDeath.damage} damage to everyone close by, and freezes them for {icyDeath.freeze.seconds} seconds, so one kill can lead to the next.",
-                    "levels": [
-                      { "passives": { "icyDeath": { "damage": 80, "radius": 4.3, "freeze": { "seconds": 2.5, "warden": 1.2 } } } },
-                      { "passives": { "icyDeath": { "damage": 105, "radius": 4.8, "freeze": { "seconds": 3 } } } },
-                      { "passives": { "icyDeath": { "damage": 160, "radius": 5.8, "freeze": { "seconds": 4, "warden": 1.6 } } } }
-                    ]
-                  },
-                  {
-                    "id": "cold_harvest", "name": "Cold Harvest",
-                    "text": "A frozen enemy bursts when it dies and deals {icyDeath.damage} damage to everyone close by. Every burst heals {icyDeath.healPct%} of your vitality and makes your abilities ready {icyDeath.soonerSeconds} seconds sooner.",
-                    "levels": [
-                      { "passives": { "icyDeath": { "damage": 80, "radius": 4.3, "healPct": 0.06, "soonerSeconds": 1 } } },
-                      { "passives": { "icyDeath": { "damage": 105, "radius": 4.8, "healPct": 0.08, "soonerSeconds": 1.5 } } },
-                      { "passives": { "icyDeath": { "damage": 160, "radius": 5.4, "healPct": 0.12, "soonerSeconds": 2.5 } } }
-                    ]
+                    "id": "burst_of_cold", "name": "All of You, Too",
+                    "text": "When you have less than {block.below%} of your health left, ice closes around you for {block.seconds} seconds, and you get {block.healPct%} of your health back. Everyone in the room freezes for {block.freeze.seconds} seconds. It comes even if the blow would kill you, once in every fight.",
+                    "levels": [{ "passives": { "block": { "healPct": 0.65, "freeze": { "seconds": 5, "warden": 1.5 } } } }]
                   }
                 ]
               }
             ]
           },
           {
-            "name": "Arcane",
+            "name": "Time",
+            "style": {
+              "name": "Time",
+              "text": "Pulse, pulse, Rewind. A pulse hits for {moves.pulse1.damage} damage. Rewind hits everyone in the room for {moves.rewind.damage}, and all the damage you did to them in the last {moves.rewind.seconds} seconds happens again, in one moment.",
+              "moves": {
+                "pulse1": {
+                  "at": 1, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+                  "damage": 22, "wardenDamage": 13
+                },
+                "pulse2": {
+                  "at": 2, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
+                  "damage": 22, "wardenDamage": 13
+                },
+                "rewind": {
+                  "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 32,
+                  "wardenDamage": 19, "seconds": 4, "cooldown": 0.75, "range": 9, "windup": 0.28, "recovery": 0.55,
+                  "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
+                }
+              }
+            },
             "ultimate": {
               "id": "timeStop", "name": "Time Stop", "short": "Time Stop", "icon": "timeStop", "color": "#c9a2ff",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
@@ -2451,181 +2548,184 @@
             },
             "skills": [
               {
-                "id": "clear_mind", "name": "Clear Mind", "icon": "clearMind",
-                "text": "All your abilities are ready {cooldownPct%} sooner.",
-                "levels": [{ "passives": { "cooldownPct": 0.14 } }, { "passives": { "cooldownPct": 0.2 } }],
+                "id": "echo", "name": "Echo", "icon": "echo", "row": 0,
+                "text": "One spell in {echo.every} casts itself again, for free.",
+                "levels": [{ "passives": { "echo": { "every": 4, "pct": 1 } } }, { "passives": { "echo": { "every": 3 } } }],
                 "versions": [
                   {
-                    "id": "flow", "name": "Flow",
-                    "text": "Your abilities are ready {cooldownPct%} sooner. Every time you use a different one than the last, you deal {flow.pct%} more damage, up to {flow.max} times. It fades after {flow.seconds} seconds of using the same one.",
-                    "levels": [
-                      { "passives": { "cooldownPct": 0.24, "flow": { "pct": 0.07, "max": 5, "seconds": 6 } } },
-                      { "passives": { "cooldownPct": 0.27, "flow": { "pct": 0.09, "max": 6, "seconds": 7 } } },
-                      { "passives": { "cooldownPct": 0.32, "flow": { "pct": 0.13, "max": 8, "seconds": 8 } } }
-                    ]
+                    "id": "every_other", "name": "Every Other Spell",
+                    "text": "Every other spell casts itself again, for free.",
+                    "levels": [{ "passives": { "echo": { "every": 2 } } }]
                   },
                   {
-                    "id": "second_wind", "name": "Second Wind",
-                    "text": "Your abilities are ready {cooldownPct%} sooner. {secondWind.every|Every kill|Every second kill|Every third kill} makes the ability with the longest wait ready at once.",
-                    "levels": [
-                      { "passives": { "cooldownPct": 0.26, "secondWind": { "every": 2 } } },
-                      { "passives": { "cooldownPct": 0.32, "secondWind": { "every": 1 } } },
-                      { "passives": { "cooldownPct": 0.42, "secondWind": { "every": 1 } } }
-                    ]
+                    "id": "louder", "name": "Louder",
+                    "text": "One spell in {echo.every} casts itself again, for free, and hits {echo.pct} times as hard as the first time.",
+                    "levels": [{ "passives": { "echo": { "pct": 2.5 } } }]
                   }
                 ]
               },
               {
-                "id": "gravity_well", "name": "Gravity Well", "icon": "gravityWell", "needs": 1, "claims": "signature",
-                "text": "Your key 5 spell pulls enemies in from {signature.radius} metres and bursts for {signature.finale.damage} damage.",
-                "levels": [
-                  { "abilities": { "signature": { "radius": 5, "finale": { "damage": 66, "wardenDamage": 48, "radius": 3.4 } } } },
-                  { "abilities": { "signature": { "radius": 5.5, "finale": { "damage": 84, "wardenDamage": 60, "radius": 3.6 } } } }
-                ],
+                "id": "undo", "name": "Undo", "icon": "undo", "row": 0, "onlyWith": ["fast_forward"],
+                "text": "Rewind also gives you back {rewind.undoPct%} of the health you lost in the last few seconds.",
+                "levels": [{ "passives": { "rewind": { "undoPct": 0.5 } } }, { "passives": { "rewind": { "undoPct": 0.8 } } }],
                 "versions": [
                   {
-                    "id": "black_hole", "name": "Black Hole",
-                    "text": "You can cast it {signature.range} metres away. It pulls enemies in from {signature.radius} metres, holds them there for {signature.seconds} seconds, and bursts for {signature.finale.damage} damage.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "signature": {
-                            "name": "Black Hole", "range": 11, "radius": 7, "seconds": 2.6, "pull": 7, "holds": true,
-                            "finale": { "damage": 100, "wardenDamage": 72, "radius": 3.8 }
-                          }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "range": 12, "radius": 8, "seconds": 3.1, "finale": { "damage": 130, "wardenDamage": 94, "radius": 4 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "range": 13, "radius": 9.5, "seconds": 4, "finale": { "damage": 200, "wardenDamage": 144, "radius": 4.6 } }
-                        }
-                      }
-                    ]
+                    "id": "good_as_new", "name": "Good as New",
+                    "text": "Rewind gives you back all of the health you lost in the last few seconds, and {rewind.healPct%} of your health on top.",
+                    "levels": [{ "passives": { "rewind": { "undoPct": 1, "healPct": 0.06 } } }]
                   },
                   {
-                    "id": "collapse", "name": "Collapse",
-                    "text": "It pulls enemies in from {signature.radius} metres and bursts for {signature.finale.damage} damage, and {signature.finale.perEnemyPct%} more for every enemy it caught beyond the first.",
-                    "levels": [
-                      {
-                        "abilities": {
-                          "signature": { "radius": 5.8, "finale": { "damage": 110, "wardenDamage": 79, "radius": 3.8, "perEnemyPct": 0.3 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "radius": 6.2, "finale": { "damage": 145, "wardenDamage": 104, "radius": 4, "perEnemyPct": 0.4 } }
-                        }
-                      },
-                      {
-                        "abilities": {
-                          "signature": { "radius": 7, "finale": { "damage": 220, "wardenDamage": 158, "radius": 4.6, "perEnemyPct": 0.6 } }
-                        }
-                      }
-                    ]
+                    "id": "give_it_back", "name": "Have It Back",
+                    "text": "Rewind gives you back all of the health you lost in the last few seconds, and hits everyone in the room for {rewind.paybackPct} times as much.",
+                    "levels": [{ "passives": { "rewind": { "undoPct": 1, "paybackPct": 3 } } }]
                   }
                 ]
               },
               {
-                "id": "blink", "name": "Blink", "icon": "blink", "needs": 2,
-                "text": "Jump {skill3.distance} metres away and leave a mirror image that enemies attack for {skill3.image.seconds} seconds. Ready again after {skill3.cooldown} seconds.",
+                "id": "fast_forward", "name": "Fast Forward", "icon": "fastForward", "row": 0,
+                "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once. Ready again after {skill3.cooldown} seconds.",
                 "levels": [
                   {
                     "abilities": {
                       "skill3": {
-                        "name": "Blink", "kind": "blink", "icon": "blink", "color": "#c9a6ff", "distance": 6,
-                        "image": { "kind": "image", "seconds": 5 }, "cooldown": 11, "range": 0, "windup": 0.08, "recovery": 0.26,
-                        "clip": "Spellcasting", "clipSpeed": 2.4, "sound": "blink"
+                        "name": "Fast Forward", "short": "Forward", "kind": "forward", "icon": "fastForward", "color": "#d9b8ff",
+                        "seconds": 5, "hastePct": 3, "repeats": 1, "cooldown": 24, "range": 0, "windup": 0.14, "recovery": 0.25,
+                        "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "fast-forward"
                       }
-                    },
-                    "companions": ["image"]
+                    }
                   },
-                  {
-                    "abilities": { "skill3": { "distance": 7, "image": { "seconds": 6 }, "cooldown": 10 } },
-                    "companionStats": { "image": { "maxHpPct": 0.3 } }
-                  }
+                  { "abilities": { "skill3": { "seconds": 6, "cooldown": 19 } } }
                 ],
                 "versions": [
                   {
-                    "id": "exploding_image", "name": "Exploding Image",
-                    "text": "Jump away and leave a mirror image for {skill3.image.seconds} seconds. When it is destroyed or its time runs out, it explodes for {skill3.image.burst.damage} damage. Ready again after {skill3.cooldown} seconds.",
-                    "levels": [
-                      { "abilities": { "skill3": { "image": { "burst": { "damage": 80, "radius": 3.6 } }, "cooldown": 9 } } },
-                      { "abilities": { "skill3": { "image": { "burst": { "damage": 115, "radius": 4 } }, "cooldown": 8 } } },
-                      { "abilities": { "skill3": { "image": { "burst": { "damage": 190, "radius": 4.8 } }, "cooldown": 6.5 } } }
-                    ]
+                    "id": "longer_day", "name": "Longer Day",
+                    "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once.",
+                    "levels": [{ "abilities": { "skill3": { "seconds": 10 } } }]
                   },
                   {
-                    "id": "mirror_caster", "name": "Mirror Caster",
-                    "text": "Jump away and leave a mirror image for {skill3.image.seconds} seconds. Whenever you cast Fire, it casts Fire too, at {skill3.image.castPct%} strength. Ready again after {skill3.cooldown} seconds.",
-                    "levels": [
-                      {
-                        "abilities": { "skill3": { "image": { "seconds": 8, "castPct": 0.5 }, "cooldown": 10 } },
-                        "companionStats": { "image": { "maxHpPct": 0.6 } }
-                      },
-                      { "abilities": { "skill3": { "image": { "seconds": 9, "castPct": 0.65 } } }, "companionStats": { "image": { "maxHpPct": 1 } } },
-                      {
-                        "abilities": { "skill3": { "image": { "seconds": 11, "castPct": 1 }, "cooldown": 9 } },
-                        "companionStats": { "image": { "maxHpPct": 1.6 } }
-                      }
-                    ]
+                    "id": "double_time", "name": "Double Time",
+                    "text": "For {skill3.seconds} seconds you cast four times as fast. At the end, a Rewind repeats all of it at once, {skill3.repeats|once|twice} over.",
+                    "levels": [{ "abilities": { "skill3": { "repeats": 2, "cooldown": 17 } } }]
                   }
                 ]
               },
               {
-                "id": "unstable_ward", "name": "Unstable Ward", "icon": "unstableWard", "needs": 3,
-                "text": "When Ward ends, it bursts for {wardBurst.damage} damage and throws enemies back.",
+                "id": "slow_world", "name": "Slow World", "icon": "slowWorld", "row": 1,
+                "text": "Everyone within {slowWorld.radius} metres of you moves and strikes {slowWorld.pct%} slower, always.",
                 "levels": [
-                  { "passives": { "wardBurst": { "damage": 40, "radius": 4.5, "push": 3 } } },
-                  { "passives": { "wardBurst": { "damage": 60, "radius": 5, "push": 3.5 } } }
+                  { "passives": { "slowWorld": { "pct": 0.25, "radius": 6 } } },
+                  { "passives": { "slowWorld": { "pct": 0.35 } } }
                 ],
                 "versions": [
                   {
-                    "id": "stored_pain", "name": "Stored Pain",
-                    "text": "When Ward ends, it bursts for {wardBurst.damage} damage, and {wardBurst.perBlowPct%} more for every blow it took, up to {wardBurst.mostBlows}.",
-                    "levels": [
-                      { "passives": { "wardBurst": { "damage": 80, "radius": 5.2, "perBlowPct": 0.3, "mostBlows": 8 } } },
-                      { "passives": { "wardBurst": { "damage": 100, "radius": 5.6, "perBlowPct": 0.4 } } },
-                      { "passives": { "wardBurst": { "damage": 140, "radius": 6.4, "perBlowPct": 0.6 } } }
-                    ]
+                    "id": "like_honey", "name": "Like Honey",
+                    "text": "Everyone within {slowWorld.radius} metres of you moves and strikes {slowWorld.pct%} slower, always.",
+                    "levels": [{ "passives": { "slowWorld": { "pct": 0.55 } } }]
                   },
                   {
-                    "id": "arcane_shell", "name": "Arcane Shell",
-                    "text": "Ward no longer bursts. Whoever hits it is struck back at once for {riposte.damage} damage, however far away.",
+                    "id": "all_of_them", "name": "The Whole World",
+                    "text": "Everyone in the room moves and strikes {slowWorld.pct%} slower, always.",
+                    "levels": [{ "passives": { "slowWorld": { "pct": 0.42, "radius": 40 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "stand_still", "name": "Stand Still", "icon": "standStill", "row": 1, "onlyWith": ["fast_forward"],
+                "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds.",
+                "levels": [
+                  { "passives": { "rewind": { "still": { "seconds": 0.8, "warden": 0.25 } } } },
+                  { "passives": { "rewind": { "still": { "seconds": 1.2, "warden": 0.35 } } } }
+                ],
+                "versions": [
+                  {
+                    "id": "long_moment", "name": "A Long Moment",
+                    "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds.",
+                    "levels": [{ "passives": { "rewind": { "still": { "seconds": 2.4, "warden": 0.6 } } } }]
+                  },
+                  {
+                    "id": "easy_target", "name": "Easy Targets",
+                    "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds and takes {rewind.expose.pct%} more damage for {rewind.expose.seconds}.",
                     "levels": [
-                      { "passives": { "wardBurst": null, "riposte": { "damage": 70, "reach": 20 } } },
-                      { "passives": { "riposte": { "damage": 105 } } },
-                      { "passives": { "riposte": { "damage": 190 } } }
+                      {
+                        "passives": {
+                          "rewind": { "still": { "seconds": 1.4 }, "expose": { "pct": 0.35, "seconds": 3, "warden": 3 } }
+                        }
+                      }
                     ]
                   }
                 ]
               },
               {
-                "id": "echo", "name": "Echo", "icon": "echo", "needs": 4,
-                "text": "{echo.every|Every|Every second|Every third|Every fourth} spell is cast a second time by itself.",
-                "levels": [{ "passives": { "echo": { "every": 4, "pct": 1 } } }, { "passives": { "echo": { "every": 3 } } }],
+                "id": "borrowed_time", "name": "Borrowed Time", "icon": "borrowedTime", "row": 1,
+                "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
+                "levels": [{ "passives": { "borrowed": { "seconds": 1.5 } } }, { "passives": { "borrowed": { "seconds": 2.5 } } }],
                 "versions": [
                   {
-                    "id": "big_echo", "name": "Big Echo",
-                    "text": "Only your spells on keys 5 to 8 echo, but they do it every single time, at {echo.pct%} strength.",
-                    "levels": [
-                      { "passives": { "echo": { "every": 1, "pct": 0.8, "big": true } } },
-                      { "passives": { "echo": { "pct": 1 } } },
-                      { "passives": { "echo": { "pct": 1.5 } } }
-                    ]
+                    "id": "never_wait", "name": "Never Wait",
+                    "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
+                    "levels": [{ "passives": { "borrowed": { "seconds": 6 } } }]
                   },
                   {
-                    "id": "your_double", "name": "Your Double",
-                    "text": "Your key 5 spell calls a copy of you for {double.seconds} seconds. It casts everything you cast, at {double.pct%} strength. It can come again after {double.wait} seconds.",
-                    "levels": [
-                      { "passives": { "echo": null, "double": { "seconds": 12, "pct": 0.7, "wait": 36 } }, "companions": ["double"] },
-                      { "passives": { "double": { "pct": 0.95, "wait": 32 } } },
-                      { "passives": { "double": { "seconds": 15, "pct": 1.4, "wait": 26 } } }
-                    ]
+                    "id": "stolen_years", "name": "Their Best Years",
+                    "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
+                    "levels": [{ "passives": { "borrowed": { "seconds": 3, "healPct": 0.06 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "long_memory", "name": "Long Memory", "icon": "longMemory", "row": 2, "onlyWith": ["fast_forward"],
+                "text": "Rewind remembers {rewind.moreSeconds} seconds more, so it repeats that much more.",
+                "levels": [{ "passives": { "rewind": { "moreSeconds": 4 } } }, { "passives": { "rewind": { "moreSeconds": 7 } } }],
+                "versions": [
+                  {
+                    "id": "never_forgets", "name": "Never Forgets",
+                    "text": "Rewind remembers {rewind.moreSeconds} seconds more, so it repeats that much more.",
+                    "levels": [{ "passives": { "rewind": { "moreSeconds": 12 } } }]
+                  },
+                  {
+                    "id": "better_and_better", "name": "Better in Memory",
+                    "text": "Rewind remembers {rewind.moreSeconds} seconds more, and everything hits {rewind.harderPct%} harder the second time.",
+                    "levels": [{ "passives": { "rewind": { "harderPct": 0.7 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "stolen_time", "name": "Stolen Time", "icon": "stolenTime", "row": 2,
+                "text": "Every enemy within {stolen.radius} metres makes you {stolen.pct%} faster with key 1, up to {stolen.most} of them.",
+                "levels": [
+                  { "passives": { "stolen": { "pct": 0.07, "most": 6, "radius": 9 } } },
+                  { "passives": { "stolen": { "pct": 0.11 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "time_thief", "name": "Time Thief",
+                    "text": "Every enemy within {stolen.radius} metres makes you {stolen.pct%} faster with key 1, up to {stolen.most} of them. A boss counts for {stolen.most}.",
+                    "levels": [{ "passives": { "stolen": { "pct": 0.16, "boss": 6 } } }]
+                  },
+                  {
+                    "id": "strong_years", "name": "Young and Strong",
+                    "text": "Every enemy within {stolen.radius} metres makes you {stolen.pct%} faster with key 1 and lets you hit {stolen.powerPct%} harder, up to {stolen.most} of them.",
+                    "levels": [{ "passives": { "stolen": { "pct": 0.12, "powerPct": 0.12 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "try_again", "name": "Try Again", "icon": "tryAgain", "row": 2,
+                "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. Once in every fight.",
+                "levels": [
+                  { "passives": { "tryAgain": { "times": 1, "least": 0.3 } } },
+                  { "passives": { "tryAgain": { "least": 0.5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "and_again", "name": "And Again",
+                    "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. {tryAgain.times|Once|Twice|Three times} in every fight.",
+                    "levels": [{ "passives": { "tryAgain": { "times": 3, "least": 0.6 } } }]
+                  },
+                  {
+                    "id": "from_the_start", "name": "From the Start",
+                    "text": "When a blow would kill you, time jumps back, and you have all of your health again. Everyone else in the room stands still for {tryAgain.still.seconds} seconds. Once in every fight.",
+                    "levels": [{ "passives": { "tryAgain": { "least": 1, "still": { "seconds": 4, "warden": 1.5 } } } }]
                   }
                 ]
               }
@@ -4083,21 +4183,6 @@
         "returns": "summon",
         "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left", "death": "Death" }
       },
-      "image": {
-        "name": "Mirror Image",
-        "role": "decoy",
-        "description": "Stands in for you while enemies attack it.",
-        "assetKey": "mage",
-        "height": 1.95,
-        "color": "#b79aff",
-        "maxHp": 60,
-        "speed": 1,
-        "attackCooldown": 1,
-        "windup": 0.1,
-        "from": "skill",
-        "returns": "summon",
-        "clips": { "idle": "Spellcasting", "walk": "Spellcasting", "run": "Spellcasting", "attack": "Spellcasting", "hit": "Hit_A", "death": "Death_A" }
-      },
       "mate": {
         "name": "Alpha's Mate",
         "role": "striker",
@@ -4116,21 +4201,21 @@
         "returns": "summon",
         "clips": { "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death" }
       },
-      "double": {
-        "name": "Your Double",
-        "role": "double",
-        "description": "Casts everything you cast. Nobody can hurt it.",
-        "assetKey": "mage",
-        "height": 1.95,
-        "color": "#e0ccff",
-        "maxHp": 60,
-        "speed": 4.9,
-        "attackCooldown": 1,
-        "windup": 0.1,
-        "from": "skill",
-        "returns": "summon",
-        "clips": { "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "Spellcast_Shoot", "hit": "Hit_A", "death": "Death_A" },
-        "untouchable": true
+      "iceGolem": {
+        "name": "Ice Golem", "role": "protector",
+        "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
+        "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
+        "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
+        "from": "start", "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
+      },
+      "secondGolem": {
+        "name": "Second Golem", "role": "protector",
+        "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
+        "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
+        "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
+        "from": "start", "returns": "summon",
+        "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
       }
     }
   }

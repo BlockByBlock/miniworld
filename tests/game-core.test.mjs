@@ -774,7 +774,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   enterDungeon(core);
   assert.equal(core.setHero('knight').ok, false, 'the hero is locked for the run');
   assert.equal(core.useAction('signature').reason, 'locked');
-  assert.equal(core.learnSkill('firestarter').reason, 'no-points');
+  assert.equal(core.learnSkill('triple_bolt').reason, 'no-points');
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
   core.openGate('west-corridor');
@@ -787,19 +787,18 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.deepEqual([level, pointsLeft], [3, 4]);
   assert.equal(core.describe().player.maxHp, Math.round(WORLD_DATA.heroes.roster.mage.maxHp * growthAt(WORLD_DATA.heroes, level).vitality));
   assert.equal(core.learnSkill('parry').reason, 'unknown-skill', "another hero's skill");
-  assert.equal(core.learnSkill('blizzard').reason, 'needs-root');
+  assert.equal(core.learnSkill('cracks').reason, 'needs-row');
   assert.equal(core.useAction('skill2').reason, 'not-learned');
   assert.equal(core.useAction('ultimate').reason, 'not-learned');
-  assert.equal(core.learnSkill('shatter').ok, true);
-  assert.equal(core.learnSkill('shatter').ok, true, 'and its second level');
+  assert.equal(core.learnSkill('ring_of_ice').ok, true);
+  assert.equal(core.learnSkill('ring_of_ice').ok, true, 'and its second level');
+  assert.equal(core.learnSkill('ring_of_ice').reason, 'needs-version');
+  assert.equal(core.learnSkill('ring_of_ice.never_alone').reason, 'no-points');
   assert.equal(core.learnSkill('blizzard').ok, true);
-  assert.equal(core.learnSkill('shatter').reason, 'needs-version');
-  assert.equal(core.learnSkill('shatter.deep_freeze').reason, 'no-points');
-  assert.equal(core.learnSkill('icy_death').reason, 'needs-root');
-  assert.equal(core.learnSkill('blizzard').ok, true);
+  assert.equal(core.learnSkill('blizzard').reason, 'no-points');
 
   const stolen = core.saveCheckpoint();
-  stolen.state.learned.push('shatter');
+  stolen.state.learned.push('blizzard');
   assert.throws(() => core.loadCheckpoint(stolen), /Invalid checkpoint hero/, 'more skills than points');
 
   const restored = freshCore();

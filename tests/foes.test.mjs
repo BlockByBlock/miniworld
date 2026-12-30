@@ -36,6 +36,7 @@ function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profi
     listFoes: () => list,
     positionOf: (entity) => (entity === 'hero' ? hero : entity),
     combat: {
+      paceOf: () => 1,
       victimsFor: () => ['hero', ...companions.filter(({ down }) => !down)],
       hurt(victim, amount, info) {
         hurt.push({ victim, amount, ...info });

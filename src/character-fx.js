@@ -329,3 +329,17 @@ export function wearIron(actor, isIron) {
     material.roughness = isIron ? 0.42 : own.roughness;
   });
 }
+
+// One of its kind, out of ice or stone, and lit a little from inside.
+export function carveOutOf(actor, { color, glow }) {
+  actor.visual.traverse((part) => {
+    if (!part.isMesh) return;
+    part.material = part.material.clone();
+    part.material.color.set(color).multiplyScalar(1.7);
+    part.material.metalness = 0;
+    part.material.roughness = 0.2;
+    part.material.emissive.set(glow);
+    part.material.emissiveIntensity = 0.03;
+  });
+  installCharacterRimGlow(actor.visual);
+}

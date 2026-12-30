@@ -196,40 +196,6 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
   });
 });
 
-test('Firestarter lets the Mage keep walking through a whole cast', { timeout: 60_000 }, async () => {
-  await withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e`);
-    await game.chooseHero('mage');
-    await page.evaluate(() => {
-      window.__cryptTest.enterDungeon();
-      for (const [corridor, x, z] of [['entry-corridor', 0, 12], ['west-corridor', -26, 9], ['west-corridor', 0, 12], ['east-corridor', 20.6, 8]]) {
-        window.__cryptTest.openGateById(corridor);
-        window.__cryptTest.placeAt(x, z);
-        if (x < 0) window.__cryptTest.clearRoom();
-      }
-      window.__cryptTest.learnSkill('firestarter');
-    });
-    await game.frames(2);
-    const [{ id: targetId }] = (await game.view()).enemies.filter(({ roomId, dormant }) => roomId === 'eastGate' && !dormant)
-      .sort((first, second) => first.x - second.x);
-    await page.evaluate((id) => window.__cryptTest.selectEnemyById(id), targetId);
-
-    // From pressing 1 until the Mage can act again, the spell goes off halfway.
-    const { position: from, enemies: before } = await game.view();
-    await page.keyboard.down('s');
-    await page.keyboard.press('1');
-    await game.frames(12);
-    await page.keyboard.up('s');
-    const { position: to } = await game.view();
-    const walked = Math.hypot(to.x - from.x, to.z - from.z);
-    await game.frames(10);
-    const hp = (enemies) => enemies.find(({ id }) => id === targetId).hp;
-    assert.ok(hp((await game.view()).enemies) < hp(before), 'the spell never landed');
-    const steps = 0.6 * WORLD_DATA.player.speed;
-    assert.ok(walked > steps * 0.85, `the Mage walked ${walked.toFixed(2)} m instead of ${steps.toFixed(2)} m`);
-  });
-});
-
 test('the last hero is remembered, and a run from the old crypt ends with an explanation', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
@@ -348,21 +314,48 @@ test('bash, bash, charge: the third press carries the Knight through whoever sta
   });
 });
 
-test('a blink works inside a corridor too', { timeout: 60_000 }, async () => {
+test('the Mage walks and breathes fire at the same time, and the next press blows up every flame', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'mage', 'clear_mind', 'clear_mind', 'blink');
-    assert.equal(await page.evaluate(() => window.__cryptTest.openGateById('west-corridor')), true);
-    await game.frames(20);
-    await page.evaluate(() => window.__cryptTest.placeAt(-16, 8));
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=mage&branch=Fire&ultimate=none`);
     await game.frames(2);
-    const from = (await game.view()).position;
-    await page.keyboard.press('8');
-    await game.frames(12);
-    const { companions, position, windowRuntimeErrors } = await game.view();
-    assert.ok(Math.hypot(position.x - from.x, position.z - from.z) > 1.5, 'the blink went nowhere');
-    const image = companions.find(({ kind }) => kind === 'image');
-    assert.ok(Math.hypot(image.x - from.x, image.z - from.z) < 1, 'the image stands where the mage was');
-    assert.deepEqual(windowRuntimeErrors, []);
+    const { roomId } = await game.view();
+    const here = async () => (await game.view()).enemies.filter((enemy) => enemy.roomId === roomId && !enemy.dormant);
+    const move = () => page.locator('[data-ability="attack"] small').textContent();
+    const bolt = await move();
+    await page.keyboard.press('6');
+    await game.frames(14);
+    const { position: from } = await game.view();
+    await page.keyboard.down('s');
+    await game.frames(14);
+    await page.keyboard.up('s');
+    const { position: to } = await game.view();
+    assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 1.5, 'the Mage stood still');
+    assert.match(await page.locator('#target-status').textContent(), /FLAMES ×\d/);
+    const during = await here();
+    await game.frames(16);
+    assert.ok((await here()).some(({ hp }, index) => hp < during[index].hp), 'the fire went out on the way');
+    await game.frames(50);
+    assert.deepEqual([bolt, await move()], ['Bolt', 'Fireball']);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=mage&branch=Time&ultimate=none`);
+    await game.frames(2);
+    const { roomId } = await game.view();
+    const here = async () => (await game.view()).enemies.filter((enemy) => enemy.roomId === roomId && !enemy.dormant);
+    const move = () => page.locator('[data-ability="attack"] small').textContent();
+    for (let press = 0; press < 20 && await move() !== 'Rewind'; press += 1) {
+      await page.keyboard.press('1');
+      await game.frames(6);
+    }
+    const before = await here();
+    assert.ok(before.length > 1);
+    await game.pressUntil('1', ({ enemies }) => before.every(({ id, hp }) => enemies.find((enemy) => enemy.id === id).hp < hp), 'rewind');
+    assert.equal(await move(), 'Pulse');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
 
@@ -378,17 +371,6 @@ test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, asyn
     const { hero, windowRuntimeErrors } = await game.view();
     assert.deepEqual([hero.learned, hero.pointsLeft > 0], [[], true]);
     assert.deepEqual(windowRuntimeErrors, []);
-  });
-});
-
-test('the Mage trades the well on key 5 for fire or frost, and not for both', { timeout: 60_000 }, async () => {
-  await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'mage', 'shatter', 'firestarter', 'pyroclasm');
-    assert.match(await page.locator('[data-ability="signature"]').getAttribute('aria-label'), /Pyroclasm/);
-    await page.keyboard.press('k');
-    await page.locator('[data-skill="glacial_nova"]').click({ force: true });
-    assert.equal(await page.locator('.hero-points').textContent(), 'You already have Pyroclasm, and a hero can only have one of the two.');
-    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
 

@@ -8,7 +8,7 @@ import { createBlobShadows } from './blob-shadows.js';
 import {
   createHitFlashController,
   createHostileReticle,
-  installCharacterRimGlow,
+  carveOutOf,
   setCharacterRimMood,
   wearIron,
 } from './character-fx.js';
@@ -34,7 +34,7 @@ import {
   setHtml, setLabel, setShare, setText, setVariable,
 } from './dom.js';
 import { createJob, runAll } from './in-steps.js';
-import { createFrostCagePool } from './frost-cage.js';
+import { createFrostCages } from './frost-cage.js';
 import { actFoe, dressFoe, moveFoeBody } from './foe-bodies.js';
 import { createFoeShow } from './foe-show.js';
 import { createGateFxController } from './gate-fx.js';
@@ -54,6 +54,7 @@ import { createMutters, createTales } from './tales.js';
 import { createBerserkerProps } from './berserker-props.js';
 import { createBladeTrail } from './blade-trail.js';
 import { createKnightProps } from './knight-props.js';
+import { createMageProps } from './mage-props.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
 import { createUltimateShow } from './ultimate-show.js';
@@ -106,7 +107,7 @@ import {
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
 import { WORLD_DATA } from './world-data.js';
 import {
-  MOST_IMAGES, RUSH_STOP_DISTANCE, createCombat, createCombatState,
+  RUSH_STOP_DISTANCE, createCombat, createCombatState,
 } from './game/combat.js';
 import { COMPANION_PADDING, leftBehind } from './game/companions.js';
 import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
@@ -360,8 +361,10 @@ const state = {
 };
 
 // Abilities that build up before they go off, and show the cast bar.
+const SPELL_KINDS = new Set(['heal', 'ward', 'blast', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'forward']);
+
 function isSpell(ability) {
-  return ['heal', 'ward', 'blast'].includes(ability.kind) || ['fire', 'frost'].includes(ability.projectile) || ability.icon === 'gravityWell';
+  return SPELL_KINDS.has(ability.kind) || ability.projectile === 'frost' || ['gravityWell', 'blizzard'].includes(ability.icon);
 }
 
 const CALM_PACE = 0.2;
@@ -636,6 +639,7 @@ let bladeTrail = null;
 let ghostPack = null;
 let berserkerProps = null;
 let knightProps = null;
+let mageProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -1404,7 +1408,6 @@ function buildVillage() {
   moodLighting = createMoodLighting(dungeonScene, MOON_DIRECTION);
   buildFinishes();
   torchFx = createTorchFx(dungeonScene);
-  frostCages = createFrostCagePool(dungeonScene);
   causticWater = createCausticWaterMaterial();
   seaMaterial = createSeaMaterial(noiseTexture);
   gateFx = createGateFxController();
@@ -1427,7 +1430,9 @@ function buildVillage() {
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
   projectilePool = createProjectilePool(combatFxRoot);
+  frostCages = createFrostCages({ parent: combatFxRoot, noise: noiseTexture });
   knightProps = createKnightProps({ parent: combatFxRoot, noise: noiseTexture });
+  mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
@@ -1440,6 +1445,7 @@ function buildVillage() {
     show: spellShow,
     arms: berserkerProps,
     light: { ...knightProps, isGiant: () => state.combat.giant > 0 },
+    magic: mageProps,
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -2341,7 +2347,8 @@ function updateHealthUi() {
     ['growth', 'Wild Growth', 'is-speed'],
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
-    ['shell', kit.abilities.signature.name, ''],
+    ['shell', 'Block of Ice', 'is-frozen'],
+    ['forward', kit.abilities.skill3?.name ?? '', 'is-speed'],
     ['snared', 'Webbed', 'is-danger'],
   ];
   const counted = [
@@ -2350,7 +2357,7 @@ function updateHealthUi() {
     ['STONES', effect.stones],
     ['AXES OUT', effect.axes.length],
     ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
-    ['FLOW', effect.flow],
+    ['TIME STOLEN', effect.thieved],
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
   if (effect.light > 0) {
@@ -2388,11 +2395,14 @@ const STATUS_CHIPS = [
 
 // What the hero has left on an enemy.
 function statusChips(enemy) {
+  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen']].filter(([, count]) => count > 0)
+    .map(([label, count, className]) => `<span class="status-chip ${className}">${label} ×${count}</span>`);
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
   if (exposed > 0) chips.push(`<span class="status-chip is-danger">TAKES +${Math.round(exposed * 100)}%</span>`);
-  return chips;
+  if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
+  return [...counted, ...chips];
 }
 
 function updateTargetUi() {
@@ -2468,7 +2478,7 @@ let shownStep = 0;
 let chainIcons = [];
 
 function buildChain(slot) {
-  const { chain, perfect } = kit;
+  const { chain, loaned: { perfect } } = kit;
   shownMove = null;
   // A perfect blow may come in between, whether it is one of them or not.
   chainIcons = !chain || !perfect || chain.includes(perfect) ? chain ?? [] : [...chain, perfect];
@@ -2512,7 +2522,6 @@ function updateActionUi() {
     const townOnly = inTown && (action === 'heal' || action === 'guard');
     const reason = combat.blockReason(action, player ? aimFor(action) : null);
     const locked = reason === 'locked';
-    const charges = combat.chargesLeft(action);
     slot.classList.toggle('is-cooling', remaining > 0);
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
@@ -2522,7 +2531,7 @@ function updateActionUi() {
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
-    setText(label, locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : charges ? `READY ×${charges}` : 'READY');
+    setText(label, locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }
@@ -2530,7 +2539,8 @@ function updateActionUi() {
 
 function updateCastBar() {
   const ability = combat.abilityFor(player?.pendingAction);
-  if (!isRunActive() || !ability || !isSpell(ability) || player.attackTimer <= 0) {
+  // The moves of key 1 are too quick for it.
+  if (!isRunActive() || !ability || !isSpell(ability) || player.pendingAction === 'attack' || player.attackTimer <= 0) {
     castBar.classList.add('is-hidden');
     return;
   }
@@ -3116,12 +3126,12 @@ function spellTargetPosition(target, position) {
 }
 
 const TRAIL_SECONDS = 0.022;
-const LAUNCH_SOUNDS = { silence: 'arrow-launch', shield: 'thrown-axe' };
+const LAUNCH_SOUNDS = { silence: 'arrow-launch' };
 
-// Flies a bolt from the hands of whoever casts it, and calls `arrive` when it gets there.
-function spawnSpellProjectile(slot, ability, target, arrive, { from = 'hero' } = {}) {
+// Flies a bolt from the hands of the hero, and calls `arrive` when it gets there.
+function spawnSpellProjectile(slot, ability, target, arrive) {
   spellOrigin.set(0, 1.14, 0.66);
-  ACTOR_OF(from).root.localToWorld(spellOrigin);
+  player.root.localToWorld(spellOrigin);
   const destination = spellTargetPosition(target, new THREE.Vector3());
   const visual = projectilePool?.acquire(ability.projectile, spellOrigin) ?? null;
   if (visual) {
@@ -3173,6 +3183,15 @@ function updateSpellProjectiles(delta) {
 // The numbers behind a zone, which can be one part of an ability. See lasting.js.
 const rulesOfZone = ({ part }, ability) => (part ? { radius: ability.radius, ...ability[part] } : ability);
 
+// Everyone a spell can leave something on.
+const dummyShown = [];
+function foesShown() {
+  if (state.mode === 'dungeon') return enemies;
+  dummyShown.length = 0;
+  if (townDummy) dummyShown.push(townDummy);
+  return dummyShown;
+}
+
 const LASTING_EFFECT_SECONDS = 0.05;
 let lastingEffectTimer = 0;
 
@@ -3194,20 +3213,26 @@ function updateLastingEffects(delta) {
   if (effect.growth > 0) spellShow.sheltered(position);
   if (effect.mad) spellShow.mad(position);
   if (effect.shell > 0) spellShow.freezing(position);
+  if (effect.forward > 0) spellShow.racing(position);
+  if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
     if (effect.growth > 0) spellShow.feral(root.position);
     if (effect.packFrenzy > 0) spellShow.feral(root.position);
     if (effect.shelter > 0) spellShow.sheltered(root.position);
-    if (['decoy', 'double'].includes(companion.definition.role)) spellShow.shimmering(root.position);
+    if (companion.definition.role === 'decoy') spellShow.shimmering(root.position);
+    if (companion.definition.tint) spellShow.iceCold(root.position);
   }
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
     if (ability) spellShow.linger(zone.part ?? lookOf(ability), zone, rulesOfZone(zone, ability));
   }
-  const foes = state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : [];
-  for (const enemy of foes) {
+  const { whiteHot } = kit.style ?? {};
+  for (const enemy of foesShown()) {
     if (enemy.dead || !enemy.root.visible) continue;
+    if (whiteHot && enemy.flames >= whiteHot.at) spellShow.glowed(enemy.root.position);
+    if (enemy.frostbitten) spellShow.frostbitten(enemy.root.position);
+    if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.poisonTimer > 0) spellShow.poisoned(enemy.root.position);
@@ -3293,12 +3318,12 @@ function stopHeroAction() {
   player.attackTimer = 0;
   player.attackLock = 0;
   player.attackCooldown = 0;
-  player.movesWhileActing = false;
   for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
   bladeTrail.clear();
   ghostPack.clear();
   berserkerProps.clear();
   knightProps.clear();
+  mageProps.clear();
   wearIron(player, false);
   player.glide = null;
   stopWhirl();
@@ -3325,6 +3350,10 @@ function updateAbilityVisuals(delta) {
   berserkerProps.setStones(state.combat.stones);
   berserkerProps.update(delta, player.root.position);
   knightProps.update(delta, player.root, combat.lightLeft(), combat.guards());
+  mageProps.update(delta, player.root, foesShown(), {
+    spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
+  });
+  frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
   wardDome.update(delta, state.playerBuffTimer, player.root.position);
@@ -3413,7 +3442,8 @@ function updateNameplates() {
 // combat.js decides what happens; everything here shows it.
 
 const ACTOR_OF = (entity) => (entity === 'hero' ? player : entity.actor ?? entity);
-const positionOf = (entity) => ACTOR_OF(entity).root.position;
+// A plain { x, z } is a place already.
+const positionOf = (entity) => ACTOR_OF(entity).root?.position ?? entity;
 
 const combat = createCombat({
   getState: () => state,
@@ -3447,7 +3477,6 @@ const combat = createCombat({
       // A pouncing beast lands beside its prey, not inside it.
       if (companion.definition.role !== 'decoy') moveActorWithinMap(companion.actor, 0.9, 0.5, COMPANION_PADDING);
     },
-    heading: () => (steeredByHand() ? Math.atan2(movementDirection.x, movementDirection.z) : null),
   },
   emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),
 });
@@ -3461,21 +3490,20 @@ const COMBAT_EFFECTS = {
     setToast(`${ability.name} misses.`, 900);
   },
 
-  // `from` says who casts: the hero, or a copy of them. An echo comes out of thin air.
-  released({ slot, ability, target, echo, from }) {
+  // An echo comes out of thin air.
+  released({ slot, ability, target, echo }) {
     if (ability.kind === 'ultimate') return;
-    const caster = state.companions.find(({ uid }) => uid === from)?.actor ?? player;
-    if (caster !== player) {
-      if (target) caster.face(target.root.position);
-      caster.play([kit.companions[caster.kind].clips.attack], { once: true, force: true, speed: 1.6 });
-    }
-    const { position, rotation } = caster.root;
+    const { position, rotation } = player.root;
     const color = tempColor.set(ability.color).getHex();
     spellShow.release(lookOf(ability), {
       hero: position, yaw: rotation.y, target: target?.root.position ?? null, ability, color,
     });
     if (ability.sound) playSfx(ability.sound);
-    if (echo) return;
+    if (echo) {
+      spellShow.sparkle(position, '#d8c0ff', 8);
+      spawnCombatText(position, 'ECHO', '#d8c0ff', player.height + 0.5);
+      return;
+    }
     if (ability.kind === 'melee') {
       if (slot === 'interrupt') addCameraFeedback(ability.splash ? 0.2 : 0.12, ability.splash ? 1.7 : 1.1);
     } else if (ability.kind === 'burst') {
@@ -3564,7 +3592,7 @@ const COMBAT_EFFECTS = {
     if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
   },
 
-  'enemy-hit'({ enemy, amount, source, slot, ability, definition, shattered, tick, staggers }) {
+  'enemy-hit'({ enemy, amount, source, slot, ability, definition, tick, staggers }) {
     // Practice in the village is no part of the run.
     if (state.mode === 'dungeon' && source !== 'foe' && source !== 'trap') runTracker.recordPlayerDamageDealt(amount);
     const color = WOUND_COLORS[source] ?? (ability ?? definition)?.color ?? '#ffb070';
@@ -3582,11 +3610,6 @@ const COMBAT_EFFECTS = {
       if (source === 'hero') playSfx('practice');
       updateTargetUi();
       return;
-    }
-    if (shattered) {
-      spellShow.shattered(position);
-      playSfx('shatter');
-      spawnCombatText(enemy.root.position, 'SHATTER!', '#b6ecff', enemy.height + 0.72);
     }
     if (source === 'companion') playSfx('bite');
     if (source !== 'hero' || tick) return;
@@ -3615,7 +3638,7 @@ const COMBAT_EFFECTS = {
 
   snared({ seconds }) {
     spawnCombatText(player.root.position, 'WEBBED', '#e4e8ff', player.height + 0.5);
-    setToast(`Webbed: you walk slowly for ${seconds} seconds. A dash or a blink still works.`, 1800);
+    setToast(`Webbed: you walk slowly for ${seconds} seconds. A dash still works.`, 1800);
   },
 
   interrupted({ enemy, attack }) {
@@ -3695,8 +3718,6 @@ const COMBAT_EFFECTS = {
     player.play(['hit'], { once: true, force: true });
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
-    // A hit staggers the hero, unless a spell cast on the move is still building up.
-    if (!player.pendingAction) player.movesWhileActing = false;
     updateHealthUi();
     spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
@@ -3751,20 +3772,13 @@ function* buildCompanionActors({ early }) {
     // Only the first level says who comes; the others, how many.
     const beasts = effects.map(({ abilities }) => abilities?.signature?.extraBeasts).filter(Boolean);
     if (beasts.length > 0) visitors[beasts[0].kind] = Math.max(visitors[beasts[0].kind] ?? 0, ...beasts.map(({ count = 0, most = count }) => most));
-    for (const { abilities, passives, companions = [] } of effects) {
-      for (const kind of companions) used.add(kind);
-      if (passives?.double) used.add('double');
-      const image = abilities?.skill3?.image?.kind;
-      if (!image) continue;
-      used.add(image);
-      visitors[image] = MOST_IMAGES - 1;
-    }
+    for (const kind of effects.flatMap(({ companions = [] }) => companions)) used.add(kind);
   }
   const first = Object.values(HEROES.roster).flatMap((hero) => hero.companions ?? []).filter((kind) => HEROES.companions[kind].from === 'start');
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, role, color,
+      assetKey, name, height, color, tint,
     } = HEROES.companions[kind];
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
@@ -3773,17 +3787,9 @@ function* buildCompanionActors({ early }) {
       actor.kind = kind;
       actor.builtHeight = height;
       actor.companion = null;
-      const isImage = role === 'decoy' || role === 'double';
-      actor.visual.traverse((part) => {
-        if (!part.material) return;
-        // The hero wears the same clothes, so their mirror image needs its own.
-        if (isImage) part.material = part.material.clone();
-        part.material.emissive.set(color);
-        // An image glows, so nobody takes it for the hero. Dark coats vanish
-        // against the crypt floor without a little light of their own.
-        part.material.emissiveIntensity = isImage ? 0.2 : 0.03;
-      });
-      if (isImage) installCharacterRimGlow(actor.visual);
+      if (tint) carveOutOf(actor, { color: tint, glow: color });
+      // Dark coats vanish against the crypt floor without a little light of their own.
+      else actor.visual.traverse(({ material }) => { material?.emissive.set(color); if (material) material.emissiveIntensity = 0.03; });
       actor.root.visible = false;
       companionActors.push(actor);
       yield;
@@ -3887,6 +3893,10 @@ function aimFor(slot) {
   return targetClicked && current ? current : combat.pickTarget(slot, current);
 }
 
+// What a spell sounds like while it gathers strength.
+const CAST_SOUNDS = {
+  heal: 'heal', ward: 'ward', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+};
 const EARLY_PRESS_SECONDS = 0.45;
 
 const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
@@ -3978,10 +3988,9 @@ function useAction(slot, target = aimFor(slot)) {
   player.play([ability.clip], {
     once: true, force: true, speed: (ability.clipSpeed ?? 1) * (ability.windup / windup), landsIn: windup,
   });
-  if (!ability.castWhileMoving) clearClickMove();
+  clearClickMove();
   // The hero may walk again shortly after the blow lands, but not act.
   player.attackLock = Math.min(recovery, windup + Math.min(windup, 0.3));
-  player.movesWhileActing = Boolean(ability.castWhileMoving);
   player.attackCooldown = recovery;
   player.attackTimer = windup;
   player.currentCastDuration = windup;
@@ -3993,8 +4002,7 @@ function useAction(slot, target = aimFor(slot)) {
     bladeTrail.swing(windup + (ability.icon === 'whirlwind' ? WHIRL_SECONDS : 0.12), relicColor ?? ability.color, 1.2);
   }
   if (isSpell(ability)) {
-    const style = ability.projectile ?? (slot === 'heal' ? 'heal' : slot === 'guard' ? 'ward' : 'fire');
-    playSfx(`cast-${style}`);
+    playSfx(`cast-${CAST_SOUNDS[ability.icon] ?? ability.projectile ?? 'fire'}`);
   }
   if (ability.kind === 'jump') startHop(ability.follows ? BOUNCE_HEIGHT : JUMP_HEIGHT, windup);
   combat.begin(slot);
@@ -4042,7 +4050,7 @@ function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph 
 
 // One step toward a point, around whatever stands in the way. Returns false once
 // the hero is close enough or cannot get any closer.
-function walkToward(goal, closeEnough, step, free) {
+function walkToward(goal, closeEnough, step) {
   const { position } = player.root;
   if (Math.hypot(goal.x - position.x, goal.z - position.z) <= closeEnough) return false;
   const next = heroWalker.next(position, goal);
@@ -4053,10 +4061,8 @@ function walkToward(goal, closeEnough, step, free) {
   const { x, z } = position;
   moveActorWithinMap(player, tempVector.x * Math.min(left, step), tempVector.z * Math.min(left, step), DUNGEON_ACTOR_PADDING);
   if (step > 0.005 && Math.hypot(position.x - x, position.z - z) < 0.001) return false;
-  if (free) {
-    player.faceDirection(tempVector);
-    player.play(['running', 'walking']);
-  }
+  player.faceDirection(tempVector);
+  player.play(['running', 'walking']);
   if (state.footstepTimer <= 0) {
     playSfx('step');
     state.footstepTimer = 0.34;
@@ -4076,10 +4082,10 @@ function finishApproach() {
   return true;
 }
 
-function updateApproach(step, free) {
+function updateApproach(step) {
   if (finishApproach()) return;
   const { slot, target } = approach;
-  if (walkToward(target.root.position, combat.reachFor(slot) * 0.9, step, free)) return;
+  if (walkToward(target.root.position, combat.reachFor(slot) * 0.9, step)) return;
   cancelApproach();
   setToast(`There is no way to ${target.name}.`, 1100);
 }
@@ -4119,27 +4125,11 @@ function clearSpot(from, turn, reach) {
   return null;
 }
 
-// Moves the hero for a skill, over any furniture in the way. A dash slides there
-// over a moment, and a blink is there at once.
-function moveHero(x, z, { how }) {
-  const { position } = player.root;
-  const from = { x: position.x, y: 0, z: position.z };
-  const turn = Math.atan2(x - from.x, z - from.z);
-  const reach = Math.hypot(x - from.x, z - from.z);
-  if (how === 'dash') {
-    const spot = clearSpot(from, turn, reach);
-    if (spot) player.glide = { dx: spot.x - from.x, dz: spot.z - from.z, left: DASH_SECONDS };
-    return;
-  }
-  // Straight on if there is room, or else to the side with the most.
-  let best = null;
-  for (const bend of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
-    const spot = clearSpot(from, turn + bend, reach);
-    if (spot && spot.distance > (best?.distance ?? 0) + 0.4) best = spot;
-    if (best?.distance > reach * 0.8) break;
-  }
-  if (best) position.set(best.x, 0, best.z);
-  spellShow.blinked(from, { x: position.x, y: 0, z: position.z });
+// Slides the hero there over a moment, past any furniture in the way.
+function moveHero(x, z) {
+  const from = player.root.position;
+  const spot = clearSpot(from, Math.atan2(x - from.x, z - from.z), Math.hypot(x - from.x, z - from.z));
+  if (spot) player.glide = { dx: spot.x - from.x, dz: spot.z - from.z, left: DASH_SECONDS };
 }
 
 function updateGlide(delta) {
@@ -4150,6 +4140,9 @@ function updateGlide(delta) {
   glide.left -= delta;
   if (glide.left <= 1e-6) player.glide = null;
 }
+
+// Stands there, or goes on breathing fire.
+const rest = () => player.play([state.combat.breath ? 'Spellcasting' : 'idle']);
 
 function updatePlayer(delta) {
   if (diagnostics?.autoWalk(delta)) return;
@@ -4167,9 +4160,7 @@ function updatePlayer(delta) {
     if (!isRunActive()) return;
   }
   updateHeldAttack();
-  if (player.attackLock <= 0 || player.movesWhileActing) {
-    // Until a moving cast goes off, the hero keeps facing the target.
-    const free = player.attackLock <= 0 || player.attackTimer <= 0;
+  if (player.attackLock <= 0) {
     const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
       - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
     const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
@@ -4188,28 +4179,26 @@ function updatePlayer(delta) {
       const cameraRelative = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
       movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
       moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
-      if (free) {
-        player.faceDirection(movementDirection);
-        player.play(['running', 'walking']);
-      }
+      player.faceDirection(movementDirection);
+      player.play(['running', 'walking']);
       if (state.footstepTimer <= 0) {
         playSfx('step');
         state.footstepTimer = 0.34;
       }
     } else if (approach) {
-      updateApproach(speed * delta, free);
+      updateApproach(speed * delta);
     } else if (clickMoveActive) {
-      if (!walkToward(clickMoveTarget, chestAhead ? INTERACT_RADII.chest * 0.85 : 0.28, speed * delta, free)) {
+      if (!walkToward(clickMoveTarget, chestAhead ? INTERACT_RADII.chest * 0.85 : 0.28, speed * delta)) {
         const chest = chestAhead;
         clearClickMove();
         heroWalker.reset();
-        player.play(['idle']);
+        rest();
         if (chest && player.root.position.distanceTo(chest.position) <= INTERACT_RADII.chest) clickChest(chest);
       } else {
         clickMarkers.pulse(state.mode, delta);
       }
-    } else if (player.attackLock <= 0) {
-      player.play(['idle']);
+    } else {
+      rest();
     }
   }
   diagnostics?.sampleMovement();
@@ -4307,7 +4296,8 @@ function updateFoeBody(enemy, delta) {
     enemy.face(player.root.position);
     actFoe(enemy, 'idle');
   }
-  enemy.update(delta, distanceSq > FULL_ANIMATION_DISTANCE_SQ ? DISTANT_ANIMATION_INTERVAL : 0);
+  // Some of them are slower than the others.
+  enemy.update(enemy.dead ? delta : delta * combat.paceOf(enemy), distanceSq > FULL_ANIMATION_DISTANCE_SQ ? DISTANT_ANIMATION_INTERVAL : 0);
   moveFoeBody(enemy, delta, state.elapsed);
 }
 
@@ -4913,9 +4903,6 @@ function animate() {
         updateAbilityVisuals(delta);
         hitFlash?.update(delta);
         player.weaponSparks?.update(state.elapsed);
-        frostCages?.update(delta, state.elapsed, enemies, (position) => {
-          spawnBurst(position, 0xbfefff, 14);
-        });
         updateLootDrops(delta);
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
@@ -5136,13 +5123,13 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }
 
 function parkFoeEffects(visible) {
-  for (const pool of [frostCages, telegraphPool, hostileReticle]) pool.setPrewarmVisible(visible);
+  for (const pool of [telegraphPool, hostileReticle]) pool.setPrewarmVisible(visible);
   gateFx.setPrewarmVisible(state.gates, visible);
 }
 
