@@ -24,7 +24,7 @@ name and branding are not used by this preview.
 | `public/assets/vfx/particles.webp` | Particle Pack, tinted in the game; the shockwave ring was drawn for this game | Kenney | CC0 1.0 |
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` (`blood`, `pack`, `shield`, and `arrows` tiles refined in-repo) | Forgotten Crypt | Original to this repository |
 | `public/assets/favicon.svg` | Drawn for this game (golden split crown) | Forgotten Crypt | Original to this repository |
-| `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
+| `public/assets/portraits/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero and wolf models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
 | `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero and sea animal models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
 | `public/assets/scenes/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (chapter loading backdrops, Wren's harbor chart, dawn ending) | Forgotten Crypt | Original to this repository |
 | `public/assets/npcs/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (Wren, Rowan, Elin, and Vale dialogue portraits) | Forgotten Crypt | Original to this repository |
