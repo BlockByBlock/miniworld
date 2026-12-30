@@ -137,6 +137,30 @@ test('the village and the crypt both render within budget, with every message re
       }));
     });
     assert.deepEqual(covered, [], 'another panel covers these');
+
+    // The largest thing anyone says comes with a face and a chart, and a message may
+    // arrive in the middle of it.
+    for (const [width, height] of [[1280, 720], [1000, 640], [375, 667]]) {
+      await page.setViewportSize({ width, height });
+      const crossing = await page.evaluate(async () => {
+        const show = (selector, src) => {
+          const image = document.querySelector(selector);
+          image.src = src;
+          image.classList.remove('is-hidden');
+          return image.decode();
+        };
+        const card = document.querySelector('#dialogue-card');
+        card.classList.add('has-chart');
+        card.classList.remove('is-hidden');
+        await Promise.all([show('#dialogue-portrait', '/assets/npcs/wren.webp'), show('#dialogue-chart', '/assets/scenes/chart.webp')]);
+        const first = card.getBoundingClientRect();
+        return ['#toast', '.hud-top', '#ability-strip'].filter((selector) => {
+          const second = document.querySelector(selector).getBoundingClientRect();
+          return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+        });
+      });
+      assert.deepEqual(crossing, [], `the chart keeps clear of these at ${width} by ${height}`);
+    }
   }, { draw: true });
 });
 
@@ -173,7 +197,7 @@ test('the road home from the shore leads into a village that renders within budg
     assert.equal(await page.evaluate(() => window.__cryptTest.whereabouts().mode), 'dungeon');
     const village = await countColors(page);
     assert.ok(village > 100, `the village drew ${village} colors`);
-    const { programs } = await visitRooms(page, roomsOn('ravenrest'));
+    const { programs, geometries } = await visitRooms(page, roomsOn('ravenrest'));
 
     // The crown goes back, and the crowd around the square lies down.
     await page.evaluate(() => {
@@ -184,7 +208,7 @@ test('the road home from the shore leads into a village that renders within budg
     await page.keyboard.press('e');
     await page.waitForTimeout(3000);
     const atRest = await sampleMetrics(page);
-    const verdict = evaluateFrameBudget({ ...atRest, programGrowth: atRest.programs - programs, geometryGrowth: 0 }, PERFORMANCE_BUDGET);
+    const verdict = evaluateFrameBudget({ ...atRest, programGrowth: atRest.programs - programs, geometryGrowth: atRest.geometries - geometries }, PERFORMANCE_BUDGET);
     assert.equal(verdict.ok, true, `the last moment: ${verdict.violations.join('; ')}`);
     assert.deepEqual(problems, []);
   }, { draw: true });

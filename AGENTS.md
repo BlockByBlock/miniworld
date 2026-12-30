@@ -73,7 +73,7 @@ the single source of truth and is enforced by
   as `-- tests/browser`.
 - To look at one part of the game, open its scene: `npm run scene -- shoreHarbor`.
   `src/game/scenes.js` says how scenes work.
-- When done, run `bash scripts/check.sh` once. It runs everything CI requires
+- When done, run `bash scripts/check.sh` once. It runs everything
   except `npm run test:playthrough`, which fights every room; run that too when
   combat, rooms, or spawns change.
 - For anything a player can see or do, follow `.claude/skills/verify/SKILL.md`.
@@ -83,5 +83,4 @@ the single source of truth and is enforced by
   fails and what you could not check.
 
 Commit, push, deploy, or publish only when asked, because the repo is public and
-each push to an open pull request runs GitHub Actions. Nothing checks a push to
-`main`. Leave unrelated work as you found it.
+nothing on GitHub checks a push, to a pull request or to `main`. Leave unrelated work as you found it.

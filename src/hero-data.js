@@ -4,7 +4,7 @@
 
 import { COMPANION_ROLES } from './game/companions.js';
 import {
-  ABILITY_SLOTS, needsTarget, newSlotOf, resolveKit, skillText, styleText, ultimateText,
+  ABILITY_SLOTS, needsTarget, newSlotOf, resolveKit, skillText, styleText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
   ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent,
@@ -519,6 +519,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     for (const ultimate of ultimates) {
       const where = `${path}.tree.${ultimate.id}`;
       if (ultimate.kind !== 'ultimate') errors.add(`${where}.kind`, 'expected an ultimate');
+      if (assetPaths && !assetPaths.has(ultimatePicture(ultimate))) errors.add(`${where}.id`, `path does not exist: ${ultimatePicture(ultimate)}`);
       checkAbility(where, ultimate, errors);
       if (/[{}]/.test(ultimateText(heroes, ultimate, 1))) errors.add(where, `has a number it cannot find: ${ultimate.description}`);
     }

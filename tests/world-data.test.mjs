@@ -327,6 +327,14 @@ test('all canonical asset files exist under public', () => {
   };
   collectFiles(fileURLToPath(new URL('../public/assets/', import.meta.url)), '/assets');
   validateWorldData(WORLD_DATA.raw, { assetPaths: publicAssetPaths });
+  // An ultimate has its picture under its own name.
+  const unseen = new Set(publicAssetPaths);
+  unseen.delete('/assets/ultimates/timeStop.webp');
+  assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
+  // Pictures that the page and the code name themselves.
+  const named = ['../index.html', '../src/main.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  assert.ok(named.length >= 10, `found ${named}`);
+  for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 
   const copy = structuredClone(WORLD_DATA.raw);
   copy.heroes.roster.mage.portrait = '/assets/portraits/wizard.webp';
