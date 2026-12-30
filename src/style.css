@@ -3067,31 +3067,218 @@ kbd {
   color: #10131d;
 }
 
-/* How full the egg of an ancient animal is. */
-.egg-note {
+/* The egg of an ancient animal: how full it is, and what it gives. */
+.egg-points {
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 215, 106, 0.16);
+  color: #ffd76a;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.egg-card {
   display: grid;
+  flex: none;
+  justify-items: center;
+  padding: 4px 0 6px;
+}
+
+.egg-shown {
+  position: relative;
+  display: grid;
+  width: 190px;
+  place-items: center;
+  filter: drop-shadow(0 0 20px color-mix(in srgb, var(--branch-color) 45%, transparent));
+}
+
+.egg-picture {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.egg-shell {
+  fill: #3b3542;
+}
+
+.egg-light {
+  fill: var(--branch-color);
+}
+
+.egg-surface {
+  stroke: color-mix(in srgb, var(--branch-color) 45%, #fff);
+  stroke-width: 4;
+}
+
+.egg-inside g {
+  fill: #2a1512;
+  fill-opacity: 1;
+  stroke: #2a1512;
+}
+
+.egg-inside g + g {
+  fill: none;
+  stroke: var(--branch-color);
+}
+
+.egg-cracks {
+  fill: none;
+  stroke: #fff2dc;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.egg-rim {
+  fill: none;
+  stroke: #f3e6cc;
+  stroke-width: 5;
+}
+
+.egg-card .egg-count {
+  margin-top: 8px;
+  color: #fffaf0;
+  font-size: 34px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.egg-card p {
+  margin: 2px 0 0;
+  color: #d9b98a;
+  font-size: 14px;
+}
+
+.egg-card dl {
+  display: grid;
+  width: 100%;
   grid-template-columns: 1fr auto;
+  gap: 1px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.egg-card dt,
+.egg-card dd {
+  display: grid;
   align-items: center;
-  gap: 6px 10px;
-}
-
-.egg-note p {
-  grid-column: 1 / -1;
   margin: 0;
+  padding: 9px 10px;
+  background: rgba(255, 255, 255, 0.06);
 }
 
-.egg-track {
-  display: block;
-  overflow: hidden;
-  height: 10px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.09);
+.egg-card dt {
+  color: #b9b3c4;
 }
 
-.egg-track i {
-  display: block;
+.egg-card dd {
+  color: #fff6e6;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* A point goes in: the egg jumps, and its light flares. */
+.egg-card.is-fed .egg-shown {
+  animation: egg-fed 420ms ease-out;
+}
+
+@keyframes egg-fed {
+  35% {
+    filter: brightness(1.5) drop-shadow(0 0 34px var(--branch-color));
+    transform: scale(1.08) rotate(-2deg);
+  }
+}
+
+/* It hatches: the shell comes apart, and the light in it bursts out around the animal. */
+.egg-half.is-top {
+  transform: translate(30px, -34px) rotate(17deg);
+  transform-origin: 80px 100px;
+}
+
+.egg-half.is-bottom {
+  transform: translateY(10px);
+}
+
+.is-hatched .egg-inside {
+  display: none;
+}
+
+.is-hatched .egg-shown::before {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8, color-mix(in srgb, var(--branch-color) 70%, transparent) 42%, transparent 70%);
+  content: '';
+  inset: -12px -34px;
+}
+
+.is-hatched .egg-picture {
+  position: relative;
+}
+
+/* There is no room for the animal in half a shell, so the light shows it. */
+.egg-shown > .hero-icon {
+  position: absolute;
+  top: calc(50% - 58px);
+  left: calc(50% - 58px);
+  width: 116px;
+  height: 116px;
+  color: #2a1512;
+  filter: drop-shadow(0 0 14px #fff6d8);
+}
+
+.egg-shown > .hero-icon svg {
+  width: 100%;
   height: 100%;
-  background: var(--branch-color);
+}
+
+.egg-shown > .hero-icon g {
+  fill-opacity: 1;
+}
+
+.is-hatched .egg-half {
+  animation: egg-breaks 900ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.is-hatched .egg-shown::before {
+  animation: egg-bursts 1200ms ease-out;
+}
+
+.is-hatched .egg-shown > .hero-icon {
+  animation: egg-frees 900ms ease-out;
+}
+
+@keyframes egg-breaks {
+  from,
+  22% {
+    transform: none;
+  }
+}
+
+@keyframes egg-bursts {
+  from,
+  20% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes egg-frees {
+  from,
+  25% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  65% {
+    transform: scale(1.15);
+  }
 }
 
 .skill-last {
@@ -3222,6 +3409,16 @@ button.skill-version[aria-disabled='true'] {
 
 .skill-learn:hover {
   background: #ffe59a;
+}
+
+.skill-learn.is-quiet {
+  border: 1px solid rgba(255, 215, 106, 0.7);
+  background: transparent;
+  color: #ffd76a;
+}
+
+.skill-learn.is-quiet:hover {
+  background: rgba(255, 215, 106, 0.14);
 }
 
 .skill-learn[aria-disabled='true'] {

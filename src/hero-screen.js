@@ -1,4 +1,5 @@
 import { element } from './dom.js';
+import { eggPicture } from './egg-picture.js';
 import { ABILITY_ICONS } from './hud-fx.js';
 import {
   ABILITY_SLOTS, SLOT_KEYS, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
@@ -140,6 +141,8 @@ export function createHeroScreen({
   // Whatever was clicked last is spelled out beside the branches: a skill, a way to
   // fight, an ultimate, or a key. This is the focus id of its button.
   let openedId = null;
+  // What just happened to this egg: 'fed' or 'hatched'. Its picture shows it once.
+  let eggNews = null;
 
   function header(context, name, intro) {
     const node = element('header', 'hero-header');
@@ -184,6 +187,7 @@ export function createHeroScreen({
   function opener(className, id) {
     const node = button(className, id, () => {
       refusal = null;
+      eggNews = null;
       openedId = id;
       refresh();
     });
@@ -601,31 +605,46 @@ export function createHeroScreen({
     return list;
   }
 
-  // The button that puts a point into it, and the one that takes it out again.
-  function formActions({ kit, undecided, ...context }, form) {
+  // The buttons that put points into it, and the one that takes the last out again. Only
+  // an egg takes more than one at once.
+  function formActions({ kit, undecided, pointsLeft, ...context }, form) {
     const { body, cost } = form;
     const { name } = kit.hero.forms[body];
     const paid = skillLevel(kit.learned, body);
-    const reason = blockOf({ kit, ...context }, body);
+    const reason = blockOf({ kit, pointsLeft, ...context }, body);
     const actions = element('div', 'skill-actions');
     const hurdle = reason === 'no-points' ? 'You have no points left.'
       : reason === 'other-egg' ? 'You raise another egg in this run.'
         : reason === 'needs-form' ? `Learn the ${kit.hero.forms[formBefore(kit.hero, form).body].name} first.` : null;
     if (paid < cost) {
       if (hurdle) actions.append(element('em', '', hurdle));
-      const learn = button('skill-learn', `skill-${body}`, () => {
-        refusal = hurdle;
-        if (reason === null) onLearn(body);
-        refresh();
-      }, form.egg ? 'Feed the egg' : `Learn the ${name}`);
-      learn.append(' ', element('span', '', countOf(1)));
+      const give = (id, points, text) => {
+        const learn = button('skill-learn', id, () => {
+          refusal = hurdle;
+          if (reason === null) {
+            onLearn(body, points);
+            if (form.egg) eggNews = points === cost - paid ? 'hatched' : 'fed';
+          }
+          refresh();
+        }, text);
+        learn.append(' ', element('span', '', countOf(points)));
+        learn.setAttribute('aria-disabled', String(reason !== null));
+        return learn;
+      };
+      const learn = give(`skill-${body}`, 1, form.egg ? 'Feed the egg' : `Learn the ${name}`);
       learn.dataset.learn = body;
-      learn.setAttribute('aria-disabled', String(reason !== null));
       actions.append(learn);
+      const most = Math.min(pointsLeft, cost - paid);
+      if (form.egg && reason === null && most > 1) {
+        const all = give(`feast-${body}`, most, 'Feed everything');
+        all.classList.add('is-quiet');
+        actions.append(all);
+      }
     }
     if (skillLevel(undecided, body) > 0) {
       const undo = button('skill-undo', `undo-${body}`, () => {
         refusal = null;
+        eggNews = null;
         onTakeBack(body);
         refresh();
       }, 'Take the last point back');
@@ -635,13 +654,28 @@ export function createHeroScreen({
     return actions;
   }
 
-  // How full its egg is, and what that gives.
-  function eggNote({ kit }, { body, cost, egg }) {
-    const paid = skillLevel(kit.learned, body);
-    const node = element('div', 'egg-note');
-    node.append(bar('egg-track', paid / cost), element('strong', '', `${paid} / ${cost}`));
-    const what = (points) => (egg.damagePct ? `${percent(egg.damagePct * points)} more damage` : `${percent(egg.armorPct * points)} less damage taken`);
-    node.append(element('p', 'hero-note', `${paid > 0 && paid < cost ? `The egg gives you ${what(paid)} now, in every body. ` : ''}It hatches with ${countOf(cost)}, as many at a time as you like. Until then each of them gives you ${what(1)}. You can raise only one egg in a run.`));
+  // The egg on its card: how full it is, what it gives, and what one more point adds.
+  function eggCard({ kit, canChooseHero }, { body, key, cost, egg }) {
+    const paid = canChooseHero ? 0 : skillLevel(kit.learned, body);
+    const isHatched = paid >= cost;
+    const node = element('div', 'egg-card');
+    node.classList.toggle('is-fed', eggNews === 'fed');
+    node.classList.toggle('is-hatched', isHatched);
+    const shown = element('span', 'egg-shown');
+    shown.innerHTML = eggPicture(body, paid / cost, { isBroken: isHatched });
+    node.append(shown);
+    if (isHatched) {
+      shown.append(icon(body));
+      node.append(element('strong', 'egg-count', 'It hatched!'), element('p', '', `Press ${key} to become a ${kit.hero.forms[body].name}.`));
+      return node;
+    }
+    node.append(element('strong', 'egg-count', `${paid} / ${cost}`), element('p', '', `${morePoints(cost - paid)} until it hatches`));
+    const gives = (points) => (egg.damagePct ? `${percent(egg.damagePct * points)} more damage` : `${percent(egg.armorPct * points)} less damage taken`);
+    const facts = element('dl');
+    const fact = (title, text) => facts.append(element('dt', '', title), element('dd', '', text));
+    if (paid > 0) fact('The egg gives you now', gives(paid));
+    if (paid + 1 < cost) fact(paid > 0 ? 'With one more point' : 'With the first point', gives(paid + 1));
+    node.append(facts);
     return node;
   }
 
@@ -651,11 +685,14 @@ export function createHeroScreen({
     const own = kitOf(context, form);
     const { key } = form;
     const node = openPanel(branch.ultimate.color, own.form.name, icon(form.body), `${branch.name}, key ${key}`);
+    const isEgg = Boolean(form.egg) && !hasForm(kit.learned, form);
+    if (isEgg && !canChooseHero) node.querySelector('.skill-heading').append(element('span', 'egg-points', `${countOf(context.pointsLeft)} free`));
+    if (isEgg || (form.egg && eggNews === 'hatched')) node.append(eggCard(context, form));
     node.append(movesOf(own.chain, { named: true }), element('span', 'skill-text', own.abilities.attack.description));
     const list = giftsOf(own, form);
     if (list.childElementCount > 0) node.append(list);
     node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. It runs ${percent(form.speedPct)} faster than you. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for ${form.lasts.rest === 1 ? 'the next one' : `the next ${NUMBERS[form.lasts.rest]}`}.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${NUMBERS[kit.hero.animals.rest]} fights.`));
-    if (form.egg && !hasForm(kit.learned, form)) node.append(eggNote(context, form));
+    if (isEgg) node.append(element('p', 'hero-note', 'What the egg gives counts in every body, and ends when it hatches. You can raise only one egg in a run.'));
     if (!canChooseHero) node.append(formActions(context, form));
     return node;
   }
@@ -781,7 +818,10 @@ export function createHeroScreen({
     const shell = element('div', 'hero-shell');
     shell.style.setProperty('--hero-color', kit.hero.color);
     let preferred = 'close';
-    if (focus) refusal = null;
+    if (focus) {
+      refusal = null;
+      eggNews = null;
+    }
     // Another way to fight may lead since the last time.
     if (focus && openedId?.startsWith('style-')) openedId = null;
     if (unlocks) {
@@ -806,7 +846,7 @@ export function createHeroScreen({
     root.replaceChildren(shell);
     shell.scrollTop = focus ? 0 : scrollTop;
     // Whoever took a level back can go on with the skill itself.
-    const target = [focus ? preferred : focusId, focusId?.replace('undo-', 'skill-'), focusId?.replace(/^version-(.*)\..*$/, 'skill-$1'), focusId?.replace(/^(?:skill-|undo-|version-)([^.]*).*$/, 'tile-$1')]
+    const target = [focus ? preferred : focusId, focusId?.replace(/^(?:undo|feast)-/, 'skill-'), focusId?.replace(/^version-(.*)\..*$/, 'skill-$1'), focusId?.replace(/^(?:skill-|undo-|version-)([^.]*).*$/, 'tile-$1'), focusId?.replace(/^(?:skill|undo|feast)-/, 'form-')]
       .map((id) => root.querySelector(`[data-focus-id="${id}"]`)).find(Boolean);
     target?.focus({ preventScroll: true });
   }

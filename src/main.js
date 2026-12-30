@@ -1045,14 +1045,11 @@ function celebrate(delta) {
   setToast(`${kit.abilities.ultimate.name} is yours, and its bar is full. Press ${SLOT_KEYS.ultimate} in a fight.`, 4600);
 }
 
-// One level, or as many as there are to take back.
-function takeBackSkill(skillId, count = 1) {
+// One level at a time.
+function takeBackSkill(skillId) {
   if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
-  const most = skillLevel(undecided(), skillId);
-  if (most === 0) return { ok: false, reason: 'settled' };
-  let { learned } = state;
-  for (let left = Math.min(count, most); left > 0; left -= 1) learned = withoutSkill(kit.hero, learned, skillId);
-  changeSkills(learned);
+  if (skillLevel(undecided(), skillId) === 0) return { ok: false, reason: 'settled' };
+  changeSkills(withoutSkill(kit.hero, state.learned, skillId));
   playSfx('drop');
   return { ok: true, skillId };
 }
