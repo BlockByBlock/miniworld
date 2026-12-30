@@ -51,13 +51,13 @@ const REGEN_WHEN_HURT = 2;
 // Swings never get faster than this, however much speeds them up.
 const FASTEST_SWING = 0.22;
 const ACROSS_THE_ROOM = 40;
-// Whoever is dragged toward the hero ends up this close.
+// Whoever is dragged somewhere ends up this close to it.
 const DRAW_STOPS = 2;
 // What an echo can repeat.
 const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
-  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'dive', 'bigBolt', 'rain',
+  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain',
 ]);
 
 // Bosses and champions shrug off part of what stops anyone else.
@@ -66,7 +66,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
-  'wild', 'alpha', 'bow', 'gust', 'hawkWait', 'thunderWait', 'cutsWait',
+  'wild', 'alpha', 'bow', 'rayWait', 'podWait', 'zapWait',
   'swift',
 ];
 
@@ -104,6 +104,7 @@ export function createCombatState() {
 // getLevel()       the level the experience so far is worth
 // giftOf(effect)   what the people saved in Ravenrest add, see giftBonus()
 // listEnemies()    every enemy, dead ones included
+// listGone()       those of the journeys that are over, which nobody can meet again
 // canReach(enemy)  whether the enemy is in a room that is open to the hero
 // positionOf(e)    { x, z } of the hero ('hero'), an enemy, a companion, or a plain { x, z }
 // launch(slot, ability, target, arrive, { echo })  sends a bolt, and calls arrive() when
@@ -118,7 +119,7 @@ export function createCombatState() {
 // says which one of the chain on key 1 it is, and `power` multiplies its damage. An echo
 // is a spell from a moment ago, going off again by itself.
 export function createCombat({
-  getState, getKit, renewKit = () => {}, getGear, getLevel, giftOf = () => 0, difficulties, listEnemies, canReach,
+  getState, getKit, renewKit = () => {}, getGear, getLevel, giftOf = () => 0, difficulties, listEnemies, listGone = () => [], canReach,
   positionOf, launch, companionHost, placeCompanion, field, emit,
 }) {
   // The enemy the hero last struck. Strikers go for it first.
@@ -181,7 +182,6 @@ export function createCombat({
       later,
       placeZone: lasting.placeZone,
       killCount: fallenSoFar,
-      trophies: () => fallenSoFar(({ boss, tough }) => boss || tough),
       raiseBeasts,
       healBeasts,
     },
@@ -201,7 +201,6 @@ export function createCombat({
       leaveWounds,
       healEveryone,
       drawIn,
-      driveOut,
       getReady: () => { for (const slot of Object.keys(getState().actionCooldowns)) makeReady(slot); },
     },
   });
@@ -323,7 +322,8 @@ export function createCombat({
     emit('released', { slot, ability, target, echo });
     if (!echo) countUse(cast, target);
     if (slot === 'guard' && twistOf('gust')) blowAway(twistOf('gust'));
-    if (styles.isMove(ability)) {
+    const isTorpedo = styles.isTorpedo(cast);
+    if (styles.isMove(ability) || isTorpedo) {
       if (slot === 'attack' && !echo) {
         if (target) {
           countSwing(target);
@@ -331,7 +331,8 @@ export function createCombat({
         }
         ultimate.sweep(facing(target));
       }
-      styles.use(cast, target);
+      if (isTorpedo) styles.sendTorpedo(cast, target);
+      else styles.use(cast, target);
     } else {
       resolve(cast, target);
     }
@@ -460,12 +461,8 @@ export function createCombat({
 
   function leaveZone(cast, target) {
     const { ability } = cast;
-    // More than one of them start at different enemies, as long as there are enough.
-    const spots = ability.count > 1 ? [target, ...enemiesNear(target, Infinity, target)].slice(0, ability.count) : [];
-    for (let index = 0; index < (ability.count ?? 1); index += 1) {
-      const { x, z } = positionOf(ability.at === 'target' ? spots[index] ?? target : 'hero');
-      lasting.placeZone(cast, { x, z }, { turn: facing(target), follow: ability.follow ?? null });
-    }
+    const { x, z } = positionOf(ability.at === 'target' ? target : 'hero');
+    lasting.placeZone(cast, { x, z }, { turn: facing(target), follow: ability.follow ?? null });
   }
 
   // --- what a relic adds to an ability ---------------------------------------------
@@ -706,9 +703,9 @@ export function createCombat({
   // Something other than the hero hurts an enemy: a trap, or one of their own.
   const hurtFoe = (enemy, amount, info) => damageEnemy(enemy, amount, info);
 
-  function snare(seconds, info = {}) {
+  function snare(seconds) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || styles.isBlownAway(info)) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable()) return;
     combat.snared = Math.max(combat.snared, seconds);
     emit('snared', { seconds });
   }
@@ -717,14 +714,16 @@ export function createCombat({
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
     // What time held back was counted when it was struck, and is not made stronger again.
-    const amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
+    let amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
     enemy.awake = true;
     if (ultimate.holdsBack(enemy, amount, info)) return;
     const { combat } = getState();
     const { abilities } = getKit();
     if (enemy.shield > 0) {
       hitShield(enemy, amount, info);
-      return;
+      // Some of it may go right through.
+      amount = info.source === 'hero' ? Math.round(amount * styles.throughShields()) : 0;
+      if (amount <= 0) return;
     }
     if (!['foe', 'trap'].includes(info.source)) ultimate.fillFrom(enemy, Math.min(enemy.hp, amount));
     styles.struck(enemy, Math.min(enemy.hp, amount), info);
@@ -903,9 +902,7 @@ export function createCombat({
     const warded = state.playerBuffTimer > 0;
     const absorbed = warded || combat.shell > 0;
     if (!absorbed && styles.meetBlow(info)) return;
-    const passes = absorbed ? 1 : styles.windLets(info);
-    if (passes <= 0) return;
-    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence() * passes));
+    let amount = Math.max(1, Math.round(incomingDamage(raw, 'hero', info) * heroDefence()));
     if (!absorbed) {
       amount = styles.absorb(amount);
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -1072,23 +1069,16 @@ export function createCombat({
     field.pushEnemy(enemy, ((x - start.x) / length) * distance, ((z - start.z) / length) * distance);
   }
 
-  // Drags enemies toward the hero. Bosses are too heavy.
-  function drawIn(distance, radius = Infinity) {
-    const hero = positionOf('hero');
-    for (const enemy of enemiesNear('hero', radius)) {
+  // Drags enemies toward the hero, or toward a spot. Bosses are too heavy.
+  function drawIn(distance, to = 'hero') {
+    const goal = positionOf(to);
+    for (const enemy of enemiesNear(to, Infinity)) {
       if (enemy.boss) continue;
       const { x, z } = positionOf(enemy);
-      const away = Math.hypot(hero.x - x, hero.z - z);
+      const away = Math.hypot(goal.x - x, goal.z - z);
       if (away <= DRAW_STOPS) continue;
       const step = Math.min(away - DRAW_STOPS, distance) / away;
-      field.pushEnemy(enemy, (hero.x - x) * step, (hero.z - z) * step);
-    }
-  }
-
-  // Keeps everyone at least this far away from the hero. Bosses are too heavy.
-  function driveOut(distance, step) {
-    for (const enemy of enemiesNear('hero', distance)) {
-      if (!enemy.boss) pushAway(enemy, 'hero', Math.min(step, distance - distanceTo(enemy)));
+      field.pushEnemy(enemy, (goal.x - x) * step, (goal.z - z) * step);
     }
   }
 
@@ -1203,7 +1193,7 @@ export function createCombat({
   // Everyone who has fallen in this run, or those of one kind, whoever struck them down.
   function fallenSoFar(isCounted = () => true) {
     let count = 0;
-    for (const enemy of listEnemies()) if (enemy.dead && !enemy.calledBy && isCounted(enemy)) count += 1;
+    for (const all of [listGone(), listEnemies()]) for (const enemy of all) if (enemy.dead && !enemy.calledBy && isCounted(enemy)) count += 1;
     return count;
   }
 
@@ -1223,7 +1213,6 @@ export function createCombat({
     foePace: ultimate.foePace,
     // Some enemies are slower than the others.
     paceOf: styles.paceOf,
-    walkPace: styles.walkPace,
     // Whether an animal is as big as a house right now.
     isAlpha: styles.isAlpha,
     form: ultimate.form,
@@ -1248,6 +1237,8 @@ export function createCombat({
     // How big the hero is by now.
     size: () => ultimate.form()?.size ?? styles.size(),
     snare,
+    // How big the shark of an Aqua Master has grown.
+    sharkSize: styles.sharkSize,
     tick,
     tickWounds,
     updateCompanions,

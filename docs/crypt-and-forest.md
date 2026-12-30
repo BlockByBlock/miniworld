@@ -118,8 +118,8 @@ on show, so words and numbers cannot disagree.
 
 Every branch is a way to fight, its `style`. Its `moves` are the chain of key 1, in the order
 of `at`, so a skill can put a new move between two others. `src/game/styles.js` runs the
-chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`, and
-`style-beastmaster.js` know what the moves do. The branch with the most points leads
+chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`,
+`style-beastmaster.js`, and `style-aqua.js` know what the moves do. The branch with the most points leads
 (`styleBranch()`), and a hero without one fights with the `style` of the hero. Its nine
 skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the branch
 (`ROW_POINTS`). One that brings an ability on a key cannot stand in the first row, because
@@ -158,7 +158,7 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
   knows which numbers an ability may have, and refuses the rest. How it looks is in the
-  file of its hero, such as `src/hunt-show.js` for the Beastmaster; a test uses every
+  file of its hero, such as `src/hunt-show.js` for the Beastmaster, or `src/sea-show.js` for the Aqua Master; a test uses every
   ability and fails if there is nothing to see.
 - **A note, or somebody to meet.** Add it to `tales`: a room, a position, and one text
   for every press of E. A person needs a model, a height, and a role, and comes out of

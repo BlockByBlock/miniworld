@@ -15,8 +15,6 @@ export const SAFE_SECONDS = 1.5;
 const SLOW_SWING = 1.5;
 // How long the hero can go on with it after the last blow.
 const TAIL_SECONDS = 0.6;
-// How fast the wall of a storm throws out whoever stands in its eye, in meters a second.
-const EYE_PUSH = 14;
 
 // The moment a hero unlocks it, it goes off once in the empty room, for show and
 // without the long ones taking their time.
@@ -52,7 +50,7 @@ const endOf = ({ first, form }, blows) => Math.max(blows.at(-1)?.at ?? 0, form ?
 export const secondsOf = (ability) => endOf(ability, timelineOf(ability));
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, damageEnemy,
-//        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, driveOut, getReady }
+//        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady }
 export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   const now = () => getState().combat.ultimate;
   function abilityNow() {
@@ -89,17 +87,27 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
 
   // --- what it does ---------------------------------------------------------------
 
+  // Where a storm drags everyone: to whoever is too heavy to be moved, or else into the
+  // middle between all of them.
+  function middleOf(enemies, hero) {
+    const heavy = enemies.find(({ boss }) => boss);
+    const spots = (heavy ? [heavy] : enemies).map(positionOf);
+    if (spots.length === 0) return hero;
+    const middle = (axis) => spots.reduce((sum, spot) => sum + spot[axis], 0) / spots.length;
+    return { x: middle('x'), z: middle('z') };
+  }
+
   // A rehearsal costs nothing and hits nobody.
   function start(turn, { isRehearsal = false } = {}) {
     const { combat } = getState();
     const { x, z } = positionOf('hero');
     if (!isRehearsal) combat.charge = 0;
     combat.ultimate = {
-      time: 0, next: 0, sweptAt: -Infinity, turn, x, z, isRehearsal,
+      time: 0, next: 0, sweptAt: -Infinity, turn, x, z, isRehearsal, middle: middleOf(fight.living(), { x, z }),
     };
     const ability = abilityNow();
     emit('ultimate', {
-      ability, x, z, turn, seconds: secondsOf(ability), isRehearsal,
+      ability, x, z, turn, seconds: secondsOf(ability), isRehearsal, middle: ability.drag ? combat.ultimate.middle : null,
     });
   }
 
@@ -180,8 +188,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   }
 
   const isPosing = () => Boolean(now()) && now().time < POSE_SECONDS;
-  // Nothing gets into the eye of a storm as long as it lasts.
-  const isSafe = () => Boolean(now()) && (now().time < SAFE_SECONDS || Boolean(abilityNow()?.eye));
+  const isSafe = () => Boolean(now()) && now().time < SAFE_SECONDS;
   // How fast time passes for the enemies.
   const foePace = () => (isStopped() ? 0 : isPosing() ? POSE_PACE : 1);
 
@@ -201,7 +208,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const { time } = now();
     if (now().isRehearsal && form()) sweep(now().turn + time);
     if (ability.pull && time > POSE_SECONDS) fight.drawIn(ability.pull * delta);
-    if (ability.eye && time > POSE_SECONDS) fight.driveOut(ability.eye, EYE_PUSH * delta);
+    if (ability.drag && time > POSE_SECONDS) fight.drawIn(ability.drag * delta, now().middle);
     if (isStopped()) fight.getReady();
     const blows = timelineOf(ability);
     // The last blow may clear the room, and that may end the ultimate.

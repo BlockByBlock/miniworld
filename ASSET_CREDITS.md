@@ -13,6 +13,7 @@ name and branding are not used by this preview.
 | `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `rogue_hooded.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/wolf.glb`, `bull.glb`, `stag.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
+| `public/assets/models/chars/beasts/sea_manta_ray.glb`, `sea_shark.glb`, `sea_dolphin.glb` | [LowPoly Animated Fish](https://quaternius.com/packs/animatedfish.html) | Quaternius | CC0 1.0 |
 | `public/assets/models/chars/enemies/demon.glb`, `demonalt.glb`, `frog.glb`, `ghost.glb`, `glubevolved.glb`, `spider.glb`, `goblin.glb`, `velociraptor.glb`, `tribal.glb`, `orc.glb`, `dragonevolved.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
 | `public/assets/models/chars/enemies/crabenemy.glb` | [Animated crab](https://poly.pizza/m/Gs3yfsV5lB) | Quaternius | CC0 1.0 |
 | `public/assets/models/biome/beach_anchor.glb`, `beach_cannon.glb`, `beach_dock.glb`, `beach_dock_broken.glb`, `beach_house.glb`, `beach_palm_*.glb`, `beach_ship.glb` | Pirate Kit | Quaternius | CC0 1.0 |
@@ -24,7 +25,7 @@ name and branding are not used by this preview.
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` (`blood`, `pack`, `shield`, and `arrows` tiles refined in-repo) | Forgotten Crypt | Original to this repository |
 | `public/assets/favicon.svg` | Drawn for this game (golden split crown) | Forgotten Crypt | Original to this repository |
 | `public/assets/portraits/*.webp` | Rendered for this game from the hero and wolf models above | Kay Lousberg, Quaternius | CC0 1.0 |
-| `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero models above, except `eyeOfTheStorm.webp`, which is a picture taken in the game | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
+| `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero and sea animal models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
 | `public/assets/scenes/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (chapter loading backdrops, Wren's harbor chart, dawn ending) | Forgotten Crypt | Original to this repository |
 | `public/assets/npcs/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (Wren, Rowan, Elin, and Vale dialogue portraits) | Forgotten Crypt | Original to this repository |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb`, `public/assets/models/weapons/skeleton_staff.glb`, `skeleton_axe.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |

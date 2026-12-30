@@ -82,8 +82,6 @@ const ABILITY_FIELDS = {
   every: isPositive,
   length: isPositive,
   width: isPositive,
-  // How fast it walks from one enemy to the next by itself.
-  roams: isPositive,
   pull: isPositive,
   push: isPositive,
   finale: (value) => (value.after ? shape({ after: isPositive, pct: isShare }) : blow({ radius: isPositive, perEnemyPct: optional(isPositive) }))(value),
@@ -98,8 +96,8 @@ const ABILITY_FIELDS = {
   grows: isFlag,
   front: isFlag,
   freezeEvery: isCount,
-  // How far around the hero nobody gets in.
-  eye: isPositive,
+  // How fast it drags everyone into the middle.
+  drag: isPositive,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // What it does for the hero.
@@ -147,6 +145,9 @@ const ABILITY_FIELDS = {
   perBodyPct: isPositive,
   bolts: isCount,
   spreadDegrees: isPositive,
+  // How much longer the great ray stays for every Charge, and how much harder it hits.
+  perCharge: isPositive,
+  chargePct: isPositive,
 };
 const ABILITY_BASICS = [
   'name', 'kind', 'icon', 'color', 'description', 'range', 'windup', 'recovery', 'clip',
@@ -186,7 +187,8 @@ const KIND_NEEDS = {
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
-  dive: ['damage', 'wardenDamage'],
+  sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
+  stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width', 'perBodyPct'],
   bigBow: ['seconds', 'bolts'],
   rain: ['damage', 'wardenDamage', 'family', 'count', 'every'],
@@ -266,19 +268,19 @@ const PASSIVE_FIELDS = {
     hands: optional(shape({ more: isCount, pct: isPositive })),
     grip: optional(shape({ pct: isPositive, max: isCount, healPct: optional(isPositive) })),
   }),
-  // What a Beastmaster knows: animals, a hawk and a storm, and shots.
+  // What a Beastmaster knows: animals, electric ones from the sea, and shots.
   upAgain: shape({ hpPct: isShare, healPct: isShare, heroPct: optional(isShare) }),
   neverEnough: shape({ seconds: isPositive, most: isCount, harderPct: isPositive }),
   bloodScent: shape({ below: isShare, times: isPositive }),
   wall: shape({ hpPct: isPositive, reach: isPositive, shelterPct: optional(isShare) }),
-  hungry: blow({ every: isPositive, healPct: optional(isShare) }),
-  marked: shape({ pct: isPositive, seconds: isPositive, warden: isPositive, radius: optional(isPositive) }),
-  bigPrey: shape({ pct: isShare, bossPct: isShare, trophyPct: optional(isPositive), mostTrophies: optional(isCount) }),
-  stormWolf: blow({ count: isCount, radius: isPositive, stun: optional(shape({ chance: isShare, seconds: isPositive, warden: isPositive })) }),
-  thunder: blow({ every: isPositive, jumps: optional(isCount), radius: optional(isPositive) }),
-  headwind: shape({ pct: isShare, cuts: optional(blow({ every: isPositive })) }),
-  windWall: shape({ pct: isShare, back: optional(blow()), healPct: optional(isShare) }),
-  tailwind: shape({ pct: isPositive, gust: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+  stunRay: blow({ every: isPositive, width: isPositive, stun: statusEffect }),
+  torpedo: blow({ every: isCount, length: isPositive, width: isPositive }),
+  pod: blow({ count: isCount, every: isPositive, radius: optional(isPositive) }),
+  overload: blow({ after: isCount, radius: isPositive }),
+  charged: shape({ pct: isPositive, through: isShare, most: optional(isCount) }),
+  rayGuard: blow({ every: isPositive, radius: isPositive, count: isCount, armorPct: optional(isShare) }),
+  megalodon: shape({ pct: isPositive, most: isCount, swallows: optional(isShare) }),
+  trident: blow({ every: isCount, radius: isPositive, stun: optional(statusEffect) }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
   keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),

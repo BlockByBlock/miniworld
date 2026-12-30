@@ -15,11 +15,11 @@ const REWIND_CLOCK = 3.6;
 export const WHIRL_SECONDS = 0.5;
 
 // `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
-// hammers of a Knight, `magic` the spirits and the clock of a Mage, and `hunt` the hawk
-// and the bolts of a Beastmaster. `spin` turns the hero for some seconds, and `spotOf`
-// says where the hero, a beast, or an enemy stands.
+// hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
+// bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphins. `spin` turns the
+// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, hunt, text, playSfx, shake, spin, hero, grown, spotOf,
+  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -488,44 +488,6 @@ export function createCombatShow({
       shake(0.12, 1.1);
     },
 
-    'hawk-dives'({ target, seconds }) {
-      hunt.dive(target, seconds);
-    },
-
-    'hawk-strikes'({ target, isBig }) {
-      show.struckFromAbove(target.root.position, isBig);
-      playSfx('hawk-strikes');
-      shake(isBig ? 0.14 : 0.08, isBig ? 1.3 : 0.8);
-    },
-
-    thunder({ enemies }) {
-      enemies.forEach(({ root }, index) => {
-        show.thundered(root.position);
-        if (index > 0) show.arc(enemies[index - 1].root.position, root.position);
-      });
-      playSfx('thunder');
-      shake(0.12, 1.1);
-    },
-
-    'sparks-over'({ target, enemies }) {
-      for (const { root } of enemies) show.arc(target.root.position, root.position);
-      playSfx('spark');
-    },
-
-    'wind-cuts'({ enemies }) {
-      for (const { root } of enemies) show.windCut(at(), root.position);
-    },
-
-    'wind-wall'({ attacker, isStopped }) {
-      show.windWall(at(), attacker?.root.position, isStopped);
-      if (isStopped && saysAgain('wind-wall')) shout('BLOWN AWAY', '#d8ecff', 0.7);
-      playSfx('gust');
-    },
-
-    'wind-throws-back'({ target }) {
-      show.blownBack(at(), target.root.position);
-    },
-
     'big-bolt'({ ability, line, seconds, count }) {
       hunt.shoot({ line, seconds, width: ability.width });
       show.boltFlew(line, ability.width, seconds);
@@ -569,6 +531,102 @@ export function createCombatShow({
       }
       if (index > 0) playSfx('rain');
       shake(0.09, 1);
+    },
+
+    // --- the animals of an Aqua Master, see style-aqua.js ---
+
+    'fully-charged'({ charges }) {
+      show.fullyCharged(at(), charges);
+      if (saysAgain('charged')) shout('FULLY CHARGED', '#9fe8ff', 0.7);
+      playSfx('charged');
+    },
+
+    'shark-bites'({ line, seconds, size }) {
+      sea.bite({ line, seconds, size });
+      show.sharkRose(line, seconds, size);
+      shake(0.1 + size * 0.03, 1.1);
+    },
+
+    'jaws-close'({ enemies }) {
+      if (enemies.length === 0) return;
+      for (const { root } of enemies) show.seaBite(root.position);
+      playSfx('shark-bite');
+      shake(0.14, 1.2);
+    },
+
+    swallowed({ target }) {
+      show.gulped(target.root.position);
+      if (saysAgain('swallowed')) text(target.root.position, 'SWALLOWED!', '#9fe8ff', target.height + 0.9, 'boss');
+      playSfx('swallowed');
+      shake(0.14, 1.2);
+    },
+
+    torpedo({ line, width, seconds, size }) {
+      sea.shoot({ line, seconds, width, size });
+      show.torpedoShot(line, width, seconds);
+      playSfx('torpedo');
+      shake(width > 3 ? 0.2 : 0.11, 1.2);
+    },
+
+    'torpedo-through'({ target }) {
+      show.seaBite(target.root.position, 0.8);
+      playSfx('shark-bite');
+    },
+
+    'ray-glides'({ line, width, seconds }) {
+      sea.glide({ line, seconds, width });
+      show.rayGlided(line, width, seconds);
+      playSfx('ray-glides');
+    },
+
+    'ray-passes'({ target }) {
+      show.stunnedByRay(target.root.position);
+      playSfx('spark');
+    },
+
+    'ray-zaps'({ enemies }) {
+      for (const { root } of enemies) show.zapped(at(), root.position);
+      playSfx('spark');
+    },
+
+    'dolphin-leaps'({ target, index, delay, seconds }) {
+      sea.leap({ target, index, delay, seconds });
+      if (index === 0 && saysAgain('dolphin')) playSfx('dolphin');
+    },
+
+    'dolphin-lands'({ target, radius }) {
+      show.dolphinLanded(target.root.position, radius);
+      playSfx('splash');
+      if (radius > 0) shake(0.08, 0.8);
+    },
+
+    'storm-ray'({ ability, charges, comes, seconds }) {
+      sea.hover({ comes, seconds });
+      shout(charges > 0 ? `${ability.name.toUpperCase()} ×${charges}!` : `${ability.name.toUpperCase()}!`, '#9fe8ff', 0.8, 'boss');
+      shake(0.16, 1.4);
+    },
+
+    'storm-ray-strikes'({ enemies, index }) {
+      show.stormRayStruck(at(), enemies.map(({ root }) => root.position));
+      playSfx(index % 2 === 0 ? 'thunder' : 'spark');
+      shake(0.07, 0.6);
+    },
+
+    overloads({ x, z, radius }) {
+      show.overloaded({ x, y: 0, z }, radius);
+      if (saysAgain('overload')) text({ x, y: 0, z }, 'OVERLOAD!', '#d8f8ff', 2.4);
+      playSfx('overload');
+      shake(0.09, 0.9);
+    },
+
+    'trident-falls'({ x, z, seconds, radius }) {
+      sea.strike({ x, z, seconds, radius });
+    },
+
+    'trident-lands'({ x, z, radius }) {
+      show.tridentFell({ x, y: 0, z }, radius);
+      playSfx('trident');
+      shake(radius > 4.5 ? 0.32 : 0.22, 1.9);
     },
 
     'enemy-status'({ enemy, status }) {

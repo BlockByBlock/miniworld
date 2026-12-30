@@ -63,6 +63,7 @@ import { createKnightProps } from './knight-props.js';
 import { createMageProps } from './mage-props.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
+import { createSeaProps } from './sea-props.js';
 import { createUltimateShow } from './ultimate-show.js';
 import { mergeCharacter } from './character-merge.js';
 import { createDropLabel } from './drop-label.js';
@@ -657,6 +658,7 @@ let berserkerProps = null;
 let knightProps = null;
 let mageProps = null;
 let huntProps = null;
+let seaProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -1442,12 +1444,13 @@ function buildVillage() {
   knightProps = createKnightProps({ parent: combatFxRoot, noise: noiseTexture });
   mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
+  seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
   ultimateProps = createUltimateProps(noiseTexture);
   ultimateShow = createUltimateShow({
-    fx: spellFx, props: ultimateProps, wolves: ghostPack, show: spellShow,
+    fx: spellFx, props: ultimateProps, wolves: ghostPack, sea: seaProps, show: spellShow,
     flash: flashRoom, shake: addCameraFeedback, playSfx, isReducedMotion: () => settings.reducedMotion,
   });
   combatShow = createCombatShow({
@@ -1456,6 +1459,7 @@ function buildVillage() {
     light: { ...knightProps, isGiant: () => state.combat.giant > 0 },
     magic: mageProps,
     hunt: huntProps,
+    sea: seaProps,
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -1564,6 +1568,8 @@ function* buildJourney(journey) {
     yield;
     const { scene, animations } = assets.get('bull');
     huntProps.buildHerd({ scene, clip: animations.find(({ name }) => name === 'Gallop') });
+    yield;
+    seaProps.buildAnimals({ ray: assets.get('mantaRay'), shark: assets.get('shark'), dolphin: assets.get('dolphin') });
     yield;
   }
   areAllCompanionsBuilt = true;
@@ -2400,7 +2406,6 @@ function updateHealthUi() {
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
     ['bow', kit.abilities.skill3?.name ?? '', 'is-light'],
-    ['gust', kit.passives.tailwind ? 'Gust' : '', 'is-speed'],
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
     ['shell', 'Block of Ice', 'is-frozen'],
@@ -2411,6 +2416,7 @@ function updateHealthUi() {
     ['MADNESS', effect.mad?.left ?? 0],
     ['FASTER', effect.tempo],
     ['STONES', effect.stones],
+    ['CHARGES', effect.charges],
     ['AXES OUT', effect.axes.length],
     ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
     ['TIME STOLEN', effect.thieved],
@@ -2452,7 +2458,7 @@ const STATUS_CHIPS = [
 
 // What the hero has left on an enemy.
 function statusChips(enemy) {
-  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen']].filter(([, count]) => count > 0)
+  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen']].filter(([, count]) => count > 0)
     .map(([label, count, className]) => `<span class="status-chip ${className}">${label} ×${count}</span>`);
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
@@ -3282,6 +3288,7 @@ function updateLastingEffects(delta) {
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.mad) spellShow.mad(position);
+  if (effect.charges > 0) spellShow.charged(position, effect.charges);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
@@ -3304,7 +3311,6 @@ function updateLastingEffects(delta) {
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
-    if (enemy.awake && kit.passives.headwind) spellShow.windInTheFace(position, enemy.root.position);
     if (enemy.rootTimer > 0) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
@@ -3394,6 +3400,7 @@ function stopHeroAction() {
   knightProps.clear();
   mageProps.clear();
   huntProps.clear();
+  seaProps.clear();
   wearIron(player, false);
   player.glide = null;
   stopWhirl();
@@ -3425,7 +3432,9 @@ function updateAbilityVisuals(delta) {
   });
   huntProps.update(delta, player.root, {
     isBowUp: state.combat.bow > 0,
-    hasHawk: Boolean(kit.passives.hungry || kit.style.moves.dive),
+  });
+  seaProps.update(delta, player.root, {
+    dolphins: kit.passives.pod?.count ?? 0, guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
@@ -3525,6 +3534,7 @@ const combat = createCombat({
   getGear: () => gearBonuses,
   getLevel: () => heroProgress().level,
   difficulties: WORLD_DATA.difficulties,
+  listGone: () => behind.foes,
   listEnemies: () => (state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : []),
   canReach: (enemy) => (state.mode === 'dungeon' ? isEnemyAccessible(enemy) : enemy === townDummy),
   positionOf,
@@ -3606,7 +3616,7 @@ const COMBAT_EFFECTS = {
     const { ability } = details;
     // Whoever has used it for real has seen it.
     rehearsalWaits = false;
-    ultimateShow.begin(details, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
+    ultimateShow.begin({ ...details, sharkSize: combat.sharkSize() }, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
     moodLighting.cast(ultimateShow.light);
     spawnCombatText(player.root.position, ability.name.toUpperCase(), ability.color, player.height + 1.4, 'ultimate');
   },
@@ -5247,7 +5257,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
 }

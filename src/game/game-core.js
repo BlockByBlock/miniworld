@@ -357,7 +357,6 @@ export function createGameCore({
     combat: {
       victimsFor: combat.victimsFor,
       paceOf: combat.paceOf,
-      walkPace: combat.walkPace,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,

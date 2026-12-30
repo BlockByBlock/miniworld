@@ -292,15 +292,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.1, gain: 0.044, frequency: 420 } },
     { tone: { frequency: 104, endFrequency: 42, duration: 0.14, gain: 0.032, type: 'triangle' } },
   ],
-  // A long, falling cry.
-  'hawk-cry': [
-    { tone: { frequency: 2300, endFrequency: 1250, duration: 0.34, gain: 0.02, type: 'sawtooth' } },
-    { noise: { duration: 0.2, gain: 0.014, frequency: 3000 } },
-  ],
-  'hawk-strikes': [
-    { noise: { duration: 0.1, gain: 0.05, frequency: 1500 } },
-    { tone: { frequency: 240, endFrequency: 70, duration: 0.14, gain: 0.034, type: 'triangle' } },
-  ],
   powder: [
     { noise: { duration: 0.32, gain: 0.058, frequency: 480 } },
     { tone: { frequency: 120, endFrequency: 34, duration: 0.36, gain: 0.044, type: 'triangle' } },
@@ -315,11 +306,54 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.06, gain: 0.034, frequency: 4200 } },
     { tone: { frequency: 1500, endFrequency: 420, duration: 0.08, gain: 0.014, type: 'square' } },
   ],
-  tornado: [
-    { noise: { duration: 1.6, gain: 0.05, frequency: 420 } },
-    { tone: { frequency: 70, endFrequency: 150, duration: 1.2, gain: 0.026, type: 'sawtooth' } },
+  charged: [
+    { tone: { frequency: 330, endFrequency: 1320, duration: 0.22, gain: 0.018, type: 'triangle' } },
+    { noise: { duration: 0.12, gain: 0.02, frequency: 4200 } },
   ],
-  gust: [{ noise: { duration: 0.3, gain: 0.042, frequency: 1100 } }],
+  // Water breaks open, and something heavy comes with it.
+  'shark-rises': [
+    { noise: { duration: 0.34, gain: 0.052, frequency: 900 } },
+    { tone: { frequency: 62, endFrequency: 190, duration: 0.24, gain: 0.044, type: 'sawtooth' } },
+  ],
+  'shark-bite': [
+    { noise: { duration: 0.07, gain: 0.052, frequency: 1900 } },
+    { tone: { frequency: 180, endFrequency: 52, duration: 0.14, gain: 0.04, type: 'triangle' } },
+  ],
+  swallowed: [
+    { tone: { frequency: 260, endFrequency: 44, duration: 0.34, gain: 0.05, type: 'sine' } },
+    { noise: { duration: 0.22, gain: 0.04, frequency: 420 } },
+  ],
+  torpedo: [
+    { noise: { duration: 0.42, gain: 0.05, frequency: 1300 } },
+    { tone: { frequency: 420, endFrequency: 70, duration: 0.36, gain: 0.034, type: 'sawtooth' } },
+  ],
+  'ray-glides': [
+    { tone: { frequency: 120, endFrequency: 240, duration: 0.7, gain: 0.03, type: 'sine' } },
+    { noise: { duration: 0.6, gain: 0.02, frequency: 1600 } },
+  ],
+  'storm-ray': [
+    { tone: { frequency: 58, endFrequency: 116, duration: 1.1, gain: 0.05, type: 'sawtooth' } },
+    { tone: { frequency: 232, endFrequency: 174, duration: 1.3, gain: 0.022, type: 'sine' } },
+    { noise: { duration: 0.9, gain: 0.04, frequency: 520 } },
+  ],
+  dolphin: [
+    { tone: { frequency: 1700, endFrequency: 2600, duration: 0.09, gain: 0.01, type: 'sine' } },
+    { tone: { frequency: 2300, endFrequency: 1500, duration: 0.16, gain: 0.01, type: 'sine' } },
+  ],
+  splash: [
+    { noise: { duration: 0.18, gain: 0.032, frequency: 1500 } },
+    { tone: { frequency: 300, endFrequency: 120, duration: 0.1, gain: 0.014, type: 'sine' } },
+  ],
+  overload: [
+    { noise: { duration: 0.16, gain: 0.05, frequency: 3000 } },
+    { tone: { frequency: 900, endFrequency: 60, duration: 0.24, gain: 0.034, type: 'sawtooth' } },
+  ],
+  trident: [
+    { noise: { duration: 0.1, gain: 0.07, frequency: 3400 } },
+    { noise: { duration: 0.6, gain: 0.05, frequency: 300 } },
+    { tone: { frequency: 140, endFrequency: 36, duration: 0.5, gain: 0.056, type: 'triangle' } },
+    { tone: { frequency: 988, endFrequency: 740, duration: 0.5, gain: 0.014, type: 'sine' } },
+  ],
   'big-bolt': [
     { noise: { duration: 0.12, gain: 0.056, frequency: 1500 } },
     { tone: { frequency: 220, endFrequency: 62, duration: 0.22, gain: 0.044, type: 'sawtooth' } },

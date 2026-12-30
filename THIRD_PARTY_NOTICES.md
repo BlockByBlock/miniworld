@@ -19,7 +19,7 @@ are distributed under the Apache License 2.0 by Binomial LLC as part of the
 ## 3D models and particle sprites
 
 The bundled models by Kay Lousberg (KayKit) and Quaternius, including the hero,
-skeleton, weapon, wolf, bull, stag, monster, crab, rock, mushroom, palm, harbor, and
+skeleton, weapon, wolf, bull, stag, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
 ship models, the portraits rendered from them, and the camp, beach rock, and
 rowboat models and particle sprites by
 [Kenney](https://kenney.nl) are dedicated
@@ -36,7 +36,6 @@ The pictures in `public/assets/ultimates/`, `public/assets/scenes/`, and
 (`gemini-nano-banana-3`) from text prompts. Those of the ultimates also started from
 pictures of the hero models above, so their heroes resemble the characters that Kay
 Lousberg and Quaternius designed and dedicated to the public domain under CC0 1.0.
-Until it gets one of its own, `eyeOfTheStorm.webp` is a picture taken in the game.
 
 `public/assets/favicon.svg` and `public/assets/vfx/sigils.webp` were drawn for this
 game and contain nothing by anyone else.

@@ -36,6 +36,8 @@ export const HELD = [
 const COAST = [
   'palmA', 'palmB', 'palmC', 'seaRockA', 'seaRockB', 'seaRockC', 'dock', 'dockBroken', 'cannon', 'anchor', 'hullHouse', 'longboat', 'rowboat', 'sailingShip',
 ];
+// The animals of an Aqua Master, whose clips and shapes sea-props.js bakes.
+const SEA = ['mantaRay', 'shark', 'dolphin'];
 // Beyond the fences of the overrun village, and between them.
 const HOMESTEADS = [
   'townTavern', 'townHomeA', 'townHomeB', 'townChurch', 'townWindmill', 'townFence', 'pineOrange', 'pineYellow', 'deadTree', 'haybale', 'boneA', 'pumpkin', 'openGrave',
@@ -68,7 +70,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, 'chest', 'chestGold']);
+  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...SEA, 'chest', 'chestGold']);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);

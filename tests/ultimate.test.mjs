@@ -163,7 +163,8 @@ for (const { heroId, ultimate } of EVERY) {
     const whole = blows.reduce((sum, { pct }) => sum + pct, 0) + (ultimate.form ? 1 - ultimate.again.pct : 0);
     assert.ok(Math.abs(whole - 1) < 1e-9, `all of it together is ${whole}`);
     assert.equal(blows.at(-1).part, ultimate.stop ? 'finale' : 'again');
-    assert.ok(ultimate.share.foe * (1 - (ultimate.again?.pct ?? 0)) >= 1);
+    // But for the shark, which is there to swallow them.
+    assert.ok(ultimate.share.foe * (id === 'jawsOfTheStorm' ? 1 : 1 - (ultimate.again?.pct ?? 0)) >= 1);
   });
 }
 
@@ -236,20 +237,24 @@ test('some ultimates heal, and two of them do not let the hero die', () => {
   }
 });
 
-test('nobody gets into the eye of the storm, and nothing hurts whoever stands in it', () => {
-  const [close, boss] = [foe(0, 1.5, { hp: 1e6, maxHp: 1e6, tough: true }), foe(1, 1, { hp: 1e6, maxHp: 1e6, boss: true })];
-  const fight = arena(having('beastmaster', 'eyeOfTheStorm'), [close, boss]);
-  fight.state.combat.charge = 1;
-  const {
-    eye, first, count, every,
-  } = fight.kit.abilities.ultimate;
-  fight.use('ultimate');
-  play(fight, first + count * every - 0.5);
-  assert.ok(Math.hypot(close.x, close.z) >= eye - 0.1, 'thrown out');
-  assert.deepEqual([boss.x, boss.z], [1, 1], 'a boss is too heavy');
-  const { playerHp } = fight.state;
-  fight.combat.hurt('hero', 50);
-  assert.equal(fight.state.playerHp, playerHp);
+test('Jaws of the Storm drags everyone to the boss, or else into the middle between them', () => {
+  const [left, right] = [foe(-7, 6, { hp: 1e6, maxHp: 1e6, tough: true }), foe(7, 6, { hp: 1e6, maxHp: 1e6, tough: true })];
+  const boss = foe(3, 8, { hp: 1e6, maxHp: 1e6, boss: true });
+  const drag = (enemies) => {
+    const fight = arena(having('beastmaster', 'jawsOfTheStorm'), enemies);
+    fight.state.combat.charge = 1;
+    fight.use('ultimate');
+    play(fight, 3);
+    return fight;
+  };
+  drag([left, right]);
+  for (const { x, z } of [left, right]) assert.ok(Math.hypot(x, z - 6) < 2.1, `${x}, ${z}`);
+  Object.assign(left, { x: -7, z: 6 });
+  const { events, kit } = drag([left, boss]);
+  assert.deepEqual([boss.x, boss.z], [3, 8], 'a boss is too heavy');
+  assert.ok(Math.hypot(left.x - 3, left.z - 8) < 2.1);
+  assert.deepEqual(events.find(({ type }) => type === 'ultimate').middle, { x: 3, z: 8 });
+  assert.ok(kit.abilities.ultimate.again, 'and then the jaws close');
 });
 
 test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {
