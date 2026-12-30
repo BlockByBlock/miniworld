@@ -167,7 +167,6 @@ export function createStyles(host) {
       druid.hurtBy(info);
     },
     isMove,
-    calmDown: druid.calmDown,
     cling: druid.cling,
     letGo: druid.letGo,
     isUnseen: druid.isUnseen,

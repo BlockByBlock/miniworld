@@ -2577,7 +2577,7 @@ function updateHealthUi() {
   const timed = [
     ['frenzy', kit.abilities.signature?.name ?? '', 'is-danger'],
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
-    ['hideTimer', `Old Hide ×${effect.hide}`],
+    ['hideTimer', `Ancient Hide ×${effect.hide}`],
     ['sprout', 'Evergreen'],
     ['thickTimer', 'Thick-skinned'],
     ['openerTimer', 'Head Start'],

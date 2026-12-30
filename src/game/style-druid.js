@@ -43,7 +43,7 @@ export const createDruidState = () => ({
   ram: null,
   hide: 0,
   hideTimer: 0,
-  // Running by itself: { left, turn, beat, slot, hits }. `hits` says how long nobody is hit
+  // Running by itself: { left, ran, turn, beat, slot, hits }. `hits` says how long nobody is hit
   // again, by id.
   rampage: null,
   // How much of a second's feast the hero has had, and how many enemies and how many
@@ -207,9 +207,9 @@ export function createDruidStyles({
   const isPlanted = () => now().ram !== null || now().rampage !== null || isSprout();
 
   function hurtBy({ attacker, isSpell, isBossTelegraph }) {
-    const { oldHide, seeingRed } = passives();
+    const { ancientHide, seeingRed } = passives();
     const combat = now();
-    if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
+    if (ancientHide) Object.assign(combat, { hide: Math.min(ancientHide.most, combat.hide + 1), hideTimer: ancientHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
     stayOn();
     if (isSpell || isBossTelegraph) letGo({ isThrown: true });
@@ -220,15 +220,7 @@ export function createDruidStyles({
     const { stubborn: gift } = passives();
     return gift && getState().playerHp < getState().playerMaxHp * gift.below ? gift.armorPct : 0;
   }
-  const seesRed = () => ((passives().seeingRed ?? passives().stillAngry)?.pct ?? 0) * now().red;
-
-  // In another body. Whoever stays angry takes all of it along, for a while.
-  function calmDown() {
-    const combat = now();
-    const { stillAngry } = passives();
-    if (stillAngry && combat.red > 0) combat.redTimer = stillAngry.seconds;
-    else Object.assign(combat, { red: 0, redTimer: 0 });
-  }
+  const seesRed = () => (passives().seeingRed?.pct ?? 0) * now().red;
 
   // --- what the Triceratops knows --------------------------------------------------
 
@@ -250,11 +242,11 @@ export function createDruidStyles({
     if (!info.isSpell) return 1 - armorPct;
     return info.attacker?.boss ? 1 - bossPct : 0;
   }
-  const hardened = () => (passives().oldHide?.pct ?? 0) * now().hide;
+  const hardened = () => (passives().ancientHide?.pct ?? 0) * now().hide;
 
   // It runs by itself, and the player only turns it.
   function rampage({ slot, ability }) {
-    now().rampage = { left: ability.seconds, turn: field.heroTurn(), beat: 0, slot, hits: {} };
+    now().rampage = { left: ability.seconds, ran: 0, turn: field.heroTurn(), beat: 0, slot, hits: {} };
     emit('rampages', { ability });
   }
 
@@ -272,6 +264,7 @@ export function createDruidStyles({
     if (!run) return;
     const cast = castOf(run);
     run.left -= delta;
+    run.ran += delta;
     if (!cast.ability || run.left <= EPSILON || getState().playerHp <= 0) {
       stopRunning();
       return;
@@ -299,6 +292,8 @@ export function createDruidStyles({
       fight.hit(cast, enemy);
       if (!enemy.boss && !enemy.dead) emit('tossed', { enemy });
       emit('run-over', { target: enemy });
+      const { momentum } = passives();
+      if (momentum) run.left = Math.max(run.left, Math.min(run.left + momentum.seconds, momentum.longest - run.ran));
     }
     run.beat -= delta;
     if (run.beat > 0) return;
@@ -536,7 +531,6 @@ export function createDruidStyles({
     armorPct: () => 1 - [forEach(passives().alphaWolf, 'armorPct'), lone('armorPct'), stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
-    calmDown,
     changedInto,
     cling,
     // How quick key 1 can get, or null for no quicker than usual.

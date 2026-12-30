@@ -349,9 +349,10 @@ const PASSIVE_FIELDS = {
   heldTight: shape({ pct: isPositive, after: optional(isPositive) }),
   evergreen: shape({ seconds: isPositive, healPct: isShare, burst: optional(blow({ radius: isPositive, pin: statusEffect })) }),
   seedlings: shape({ healPct: isShare, seconds: isPositive, reach: optional(isPositive) }),
-  stillAngry: shape({ pct: isPositive, seconds: isPositive }),
+  // How much longer a stampede runs for everyone it meets, and for how long at most.
+  momentum: shape({ seconds: isPositive, longest: isPositive }),
   crestShield: shape({ degrees: isPositive, armorPct: isShare, bossPct: isShare }),
-  oldHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
+  ancientHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
   // Nothing slows it or takes hold of it, and key 1 hits bosses this much harder.
   tooBig: isFlag,
   apexPredator: shape({ pct: isPositive }),

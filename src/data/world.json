@@ -5076,14 +5076,14 @@
                 },
                 "traits": [
                   {
-                    "name": "Still Angry", "icon": "stillAngry",
-                    "text": "The strength your bull got from Seeing Red comes along when you change into the Triceratops, and stays for {stillAngry.seconds} seconds.",
-                    "passives": { "stillAngry": { "pct": 0.1, "seconds": 12 } }
+                    "name": "Momentum", "icon": "momentum",
+                    "text": "Every enemy your Stampede runs into makes it last {momentum.seconds} seconds longer, up to {momentum.longest} seconds in all.",
+                    "passives": { "momentum": { "seconds": 0.5, "longest": 8 } }
                   },
                   {
-                    "name": "Old Hide", "icon": "oldHide",
-                    "text": "Every blow in a row hurts {oldHide.pct%} less than the last, up to {oldHide.most} times. After {oldHide.seconds} seconds without one, it starts again.",
-                    "passives": { "oldHide": { "pct": 0.06, "most": 5, "seconds": 4 } }
+                    "name": "Ancient Hide", "icon": "ancientHide",
+                    "text": "Every blow in a row hurts {ancientHide.pct%} less than the last, up to {ancientHide.most} times. After {ancientHide.seconds} seconds without one, it starts again.",
+                    "passives": { "ancientHide": { "pct": 0.06, "most": 5, "seconds": 4 } }
                   },
                   {
                     "name": "Crest Shield", "icon": "crestShield",

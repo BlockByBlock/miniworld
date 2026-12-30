@@ -1041,9 +1041,8 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, ram: null, rampage: null, prey: null, crit: 0, red: 0, redTimer: 0, hide: 0, hideTimer: 0 });
     renewKit();
-    styles.calmDown();
     kitChanged();
     state.playerHp = Math.max(1, Math.round(state.playerMaxHp * share));
     styles.changedInto(animal, before);

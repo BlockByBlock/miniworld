@@ -907,8 +907,24 @@ test('a Stampede runs by itself, turns as it is told, and throws everyone it mee
   Object.assign(caster, { x: hero.x + Math.sin(hero.turn) * 2, z: hero.z + Math.cos(hero.turn) * 2 });
   run(0.2);
   assert.ok(lost(caster) >= once * 2, 'coming back pays');
-  run(0.6);
+  run(3);
   assert.deepEqual([state.combat.rampage, combat.moveSpeedMult(), lost(away)], [null, 1.15, 0]);
+
+  // Everyone it runs into makes it last a little longer.
+  const lasts = (count) => {
+    const herd = Array.from({ length: count }, (_, index) => strong(0, 6 + index * 0.4));
+    const { state: other, use, combat: rules, hero: beast } = changed('triceratops', herd);
+    use('interrupt');
+    let seconds = 0;
+    for (; other.combat.rampage; seconds += 0.05) {
+      // Back and forth, through all of them.
+      beast.steer = beast.z > 9 ? Math.PI : beast.z < 3 ? 0 : null;
+      rules.tick(0.05);
+    }
+    return seconds;
+  };
+  const [nobody, one, many] = [0, 1, 12].map(lasts);
+  assert.ok(Math.abs(nobody - 4) < 0.11 && one > nobody + 0.4 && many > 7.8 && many < 8.2);
 
   const short = changed('triceratops', [strong(0, 6)]);
   short.use('interrupt');
@@ -946,7 +962,7 @@ test('nothing gets past the crest of a Triceratops from in front, and its back i
   assert.deepEqual([snared(3), snared(-3)], [0, 2]);
 });
 
-test('the hide of a Triceratops gets used to blows, and it stays as angry as the bull was', () => {
+test('the hide of a Triceratops gets used to blows, and what makes a bull angry ends with it', () => {
   const attacker = strong(0, 3);
   const fight = changed('triceratops', [attacker]);
   const { state, combat } = fight;
@@ -965,10 +981,8 @@ test('the hide of a Triceratops gets used to blows, and it stays as angry as the
   const angry = changed('bull', [attacker]);
   for (let blow = 0; blow < 4; blow += 1) angry.combat.hurt('hero', 20, { attacker });
   assert.equal(angry.combat.changeForm('triceratops'), null);
-  angry.pass(6);
-  assert.equal(angry.state.combat.red, 4);
-  angry.pass(7);
   assert.equal(angry.state.combat.red, 0);
+  angry.pass(6);
   // Nobody is angry on two feet.
   assert.equal(angry.combat.changeForm('bull'), null);
   angry.combat.hurt('hero', 20, { attacker });
