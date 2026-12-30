@@ -113,19 +113,19 @@ Every level also adds 4% (`growth`) to the vitality and the damage a hero starts
 room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
 they deal. Both rise along the way.
 
-A skill has two levels in `levels`, and the rest in each of its two `versions`: at level 3
-the hero picks one. There are five in all, or three in a branch with a `style`. Every level only names what it changes about
-the one before. The words of a skill are one `text`, whose `{blanks}` are filled with the
-numbers of the level on show, so words and numbers cannot disagree. A skill `needs` a level of the first
-one in its branch, and only that.
+A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
+which the hero picks one. Every level only names what it changes about the one before. The
+words of a skill are one `text`, whose `{blanks}` are filled with the numbers of the level
+on show, so words and numbers cannot disagree.
 
-A branch with a `style` is a way to fight. Its `moves` are the chain of key 1, in the order
+Every branch is a way to fight, its `style`. Its `moves` are the chain of key 1, in the order
 of `at`, so a skill can put a new move between two others. `src/game/styles.js` runs the
-chain, and `style-berserker.js`, `style-knight.js`, and `style-mage.js` know what the moves do. The branch with the most points leads (`styleBranch()`), and a hero without one
-fights with the `style` of the hero. Its nine skills stand in `row` 0, 1, and 2, which open
-with 0, 4, and 10 points in the branch (`ROW_POINTS`). A skill with `onlyWith` sleeps while
-another branch leads, unless the hero has one of the skills it names. So far only
-the Beastmaster does not have such branches.
+chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`, and
+`style-beastmaster.js` know what the moves do. The branch with the most points leads
+(`styleBranch()`), and a hero without one fights with the `style` of the hero. Its nine
+skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the branch
+(`ROW_POINTS`). A skill with `onlyWith` sleeps while another branch leads, unless the hero
+has one of the skills it names.
 
 `learned` is a list in the order things were learned, such as `['wildfire', 'wildfire',
 'wildfire.everything_burns']`: one entry per level, and the third says which version it is.
@@ -153,9 +153,9 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`
-  knows which numbers an ability may have, and refuses the rest. An ability that should look
-  different names a `look`, which is drawn in `src/skill-show.js` or `src/version-show.js`; a
-  test uses every one of them and fails if there is nothing to see.
+  knows which numbers an ability may have, and refuses the rest. How it looks is in the
+  file of its hero, such as `src/hunt-show.js` for the Beastmaster; a test uses every
+  ability and fails if there is nothing to see.
 - **A note, or somebody to meet.** Add it to `tales`: a room, a position, and one text
   for every press of E. A person needs a model, a height, and a role, and comes out of
   hiding at `from` once the room is clear.

@@ -6,14 +6,10 @@
 // the middle of them. Neither holds an ability, only its slot, because a skill
 // can change while its effect is still going on.
 
-import { nearestTo } from './companions.js';
-import {
-  BODY_RADIUS, distanceBetween, distanceToLine, lineToward, pointAlong, turnToward,
-} from './lines.js';
+import { distanceBetween, turnToward } from './lines.js';
 
 const EPSILON = 1e-9;
-// How fast a zone goes after its target, and where a pull lets go.
-const CHASE_SPEED = 5.5;
+// Where a pull lets go.
 const PULL_STOPS = 0.7;
 // Fire on the same spot keeps one patch burning instead of piling up.
 const SAME_SPOT = 1.6;
@@ -22,10 +18,10 @@ const PUSH_STOPS = 0.8;
 
 // What each kind of event needs its ability to have, so that nothing goes on once
 // the skill behind it is gone.
-const EVENT_NEEDS = { flurry: 'flurry', hunt: 'hunts' };
+const EVENT_NEEDS = { flurry: 'flurry' };
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, enemiesAlong,
-//        hit, strikeAgain, freeze, release, pounce, healHero, aim, and
+//        hit, strikeAgain, freeze, release, healHero, aim, and
 //        ofStyle(event, cast), which says whether styles.js has seen to it }
 export function createLasting({ getState, getKit, positionOf, field, emit, fight }) {
   const zonesNow = () => getState().combat.zones;
@@ -49,7 +45,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   const byId = (id) => fight.living().find((enemy) => enemy.id === id) ?? null;
-  const closestTo = (point) => nearestTo(point, fight.living(), positionOf);
 
   function happen(event) {
     const { slot, move, power } = event;
@@ -63,11 +58,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
         if (!target) break;
         emit('flurry', { slot, ability, target, index: event.index });
         fight.strikeAgain(cast, target);
-        break;
-      }
-      case 'hunt': {
-        const target = closestTo({ x: event.x, z: event.z });
-        if (target) fight.pounce(cast, target, event.left);
         break;
       }
       case 'echo':
@@ -88,7 +78,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     return ability?.[part] ? { radius: ability.radius, ...ability[part] } : null;
   }
 
-  function placeZone(cast, { x, z }, { part = null, turn = 0, follow = null, targetId = null } = {}) {
+  function placeZone(cast, { x, z }, { part = null, turn = 0, follow = null } = {}) {
     const { combat } = getState();
     const { slot, move, power } = cast;
     const rules = rulesOf({ slot, move, part });
@@ -99,27 +89,15 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
     combat.summonCount += 1;
     const zone = {
-      id: combat.summonCount, slot, move, part, power, x, z, turn, follow, targetId,
+      id: combat.summonCount, slot, move, part, power, x, z, turn, follow,
       remaining: rules.seconds, every: rules.every, next: rules.every,
-      // How many it has caught.
-      caught: 0,
     };
     combat.zones.push(zone);
     emit('zone', { zone, ability: cast.ability, rules });
-    // A trap is sprung at once.
-    if (rules.snare) stepZone(zone, rules);
     return zone;
   }
 
-  function isInside(entity, zone, { length, radius }) {
-    const point = positionOf(entity);
-    if (length) {
-      // A wall stands across the way the hero was facing.
-      const start = pointAlong(zone, zone.turn + Math.PI / 2, -length / 2);
-      return distanceToLine(point, lineToward(start, zone.turn + Math.PI / 2, length)) <= radius + BODY_RADIUS;
-    }
-    return distanceBetween(point, zone) <= radius;
-  }
+  const isInside = (entity, zone, { radius }) => distanceBetween(positionOf(entity), zone) <= radius;
 
   const castOf = ({ slot, move, power }) => ({
     slot, move, power, ability: fight.abilityFor(slot, move), echo: false,
@@ -130,12 +108,8 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     const near = fight.living();
     const inside = near.filter((enemy) => isInside(enemy, zone, rules));
     if (rules.damage) {
-      for (const enemy of inside) {
-        const held = rules.snare && zone.caught < rules.snare.count && !(enemy.stunTimer > 0);
-        if (held) zone.caught += 1;
-        const blow = { ...rules, stun: held ? rules.snare : undefined, freeze: undefined, interrupts: false };
-        fight.hit(cast, enemy, { blow, tick: true });
-      }
+      const blow = { ...rules, freeze: undefined, interrupts: false };
+      for (const enemy of inside) fight.hit(cast, enemy, { blow, tick: true });
     }
     if (rules.chill) {
       for (const enemy of near) {
@@ -151,27 +125,12 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getState().playerMaxHp * rules.healPct, cast.ability.name);
   }
 
-  function moveZone(zone, delta) {
-    if (zone.follow === 'hero') Object.assign(zone, { x: positionOf('hero').x, z: positionOf('hero').z });
-    if (zone.follow === 'target') {
-      const target = byId(zone.targetId) ?? closestTo(zone);
-      if (!target) return;
-      zone.targetId = target.id;
-      const { x, z } = positionOf(target);
-      const distance = Math.hypot(x - zone.x, z - zone.z);
-      const share = distance > 0 ? Math.min(1, (CHASE_SPEED * delta) / distance) : 0;
-      zone.x += (x - zone.x) * share;
-      zone.z += (z - zone.z) * share;
-    }
-  }
-
   // Bosses are too heavy to be moved.
   function pullIn(zone, rules, delta) {
     for (const enemy of fight.living()) {
       if (enemy.boss || !isInside(enemy, zone, rules)) continue;
       const { x, z } = positionOf(enemy);
       const distance = Math.hypot(zone.x - x, zone.z - z);
-      if (rules.holds) enemy.rootTimer = Math.max(enemy.rootTimer, 0.3);
       if (distance <= PULL_STOPS) continue;
       const step = Math.min(distance - PULL_STOPS, rules.pull * delta) / distance;
       field.pushEnemy(enemy, (zone.x - x) * step, (zone.z - z) * step);
@@ -212,7 +171,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     for (const zone of [...zonesNow()]) {
       const rules = rulesOf(zone);
       if (!rules) continue;
-      moveZone(zone, delta);
+      if (zone.follow) Object.assign(zone, { x: positionOf('hero').x, z: positionOf('hero').z });
       if (rules.pull) pullIn(zone, rules, delta);
       if (rules.push) pushOut(zone, rules, delta);
       zone.remaining -= delta;
@@ -227,14 +186,11 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
   }
 
-  // The most that any zone around the hero gives them. `share` works it out.
-  const best = (share) => zonesNow().reduce((most, zone) => {
-    const rules = rulesOf(zone);
-    return rules && isInside('hero', zone, rules) ? Math.max(most, share(rules)) : most;
-  }, 0);
-  const shelter = () => best(({ shelterPct = 0 }) => shelterPct);
   // Some let nothing in at all.
-  const isSafe = () => best(({ untouchable }) => (untouchable ? 1 : 0)) > 0;
+  const isSafe = () => zonesNow().some((zone) => {
+    const rules = rulesOf(zone);
+    return rules?.untouchable && isInside('hero', zone, rules);
+  });
 
   // Whatever a lost skill left on the floor or in the air goes with it.
   function forget() {
@@ -256,6 +212,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   return {
-    forget, isSafe, later, leaveBehind, placeZone, shelter, tickPending, tickZones,
+    forget, isSafe, later, leaveBehind, placeZone, tickPending, tickZones,
   };
 }

@@ -374,7 +374,7 @@ export function installDiagnostics(game) {
         seals: snapshot.seals.west && snapshot.seals.east,
         archiveKey: snapshot.archiveKey,
         requiredChests: requiredChestIds.every((id) => isOpened(id)),
-        skillLearned: ['needs-root', 'needs-row'].includes(tooEarly) && learned && state.learned.includes(firstSkill.id),
+        skillLearned: tooEarly === 'needs-row' && learned && state.learned.includes(firstSkill.id),
         lootHidden,
         lootRevealed,
         lootCollected: lootDrop.collected && lootDrop.root.parent === null,

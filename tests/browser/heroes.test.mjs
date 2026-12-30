@@ -66,60 +66,53 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     await game.frames(2);
     assert.match((await game.view()).toast, /nothing on key 6 yet/i);
     await page.keyboard.press('k');
-    const skill = (id) => page.locator(`[data-skill="${id}"]`);
-    // A skill waits for a level of the first one in its branch, and says which.
-    await skill('go_for_the_throat').click({ force: true });
-    assert.equal(await points.textContent(), 'Raise Second Bite to level 2 first.');
+    const tile = (id) => page.locator(`[data-tile="${id}"]`);
+    const learn = (id) => page.locator(`[data-learn="${id}"]`);
+    await tile('the_bull').click();
+    await learn('the_bull').click({ force: true });
+    assert.equal(await points.textContent(), 'Put 4 more points into Pack Leader first.');
     assert.deepEqual(await learned(), []);
-    await skill('second_bite').click();
+    await tile('the_alpha').click();
+    await learn('the_alpha').click();
     // What the next level changes stands out.
-    const next = skill('second_bite').locator('.skill-next');
+    const next = page.locator('.skill-panel', { has: learn('the_alpha') }).locator('.skill-next');
     assert.match(await next.textContent(), /^Level 2 /);
     assert.ok(await next.locator('b').count() > 0);
-    await skill('second_bite').click();
+    await learn('the_alpha').click();
     // At the third level it becomes one of two things, and either has its own button.
-    await skill('second_bite').click({ force: true });
-    assert.equal(await points.textContent(), 'Second Bite becomes one of two things now. Pick one of them.');
-    assert.equal(await page.locator('button.skill-version').count(), 2);
-    await page.locator('[data-version="second_bite.blood_scent"]').click();
-    assert.deepEqual(await learned(), ['second_bite', 'second_bite', 'second_bite.blood_scent']);
-    assert.equal(await page.locator('[data-version="second_bite.hungry"]').count(), 0, 'the other one is gone');
-    await skill('go_for_the_throat').click({ force: true });
-    assert.equal(await points.textContent(), 'Go for the Throat costs 1 point.');
+    const endings = page.locator('button.skill-version');
+    assert.equal(await endings.count(), 2);
+    await endings.first().click({ force: true });
+    assert.equal(await points.textContent(), 'The next level of The Alpha costs 3 points.');
     // It says so where the branches are stacked and the reader scrolled down, too.
     const wide = page.viewportSize();
     await page.setViewportSize({ width: 760, height: 700 });
-    await skill('alpha').click({ force: true });
-    assert.equal(await points.textContent(), 'Raise Second Bite to level 4 first.');
-    assert.ok((await points.boundingBox()).y > 0, 'scrolled out of view');
     await page.locator('.skill-ultimate').first().click({ force: true });
-    assert.equal(await points.textContent(), 'Unlocks at level 13, with 4 more points in Pack.');
+    assert.equal(await points.textContent(), 'Unlocks at level 13, with 5 more points in Pack Leader.');
+    assert.ok((await points.boundingBox()).y > 0, 'scrolled out of view');
     await page.setViewportSize(wide);
-    // Points come back one at a time, and with them the choice between the two.
-    await page.locator('[data-undo="second_bite"]').click();
-    await skill('go_for_the_throat').click();
-    await skill('go_for_the_throat').click();
-    assert.equal(await skill('go_for_the_throat').locator('.is-filled').count(), 2);
-    assert.deepEqual(await learned(), ['second_bite', 'second_bite', 'go_for_the_throat', 'go_for_the_throat']);
-    // Every skill but the first hangs from the first, and only the way to this one is lit.
-    const rows = (which) => page.locator(`.hero-branch ${which} > .skill`).evaluateAll((nodes) => nodes.map(({ dataset }) => dataset.skill));
-    assert.deepEqual(await rows('.is-side.is-taken'), ['go_for_the_throat']);
-    assert.deepEqual(await rows('.is-passed'), ['second_bite']);
-    assert.match(await skill('alpha').textContent(), /Second Bite 4/);
-    // The first skill takes the ones along that need it.
-    await page.locator('[data-undo="second_bite"]').click();
-    assert.deepEqual(await learned(), ['second_bite']);
-    await skill('second_bite').click();
-    await skill('go_for_the_throat').click();
-    await skill('go_for_the_throat').click();
+    // Points come back one level at a time.
+    await page.locator('[data-undo="the_alpha"]').click();
+    assert.deepEqual(await learned(), ['the_alpha']);
+    await learn('the_alpha').click();
+    assert.equal(await tile('the_alpha').locator('.is-filled').count(), 2);
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('#hero-badge').isVisible(), false);
+    assert.equal(await page.locator('#hero-badge').textContent(), '1');
     // The new ability is on the bar, and what is settled stays.
     assert.ok((await game.view()).ready.includes('skill1'));
     assert.equal(await page.locator('[data-ability="skill1"]').getAttribute('data-level'), '2');
-    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /[\d.]+ times as hard/);
+    assert.match(await page.locator('[data-ability="skill1"]').getAttribute('title'), /as big as a house/);
+    await page.evaluate(() => {
+      window.__cryptTest.placeAt(-47, 5);
+      window.__cryptTest.clearRoom();
+    });
+    await game.frames(4);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-undo').count(), 0);
+    await page.locator('[data-version="the_alpha.pack_of_giants"]').click();
+    assert.deepEqual(await learned(), ['the_alpha', 'the_alpha', 'the_alpha.pack_of_giants']);
+    assert.equal(await endings.count(), 0, 'the other one is gone');
+    assert.equal(await page.locator('.skill-undo').count(), 1);
     await page.keyboard.press('Escape');
 
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
@@ -156,14 +149,14 @@ test('a fallen beast stays down until it is called or the room is clear', { time
     await game.frames(4);
     assert.equal((await game.view()).companions[0].down, false);
 
-    // Call the Pack brings a fallen wolf back at once, and the bull with it.
+    // Call the Pack brings a fallen wolf back at once, and two more with it.
     await strikeDown(-47, 9);
     // Nobody comes back by themselves while the room is held.
     await game.frames(40);
     assert.equal((await game.view()).companions[0].down, true, 'the wolf never fell again');
     await game.pressUntil('5', ({ companions }) => companions.length > 1, 'call the pack');
     const called = (await game.view()).companions.map(({ kind, down }) => [kind, down]);
-    assert.deepEqual(called.slice(0, 2), [['wolf', false], ['bull', false]]);
+    assert.deepEqual(called, [['wolf', false], ['wolf', false], ['wolf', false]]);
   });
 });
 
@@ -417,7 +410,19 @@ test('an ultimate unlocks by itself, goes off once for show, and is ready for th
 
 test('with two branches open, a click unlocks one and the other goes dark', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e&scene=ravenYard&hero=beastmaster&ultimate=none`);
+    const game = await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=beastmaster&ultimate=none`);
+    // The bell gives every point back, to put into two branches instead of one.
+    await page.evaluate(() => window.__cryptTest.placeAt(0, 7.6));
+    await game.frames(4);
+    for (let press = 0; press < 2; press += 1) {
+      await page.keyboard.press('e');
+      await game.frames(4);
+    }
+    assert.match((await game.view()).toast, /the bell gives back/i);
+    const learned = await page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), [
+      'second_wolf', 'up_again', 'the_alpha', 'poison_bolts', 'watch_your_step', 'the_big_net',
+    ].flatMap((id) => [id, id]));
+    assert.ok(learned.every(Boolean), `learned ${learned}`);
     await page.keyboard.press('r');
     await game.frames(1);
     assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'forestWrath']);

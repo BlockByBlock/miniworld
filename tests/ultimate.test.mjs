@@ -5,7 +5,7 @@ import test from 'node:test';
 
 import { ultimateText } from '../src/game/heroes.js';
 import {
-  ULTIMATE_LEVEL, ULTIMATE_POINTS, couldOpenAnother, openUltimates, pathTo, pointsIn, ultimateBlock, withoutSkill,
+  ULTIMATE_LEVEL, ULTIMATE_POINTS, couldOpenAnother, openUltimates, pointsIn, ultimateBlock, withoutSkill,
 } from '../src/game/skill-tree.js';
 import { POSE_SECONDS, SAFE_SECONDS, secondsOf, timelineOf } from '../src/game/ultimate.js';
 import {
@@ -44,11 +44,13 @@ test('there are twelve ultimates, no two alike, and a hero starts without one', 
   assert.equal(arena(having('knight', 'bloodMoon'), []).kit.abilities.ultimate, undefined, 'nobody can have the one of another hero');
 });
 
+// The first two skills of a branch at their second level, and two others just learned.
+const eightPoints = ({ skills: [first, second, ...others] }) => [first, first, second, second, others[0], others[1]].map(({ id }) => id);
+
 test('one of the three unlocks at level 13, in a branch with 8 points, and it stays', () => {
   const { beastmaster: hunter } = heroes.roster;
   const [pack, forest] = hunter.tree;
-  // Its first skill at the fourth level, and two levels of the second one.
-  const learned = [...pathTo(hunter, pack.skills[0].id, 4), ...Array(2).fill(pack.skills[1].id)];
+  const learned = eightPoints(pack);
   const at = (progress, id = pack.ultimate.id) => ultimateBlock(hunter, { learned, level: 13, ultimateId: null, ...progress }, id);
   assert.deepEqual([ULTIMATE_LEVEL, ULTIMATE_POINTS, pointsIn(pack, learned)], [13, 8, 8]);
   assert.deepEqual([at({}), at({}, 'bloodMoon'), at({}, forest.ultimate.id), at({ level: 12 })], [null, 'unknown-ultimate', 'needs-points', 'needs-level']);
@@ -62,15 +64,14 @@ test('one of the three unlocks at level 13, in a branch with 8 points, and it st
 test('two branches can be open at once, and points that nobody has spent yet may open another', () => {
   const { beastmaster: hunter } = heroes.roster;
   const [pack, forest, hunt] = hunter.tree;
-  const eight = ({ skills }) => [...pathTo(hunter, skills[0].id, 4), ...Array(2).fill(skills[1].id)];
   const points = (ULTIMATE_LEVEL - 1) * heroes.pointsPerLevel;
   const progress = (learned) => ({ learned, level: ULTIMATE_LEVEL, points, ultimateId: null });
   assert.deepEqual(openUltimates(hunter, progress([])), []);
-  assert.deepEqual(openUltimates(hunter, progress([...eight(pack), ...eight(forest)])), [pack.ultimate.id, forest.ultimate.id]);
-  const all = [pack, forest, hunt].flatMap(eight);
+  assert.deepEqual(openUltimates(hunter, progress([...eightPoints(pack), ...eightPoints(forest)])), [pack.ultimate.id, forest.ultimate.id]);
+  const all = [pack, forest, hunt].flatMap(eightPoints);
   assert.equal(openUltimates(hunter, progress(all)).length, 3, 'the points of that level are enough for all three');
-  assert.deepEqual([couldOpenAnother(hunter, progress(eight(pack))), couldOpenAnother(hunter, progress(all))], [true, false]);
-  assert.equal(couldOpenAnother(hunter, { ...progress(eight(pack)), points: 15 }), false, 'seven are one too few');
+  assert.deepEqual([couldOpenAnother(hunter, progress(eightPoints(pack))), couldOpenAnother(hunter, progress(all))], [true, false]);
+  assert.equal(couldOpenAnother(hunter, { ...progress(eightPoints(pack)), points: 15 }), false, 'seven are one too few');
 });
 
 test('for show it hits nobody, costs nothing, and stops when somebody comes', () => {

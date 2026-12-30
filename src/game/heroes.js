@@ -108,8 +108,8 @@ export const ultimateText = (heroes, ultimate, heroLevel) => (
 // How a style is fought, in words.
 export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, grow(style, growthAt(heroes, heroLevel).damage));
 
-// The perfect blow, and turning back time.
-const LOANED = ['perfect', 'rewind'];
+// The perfect blow, turning back time, and the big bolt.
+const LOANED = ['perfect', 'rewind', 'pierce'];
 
 // Key 1 as a chain of different moves, each a whole ability of its own. They come in
 // the order of `at`, so a skill can put a new one between two others.
@@ -137,7 +137,7 @@ export function resolveKit(heroes, choice) {
   if (ultimateId) abilities.ultimate = findUltimate(hero, ultimateId);
   const branch = styleBranch(hero, learned);
   let sheet = {
-    abilities, passives: hero.passives ?? {}, companionStats: {}, style: branch?.style ?? hero.style ?? null,
+    abilities, passives: hero.passives ?? {}, companionStats: {}, style: (branch ?? hero).style,
   };
   const beasts = [...hero.companions ?? []];
   for (const { skill, effects } of known) {
@@ -155,19 +155,15 @@ export function resolveKit(heroes, choice) {
     ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
   }
   const { style } = sheet;
-  const chain = style ? chainOf(sheet.abilities.attack, style.moves) : null;
-  if (style) {
-    sheet.abilities.attack = {
-      ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
-    };
-  }
+  const chain = chainOf(sheet.abilities.attack, style.moves);
+  sheet.abilities.attack = {
+    ...chain[0], name: style.name, short: style.name, description: fillText(style.text, style),
+  };
   // Some moves belong to one style, and a skill of any other can still bring them.
   const loaned = {};
-  if (chain) {
-    for (const { style: { moves } } of hero.tree.filter((one) => one.style)) {
-      for (const id of LOANED) {
-        if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(sheet.abilities.attack, { [id]: grow(moves[id], growth.damage) })[0];
-      }
+  for (const { style: { moves } } of hero.tree) {
+    for (const id of LOANED) {
+      if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(sheet.abilities.attack, { [id]: grow(moves[id], growth.damage) })[0];
     }
   }
   const companions = Object.fromEntries(beasts.map((kind) => {
@@ -203,8 +199,9 @@ export function hasClearedRoom(enemies) {
 }
 
 const AIMED = new Set([
-  'melee', 'bolt', 'blast', 'pounce', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
+  'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
   'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
+  'howl', 'stampede', 'trap', 'log', 'bigBolt', 'rain',
 ]);
 
 export function needsTarget(ability) {

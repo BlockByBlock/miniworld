@@ -1,116 +1,87 @@
-import { TILE } from './spell-fx.js';
+import { FACING, TILE } from './spell-fx.js';
 import { FORM, SIGIL } from './spell-shapes.js';
-import { createVersionShow } from './version-show.js';
 import {
-  TAU, at, random, spotIn, turnOf,
+  TAU, at, random, spotIn,
 } from './spell-strokes.js';
 
-// What the skills from the hero trees look like, keyed like the other effects by
-// an ability's `icon`. spell-show.js has the abilities every hero starts with, and
-// `zones` are those that belong to a fighting style.
+// What lies on the floor for a while, on an enemy, or on the hero, whoever put it there.
+// spell-show.js has the abilities every hero starts with, and each hero has a file for
+// their fighting styles. `zones` are those that belong to such a style.
 
-export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { flash, zones }) {
+export function createSkillShow({ sprite, chunk, volume }, strokes, { flash, zones }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, rocks, spikes, pillar, sigil, underfoot, shockwave, burst, gather, streak, fallingArrow,
+    times, ring, flare, sparks, motes, smoke, rocks, pillar, sigil, underfoot, shockwave, burst, gather, streak,
   } = strokes;
 
-  const versions = createVersionShow({ sprite, chunk, decal, volume }, strokes, { flash });
-
   const CHARGES = {
-    throat: (hero, hand, windup) => gather(at(hero, 1), windup, 0x8fe0b0, { count: 12, reach: 1.6 }),
-    thornSnare: (hero, hand, windup) => gather(hand, windup, 0x9be86a, { count: 12, tile: TILE.flame }),
-    volley: (hero, hand, windup) => gather(hand, windup, 0xf0e2c4, { count: 10, tile: TILE.star }),
-  };
-
-  const RELEASES = {
-    throat({ hero, target }) {
-      const body = at(target, 1);
-      times(5, (index) => sprite({
-        tile: TILE.crescent, ...body, delay: index * 0.06, life: 0.26, size: 1.1, end: 2.5, turn: random(0, TAU), color: 0xeafff2, fade: 0x3fd68c,
-      }));
-      sigil(target, 1.8, SIGIL.pack, 0x2fc47e, { appear: 0.15, life: 1.1, core: 0x8ff0bc, alpha: 0.5 });
-      shockwave(target, 2.2, 0xa9ffd0, 0x1f9a68, { height: 0.8 });
-      streak({ x0: hero.x, z0: hero.z, x1: target.x, z1: target.z }, 0x8fffc4, { life: 0.3, width: 0.7 });
-      sparks(body, 24, 0x9dffce, { speed: 6.5, lift: 5 });
-      flare(body, 3, 0xa9ffd0, { tile: TILE.burst });
-      flash(body, 0x63e6a4, 1.2);
+    gravityWell: (hero, hand, windup, target) => {
+      gather(hand, windup, 0xb48cff, { count: 14, tile: TILE.star });
+      underfoot(1.3, SIGIL.void, 0x9a5cff, { appear: windup * 0.8, life: windup + 0.3, spin: -1.4, alpha: 0.8, core: 0xf0e4ff });
+      if (target) ring(target, 1.4, 0xa87cff, { life: windup, from: 1.6 });
     },
   };
 
-  // What lies on the floor for a while: `begin` when it appears, and `linger`
-  // about twenty times a second after that.
+  // `begin` when it appears, `linger` about twenty times a second after that, and
+  // `finale` for its last blow.
   const ZONES = {
-    ...versions.ZONES,
     ...zones,
-    volley: {
-      begin(zone, ability) {
-        sigil(zone, ability.radius, SIGIL.arrows, 0xffcf7a, { appear: 0.25, life: ability.seconds + 0.3, spin: 0.25, grow: 1, alpha: 0.75, core: 0xfff4d8 });
-        floorGlow(zone, ability.radius * 0.6, 0xd09a40, { life: ability.seconds, alpha: 0.2 });
-        ring(zone, ability.radius, 0xffe0a0, { life: 0.4 });
+    // Light is drawn in and goes out in the middle.
+    gravityWell: {
+      begin(zone, { radius, seconds }) {
+        const size = Math.max(0.75, radius * 0.2);
+        const heart = { x: zone.x, y: 1.25, z: zone.z, life: seconds + 0.1 };
+        volume({ form: FORM.sphere, ...heart, radius: size * 0.5, end: size, spin: 5, coarseness: 1, thickness: 1, rise: 0.3, color: 0x1c0a3c, deep: 0x04000c, additive: 0 });
+        volume({ form: FORM.sphere, ...heart, radius: size * 0.8, end: size * 1.35, spin: -7, coarseness: 2, thickness: 0.8, rim: 1, color: 0xe8d4ff, deep: 0x7a34ff, alpha: 1 });
+        volume({ x: zone.x, z: zone.z, y: 0.6, life: seconds, radius: radius * 0.98, end: size * 0.9, height: 1.3, top: 0.7, twist: 3.4, spin: -9, rise: 0.5, coarseness: 4, thickness: 0.5, color: 0xd0a8ff, deep: 0x4a18c0, alpha: 0.7, additive: 0.8 });
+        sprite({ tile: TILE.swirl, facing: FACING.floor, ...heart, y: 0.24, size: radius * 2.1, end: radius * 1.3, spin: 9, color: 0xa070ff, fade: 0x5a20e0, alpha: 0.65 });
+        sigil(zone, radius, SIGIL.void, 0x8a4cff, { appear: 0.18, life: seconds + 0.1, spin: -1.6, grow: 0.8, core: 0xf0e0ff, alpha: 0.65 });
+        flash(at({ x: zone.x, y: 0, z: zone.z }, 1.4), 0x9a5cff, 1.6);
       },
-      linger(zone, ability) {
-        times(3, () => {
-          const { x, z } = spotIn(zone, ability.radius);
-          const seconds = 0.26;
-          fallingArrow({ x, z }, { seconds });
-          sparks({ x, y: 0.2, z }, 1, 0xffe0a0, { speed: 2.4, lift: 2.4, life: 0.3, size: 0.07, delay: seconds });
-          if (Math.random() < 0.3) smoke({ x, y: 0.1, z }, 1, 0x9d96b4, { size: 0.6, alpha: 0.26, delay: seconds, push: 0.6 });
+      linger(zone, { radius }) {
+        times(4, () => {
+          const from = spotIn(zone, radius, radius * 0.55);
+          const seconds = random(0.3, 0.5);
+          sprite({
+            tile: TILE.streak, facing: FACING.travel, x: from.x, y: random(0.2, 2.4), z: from.z, vx: (zone.x - from.x) / seconds, vy: 0, vz: (zone.z - from.z) / seconds,
+            life: seconds, size: 0.16, end: 0.05, stretch: 6, color: 0xe0c8ff, fade: 0x7a34ff,
+          });
         });
-      },
-    },
-    thornSnare: {
-      begin(zone, ability) {
-        const { radius, seconds } = ability;
-        sigil(zone, radius * 1.15, SIGIL.thorns, 0x49c04a, { appear: 0.3, life: seconds, spin: 0.2, grow: 1, alpha: 0.85, core: 0xd8ffb0 });
-        for (const [count, share, height, delay] of [[7, 0.25, 1.3, 0], [12, 0.62, 1, 0.06], [16, 0.98, 0.8, 0.12]]) {
-          spikes(zone, count, radius * share, { height, width: 0.17, life: seconds * 0.85, delay, turn: share * 5, spread: 0.12, color: 0x5c8a34 });
+        if (Math.random() < 0.3) {
+          const from = spotIn(zone, radius * 0.8, radius * 0.4);
+          chunk({ x: from.x, y: 0.2, z: from.z, vx: (zone.x - from.x) * 1.6, vy: 1.6, vz: (zone.z - from.z) * 1.6, life: 0.55, width: 0.16, height: 0.2, spin: 9, leanX: 1, leanZ: 1, color: 0x8a80a8 });
         }
-        rocks(zone, 10, { speed: 3, lift: 5, size: 0.14, color: 0x6a5a48 });
-        smoke(at({ x: zone.x, y: 0, z: zone.z }, 0.1), 6, 0x6f7a60, { radius, size: 1.2, push: 1.8, alpha: 0.3 });
-        motes(at({ x: zone.x, y: 0, z: zone.z }, 0.3), 20, 0xb6ff8a, { radius, rise: 2.2, life: 1.3, tile: TILE.flame, size: 0.2, spin: 3 });
-        ring(zone, radius, 0x8fe86a, { life: 0.5 });
-        flash(at({ x: zone.x, y: 0, z: zone.z }, 1), 0x86e060, 1.1);
       },
-      linger(zone, ability) {
-        if (Math.random() < 0.35) motes(at(spotIn(zone, ability.radius), 0.2), 1, 0xb6ff8a, { radius: 0.2, rise: 1, tile: TILE.flame, size: 0.16, spin: 3 });
+      finale(position, radius) {
+        flare(at(position, 1.2), 5.4, 0xf0e0ff, { tile: TILE.burst, life: 0.22 });
+        burst(at(position, 1.1), radius * 0.85, 0xf4e8ff, 0x6a24f0, { life: 0.45, additive: 0.8 });
+        shockwave(position, radius * 1.15, 0xe0c8ff, 0x5a1ce0, { height: 1.7 });
+        for (const delay of [0, 0.1]) ring(position, radius * 1.05, 0xb48cff, { delay });
+        sparks(at(position, 1.1), 26, 0xd8b8ff, { speed: 9, lift: 5, fade: 0x6a24f0 });
+        rocks(position, 10, { speed: 6, lift: 6, size: 0.16 });
+        flash(at(position, 1.2), 0xa870ff, 1.8);
       },
     },
   };
 
-  const { CHARGES: VERSION_CHARGES, RELEASES: VERSION_RELEASES, ZONES: _, ...versionEffects } = versions;
   return {
-    ...versionEffects,
-    CHARGES: { ...CHARGES, ...VERSION_CHARGES },
-    RELEASES: { ...RELEASES, ...VERSION_RELEASES },
-    // The axe on its way back to the hand.
+    CHARGES,
     zone(look, zone, ability) {
       ZONES[look]?.begin(zone, ability);
     },
     linger(look, zone, ability) {
       ZONES[look]?.linger(zone, ability);
     },
-    // About twenty times a second, for as long as a mirror image stands.
-    shimmering(position) {
-      if (Math.random() < 0.5) motes(at(position, 0.4), 1, 0xcdb4ff, { radius: 0.6, rise: 1.4, tile: TILE.star, size: 0.2, spin: 3 });
+    finale(look, position, radius) {
+      ZONES[look]?.finale(position, radius);
     },
-    stoodFast(position) {
-      underfoot(2, SIGIL.shield, 0xffc04a, { appear: 0.15, life: 1.6, core: 0xffffff });
-      pillar(position, 0xffe0a0, { height: 9, width: 2.4, life: 1.2, alpha: 0.8 });
-      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 0.5, end: 4, height: 0.7, life: 0.6, coarseness: 3, thickness: 0.7, rim: 1, color: 0xfff6d8, deep: 0xe09a30, alpha: 0.8 });
-      for (const delay of [0, 0.15, 0.3]) ring(position, 3.4, 0xffd070, { delay });
-      flash(at(position, 1.2), 0xffd890, 2);
-    },
-    pierced(line) {
-      streak(line, 0xffe6b0, { y: 1.1, life: 0.2, width: 0.34 });
-      sparks(at({ x: line.x0, y: 0, z: line.z0 }, 1.1), 5, 0xffe0a0, { speed: 6, lift: 1, yaw: turnOf(line), spread: 0.5, life: 0.3 });
-    },
-    marked(position) {
-      sigil(position, 1.15, SIGIL.arrows, 0xff5a4a, { appear: 0.18, life: 1.8, spin: 0.8, grow: 1, core: 0xffe0d0 });
-      ring(position, 1.3, 0xff6a5a);
-    },
-    // Someone wading through frost or rubble.
-    slowed(position) {
-      if (Math.random() < 0.3) smoke(at(position, 0.1), 1, 0xa8c4e0, { size: 0.7, alpha: 0.3, rise: 0.3, push: 0.5 });
+    // One cut of many, each from another side.
+    slashed(position, index) {
+      const turn = index * 2.3;
+      sprite({ tile: TILE.crescent, ...at(position, 1.1), life: 0.2, size: 1.3, end: 2.8, turn, color: 0xfff6e0, fade: 0xff9a4a });
+      streak({
+        x0: position.x - Math.sin(turn) * 1.5, z0: position.z - Math.cos(turn) * 1.5, x1: position.x + Math.sin(turn) * 1.5, z1: position.z + Math.cos(turn) * 1.5,
+      }, 0xffffff, { y: 1.1, life: 0.16, width: 0.3 });
+      sparks(at(position, 1.1), 6, 0xffd090, { speed: 6, lift: 3 });
     },
     // A stag's touch: a thread of light from it to whoever it heals.
     soothed(from, to) {
@@ -125,6 +96,26 @@ export function createSkillShow({ sprite, chunk, decal, volume }, strokes, { fla
       for (const delay of [0, 0.2]) ring(position, 2.8, 0xffd98a, { life: 0.8, delay });
       motes(at(position, 0.2), 30, 0xffeab8, { radius: 1.4, rise: 3, life: 1.5, tile: TILE.star, size: 0.3, stagger: 0.6, spin: 2 });
       flash(at(position, 1.2), 0xffd070, 1.2);
+    },
+
+    // --- what lies on an enemy, about 20 times a second --------------------------
+
+    bleeding(position) {
+      if (Math.random() < 0.3) sparks(at(position, 1), 1, 0xff4a4a, { speed: 1, lift: 0.8, life: 0.6, size: 0.08, fade: 0x8a0a10 });
+    },
+    poisoned(position) {
+      if (Math.random() < 0.3) motes(at(position, 0.8), 1, 0xa8f04a, { radius: 0.4, rise: 0.9, life: 0.9, size: 0.18, fade: 0x3f8a10 });
+      if (Math.random() < 0.06) smoke(at(position, 0.4), 1, 0x7fc040, { size: 0.9, alpha: 0.25, rise: 0.7, push: 0.3 });
+    },
+    heldFast(position) {
+      if (Math.random() < 0.12) ring(position, 0.8, 0xe8d8b0, { life: 0.4, from: 1, alpha: 0.5 });
+    },
+    exposed(position) {
+      if (Math.random() < 0.08) sprite({ tile: TILE.crescent, ...at(position, 1.1), life: 0.35, size: 0.7, end: 1.1, turn: random(0, TAU), color: 0xffb070, alpha: 0.8 });
+    },
+    // Someone wading through frost or rubble.
+    slowed(position) {
+      if (Math.random() < 0.3) smoke(at(position, 0.1), 1, 0xa8c4e0, { size: 0.7, alpha: 0.3, rise: 0.3, push: 0.5 });
     },
   };
 }

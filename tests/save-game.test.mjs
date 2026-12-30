@@ -44,7 +44,7 @@ test('round-trips a checkpoint and clears it', () => {
   writeCheckpoint(storage, withStats);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withStats, version: CHECKPOINT_VERSION });
   const withHeroAndHeroic = {
-    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', learned: ['second_bite'], companions: ['wolf', 'bull'], charge: 0.4,
+    ...checkpoint, difficulty: 'heroic', heroId: 'beastmaster', learned: ['second_wolf'], charge: 0.4,
   };
   writeCheckpoint(storage, withHeroAndHeroic);
   assert.deepEqual(readCheckpoint(storage, WORLD_DATA), { ...withHeroAndHeroic, version: CHECKPOINT_VERSION });
@@ -68,7 +68,6 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, position: { x: 0, z: 9 } },
     { ...checkpoint, playerHp: 0 },
     { ...checkpoint, difficulty: 'nightmare' },
-    { ...checkpoint, companions: 'wolf' },
     { ...checkpoint, runStats: null },
     { ...checkpoint, runStats: { ...createRunTracker().snapshot(12.5), healsUsed: -1 } },
     { ...checkpoint, gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub' }] },
@@ -133,7 +132,7 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'shared_healing', 'shared_healing', 'shared_healing.wild_growth', 'thorn_snare', 'second_bite', 'second_bite', 'go_for_the_throat', 'go_for_the_throat', 'go_for_the_throat.chain_hunt',
+    'poison_bolts', 'poison_bolts', 'second_wolf', 'up_again',
   ];
   assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
   assert.deepEqual(
@@ -141,13 +140,13 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
     ['beastmaster', greedy.slice(0, 4)],
     'a champion pays for one more',
   );
-  // From before a skill had versions, and when the last one of a branch came sooner.
+  // From before a skill had versions, and when it stood in another row.
   assert.deepEqual(
     heroFor({
-      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['shared_healing', 'shared_healing', 'shared_healing', 'thorn_snare', 'thick_hide', 'forest_guardian'],
+      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'poison_bolts', 'poison_bolts', 'scarecrow', 'smoke', 'headshot'],
       deadEnemies: fallen('westGate', 'westBurial', 'westOssuary'),
     }),
-    ['beastmaster', ['shared_healing', 'shared_healing', 'thorn_snare']],
+    ['beastmaster', ['poison_bolts', 'poison_bolts', 'headshot']],
   );
 });
 

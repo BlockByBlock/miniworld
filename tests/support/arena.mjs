@@ -75,6 +75,7 @@ export function arena(choice, enemies, fields = {}, { launch = (slot, ability, t
         enemy.z += dz;
       },
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
+      runCompanion: (companion, dx, dz) => Object.assign(companion, { x: companion.x + dx, z: companion.z + dz }),
     },
     // Whoever arrives or strikes moves on, so note where they were.
     emit: (type, payload) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),

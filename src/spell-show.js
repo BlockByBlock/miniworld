@@ -2,6 +2,7 @@ import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import { createBerserkerShow } from './berserker-show.js';
 import { createFoeEffects } from './foe-effects.js';
+import { createHuntShow } from './hunt-show.js';
 import { createKnightShow } from './knight-show.js';
 import { createMageShow } from './mage-show.js';
 import { createSkillShow } from './skill-show.js';
@@ -25,7 +26,8 @@ export function createSpellShow(fx, { flash }) {
   const knight = createKnightShow(fx, strokes, { flash });
   const berserker = createBerserkerShow(fx, strokes, { flash });
   const mage = createMageShow(fx, strokes, { flash });
-  const { CHARGES: SKILL_CHARGES, RELEASES: SKILL_RELEASES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...mage.ZONES } });
+  const hunt = createHuntShow(fx, strokes, { flash });
+  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...mage.ZONES } });
 
   // --- Wind-ups: energy gathering before the ability goes off --------------
 
@@ -260,8 +262,8 @@ export function createSpellShow(fx, { flash }) {
     },
   };
 
-  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...SKILL_CHARGES, ...CHARGES };
-  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...SKILL_RELEASES, ...RELEASES };
+  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...hunt.CHARGES, ...SKILL_CHARGES, ...CHARGES };
+  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...hunt.RELEASES, ...RELEASES };
 
   // --- Things that happen to enemies and the hero ----------------------------
 
@@ -270,6 +272,7 @@ export function createSpellShow(fx, { flash }) {
     ...knight.effects,
     ...berserker.effects,
     ...mage.effects,
+    ...hunt.effects,
     ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {
@@ -499,10 +502,6 @@ export function createSpellShow(fx, { flash }) {
     dazed(position, height, elapsed) {
       const angle = elapsed * 5.5 + (Math.random() < 0.5 ? Math.PI : 0);
       sprite({ tile: TILE.star, x: position.x + Math.sin(angle) * 0.45, y: height + 0.18, z: position.z + Math.cos(angle) * 0.45, life: 0.28, size: 0.34, end: 0.1, spin: 6, color: 0xffe07a });
-    },
-    feral(position) {
-      motes(at(position, 0.3), 1, 0x7dffb8, { radius: 0.5, rise: 1.3, life: 0.6, fade: 0x188a58 });
-      if (Math.random() < 0.15) floorGlow(position, 0.6, 0x2fbf7c, { life: 0.5, alpha: 0.4 });
     },
     // Light drawn into an enemy that is casting.
     casting(position, color) {

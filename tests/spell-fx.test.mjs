@@ -40,7 +40,6 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
     ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 2 + version.levels.length) })),
   ]),
 ]);
-const lookOf = (ability) => ability.look ?? ability.icon;
 
 test('every ability has an effect of its own when it goes off, whatever version it is', () => {
   for (const { name, choice } of WAYS) {
@@ -51,19 +50,19 @@ test('every ability has an effect of its own when it goes off, whatever version 
       if (!ability) continue;
       const label = `${ability.name} of ${name}`;
       const { drawn, show } = stage();
-      show.charge(lookOf(ability), origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
+      show.charge(ability.icon, origin, 0, ability.windup, { x: 3, y: 0, z: 0 });
       fight.state.playerHp = 1;
       assert.equal(fight.use(slot, enemies[0]), 'used', label);
       const zones = [];
       for (const { type, ...details } of fight.events) {
-        if (type === 'released') show.release(lookOf(ability), { hero: origin, yaw: 0, target: { x: 0, y: 0, z: 3 }, ability, color: 0xffffff });
-        if (type === 'lines') show.lines(lookOf(ability), details);
+        if (type === 'released') show.release(ability.icon, { hero: origin, yaw: 0, target: { x: 0, y: 0, z: 3 }, ability, color: 0xffffff });
+        if (type === 'lines') show.lines(ability.icon, details);
         if (type === 'zone') {
-          show.zone(details.zone.part ?? lookOf(ability), details.zone, details.rules);
+          show.zone(details.zone.part ?? ability.icon, details.zone, details.rules);
           zones.push(details);
         }
       }
-      for (const { zone, rules } of zones) show.linger(zone.part ?? lookOf(ability), zone, rules);
+      for (const { zone, rules } of zones) show.linger(zone.part ?? ability.icon, zone, rules);
       assert.ok(drawn.sprites > 0, `${label} shows nothing`);
       // Quick basic attacks stay light; everything else draws on the ground or in the air.
       if (ability.cooldown > 2) assert.ok(drawn.shapes > 0, `${label} is only sparks`);
@@ -102,9 +101,10 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
         const drawing = createCombatShow({
-          show, arms: props, light: props, magic: props,
+          show, arms: props, light: props, magic: props, hunt: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
-          playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body, kit: () => kit,
+          playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
+          grown: () => state.companions.filter(combat.isAlpha),
           spotOf: (one) => (one === 'hero' ? body : one).root.position,
         });
         for (const type of Object.keys(drawing)) known.add(type);
@@ -113,6 +113,12 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           const target = enemies.find(({ dead }) => !dead);
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target });
+          // Nobody dies of that for good, and nobody gets away.
+          if (step % 9 === 8) {
+            if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
+            enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 2 - 3, z: 2 + index }));
+            for (const companion of state.companions) if (step % 27 === 26 && !companion.down) combat.hurt(companion, 1e3);
+          }
           pass(0.25);
           for (const companion of state.companions) embody(companion);
           for (; read < events.length; read += 1) {
@@ -127,7 +133,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
     }
   }
   // These take an ultimate, many kills, luck, or somebody who is hurt.
-  const rare = ['axes-out', 'blinded', 'enemy-held', 'fed', 'flurry', 'marked', 'mended'];
+  const rare = ['axes-out', 'blinded', 'enemy-held', 'fed', 'flurry', 'mended'];
   assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 

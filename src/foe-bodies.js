@@ -75,6 +75,8 @@ const PLAIN_AURA = { calm: [0xc07aff, 0x32105a], enraged: [0xff6a90, 0x7a0620] }
 const BOB = { reach: 0.09, pace: 2.3 };
 const LEAP_CROUCH = 0.22;
 const SLIDE_SECONDS = 0.2;
+const TOSS_SECONDS = 0.55;
+const TOSS_HEIGHT = 1.5;
 const RISE_SECONDS = 0.55;
 
 const worldOffset = new THREE.Vector3();
@@ -110,6 +112,7 @@ export function dressFoe(actor, profile) {
     aura: LOOKS[profileKey]?.aura ?? PLAIN_AURA,
     act: 'idle',
     slide: null,
+    toss: 0,
     rising: 0,
     // How far the visual is from where the rules say the enemy stands.
     shiftX: 0,
@@ -135,6 +138,11 @@ export function actFoe(actor, name, { landsIn = null } = {}) {
 export function slideFrom(actor, from) {
   const { x, z } = actor.root.position;
   actor.body.slide = { x: from.x - x, z: from.z - z, left: SLIDE_SECONDS };
+}
+
+// Up in the air, head over heels, and down again.
+export function tossFoe({ body }) {
+  if (body) body.toss = TOSS_SECONDS;
 }
 
 export function riseFoe(actor) {
@@ -167,6 +175,12 @@ export function moveFoeBody(actor, delta, elapsed) {
   if (body.rising > 0) {
     body.rising = Math.max(0, body.rising - delta);
     lift -= (body.rising / RISE_SECONDS) ** 2 * actor.height;
+  }
+  if (body.toss > 0) {
+    body.toss = Math.max(0, body.toss - delta);
+    const flight = Math.sin((1 - body.toss / TOSS_SECONDS) * Math.PI);
+    lift += flight * TOSS_HEIGHT;
+    pitch -= flight * 0.9;
   }
   if (body.hops) {
     // A chest has no legs: it hops when it moves and snaps when it bites.

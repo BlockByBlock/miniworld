@@ -282,7 +282,6 @@ export function createGameCore({
       target: enemy.id, action: slot ?? label ?? source, move: slot === 'attack' ? ability?.id : undefined, damage: amount, hp: enemy.hp,
     }],
     'level-up': ({ level }) => ['level-up', { level }],
-    'last-stand': () => ['last-stand', {}],
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
@@ -337,6 +336,7 @@ export function createGameCore({
       },
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
+      runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
@@ -618,7 +618,6 @@ export function createGameCore({
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
     if (summary.kind === 'seal') {
-      combat.revive('seal');
       refreshStrength();
     }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });

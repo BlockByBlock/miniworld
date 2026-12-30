@@ -93,7 +93,6 @@ export function isValidCheckpoint(value, world) {
     && isValidStory(value, world)
     && (value.runStats === undefined || isValidRunStats(value.runStats))
     && difficultyIds.has(value.difficulty)
-    && (value.companions === undefined || Array.isArray(value.companions))
     // How full the bar for the ultimate is.
     && (value.charge === undefined || (isFiniteNumber(value.charge) && value.charge >= 0 && value.charge <= 1))
     && Array.isArray(value.loot)

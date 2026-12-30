@@ -114,7 +114,11 @@ export const DELVE_STEPS = [
 // anything else is worth it as soon as one is near.
 export function worthUsing(ability, distance) {
   if (!ability) return false;
-  const { range, damage, radius } = ability;
+  const {
+    kind, range, damage, radius,
+  } = ability;
+  // The wolf has to be near, and it runs to them by itself.
+  if (kind === 'alpha') return true;
   return distance <= (range || (damage && radius) || 9);
 }
 

@@ -41,7 +41,7 @@ export const createKnightState = () => ({
 export function createKnightStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf, comesUp,
 }) {
-  const styleNow = () => getKit().style ?? {};
+  const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
   const healShare = (share, source) => { if (share) fight.healHero(getState().playerMaxHp * share, source); };
 

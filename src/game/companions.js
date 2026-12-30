@@ -1,6 +1,5 @@
-// Companions: anything that fights beside the hero on its own. Beasts use this
-// today; skeletons and party members are meant to be more entries in the same
-// data, with their own role and way of returning.
+// Companions: anything that fights beside the hero on its own, such as a wolf, or a
+// golem of ice. A scarecrow only stands there.
 //
 // A companion is plain data, so it can be saved and cloned. The caller supplies
 // positions and movement, which lets the rendered game and the headless core
@@ -12,15 +11,14 @@ import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 // A healer fights only with a blow of its own, and a decoy just stands there to be
 // attacked.
 export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
-// 'summon': comes back when called again or when the room is cleared.
-// 'seal': stays down until the next seal is claimed.
-export const COMPANION_RETURNS = Object.freeze(['summon', 'seal']);
 
 const FOLLOW_DISTANCE = 1.5;
 const CATCH_UP_DISTANCE = 3.4;
 const WARP_DISTANCE = 11;
 const ENGAGE_DISTANCE = 12;
 const STUCK_SECONDS = 1.2;
+// How much faster they run while they are wild.
+const WILD_PACE = 1.4;
 // A foe changes who it attacks only for someone clearly closer, so two targets
 // at the same distance do not make it dither.
 const VICTIM_SWITCH_MARGIN = 0.75;
@@ -35,8 +33,6 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
     down: false,
     // Seconds left for a beast that only visits, or null for one that stays.
     remaining: seconds,
-    // How long it has been down, for one that gets up again by itself.
-    downFor: 0,
     cooldown: 0,
     // A healer's next turn, and whether the wind-up under way is one.
     mendWait: 0,
@@ -49,7 +45,7 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
 
 // Tougher where enemies hit harder, so a beast holds as long on every difficulty.
 export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) {
-  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.beastHpPct ?? 0)));
+  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.wall?.hpPct ?? 0)));
 }
 
 export const isActive = (companion) => !companion.down;
@@ -59,14 +55,14 @@ export const isFighter = ({ role, damage }) => damage > 0 && role !== 'decoy';
 
 export function getUp(companion, share = 1) {
   Object.assign(companion, {
-    down: false, downFor: 0, windup: 0, stuck: 0, hp: Math.max(1, Math.round(companion.maxHp * share)),
+    down: false, windup: 0, stuck: 0, hp: Math.max(1, Math.round(companion.maxHp * share)),
   });
 }
 
-export function reviveCompanions(companions, definitions, returns) {
+export function reviveCompanions(companions) {
   const revived = [];
   for (const companion of companions) {
-    if (isGuest(companion) || definitions[companion.kind].returns !== returns) continue;
+    if (isGuest(companion)) continue;
     if (companion.down) revived.push(companion);
     getUp(companion);
   }
@@ -117,12 +113,13 @@ export function nearestTo(point, foes, positionOf) {
   return nearest;
 }
 
-function chooseCompanionTarget(role, { self, hero, focus, foes, positionOf }) {
-  if (role === 'protector') return nearestTo(hero, foes, positionOf);
+function chooseCompanionTarget(isGuard, { self, hero, focus, foes, positionOf }) {
+  if (isGuard) return nearestTo(hero, foes, positionOf);
   return foes.includes(focus) ? focus : nearestTo(self, foes, positionOf);
 }
 
-// Advances every companion by `delta` seconds.
+// Advances every companion by `delta` seconds. `haste` is how many times as fast they
+// live right now, and `isGuarding` sends all of them at whoever is closest to the hero.
 //
 // host.positionOf(entity)            -> { x, z }
 // host.move(companion, dx, dz)       moves with collisions, returns distance covered
@@ -132,7 +129,7 @@ function chooseCompanionTarget(role, { self, hero, focus, foes, positionOf }) {
 // host.someoneHurt()                 whether a healer has anyone to heal
 // host.mend(companion)               heals whoever needs it most
 export function stepCompanions({
-  companions, definitions, delta, heroPosition, focus, foes, frenzied, host,
+  companions, definitions, delta, heroPosition, focus, foes, haste = 1, isGuarding = false, host,
 }) {
   const near = foes.filter((foe) => distanceBetween(heroPosition, host.positionOf(foe)) <= ENGAGE_DISTANCE);
   let followIndex = 0;
@@ -142,7 +139,6 @@ export function stepCompanions({
     const engaged = near.some((foe) => foe.dead) ? near.filter((foe) => !foe.dead) : near;
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
-    const haste = frenzied ? 2 : 1;
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
     if (definition.role === 'decoy') {
       host.act(companion, 'idle', null);
@@ -151,7 +147,7 @@ export function stepCompanions({
     const heals = definition.role === 'healer';
     companion.mendWait = Math.max(0, companion.mendWait - delta * haste);
     const target = engaged.length > 0 && isFighter(definition)
-      ? chooseCompanionTarget(definition.role, {
+      ? chooseCompanionTarget(isGuarding || definition.role === 'protector', {
         self, hero: heroPosition, focus, foes: engaged, positionOf: host.positionOf,
       })
       : null;
@@ -204,7 +200,7 @@ export function stepCompanions({
     }
     companion.following = !target && fromHero > FOLLOW_DISTANCE;
     const hurry = Boolean(target) || fromHero > CATCH_UP_DISTANCE;
-    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * (frenzied ? 1.25 : 1) * delta);
+    const step = Math.min(distance - stopAt, definition.speed * (hurry ? 1.15 : 0.8) * (haste > 1 ? WILD_PACE : 1) * delta);
     const covered = host.move(companion, ((goal.x - self.x) / distance) * step, ((goal.z - self.z) / distance) * step);
     companion.stuck = covered < step * 0.25 ? companion.stuck + delta : 0;
     host.act(companion, hurry ? 'run' : 'walk', target);

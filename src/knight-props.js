@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { alignVisualToGround } from './models.js';
+import { freezePose } from './frozen-pose.js';
 import {
   box, createLightMesh, hammerShape, join, paintLight, rod, swordShape,
 } from './ultimate-props.js';
@@ -81,35 +80,11 @@ function turnOut(geometry) {
   return geometry;
 }
 
-// A character as they stand at one moment of a clip, as plain corners.
-function frozen({ scene, clip, time, height, isLeftOut }) {
-  const body = SkeletonUtils.clone(scene);
-  alignVisualToGround(body, height);
-  const mixer = new THREE.AnimationMixer(body);
-  mixer.clipAction(clip).play();
-  mixer.setTime(time);
-  body.updateMatrixWorld(true);
-  const point = new THREE.Vector3();
-  const parts = [];
-  body.traverse((part) => {
-    if (!part.isMesh || isLeftOut(part.name)) return;
-    const { position } = part.geometry.attributes;
-    const corners = new Float32Array(position.count * 3);
-    for (let index = 0; index < position.count; index += 1) part.getVertexPosition(index, point).applyMatrix4(part.matrixWorld).toArray(corners, index * 3);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(corners, 3));
-    geometry.setIndex(part.geometry.index?.clone() ?? null);
-    geometry.computeVertexNormals();
-    parts.push(geometry);
-  });
-  const hand = new THREE.Matrix4().copy(body.getObjectByName(THREE.PropertyBinding.sanitizeNodeName('handslot.r')).matrixWorld);
-  return { parts, hand };
-}
-
 // A knight with wings, a halo, and a sword, who has no legs because they float.
 function guardianShape({ scene, clip }) {
-  const { parts, hand } = frozen({ scene, clip, time: 0.24, height: 1.85, isLeftOut: (name) => name.includes('Leg') });
+  const { parts, boneAt } = freezePose({ scene, clip, time: 0.24, height: 1.85, isLeftOut: (name) => name.includes('Leg') });
   // As large as the sword of the hero, wherever the hand is.
+  const hand = boneAt('handslot.r');
   const grip = new THREE.Vector3().setFromMatrixPosition(hand);
   const turn = new THREE.Matrix4().extractRotation(hand).setPosition(grip);
   return join([

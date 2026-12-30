@@ -2,7 +2,11 @@
 // Whatever also changes the run, the panels, or an actor stays in main.js.
 
 const IMPACT_SOUNDS = { silence: 'arrow-impact' };
-const STATUS_COLORS = { frozen: '#bfe7fa', stunned: '#ffe08a', pinned: '#f0e2c4' };
+const STATUS_COLORS = {
+  frozen: '#bfe7fa', stunned: '#ffe08a', pinned: '#f0e2c4', caught: '#f0e2c4',
+};
+// A crowd in a net needs only one word.
+const CROWD_STATUSES = ['frozen', 'caught'];
 
 // Words that would come up with every blow come up no more often than this.
 const WORDS_MS = 900;
@@ -12,14 +16,12 @@ const MANY_FLAMES = 6;
 const REWIND_CLOCK = 3.6;
 // Two full turns while the whirlwind lasts.
 export const WHIRL_SECONDS = 0.5;
-// A version of a skill may have a look of its own.
-export const lookOf = (ability) => ability.look ?? ability.icon;
 
 // `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
-// hammers of a Knight, and `magic` the spirits and the clock of a Mage. `spin` turns the
-// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
+// hammers of a Knight, `magic` the spirits and the clock of a Mage, and `hunt` the traps
+// and bolts of a Beastmaster. `spin` turns the hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, text, playSfx, shake, spin, hero, kit, spotOf,
+  show, arms, light, magic, hunt, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -35,12 +37,12 @@ export function createCombatShow({
   return {
 
     zone({ zone, ability, rules }) {
-      show.zone(zone.part ?? lookOf(ability), zone, rules);
+      show.zone(zone.part ?? ability.icon, zone, rules);
     },
 
     // A zone ends with a blow of its own.
     finale({ zone, ability, radius }) {
-      show.finale(lookOf(ability), { x: zone.x, y: 0, z: zone.z }, radius);
+      show.finale(ability.icon, { x: zone.x, y: 0, z: zone.z }, radius);
       playSfx('collapse');
       shake(0.28, 2);
     },
@@ -56,18 +58,6 @@ export function createCombatShow({
     'enemy-held'({ enemy, amount }) {
       show.struck(enemy.root.position, '#c9a2ff');
       text(enemy.root.position, `(${Math.round(amount)})`, '#c9a2ff', enemy.height + 0.3, 'damage');
-    },
-
-    pounce({ target }) {
-      show.marked(target.root.position);
-    },
-
-    pierced({ lines }) {
-      for (const line of lines) show.pierced(line);
-    },
-
-    marked({ enemy }) {
-      show.marked(enemy.root.position);
     },
 
     mended({ companion, patient }) {
@@ -440,9 +430,150 @@ export function createCombatShow({
       shake(0.24, 2);
     },
 
+    // --- the hunt of a Beastmaster, see style-beastmaster.js ---
+
+    howl({ heals }) {
+      show.howled(at(), heals);
+      if (saysAgain('wild')) shout('GO WILD!', '#ffb070', 0.6);
+      shake(0.08, 0.9);
+    },
+
+    stampede({ turn, from, seconds, pace }) {
+      hunt.run(at(), { turn, from, seconds, pace });
+      show.stampeded(at(), { turn, from, seconds, pace });
+      if (saysAgain('stampede')) shout('STAMPEDE!', '#b8ffdc', 0.8, 'boss');
+      playSfx('stampede');
+      shake(0.3, 2);
+    },
+
+    trampled({ target }) {
+      show.trampled(target.root.position);
+      playSfx('trampled');
+      shake(0.07, 0.8);
+    },
+
+    alpha({ ability }) {
+      for (const companion of grown()) show.grewHuge(companion.actor.root.position, ability.seconds);
+      shout(`${ability.name.toUpperCase()}!`, '#ffd08a', 0.9, 'boss');
+      shake(0.26, 1.9);
+    },
+
+    'alpha-bite'({ target, radius }) {
+      show.hugeBite(target.root.position, radius);
+      playSfx('huge-bite');
+      shake(0.12, 1.1);
+    },
+
+    'trap-set'({ target, seconds }) {
+      hunt.setTrap(target, seconds);
+    },
+
+    'trap-snaps'({ target }) {
+      hunt.snap(target);
+      show.trapSnapped(target.root.position);
+      playSfx('trap-snaps');
+      shake(0.09, 0.9);
+    },
+
+    'stepped-in'({ enemy }) {
+      hunt.snap(enemy);
+      show.steppedIn(enemy.root.position);
+      text(enemy.root.position, 'WATCH YOUR STEP!', '#ffd0a0', enemy.height + 0.9);
+      playSfx('trap-snaps');
+      shake(0.08, 0.8);
+    },
+
+    'trap-bursts'({ x, z, radius, catches }) {
+      const spot = { x, y: 0, z };
+      show.powderBurst(spot, radius);
+      if (catches) show.teethFlew(spot, radius);
+      playSfx('powder');
+      shake(0.15, 1.3);
+    },
+
+    net({ enemies }) {
+      hunt.throwNet(enemies);
+      show.netFell(enemies.map(({ root }) => root.position));
+      if (enemies.length > 1) shout(`${enemies.length} IN THE NET!`, '#f4e4bc', 0.9, 'boss');
+      shake(0.16, 1.4);
+    },
+
+    'log-swings'({ ability, target, index, seconds }) {
+      const { x, z } = target.root.position;
+      hunt.swing({ x, z }, { seconds, side: index % 2 === 0 ? 1 : -1, size: ability.radius ? 1.6 : 1 });
+      if (index > 0) playSfx('log');
+    },
+
+    'log-hits'({ ability, target, index }) {
+      show.logHit(target.root.position, ability.radius ?? 0, (index % 2 === 0 ? 1 : -1) * (Math.PI / 2));
+      playSfx('log-hits');
+      shake(0.24, 1.9);
+    },
+
+    'poison-spreads'({ x, z, enemies }) {
+      show.venomSpread({ x, y: 0, z }, enemies.map(({ root }) => root.position));
+    },
+
+    smoke({ seconds }) {
+      show.vanished(at(), seconds);
+      shout('NOBODY HERE', '#d0c8dc', 0.7);
+      playSfx('vanish');
+    },
+
+    'scarecrow-bursts'({ x, z, radius }) {
+      show.powderBurst({ x, y: 0, z }, radius);
+      playSfx('powder');
+      shake(0.18, 1.5);
+    },
+
+    'big-bolt'({ ability, line, seconds, count }) {
+      hunt.shoot({ line, seconds, width: ability.width });
+      show.boltFlew(line, ability.width, seconds);
+      if (count > 2 && saysAgain('through')) shout(`THROUGH ${count}!`, '#ffe0a0', 0.8);
+      shake(0.12 + (ability.width > 2 ? 0.1 : 0), 1.2);
+    },
+
+    'bolt-through'({ target, index }) {
+      show.boltPassed(target.root.position, index);
+      if (index < 5) playSfx('bolt-through');
+    },
+
+    'tip-bursts'({ x, z, radius }) {
+      show.powderBurst({ x, y: 0, z }, radius);
+      playSfx('powder');
+      shake(0.13, 1.2);
+    },
+
+    headshot({ target }) {
+      show.headshot(target.root.position, target.height);
+      text(target.root.position, 'HEADSHOT!', '#ffe0a0', target.height + 0.9);
+      playSfx('headshot');
+      shake(0.08, 0.8);
+    },
+
+    bow({ ability }) {
+      shout(`${ability.name.toUpperCase()}!`, '#ffe0a0', 1.1, 'boss');
+      shake(0.2, 1.7);
+    },
+
+    rain({ seconds }) {
+      show.skyDrew(at(), seconds);
+    },
+
+    // On everybody, and on the floor between them.
+    'rain-falls'({ enemies, index }) {
+      for (const { root } of enemies) show.boltsFell(root.position, true);
+      for (let bolt = 0; bolt < 8; bolt += 1) {
+        const [turn, reach] = [Math.random() * Math.PI * 2, 1.5 + Math.random() * 6];
+        show.boltsFell({ x: at().x + Math.sin(turn) * reach, y: 0, z: at().z + Math.cos(turn) * reach }, false);
+      }
+      if (index > 0) playSfx('rain');
+      shake(0.09, 1);
+    },
+
     'enemy-status'({ enemy, status }) {
       // A storm freezes everyone over and over, and the ice around them says so.
-      if (status === 'frozen' && !saysAgain('frozen')) return;
+      if (CROWD_STATUSES.includes(status) && !saysAgain(status)) return;
       text(enemy.root.position, status.toUpperCase(), STATUS_COLORS[status], enemy.height + 0.55);
     },
   };

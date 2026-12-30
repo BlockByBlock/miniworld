@@ -310,7 +310,7 @@ export function createBerserkerStyles({
 
   // One bash in a few is something special. Returns what, or null.
   function luckyBash({ family }) {
-    const { skull } = getKit().style ?? {};
+    const { skull } = getKit().style;
     if (family !== 'bash') return null;
     const combat = now();
     combat.bashCount += 1;
@@ -324,10 +324,10 @@ export function createBerserkerStyles({
     if (combat.stones > before) emit('stones', { count: combat.stones, isFull: combat.stones === MOST_STONES });
   }
 
-  const armorPct = () => (getKit().style?.rock?.pct ?? 0) * now().stones;
+  const armorPct = () => (getKit().style.rock?.pct ?? 0) * now().stones;
 
   // Whoever hits a hero covered in stones hurts themselves.
-  const thorns = () => (getKit().style?.rock?.thorns?.damage ?? 0) * now().stones;
+  const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().stones;
 
   function land(cast) {
     const { ability } = cast;
@@ -354,12 +354,12 @@ export function createBerserkerStyles({
   // Whoever has a head start opens a fight with the jump.
   function openingStep() {
     const { chain, style } = getKit();
-    return style?.start && now().isFresh ? chain.findIndex(({ kind }) => kind === 'jump') : 0;
+    return style.start && now().isFresh ? chain.findIndex(({ kind }) => kind === 'jump') : 0;
   }
 
   // Before a fight begins.
   function getReady() {
-    const { start } = getKit().style ?? {};
+    const { start } = getKit().style;
     const combat = now();
     combat.isFresh = true;
     if (!start) return;
@@ -422,10 +422,10 @@ export function createBerserkerStyles({
     const { abilities, chain, style } = getKit();
     if (combat.mad && !fight.abilityFor(combat.mad.slot, combat.mad.move)?.count) combat.mad = null;
     if (combat.storm && abilities.skill2?.kind !== 'axeStorm') combat.storm = null;
-    if (abilities.skill2?.kind !== 'axeStorm' && !chain?.some(({ kind }) => kind === 'throw')) dropAxes();
-    if (!chain?.some(({ kind }) => kind === 'jump')) combat.stones = 0;
-    if (!chain?.some(({ costPct }) => costPct)) winBack(1, 'Devour');
-    if (style?.start) getReady();
+    if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
+    if (!chain.some(({ kind }) => kind === 'jump')) combat.stones = 0;
+    if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
+    if (style.start) getReady();
   }
 
   return {

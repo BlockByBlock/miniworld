@@ -267,19 +267,66 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.35, gain: 0.055, frequency: 360 } },
     { tone: { frequency: 82, endFrequency: 34, duration: 0.46, gain: 0.04, type: 'sawtooth' } },
   ],
-  throat: [
-    { noise: { duration: 0.16, gain: 0.04, frequency: 820 } },
-    { tone: { frequency: 140, endFrequency: 72, duration: 0.3, gain: 0.034, type: 'sawtooth' } },
-    { tone: { frequency: 330, endFrequency: 180, duration: 0.16, gain: 0.014, type: 'square' } },
+  alpha: [
+    { tone: { frequency: 150, endFrequency: 330, duration: 0.5, gain: 0.036, type: 'sawtooth' } },
+    { tone: { frequency: 98, endFrequency: 65, duration: 0.7, gain: 0.034, type: 'triangle' } },
+    { noise: { duration: 0.34, gain: 0.036, frequency: 420 } },
   ],
-  'thorn-snare': [
-    { noise: { duration: 0.14, gain: 0.036, frequency: 1500 } },
-    { tone: { frequency: 120, endFrequency: 260, duration: 0.24, gain: 0.024, type: 'triangle' } },
-    { tone: { frequency: 180, endFrequency: 90, duration: 0.12, gain: 0.018, type: 'square' } },
+  'huge-bite': [
+    { noise: { duration: 0.12, gain: 0.05, frequency: 900 } },
+    { tone: { frequency: 110, endFrequency: 48, duration: 0.18, gain: 0.034, type: 'square' } },
   ],
-  volley: [
-    { noise: { duration: 0.3, gain: 0.034, frequency: 2800 } },
-    { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.014, type: 'triangle' } },
+  stampede: [
+    { noise: { duration: 0.34, gain: 0.06, frequency: 240 } },
+    { tone: { frequency: 72, endFrequency: 44, duration: 1.1, gain: 0.05, type: 'triangle' } },
+    { tone: { frequency: 58, endFrequency: 92, duration: 0.8, gain: 0.03, type: 'square' } },
+  ],
+  trampled: [
+    { noise: { duration: 0.1, gain: 0.044, frequency: 420 } },
+    { tone: { frequency: 104, endFrequency: 42, duration: 0.14, gain: 0.032, type: 'triangle' } },
+  ],
+  'trap-set': [{ tone: { frequency: 620, endFrequency: 480, duration: 0.05, gain: 0.016, type: 'square' } }],
+  // Iron teeth.
+  'trap-snaps': [
+    { noise: { duration: 0.05, gain: 0.06, frequency: 3400 } },
+    { tone: { frequency: 880, endFrequency: 210, duration: 0.09, gain: 0.03, type: 'square' } },
+    { tone: { frequency: 1480, endFrequency: 1240, duration: 0.26, gain: 0.012, type: 'triangle' } },
+  ],
+  net: [
+    { noise: { duration: 0.24, gain: 0.044, frequency: 1300 } },
+    { tone: { frequency: 300, endFrequency: 120, duration: 0.3, gain: 0.022, type: 'triangle' } },
+  ],
+  log: [{ tone: { frequency: 130, endFrequency: 210, duration: 0.3, gain: 0.022, type: 'sawtooth' } }],
+  'log-hits': [
+    { noise: { duration: 0.18, gain: 0.06, frequency: 520 } },
+    { tone: { frequency: 150, endFrequency: 40, duration: 0.3, gain: 0.05, type: 'triangle' } },
+  ],
+  powder: [
+    { noise: { duration: 0.32, gain: 0.058, frequency: 480 } },
+    { tone: { frequency: 120, endFrequency: 34, duration: 0.36, gain: 0.044, type: 'triangle' } },
+  ],
+  vanish: [{ noise: { duration: 0.34, gain: 0.046, frequency: 900 } }],
+  straw: [{ noise: { duration: 0.2, gain: 0.034, frequency: 2300 } }],
+  'big-bolt': [
+    { noise: { duration: 0.12, gain: 0.056, frequency: 1500 } },
+    { tone: { frequency: 220, endFrequency: 62, duration: 0.22, gain: 0.044, type: 'sawtooth' } },
+  ],
+  'bolt-through': [
+    { noise: { duration: 0.07, gain: 0.044, frequency: 2100 } },
+    { tone: { frequency: 330, endFrequency: 120, duration: 0.1, gain: 0.024, type: 'triangle' } },
+  ],
+  headshot: [
+    { noise: { duration: 0.06, gain: 0.05, frequency: 2800 } },
+    { tone: { frequency: 1180, endFrequency: 590, duration: 0.2, gain: 0.022, type: 'triangle' } },
+  ],
+  'bow-lands': [
+    { noise: { duration: 0.22, gain: 0.054, frequency: 360 } },
+    { tone: { frequency: 110, endFrequency: 46, duration: 0.3, gain: 0.042, type: 'triangle' } },
+    { tone: { frequency: 520, endFrequency: 392, duration: 0.3, gain: 0.014, type: 'square' } },
+  ],
+  rain: [
+    { noise: { duration: 0.34, gain: 0.044, frequency: 2800 } },
+    { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.016, type: 'triangle' } },
   ],
   // A blade that rings, and somebody who will not try again.
   perfect: [

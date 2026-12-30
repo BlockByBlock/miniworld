@@ -2,10 +2,8 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import { chooseVictim, isActive, leftBehind } from '../src/game/companions.js';
-import { planRun } from '../src/game/crypt-plan.js';
-import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../src/game/heroes.js';
-import { highestLevel, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
-import { WORLD_DATA } from '../src/world-data.js';
+import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
+import { VERSION_LEVEL, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -118,7 +116,7 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   assert.equal(before - hurt.state.playerHp, 5);
 });
 
-test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return', () => {
+test('Beastmaster: the wolf bites, more of them are called, and fallen beasts return', () => {
   const enemy = foe(0, 5, { hp: 500, maxHp: 500 });
   const { combat, events, kit, state, use } = arena({ heroId: 'beastmaster' }, [enemy]);
   assert.deepEqual(state.companions.map(({ kind }) => kind), ['wolf']);
@@ -130,12 +128,8 @@ test('Beastmaster: the wolf bites, the bull is called, and fallen beasts return'
   assert.equal(isActive(wolf), false);
   assert.equal(state.playerHp, state.playerMaxHp, 'a beast takes its own damage');
   use('signature');
-  assert.deepEqual(state.companions.map(({ kind, hp }) => [kind, hp]), [
-    ['wolf', kit.companions.wolf.maxHp], ['bull', kit.companions.bull.maxHp],
-  ]);
-  combat.tick(20);
-  use('signature');
-  assert.equal(state.companions.length, 2, 'calling again adds no second bull');
+  const { count } = kit.abilities.signature.extraBeasts;
+  assert.deepEqual(state.companions.map(({ kind, hp }) => [kind, hp]), Array(count + 1).fill(['wolf', kit.companions.wolf.maxHp]));
 });
 
 test('two beasts striking in the same moment kill an enemy once', () => {
@@ -150,7 +144,7 @@ test('two beasts striking in the same moment kill an enemy once', () => {
 });
 
 test('nothing can hit a visiting wolf after it has left', () => {
-  const { combat, events, state, use } = arena(upTo('beastmaster', 'stampede'), [foe(0, 5)]);
+  const { combat, events, state, use } = arena({ heroId: 'beastmaster' }, [foe(0, 5)]);
   use('signature');
   const visitor = state.companions.find(({ remaining }) => remaining !== null);
   for (let step = 0; step < 90; step += 1) combat.updateCompanions(0.1, []);
@@ -248,14 +242,16 @@ test('nothing that a skill started outlives it', () => {
     ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'cracks', 'attack'], ['mage', 'echo.every_other', 'attack'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
     ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
-    ['beastmaster', 'thorn_snare.hedge', 'skill2'], ['beastmaster', 'volley.hunting_rain', 'skill3'],
+    ['beastmaster', 'the_alpha', 'skill1'], ['beastmaster', 'stampede.and_back', 'attack'],
+    ['beastmaster', 'swinging_log', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
   ]) {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
       combat, count, kit, learn, state, use,
     } = arena(upTo(heroId, entry), [enemy]);
     // The move that this skill is about.
-    state.combat.step = Math.max(0, kit.chain?.findLastIndex(({ flurry, kind, scorch }) => flurry || scorch || ['charge', 'hammer', 'meteor'].includes(kind)) ?? 0);
+    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, kind, scorch }) => (
+      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'log', 'rain'].includes(kind))));
     assert.equal(use(slot, enemy), 'used', entry);
     const zones = state.combat.zones.length;
     const over = count('zone-over');
@@ -282,7 +278,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
     for (const version of [0, 1]) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {
         const wanted = [branch, ...hero.tree.filter((other) => other !== branch)]
-          .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, highestLevel(skill), skill.versions[version])));
+          .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[version])));
         const learned = normalizeLearned(hero, wanted);
         const enemies = [
           foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),

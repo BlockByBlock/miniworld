@@ -71,7 +71,7 @@ test('exposes the runtime content contracts', () => {
   ]);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'bull', 'stag', 'mate', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'scarecrow', 'iceGolem', 'secondGolem']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -347,18 +347,16 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.abilities.attack.kind = 'kick'; }, /unknown ability kind kick/],
     [({ roster }) => { delete roster.knight.abilities.interrupt.interrupts; }, /interrupts.*must be true/],
     [({ roster }) => { roster.knight.tree.pop(); }, /tree of 3 named branches/],
-    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with 4 or 5 skills, or 9 with a style, and an ultimate each/],
-    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels[1] = {}; }, /second_bite\.levels\[1\].*does nothing/],
-    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
-    [({ roster }) => { roster.beastmaster.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with 3 more each/],
+    [({ roster }) => { roster.knight.tree[1].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels[1] = {}; }, /second_wolf\.levels\[1\].*does nothing/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].levels.pop(); }, /needs 2 levels, and 2 versions with one more each/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[0].versions.pop(); }, /needs 2 levels, and 2 versions with one more each/],
     [({ roster }) => { const [first, second] = roster.beastmaster.tree[0].skills[0].versions; second.id = first.id; }, /versions.*need different ids/],
     [({ roster }) => { roster.beastmaster.tree[0].skills[1].id = 'big.bite'; }, /without a dot/],
-    [({ roster }) => { roster.beastmaster.tree[0].skills[1].needs = 5; }, /needs.*level its first skill has to reach/],
-    [({ roster }) => { delete roster.beastmaster.tree[0].skills[3].needs; }, /needs.*level its first skill has to reach/],
-    [({ roster }) => { roster.beastmaster.tree[2].skills[3].improves = 'thick_hide'; }, /improves.*earlier skill of the same branch/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[3].improves = 'up_again'; }, /improves.*earlier skill of the same branch/],
     // Words that promise what the ability does not have, or leave out what changed.
-    [({ roster }) => { roster.beastmaster.tree[0].skills[0].text = 'Bites for {interrupt.damag} more.'; }, /has a number it cannot find/],
-    [({ roster }) => { roster.beastmaster.tree[0].skills[0].versions[1].text = 'It hurts.'; }, /says the same at level 4/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'Bites for {interrupt.damag} more.'; }, /has a number it cannot find/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[0].text = 'It hurts.'; }, /says the same at level 2/],
     [(heroes) => { heroes.pointsPerLevel = 0; }, /pointsPerLevel.*whole number/],
     // Whoever can have everything has nothing to choose.
     [(heroes) => { heroes.pointsPerLevel = 9; }, /could learn everything/],
@@ -377,9 +375,9 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
     [({ roster }) => { roster.beastmaster.companions = ['bear']; }, /unknown companion bear/],
     // A way to fight, its moves, and its rows.
-    [({ roster }) => { roster.berserker.tree[0].skills.pop(); }, /or 9 with a style, and an ultimate each/],
+    [({ roster }) => { roster.berserker.tree[0].skills.pop(); }, /with a style, 9 skills, and an ultimate each/],
     [({ roster }) => { roster.berserker.tree[0].skills[3].row = 0; }, /row.*3 skills in each row/],
-    [({ roster }) => { roster.berserker.tree[0].skills[0].versions[0].levels.push({ passives: { maxHpPct: 1 } }); }, /2 versions with 1 more each/],
+    [({ roster }) => { roster.berserker.tree[0].skills[0].versions[0].levels.push({ passives: { maxHpPct: 1 } }); }, /2 versions with one more each/],
     [({ roster }) => { roster.berserker.tree[1].style.moves.recall.kind = 'boomerang'; }, /unknown ability kind boomerang/],
     [({ roster }) => { delete roster.berserker.tree[1].style.moves.recall.width; }, /width.*required/],
     [({ roster }) => { roster.berserker.tree[2].style.moves.jump.perStone = { pct: 0.3 }; }, /perStone/],
@@ -397,6 +395,13 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
+    [({ roster }) => { delete roster.beastmaster.tree[1].style.moves.trap.times; }, /times.*required/],
+    [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].passives.standIn.count = 0; }, /standIn/],
+    [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
+    [({ roster }) => { delete roster.mage.style; }, /style/],
+    [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],
+    [({ companions }) => { companions.bull.charge.width = 0; }, /charge/],
     [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
@@ -454,9 +459,10 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     // A level names a clip or an icon only where it changes one.
     const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
     assert.ok(learned.length >= 3);
+    const moves = [hero, ...hero.tree, ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...learned, ...ultimates]) {
+    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
       if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
       if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }
@@ -464,6 +470,6 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
   }
   for (const { name, assetKey, clips } of Object.values(companions)) {
     const available = Object.values(roster).some((hero) => hero.assetKey === assetKey) ? heroClips : clipsIn(assetKey);
-    for (const clip of Object.values(clips)) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
+    for (const clip of Object.values(clips ?? {})) assert.ok(available.has(clip), `${name} uses a missing clip ${clip}`);
   }
 });

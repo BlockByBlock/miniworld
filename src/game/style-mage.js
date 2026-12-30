@@ -49,7 +49,7 @@ export const createMageState = () => ({
 export function createMageStyles({
   getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, prime,
 }) {
-  const styleNow = () => getKit().style ?? {};
+  const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
   const healShare = (share, source) => { if (share) fight.healHero(getState().playerMaxHp * share, source); };
   const isBig = ({ boss, tough }) => boss || tough;

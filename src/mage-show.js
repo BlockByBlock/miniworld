@@ -14,7 +14,6 @@ const DEEP_FIRE = 0xc02408;
 const ICE = 0x9fe0ff;
 const PALE_ICE = 0xeafaff;
 const DEEP_ICE = 0x2f86e0;
-const VIOLET = 0xc39bff;
 const PALE_VIOLET = 0xf0e6ff;
 const DEEP_VIOLET = 0x6a34e0;
 const CHEST = 1.1;

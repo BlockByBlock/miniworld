@@ -355,6 +355,12 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     const self = positionOf(foe);
     const victim = chooseVictim(self, combat.victimsFor(foe), positionOf, foe.victim);
     foe.victim = victim;
+    // Nobody to be seen in all the smoke.
+    if (!victim) {
+      foe.pendingEnemyAttack = null;
+      host.act(foe, 'idle');
+      return;
+    }
     const aim = positionOf(victim);
     const distance = distanceBetween(self, aim);
     if (!foe.awake) {

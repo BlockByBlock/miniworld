@@ -81,9 +81,9 @@ test('the village and the crypt both render within budget, with every message re
     assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
     await page.keyboard.press('4');
     await page.waitForFunction(() => /ward active/i.test(document.querySelector('#toast').textContent));
-    // Key 5 brings the bull out for the first time, so its model must already be uploaded.
+    // Key 5 calls two wolves for the first time, so their bodies must already be uploaded.
     await page.waitForFunction(() => {
-      if (window.__cryptTest.snapshot().companions.length === 2) return true;
+      if (window.__cryptTest.snapshot().companions.length === 3) return true;
       window.__cryptTest.useAction('signature');
       return false;
     }, null, { polling: 100 });
