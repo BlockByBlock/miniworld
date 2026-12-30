@@ -72,7 +72,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait',
+  'swift', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait',
 ];
 
 export function createCombatState() {
@@ -1041,7 +1041,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();

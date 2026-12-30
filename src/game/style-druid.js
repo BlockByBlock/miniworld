@@ -5,7 +5,6 @@
 // whoever comes. The Stegosaurus pins them down one by one. styles.js says which move comes next, and combat.js owns the rules of a
 // single blow, and those of changing shape. No THREE, no DOM.
 
-import { isActive } from './companions.js';
 import { distanceBetween, lineToward, turnToward } from './lines.js';
 import { isHeld } from './statuses.js';
 
@@ -35,9 +34,8 @@ const MOST_FLOWERS = 12;
 const GLOWS_EVERY = 0.4;
 
 export const createDruidState = () => ({
-  // How long the wolf still raves, and how many blows it has landed toward the next time.
-  rage: 0,
-  rageHits: 0,
+  // How many enemies a wolf has around it in the room, or 0 for anybody else.
+  crowd: 0,
   // How often the bull was hit lately.
   red: 0,
   redTimer: 0,
@@ -86,43 +84,28 @@ export function createDruidStyles({
     tickReserve(delta);
     tickSprout(delta);
     tickFlowers(delta);
-    if (now().chainTimer === 0) now().rageHits = 0;
+    countCrowd();
   }
 
   // --- what the wolf knows ---------------------------------------------------------
 
   const passives = () => getKit().passives;
 
-  // A few blows in a row bring on the frenzy, and every kill, but it never lasts longer
-  // than so many seconds from now.
-  function rave() {
-    const { rage } = passives();
-    const combat = now();
-    combat.rageHits = 0;
-    if (combat.rage === 0) emit('raving', {});
-    combat.rage = Math.min(rage.most, combat.rage + rage.seconds);
-  }
+  const countCrowd = () => { now().crowd = passives().alphaWolf ? fight.living().length : 0; };
+  // What it gets out of a full room, and out of somebody who is the last one.
+  const forEach = (gift, what) => (gift ? Math.min(gift.most, now().crowd) * gift[what] : 0);
+  const lone = (what) => (now().crowd === 1 ? passives().loneTarget?.[what] ?? 0 : 0);
 
-  // The hero has hurt somebody with teeth or claws.
   function bit(enemy, { source, slot, tick: isSmall }) {
     if (source !== 'hero' || slot === 'ultimate' || isSmall) return;
-    const { ancientHunter, bloodThirst, rage } = passives();
+    const { ancientHunter } = passives();
     if (ancientHunter && enemy.boss && slot === 'interrupt') enemy.preyTimer = ancientHunter.bossSeconds;
-    if (bloodThirst && getState().playerHp > 0) fight.trickle(getState().playerMaxHp * bloodThirst.healPct, 'Blood Thirst');
-    const combat = now();
-    if (!rage || slot !== 'attack' || combat.rage > 0) return;
-    combat.rageHits += 1;
-    if (combat.rageHits >= rage.hits) rave();
-  }
-  function killed(victim) {
-    if (passives().rage) rave();
-    if (passives().seedlings && !victim.calledBy) plant(victim);
   }
 
-  // Nobody at the hero's side.
-  const isAlone = () => !getState().companions.some(isActive);
-  const lone = (what) => (passives().loneWolf && isAlone() ? passives().loneWolf[what] : 0);
-  const isRaving = () => now().rage > 0 && Boolean(passives().rage);
+  function killed(victim) {
+    countCrowd();
+    if (passives().seedlings && !victim.calledBy) plant(victim);
+  }
 
   // --- what the raptor knows -------------------------------------------------------
 
@@ -425,6 +408,7 @@ export function createDruidStyles({
     const combat = now();
     const { partingRoots, quickChange, thickSkinned } = passives();
     if (animal === before) return;
+    countCrowd();
     if (quickChange?.opener) combat.openerTimer = quickChange.opener.seconds;
     if (animal === null && thickSkinned) combat.thickTimer = thickSkinned.seconds;
     if (animal === null || before !== null || !partingRoots || combat.partingWait > 0) return;
@@ -536,16 +520,16 @@ export function createDruidStyles({
 
   return {
     MOVES,
-    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [forEach(passives().alphaWolf, 'armorPct'), lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     calmDown,
     changedInto,
     cling,
     // How quick key 1 can get, or null for no quicker than usual.
-    fastest: () => (isRaving() ? passives().rage.fastest : prey() ? getKit().loaned.shred.fastest : null),
+    fastest: () => (passives().hunger ? passives().hunger.fastest : prey() ? getKit().loaned.shred.fastest : null),
     forget,
-    hastePct: () => (isRaving() ? passives().rage.hastePct : 0) + shredHaste(),
+    hastePct: () => forEach(passives().hunger, 'hastePct') + shredHaste(),
     hurtBy,
     isBusy,
     growBack,
@@ -559,7 +543,7 @@ export function createDruidStyles({
     letGo,
     mostFromOneBlow,
     promiseCrit,
-    power: () => lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
+    power: () => forEach(passives().alphaWolf, 'damagePct') + lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
     prey,
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),

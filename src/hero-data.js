@@ -319,8 +319,10 @@ const PASSIVE_FIELDS = {
   megalodon: shape({ pct: isPositive, most: isCount, swallows: optional(isShare) }),
   trident: blow({ every: isCount, radius: isPositive, stun: optional(statusEffect) }),
   // What the animals of a Druid know.
-  bloodThirst: shape({ healPct: isShare }),
-  rage: shape({ hits: isCount, seconds: isPositive, most: isPositive, hastePct: isPositive, fastest: isPositive }),
+  // For each enemy in the room, up to so many.
+  alphaWolf: shape({ damagePct: isPositive, armorPct: isShare, most: isCount }),
+  hunger: shape({ hastePct: isPositive, most: isCount, fastest: isPositive }),
+  loneTarget: shape({ damagePct: isPositive, armorPct: isShare }),
   // Whoever is this close hits more weakly.
   primalFear: shape({ pct: isShare, radius: isPositive }),
   ancientScales: shape({ armorPct: isShare }),
@@ -355,7 +357,6 @@ const PASSIVE_FIELDS = {
   kingSlayer: shape({ pct: isPositive }),
   // Bosses take this much longer from one attack to the next.
   staredown: shape({ pct: isShare }),
-  loneWolf: shape({ damagePct: isPositive, armorPct: isShare }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
   keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),

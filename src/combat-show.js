@@ -646,11 +646,6 @@ export function createCombatShow({
       show.gripped(enemy.root.position, enemy.height, seconds, grip);
     },
 
-    raving() {
-      shout('FRENZY!', '#ff7a60', 0.9, 'boss');
-      playSfx('frenzy');
-    },
-
     clings({ target }) {
       show.clungTo(target.root.position);
       text(target.root.position, 'PINNED! KEEP PRESSING 1', '#ff9a6a', target.height + 0.9);

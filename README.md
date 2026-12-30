@@ -92,7 +92,7 @@ have animals to turn into:
 
 | Branch | First animal, one point | Ancient animal, an egg of 16 points | Ultimate, a level after the egg hatched |
 | --- | --- | --- | --- |
-| Predator | Key `6`, wolf: best alone, and against bosses | Key `8`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
+| Predator | Key `6`, wolf: wild in a full room, and strongest against the last enemy | Key `8`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
 | Guardian | Key `7`, bull: goes for one enemy, and fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
 
 A key turns you into its animal, and the same key turns you back. Each animal has a health of its

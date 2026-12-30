@@ -2576,7 +2576,6 @@ function updateHealthUi() {
   const { combat: effect } = state;
   const timed = [
     ['frenzy', kit.abilities.signature?.name ?? '', 'is-danger'],
-    ['rage', 'Frenzy', 'is-danger'],
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
     ['hideTimer', `Old Hide ×${effect.hide}`],
     ['sprout', 'Evergreen'],
@@ -2593,6 +2592,8 @@ function updateHealthUi() {
     ['snared', 'Webbed', 'is-danger'],
   ];
   const counted = [
+    ['ALPHA', kit.passives.alphaWolf ? Math.min(kit.passives.alphaWolf.most, effect.crowd) : 0],
+    ['LONE TARGET', kit.passives.loneTarget && effect.crowd === 1 ? 1 : 0],
     ['MADNESS', effect.mad?.left ?? 0],
     ['FASTER', effect.tempo],
     ['STONES', effect.stones],
@@ -2772,7 +2773,7 @@ function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.rage > 0 || state.combat.prey !== null || state.combat.crit > 0))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0))
       || (action === 'guard' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
@@ -3477,7 +3478,7 @@ function updateLastingEffects(delta) {
   lastingEffectTimer = LASTING_EFFECT_SECONDS;
   const { position } = player.root;
   const { combat: effect } = state;
-  if (effect.frenzy > 0 || effect.rage > 0) spellShow.raging(position);
+  if (effect.frenzy > 0) spellShow.raging(position);
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.mad) spellShow.mad(position);

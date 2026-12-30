@@ -4833,7 +4833,7 @@
             },
             "forms": [
               {
-                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 0.6, "damagePct": 0.4,
+                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.4,
                 "abilities": {
                   "interrupt": {
                     "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
@@ -4845,19 +4845,19 @@
                 },
                 "traits": [
                   {
-                    "name": "Blood Thirst", "icon": "bloodThirst",
-                    "text": "Every bite and slash heals you by {bloodThirst.healPct%} of your vitality.",
-                    "passives": { "bloodThirst": { "healPct": 0.006 } }
+                    "name": "Alpha", "icon": "alphaWolf",
+                    "text": "For every enemy in the room you hit {alphaWolf.damagePct%} harder and take {alphaWolf.armorPct%} less damage. No more than {alphaWolf.most} count.",
+                    "passives": { "alphaWolf": { "damagePct": 0.1, "armorPct": 0.1, "most": 6 } }
                   },
                   {
-                    "name": "Frenzy", "icon": "frenzy",
-                    "text": "{rage.hits} bites and slashes in a row, or a kill, and you attack twice as fast for {rage.seconds} seconds.",
-                    "passives": { "rage": { "hits": 12, "seconds": 4, "most": 6, "hastePct": 1, "fastest": 0.21 } }
+                    "name": "Hunger", "icon": "hunger",
+                    "text": "You attack {hunger.hastePct%} faster for every enemy in the room. No more than {hunger.most} count.",
+                    "passives": { "hunger": { "hastePct": 0.2, "most": 6, "fastest": 0.21 } }
                   },
                   {
-                    "name": "Lone Wolf", "icon": "loneWolf",
-                    "text": "While nobody fights beside you, you hit {loneWolf.damagePct%} harder and take {loneWolf.armorPct%} less damage.",
-                    "passives": { "loneWolf": { "damagePct": 0.25, "armorPct": 0.15 } }
+                    "name": "Lone Target", "icon": "loneTarget",
+                    "text": "When only one enemy is left, you hit {loneTarget.damagePct%} harder and take {loneTarget.armorPct%} less damage.",
+                    "passives": { "loneTarget": { "damagePct": 0.6, "armorPct": 0.5 } }
                   }
                 ]
               },

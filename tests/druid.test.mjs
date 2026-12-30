@@ -288,7 +288,8 @@ test('Shredding Fangs reach an enemy from afar, stun it, stop its spell, and hur
   assert.deepEqual([caster.pendingEnemyAttack, caster.shield, caster.stunTimer > 1, fight.count('interrupted')], [null, 0, true, 1]);
   const fangs = (share) => {
     const enemy = strong(0, 2, { hp: 1e4 * share });
-    const { use, pass } = changed('wolf', [enemy]);
+    // Somebody else is there, or it would be the last one.
+    const { use, pass } = changed('wolf', [enemy, strong(9, 9)]);
     use('interrupt', enemy);
     pass(0.5);
     return 1e4 * share - enemy.hp;
@@ -311,35 +312,27 @@ test('every bite of a wolf adds to the wound, and Claws hit everyone in front fi
   assert.deepEqual([beside.bleedTimer, behind.bleedTimer], [0, 0]);
 });
 
-test('a wolf gets a little back with every bite, raves after a few, and is strongest alone', () => {
-  const enemy = strong(0, 2);
-  const fight = changed('wolf', [enemy]);
-  const { combat, state } = fight;
-  state.playerHp = 50;
-  bite(fight, enemy, 2);
-  assert.ok(state.playerHp > 50 && state.playerHp < 50 + state.playerMaxHp * 0.03);
-  const calm = combat.cooldownFor('attack');
-  bite(fight, enemy, 5);
-  assert.ok(state.combat.rage > 0);
-  state.combat.step = 0;
-  assert.ok(Math.abs(combat.cooldownFor('attack') / fight.kit.chain[0].cooldown - 0.5) < 0.01, 'twice as fast');
-  assert.ok(calm >= fight.kit.chain[0].cooldown);
-  // It comes to an end, however many fall.
-  const { most } = fight.kit.passives.rage;
-  const prey = [0, 1, 2, 3, 4, 5].map((index) => foe(index - 2, 3, { hp: 1, awake: true }));
-  const spree = changed('wolf', [...prey, strong(0, 5)]);
-  spree.use('interrupt', prey[2]);
-  assert.ok(spree.state.combat.rage > 0 && spree.state.combat.rage <= most);
-  spree.pass(most + 0.1);
-  assert.equal(spree.state.combat.rage, 0);
-  const blow = (friends) => {
-    const target = strong(0, 2);
-    const { state: other, use } = changed('wolf', [target]);
-    other.companions = friends;
-    use('attack', target);
-    return lost(target);
+test('a wolf is stronger, faster, and tougher the more enemies there are, and against the last one', () => {
+  const measure = (count) => {
+    const enemies = Array.from({ length: count }, (_, index) => strong(index * 3, 2 + index, { boss: false }));
+    const fight = changed('wolf', enemies);
+    const { combat, state, kit } = fight;
+    const cooldown = combat.cooldownFor('attack') / kit.chain[0].cooldown;
+    const before = state.playerHp;
+    combat.hurt('hero', 60, { attacker: enemies[0] });
+    const taken = before - state.playerHp;
+    fight.use('attack', enemies[0]);
+    return { damage: lost(enemies[0]), taken, cooldown, crowd: state.combat.crowd };
   };
-  assert.ok(blow([]) > blow([{ kind: 'wolf', down: false, uid: 'x' }]) * 1.1);
+  const [one, two, four, six, eight] = [1, 2, 4, 6, 8].map(measure);
+  assert.deepEqual([one, two, eight].map(({ crowd }) => crowd), [1, 2, 8]);
+  assert.ok(two.damage < four.damage && four.damage < six.damage);
+  assert.ok(two.taken > four.taken && four.taken > six.taken);
+  assert.ok(two.cooldown > four.cooldown && four.cooldown > six.cooldown);
+  assert.deepEqual([eight.damage, eight.taken, eight.cooldown], [six.damage, six.taken, six.cooldown], 'six are enough');
+  assert.ok(one.damage > two.damage && one.taken < two.taken, 'and the last one is a feast');
+  const [bull, raptor] = ['bull', 'raptor'].map((body) => changed(body, [strong(0, 2), strong(2, 2)]).state.combat.crowd);
+  assert.deepEqual([bull, raptor], [0, 0]);
 });
 
 test('the third blow of a raptor is its tail, all the way around', () => {
@@ -438,8 +431,9 @@ test('a raptor hits those who are down the hardest, bosses soon after, and is ha
   const hurt = (body, z) => {
     const attacker = strong(0, z);
     const { combat, kit, state } = changed(body, [attacker]);
-    // Alone, a wolf shrugs off some of it, too.
-    delete kit.passives.loneWolf;
+    // A wolf shrugs off some of it, too, when there is only one.
+    delete kit.passives.loneTarget;
+    delete kit.passives.alphaWolf;
     const before = state.playerHp;
     combat.hurt('hero', 100, { attacker });
     return before - state.playerHp;
@@ -658,13 +652,14 @@ test('whoever is held takes more, from every body', () => {
   for (const animal of [null, 'wolf']) {
     const hit = (fields, after = 0) => {
       const enemy = strong(0, 2);
-      const fight = arena({ heroId: 'druid', learned: ['wolf', 'thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy]);
+      const fight = arena({ heroId: 'druid', learned: ['wolf', 'thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy, strong(9, 9)]);
       if (fields) {
         fight.use('heal');
         fight.combat.hurt('hero', 1, {});
         Object.assign(enemy, fields);
         fight.pass(after);
       }
+      fight.combat.tick(0.001);
       const before = lost(enemy);
       fight.use('attack', enemy);
       return lost(enemy) - before;
