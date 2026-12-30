@@ -2290,8 +2290,8 @@ kbd {
   flex: none;
   border: 2px solid var(--hero-color);
   border-radius: 50%;
-  background-position: 48% 22%;
-  background-size: 230%;
+  background-position: 50% 35%;
+  background-size: 170%;
 }
 
 .hero-keys {
