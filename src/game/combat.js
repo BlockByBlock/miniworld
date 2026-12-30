@@ -46,6 +46,8 @@ const KNELL_SECONDS = 0.18;
 const STAGGER_SECONDS = 0.28;
 // Whoever was stunned is easy prey for this much longer.
 const DAZE_SECONDS = 1.5;
+// Held again before this much is over, and it is still the same roots.
+const STILL_HELD_SECONDS = 0.3;
 const SNARED_PACE = 0.45;
 // A charging beast stops a little behind the enemy it was after.
 const CHARGE_BEYOND = 1.6;
@@ -677,11 +679,15 @@ export function createCombat({
   }
 
   // Whoever is held stays where they are.
-  function root(enemy, effect) {
+  function root(enemy, effect, grip = 'vines') {
+    // Whoever is held already looks it.
+    const isNew = enemy.rootTimer < STILL_HELD_SECONDS;
     enemy.rootTimer = Math.max(enemy.rootTimer, secondsFor(effect, enemy));
     const { heldTight } = getKit().passives;
     if (heldTight) enemy.heldTimer = Math.max(enemy.heldTimer, enemy.rootTimer + (heldTight.after ?? 0));
     emit('enemy-status', { enemy, status: 'pinned' });
+    // A Druid holds somebody with something that can be seen.
+    if (isNew && getKit().hero.forms) emit('gripped', { enemy, grip, seconds: enemy.rootTimer });
   }
 
   // A boss breaks free sooner, but the ice stays on it for as long as on anyone.
@@ -705,7 +711,7 @@ export function createCombat({
     if (blow.freeze) freeze(enemy, blow.freeze);
     if (blow.stun) stun(enemy, blow.stun);
     if (blow.slowSeconds) enemy.slowTimer = Math.max(enemy.slowTimer, blow.slowSeconds);
-    if (blow.pin) root(enemy, blow.pin);
+    if (blow.pin) root(enemy, blow.pin, slot === 'attack' ? 'roots' : 'vines');
   }
 
   // It takes more from everyone for a while.

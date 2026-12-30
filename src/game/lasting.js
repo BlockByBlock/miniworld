@@ -127,7 +127,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     for (const enemy of enemies) {
       if (enemy.dead || zone.snagged.includes(enemy.id)) continue;
       zone.snagged.push(enemy.id);
-      fight.root(enemy, snags);
+      fight.root(enemy, snags, 'thorns');
     }
   }
 

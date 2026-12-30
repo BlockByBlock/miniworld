@@ -498,6 +498,7 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.35, gain: 0.03, frequency: 700 } },
   ],
   // --- a Druid ---
+  'cast-hedge': [{ tone: { frequency: 150, endFrequency: 84, duration: 0.22, gain: 0.02, type: 'sawtooth' } }],
   'cast-thorn': [{ tone: { frequency: 280, endFrequency: 620, duration: 0.16, gain: 0.013, type: 'triangle' } }],
   'thorn-launch': [{ noise: { duration: 0.08, gain: 0.024, frequency: 2200 } }],
   'thorn-impact': [
@@ -511,6 +512,12 @@ export const SFX_RECIPES = {
   roots: [
     { noise: { duration: 0.34, gain: 0.05, frequency: 620 } },
     { tone: { frequency: 92, endFrequency: 46, duration: 0.42, gain: 0.05, type: 'triangle' } },
+  ],
+  // Wood that creaks as it grows, and shuts.
+  hedge: [
+    { tone: { frequency: 118, endFrequency: 210, duration: 0.3, gain: 0.03, type: 'sawtooth' } },
+    { noise: { duration: 0.12, gain: 0.05, frequency: 1500 } },
+    { tone: { frequency: 78, endFrequency: 44, duration: 0.5, gain: 0.05, type: 'triangle' } },
   ],
   grove: [
     { tone: { frequency: 392, endFrequency: 523, duration: 0.5, gain: 0.024, type: 'sine' } },

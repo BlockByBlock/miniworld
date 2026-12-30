@@ -4525,14 +4525,14 @@
             "wardenDamage": 10
           },
           "interrupt": {
-            "name": "Entangle", "kind": "burst", "icon": "entangle", "color": "#b8d060",
+            "name": "Entangle", "kind": "burst", "icon": "entangle", "color": "#8fdc4a",
             "description": "Roots shoot up all around you. They deal {damage} damage to everyone near you, stop their spells, stun them for {stun.seconds} second, and hold them for {pin.seconds}.",
             "damage": 14, "wardenDamage": 9, "radius": 6.5, "cooldown": 9, "range": 0, "interrupts": true,
             "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3.5, "warden": 1 }, "windup": 0.36,
             "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
           },
           "heal": {
-            "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#8fe07a",
+            "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
             "at": "hero",
             "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. An animal gets no more of it than a human would.",
             "damage": 4, "wardenDamage": 3, "healPct": 0.03, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
@@ -4540,12 +4540,12 @@
             "clipSpeed": 2.4, "sound": "grove"
           },
           "signature": {
-            "name": "Thorn Hedge", "short": "Hedge", "kind": "zone", "icon": "thornHedge", "color": "#a6d050",
+            "name": "Thorn Hedge", "short": "Hedge", "kind": "zone", "icon": "thornHedge", "color": "#f0606a",
             "at": "hero",
             "description": "A hedge of thorns shoots up around you for {seconds} seconds. Whoever wants to reach you has to come through: it holds them for {snags.seconds} seconds, and tears at them for {damage/s} damage each second.",
             "damage": 11, "wardenDamage": 7, "snags": { "seconds": 1.6, "warden": 0.4 }, "slowSeconds": 0.7,
             "inner": 3.4, "radius": 5.2, "seconds": 9, "every": 0.4, "cooldown": 16, "range": 0, "windup": 0.3,
-            "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "roots"
+            "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "hedge"
           }
         },
         "style": {
@@ -4563,7 +4563,7 @@
               "clipSpeed": 2.9, "damage": 17, "wardenDamage": 11
             },
             "brambles": {
-              "at": 3, "name": "Brambles", "kind": "blast", "icon": "brambles", "color": "#a6e05a", "cooldown": 0.7,
+              "at": 3, "name": "Brambles", "kind": "blast", "icon": "brambles", "color": "#c08af0", "cooldown": 0.7,
               "range": 8.5, "windup": 0.24, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.8,
               "damage": 26, "wardenDamage": 17, "radius": 2.8, "sound": "brambles"
             }
@@ -4588,7 +4588,7 @@
                 },
                 "crush": {
                   "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
-                  "color": "#c8e070", "damage": 50, "wardenDamage": 33, "radius": 3.2,
+                  "color": "#e0b070", "damage": 50, "wardenDamage": 33, "radius": 3.2,
                   "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.05, "cooldown": 0.75, "range": 9,
                   "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
                 }

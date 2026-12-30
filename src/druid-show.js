@@ -1,7 +1,7 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, random, spotIn, turnOf,
+  TAU, ahead, alongLine, at, random, turnOf,
 } from './spell-strokes.js';
 
 // What the Druid's skills look like, keyed like the other effects by an ability's
@@ -11,7 +11,17 @@ import {
 const LEAF = 0xa6e05a;
 const PALE_LEAF = 0xe8ffc0;
 const DEEP_LEAF = 0x2f7a24;
-const BARK = 0x7a5c3a;
+const VINE = 0x5c9a2c;
+const ROOT = 0x8a6238;
+const CANE = 0xa9835a;
+const BERRY = 0xc08af0;
+const DEEP_BERRY = 0x4a1a7a;
+const GOLD = 0xffd27a;
+const PALE_GOLD = 0xfff0c0;
+const DEEP_GOLD = 0xc07a1e;
+// A hedge is black wood with red thorns.
+const WOOD = 0x3d2618;
+const THORN = 0xe03a40;
 const MOON = 0xd8e6ff;
 const BLOOM = 0xffb8e0;
 const DEEP_MOON = 0x3a5cc0;
@@ -20,22 +30,73 @@ const EMBER = 0xff8a34;
 const DUST = 0x9d8f7c;
 const CHEST = 1;
 
-export function createDruidShow({ sprite, volume }, strokes, { flash }) {
+export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, flare, sparks, motes, smoke, rocks, spikes, pillar, scorch, sigil, underfoot, shockwave, burst, gather, streak, slash,
+    times, ring, floorGlow, flare, sparks, motes, smoke, rocks, spikes, pillar, scorch, sigil, underfoot, shockwave, burst, gather, streak, slash,
   } = strokes;
 
   const leaves = (spot, count, { radius = 0.8, rise = 1.6, life = 1, delay = 0 } = {}) => (
     motes(spot, count, LEAF, { radius, rise, life, delay, tile: TILE.flame, size: 0.24, spin: 4, fade: DEEP_LEAF }));
 
-  // Thorny wood bursting out of the floor around a spot.
-  function brambles(spot, radius, { height = 1.2, life = 0.9, count = 12 } = {}) {
-    sigil(spot, radius, SIGIL.thorns, LEAF, { reveal: REVEAL.spread, appear: 0.12, life, turn: random(0, TAU), grow: 1, core: PALE_LEAF, alpha: 0.8 });
-    spikes(spot, count, radius * 0.82, { height, width: 0.26, life, color: BARK });
-    spikes(spot, Math.ceil(count / 2), radius * 0.45, { height: height * 1.35, width: 0.24, life, color: 0x8fb050, delay: 0.05 });
-    rocks(spot, 6, { speed: radius * 1.3, lift: 5, size: 0.14, color: 0x6a5a48 });
-    smoke(at(spot, 0.1), 3, 0x6f7a60, { size: 1.1, push: 1.6, alpha: 0.28 });
-    leaves(at(spot, 0.4), 6, { radius });
+  // Something growing out of the floor, or out of whatever stands on it. `lean` above 0
+  // leans away from the middle, and below 0 closes in on it. `isSideways` leans along the
+  // circle instead.
+  const grow = ({ x, z }, angle, distance, { y = 0.1, lean = 0.3, isSideways = false, ...look }) => chunk({
+    x: x + Math.sin(angle) * distance, y, z: z + Math.cos(angle) * distance,
+    leanX: isSideways ? Math.sin(angle) : Math.cos(angle), leanZ: isSideways ? Math.cos(angle) : -Math.sin(angle), lean, ...look,
+  });
+
+  // Bramble canes shoot out of the floor and are gone again, full of dark berries.
+  function brambles(spot, radius, { height = 1.2, life = 0.8, count = 12 } = {}) {
+    times(count, (index, total) => grow(spot, (index / total) * TAU + random(-0.2, 0.2), radius * random(0.25, 0.7), {
+      height: height * random(0.7, 1.2), width: random(0.14, 0.22), lean: random(0.5, 0.95), glow: 0.25, life: life * random(0.85, 1.1), color: CANE,
+    }));
+    sparks(at(spot, 0.7), count, BERRY, { speed: radius * 1.6, lift: 4, life: 0.5, fade: DEEP_BERRY });
+    rocks(spot, 5, { speed: radius * 1.3, lift: 5, size: 0.14, color: 0x6a5a48 });
+    smoke(at(spot, 0.1), 3, DUST, { size: 1.1, push: 1.6, alpha: 0.28 });
+  }
+
+  // Five round petals lying around a golden heart. They wilt a little after the rest is gone.
+  function blossom(spot, size, seconds, delay = 0) {
+    const first = random(0, TAU);
+    const petal = { facing: FACING.floor, tile: TILE.glow, y: spot.y, delay, life: seconds * 1.35, additive: 0.25 };
+    for (let index = 0; index < 5; index += 1) {
+      const { x, z } = ahead(spot, first + (index / 5) * TAU, size * 0.3, 0);
+      sprite({ ...petal, x, z, size: size * 0.6, end: size, color: BLOOM, fade: 0xff8ac8 });
+    }
+    sprite({ ...petal, x: spot.x, y: spot.y + 0.03, z: spot.z, size: size * 0.36, end: size * 0.5, color: PALE_GOLD, fade: GOLD });
+  }
+
+  // Green roots race over the floor, from the middle out to the edge.
+  function runners(spot, radius, count = 9) {
+    times(count, (index, total) => {
+      const angle = (index / total) * TAU + random(-0.12, 0.12);
+      for (let step = 1; step <= 4; step += 1) {
+        grow(spot, angle + random(-0.09, 0.09), (radius * step) / 4.6, {
+          height: 0.7 + step * 0.16, width: 0.26, lean: 1.15, glow: 0.5, life: 0.55, delay: step * 0.035, color: step % 2 === 0 ? VINE : LEAF,
+        });
+      }
+    });
+    // The floor breaks open ahead of them, for a moment only.
+    decal({ design: SIGIL.cracks, x: spot.x, z: spot.z, life: 0.7, size: radius * 2.1, end: radius * 2.2, reveal: REVEAL.spread, appear: 0.16, turn: random(0, TAU), additive: 0.2, alpha: 0.75, color: 0x3f7a1e, core: LEAF });
+    rocks(spot, 9, { speed: radius, lift: 5, size: 0.15, color: 0x6a5a48 });
+    leaves(at(spot, 0.4), 10, { radius: radius * 0.8 });
+  }
+
+  // What holds somebody, for as long as it does: green vines, brown roots, or black thorns.
+  const GRIPS = { vines: [VINE, LEAF], roots: [ROOT, 0xb08a58], thorns: [WOOD, THORN] };
+  function gripped({ x, y, z }, height, seconds, grip) {
+    const [dark, bright] = GRIPS[grip];
+    const wide = 0.36 + height * 0.18;
+    times(7, (index, total) => grow({ x, z }, (index / total) * TAU + 0.3, wide, {
+      height: height * random(0.75, 1.05), width: 0.24, lean: -random(0.3, 0.46), glow: 0.35, life: seconds, color: index % 2 === 0 ? dark : bright,
+    }));
+    if (grip !== 'vines') return;
+    // Three thorny coils, tighter the higher they are.
+    for (const [share, size] of [[0.2, 1], [0.46, 0.84], [0.72, 0.7]]) {
+      decal({ design: SIGIL.thorns, x, y: y + height * share, z, life: seconds, size: wide * 2.9 * size, end: wide * 2.6 * size, turn: share * 9, reveal: REVEAL.sweep, appear: 0.3 + share * 0.2, additive: 0.15, color: LEAF, core: PALE_LEAF });
+    }
+    leaves({ x, y: y + height * 0.5, z }, 4, { radius: wide, rise: 0.8 });
   }
 
   // Two rows of teeth closing on somebody.
@@ -61,23 +122,25 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
   }
 
   const quick = (hero, hand, windup) => gather(hand, windup, LEAF, { count: 6, reach: 0.9 });
-  const rooting = (hero, hand, windup, target) => {
-    gather(hand, windup, LEAF, { count: 12, tile: TILE.flame });
-    if (target) ring(target, 1.8, LEAF, { life: windup, from: 1.4 });
+  // The floor stirs under somebody, before something comes out of it.
+  const stirring = (color) => (hero, hand, windup, target) => {
+    gather(hand, windup, color, { count: 10 });
+    if (target) smoke(at(target, 0.1), 3, DUST, { size: 0.9, push: 0.8, alpha: 0.34, delay: windup * 0.2 });
   };
 
   const CHARGES = {
     thorn: quick,
-    brambles: rooting,
-    entangle: (hero, hand, windup) => {
-      gather(at(hero, 0.6), windup, LEAF, { count: 14, reach: 2, tile: TILE.flame });
-      ring(hero, 6, LEAF, { life: windup, from: 1.3 });
-    },
-    thornHedge: (hero, hand, windup) => ring(hero, 4.6, PALE_LEAF, { life: windup, from: 1.4 }),
-    crushingRoots: rooting,
+    brambles: stirring(BERRY),
+    // Green out of the staff, gold and petals, or black wood and red sparks: whoever sees the
+    // first moment of a spell knows which one it is.
+    entangle: (hero, hand, windup) => gather(hand, windup, LEAF, { count: 14, reach: 1.6, tile: TILE.flame }),
     healingGrove: (hero, hand, windup) => {
-      gather(at(hero, 1), windup, PALE_LEAF, { count: 14, reach: 1.8, tile: TILE.flame });
-      underfoot(1.8, SIGIL.life, LEAF, { appear: windup, life: windup + 0.4, core: PALE_LEAF });
+      gather(at(hero, 1), windup, GOLD, { count: 14, reach: 1.8 });
+      motes(at(hero, 0.2), 8, BLOOM, { radius: 1.2, rise: 2, life: 0.8, tile: TILE.flame, size: 0.2, spin: 3 });
+    },
+    thornHedge: (hero, hand, windup) => {
+      gather(at(hero, 0.4), windup, THORN, { count: 10, reach: 1.4 });
+      times(8, (index, total) => smoke(at(ahead(hero, (index / total) * TAU, 4.3, 0), 0.1), 1, 0x3a2c24, { size: 1, push: 0.4, alpha: 0.5, delay: windup * 0.2 }));
     },
     fangs: (hero, hand, windup) => gather(at(hero, 1), windup, 0xff5a3a, { count: 12, reach: 1.4 }),
     claws: (hero, hand, windup) => gather(at(hero, 1), windup, BONE, { count: 6, reach: 1 }),
@@ -116,27 +179,17 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     },
     brambles({ target, ability }) {
       brambles(target, ability.radius);
-      shockwave(target, ability.radius, PALE_LEAF, DEEP_LEAF, { height: 0.7, alpha: 0.5 });
+      shockwave(target, ability.radius, 0xe8d0ff, DEEP_BERRY, { height: 0.7, alpha: 0.5 });
     },
-    // Out of the floor all around, and shut like fingers.
+    // The roots run out to everybody, and what is left of them belongs to whoever they hold.
     entangle({ hero, ability }) {
-      const { radius } = ability;
-      sigil(hero, radius, SIGIL.thorns, LEAF, { reveal: REVEAL.spread, appear: 0.16, life: 1.6, grow: 1, core: PALE_LEAF, alpha: 0.8 });
-      times(7, (index) => {
-        const spot = ahead(hero, (index * TAU) / 7, radius * 0.6, 0);
-        spikes(spot, 5, 0.9, { height: 1.8, width: 0.24, life: 1.5, color: index % 2 === 0 ? BARK : 0x8fb050, delay: index * 0.02 });
-      });
-      ring(hero, radius, LEAF, { life: 0.45 });
-      rocks(hero, 10, { speed: radius, lift: 5, size: 0.15, color: 0x6a5a48 });
-      leaves(at(hero, 0.4), 10, { radius: radius * 0.6 });
+      runners(hero, ability.radius);
+      flash(at(hero, 0.8), LEAF, 1);
     },
-    thornHedge({ hero }) {
-      ring(hero, 5, PALE_LEAF, { life: 0.5 });
-    },
+    // The zones below say it all.
+    thornHedge() {},
     crushingRoots() {},
-    healingGrove({ hero }) {
-      ring(hero, 3, PALE_LEAF, { life: 0.5 });
-    },
+    healingGrove() {},
     bite({ hero, yaw }) {
       teeth(ahead(hero, yaw, 1.6, 0));
     },
@@ -286,46 +339,63 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
   };
 
   const ZONES = {
-    // Grass and saplings come up around the hero, and light rises between them.
+    // Warm light, and blossoms that open in it. Nothing here has a point.
     healingGrove: {
       begin(zone, { radius, seconds, follow }) {
         const life = seconds + 0.2;
-        flash({ x: zone.x, y: 1.2, z: zone.z }, LEAF, 1.2);
-        shockwave({ x: zone.x, z: zone.z }, radius, PALE_LEAF, DEEP_LEAF, { height: 1 });
-        // A garden that walks has no saplings that stay behind.
+        const spot = { x: zone.x, y: 0, z: zone.z };
+        flash(at(spot, 1.2), GOLD, 1.4);
+        shockwave(spot, radius, PALE_GOLD, DEEP_GOLD, { height: 0.7, alpha: 0.6 });
+        floorGlow(spot, radius, GOLD, { life: 2, alpha: 0.5 });
+        motes(at(spot, 0.3), 14, BLOOM, { radius: radius * 0.7, rise: 2.2, life: 1.3, tile: TILE.flame, size: 0.24, spin: 3 });
+        // A garden that walks leaves nothing behind.
         if (follow) {
-          underfoot(radius, SIGIL.life, 0x5fc84a, { appear: 0.5, life, core: PALE_LEAF });
-          volume({ follow: true, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.32 });
+          underfoot(radius, SIGIL.life, GOLD, { appear: 0.5, life, core: BLOOM, alpha: 0.7 });
+          volume({ follow: true, radius: radius * 0.9, end: radius, height: 0.6, life, spin: 0.2, rise: 0.5, coarseness: 3, thickness: 0.28, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.3 });
           return;
         }
-        sigil(zone, radius, SIGIL.life, 0x5fc84a, { reveal: REVEAL.spread, appear: 0.5, life, grow: 1, spin: 0.08, core: PALE_LEAF, alpha: 0.75 });
-        spikes(zone, 22, radius * 0.93, { height: 0.75, width: 0.16, life: seconds, color: 0x6fae3c, spread: 0.06 });
-        spikes(zone, 12, radius * 0.6, { height: 0.4, width: 0.12, life: seconds, color: 0x86c84c, spread: 0.4 });
-        volume({ form: FORM.dome, x: zone.x, z: zone.z, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, rim: 1, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.32 });
+        sigil(zone, radius, SIGIL.life, GOLD, { reveal: REVEAL.spread, appear: 0.5, life, grow: 1, spin: 0.08, core: BLOOM, alpha: 0.6 });
+        times(11, (index, total) => {
+          const flower = ahead(spot, (index / total) * TAU + random(-0.2, 0.2), radius * (index % 2 === 0 ? 0.82 : 0.48), 0.3);
+          blossom(flower, random(0.75, 1.1), seconds, index * 0.04);
+        });
+        // A veil of light that rises along the edge.
+        volume({ x: zone.x, z: zone.z, radius: radius * 0.94, end: radius * 0.98, height: 2, life, spin: 0.15, rise: 0.9, coarseness: 3, thickness: 0.5, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.3 });
+        volume({ form: FORM.dome, x: zone.x, z: zone.z, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, rim: 1, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.32 });
       },
       linger(zone, { radius }) {
         const spot = { x: zone.x, y: 0.2, z: zone.z };
-        leaves(spot, 1, { radius, rise: 1.8, life: 1.3 });
-        if (Math.random() < 0.5) motes(spot, 1, PALE_LEAF, { radius, rise: 2.2, life: 1.2, size: 0.18 });
-        if (Math.random() < 0.1) spikes(spotIn(zone, radius * 0.85, 1), 3, 0.3, { height: 0.5, width: 0.1, life: 0.6, color: 0x8fb050 });
+        motes(spot, 1, Math.random() < 0.5 ? GOLD : PALE_GOLD, { radius, rise: 2.2, life: 1.3, size: 0.34 });
+        // The light on the floor breathes.
+        if (Math.random() < 0.2) sprite({ tile: TILE.disc, facing: FACING.floor, x: zone.x, y: 0.2, z: zone.z, life: 1.6, size: radius * 2, end: radius * 2.3, turn: random(0, TAU), color: GOLD, fade: 0xff9a5a, alpha: 0.2 });
+        if (Math.random() < 0.4) motes(spot, 1, BLOOM, { radius, rise: 1.5, life: 1.4, tile: TILE.flame, size: 0.32, spin: 3 });
       },
     },
-    // A wall of wood and thorns, with the hero safe in the middle.
+    // A wall of black wood, higher than anybody, and red thorns all over it. The hero is safe
+    // in the middle, where there is nothing at all.
     thornHedge: {
       begin(zone, { inner, radius, seconds }) {
         const life = seconds + 0.2;
         const middle = (inner + radius) / 2;
-        sigil(zone, radius, SIGIL.thorns, LEAF, { reveal: REVEAL.spread, appear: 0.3, life, grow: 1, core: PALE_LEAF, alpha: 0.7 });
-        spikes(zone, 34, middle, { height: 2, width: 0.32, life: seconds, color: BARK, spread: 0.12 });
-        spikes(zone, 26, inner + 0.25, { height: 1.4, width: 0.24, life: seconds, color: 0x6f8f38, spread: 0.08 });
-        spikes(zone, 30, radius - 0.2, { height: 1.2, width: 0.22, life: seconds, color: 0x8fb050, spread: 0.08 });
-        shockwave({ x: zone.x, z: zone.z }, radius, PALE_LEAF, DEEP_LEAF, { height: 1.2 });
-        flash({ x: zone.x, y: 1, z: zone.z }, LEAF, 1);
+        const half = (radius - inner) / 2;
+        times(44, (index, total) => grow(zone, (index / total) * TAU + random(-0.04, 0.04), middle + random(-0.45, 0.45) * half, {
+          height: random(1.9, 2.8), width: random(0.55, 0.78), lean: random(-0.2, 0.2), glow: 0, delay: random(0, 0.12), life, color: [WOOD, 0x2c1a12, 0x523522][index % 3],
+        }));
+        // Branches grow across the gaps, one way and the other.
+        times(24, (index, total) => grow(zone, (index / total) * TAU, middle, {
+          y: random(0.1, 0.5), height: random(1.9, 2.4), width: 0.34, lean: (index % 2 === 0 ? 1 : -1) * random(0.7, 1), isSideways: true, glow: 0, delay: random(0.06, 0.2), life, color: 0x5e3e28,
+        }));
+        // Outside they point at whoever comes, and the rest stand on top.
+        times(34, (index, total) => grow(zone, (index / total) * TAU + random(-0.06, 0.06), index % 3 === 0 ? inner + half * 0.4 : radius - half * 0.5, {
+          y: random(0.4, 1.7), height: random(0.6, 0.85), width: 0.17, lean: index % 3 === 0 ? -random(0.7, 1.1) : random(0.8, 1.25), glow: 0.7, delay: random(0.14, 0.26), life, color: THORN,
+        }));
+        rocks(zone, 10, { speed: radius, lift: 5, size: 0.16, color: 0x4a3a30 });
+        shockwave({ x: zone.x, z: zone.z }, radius, 0xff9a80, 0x5a1010, { height: 1.2, alpha: 0.6 });
+        flash({ x: zone.x, y: 1, z: zone.z }, THORN, 0.8);
       },
       linger(zone, { inner, radius }) {
         const turn = random(0, TAU);
-        const away = random(inner, radius);
-        leaves({ x: zone.x + Math.sin(turn) * away, y: 0.6, z: zone.z + Math.cos(turn) * away }, 1, { radius: 0.4, rise: 1.2, life: 1 });
+        if (Math.random() < 0.6) motes(at(ahead({ x: zone.x, y: 0, z: zone.z }, turn, random(inner, radius), 0), 1), 1, THORN, { radius: 0.3, rise: 0.8, life: 0.9, size: 0.12 });
       },
     },
   };
@@ -336,12 +406,16 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
 
     // They close over everybody, and what they press out comes back to the hero.
     rootsCrushed(position, radius, hero) {
-      brambles(position, radius, { height: 2.1, life: 1.1, count: 14 });
-      shockwave(position, radius, PALE_LEAF, DEEP_LEAF, { height: 1.1 });
-      ring(hero, 1.6, PALE_LEAF, { life: 0.4 });
-      leaves(at(hero, 0.3), 8, { radius: 0.7, rise: 2.2 });
-      flash(at(position, 1), LEAF, 0.9);
+      times(16, (index, total) => grow(position, (index / total) * TAU, radius * random(0.55, 0.85), {
+        height: random(1.6, 2.4), width: random(0.3, 0.42), lean: -random(0.35, 0.7), glow: 0.1, life: 0.9, color: index % 2 === 0 ? ROOT : 0x6a4a2c,
+      }));
+      rocks(position, 10, { speed: radius, lift: 6, size: 0.2, color: 0x6a5a48 });
+      smoke(at(position, 0.1), 5, DUST, { size: 1.5, push: 2, alpha: 0.36 });
+      shockwave(position, radius, 0xffe0b0, 0x6a4020, { height: 1 });
+      motes(at(hero, 0.3), 8, GOLD, { radius: 0.7, rise: 2.2 });
+      flash(at(position, 1), 0xe0b070, 0.8);
     },
+    gripped,
 
     // --- four feet ---
 
@@ -442,7 +516,7 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     },
     // What is left behind when the Druid changes, or comes back.
     partedRoots(spot, radius) {
-      brambles(spot, radius, { height: 1.6, life: 1.2, count: 16 });
+      runners(spot, radius);
       shockwave(spot, radius, PALE_LEAF, DEEP_LEAF, { height: 0.9 });
     },
     sprouted(position, seconds) {
@@ -460,12 +534,12 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
     },
     flowerGrew(spot) {
       ring(spot, 0.8, BLOOM, { life: 0.4 });
-      leaves(at(spot, 0.2), 4, { radius: 0.4, rise: 1.2 });
+      motes(at(spot, 0.2), 4, BLOOM, { radius: 0.4, rise: 1.2, tile: TILE.flame, size: 0.2, spin: 3 });
     },
     flowerGlows(spot, seconds) {
       const life = seconds * 1.6;
       sprite({ tile: TILE.star, ...at(spot, 0.45), life, size: 0.75, end: 0.75, turn: 0.4, color: BLOOM, fade: BLOOM });
-      sprite({ tile: TILE.flame, ...at(spot, 0.2), life, size: 0.5, end: 0.5, color: LEAF, fade: DEEP_LEAF });
+      sprite({ tile: TILE.flame, ...at(spot, 0.2), life, size: 0.5, end: 0.5, color: GOLD, fade: DEEP_GOLD });
       motes(at(spot, 0.4), 1, BLOOM, { radius: 0.3, rise: 1.2, life: 0.9, size: 0.14 });
     },
     flowerPicked(spot, hero) {

@@ -643,6 +643,10 @@ export function createCombatShow({
       shake(0.16, 1.4);
     },
 
+    gripped({ enemy, grip, seconds }) {
+      show.gripped(enemy.root.position, enemy.height, seconds, grip);
+    },
+
     raving() {
       shout('FRENZY!', '#ff7a60', 0.9, 'boss');
       playSfx('frenzy');
