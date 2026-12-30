@@ -107,6 +107,8 @@ const ABILITY_FIELDS = {
   spares: isFlag,
   form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive), longest: optional(isPositive) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
+  // How fast fights fill its bar, next to any other ultimate.
+  fillPace: isPositive,
   // What it does for the hero.
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
@@ -337,6 +339,16 @@ const PASSIVE_FIELDS = {
   longDay: shape({ seconds: isPositive }),
   spikedBack: blow({ radius: isPositive }),
   thickAsStone: shape({ pct: isShare }),
+  // What a hero with several bodies knows in all of them: how soon they can change again, and
+  // hit harder after it, roots left behind, toughness that is left over, a second life in every
+  // fight, and flowers where somebody fell.
+  quickChange: shape({ wait: isPositive, opener: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+  partingRoots: shape({ radius: isPositive, wait: isPositive, pin: statusEffect, blow: optional(blow({})) }),
+  thickSkinned: shape({ armorPct: isShare, seconds: isPositive }),
+  deepReserves: shape({ armorPct: isShare, fills: isPositive, lasts: isPositive }),
+  heldTight: shape({ pct: isPositive, after: optional(isPositive) }),
+  evergreen: shape({ seconds: isPositive, healPct: isShare, burst: optional(blow({ radius: isPositive, pin: statusEffect })) }),
+  seedlings: shape({ healPct: isShare, seconds: isPositive, reach: optional(isPositive) }),
   stillAngry: shape({ pct: isPositive, seconds: isPositive }),
   crestShield: shape({ degrees: isPositive, armorPct: isShare, bossPct: isShare }),
   oldHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
@@ -425,7 +437,7 @@ const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [
 const OWN_NEEDS = [
   ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter', 'onlyCalled',
 ];
-const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'forms', 'tree', 'unfinished'];
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'forms', 'tree'];
 const BRANCHES = 3;
 const ROW_SKILLS = 3;
 const VERSIONS = 2;
@@ -493,18 +505,17 @@ function checkSkillLevel(path, level, companions, errors) {
 const hasLevels = (part, count) => Array.isArray(part?.levels) && part.levels.length === count;
 const levelsOf = (skill) => [skill, ...skill.versions].flatMap(({ levels }) => levels);
 
-// `unfinished` skills have no versions yet.
-function checkSkill(path, skill, index, companions, errors, { unfinished = false } = {}) {
+function checkSkill(path, skill, index, companions, errors) {
   checkNames(path, skill, ['id', 'name', 'icon', 'row', 'improves', 'onlyWith', 'text', 'levels', 'versions'], 'unknown field', errors);
   for (const field of ['name', 'icon', 'text']) if (!isText(skill[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
   if (skill.row !== Math.floor(index / ROW_SKILLS)) errors.add(`${path}.row`, `expected ${ROW_SKILLS} skills in each row, from the first one down`);
-  if (!hasLevels(skill, VERSION_LEVEL - 1) || !Array.isArray(skill.versions) || skill.versions.length !== (unfinished ? 0 : VERSIONS)
+  if (!hasLevels(skill, VERSION_LEVEL - 1) || !Array.isArray(skill.versions) || skill.versions.length !== VERSIONS
     || !skill.versions.every((version) => hasLevels(version, 1))) {
     errors.add(path, `needs ${VERSION_LEVEL - 1} levels, and ${VERSIONS} versions with one more each`);
     return false;
   }
   // A key of its own is worth a few points first.
-  if (!unfinished && skill.row === 0 && levelsOf(skill).some((level) => level?.abilities)) errors.add(`${path}.row`, 'a skill on a key cannot be in the first row');
+  if (skill.row === 0 && levelsOf(skill).some((level) => level?.abilities)) errors.add(`${path}.row`, 'a skill on a key cannot be in the first row');
   // One that changes a style is of no use without it, and has to say so.
   if (levelsOf(skill).some(({ style }) => style) && !Array.isArray(skill.onlyWith)) {
     errors.add(`${path}.onlyWith`, 'has to say what it works with besides its own style');
@@ -516,7 +527,7 @@ function checkSkill(path, skill, index, companions, errors, { unfinished = false
     for (const field of ['id', 'name', 'text']) if (!isText(version[field])) errors.add(`${where}.${field}`, 'expected a non-empty string');
     version.levels.forEach((level, at) => checkSkillLevel(`${where}.levels[${at}]`, level, companions, errors));
   }
-  if (!unfinished && skill.versions[0].id === skill.versions[1].id) errors.add(`${path}.versions`, 'need different ids');
+  if (skill.versions[0].id === skill.versions[1].id) errors.add(`${path}.versions`, 'need different ids');
   return true;
 }
 
@@ -586,11 +597,13 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (!Object.hasOwn(companions, kind)) errors.add(`${path}.companions`, `unknown companion ${kind}`);
     }
     // Whose skills are still being chosen, and says so.
-    const unfinished = hero.unfinished === true;
-    if (hero.unfinished !== undefined && !unfinished) errors.add(`${path}.unfinished`, 'expected true, or nothing');
+    // Whoever turns into animals has their keys, and so fewer skills of their own.
+    const hasBodies = isRecord(hero.forms);
+    const mostSkills = ROW_SKILLS * ROW_POINTS.length;
+    const leastSkills = hasBodies ? ROW_SKILLS * (ROW_POINTS.length - 1) + 1 : mostSkills;
     if (!isRecord(hero.abilities) || !isRecord(hero.style) || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
       || hero.tree.some((branch) => !isText(branch?.name) || !isRecord(branch.style) || !isText(branch.ultimate?.id)
-        || !Array.isArray(branch.skills) || (branch.forms ? branch.skills.length > 0 : !unfinished && branch.skills.length !== ROW_SKILLS * ROW_POINTS.length))) {
+        || !Array.isArray(branch.skills) || (branch.forms ? branch.skills.length > 0 : branch.skills.length < leastSkills || branch.skills.length > mostSkills))) {
       errors.add(path, `needs abilities, a style, and a tree of ${BRANCHES} named branches with a style, ${ROW_SKILLS * ROW_POINTS.length} skills, and an ultimate each`);
       continue;
     }
@@ -631,7 +644,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
           errors.add(`${path}.tree.${skill.id}.improves`, 'expected an earlier skill of the same branch');
         }
         if (skill.onlyWith?.some((id) => !ids.includes(id))) errors.add(`${path}.tree.${skill.id}.onlyWith`, 'unknown skill');
-        complete = checkSkill(`${path}.tree.${skill.id}`, skill, index, companions, errors, { unfinished }) && complete;
+        complete = checkSkill(`${path}.tree.${skill.id}`, skill, index, companions, errors) && complete;
       });
     }
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
@@ -653,20 +666,20 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       errors.add(`${path}.tree`, 'changes a companion this hero does not have');
       continue;
     }
-    for (const skill of skills) if (!unfinished) checkWords(`${path}.tree.${skill.id}`, heroes, hero, skill, errors);
+    for (const skill of skills) checkWords(`${path}.tree.${skill.id}`, heroes, hero, skill, errors);
     // Each skill at each of its levels in both versions, and then as much as fits
     // together, with every branch having the last word once.
-    const lastLevel = unfinished ? VERSION_LEVEL - 1 : VERSION_LEVEL;
     const everything = [0, 1, 2].flatMap((first) => [0, 1].map((step) => normalizeLearned(hero, [
       ...hero.tree.slice(first), ...hero.tree.slice(0, first),
-    ].flatMap((branch) => branch.skills.flatMap((skill) => levelsUpTo(skill, lastLevel, skill.versions[step]))))));
+    ].flatMap((branch) => branch.skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[step]))))));
     const builds = [
       [],
-      ...skills.flatMap((skill) => (unfinished ? [undefined] : skill.versions).flatMap((version) => (
-        Array.from({ length: lastLevel }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
+      ...skills.flatMap((skill) => skill.versions.flatMap((version) => (
+        Array.from({ length: VERSION_LEVEL }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
       ...everything,
     ];
-    if (!unfinished && everything.some((learned) => pointsSpent(hero, learned) <= heroes.levels.length * heroes.pointsPerLevel + champions)) {
+    // Animals cost points, too, but only one egg hatches in a run.
+    if (!hasBodies && everything.some((learned) => pointsSpent(hero, learned) <= heroes.levels.length * heroes.pointsPerLevel + champions)) {
       errors.add(`${path}.tree`, 'someone at the highest level could learn everything');
     }
     // Every animal, too.
@@ -684,13 +697,13 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
-      // An animal may do it with key 1, and one whose keys are still to come does not have to.
-      if (!(unfinished && kit.form) && ![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
+      // An animal may do it with key 1.
+      if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
     }
     for (const slot of NEW_SLOTS) {
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);
-      if (!unfinished && bringing.length !== 1) errors.add(`${path}.tree`, `needs exactly one new skill for ${slot}`);
+      if (bringing.length !== (hasBodies ? 0 : 1)) errors.add(`${path}.tree`, hasBodies ? `needs ${slot} for an animal` : `needs exactly one new skill for ${slot}`);
     }
   }
 }

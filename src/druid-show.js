@@ -13,6 +13,7 @@ const PALE_LEAF = 0xe8ffc0;
 const DEEP_LEAF = 0x2f7a24;
 const BARK = 0x7a5c3a;
 const MOON = 0xd8e6ff;
+const BLOOM = 0xffb8e0;
 const DEEP_MOON = 0x3a5cc0;
 const BONE = 0xfff2dc;
 const EMBER = 0xff8a34;
@@ -287,14 +288,20 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
   const ZONES = {
     // Grass and saplings come up around the hero, and light rises between them.
     healingGrove: {
-      begin(zone, { radius, seconds }) {
+      begin(zone, { radius, seconds, follow }) {
         const life = seconds + 0.2;
+        flash({ x: zone.x, y: 1.2, z: zone.z }, LEAF, 1.2);
+        shockwave({ x: zone.x, z: zone.z }, radius, PALE_LEAF, DEEP_LEAF, { height: 1 });
+        // A garden that walks has no saplings that stay behind.
+        if (follow) {
+          underfoot(radius, SIGIL.life, 0x5fc84a, { appear: 0.5, life, core: PALE_LEAF });
+          volume({ follow: true, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.32 });
+          return;
+        }
         sigil(zone, radius, SIGIL.life, 0x5fc84a, { reveal: REVEAL.spread, appear: 0.5, life, grow: 1, spin: 0.08, core: PALE_LEAF, alpha: 0.75 });
         spikes(zone, 22, radius * 0.93, { height: 0.75, width: 0.16, life: seconds, color: 0x6fae3c, spread: 0.06 });
         spikes(zone, 12, radius * 0.6, { height: 0.4, width: 0.12, life: seconds, color: 0x86c84c, spread: 0.4 });
         volume({ form: FORM.dome, x: zone.x, z: zone.z, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, rim: 1, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.32 });
-        shockwave({ x: zone.x, z: zone.z }, radius, PALE_LEAF, DEEP_LEAF, { height: 1 });
-        flash({ x: zone.x, y: 1.2, z: zone.z }, LEAF, 1.2);
       },
       linger(zone, { radius }) {
         const spot = { x: zone.x, y: 0.2, z: zone.z };
@@ -432,6 +439,38 @@ export function createDruidShow({ sprite, volume }, strokes, { flash }) {
       shockwave(position, radius, BONE, 0x7a5a30, { height: 1.2, life: 0.42 });
       sigil(position, radius * 0.8, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.08, life: 0.9, grow: 1, core: BONE });
       rocks(position, 12, { speed: radius, lift: 6, size: 0.2, color: 0x6a5a48 });
+    },
+    // What is left behind when the Druid changes, or comes back.
+    partedRoots(spot, radius) {
+      brambles(spot, radius, { height: 1.6, life: 1.2, count: 16 });
+      shockwave(spot, radius, PALE_LEAF, DEEP_LEAF, { height: 0.9 });
+    },
+    sprouted(position, seconds) {
+      underfoot(1.6, SIGIL.life, LEAF, { appear: 0.2, life: seconds, core: PALE_LEAF });
+      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: 1.5, height: 1.4, life: seconds, spin: 0.8, rise: 0.8, coarseness: 3, thickness: 0.4, rim: 1, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.6 });
+      leaves(at(position, 0.4), 16, { radius: 1, rise: 2.2, life: 1.2 });
+      flash(at(position, 1), LEAF, 1.4);
+    },
+    grownBack(position, radius) {
+      if (radius > 0) brambles(position, radius, { height: 2.2, life: 1.2, count: 18 });
+      pillar(position, PALE_LEAF, { height: 6, width: 1.6, life: 0.6, alpha: 0.7 });
+      shockwave(position, Math.max(3, radius), PALE_LEAF, DEEP_LEAF, { height: 1.4 });
+      leaves(at(position, 0.3), 22, { radius: 1.2, rise: 3, life: 1.3 });
+      flash(at(position, 1), PALE_LEAF, 1.8);
+    },
+    flowerGrew(spot) {
+      ring(spot, 0.8, BLOOM, { life: 0.4 });
+      leaves(at(spot, 0.2), 4, { radius: 0.4, rise: 1.2 });
+    },
+    flowerGlows(spot, seconds) {
+      const life = seconds * 1.6;
+      sprite({ tile: TILE.star, ...at(spot, 0.45), life, size: 0.75, end: 0.75, turn: 0.4, color: BLOOM, fade: BLOOM });
+      sprite({ tile: TILE.flame, ...at(spot, 0.2), life, size: 0.5, end: 0.5, color: LEAF, fade: DEEP_LEAF });
+      motes(at(spot, 0.4), 1, BLOOM, { radius: 0.3, rise: 1.2, life: 0.9, size: 0.14 });
+    },
+    flowerPicked(spot, hero) {
+      streak({ x0: spot.x, z0: spot.z, x1: hero.x, z1: hero.z }, BLOOM, { y: 0.7, life: 0.3, width: 0.3 });
+      motes(at(hero, 0.5), 8, BLOOM, { radius: 0.7, rise: 2, life: 0.8, size: 0.2 });
     },
     // Splinters of light where a spell met the bone.
     brokeOnCrest(position, turn, height) {

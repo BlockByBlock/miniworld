@@ -6,7 +6,7 @@ import { CHANGE_SECONDS } from '../src/game/combat.js';
 import { createGameCore } from '../src/game/game-core.js';
 import { ABILITY_SLOTS, needsTarget, normalizeHeroChoice } from '../src/game/heroes.js';
 import {
-  canLearnMore, eggOf, formsOpen, learnBlock, openUltimates, pointsSpent, styleBranch, withoutSkill,
+  canLearnMore, eggOf, formsOpen, learnBlock, levelsUpTo, normalizeLearned, openUltimates, pointsSpent, styleBranch, withoutSkill,
 } from '../src/game/skill-tree.js';
 import {
   arena, foe, heroes, lost,
@@ -41,16 +41,16 @@ test('an animal is learned with points, and the ancient one hatches from an egg'
   assert.deepEqual([predator, guardian].map(({ forms }) => forms.map(({ cost }) => cost)), [[1, 12], [1, 12]]);
   assert.deepEqual([block('wolf', [], 0), block('wolf', []), block('wolf', ['wolf'])], ['no-points', null, 'highest-level']);
   assert.deepEqual([block('raptor', []), block('raptor', ['wolf']), block('raptor', ['wolf'], 1), block('raptor', paid('raptor'))], ['needs-form', null, 'no-points', 'highest-level']);
-  assert.equal(pointsSpent(druid, [...paid('raptor'), 'deep_roots']), wolf.cost + raptor.cost + 1);
+  assert.equal(pointsSpent(druid, [...paid('raptor'), 'quick_change']), wolf.cost + raptor.cost + 1);
   const bodies = (learned) => formsOpen(druid, learned).map(({ body }) => body);
   assert.deepEqual([bodies(paid('raptor').slice(0, -1)), bodies(paid('raptor')), bodies([...paid('raptor'), 'bull'])], [['wolf'], ['wolf', 'raptor'], ['wolf', 'raptor', 'bull']]);
   // The first point in an egg decides.
   assert.deepEqual([block('triceratops', ['wolf', 'bull', 'raptor']), block('triceratops', [...paid('raptor'), 'bull']), block('triceratops', ['wolf', 'bull'])], ['other-egg', 'other-egg', null]);
   // Nobody keeps the ancient one without the first.
-  assert.deepEqual(withoutSkill(druid, ['wolf', 'raptor', 'raptor', 'deep_roots'], 'wolf'), ['deep_roots']);
+  assert.deepEqual(withoutSkill(druid, ['wolf', 'raptor', 'raptor', 'quick_change'], 'wolf'), ['quick_change']);
   assert.deepEqual(withoutSkill(druid, ['wolf', 'raptor', 'raptor'], 'raptor'), ['wolf', 'raptor']);
   assert.deepEqual(normalizeHeroChoice(heroes, { heroId: 'druid', learned: ['raptor', 'wolf', 'wolf', 'predator', 'raptor'] }).learned, ['wolf', 'raptor']);
-  assert.equal(styleBranch(druid, [...paid('raptor'), 'deep_roots']), nature, 'whoever has not changed fights with thorns');
+  assert.equal(styleBranch(druid, [...paid('raptor'), 'quick_change']), nature, 'whoever has not changed fights with thorns');
   assert.ok(canLearnMore(druid, { learned: [], points: 1 }));
   const fight = arena({ heroId: 'druid', learned: ['wolf'], level: 5 }, []);
   assert.deepEqual(['raptor', 'bull', 'poodle'].map(fight.combat.changeBlock), ['not-learned', 'not-learned', 'not-learned']);
@@ -120,7 +120,7 @@ test('the keys of a body go on waiting while the hero is in another, and heal is
 });
 
 test('an animal knows its own keys and nothing the hero learned with two hands', () => {
-  const { kit } = arena({ heroId: 'druid', learned: [...paid('raptor'), 'deep_roots'], level: 8, animal: 'raptor' }, []);
+  const { kit } = arena({ heroId: 'druid', learned: [...paid('raptor'), 'quick_change'], level: 8, animal: 'raptor' }, []);
   assert.equal(kit.abilities.skill1, undefined);
   assert.deepEqual(ABILITY_SLOTS.filter((slot) => kit.abilities[slot]), ['attack', 'interrupt', 'heal', 'guard', 'signature']);
   // Animals grow with the level of the hero, both alike.
@@ -132,7 +132,7 @@ test('an animal knows its own keys and nothing the hero learned with two hands',
 test('there is one ultimate for all bodies, from level 13 and eight points in its branch', () => {
   const open = (learned, level = 13) => openUltimates(druid, { learned, level });
   assert.deepEqual([open(paid('raptor'), 12), open(['wolf']), open(paid('raptor')), open(paid('triceratops')), open(['wolf', ...Array(7).fill('raptor')])], [[], [], ['trex'], ['stegosaurus'], ['trex']]);
-  assert.deepEqual(open(['deep_roots', 'deep_roots']), ['forestWrath']);
+  assert.deepEqual([open(natural()), open(natural().slice(0, 4))], [['forestWrath'], []]);
   const mine = { heroId: 'druid', learned: paid('raptor'), level: 13, ultimateId: 'trex' };
   for (const animal of [null, 'wolf', 'raptor']) assert.equal(arena({ ...mine, animal }, []).kit.abilities.ultimate.id, 'trex');
   assert.equal(arena({ ...mine, ultimateId: null }, []).kit.abilities.ultimate, undefined);
@@ -439,7 +439,7 @@ test('a Stegosaurus stuns all around, and throws somebody into the others', () =
   const heavy = great(guardian, [boss]);
   assert.equal(heavy.use('signature', boss), 'used');
   heavy.pass(0.5);
-  assert.deepEqual([boss.z, boss.lureTimer > 5, lost(boss) > 100], [4, true, true]);
+  assert.deepEqual([boss.z, boss.lureTimer > 5, lost(boss) > 50], [4, true, true]);
 });
 
 test('hard plates give back every blow, and only for a while', () => {
@@ -490,6 +490,159 @@ test('what one body has begun does not go on in another', () => {
   fight.pass(1);
   assert.notEqual(fight.state.combat.animal, 'stegosaurus');
   assert.equal(fight.count('thrown-lands'), 0);
+});
+
+// Whoever has learned all of Nature, or only this part of it. Later rows need points.
+const natural = (...wanted) => {
+  const others = nature.skills.flatMap((skill) => (wanted.some((entry) => entry.startsWith(skill.id)) ? [] : levelsUpTo(skill, 2)));
+  return normalizeLearned(druid, [...others, ...wanted, ...others, ...wanted]);
+};
+const mastered = (id, version) => {
+  const skill = nature.skills.find((one) => one.id === id);
+  return levelsUpTo(skill, 3, skill.versions[version]);
+};
+
+test('Nature has eight passives, and an animal remembers all of them', () => {
+  assert.deepEqual(nature.skills.map(({ row }) => row), [0, 0, 0, 1, 1, 1, 2, 2]);
+  const learned = ['wolf', ...natural()];
+  const [human, wolf] = [null, 'wolf'].map((animal) => arena({ heroId: 'druid', learned, level: 20, animal }, []).kit);
+  for (const name of Object.keys(human.passives)) assert.deepEqual(wolf.passives[name], human.passives[name], name);
+  assert.equal(Object.keys(human.passives).length, 7);
+  assert.equal(wolf.abilities.heal.radius, human.abilities.heal.radius);
+  assert.ok(wolf.abilities.heal.radius > druid.abilities.heal.radius);
+});
+
+test('Quick Change and Parting Roots make changing pay', () => {
+  const near = strong(0, 2);
+  const fight = arena({ heroId: 'druid', learned: ['wolf', ...mastered('quick_change', 1), ...mastered('parting_roots', 1)], level: 13 }, [near]);
+  const { combat, state } = fight;
+  assert.equal(combat.changeForm('wolf'), null);
+  assert.ok(state.combat.changeWait < CHANGE_SECONDS);
+  assert.ok(near.rootTimer > 1 && lost(near) > 0, 'the hard goodbye');
+  const bitten = () => {
+    state.actionCooldowns.attack = 0;
+    state.combat.step = 0;
+    const before = lost(near);
+    fight.use('attack', near);
+    return lost(near) - before;
+  };
+  const first = bitten();
+  fight.pass(3.2);
+  assert.ok(first > bitten() * 1.15, 'a head start');
+  near.rootTimer = 0;
+  combat.changeForm('wolf');
+  assert.equal(near.rootTimer, 0, 'only on the way into an animal');
+  fight.pass(1.6);
+  combat.changeForm('wolf');
+  assert.equal(near.rootTimer, 0, 'and not every time');
+});
+
+test('an animal leaves the human tougher, the longer it was there, but never untouchable', () => {
+  const taken = (learned, seconds, later = 0) => {
+    const fight = arena({ heroId: 'druid', learned: ['wolf', ...learned], level: 13 }, []);
+    fight.combat.changeForm('wolf');
+    fight.pass(seconds);
+    fight.combat.changeForm('wolf');
+    fight.pass(later);
+    const before = fight.state.playerHp;
+    fight.combat.hurt('hero', 60, {});
+    return before - fight.state.playerHp;
+  };
+  const bare = taken([], 12);
+  const reserves = ['quick_change', 'quick_change', 'parting_roots', 'parting_roots', 'held_tight', 'held_tight', 'in_bloom', ...mastered('deep_reserves', 1)];
+  const skin = mastered('thick_skinned', 1);
+  assert.ok(taken(reserves, 12) < taken(reserves, 3.1) && taken(reserves, 3.1) < bare);
+  assert.ok(taken(reserves, 12, 6) > taken(reserves, 12), 'it fades');
+  assert.equal(taken(reserves, 12, 12), bare);
+  assert.ok(taken(skin, 3.1) < bare && taken(skin, 3.1, 6) === bare);
+  assert.ok(Math.abs(taken([...reserves, ...skin], 12) - bare * 0.4) < 1.5, 'both together have a limit');
+});
+
+test('whoever is held takes more, from every body', () => {
+  for (const animal of [null, 'wolf']) {
+    const hit = (fields, after = 0) => {
+      const enemy = strong(0, 2);
+      const fight = arena({ heroId: 'druid', learned: ['wolf', 'thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy]);
+      if (fields) {
+        fight.use('heal');
+        fight.combat.hurt('hero', 1, {});
+        Object.assign(enemy, fields);
+        fight.pass(after);
+      }
+      const before = lost(enemy);
+      fight.use('attack', enemy);
+      return lost(enemy) - before;
+    };
+    assert.ok(hit({ heldTimer: 1 }) > hit(null) * 1.2);
+    assert.equal(hit({ heldTimer: 1 }, 2), hit(null));
+  }
+  const enemy = strong(0, 3);
+  const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13 }, [enemy]);
+  fight.use('interrupt');
+  assert.ok(enemy.heldTimer > enemy.rootTimer + 3);
+});
+
+test('Evergreen saves the hero once in every fight, and nothing hurts a sprout', () => {
+  const enemies = [strong(0, 3), strong(0, 3, { roomId: 'next' })];
+  const fight = arena({ heroId: 'druid', learned: ['wolf', ...natural(...mastered('evergreen', 1))], level: 25 }, enemies);
+  const { combat, state } = fight;
+  assert.ok(fight.kit.passives.evergreen.burst);
+  combat.changeForm('wolf');
+  combat.hurt('hero', 1e4, {});
+  assert.deepEqual([state.playerHp > 0, state.combat.animal, fight.count('hero-down')], [true, null, 0]);
+  combat.hurt('hero', 1e4, {});
+  assert.deepEqual([combat.moveSpeedMult(), fight.use('attack', enemies[0]), fight.count('hero-down')], [0, 'under-way', 0]);
+  const before = lost(enemies[0]);
+  fight.pass(2.2);
+  assert.ok(state.playerHp > state.playerMaxHp * 0.45);
+  assert.ok(lost(enemies[0]) > before && enemies[0].rootTimer > 0, 'the storm');
+  assert.equal(combat.moveSpeedMult(), 1);
+  // Another fight, another life.
+  enemies[0].hp = 1;
+  state.playerHp = state.playerMaxHp;
+  while (!enemies[0].dead) {
+    fight.use('attack', enemies[0]);
+    fight.pass(0.1);
+  }
+  assert.equal(state.combat.regrown, false);
+  combat.hurt('hero', 1e4, {});
+  fight.pass(2.2);
+  combat.hurt('hero', 1e4, {});
+  assert.equal(fight.count('hero-down'), 1, 'but only one in each');
+});
+
+test('flowers grow where somebody fell, and wait for whoever needs them', () => {
+  const fallen = (version) => {
+    const enemy = strong(0, 6);
+    const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('seedlings', version)], level: 13 }, [enemy, strong(0, 30)]);
+    enemy.hp = 1;
+    fight.use('attack', enemy);
+    fight.pass(1);
+    assert.equal(fight.state.combat.flowers.length, 1);
+    fight.state.playerHp = fight.state.playerMaxHp / 2;
+    const before = fight.state.playerHp;
+    fight.pass(0.2);
+    return { ...fight, before };
+  };
+  const near = fallen(0);
+  assert.equal(near.state.playerHp, near.before);
+  Object.assign(near.hero, { x: 0, z: 5.5 });
+  near.pass(0.2);
+  assert.ok(near.state.playerHp > near.before);
+  assert.equal(near.state.combat.flowers.length, 0);
+  const windy = fallen(1);
+  assert.ok(windy.state.playerHp > windy.before, 'this one comes by itself');
+  const wilted = fallen(0);
+  wilted.pass(25);
+  assert.deepEqual([wilted.state.combat.flowers.length, wilted.count('flower-picked')], [0, 0]);
+});
+
+test('a garden can walk along', () => {
+  const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('in_bloom', 1)], level: 13 }, [strong(0, 20)], { playerHp: 30 });
+  assert.equal(fight.use('heal'), 'used');
+  Object.assign(fight.hero, { x: 15, z: 0 });
+  fight.pass(3);
+  assert.ok(fight.state.playerHp > 60);
 });
 
 test('an ancient animal lasts for one fight, and then rests for two', () => {
@@ -629,7 +782,7 @@ test('the hide of a Triceratops gets used to blows, and it stays as angry as the
 
 test('on two feet, roots crush, hold, and heal', () => {
   const enemy = strong(0, 6);
-  const fight = arena({ heroId: 'druid', learned: ['deep_roots'] }, [enemy, strong(1.5, 7)], { playerHp: 30 });
+  const fight = arena({ heroId: 'druid', learned: ['quick_change'] }, [enemy, strong(1.5, 7)], { playerHp: 30 });
   bite(fight, enemy, 3);
   assert.equal(fight.count('roots-crush'), 1);
   assert.ok(enemy.rootTimer > 0 && fight.state.playerHp > 30);

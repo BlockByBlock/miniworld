@@ -135,6 +135,9 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: (branch.forms ? 900 : 300) * 10 ** index, maxHp: branch.forms ? 1e6 : 1e5 }));
         for (const enemy of enemies) embody(enemy);
         const learned = skills.flatMap(({ id, versions }) => [id, id, ...versions.slice(pick, pick + 1).map((version) => `${id}.${version.id}`)]);
+        // Whoever can become an animal does so in the end.
+        const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
+        if (animal) learned.push(animal);
         const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
         const { drawn, show } = stage();
         const body = { height: 1.8, face() {}, play() {} };
@@ -162,6 +165,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
             enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 2 - 3, z: 2 + index }));
             for (const companion of state.companions) if (step % 27 === 26 && !companion.down) combat.hurt(companion, 1e3);
           }
+          if (step === 60 && animal) assert.equal(combat.changeForm(animal), null);
           pass(0.25);
           for (const companion of state.companions) embody(companion);
           for (; read < events.length; read += 1) {

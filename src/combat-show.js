@@ -711,6 +711,31 @@ export function createCombatShow({
       shake(0.3, 2);
     },
 
+    'parting-roots'({ x, z, radius }) {
+      show.partedRoots({ x, y: 0, z }, radius);
+      playSfx('roots');
+    },
+    sprouts({ seconds }) {
+      show.sprouted(at(), seconds);
+      shout('EVERGREEN!', '#b8f090', 0.9, 'boss');
+      playSfx('grove');
+    },
+    'grown-back'({ radius }) {
+      show.grownBack(at(), radius);
+      playSfx('change-shape');
+      shake(radius > 0 ? 0.24 : 0.1, 1.4);
+    },
+    'flower-grows'({ x, z }) {
+      show.flowerGrew({ x, y: 0, z });
+    },
+    'flower-glows'({ x, z, seconds }) {
+      show.flowerGlows({ x, y: 0, z }, seconds);
+    },
+    'flower-picked'({ x, z }) {
+      show.flowerPicked({ x, y: 0, z }, at());
+      playSfx('heal-impact');
+    },
+
     // Whoever is swallowed is simply gone.
     devoured({ ability, target, isWhole }) {
       show.devoured(target.root.position, isWhole);

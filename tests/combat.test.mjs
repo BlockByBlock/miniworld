@@ -314,13 +314,16 @@ test('nothing that a skill started outlives it', () => {
 
 // Skills change each other's abilities and beasts, so what works alone can break
 // together: a stag that only heals once joined in a bite and dealt NaN damage.
-for (const [heroId, hero] of Object.entries(heroes.roster).filter(([, { unfinished }]) => !unfinished)) {
+for (const [heroId, hero] of Object.entries(heroes.roster)) {
   for (const [last, branch] of hero.tree.entries()) {
     for (const version of [0, 1]) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {
         const wanted = [branch, ...hero.tree.filter((other) => other !== branch)]
           .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[version])));
-        const learned = normalizeLearned(hero, wanted);
+        // An animal comes along with everything that the human knows.
+        const animal = branch.forms?.[version].body;
+        const forms = animal ? branch.forms.slice(0, version + 1).flatMap(({ body, cost }) => Array(cost).fill(body)) : [];
+        const learned = normalizeLearned(hero, [...forms, ...wanted]);
         const enemies = [
           foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
           foe(0, 5, { hp: 1e5, maxHp: 1e5, boss: true }),
@@ -328,7 +331,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster).filter(([, { unfinish
         const {
           combat, events, kit, pass, state, use,
         } = arena({
-          heroId, learned, ultimateId: branch.ultimate.id, level: 30,
+          heroId, learned, animal, ultimateId: branch.ultimate.id, level: 30,
         }, enemies, { playerHp: 60 });
         const used = new Set();
         for (let step = 0; step < 900; step += 1) {
@@ -343,7 +346,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster).filter(([, { unfinish
           for (const { hp } of [...enemies, ...state.companions]) assert.ok(Number.isFinite(hp), `after ${slot} someone has ${hp} health`);
           assert.ok(Number.isFinite(state.playerHp));
         }
-        assert.ok(learned.includes(branch.skills.at(-1).id));
+        assert.ok(learned.includes(animal ?? branch.skills.at(-1).id));
         assert.deepEqual([...used].sort(), Object.keys(kit.abilities).sort());
         for (const { type, amount } of events) assert.ok(amount === undefined || Number.isFinite(amount), `${type} of ${amount}`);
       });

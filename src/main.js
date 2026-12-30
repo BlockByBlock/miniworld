@@ -117,7 +117,7 @@ import {
 import { fpsCapLabel, nextFpsCap, readSettings, writeSettings } from './settings.js';
 import { WORLD_DATA } from './world-data.js';
 import {
-  CHANGE_SECONDS, RUSH_STOP_DISTANCE, createCombat, createCombatState,
+  RUSH_STOP_DISTANCE, createCombat, createCombatState,
 } from './game/combat.js';
 import { COMPANION_PADDING, isActive, leftBehind, stoodIn } from './game/companions.js';
 import { foeStrength, planRun, setStrength } from './game/crypt-plan.js';
@@ -2552,6 +2552,9 @@ function updateHealthUi() {
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
     ['hideTimer', `Old Hide ×${effect.hide}`],
     ['plates', 'Hard Plates'],
+    ['sprout', 'Evergreen'],
+    ['thickTimer', 'Thick-skinned'],
+    ['openerTimer', 'Head Start'],
     ['lifesteal', kit.abilities.guard?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
@@ -3432,7 +3435,9 @@ const LASTING_EFFECT_SECONDS = 0.05;
 let lastingEffectTimer = 0;
 
 // An ultimate can make a giant of anybody, and some grow with every kill.
-const sizeOfHero = () => combat.size();
+// Small for a moment, whenever a Druid is only a sprout.
+const SPROUT_SIZE = 0.3;
+const sizeOfHero = () => combat.size() * (state.combat.sprout ? SPROUT_SIZE : 1);
 
 // Effects that last as long as a buff or a status, topped up 20 times a second.
 
@@ -4374,7 +4379,7 @@ function updateForm(delta) {
   for (const slot of formSlots) {
     const wait = state.combat.changeWait;
     slot.classList.toggle('is-cooling', wait > 0);
-    setVariable(slot, '--cd-fill', `${(wait / CHANGE_SECONDS) * 100}%`);
+    setVariable(slot, '--cd-fill', `${(wait / combat.changeSeconds()) * 100}%`);
     setText(slotParts.get(slot).count, wait > 0 ? wait.toFixed(1) : '');
     setText(slotParts.get(slot).state, formWords(slot.dataset.form));
   }

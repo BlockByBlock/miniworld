@@ -4469,7 +4469,7 @@
         "name": "Druid",
         "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
         "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
-        "maxHp": 100, "unfinished": true, "weapons": { "main": { "assetKey": "staff" } }, "companions": ["moonWolf"],
+        "maxHp": 100, "weapons": { "main": { "assetKey": "staff" } }, "companions": ["moonWolf"],
         "forms": {
           "wolf": {
             "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -4520,8 +4520,8 @@
           "attack": {
             "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 14,
-            "wardenDamage": 8
+            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 17,
+            "wardenDamage": 10
           },
           "interrupt": {
             "name": "Entangle", "kind": "burst", "icon": "entangle", "color": "#b8d060",
@@ -4578,16 +4578,16 @@
                 "thorn1": {
                   "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+                  "clipSpeed": 2.9, "damage": 25, "wardenDamage": 16
                 },
                 "thorn2": {
                   "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
                   "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
-                  "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+                  "clipSpeed": 2.9, "damage": 25, "wardenDamage": 16
                 },
                 "crush": {
                   "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
-                  "color": "#c8e070", "damage": 42, "wardenDamage": 27, "radius": 3.2,
+                  "color": "#c8e070", "damage": 50, "wardenDamage": 33, "radius": 3.2,
                   "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.05, "cooldown": 0.75, "range": 9,
                   "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
                 }
@@ -4603,13 +4603,183 @@
             },
             "skills": [
               {
-                "id": "deep_roots", "name": "Deep Roots", "icon": "healingGrove", "row": 0,
-                "text": "The Healing Grove gives you back {heal.healPct/s%} of your vitality each second.",
+                "id": "quick_change", "name": "Quick Change", "icon": "quickChange", "row": 0,
+                "text": "You can change your body again after {quickChange.wait} seconds instead of 3.",
                 "levels": [
-                  { "abilities": { "heal": { "healPct": 0.04 } } },
-                  { "abilities": { "heal": { "healPct": 0.05 } } }
+                  { "passives": { "quickChange": { "wait": 2.2 } } },
+                  { "passives": { "quickChange": { "wait": 1.5 } } }
                 ],
-                "versions": []
+                "versions": [
+                  {
+                    "id": "heartbeat", "name": "In a Heartbeat",
+                    "text": "You can change your body again after only {quickChange.wait} seconds.",
+                    "levels": [{ "passives": { "quickChange": { "wait": 0.5 } } }]
+                  },
+                  {
+                    "id": "head_start", "name": "Head Start",
+                    "text": "You can change your body again after {quickChange.wait} seconds. For {quickChange.opener.seconds} seconds after every change you hit {quickChange.opener.pct%} harder.",
+                    "levels": [{ "passives": { "quickChange": { "opener": { "pct": 0.3, "seconds": 3 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "parting_roots", "name": "Parting Roots", "icon": "partingRoots", "row": 0,
+                "text": "When a human turns into an animal, roots hold everyone within {partingRoots.radius} metres for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                "levels": [
+                  {
+                    "passives": { "partingRoots": { "radius": 5, "wait": 8, "pin": { "seconds": 1.5, "warden": 0.5 } } }
+                  },
+                  {
+                    "passives": { "partingRoots": { "radius": 6, "pin": { "seconds": 2.2, "warden": 0.7 } } }
+                  }
+                ],
+                "versions": [
+                  {
+                    "id": "whole_forest", "name": "The Whole Forest",
+                    "text": "When a human turns into an animal, roots hold everyone within {partingRoots.radius} metres for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                    "levels": [
+                      {
+                        "passives": { "partingRoots": { "radius": 11, "pin": { "seconds": 3, "warden": 1 } } }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "hard_goodbye", "name": "Hard Goodbye",
+                    "text": "When a human turns into an animal, roots crush everyone within {partingRoots.radius} metres for {partingRoots.blow.damage} damage and hold them for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                    "levels": [{ "passives": { "partingRoots": { "blow": { "damage": 42, "wardenDamage": 28 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "thick_skinned", "name": "Thick-skinned", "icon": "thickSkinned", "row": 0,
+                "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                "levels": [
+                  { "passives": { "thickSkinned": { "armorPct": 0.15, "seconds": 4 } } },
+                  { "passives": { "thickSkinned": { "armorPct": 0.25, "seconds": 5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "second_hide", "name": "Second Hide",
+                    "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                    "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.3, "seconds": 12 } } }]
+                  },
+                  {
+                    "id": "hard_as_horn", "name": "Hard as Horn",
+                    "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                    "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.45 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "held_tight", "name": "Held Tight", "icon": "heldTight", "row": 1,
+                "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
+                "levels": [
+                  { "passives": { "heldTight": { "pct": 0.15 } } },
+                  { "passives": { "heldTight": { "pct": 0.25 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "strangled", "name": "Strangled",
+                    "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.45 } } }]
+                  },
+                  {
+                    "id": "still_sore", "name": "Still Sore",
+                    "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in, and for {heldTight.after} seconds after they get free.",
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.3, "after": 4 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "seedlings", "name": "Seedlings", "icon": "seedlings", "row": 1,
+                "text": "A flower grows where an enemy falls. Walk over it to get back {seedlings.healPct%} of your vitality. It wilts after {seedlings.seconds} seconds.",
+                "levels": [
+                  { "passives": { "seedlings": { "healPct": 0.04, "seconds": 12 } } },
+                  { "passives": { "seedlings": { "healPct": 0.06 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "big_bloom", "name": "Big Bloom",
+                    "text": "A great flower grows where an enemy falls. Walk over it to get back {seedlings.healPct%} of your vitality. It wilts after {seedlings.seconds} seconds.",
+                    "levels": [{ "passives": { "seedlings": { "healPct": 0.1, "seconds": 20 } } }]
+                  },
+                  {
+                    "id": "on_the_wind", "name": "On the Wind",
+                    "text": "A flower grows where an enemy falls, and flies to you as soon as you are hurt. It gives you back {seedlings.healPct%} of your vitality.",
+                    "levels": [{ "passives": { "seedlings": { "healPct": 0.07, "reach": 40 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "in_bloom", "name": "In Bloom", "icon": "inBloom", "row": 1,
+                "text": "Your Healing Grove reaches {heal.radius} metres, and gives you back {heal.healPct/s%} of your vitality each second.",
+                "levels": [
+                  { "abilities": { "heal": { "radius": 5.2, "healPct": 0.038 } } },
+                  { "abilities": { "heal": { "radius": 6, "healPct": 0.046 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "great_garden", "name": "The Great Garden",
+                    "text": "Your Healing Grove reaches {heal.radius} metres, stays for {heal.seconds} seconds, and gives you back {heal.healPct/s%} of your vitality each second.",
+                    "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.052 } } }]
+                  },
+                  {
+                    "id": "walking_garden", "name": "Walking Garden",
+                    "text": "Your Healing Grove reaches {heal.radius} metres, moves along with you, and gives you back {heal.healPct/s%} of your vitality each second.",
+                    "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.05 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "deep_reserves", "name": "Deep Reserves", "icon": "deepReserves", "row": 2,
+                "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less after {deepReserves.fills} seconds. It fades over {deepReserves.lasts} seconds.",
+                "levels": [
+                  { "passives": { "deepReserves": { "armorPct": 0.2, "fills": 10, "lasts": 10 } } },
+                  { "passives": { "deepReserves": { "armorPct": 0.3 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "long_winter", "name": "Long Winter",
+                    "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less after {deepReserves.fills} seconds. It fades very slowly, over {deepReserves.lasts} seconds.",
+                    "levels": [{ "passives": { "deepReserves": { "armorPct": 0.35, "lasts": 25 } } }]
+                  },
+                  {
+                    "id": "full_store", "name": "Full Store",
+                    "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less, after only {deepReserves.fills} seconds. It fades over {deepReserves.lasts} seconds.",
+                    "levels": [{ "passives": { "deepReserves": { "armorPct": 0.45, "fills": 5 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "evergreen", "name": "Evergreen", "icon": "evergreen", "row": 2,
+                "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+                "levels": [
+                  { "passives": { "evergreen": { "seconds": 2, "healPct": 0.25 } } },
+                  { "passives": { "evergreen": { "healPct": 0.4 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "old_growth", "name": "Old Growth",
+                    "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+                    "levels": [{ "passives": { "evergreen": { "healPct": 0.8 } } }]
+                  },
+                  {
+                    "id": "spring_storm", "name": "Spring Storm",
+                    "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality, and brambles burst out around you for {evergreen.burst.damage} damage and hold everyone there.",
+                    "levels": [
+                      {
+                        "passives": {
+                          "evergreen": {
+                            "healPct": 0.5,
+                            "burst": {
+                              "damage": 90, "wardenDamage": 60, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
               }
             ]
           },
@@ -4650,14 +4820,14 @@
                 "guard": {
                   "name": "Stomp", "kind": "burst", "icon": "rexStomp", "color": "#e8b070",
                   "description": "Your foot comes down with all your weight, right in front of you and no farther. It deals {damage} damage and stuns for {stun.seconds} second.",
-                  "damage": 120, "wardenDamage": 100, "radius": 4.6, "stun": { "seconds": 1, "warden": 0.3 },
+                  "damage": 120, "wardenDamage": 50, "radius": 4.6, "stun": { "seconds": 1, "warden": 0.3 },
                   "cooldown": 5, "range": 0, "windup": 0.26, "recovery": 0.6, "clip": "attack", "clipSpeed": 1,
                   "sound": "rex-stomp"
                 },
                 "signature": {
                   "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
                   "description": "You swallow an enemy whole, however strong it is, and stay a T. rex {seconds} seconds longer, up to 18 in all. Only bosses are too big, and take your biggest bite, for {wardenDamage} damage.",
-                  "wardenDamage": 260, "seconds": 1.5, "cooldown": 10, "range": 7, "windup": 0.3, "recovery": 1.5,
+                  "wardenDamage": 120, "seconds": 1.5, "cooldown": 10, "range": 7, "windup": 0.3, "recovery": 1.5,
                   "clip": "attack", "clipSpeed": 1, "sound": "devour"
                 }
               },
@@ -4818,7 +4988,7 @@
             "ultimate": {
               "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
               "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
-              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
+              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "fillPace": 0.5, "first": 0.9,
               "form": { "seconds": 12, "every": 0.8, "size": 1, "longest": 18 },
               "again": { "after": 0.1, "pct": 0.3 }, "stun": { "seconds": 0.3, "warden": 0.1 },
               "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. No boss is safe from you, and every bite goes through the whole room as well. One last roar shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
@@ -4835,9 +5005,9 @@
                 "moves": {
                   "tail": {
                     "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
-                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "arcDegrees": 200, "windup": 0.4,
-                    "recovery": 0.7, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 34,
-                    "wardenDamage": 15
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "arcDegrees": 200, "windup": 0.32,
+                    "recovery": 0.62, "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "damage": 50,
+                    "wardenDamage": 9
                   }
                 }
               },
@@ -4845,22 +5015,22 @@
                 "interrupt": {
                   "name": "Tail Hammer", "short": "Hammer", "kind": "burst", "icon": "tailHammer", "color": "#ffd08a",
                   "description": "Your spiked tail crashes down, and the shock runs all the way around you. It deals {damage} damage, stuns everyone for {stun.seconds} seconds, and stops their spells.",
-                  "damage": 70, "wardenDamage": 30, "radius": 9, "interrupts": true,
+                  "damage": 70, "wardenDamage": 20, "radius": 9, "interrupts": true,
                   "stun": { "seconds": 3, "warden": 0.8 }, "cooldown": 8, "range": 0, "windup": 0.3, "recovery": 0.7,
                   "clip": "attack", "clipSpeed": 1, "sound": "tail-hammer"
                 },
                 "guard": {
                   "name": "Hard Plates", "short": "Plates", "kind": "plates", "icon": "hardPlates", "color": "#e8c890",
                   "description": "For {seconds} seconds you take {armorPct%} less damage, and every blow, arrow, and spell comes back {reflect} times as hard at whoever dealt it. Nothing can stop you meanwhile.",
-                  "seconds": 5, "armorPct": 0.5, "reflect": 4, "cooldown": 11, "range": 0, "windup": 0.12,
+                  "seconds": 5, "armorPct": 0.5, "reflect": 3, "cooldown": 11, "range": 0, "windup": 0.12,
                   "recovery": 0.4, "clip": "idle", "clipSpeed": 1, "sound": "hard-plates"
                 },
                 "signature": {
                   "name": "Skewer", "kind": "skewer", "icon": "skewer", "color": "#ff9a6a",
                   "description": "You run an enemy through with your tail for {damage} damage and throw it into the others. Everyone it hits takes {crash.damage} and stays down for {crash.stun.seconds} seconds. Then everyone comes for you. Bosses are too heavy to throw.",
-                  "damage": 90, "wardenDamage": 120,
+                  "damage": 90, "wardenDamage": 40,
                   "crash": {
-                    "damage": 60, "wardenDamage": 40, "radius": 4.2, "width": 2.6,
+                    "damage": 60, "wardenDamage": 12, "radius": 4.2, "width": 2.6,
                     "stun": { "seconds": 2.4, "warden": 0.4 }
                   },
                   "lure": { "seconds": 7 }, "cooldown": 7, "range": 7, "windup": 0.34, "recovery": 0.8,
@@ -4876,7 +5046,7 @@
                 {
                   "name": "Spiked Back", "icon": "spikedBack",
                   "text": "Whoever hits you up close runs into your spikes and takes {spikedBack.damage} damage.",
-                  "passives": { "spikedBack": { "damage": 30, "wardenDamage": 16, "radius": 6 } }
+                  "passives": { "spikedBack": { "damage": 30, "wardenDamage": 5, "radius": 6 } }
                 },
                 {
                   "name": "Thick as Stone", "icon": "thickAsStone",
@@ -4887,7 +5057,7 @@
             },
             "forms": [
               {
-                "body": "bull", "key": "7", "cost": 1, "maxHpPct": 0.7, "damagePct": 0.35, "armorPct": 0.1,
+                "body": "bull", "key": "7", "cost": 1, "maxHpPct": 0.7, "damagePct": 1, "armorPct": 0.1,
                 "abilities": {
                   "interrupt": {
                     "name": "Hoof Stomp", "short": "Stomp", "kind": "burst", "icon": "hoofStomp", "color": "#e8d0a0",
@@ -4900,7 +5070,7 @@
                     "name": "Stand Your Ground", "short": "Stand", "kind": "stand", "icon": "standGround",
                     "color": "#ffd890",
                     "description": "You plant your hooves for {seconds} seconds and take {armorPct%} less damage. Then everything they did to you comes back at everyone near you, on top of {damage} damage.",
-                    "damage": 40, "wardenDamage": 28, "radius": 6, "seconds": 2.5, "armorPct": 0.6, "payback": 2.5,
+                    "damage": 40, "wardenDamage": 28, "radius": 6, "seconds": 2.5, "armorPct": 0.6, "payback": 1.8,
                     "most": 1, "cooldown": 14, "range": 0, "windup": 0.1, "recovery": 0.4, "clip": "idle",
                     "clipSpeed": 1, "sound": "stand-ground"
                   },
@@ -4932,7 +5102,7 @@
               },
               {
                 "body": "triceratops", "key": "8", "cost": 12, "egg": { "armorPct": 0.02 },
-                "lasts": { "seconds": 40, "rest": 2 }, "maxHpPct": 1.3, "damagePct": 0.8, "armorPct": 0.15,
+                "lasts": { "seconds": 40, "rest": 2 }, "maxHpPct": 1.3, "damagePct": 1.4, "armorPct": 0.15,
                 "style": {
                   "name": "Triceratops",
                   "text": "Headbutt, headbutt, Heavy Headbutt. A headbutt hits everyone in front of you for {moves.butt1.damage} damage, and the heavy one for {moves.heavy.damage}.",
@@ -5025,7 +5195,7 @@
             "ultimate": {
               "id": "stegosaurus", "name": "Stegosaurus", "icon": "stegosaurus", "color": "#e0b45a",
               "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
-              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.08 }, "fillPace": 0.5, "first": 0.9,
               "form": { "seconds": 12, "every": 0.9, "size": 1, "longest": 18 },
               "again": { "after": 0.1, "pct": 0.3 }, "slowSeconds": 1.2,
               "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Every swing of your spiked tail hits the whole room and slows everyone in it. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."

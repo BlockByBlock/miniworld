@@ -138,8 +138,7 @@ export function resolveKit(heroes, choice) {
   const side = animal && hero.tree.find((entry) => bodiesOf(entry).some(({ body }) => body === animal));
   const form = side ? bodiesOf(side).find(({ body }) => body === animal) : null;
   const branch = form ? side : styleBranch(hero, learned);
-  // An animal knows nothing of what the hero learned with two hands.
-  const known = (form ? [] : hero.tree).flatMap(({ skills }) => skills)
+  const known = hero.tree.flatMap(({ skills }) => skills)
     .filter(({ id }) => skillLevel(learned, id) > 0)
     .map((skill) => {
       const version = versionOf(learned, skill);
@@ -149,7 +148,7 @@ export function resolveKit(heroes, choice) {
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it.
   const abilities = form ? { attack: barePaws(branch.style), heal: hero.abilities.heal ?? heroes.heal, ...form.abilities } : startingAbilities(heroes, hero);
-  for (const { slot, effects: [first] } of known) if (slot) abilities[slot] = first.abilities[slot];
+  for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
   if (great) abilities.ultimate = great;
@@ -161,6 +160,13 @@ export function resolveKit(heroes, choice) {
     if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
     for (const { companions = [], style, ...changes } of effects) {
+      // An animal has its own keys, but for the heal, and still remembers everything that
+      // needs none.
+      if (form) {
+        const { passives = {}, abilities: { heal } = {} } = changes;
+        sheet = merge(sheet, heal ? { passives, abilities: { heal } } : { passives });
+        continue;
+      }
       beasts.push(...companions);
       sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
     }

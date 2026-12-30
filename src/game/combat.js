@@ -70,7 +70,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'plates',
+  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'plates', 'thickTimer', 'openerTimer', 'partingWait',
 ];
 
 export function createCombatState() {
@@ -199,6 +199,10 @@ export function createCombat({
       placeZone: lasting.placeZone,
       killCount: fallenSoFar,
       raiseBeasts,
+      toTwoFeet: () => {
+        setAnimal(null);
+        emit('changed-form', { form: null, isOver: true });
+      },
       healBeasts,
     },
   });
@@ -288,6 +292,7 @@ export function createCombat({
     const state = getState();
     const ability = abilityFor(slot);
     if (!ability) return 'not-learned';
+    if (styles.isSprout()) return 'under-way';
     if (slot === 'signature' && !state.signatureUnlocked && !getKit().form) return 'locked';
     if (ability.kind === 'ultimate') return ultimate.blockReason();
     if (slot === 'attack' && styles.isBusy()) return 'under-way';
@@ -670,6 +675,8 @@ export function createCombat({
   // Whoever is held stays where they are.
   function root(enemy, effect) {
     enemy.rootTimer = Math.max(enemy.rootTimer, secondsFor(effect, enemy));
+    const { heldTight } = getKit().passives;
+    if (heldTight) enemy.heldTimer = Math.max(enemy.heldTimer, enemy.rootTimer + (heldTight.after ?? 0));
     emit('enemy-status', { enemy, status: 'pinned' });
   }
 
@@ -812,6 +819,7 @@ export function createCombat({
     styles.rest();
     revive();
     restAncient();
+    state.combat.regrown = false;
     emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
   }
@@ -913,13 +921,15 @@ export function createCombat({
     return combat.changeWait > 0 ? 'cooldown' : null;
   }
 
+  const changeSeconds = () => getKit().passives.quickChange?.wait ?? CHANGE_SECONDS;
+
   // Into an animal, or with the same one again back to two feet. As much of the vitality is
   // left as before, and the abilities of each body go on waiting while the hero is in another.
   function changeForm(body) {
     const reason = changeBlock(body);
     if (reason) return reason;
     setAnimal(body === getState().combat.animal ? null : body);
-    getState().combat.changeWait = CHANGE_SECONDS;
+    getState().combat.changeWait = changeSeconds();
     emit('changed-form', { form: getKit().form });
     return null;
   }
@@ -949,6 +959,7 @@ export function createCombat({
     const state = getState();
     const { combat, actionCooldowns } = state;
     const share = state.playerHp / state.playerMaxHp;
+    const before = combat.animal;
     // Heal is the same in every body.
     const { heal, ...left } = actionCooldowns;
     combat.resting[combat.animal ?? 'human'] = left;
@@ -960,6 +971,7 @@ export function createCombat({
     styles.calmDown();
     kitChanged();
     state.playerHp = Math.max(1, Math.round(state.playerMaxHp * share));
+    styles.changedInto(animal, before);
   }
 
   // --- the hero is hurt, or healed -------------------------------------------------
@@ -1059,6 +1071,7 @@ export function createCombat({
       ultimate.fillFromHurt(amount / state.playerMaxHp);
       // The shape some ultimates give the hero cannot fall.
       if (state.playerHp <= 0 && ultimate.form()) state.playerHp = 1;
+      if (state.playerHp <= 0) styles.growBack();
       styles.hurtBy(amount, { ...info, whole });
     }
     // A shield of light may take all of it, too.
@@ -1358,7 +1371,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, ram: null, forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, hunt: null, stand: null, ram: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }
@@ -1392,6 +1405,7 @@ export function createCombat({
     blockReason,
     changeBlock,
     changeForm,
+    changeSeconds,
     formsNow,
     clearEffects,
     cooldownFor,

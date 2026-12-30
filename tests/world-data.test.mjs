@@ -419,7 +419,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
-    [({ roster }) => { delete roster.druid.unfinished; }, /skills, and an ultimate each/],
+    [({ roster }) => { roster.druid.tree[0].skills.length = 6; }, /skills, and an ultimate each/],
     [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
     [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
@@ -505,7 +505,7 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     const levels = skills.flatMap((skill) => [skill, ...skill.versions]).flatMap((part) => part.levels);
     // A level names a clip or an icon only where it changes one.
     const learned = levels.flatMap(({ abilities = {} }) => Object.values(abilities)).filter(({ clip, icon }) => clip || icon);
-    assert.ok(learned.length >= (hero.unfinished ? 0 : 3));
+    assert.ok(learned.length >= (hero.forms ? 0 : 3));
     const moves = [hero, ...hero.tree.filter(({ forms }) => !forms), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());

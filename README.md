@@ -97,14 +97,14 @@ have animals to turn into:
 
 A key turns you into its animal, and the same key turns you back. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
-on two feet goes on under an animal, too. Animals grow stronger with your level.
+on two feet goes on under an animal, too, and so do the passives of the third branch, Nature.
+Animals grow stronger with your level.
 
 With the first animal of a branch you find an egg, and carry it on your back. Every point you
 feed it makes you a little stronger: 2.5% more damage for the raptor's, 2% less damage taken for
 the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
 in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40
-seconds at most, and then rests for two. The passives of the third branch, Nature, are still to
-come.
+seconds at most, and then rests for two.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`

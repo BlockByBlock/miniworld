@@ -146,9 +146,10 @@ gives the hero. What the bodies look like is in `forms` of the hero. `state.comb
 which one the hero is in, and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
 wait on in `state.combat.resting`.
 
-The Druid says `unfinished`, because most of its skills are still being chosen. That lets a
-branch have fewer skills than nine, and skills no third level yet, and it leaves the Druid
-out of the comparison between heroes below.
+A hero with `forms` has one branch of skills instead of three, with seven to nine of them, because
+animals take the place of the rest. An animal keeps what its human has learned: every passive, and the
+healing, which is the same in each body. The abilities on its other keys are its own. An ultimate with
+a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
 the Beastmaster, 100 for the Druid, and 80 for the Mage. A test plays the whole run with every branch first,

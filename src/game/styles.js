@@ -168,14 +168,17 @@ export function createStyles(host) {
     calmDown: druid.calmDown,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
+    isSprout: druid.isSprout,
+    changedInto: druid.changedInto,
+    growBack: druid.growBack,
     mostFromOneBlow: druid.mostFromOneBlow,
     pastCrest: druid.pastCrest,
-    isSafe: () => berserker.isSafe() || knight.isSafe(),
+    isSafe: () => berserker.isSafe() || knight.isSafe() || druid.isSprout(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }, victim) {
       if (source !== 'companion') berserker.killed(victim);
       beastmaster.killed();
-      druid.killed();
+      druid.killed(victim);
     },
     landed(cast, target) {
       mage.landed(cast, target);

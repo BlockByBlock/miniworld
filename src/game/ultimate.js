@@ -71,10 +71,11 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
 
   // Fills up even before the hero has anything to spend it on, but not from what
   // an ultimate does itself.
+  // Some of them are worth a longer wait.
   function fill(amount) {
     const { combat } = getState();
     if (combat.ultimate || combat.charge >= 1) return;
-    combat.charge = Math.min(1, combat.charge + amount);
+    combat.charge = Math.min(1, combat.charge + amount * (fight.abilityFor('ultimate')?.fillPace ?? 1));
     if (combat.charge > 1 - EPSILON) {
       combat.charge = 1;
       if (fight.abilityFor('ultimate')) emit('ultimate-ready', {});
