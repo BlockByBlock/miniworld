@@ -709,31 +709,20 @@ export function createCombatShow({
       if (wall) shout('AGAINST THE WALL!', '#ffcf80', 0.7);
     },
 
-    // One side takes what it gives.
-    'hard-plates'({ ability }) {
-      show.hardPlates(at(), ability.seconds);
+    // Whoever cannot see the hero anymore wonders where they went.
+    'blood-plates'({ ability, blind }) {
+      show.plated(at(), ability.seconds);
+      for (const enemy of blind) text(enemy.root.position, '?', '#ffd0c0', enemy.height + 0.6);
       shake(0.12, 1);
-    },
-    'thrown-back'({ attacker }) {
-      show.thrownBack(at(), attacker.root.position);
-      playSfx('crest-breaks');
     },
     spiked({ attacker }) {
       show.spiked(attacker.root.position);
     },
 
-    skewered({ target }) {
-      show.skewered(target.root.position);
+    impales({ target }) {
+      show.impaled(target.root.position);
+      if (!target.boss) text(target.root.position, 'IMPALED!', '#ff9a6a', target.height + 0.9);
       shake(0.24, 1.6);
-    },
-    thrown({ line, seconds }) {
-      show.skewered({ x: line.x0, y: 0, z: line.z0 });
-      show.thrown(line, seconds);
-    },
-    'thrown-lands'({ ability, spot }) {
-      show.thrownLanded({ ...spot, y: 0 }, ability.crash.radius);
-      playSfx('crash');
-      shake(0.3, 2);
     },
 
     'parting-roots'({ x, z, radius }) {

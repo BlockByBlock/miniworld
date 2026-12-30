@@ -6,7 +6,7 @@ export const WOUNDS = Object.freeze(['burn', 'bleed']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'preyTimer', 'lureTimer', 'heldTimer',
+  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'preyTimer', 'heldTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -33,6 +33,8 @@ export function clearStatuses(target) {
   target.held = 0;
   // Whether the hero has cut it before, or frozen it.
   target.wasCut = false;
+  // Pinned to its spot for good.
+  target.impaled = false;
   target.frostbitten = false;
   // What a Mage has set on it: flames, shards of ice, and cracks in what is frozen.
   target.flames = 0;
@@ -87,6 +89,7 @@ export function tickStatuses(enemy, delta) {
 // How fast a slowed enemy walks.
 export const SLOWED_PACE = 0.45;
 
+export const isHeld = (enemy) => enemy.rootTimer > 0 || enemy.impaled;
 export const isDisabled = (enemy) => enemy.frozenTimer > 0 || enemy.stunTimer > 0;
 // How much more an enemy takes from everyone right now.
 export const exposureOf = (enemy) => (enemy.exposeTimer > 0 ? enemy.exposePct : 0);

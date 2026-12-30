@@ -2,11 +2,12 @@
 // it raves, and fights best alone. The raptor brings its enemies down, and hits those
 // hardest. The bull runs through everyone with its horns, which is the charge of a Knight
 // without the shield, see style-knight.js. The Triceratops turns its crest of bone to
-// whoever comes. styles.js says which move comes next, and combat.js owns the rules of a
+// whoever comes. The Stegosaurus pins them down one by one. styles.js says which move comes next, and combat.js owns the rules of a
 // single blow, and those of changing shape. No THREE, no DOM.
 
 import { isActive } from './companions.js';
 import { distanceBetween, lineToward, turnToward } from './lines.js';
+import { isHeld } from './statuses.js';
 
 const EPSILON = 1e-9;
 // How fast somebody goes on the horns, and how far in front of the hero they are.
@@ -16,11 +17,8 @@ const ON_THE_HORNS = 2.2;
 // far than this share of a step has met a wall.
 const RAM_STEP = 0.3;
 const MET_WALL = 0.5;
-// Somebody thrown off the tail: how long they are in the air, how far they go with nobody
-// else around, and how far away the others may be.
-export const THROW_SECONDS = 0.35;
-const THROWN_ALONE = 7;
-const THROW_REACH = 14;
+// How often blood plates heal, in seconds.
+const PULSE = 1;
 // A stampede that gets less far than this share of a step turns away from the wall, and
 // how often it leaves a mark on the floor.
 const AGAINST_A_WALL = 0.5;
@@ -55,8 +53,8 @@ export const createDruidState = () => ({
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
   // and `left` is how long the hero still holds on without another one.
   prey: null,
-  // How long hard plates still throw every blow back.
-  plates: 0,
+  // What blood plates do for the hero in any body: { left, pulse, armorPct, healPct }.
+  plates: null,
   // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, and
   // how long the thick skin, the head start, and the wait for the next roots still are.
   reserve: 0,
@@ -83,6 +81,7 @@ export function createDruidStyles({
     if (now().hideTimer === 0) now().hide = 0;
     tickRam(delta);
     tickRampage(delta);
+    tickPlates(delta);
     tickPrey(delta);
     tickReserve(delta);
     tickSprout(delta);
@@ -108,7 +107,7 @@ export function createDruidStyles({
   function bit(enemy, { source, slot, tick: isSmall }) {
     if (source !== 'hero' || slot === 'ultimate' || isSmall) return;
     const { ancientHunter, bloodThirst, rage } = passives();
-    if (ancientHunter && enemy.boss && ['interrupt', 'signature'].includes(slot)) enemy.preyTimer = ancientHunter.bossSeconds;
+    if (ancientHunter && enemy.boss && slot === 'interrupt') enemy.preyTimer = ancientHunter.bossSeconds;
     if (bloodThirst && getState().playerHp > 0) fight.trickle(getState().playerMaxHp * bloodThirst.healPct, 'Blood Thirst');
     const combat = now();
     if (!rage || slot !== 'attack' || combat.rage > 0) return;
@@ -127,7 +126,7 @@ export function createDruidStyles({
 
   // --- what the raptor knows -------------------------------------------------------
 
-  const isDown = (enemy) => enemy.stunTimer > 0 || enemy.rootTimer > 0 || enemy.preyTimer > 0;
+  const isDown = (enemy) => enemy.stunTimer > 0 || isHeld(enemy) || enemy.preyTimer > 0;
 
   // How much harder this enemy is hit, which a T. rex does to bosses with key 1.
   const bonusAgainst = (enemy, slot) => (enemy.heldTimer > 0 ? passives().heldTight?.pct ?? 0 : 0) + preyBonus(enemy, slot);
@@ -141,8 +140,8 @@ export function createDruidStyles({
     return Math.min(most, pct + (playerHp < playerMaxHp * below ? lowPct : 0) + (isDown(enemy) ? downPct : 0));
   }
 
-  // Nobody is swallowed from across the room. That waits, and until then it bites.
-  const isPutOff = ({ kind, range }) => kind === 'devour' && fight.enemiesNear('hero', range).length === 0;
+  // Nobody is swallowed or impaled from across the room. That waits.
+  const isPutOff = ({ kind, range }) => ['devour', 'impale'].includes(kind) && fight.enemiesNear('hero', range).length === 0;
 
   function promiseCrit(times) {
     now().crit = times;
@@ -213,14 +212,14 @@ export function createDruidStyles({
   // Running with somebody on the horns, or by itself, or still a sprout.
   const isPlanted = () => now().ram !== null || now().rampage !== null || isSprout();
 
-  function hurtBy({ attacker, isSpell, whole, isBossTelegraph }) {
+  function hurtBy({ attacker, isSpell, isBossTelegraph }) {
     const { oldHide, seeingRed } = passives();
     const combat = now();
     if (oldHide) Object.assign(combat, { hide: Math.min(oldHide.most, combat.hide + 1), hideTimer: oldHide.seconds });
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
     stayOn();
     if (isSpell || isBossTelegraph) letGo({ isThrown: true });
-    if (attacker && !attacker.dead) throwBack(attacker, whole, isSpell);
+    if (attacker && !attacker.dead) throwBack(attacker, isSpell);
   }
 
   // The closer to its end, the harder to hurt.
@@ -374,49 +373,46 @@ export function createDruidStyles({
     if (longDay && ultimate) ultimate.extra = Math.min(fight.mostExtra(), ultimate.extra + longDay.seconds);
   }
 
-  const plates = () => (now().plates > 0 ? fight.abilityFor('guard') : null);
-
-  // Out of the plates comes whatever went in, from as far away as it likes. The spikes only
-  // reach whoever is close.
-  function throwBack(attacker, whole, isSpell) {
+  // Whoever strikes up close runs into the spikes.
+  function throwBack(attacker, isSpell) {
     const { spikedBack } = passives();
-    const cast = castOf({ slot: 'guard' });
-    if (plates()?.reflect) {
-      emit('thrown-back', { attacker });
-      fight.damageEnemy(attacker, whole * plates().reflect, { source: 'hero', slot: 'guard', ability: cast.ability, tick: true });
-    }
     if (!spikedBack || isSpell || attacker.dead || distanceBetween(heroSpot(), positionOf(attacker)) > spikedBack.radius) return;
     emit('spiked', { attacker });
-    fight.hit(cast, attacker, { blow: spikedBack, statuses: false, tick: true });
+    fight.hit(castOf({ slot: 'attack' }), attacker, { blow: spikedBack, statuses: false, tick: true });
   }
 
-  function harden({ ability }) {
-    now().plates = ability.seconds;
-    emit('hard-plates', { ability });
+  // They belong to the hero, and not to the body.
+  function growPlates({ ability }) {
+    const { seconds, armorPct, healPct } = ability;
+    now().plates = { left: seconds, pulse: PULSE, armorPct, healPct };
+    emit('blood-plates', { ability, blind: fight.living().filter(isUnseen) });
   }
+
+  function tickPlates(delta) {
+    const { plates } = now();
+    if (!plates) return;
+    plates.left -= delta;
+    plates.pulse -= delta;
+    if (plates.pulse <= EPSILON && getState().playerHp > 0) {
+      plates.pulse += PULSE;
+      fight.healHero(getState().playerMaxHp * plates.healPct, 'Blood Plates', { quiet: true });
+    }
+    if (plates.left <= EPSILON) now().plates = null;
+  }
+
+  // Only the big ones still see the hero.
+  const isUnseen = (enemy) => now().plates !== null && !enemy.boss;
 
   const mostFromOneBlow = () => (passives().thickAsStone ? getState().playerMaxHp * passives().thickAsStone.pct : Infinity);
 
-  // Onto the tail, and off again into whoever is closest to it. That makes everyone mad. A
-  // boss stays where it is.
-  function skewer(cast, target) {
-    const { ability } = cast;
-    const hero = heroSpot();
-    const { x, z } = positionOf(target);
-    const [other] = fight.enemiesNear(target, THROW_REACH, target);
-    fight.hit(cast, target);
-    for (const enemy of fight.living()) Object.assign(enemy, { awake: true, lureTimer: ability.lure.seconds });
-    if (target.boss) {
-      emit('skewered', { ability, target });
-      return;
-    }
-    const goal = other ? positionOf(other) : lineToward({ x, z }, turnToward(hero, { x, z }), THROWN_ALONE);
-    if (!target.dead) field.pushEnemy(target, (goal.x ?? goal.x1) - x, (goal.z ?? goal.z1) - z);
-    const to = target.dead ? { x: goal.x ?? goal.x1, z: goal.z ?? goal.z1 } : positionOf(target);
-    const line = { x0: x, z0: z, x1: to.x, z1: to.z };
-    emit('thrown', { ability, target, line, seconds: THROW_SECONDS });
-    if (!target.dead) emit('tossed', { enemy: target });
-    fight.later('thrown-lands', cast, THROW_SECONDS, { line, targetId: target.id });
+  // One spike is enough for anybody, so the next one is for the biggest of the others.
+  function impale(cast, target) {
+    const canBe = (enemy) => !enemy.boss && !enemy.impaled;
+    const others = canBe(target) ? [] : fight.enemiesNear('hero', cast.ability.range).filter(canBe);
+    const enemy = others.reduce((biggest, other) => (biggest && biggest.maxHp >= other.maxHp ? biggest : other), null) ?? target;
+    emit('impales', { target: enemy });
+    fight.hit(cast, enemy);
+    if (!enemy.dead && !enemy.boss) enemy.impaled = true;
   }
 
   // --- what the hero knows in every body -------------------------------------------
@@ -530,19 +526,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { shred, rampage, crush, crack, ram, plates: harden, skewer };
-
-  const EVENTS = {
-    // Down goes everyone it hits on its way, and whoever it lands on.
-    'thrown-lands'(cast, { line, targetId }) {
-      const { crash } = cast.ability;
-      const spot = { x: line.x1, z: line.z1 };
-      const down = fight.living().filter((enemy) => distanceBetween(positionOf(enemy), spot) <= crash.radius);
-      const passed = fight.enemiesAlong(line, crash.width).filter((enemy) => !down.includes(enemy));
-      emit('thrown-lands', { ability: cast.ability, spot, targetId });
-      for (const enemy of [...down, ...passed]) fight.hit(cast, enemy, { blow: crash });
-    },
-  };
+  const MOVES = { shred, rampage, crush, crack, ram, plates: growPlates, impale };
 
   function forget() {
     if (now().prey && !getKit().loaned.shred) now().prey = null;
@@ -551,9 +535,8 @@ export function createDruidStyles({
   }
 
   return {
-    EVENTS,
     MOVES,
-    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), plates()?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     calmDown,
@@ -570,6 +553,7 @@ export function createDruidStyles({
     isPlanted,
     isPutOff,
     isSprout,
+    isUnseen,
     pastCrest,
     killed,
     letGo,

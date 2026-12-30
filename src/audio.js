@@ -573,15 +573,12 @@ export const SFX_RECIPES = {
     { tone: { frequency: 620, endFrequency: 1240, duration: 0.18, gain: 0.05, type: 'triangle' } },
     { noise: { duration: 0.12, gain: 0.03, frequency: 2600 } },
   ],
-  'tail-hammer': [
-    { tone: { frequency: 100, endFrequency: 26, duration: 0.6, gain: 0.11, type: 'sine' } },
-    { noise: { duration: 0.4, gain: 0.08, frequency: 300 } },
+  'blood-plates': [
+    { tone: { frequency: 72, endFrequency: 58, duration: 0.18, gain: 0.1, type: 'sine' } },
+    { tone: { frequency: 180, endFrequency: 320, duration: 0.6, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.2, gain: 0.05, frequency: 1400 } },
   ],
-  'hard-plates': [
-    { tone: { frequency: 180, endFrequency: 260, duration: 0.22, gain: 0.05, type: 'square' } },
-    { noise: { duration: 0.16, gain: 0.05, frequency: 1400 } },
-  ],
-  skewer: [
+  impale: [
     { tone: { frequency: 420, endFrequency: 140, duration: 0.2, gain: 0.06, type: 'sawtooth' } },
     { noise: { duration: 0.22, gain: 0.07, frequency: 800 } },
   ],

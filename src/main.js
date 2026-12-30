@@ -2579,7 +2579,6 @@ function updateHealthUi() {
     ['rage', 'Frenzy', 'is-danger'],
     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
     ['hideTimer', `Old Hide ×${effect.hide}`],
-    ['plates', 'Hard Plates'],
     ['sprout', 'Evergreen'],
     ['thickTimer', 'Thick-skinned'],
     ['openerTimer', 'Head Start'],
@@ -2609,6 +2608,7 @@ function updateHealthUi() {
     const layers = combat.lightLayers();
     chips.push(`<span class="status-chip is-light">LIGHT ${Math.ceil(effect.light)}${layers > 1 ? ` ×${layers}` : ''}</span>`);
   }
+  if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
   for (const [timer, label, className] of timed) {
@@ -2645,6 +2645,7 @@ function statusChips(enemy) {
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
   if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
+  if (enemy.impaled) chips.push('<span class="status-chip is-danger">IMPALED</span>');
   if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
   return [...counted, ...chips];
 }
@@ -3483,6 +3484,7 @@ function updateLastingEffects(delta) {
   if (effect.charges > 0) spellShow.electrified(position, effect.charges);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
+  if (effect.plates) spellShow.regrowing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
@@ -3525,6 +3527,7 @@ function updateSlowEffects(delta) {
     if (!drop.collected && visibleZoneIds.has(drop.zoneId)) spellShow.glimmer(drop.position, ITEM_DEFS[drop.itemId].color);
   }
   for (const enemy of enemies) {
+    if (enemy.impaled && !enemy.dead && enemy.root.visible) spellShow.spikeStays(enemy.root.position, enemy.height);
     if (enemy.boss && !enemy.dead && enemy.root.visible && !isDisguised(enemy)) spellShow.looming(enemy.root.position, enemy.body.aura, enemy.phase > 0);
   }
 }
@@ -4276,8 +4279,8 @@ function useAction(slot, target = aimFor(slot)) {
   const ability = combat.abilityFor(slot);
   if (!ability) {
     if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
-    else if (kit.form) setToast(`The ${kit.form.name.toLowerCase()} has nothing on key ${SLOT_KEYS[slot]} yet.`, 1600);
-    else if (slot === 'guard' && kit.hero.forms) setToast(`Key ${SLOT_KEYS.guard} is for your animals.`, 1600);
+    else if (kit.form) setToast('An animal has everything on keys 1 and 2.', 1600);
+    else if (slot === 'guard' && kit.hero.forms) setToast('A Druid needs no key 4. The rest is on 1, 2, 3, and 5.', 1800);
     else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (giantToCome()) {

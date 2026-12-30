@@ -105,7 +105,7 @@ const ABILITY_FIELDS = {
   drag: isPositive,
   // Whether everyone lives to see its last blow.
   spares: isFlag,
-  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive), longest: optional(isPositive) }),
+  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive), longest: optional(isPositive), single: optional(isFlag) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
   // How fast fights fill its bar, next to any other ultimate.
   fillPace: isPositive,
@@ -126,12 +126,6 @@ const ABILITY_FIELDS = {
   most: isCount,
   fastest: isPositive,
   grip: isPositive,
-  // How many times as hard a blow comes back to whoever dealt it.
-  reflect: isPositive,
-  // What somebody who is thrown does to the others, and for how long that makes all of
-  // them go for the hero.
-  crash: blow({ radius: isPositive, width: isPositive, stun: optional(statusEffect) }),
-  lure: shape({ seconds: isPositive }),
   // How many times as hard the next blow with key 1 is.
   crit: isPositive,
   // What the wall does to somebody.
@@ -210,8 +204,8 @@ const KIND_NEEDS = {
   cry: ['radius'],
   rampage: ['damage', 'wardenDamage', 'seconds', 'speed', 'turnDegrees', 'radius', 'every'],
   crack: ['damage', 'wardenDamage', 'length', 'width'],
-  plates: ['seconds', 'armorPct', 'reflect'],
-  skewer: ['damage', 'wardenDamage', 'crash', 'lure'],
+  plates: ['seconds', 'armorPct', 'healPct'],
+  impale: ['damage', 'wardenDamage', 'stun'],
   ram: ['damage', 'wardenDamage', 'length', 'wall'],
   shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
   devour: ['wardenDamage', 'seconds'],

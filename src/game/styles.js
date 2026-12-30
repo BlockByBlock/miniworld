@@ -118,7 +118,7 @@ export function createStyles(host) {
   const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS, ...druid.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -170,6 +170,7 @@ export function createStyles(host) {
     calmDown: druid.calmDown,
     cling: druid.cling,
     letGo: druid.letGo,
+    isUnseen: druid.isUnseen,
     stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
     takeCrit: druid.takeCrit,

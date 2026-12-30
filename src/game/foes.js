@@ -10,7 +10,7 @@ import {
   BODY_RADIUS, distanceBetween, distanceToLine, lineToward, lineWithin, pointAlong, turnToward,
 } from './lines.js';
 import {
-  SLOWED_PACE, clearStatuses, isDisabled, tickStatuses,
+  SLOWED_PACE, clearStatuses, isDisabled, isHeld, tickStatuses,
 } from './statuses.js';
 
 export const MOVE_TYPES = Object.freeze([
@@ -29,7 +29,6 @@ const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
 // Moves that carry whoever makes them across the room.
 // How close whoever is mad at the hero comes.
-const LURED_RANGE = 2.6;
 const CROSSINGS = new Set(['leap', 'charge', 'blink']);
 // A charge that covers less than this share of its way ran into something.
 const CHARGE_BLOCKED = 0.62;
@@ -264,7 +263,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   function tryMove(foe, move, victim, distance) {
     if ((move.phase ?? 0) > foe.phase) return false;
     // Nobody leaps with a bolt through their foot.
-    if (foe.rootTimer > 0 && CROSSINGS.has(move.type)) return false;
+    if (isHeld(foe) && CROSSINGS.has(move.type)) return false;
     if (move.type === 'heal') {
       const ally = weakestAlly(foe);
       if (!ally) return false;
@@ -313,7 +312,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
   // --- one enemy -------------------------------------------------------------
 
   function walk(foe, aim, sign, delta, speed) {
-    if (foe.rootTimer > 0) {
+    if (isHeld(foe)) {
       host.act(foe, 'idle');
       return;
     }
@@ -350,6 +349,8 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     emit('phase', { foe, phase: foe.phase, label: next.label });
   }
 
+  const awayFrom = (from, self) => ({ x: 2 * self.x - from.x, z: 2 * self.z - from.z });
+
   function stepFoe(foe, seconds) {
     const profile = profileOf(foe);
     tickStatuses(foe, seconds);
@@ -362,8 +363,9 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     const self = positionOf(foe);
     const victim = chooseVictim(self, combat.victimsFor(foe), positionOf, foe.victim);
     foe.victim = victim;
-    const aim = positionOf(victim);
-    const distance = distanceBetween(self, aim);
+    // With nobody to see, it looks the other way.
+    const aim = victim ? positionOf(victim) : awayFrom(positionOf('hero'), self);
+    const distance = victim ? distanceBetween(self, aim) : Infinity;
     if (!foe.awake) {
       if (!notice(foe, distance)) {
         host.act(foe, 'idle');
@@ -397,19 +399,22 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       host.face(foe, aim);
       return;
     }
+    if (!victim) {
+      host.face(foe, aim);
+      host.act(foe, 'idle');
+      return;
+    }
     for (const [index, move] of (profile.moves ?? []).entries()) {
       if (foe.moveTimers[index] > 0 || !tryMove(foe, move, victim, distance)) continue;
       foe.moveTimers[index] = move.cooldown;
       return;
     }
     const speed = profile.speed * swift;
-    // Somebody it is mad at. Those who fight from afar come close, too.
-    const isLured = foe.lureTimer > 0;
-    if (distance > (isLured ? Math.min(LURED_RANGE, profile.desiredRange) : profile.desiredRange)) {
+    if (distance > profile.desiredRange) {
       walk(foe, aim, 1, delta, speed * (profile.chaseMult ?? 1));
       return;
     }
-    if (profile.stands === 'far' && !isLured && distance < profile.desiredRange - 1.6) {
+    if (profile.stands === 'far' && distance < profile.desiredRange - 1.6) {
       walk(foe, aim, -1, delta, speed * 0.75);
       return;
     }

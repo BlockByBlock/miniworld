@@ -25,6 +25,10 @@ const THORN = 0xe03a40;
 const BLOOM = 0xffb8e0;
 const BONE = 0xfff2dc;
 const EMBER = 0xff8a34;
+const BLOOD = 0xff4a3a;
+const DEEP_BLOOD = 0x6a0a08;
+// main.js asks for a new spike every half a second.
+const SPIKE_SECONDS = 0.95;
 const DUST = 0x9d8f7c;
 const CHEST = 1;
 
@@ -146,9 +150,9 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     pinDown: (hero, hand, windup, target) => { if (target) ring(target, 1.6, 0xff9a70, { life: windup, from: 1.5 }); },
     rexRoar: (hero, hand, windup) => gather(at(hero, 1.9), windup, EMBER, { count: 16, reach: 2.2 }),
     rexDevour: (hero, hand, windup, target) => { if (target) ring(target, 2, 0xff7a5a, { life: windup, from: 1.6 }); },
-    tailHammer: (hero, hand, windup) => ring(hero, 8, 0xffd08a, { life: windup, from: 1.2 }),
-    hardPlates: (hero, hand, windup) => ring(hero, 3, BONE, { life: windup, from: 1.4 }),
-    skewer: (hero, hand, windup, target) => { if (target) ring(target, 1.8, 0xff9a6a, { life: windup, from: 1.6 }); },
+    spikedTail: (hero, hand, windup) => ring(hero, 4, 0xffd08a, { life: windup, from: 1.3 }),
+    bloodPlates: (hero, hand, windup) => gather(at(hero, 1.4), windup, BLOOD, { count: 14, reach: 2.4 }),
+    impale: (hero, hand, windup, target) => { if (target) ring(target, 1.8, 0xff9a6a, { life: windup, from: 1.6 }); },
     hornSlam: (hero, hand, windup) => gather(at(hero, 1.2), windup, 0xffb060, { count: 14, reach: 2 }),
     rampage: (hero, hand, windup) => {
       gather(at(hero, 1.1), windup, 0xffb060, { count: 14, reach: 2 });
@@ -229,23 +233,17 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       sparks(at(spot, CHEST), 12, 0xe03a28, { speed: 6, lift: 4, life: 0.42, fade: 0x5a0808 });
       shockwave(spot, 2.2, BONE, 0x9a5a2c, { height: 0.8, life: 0.28, alpha: 0.7 });
     },
-    spikedTail({ hero, yaw, ability }) {
-      slash(hero, yaw, { size: ability.range * 1.5, side: 1, color: 0xffffff, fade: 0xe0a050, life: 0.28 });
-      shockwave(ahead(hero, yaw, 2.4, 0), 2.4, BONE, 0x9a6a2c, { height: 0.8, life: 0.3, alpha: 0.6 });
+    // All the way around, see also the look of the ultimate.
+    spikedTail({ hero, yaw }) {
+      for (const side of [1, -1]) slash(hero, yaw + (side - 1) * (Math.PI / 2), { size: 8, side, color: 0xffffff, fade: 0xe0a050, life: 0.28 });
+      shockwave(hero, 5, BONE, 0x9a6a2c, { height: 0.8, life: 0.3, alpha: 0.6 });
     },
-    tailHammer({ hero, ability }) {
-      const { radius } = ability;
-      sigil(hero, radius, SIGIL.cracks, 0xe0a050, { reveal: REVEAL.spread, appear: 0.12, life: 1.2, grow: 1, core: 0xffe0a0 });
-      shockwave(hero, radius, 0xffe0b0, 0x8a4a18, { height: 1.9, life: 0.55 });
-      rocks(hero, 20, { speed: radius, lift: 8, size: 0.24, color: 0x6a5a48 });
-      times(8, (index) => smoke(at(ahead(hero, (index * TAU) / 8, radius * 0.5, 0), 0.1), 1, DUST, { size: 1.8, push: 2.6, alpha: 0.4 }));
-      flash(at(hero, 1), 0xffb060, 1.4);
+    bloodPlates({ hero }) {
+      shockwave(hero, 3.4, 0xff9a80, 0x7a1008, { height: 1.2, life: 0.4 });
+      pillar(hero, BLOOD, { height: 5, width: 2, life: 0.6, alpha: 0.5 });
+      flash(at(hero, 1.4), BLOOD, 1.6);
     },
-    hardPlates({ hero }) {
-      shockwave(hero, 3, BONE, 0x7a5a30, { height: 1, life: 0.32 });
-      smoke(at(hero, 0.2), 4, DUST, { size: 1.3, push: 2, alpha: 0.32 });
-    },
-    skewer({ hero, yaw }) {
+    impale({ hero, yaw }) {
       shockwave(ahead(hero, yaw, 1.5, 0), 2, BONE, 0x9a5a2c, { height: 0.8, life: 0.28 });
     },
     hornSlam({ hero }) {
@@ -442,33 +440,29 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       rocks(position, isWall ? 16 : 8, { speed: 5, lift: 7, size: 0.22, color: 0x7a6a58 });
       smoke(at(position, 0.4), 5, DUST, { size: 1.8, push: 2.6, alpha: 0.42 });
     },
-    // Slabs of bone all around, standing still. No light.
-    hardPlates(position, seconds) {
-      underfoot(2.8, SIGIL.cracks, 0xc8a878, { appear: 0.12, life: seconds, core: BONE });
-      spikes(position, 14, 2.5, { height: 1.7, width: 0.5, life: seconds, color: 0xb87040, spread: 0.06 });
-      rocks(position, 8, { speed: 3, lift: 4, size: 0.18, color: 0x7a6a58 });
+    // A red glow under the hero, in every body, for as long as it lasts.
+    plated(position, seconds) {
+      underfoot(2.6, SIGIL.thorns, BLOOD, { appear: 0.3, life: seconds, spin: 0.4, core: 0xffc0a8, alpha: 0.6 });
+      spikes(position, 10, 1.6, { height: 1.5, width: 0.34, life: 0.7, color: BLOOD, spread: 0.1 });
+      motes(at(position, 0.4), 16, BLOOD, { radius: 1.6, rise: 2.2, life: 1, fade: DEEP_BLOOD });
     },
-    thrownBack(position, to) {
-      streak({ x0: position.x, z0: position.z, x1: to.x, z1: to.z }, BONE, { y: 1.2, life: 0.2, width: 0.3 });
-      sparks(at(to, 1), 8, 0xffd8a0, { speed: 5, lift: 3, life: 0.34 });
+    // Drops of light go up, now and then.
+    regrowing(position) {
+      if (Math.random() < 0.22) motes(at(position, 0.4), 1, BLOOD, { radius: 1.1, rise: 1.8, life: 0.8, size: 0.2, fade: DEEP_BLOOD });
     },
     spiked(position) {
       spikes(position, 4, 0.5, { height: 1.2, width: 0.18, life: 0.35, color: BONE });
       sparks(at(position, 0.8), 6, 0xe03a28, { speed: 4, lift: 3, life: 0.36, fade: 0x5a0808 });
     },
-    skewered(position) {
+    impaled(position) {
       spikes(position, 5, 0.6, { height: 2.4, width: 0.24, life: 0.4, color: BONE });
       sparks(at(position, 1), 16, 0xe03a28, { speed: 6, lift: 5, life: 0.5, fade: 0x5a0808 });
       shockwave(position, 2, BONE, 0x9a4a2c, { height: 0.9, life: 0.3 });
     },
-    thrown(line, seconds) {
-      streak(line, BONE, { y: 1.6, life: seconds, width: 0.9 });
-      alongLine(line, 5, (spot, share) => smoke(at(spot, 1.2), 1, DUST, { size: 1, push: 1, alpha: 0.32, delay: share * seconds }));
-    },
-    thrownLanded(position, radius) {
-      shockwave(position, radius, BONE, 0x7a5a30, { height: 1.2, life: 0.42 });
-      sigil(position, radius * 0.8, SIGIL.cracks, 0xc8a060, { reveal: REVEAL.spread, appear: 0.08, life: 0.9, grow: 1, core: BONE });
-      rocks(position, 12, { speed: radius, lift: 6, size: 0.2, color: 0x6a5a48 });
+    // The spike that stays in somebody. Each one takes over from the last before that is
+    // gone. With `spin`, however little, a chunk is there at once and does not grow.
+    spikeStays({ x, y, z }, height) {
+      chunk({ x, y: y + height * 0.62, z, width: 0.4, height: height * 1.5, spin: 1e-6, leanX: 0.6, leanZ: 0.8, lean: 0.62, life: SPIKE_SECONDS, color: BONE, glow: 0.2 });
     },
     // What is left behind when the Druid changes, or comes back.
     partedRoots(spot, radius) {

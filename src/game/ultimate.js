@@ -177,14 +177,15 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
 
   // --- while it lasts ---------------------------------------------------------------
 
-  // The hero is something else for a while: every swing goes through the room.
+  // The hero is something else for a while: every swing goes through the room, or all of it
+  // into the one it was meant for.
   function form() {
     const ability = abilityNow();
     if (!ability?.form || now().time > ability.first + ability.form.seconds) return null;
     return ability.form;
   }
 
-  function sweep(turn) {
+  function sweep(turn, target = null) {
     const shape = form();
     const { ultimate } = getState().combat;
     if (!shape || ultimate.time < ultimate.sweptAt + shape.every - EPSILON) return;
@@ -193,7 +194,7 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     const share = Math.min(ultimate.time - ultimate.sweptAt, shape.every * SLOW_SWING) / (shape.seconds - ultimate.extra);
     const pct = share * (1 - (ability.again?.pct ?? 0));
     ultimate.sweptAt = ultimate.time;
-    const enemies = fight.living();
+    const enemies = shape.single ? [target].filter(Boolean) : fight.living();
     emit('ultimate-sweep', { ability, turn, enemies });
     if (now().isRehearsal) return;
     for (const enemy of enemies) strike(enemy, ability, pct * (1 + fight.bonusAgainst(enemy, 'attack')), { tick: true });

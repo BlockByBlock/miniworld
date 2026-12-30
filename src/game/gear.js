@@ -92,6 +92,7 @@ export function isOfUse({ effect, slots }, { abilities }) {
     case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
     // Whatever strikes a whole crowd needs no fork.
     case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt?.kind);
+    case 'gust': return Boolean(abilities.guard);
     default: return true;
   }
 }

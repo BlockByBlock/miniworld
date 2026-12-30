@@ -72,7 +72,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
-  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'plates', 'thickTimer', 'openerTimer', 'partingWait',
+  'swift', 'changeWait', 'rage', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait',
 ];
 
 export function createCombatState() {
@@ -138,8 +138,13 @@ export function createCombatState() {
 // is a spell from a moment ago, going off again by itself.
 export function createCombat({
   getState, getKit, renewKit = () => {}, getGear, getLevel, giftOf = () => 0, difficulties, listEnemies, listGone = () => [], canReach,
-  positionOf, launch, companionHost, placeCompanion, field, emit,
+  positionOf, launch, companionHost, placeCompanion, field: ground, emit,
 }) {
+  // Nothing moves somebody with a spike through them.
+  const field = {
+    ...ground,
+    pushEnemy: (enemy, dx, dz) => { if (!enemy.impaled) ground.pushEnemy(enemy, dx, dz); },
+  };
   // The enemy the hero last struck. Strikers go for it first.
   let focus = null;
 
@@ -268,10 +273,10 @@ export function createCombat({
     return (1 + swift) * (1 + (getKit().form?.speedPct ?? 0)) * (playerBuffTimer > 0 ? WARD_SPEED_MULT : 1) * (combat.snared > 0 ? SNARED_PACE : 1);
   }
 
-  // Swings reach through the whole room in the shape some ultimates give the hero.
-  // Whoever is to be swallowed has to be near, though.
+  // Swings reach through the whole room in the shape some ultimates give the hero. For
+  // some of them an enemy has to be near, though.
   const rangeFor = (slot, ability = abilityFor(slot)) => (
-    slot === 'attack' && ultimate.form() && ability.kind !== 'devour' ? ACROSS_THE_ROOM : ability.range + styles.reachOf(ability));
+    slot === 'attack' && ultimate.form() && !ultimate.form().single && ability.kind !== 'impale' ? ACROSS_THE_ROOM : ability.range + styles.reachOf(ability));
 
   // How close an enemy has to be for an ability, or null when that never matters.
   function reachFor(slot) {
@@ -367,7 +372,7 @@ export function createCombat({
           countSwing(target);
           ringKnell(cast, target);
         }
-        ultimate.sweep(facing(target));
+        ultimate.sweep(facing(target), target);
       }
       if (isTorpedo) styles.sendTorpedo(cast, target);
       else styles.use(cast, target);
@@ -576,7 +581,7 @@ export function createCombat({
   // What comes with every blow of key 1, whatever it does.
   function countBlow(cast, target) {
     countSwing(target);
-    ultimate.sweep(facing(target));
+    ultimate.sweep(facing(target), target);
     if (!target.dead) ringKnell(cast, target);
   }
 
@@ -770,7 +775,7 @@ export function createCombat({
 
   function snare(seconds, info = {}) {
     const { combat, playerBuffTimer } = getState();
-    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || combat.plates > 0 || styles.isInFront(info)) return;
+    if (playerBuffTimer > 0 || combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     styles.letGo({ isThrown: true });
     emit('snared', { seconds });
@@ -1036,7 +1041,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1104,7 +1109,7 @@ export function createCombat({
     if (heard.length > 0) return heard;
     const reach = styles.guardReach();
     if (reach > 0 && others.some((companion) => distanceTo(enemy, companion) <= reach)) return others;
-    return ['hero', ...others];
+    return styles.isUnseen(enemy) ? others : ['hero', ...others];
   }
 
   // `victim` is 'hero' or a companion. `info.attacker` is the enemy who struck.

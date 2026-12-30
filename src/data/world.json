@@ -4791,21 +4791,16 @@
               "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
               "style": {
                 "name": "T. rex",
-                "text": "Big Bite, Big Bite, Devour. Every bite goes through the whole room as well. Devour swallows an ordinary enemy whole, and keeps you a T. rex {moves.devour.seconds} seconds longer, up to 18 in all. Champions and bosses take a huge bite instead, for {moves.devour.wardenDamage} damage.",
+                "text": "Big Bite, Devour. A Big Bite tears a huge piece out of one enemy, for {moves.chomp.damage} damage. Devour swallows an ordinary enemy whole, and keeps you a T. rex {moves.devour.seconds} seconds longer, up to 18 in all. Champions and bosses take a huge bite instead, for {moves.devour.wardenDamage} damage.",
                 "moves": {
-                  "chomp1": {
+                  "chomp": {
                     "at": 1, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
-                    "color": "#ff9a5a", "cooldown": 0.7, "range": 3.6, "windup": 0.3, "recovery": 0.62,
-                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 38, "wardenDamage": 14
-                  },
-                  "chomp2": {
-                    "at": 2, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
-                    "color": "#ff9a5a", "cooldown": 0.7, "range": 3.6, "windup": 0.3, "recovery": 0.62,
-                    "clip": "attack", "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 38, "wardenDamage": 14
+                    "color": "#ff9a5a", "cooldown": 0.7, "range": 5, "windup": 0.3, "recovery": 0.62, "clip": "attack",
+                    "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 110, "wardenDamage": 18
                   },
                   "devour": {
-                    "at": 3, "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
-                    "wardenDamage": 36, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
+                    "at": 2, "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
+                    "wardenDamage": 32, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
                     "clip": "attack", "clipSpeed": 1, "sound": "devour"
                   }
                 }
@@ -4957,9 +4952,9 @@
               "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
               "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
               "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
-              "form": { "seconds": 12, "every": 0.8, "size": 1, "longest": 18 },
+              "form": { "seconds": 12, "every": 0.8, "size": 1, "longest": 18, "single": true },
               "again": { "after": 0.1, "pct": 0.3 }, "stun": { "seconds": 0.3, "warden": 0.1 },
-              "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. No boss is safe from you, and every bite goes through the whole room as well. One last roar shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+              "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. You go from one enemy to the next, swallow the ordinary ones whole, and tear big pieces out of bosses. One last roar shakes the whole room at the end."
             },
             "skills": []
           },
@@ -4969,40 +4964,34 @@
               "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
               "style": {
                 "name": "Stegosaurus",
-                "text": "Every swing of your spiked tail hits the whole room, and everyone in front of you for {moves.tail.damage} more damage.",
+                "text": "Spiked Tail, Spiked Tail, Impale. Your tail hits the whole room for {moves.tail1.damage} damage. Impale drives a spike through one enemy for {moves.impale.damage}, stops its spell, and stuns it for {moves.impale.stun.seconds} seconds. After that it stays pinned to its spot until it dies. Champions and bosses only take the damage.",
                 "moves": {
-                  "tail": {
+                  "tail1": {
                     "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
                     "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
-                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 200, "damage": 50,
+                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
                     "wardenDamage": 9
+                  },
+                  "tail2": {
+                    "at": 2, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
+                    "wardenDamage": 9
+                  },
+                  "impale": {
+                    "at": 3, "name": "Impale", "kind": "impale", "icon": "impale", "color": "#ff9a6a", "damage": 90,
+                    "wardenDamage": 40, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
+                    "range": 9, "windup": 0.34, "recovery": 0.8, "clip": "attack", "clipSpeed": 1.1, "sound": "impale"
                   }
                 }
               },
               "abilities": {
                 "interrupt": {
-                  "name": "Tail Hammer", "short": "Hammer", "kind": "burst", "icon": "tailHammer", "color": "#ffd08a",
-                  "description": "Your spiked tail crashes down, and the shock runs all the way around you. It deals {damage} damage, stuns everyone for {stun.seconds} seconds, and stops their spells.",
-                  "damage": 70, "wardenDamage": 20, "radius": 9, "interrupts": true,
-                  "stun": { "seconds": 3, "warden": 0.8 }, "cooldown": 8, "range": 0, "windup": 0.3, "recovery": 0.7,
-                  "clip": "attack", "clipSpeed": 1, "sound": "tail-hammer"
-                },
-                "guard": {
-                  "name": "Hard Plates", "short": "Plates", "kind": "plates", "icon": "hardPlates", "color": "#e8c890",
-                  "description": "For {seconds} seconds you take {armorPct%} less damage, and every blow, arrow, and spell comes back {reflect} times as hard at whoever dealt it. Nothing can stop you meanwhile.",
-                  "seconds": 5, "armorPct": 0.5, "reflect": 3, "cooldown": 11, "range": 0, "windup": 0.12,
-                  "recovery": 0.4, "clip": "idle", "clipSpeed": 1, "sound": "hard-plates"
-                },
-                "signature": {
-                  "name": "Skewer", "kind": "skewer", "icon": "skewer", "color": "#ff9a6a",
-                  "description": "You run an enemy through with your tail for {damage} damage and throw it into the others. Everyone it hits takes {crash.damage} and stays down for {crash.stun.seconds} seconds. Then everyone comes for you. Bosses are too heavy to throw.",
-                  "damage": 90, "wardenDamage": 40,
-                  "crash": {
-                    "damage": 60, "wardenDamage": 12, "radius": 4.2, "width": 2.6,
-                    "stun": { "seconds": 2.4, "warden": 0.4 }
-                  },
-                  "lure": { "seconds": 7 }, "cooldown": 7, "range": 7, "windup": 0.34, "recovery": 0.8,
-                  "clip": "attack", "clipSpeed": 1.1, "sound": "skewer"
+                  "name": "Blood Plates", "short": "Plates", "kind": "plates", "icon": "bloodPlates",
+                  "color": "#ff6a5a",
+                  "description": "For {seconds} seconds you take {armorPct%} less damage and get {healPct%} of your vitality back every second. Ordinary enemies lose sight of you and do not attack. It goes on when you change back.",
+                  "seconds": 20, "armorPct": 0.5, "healPct": 0.03, "cooldown": 25, "range": 0, "windup": 0.12,
+                  "recovery": 0.4, "clip": "idle", "clipSpeed": 1, "sound": "blood-plates"
                 }
               },
               "traits": [

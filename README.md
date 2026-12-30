@@ -93,7 +93,7 @@ have animals to turn into:
 | Branch | First animal, one point | Ancient animal, an egg of 16 points | Ultimate, a level after the egg hatched |
 | --- | --- | --- | --- |
 | Predator | Key `6`, wolf: best alone, and against bosses | Key `8`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
-| Guardian | Key `7`, bull: goes for one enemy, and fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: holds a whole room, and outlasts a boss |
+| Guardian | Key `7`, bull: goes for one enemy, and fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
 
 A key turns you into its animal, and the same key turns you back. Each animal has a health of its
 own, far more than the human's. One that falls leaves you on two feet, as healthy as you were
@@ -102,7 +102,7 @@ gives an animal as much as it gives a human. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
 on two feet goes on under an animal, too, such as the Healing Grove, which only a human can plant.
 So do the passives of the third branch, Nature. An animal has two keys: `1`, with a stronger
-blow every third time, and `2` for a skill of its own.
+blow every third time (every second for the T. rex), and `2` for a skill of its own.
 Animals run 10 to 40% faster than you, and grow stronger with your level.
 
 With the first animal of a branch you find an egg. Every point you

@@ -152,14 +152,17 @@ for (const { heroId, ultimate } of EVERY) {
     play(fight, state.combat.ultimate?.extra ?? 0);
     assert.equal(state.combat.ultimate, null, 'over');
     assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
-    assert.deepEqual([enemies.front.dead, enemies.back.dead], [true, true], 'the ordinary ones');
+    // One that goes for a single enemy at a time reaches the others only with its last act.
+    const all = ability.form?.single ? ability.again.pct : 1;
+    assert.deepEqual([enemies.front.dead, enemies.back.dead], all < 1 ? [false, false] : [true, true], 'the ordinary ones');
     // Wounds, and a hero who keeps swinging, take a little more.
     const { great } = heroes.roster[heroId].tree.find((branch) => branch.ultimate === ultimate);
     const kings = great?.traits?.find(({ passives }) => passives.kingSlayer)?.passives.kingSlayer.pct ?? 0;
     for (const kind of ['tough', 'boss']) {
       // Some bite bosses harder with every swing.
-      const share = lost(enemies[kind]) / enemies[kind].maxHp / (kind === 'boss' ? 1 + kings * (1 - (ability.again?.pct ?? 0)) : 1);
-      assert.ok(share >= ability.share[kind] * 0.9 && share <= ability.share[kind] * 1.25, `a ${kind} one lost ${share} instead of ${ability.share[kind]}`);
+      const share = lost(enemies[kind]) / enemies[kind].maxHp / (kind === 'boss' && all === 1 ? 1 + kings * (1 - (ability.again?.pct ?? 0)) : 1);
+      const said = ability.share[kind] * all;
+      assert.ok(share >= said * 0.9 && share <= said * 1.25, `a ${kind} one lost ${share} instead of ${said}`);
     }
   });
 

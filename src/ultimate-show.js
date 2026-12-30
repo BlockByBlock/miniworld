@@ -851,11 +851,11 @@ export function createUltimateShow({
         upheaval(hero, reach, 0x8a6a50);
         quake(1.1);
       },
-      // The jaws come down in front of it, and the floor passes it on to everybody else.
+      // The jaws come down on one of them.
       sweep({ turn, enemies }) {
-        const { hero, reach } = now;
+        const { hero } = now;
         const front = ahead(hero, turn, 3, 0);
-        shockwave(front, reach, 0xffc890, 0x9a3c10, { height: 1.3, life: 0.45, alpha: 0.7 });
+        shockwave(enemies[0] ?? front, 3.6, 0xffc890, 0x9a3c10, { height: 1.3, life: 0.45, alpha: 0.7 });
         for (const side of [0, Math.PI]) sprite({ tile: TILE.crescent, ...at(front, 1.1), life: 0.28, size: 2.4, end: 4.6, turn: side, color: 0xffffff, fade: 0xff7a34 });
         for (const enemy of enemies) show.hugeBite(enemy, 1.4);
         rocks(front, 12, { speed: 7, lift: 6, size: 0.24, color: 0x8a6a50 });
