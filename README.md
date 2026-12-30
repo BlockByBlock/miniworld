@@ -125,8 +125,8 @@ you close the tree.
 
 At level 13, a branch with 8 points in it unlocks its ultimate on key `R`, with its bar
 already full. If more than one branch is that far, you say which. It costs nothing, stays for
-the run, and closes the other two. Its bar fills again by dealing and taking damage, about
-once in three fights, and stays full until you need it. It kills ordinary enemies, takes half the
+the run, and closes the other two. Its bar fills again by dealing and taking damage, over
+two or three rooms, and stays full until you need it. It kills ordinary enemies, takes half the
 health of big ones, and a fifth of a boss's.
 
 Enemies attack whoever is closest, so the Beastmaster's beasts can hold them; a fallen

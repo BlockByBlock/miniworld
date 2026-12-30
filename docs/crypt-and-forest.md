@@ -154,12 +154,12 @@ has one of the skills it names.
 Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
 in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
 With one open it unlocks by itself once the room is quiet; with more, the player says which.
-Its bar starts full. After that about three fights fill it again, whichever hero it is: `charge` in
-`world.json` has the share that a whole ordinary enemy, a big one, a boss, and all of the hero's
-own health are worth. Unlocked, it goes off once for show, which hurts nobody. `share` in its data says how
+Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
 much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
-like in `src/ultimate-show.js`.
+like in `src/ultimate-show.js`. About three fights fill the bar again, whichever hero it is:
+`charge` in `world.json` has the share that a whole ordinary enemy, a big one, a boss, and all
+of the hero's own health are worth.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
 the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first,
