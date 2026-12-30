@@ -24,6 +24,8 @@ export function freezePose({
     geometry.setAttribute('position', new THREE.BufferAttribute(corners, 3));
     geometry.setIndex(part.geometry.index?.clone() ?? null);
     geometry.computeVertexNormals();
+    // What it is painted with tells one part from another.
+    geometry.name = part.material.name;
     parts.push(geometry);
   });
   const boneAt = (name) => new THREE.Matrix4().copy(body.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name)).matrixWorld);

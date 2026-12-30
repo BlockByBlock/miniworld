@@ -36,6 +36,7 @@ import {
   setHtml, setLabel, setShare, setText, setVariable,
 } from './dom.js';
 import { createJob, runAll } from './in-steps.js';
+import { createStoryPicture } from './story-picture.js';
 import { createFrostCages } from './frost-cage.js';
 import {
   actFoe, dressFoe, moveFoeBody, tossFoe,
@@ -63,6 +64,7 @@ import { createKnightProps } from './knight-props.js';
 import { createMageProps } from './mage-props.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
+import { SEA_MODELS, createSeaProps } from './sea-props.js';
 import { createUltimateShow } from './ultimate-show.js';
 import { mergeCharacter } from './character-merge.js';
 import { createDropLabel } from './drop-label.js';
@@ -104,6 +106,7 @@ import {
 import {
   browserStorage,
   clearCheckpoint,
+  hasLostSkills,
   hasOutdatedCheckpoint,
   heroChoiceFromCheckpoint,
   readCheckpoint,
@@ -236,6 +239,7 @@ const minimap = $('#minimap');
 const gateSign = $('#gate-sign');
 const gateSignName = $('#gate-sign-name');
 const bossBar = $('#boss-bar');
+const bossPortrait = $('#boss-portrait');
 const bossName = $('#boss-name');
 const bossFill = $('#boss-fill');
 const bossShield = $('#boss-shield');
@@ -390,6 +394,8 @@ let checkpointPosition = null;
 const MUTED_KEY = 'forgotten-crypt:muted';
 const prefersReducedMotion = !E2E_ENABLED && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 let settings = readSettings(saveStorage, { prefersReducedMotion });
+// Tests count and measure every frame, so none may be left out.
+if (E2E_ENABLED) settings.fpsCap = 'auto';
 let sessionDeedRecord = readDeeds(saveStorage);
 let gpuNoticeDismissed = false;
 const frameCadence = createFrameCadence();
@@ -631,14 +637,11 @@ let noiseTexture = null;
 const shades = {};
 const finishes = {};
 const sceneries = {};
-// What lies outside the village is built a little in every frame, while the hero
-// is still there. One journey at a time: the shore waits for the crypt to be over.
+// What lies outside the village is built behind the loading card, before anyone can take
+// a step. One journey at a time: the shore waits for the crypt to be over.
 let building = null;
 let isBuildingHurried = false;
 const isJourneyReady = () => building?.isReady === true;
-const BUILD_MS_PER_FRAME = 6;
-// Where every frame takes long anyway, a little more hardly shows.
-const BUILD_SHARE = 0.25;
 let seaMaterial = null;
 let townShade = null;
 let townFinish = null;
@@ -657,6 +660,7 @@ let berserkerProps = null;
 let knightProps = null;
 let mageProps = null;
 let huntProps = null;
+let seaProps = null;
 let ultimateProps = null;
 let ultimateShow = null;
 let combatShow = null;
@@ -665,9 +669,11 @@ let hitFlash = null;
 let hostileReticle = null;
 let dialogueTimeout;
 
+const storyPicture = createStoryPicture({ image: loadingArt, input: window });
+
 function setLoading(progress, label) {
   setShare(loadingFill, progress);
-  loadingLabel.textContent = label;
+  setText(loadingLabel, label);
 }
 
 function setToast(message, duration = 2200) {
@@ -1399,7 +1405,7 @@ const tales = createTales({
   hero: () => player,
   glint: (spot) => spellShow.glinted(spot),
   say({ name, kind, gift, told }, line) {
-    showDialogue(name, line, 3000 + line.length * 55);
+    showDialogue(name, line, 3000 + line.length * 55, [], { note: kind === 'note' });
     if (kind === 'note') playSfx('pickup');
     if (!gift || told > 0) return;
     playSfx('earned');
@@ -1442,12 +1448,13 @@ function buildVillage() {
   knightProps = createKnightProps({ parent: combatFxRoot, noise: noiseTexture });
   mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
+  seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
   ultimateProps = createUltimateProps(noiseTexture);
   ultimateShow = createUltimateShow({
-    fx: spellFx, props: ultimateProps, wolves: ghostPack, show: spellShow,
+    fx: spellFx, props: ultimateProps, wolves: ghostPack, sea: seaProps, show: spellShow,
     flash: flashRoom, shake: addCameraFeedback, playSfx, isReducedMotion: () => settings.reducedMotion,
   });
   combatShow = createCombatShow({
@@ -1456,6 +1463,7 @@ function buildVillage() {
     light: { ...knightProps, isGiant: () => state.combat.giant > 0 },
     magic: mageProps,
     hunt: huntProps,
+    sea: seaProps,
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -1543,16 +1551,26 @@ const JOURNEY_WORK = {
 };
 const JOURNEY_ASSETS = { crypt: cryptAssets, shore: shoreAssets, ravenrest: ravenrestAssets };
 
+// The parts of building a journey: what the card says, and how much is done by the end.
+const BUILD_PARTS = {
+  models: { share: 0.4 },
+  rooms: { label: 'Laying the stones', share: 0.65 },
+  folk: { label: 'Waking whoever waits there', share: 0.8 },
+  light: { label: 'Lighting the lamps', share: 1 },
+};
+
 function* buildJourney(journey) {
   const zones = MAP.zones.filter(isOnJourney(journey));
+  yield BUILD_PARTS.models;
   yield* loadModels(JOURNEY_ASSETS[journey](WORLD_DATA));
+  yield BUILD_PARTS.rooms;
   cryptParticles = createCryptParticles(dungeonScene, zones.filter(({ id }) => ROOM_IDS.has(id)));
   yield* JOURNEY_WORK[journey]();
   cryptParticles.finalize();
   cryptParticles.setVisible(!settings.reducedMotion);
   yield;
   buildChests(journey);
-  yield;
+  yield BUILD_PARTS.folk;
   tales.build(WORLD_DATA.tales.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey));
   for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
@@ -1565,10 +1583,13 @@ function* buildJourney(journey) {
     const { scene, animations } = assets.get('bull');
     huntProps.buildHerd({ scene, clip: animations.find(({ name }) => name === 'Gallop') });
     yield;
+    seaProps.buildAnimals(Object.fromEntries(Object.entries(SEA_MODELS).map(([kind, key]) => [kind, assets.get(key)])));
+    yield;
   }
   areAllCompanionsBuilt = true;
   yield* buildFoes(journey);
   refreshStrength();
+  yield BUILD_PARTS.light;
   for (const region of JOURNEY_REGIONS[journey]) {
     const roots = zonesIn(region, MAP.zones).map(({ id }) => zoneRenderGroups.get(id));
     if (!sceneries[region].castsNoShade) roots.push(sceneries[region].group);
@@ -1579,8 +1600,20 @@ function* buildJourney(journey) {
 }
 
 function startBuilding(journey) {
-  const job = createJob(buildJourney(journey), { onStep: diagnostics?.noteBuildStep });
-  const work = { journey, job, isReady: false, done: job.done.then(() => { work.isReady = true; }) };
+  // How far it is, from 0 to 1. Nobody knows how many steps a part takes, so each of them
+  // comes a little closer to its end.
+  const progress = { share: 0, part: BUILD_PARTS.models, onChange: null };
+  const job = createJob(buildJourney(journey), {
+    onStep(milliseconds, value) {
+      diagnostics?.noteBuildStep(milliseconds);
+      if (value?.share) {
+        progress.share = value === BUILD_PARTS.models ? 0 : progress.part.share;
+        progress.part = value;
+      } else progress.share += (progress.part.share - progress.share) * 0.04;
+      progress.onChange?.(progress);
+    },
+  });
+  const work = { journey, job, progress, isReady: false, done: job.done.then(() => { work.isReady = true; }) };
   // Whoever waits for it hears that it failed.
   work.done.catch(() => {});
   building = work;
@@ -1674,7 +1707,7 @@ const NPC_PORTRAITS = {
   'Tinker Vale': '/assets/npcs/vale.webp',
 };
 
-function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false } = {}) {
+function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false, note = false } = {}) {
   // Nobody is there to talk any more.
   if (isAwaitingJourney) return;
   const portrait = NPC_PORTRAITS[npcName];
@@ -1684,13 +1717,17 @@ function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = fa
   } else {
     dialoguePortrait.classList.add('is-hidden');
   }
-  if (chart) {
-    showPicture(dialogueChart, '/assets/scenes/chart.webp');
+  const picture = chart ? '/assets/scenes/chart.webp' : note ? '/assets/scenes/torn-note.webp' : null;
+  if (picture) {
+    showPicture(dialogueChart, picture);
+    dialogueChart.alt = chart
+      ? "Wren's chart marking the Old Harbor and a split crown"
+      : "Wren's torn parchment note with a wax seal and a ripped sketch of a crown";
     dialogueChart.classList.remove('is-hidden');
   } else {
     dialogueChart.classList.add('is-hidden');
   }
-  dialogueCard.classList.toggle('has-chart', chart);
+  dialogueCard.classList.toggle('has-chart', Boolean(picture));
   dialogueName.textContent = npcName;
   dialogueCopy.textContent = copy;
   if (dialogueActions) {
@@ -1736,9 +1773,11 @@ function updateModeUi() {
 
 const npcInReach = () => whoAnswers(townNpcs.filter((npc) => isInVillage(npc, state)), (npc) => player.root.position.distanceTo(npc.root.position), storyRole(state));
 
-// Nothing else happens meanwhile, so all the time goes into what comes next.
-async function hurryJourney() {
+// Nothing else happens meanwhile, so all the time goes into what comes next. The card goes
+// on `from` as far as it has come.
+async function hurryJourney(from, label) {
   isBuildingHurried = true;
+  building.progress.onChange = ({ share, part }) => setLoading(from + (1 - from) * share, part.label ?? label);
   try {
     await building.job.finish();
     await building.done;
@@ -1763,43 +1802,69 @@ function showPicture(image, src) {
   image.src = src;
 }
 
+// Back in the village, while the coast road is being built.
+const HOME_AGAIN = { eyebrow: 'THE ROAD HOME', title: 'Back to Ravenrest…', label: 'Walking up the hill', art: '/assets/scenes/ravenrest.webp' };
+
 function showDeparture(progress, { eyebrow, title, art }, label) {
-  showPicture(loadingArt, art);
+  storyPicture.show(art);
   loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
   loadingScreen.querySelector('h2').textContent = title;
   setLoading(progress, label);
 }
 
-// Whoever wants to leave before the way is done waits for the rest of it.
-async function waitForJourney() {
+// Tests look at pictures only if they ask for it, see tests/browser/village.test.mjs.
+const showsPictures = () => !diagnostics || pageParams.has('pictures');
+
+// The game is back once there is something to see, or it would come back black.
+function uncoverGame() {
+  frameWatchers.push(() => {
+    if (isAwaitingJourney) return;
+    loadingScreen.classList.add('is-hidden');
+    canvas.style.visibility = '';
+  });
+}
+
+// Builds the next journey behind a picture, stays there until that has been seen, and
+// then goes on with `then`.
+async function waitForJourney(departure, then) {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
-  const departure = DEPARTURES[state.chapter];
   window.clearTimeout(dialogueTimeout);
   dialogueCard.classList.add('is-hidden');
-  showDeparture(0.6, departure, departure.label);
+  clearInputState();
+  showDeparture(0.05, departure, departure.label);
   loadingScreen.classList.remove('is-hidden');
   canvas.style.visibility = 'hidden';
   try {
-    await hurryJourney();
+    if (!isJourneyReady()) await hurryJourney(0.05, departure.label);
   } catch (error) {
-    // start() writes it down when it was the first journey that failed.
-    if (state.chapter !== 'crypt') console.error(error);
+    console.error(error);
     showLoadingFailure();
     return;
   }
+  await seePicture();
   isAwaitingJourney = false;
-  loadingScreen.classList.add('is-hidden');
-  canvas.style.visibility = '';
-  enterDungeon();
+  then();
+  uncoverGame();
 }
 
-function enterDungeon(checkpoint = null) {
+async function seePicture() {
+  if (!showsPictures()) return;
+  setLoading(1, 'Ready. Press any key or tap to go on.');
+  loadingScreen.classList.add('is-ready');
+  await storyPicture.stay();
+  loadingScreen.classList.remove('is-ready');
+}
+
+// Everyone gets to see where they are going, and by then the way is built.
+function enterDungeon() {
   if (!canPlay() || state.mode === 'dungeon' || state.chapter === 'home') return;
-  if (!isJourneyReady() || isAwaitingJourney) {
-    waitForJourney();
-    return;
-  }
+  if (isJourneyReady() && !showsPictures()) arriveInDungeon();
+  else waitForJourney(DEPARTURES[state.chapter], arriveInDungeon);
+}
+
+function arriveInDungeon(checkpoint = null) {
+  if (!canPlay() || state.mode === 'dungeon') return;
   window.clearTimeout(trailTimeout);
   trailTimeout = null;
   clearClickMove();
@@ -1858,7 +1923,7 @@ function enterDungeon(checkpoint = null) {
   updateCastBar();
   updateMinimap(0, true);
   if (checkpoint) {
-    setToast(`Resumed in ${ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt'}.`, 2600);
+    sayResumed(checkpoint, ZONE_BY_ID.get(state.currentRoomId)?.label ?? 'the crypt');
   } else if (state.chapter === 'shore') {
     showDialogue('Guard Elin', `Wren swore they would come back, ${kit.hero.name}. Find out why they never did.`, 5000);
     setToast('The coast road leads down to Saltgrave Shore.', 2600);
@@ -1929,11 +1994,22 @@ function comeHome() {
     enterDungeon();
     return;
   }
-  playSfx('earned');
-  setToast(state.chapter === 'home'
-    ? 'Morning in Ravenrest. Nothing walks, and Wren is waiting by the arch gate.'
-    : 'Ravenrest! The Warden is dead. So why are the dead still walking?', 5200);
   saveCheckpoint();
+  if (state.chapter === 'home') {
+    playSfx('earned');
+    setToast('Morning in Ravenrest. Nothing walks, and Wren is waiting by the arch gate.', 5200);
+    return;
+  }
+  waitForJourney(HOME_AGAIN, () => {
+    playSfx('earned');
+    setToast('Ravenrest! The Warden is dead. So why are the dead still walking?', 5200);
+  });
+}
+
+// Whoever had skills that are no longer there hears why they have points again.
+function sayResumed(checkpoint, place) {
+  if (hasLostSkills(checkpoint, WORLD_DATA)) setToast(`Resumed in ${place}. Some of your skills are gone from the game, and you have their points back. Press K to spend them.`, 6500);
+  else setToast(`Resumed in ${place}.`, 2600);
 }
 
 function resumeInVillage(checkpoint) {
@@ -1943,7 +2019,7 @@ function resumeInVillage(checkpoint) {
   state.discoveredRooms = new Set(checkpoint.discoveredRooms);
   applyRunProgress(checkpoint);
   standInVillage();
-  setToast('Resumed in Ravenrest.', 2600);
+  sayResumed(checkpoint, 'Ravenrest');
 }
 
 // In the village in the middle of a run.
@@ -2400,7 +2476,6 @@ function updateHealthUi() {
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
     ['bow', kit.abilities.skill3?.name ?? '', 'is-light'],
-    ['gust', kit.passives.tailwind ? 'Gust' : '', 'is-speed'],
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
     ['shell', 'Block of Ice', 'is-frozen'],
@@ -2411,6 +2486,7 @@ function updateHealthUi() {
     ['MADNESS', effect.mad?.left ?? 0],
     ['FASTER', effect.tempo],
     ['STONES', effect.stones],
+    ['CHARGES', effect.charges],
     ['AXES OUT', effect.axes.length],
     ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
     ['TIME STOLEN', effect.thieved],
@@ -2452,12 +2528,12 @@ const STATUS_CHIPS = [
 
 // What the hero has left on an enemy.
 function statusChips(enemy) {
-  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen']].filter(([, count]) => count > 0)
+  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen']].filter(([, count]) => count > 0)
     .map(([label, count, className]) => `<span class="status-chip ${className}">${label} ×${count}</span>`);
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
-  if (exposed > 0) chips.push(`<span class="status-chip is-danger">TAKES +${Math.round(exposed * 100)}%</span>`);
+  if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
   if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
   return [...counted, ...chips];
 }
@@ -2924,6 +3000,11 @@ const DEFEATS = {
   shore: { title: 'The sea keeps you', last: 'The tide comes in.' },
   ravenrest: { title: 'Ravenrest falls', last: 'The last window goes dark.' },
 };
+const DEFEAT_ART = {
+  crypt: '/assets/scenes/defeat-crypt.webp',
+  shore: '/assets/scenes/defeat-shore.webp',
+  ravenrest: '/assets/scenes/defeat-ravenrest.webp',
+};
 const OUTCOMES = [
   {
     when: () => state.finished,
@@ -3282,6 +3363,7 @@ function updateLastingEffects(delta) {
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.mad) spellShow.mad(position);
+  if (effect.charges > 0) spellShow.electrified(position, effect.charges);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
@@ -3304,9 +3386,9 @@ function updateLastingEffects(delta) {
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
-    if (enemy.awake && kit.passives.headwind) spellShow.windInTheFace(position, enemy.root.position);
     if (enemy.rootTimer > 0) spellShow.heldFast(enemy.root.position);
-    if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
+    if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
+    else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
@@ -3394,6 +3476,7 @@ function stopHeroAction() {
   knightProps.clear();
   mageProps.clear();
   huntProps.clear();
+  seaProps.clear();
   wearIron(player, false);
   player.glide = null;
   stopWhirl();
@@ -3415,7 +3498,7 @@ function updateAbilityVisuals(delta) {
   updateWhirl(delta);
   updateHop(delta);
   ghostPack.update(delta, spellShow.haunted);
-  ultimateShow.update(delta);
+  ultimateShow.update(delta, state.combat.ultimate?.middle);
   growToward(player.root, sizeOfHero(), delta);
   berserkerProps.setStones(state.combat.stones);
   berserkerProps.update(delta, player.root.position);
@@ -3425,7 +3508,9 @@ function updateAbilityVisuals(delta) {
   });
   huntProps.update(delta, player.root, {
     isBowUp: state.combat.bow > 0,
-    hasHawk: Boolean(kit.passives.hungry || kit.style.moves.dive),
+  });
+  seaProps.update(delta, player.root, {
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
@@ -3442,6 +3527,14 @@ function updateCombatTexts(delta) {
   combatTextPool.update(delta, camera, viewport);
 }
 
+const BOSS_PORTRAITS = {
+  warden: '/assets/bosses/warden.webp',
+  drake: '/assets/bosses/drake.webp',
+  fathom: '/assets/bosses/fathom.webp',
+  captain: '/assets/bosses/captain.webp',
+  risenWarden: '/assets/bosses/risenWarden.webp',
+};
+
 let bossShown = null;
 
 // A boss or champion who has seen the hero gets a bar of their own.
@@ -3455,6 +3548,13 @@ function updateBossBar() {
     if (boss) {
       playSfx('growl');
       bossName.textContent = boss.name;
+      const portrait = BOSS_PORTRAITS[boss.profileKey];
+      if (portrait) {
+        showPicture(bossPortrait, portrait);
+        bossPortrait.classList.remove('is-hidden');
+      } else {
+        bossPortrait.classList.add('is-hidden');
+      }
       const { phases = [] } = ENEMY_PROFILES[boss.profileKey];
       // A stripe where each phase begins.
       bossBar.querySelectorAll('i').forEach((mark, index) => {
@@ -3471,6 +3571,7 @@ function updateBossBar() {
     : boss.shield > 0 ? 'Shielded · break it with 2' : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
   setText(bossNote, note);
   bossBar.classList.toggle('is-casting', Boolean(attack?.shapes));
+  bossBar.classList.toggle('is-faint', ultimateShow.isTowering);
 }
 
 // A chest that has not bitten anyone looks like any other chest.
@@ -3525,6 +3626,7 @@ const combat = createCombat({
   getGear: () => gearBonuses,
   getLevel: () => heroProgress().level,
   difficulties: WORLD_DATA.difficulties,
+  listGone: () => behind.foes,
   listEnemies: () => (state.mode === 'dungeon' ? enemies : townDummy ? [townDummy] : []),
   canReach: (enemy) => (state.mode === 'dungeon' ? isEnemyAccessible(enemy) : enemy === townDummy),
   positionOf,
@@ -3606,7 +3708,7 @@ const COMBAT_EFFECTS = {
     const { ability } = details;
     // Whoever has used it for real has seen it.
     rehearsalWaits = false;
-    ultimateShow.begin(details, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
+    ultimateShow.begin({ ...details, sharkSize: combat.sharkSize() }, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
     moodLighting.cast(ultimateShow.light);
     spawnCombatText(player.root.position, ability.name.toUpperCase(), ability.color, player.height + 1.4, 'ultimate');
   },
@@ -4679,7 +4781,8 @@ function finishRun(success) {
     ['Attacks Dodged', stats.attacksDodged],
   ]);
   if (success) {
-    if (!endArt.getAttribute('src')) endArt.src = '/assets/scenes/dawn.webp';
+    showPicture(endArt, '/assets/scenes/dawn.webp');
+    endArt.alt = 'Morning dawn over Ravenrest with the rejoined crown resting on a mossy stone monument';
     endArt.classList.remove('is-hidden');
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';
     endTitle.textContent = 'The crown is back.';
@@ -4698,7 +4801,9 @@ function finishRun(success) {
     showRecap([]);
     showDeeds(sessionDeedRecord);
   } else {
-    endArt.classList.add('is-hidden');
+    showPicture(endArt, DEFEAT_ART[state.chapter]);
+    endArt.alt = `${DEFEATS[state.chapter].title}: ${DEFEATS[state.chapter].last}`;
+    endArt.classList.remove('is-hidden');
     endEyebrow.textContent = DEFEATS[state.chapter].title.toUpperCase();
     endTitle.textContent = DEFEATS[state.chapter].last;
     endCopy.textContent = checkpoint
@@ -4798,7 +4903,7 @@ async function loadVillageModels() {
   const entries = Object.entries(assetsOf([...VILLAGE_ASSETS]));
   let loadedCount = 0;
   let failed = false;
-  setLoading(0.08, 'Calling the cryptwalker');
+  setLoading(0.05, 'Calling the cryptwalker');
   await Promise.all([loadTextures(), ...entries.map(async ([key, url]) => {
     try {
       assets.set(key, await loader.loadAsync(url));
@@ -4808,7 +4913,7 @@ async function loadVillageModels() {
     }
     loadedCount += 1;
     // After one model fails, start() shows the error; later loads keep it.
-    if (!failed) setLoading(0.08 + (loadedCount / entries.length) * 0.82, `Raising Ravenrest (${loadedCount}/${entries.length})`);
+    if (!failed) setLoading(0.05 + (loadedCount / entries.length) * 0.35, `Raising Ravenrest (${loadedCount}/${entries.length})`);
   })]);
   linkSharedParts(assetsOf([...VILLAGE_ASSETS]));
   for (const { scene: model } of assets.values()) mergeCharacter(model);
@@ -4833,8 +4938,9 @@ function* loadModels(keys) {
   linkSharedParts(ASSETS);
   // Put in their hands before the parts are joined, so arms cost no draw call.
   for (const [holder, weapon, hand] of HELD) if (missing.includes(holder)) attachEquipment(assets.get(holder).scene, weapon, hand);
+  const inParts = new Set(Object.values(SEA_MODELS));
   for (const key of missing) {
-    mergeCharacter(assets.get(key).scene);
+    if (!inParts.has(key)) mergeCharacter(assets.get(key).scene);
     yield;
   }
 }
@@ -4996,11 +5102,14 @@ function updateHoverCursor(clientX, clientY) {
   }
 }
 
+const drawGame = () => renderer.render(state.mode === 'town' ? townScene : dungeonScene, camera);
+// Who waits for the next picture of the game.
+const frameWatchers = [];
+
 function animate() {
   requestAnimationFrame(animate);
   const rawDelta = clock.getDelta();
   if (renderingPaused || isBuildingHurried) return;
-  if (state.loaded && building && !building.isReady) building.job.run(Math.max(BUILD_MS_PER_FRAME, rawDelta * 1000 * BUILD_SHARE));
   const frameMs = frameCadence.advance(rawDelta * 1000, settings.fpsCap);
   if (frameMs === null) return;
   const frameDelta = frameMs / 1000;
@@ -5107,7 +5216,8 @@ function animate() {
       lights: dungeonLights.countLit(),
     });
   }
-  renderer.render(state.mode === 'town' ? townScene : dungeonScene, camera);
+  drawGame();
+  for (const seen of frameWatchers.splice(0)) seen();
 }
 
 window.addEventListener('resize', () => {
@@ -5117,6 +5227,8 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer?.setSize(window.innerWidth, window.innerHeight);
   renderer?.setPixelRatio(rendererPixelRatio());
+  // It is empty now, and with a frame cap the next picture may take a moment.
+  if (state.loaded && !renderingPaused) drawGame();
 });
 window.addEventListener('keydown', onKeyDown, { passive: false });
 window.addEventListener('keyup', onKeyUp);
@@ -5247,9 +5359,15 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
   wardDome.mesh.position.set(0, -100, 0);
   wardDome.mesh.visible = visible;
+}
+
+// Those whose shapes come out of the models of the first journey, after the village has
+// drawn the rest.
+function parkLateEffects(visible) {
+  for (const pool of [knightProps, huntProps, seaProps]) pool.setPrewarmVisible(visible);
 }
 
 function parkFoeEffects(visible) {
@@ -5267,7 +5385,8 @@ warmupCamera.position.set(0, -98, 6);
 warmupCamera.lookAt(0, -100, 0);
 const fullViewport = new THREE.Vector4();
 
-// Draws what is parked into a corner. The next frame covers it.
+// Draws what is parked into a corner. The rest of the canvas is black then, so whoever can
+// see it gets the whole game in the same breath.
 function drawParked(place) {
   renderer.getViewport(fullViewport);
   renderer.setViewport(0, 0, 32, 32);
@@ -5277,6 +5396,7 @@ function drawParked(place) {
   renderer.render(place, warmupCamera);
   renderer.setScissorTest(false);
   renderer.setViewport(fullViewport);
+  if (canvas.style.visibility !== 'hidden') drawGame();
 }
 
 // Everything the village shows, and every effect of the heroes.
@@ -5345,6 +5465,11 @@ function* prepareJourneyGraphics() {
   parkMarker(clickMarkers.meshes.dungeon, false);
   parkFoeEffects(false);
   yield;
+  // The hero is still in the village, and their effects are with them.
+  parkLateEffects(true);
+  drawParked(combatFxRoot.parent);
+  parkLateEffects(false);
+  yield;
 
   const seen = new Set();
   let bytes = 0;
@@ -5390,7 +5515,12 @@ function showLoadingFailure() {
   loadingFill.style.background = '#b5656b';
 }
 
+// How far the card is when the village stands, and the first journey is still to be built.
+const BUILD_FROM = 0.45;
+
 async function start() {
+  // Nothing is worth seeing before the village stands.
+  canvas.style.visibility = 'hidden';
   try {
     initializeRenderer();
   } catch (error) {
@@ -5404,7 +5534,7 @@ async function start() {
   try {
     animate();
     await loadVillageModels();
-    setLoading(0.92, 'Lighting the lanterns');
+    setLoading(0.42, 'Lighting the lanterns');
     buildVillage();
     runAll(townShade.bake(renderer, [townWorldGroup]));
     await prepareVillageGraphics();
@@ -5415,29 +5545,26 @@ async function start() {
       rememberJourneys(savedRun);
     }
     if (state.chapter !== 'home') startBuilding(state.chapter);
-    // Someone in the middle of a journey has nothing to do in the village.
-    if (story && !story.inTown) {
-      const departure = DEPARTURES[state.chapter];
-      showDeparture(0.96, departure, departure.back);
-      await hurryJourney();
-    }
+    // Someone in the middle of a journey goes on there. For everybody else the way is ready
+    // before they take their first step, so nothing is left to do in the village.
+    const isOnTheWay = story && !story.inTown;
+    if (isOnTheWay) showDeparture(BUILD_FROM, DEPARTURES[state.chapter], DEPARTURES[state.chapter].back);
+    if (building) await hurryJourney(BUILD_FROM, isOnTheWay ? DEPARTURES[state.chapter].back : 'Finding the way below');
+    await seePicture();
     state.loaded = true;
     applySettingsEffects();
     updateModeUi();
     updateInterface(0, true);
     refreshGear();
     updateMinimap(0, true);
-    setLoading(1, 'Ravenrest is awake');
-    window.setTimeout(() => { if (!isAwaitingJourney) loadingScreen.classList.add('is-hidden'); }, 420);
     if (story?.inTown) resumeInVillage(savedRun);
-    else if (savedRun) enterDungeon(savedRun);
+    else if (savedRun) arriveInDungeon(savedRun);
     else if (hasOutdatedCheckpoint(saveStorage)) {
       clearCheckpoint(saveStorage);
       setToast('Gear works in a new way, so your last run cannot go on. Your records and your hero are safe.', 6000);
     } else setToast('Find Ranger Rowan by the archery yard, or press K to choose your hero.');
-    window.__villageReady = true;
-    // Tests have no use for a stroll, unless they ask for one.
-    if (building) await (diagnostics && !pageParams.has('stroll') ? hurryJourney() : building.done);
+    uncoverGame();
+    await new Promise((resolve) => { frameWatchers.push(resolve); });
     window.__gameReady = true;
     diagnostics?.publish(true);
   } catch (error) {

@@ -7,7 +7,7 @@ import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs
 import { planRun } from '../src/game/crypt-plan.js';
 import { sceneSave } from '../src/game/scenes.js';
 import {
-  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
+  CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasLostSkills, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
 } from '../src/save-game.js';
 
 function memoryStorage() {
@@ -140,7 +140,7 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'hungry_hawk', 'hungry_hawk', 'second_wolf', 'up_again',
+    'stun_ray', 'stun_ray', 'second_wolf', 'up_again',
   ];
   assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
   assert.deepEqual(
@@ -151,10 +151,10 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   // From before a skill had versions, and when it stood in another row.
   assert.deepEqual(
     heroFor({
-      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'hungry_hawk', 'hungry_hawk', 'hungry_hawk', 'wind_wall', 'headshot'],
+      heroId: 'beastmaster', signatureId: 'stampede', bellRung: true, learned: ['second_bite', 'poison_bolts', 'stun_ray', 'stun_ray', 'stun_ray', 'ray_guard', 'headshot'],
       deadEnemies: fallen('westGate', 'westBurial', 'westOssuary'),
     }),
-    ['beastmaster', ['hungry_hawk', 'hungry_hawk', 'headshot']],
+    ['beastmaster', ['stun_ray', 'stun_ray', 'headshot']],
   );
 });
 
@@ -165,6 +165,22 @@ test('a saved ultimate comes back, unless it is unknown or came too soon', () =>
   for (const change of [{ ultimateId: undefined }, { ultimateId: 'angel' }, { deadEnemies: [] }]) {
     assert.equal(heroChoiceFromCheckpoint({ ...save, ...change }, WORLD_DATA).ultimateId, null);
   }
+});
+
+test('a run with skills of the Stormhawk goes on, and has their points back', () => {
+  const storage = memoryStorage();
+  const flock = ['hungry_hawk', 'hungry_hawk', 'hungry_hawk.shared_catch', 'marked_prey', 'thunder', 'thunder', 'great_tornado'];
+  const save = sceneSave('wardenKeep', { heroId: 'beastmaster' });
+  writeCheckpoint(storage, { ...save, learned: [...flock, 'second_wolf'], ultimateId: 'eyeOfTheStorm' });
+  const read = readCheckpoint(storage, WORLD_DATA);
+  assert.deepEqual([read.roomId, read.deadEnemies], [save.roomId, save.deadEnemies]);
+  assert.equal(hasLostSkills(read, WORLD_DATA), true, 'and is told so');
+  assert.equal(hasLostSkills({ ...read, learned: ['second_wolf', 'stun_ray.wall_to_wall'] }, WORLD_DATA), false);
+  const { heroId, learned, ultimateId } = heroChoiceFromCheckpoint(read, WORLD_DATA);
+  assert.deepEqual([heroId, learned, ultimateId], ['beastmaster', ['second_wolf'], null], 'and the ultimate can be picked again');
+  // The skills that the last hero had are only a suggestion for the next one.
+  storage.setItem('forgotten-crypt:hero', JSON.stringify({ heroId: 'beastmaster', learned: { beastmaster: [...flock, 'headshot'] } }));
+  assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.beastmaster ?? [], ['headshot']);
 });
 
 test('remembers the last hero and the skills of each, and clears retired builds', () => {

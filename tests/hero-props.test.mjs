@@ -1,13 +1,17 @@
 // What a hero wears and throws, and what is left of a place that is behind them.
 import { strict as assert } from 'node:assert';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { createBerserkerProps } from '../src/berserker-props.js';
 import {
   createHitFlashController, installCharacterRimGlow, prepareIron, wearIron, wearOwnCoat,
 } from '../src/character-fx.js';
 import { createDungeonLights } from '../src/dungeon-lights.js';
+import { createSeaProps } from '../src/sea-props.js';
 import { createTorchFx } from '../src/torch-fx.js';
 
 const clothes = () => new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
@@ -87,6 +91,134 @@ test('axes that were cleared away are out of sight at once, and remember nobody'
   assert.ok(parent.children.every(({ visible }) => !visible));
   props.update(0.1, hero);
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
+});
+
+test('the animals of an Aqua Master swim where the fight says, and are gone when it is over', async () => {
+  globalThis.self ??= globalThis;
+  const load = async (name) => {
+    const { buffer, byteOffset, byteLength } = await readFile(new URL(`../public/assets/models/chars/beasts/sea_${name}.glb`, import.meta.url));
+    return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer.slice(byteOffset, byteOffset + byteLength), '');
+  };
+  const [ray, shark, dolphin] = await Promise.all(['manta_ray', 'shark', 'dolphin'].map(load));
+  const parent = new THREE.Group();
+  const props = createSeaProps({ parent, noise: new THREE.Texture() });
+  const hero = new THREE.Group();
+  const swim = (seconds, crew = {}) => {
+    for (let time = 0; time < seconds - 1e-9; time += 0.02) props.update(0.02, hero, { guards: 0, ...crew });
+  };
+  // In the village the models are still on their way.
+  swim(0.1, { guards: 1, guardRadius: 3.5 });
+  props.setPrewarmVisible(true);
+  props.setPrewarmVisible(false);
+  props.clear();
+  props.buildAnimals({ ray, shark, dolphin });
+  const mesh = (name) => parent.getObjectByName(`sea-${name}`);
+  // Now all of them can go to the graphics card, before the first fight.
+  props.setPrewarmVisible(true);
+  assert.ok(parent.children.every(({ count, geometry, visible }) => visible && count === 1 && geometry.attributes.position));
+  props.setPrewarmVisible(false);
+  assert.ok(parent.children.every(({ count, visible }) => !visible && count === 0));
+  for (const name of ['ray', 'shark', 'dolphin']) assert.ok(mesh(name).geometry.index.count > mesh(`${name}Belly`).geometry.index.count, `${name} has a back and a belly`);
+  // The tail of a shark is its narrow end, and it swims the other way.
+  const { array, count } = mesh('shark').geometry.attributes.position;
+  const widest = (isAhead) => Math.max(...Array.from({ length: count }, (_, at) => (Math.abs(array[at * 3 + 2] - (isAhead ? 0.25 : -0.25)) < 0.06 ? Math.abs(array[at * 3]) : 0)));
+  assert.ok(widest(true) > widest(false), 'it looks along z');
+
+  swim(1, { guards: 3, guardRadius: 6 });
+  assert.deepEqual(props.count(), {
+    rays: 3, sharks: 0, dolphins: 0, tridents: 0,
+  });
+  // Along a wall, in a corner, and in a corridor they stay inside, and never jump.
+  const room = { minX: -16, maxX: 16, minZ: -70, maxZ: -50 };
+  const corridor = { minX: -2, maxX: 2, minZ: -50, maxZ: -44 };
+  const where = Array.from({ length: 3 }, () => new THREE.Vector3());
+  const heading = Array.from({ length: 3 }, () => new THREE.Vector3());
+  // Most a ray may move and turn in a frame at 30 frames a second.
+  const watch = (seconds, bounds, step = [0, 0], isSettled = true) => {
+    let [far, turned] = [0, 0];
+    for (let time = 0; time < seconds; time += 1 / 30) {
+      hero.position.x += step[0] / 30;
+      hero.position.z += step[1] / 30;
+      props.update(1 / 30, hero, { guards: 3, guardRadius: 6, room: bounds });
+      for (let index = 0; index < 3; index += 1) {
+        const spot = new THREE.Matrix4();
+        parent.getObjectByName('sea-ray').getMatrixAt(index, spot);
+        const now = new THREE.Vector3().setFromMatrixPosition(spot);
+        const ahead = new THREE.Vector3(0, 0, 1).transformDirection(spot);
+        if (time > 0) {
+          far = Math.max(far, now.distanceTo(where[index]));
+          turned = Math.max(turned, ahead.angleTo(heading[index]));
+        }
+        if (isSettled) assert.ok(now.x >= bounds.minX + 0.85 && now.x <= bounds.maxX - 0.85 && now.z >= bounds.minZ + 0.85 && now.z <= bounds.maxZ - 0.85, `a ray at ${now.x.toFixed(2)}, ${now.z.toFixed(2)}`);
+        where[index].copy(now);
+        heading[index].copy(ahead);
+      }
+    }
+    return [far, turned];
+  };
+  for (const [name, bounds, x, z, step] of [
+    ['the corner', room, 15.4, -69.4], ['the wall', room, 15.4, -60], ['along the wall', room, 15.4, -65, [0, 3]], ['a corridor', corridor, 1.4, -47],
+  ]) {
+    props.clear();
+    hero.position.set(x, 0, z);
+    const [far, turned] = watch(4, bounds, step);
+    assert.ok(far < 0.35 && turned < 0.36, `${name}: ${far.toFixed(2)} m and ${turned.toFixed(2)} in a frame`);
+  }
+  // Through a door the walls change at once, and they still do not jump.
+  props.clear();
+  hero.position.set(0, 0, -53);
+  watch(1, room, [0, 3]);
+  assert.ok(watch(1, corridor, [0, 3], false)[0] < 0.55);
+  // A hero with their back to the wall is not in the way.
+  hero.position.set(0, 0, 0);
+  props.clear();
+  swim(1, { guards: 3, guardRadius: 6 });
+  const line = {
+    x0: 0, z0: 0, x1: 0, z1: 9,
+  };
+  const at = new THREE.Vector3();
+  const place = new THREE.Matrix4();
+  const whereIs = (name) => {
+    mesh(name).getMatrixAt(0, place);
+    return at.setFromMatrixPosition(place);
+  };
+  props.shoot({
+    line, seconds: 0.4, width: 2, size: 1,
+  });
+  swim(0.1);
+  const { z } = whereIs('shark');
+  swim(0.1);
+  assert.ok(z > 1 && whereIs('shark').z > z + 1);
+  props.bite({ line, seconds: 0.24, size: 1.9 });
+  props.glide({ line, seconds: 1, width: 3 });
+  props.hover({ comes: 0.5, seconds: 3 });
+  props.strike({
+    x: 1, z: 4, seconds: 0.3, radius: 6,
+  });
+  swim(0.1);
+  assert.deepEqual(props.count(), {
+    rays: 2, sharks: 2, dolphins: 0, tridents: 1,
+  });
+  swim(5);
+  const nobody = {
+    rays: 0, sharks: 0, dolphins: 0, tridents: 0,
+  };
+  assert.deepEqual(props.count(), nobody);
+  // A dolphin comes down on its prey, even if that has moved on, and then it is gone.
+  const target = { root: new THREE.Group(), dead: false };
+  target.root.position.set(0, 0, 6);
+  props.dive({ target, from: { x: 0, z: 0 }, seconds: 0.6 });
+  swim(0.3);
+  assert.ok(whereIs('dolphin').y > 2, 'high over everyone');
+  target.root.position.set(1, 0, 6);
+  swim(0.28);
+  assert.ok(whereIs('dolphin').distanceTo(target.root.position) < 1);
+  swim(0.3);
+  assert.deepEqual(props.count(), nobody);
+  props.hover({ comes: 0.5, seconds: 3 });
+  props.clear();
+  swim(0.02);
+  assert.deepEqual(props.count(), nobody, 'all at once');
 });
 
 test('a place that is behind the hero keeps no flames and no lamps', () => {

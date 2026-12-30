@@ -4,9 +4,9 @@
 
 import { planRun } from './game/crypt-plan.js';
 import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
-import { normalizeHeroChoice } from './game/heroes.js';
+import { heroById, normalizeHeroChoice } from './game/heroes.js';
 import {
-  ULTIMATE_LEVEL, pointsSpent, progressOf, withoutSkill,
+  ULTIMATE_LEVEL, findSkill, pointsSpent, progressOf, withoutSkill,
 } from './game/skill-tree.js';
 import { CHAPTERS, JOURNEYS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
@@ -46,6 +46,12 @@ export function heroChoiceFromCheckpoint({
     choice.learned = withoutSkill(hero, choice.learned, choice.learned.at(-1));
   }
   return choice;
+}
+
+// Whether the run was saved with skills that the game no longer has.
+export function hasLostSkills({ heroId, learned }, { heroes }) {
+  const hero = heroById(heroes, heroId);
+  return Boolean(hero) && Array.isArray(learned) && learned.some((entry) => typeof entry === 'string' && !findSkill(hero, entry));
 }
 
 // How far the story is. Runs saved before there was a shore have none of this,

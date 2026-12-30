@@ -22,7 +22,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 135);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 138);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -417,10 +417,10 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
-    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.roams = 0; }, /roams/],
-    [({ roster }) => { roster.beastmaster.tree[1].ultimate.eye = -1; }, /eye/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.perCharge = 0; }, /perCharge/],
+    [({ roster }) => { roster.beastmaster.tree[1].ultimate.drag = -1; }, /drag/],
     [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
-    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.windWall.pct = 1.2; }, /windWall/],
+    [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.charged.through = 1.2; }, /charged/],
     [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
     [({ roster }) => { delete roster.mage.style; }, /style/],
     [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],

@@ -46,7 +46,16 @@ describe('the whole delve', { concurrency: 2 }, () => {
           fight: ({ roomId }) => (FIGHT_EVERY_ROOM || roomId === 'wardenKeep' ? game.fight() : clear()),
           interact: ({ kind, id }) => (kind === 'chest' ? game.openChest(id) : game.takePassage(id)),
         };
+        // At the end of a road the next place is built behind a card, and nobody can go on
+        // before it is gone. The last step of the forest leads home, for one.
+        const untilOpen = async () => {
+          const card = page.locator('#loading');
+          const giveUp = Date.now() + 60_000;
+          while (await card.isVisible() && Date.now() < giveUp) await game.frames(4);
+          assert.equal(await card.isVisible(), false, 'the card never went away');
+        };
         for (const step of DELVE_STEPS) {
+          await untilOpen();
           // The quick version leaves the champions alone, as a player may.
           if (step.champion && !FIGHT_EVERY_ROOM) continue;
           await play[step.type](step);

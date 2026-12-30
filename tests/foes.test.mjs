@@ -51,7 +51,6 @@ function room(kinds, { hero = { x: 0, z: 0 }, companions = [], traps = [], profi
         if (foe.hp === 0) foe.dead = true;
       },
       snare: (seconds) => events.push({ type: 'snare', seconds }),
-      walkPace: () => 1,
     },
     host: {
       move(foe, dx, dz) {

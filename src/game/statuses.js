@@ -38,6 +38,8 @@ export function clearStatuses(target) {
   target.flames = 0;
   target.cold = 0;
   target.cracks = 0;
+  // Hits by the electric animals of an Aqua Master, since the last explosion.
+  target.shocks = 0;
   // The health it has lost lately, { at, amount }, for whoever can turn back time.
   target.past = [];
   for (const kind of WOUNDS) clearWound(target, kind);

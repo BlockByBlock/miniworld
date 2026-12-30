@@ -9,7 +9,7 @@ import {
 } from '../src/game/skill-tree.js';
 import { POSE_SECONDS, SAFE_SECONDS, secondsOf, timelineOf } from '../src/game/ultimate.js';
 import {
-  arena, foe, heroes, lost,
+  arena, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
 
 const EVERY = Object.entries(heroes.roster).flatMap(([heroId, hero]) => hero.tree.map(({ ultimate }) => ({ heroId, ultimate })));
@@ -163,7 +163,8 @@ for (const { heroId, ultimate } of EVERY) {
     const whole = blows.reduce((sum, { pct }) => sum + pct, 0) + (ultimate.form ? 1 - ultimate.again.pct : 0);
     assert.ok(Math.abs(whole - 1) < 1e-9, `all of it together is ${whole}`);
     assert.equal(blows.at(-1).part, ultimate.stop ? 'finale' : 'again');
-    assert.ok(ultimate.share.foe * (1 - (ultimate.again?.pct ?? 0)) >= 1);
+    // But for the shark, which is there to swallow them.
+    assert.ok(ultimate.share.foe * (id === 'jawsOfTheStorm' ? 1 : 1 - (ultimate.again?.pct ?? 0)) >= 1);
   });
 }
 
@@ -236,20 +237,76 @@ test('some ultimates heal, and two of them do not let the hero die', () => {
   }
 });
 
-test('nobody gets into the eye of the storm, and nothing hurts whoever stands in it', () => {
-  const [close, boss] = [foe(0, 1.5, { hp: 1e6, maxHp: 1e6, tough: true }), foe(1, 1, { hp: 1e6, maxHp: 1e6, boss: true })];
-  const fight = arena(having('beastmaster', 'eyeOfTheStorm'), [close, boss]);
+test('Jaws of the Storm drags everyone to the boss, or else into the middle between them', () => {
+  const [left, right] = [foe(-7, 6, { hp: 1e6, maxHp: 1e6, tough: true }), foe(7, 6, { hp: 1e6, maxHp: 1e6, tough: true })];
+  const boss = foe(3, 8, { hp: 1e6, maxHp: 1e6, boss: true });
+  const drag = (enemies) => {
+    const fight = arena(having('beastmaster', 'jawsOfTheStorm'), enemies);
+    fight.state.combat.charge = 1;
+    fight.use('ultimate');
+    play(fight, 3);
+    return fight;
+  };
+  drag([left, right]);
+  for (const { x, z } of [left, right]) assert.ok(Math.hypot(x, z - 6) < 2.1, `${x}, ${z}`);
+  // A boss is too heavy, so the storm goes to them, and after them.
+  Object.assign(left, { x: -7, z: 6 });
+  Object.assign(boss, { x: 3, z: 4 });
+  const { count, events, hero, kit, pass, state } = drag([left, boss]);
+  assert.deepEqual([boss.x, boss.z], [3, 4]);
+  assert.deepEqual(events.find(({ type }) => type === 'ultimate').middle, { x: 3, z: 4 });
+  assert.ok(Math.hypot(left.x - 3, left.z - 4) < 2.1);
+  const middle = () => state.combat.ultimate.middle;
+  boss.x = -3;
+  pass(1);
+  assert.ok(Math.hypot(middle().x + 3, middle().z - 4) < 0.1);
+  // But never out of sight.
+  boss.x = -30;
+  pass(1);
+  assert.ok(Math.abs(Math.hypot(middle().x - hero.x, middle().z - hero.z) - 6) < 0.1);
+  assert.equal(count('ultimate-over'), 0);
+  assert.ok(kit.abilities.ultimate.again, 'and then the jaws close');
+});
+
+test('nobody falls in the storm before the shark comes, and it takes no less for that', () => {
+  const enemies = [foe(-3, 6, { hp: 5, maxHp: 100 }), foe(3, 6, { hp: 100, maxHp: 100 }), foe(0, 9, { hp: 1e4, maxHp: 1e4, boss: true })];
+  const [weak, , boss] = enemies;
+  const fight = arena(having('beastmaster', 'jawsOfTheStorm'), enemies);
+  // Only the storm this time.
+  for (const companion of fight.state.companions) companion.down = true;
   fight.state.combat.charge = 1;
-  const {
-    eye, first, count, every,
-  } = fight.kit.abilities.ultimate;
   fight.use('ultimate');
-  play(fight, first + count * every - 0.5);
-  assert.ok(Math.hypot(close.x, close.z) >= eye - 0.1, 'thrown out');
-  assert.deepEqual([boss.x, boss.z], [1, 1], 'a boss is too heavy');
-  const { playerHp } = fight.state;
-  fight.combat.hurt('hero', 50);
-  assert.equal(fight.state.playerHp, playerHp);
+  const ability = fight.kit.abilities.ultimate;
+  fight.pass(ability.first + (ability.count - 1) * ability.every + ability.again.after - 0.2);
+  assert.equal(weak.hp, 1, 'with the last bit of life');
+  fight.pass(0.4);
+  assert.deepEqual(enemies.map(({ dead }) => Boolean(dead)), [true, true, false]);
+  // All of its share, however little was left of them.
+  const all = fight.events.filter(({ type, enemy }) => type === 'enemy-hit' && enemy === weak).reduce((sum, hit) => sum + hit.amount, 0);
+  assert.ok(Math.abs(all - ability.share.foe * 100) < 5, `${all}`);
+  assert.ok(Math.abs(1e4 - boss.hp - ability.share.boss * 1e4) < 10);
+});
+
+test('nor does anything else that fights for the hero fell them before the shark', () => {
+  // The wolf bites in every one of them.
+  for (const name of ['the wolf', 'stun_ray', 'dolphin_dive', 'dolphin_dive.second_dive', 'ray_guard', 'ray_guard.three_rays', 'overload', 'overload.blackout', 'megalodon.swallowed_whole', 'thunder_trident']) {
+    const learned = name === 'the wolf' ? [] : upTo('beastmaster', name).learned;
+    const enemies = [[-2, 3], [2, 3], [0, 4], [1, 2]].map(([x, z]) => foe(x, z, { hp: 3, maxHp: 100, awake: true }));
+    const fight = arena({ ...having('beastmaster', 'jawsOfTheStorm'), learned }, enemies);
+    fight.state.combat.charge = 1;
+    assert.equal(fight.use('ultimate'), 'used');
+    const ability = fight.kit.abilities.ultimate;
+    const bite = ability.first + (ability.count - 1) * ability.every + ability.again.after;
+    for (let time = 0; time < bite - 0.2; time += 0.05) {
+      // And the hero goes on with key 1.
+      if (fight.state.actionCooldowns.attack <= 0) fight.use('attack', enemies[0]);
+      fight.pass(0.05);
+      assert.ok(enemies.every(({ dead }) => !dead), `${name} felled somebody after ${time.toFixed(2)} seconds`);
+    }
+    fight.pass(0.4);
+    assert.ok(enemies.every(({ dead }) => dead), `${name}: and the shark takes them all`);
+    assert.ok(fight.events.filter(({ type }) => type === 'enemy-killed').every(({ slot }) => slot === 'ultimate'));
+  }
 });
 
 test('an ultimate ends with the room, and goes on when a skill is learned meanwhile', () => {

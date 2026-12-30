@@ -1,10 +1,11 @@
 // How a hero fights with key 1 once a branch has given them a style: a chain of
 // different moves, one after the other. What each hero's moves do, and what they leave
-// behind, is in a file for each hero, such as style-knight.js. combat.js owns the rules
+// behind, is in a file for each hero, such as style-knight.js, and the Beastmaster has two. combat.js owns the rules
 // of a single blow. No THREE, no DOM.
 //
 // All of it lives in state.combat as plain data, so a run can be saved in the middle.
 
+import { createAquaState, createAquaStyles } from './style-aqua.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
@@ -29,12 +30,13 @@ export function createStyleState() {
     ...createKnightState(),
     ...createMageState(),
     ...createBeastmasterState(),
+    ...createAquaState(),
   };
 }
 
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
-//        placeZone, killCount, trophies, raiseBeasts, healBeasts }
+//        placeZone, killCount, raiseBeasts, healBeasts }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -60,7 +62,8 @@ export function createStyles(host) {
   const knight = createKnightStyles(core);
   const mage = createMageStyles(core);
   const beastmaster = createBeastmasterStyles(core);
-  const all = [berserker, knight, mage, beastmaster];
+  const aqua = createAquaStyles(core);
+  const all = [berserker, knight, mage, beastmaster, aqua];
 
   // --- the chain -------------------------------------------------------------------
 
@@ -107,10 +110,10 @@ export function createStyles(host) {
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -137,12 +140,14 @@ export function createStyles(host) {
     ...knight,
     ...mage,
     ...beastmaster,
+    ...aqua,
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - styles.armorPct()), 1),
     comingMove,
     followUp(cast, target) {
       knight.followUp(cast, target);
       mage.followUp(cast, target);
       beastmaster.followUp(cast);
+      aqua.followUp(cast, target);
     },
     forget,
     giveUp,
@@ -163,7 +168,7 @@ export function createStyles(host) {
     },
     moveTaken,
     nextMove,
-    power: () => berserker.power() + knight.power() + mage.power(),
+    power: () => berserker.power() + knight.power() + mage.power() + aqua.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
     rest() {

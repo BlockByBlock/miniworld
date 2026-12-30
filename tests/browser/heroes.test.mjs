@@ -203,12 +203,12 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
   });
 });
 
-test('the last hero is remembered, and a run from an older version ends with an explanation', { timeout: 60_000 }, async () => {
+test('the last hero is remembered, and a run from an older version ends with an explanation', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const chosen = () => page.locator('#hero-button-label').textContent();
-    // Nobody goes below here, so there is no crypt to wait for.
+    // As players get it, with the picture on the card and everything built behind it.
     const load = async () => {
-      await page.waitForFunction(() => window.__villageReady === true);
+      await page.waitForFunction(() => window.__gameReady === true);
       await page.locator('#loading').waitFor({ state: 'hidden' });
     };
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -448,19 +448,19 @@ test('with two branches open, a click unlocks one and the other goes dark', { ti
     }
     assert.match((await game.view()).toast, /the bell gives back/i);
     const learned = await page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), [
-      'second_wolf', 'up_again', 'never_enough', 'hungry_hawk', 'storm_wolf', 'thunder',
+      'second_wolf', 'up_again', 'never_enough', 'stun_ray', 'dolphin_dive', 'overload',
     ].flatMap((id) => [id, id]));
     assert.ok(learned.every(Boolean), `learned ${learned}`);
     await page.keyboard.press('r');
     await game.frames(1);
-    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'eyeOfTheStorm']);
+    assert.deepEqual(await page.locator('[data-unlock]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.unlock)), ['wildHunt', 'jawsOfTheStorm']);
     assert.equal(await page.locator('.ultimate-card.is-dark').count(), 1);
     // It can wait, and key R brings it back.
     await page.locator('.hero-close').click();
     assert.deepEqual([(await game.view()).hero.ultimateId, (await game.view()).hero.screenOpen], [null, false]);
     await game.unlockUltimate({ branches: [1, 0, 2] });
     const { hero, windowRuntimeErrors } = await game.view();
-    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['eyeOfTheStorm', 1]);
+    assert.deepEqual([hero.ultimateId, hero.effects.charge], ['jawsOfTheStorm', 1]);
     await page.keyboard.press('k');
     assert.equal(await page.locator('.skill-ultimate.is-closed').count(), 2);
     assert.deepEqual(windowRuntimeErrors, []);

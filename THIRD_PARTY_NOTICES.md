@@ -19,8 +19,8 @@ are distributed under the Apache License 2.0 by Binomial LLC as part of the
 ## 3D models and particle sprites
 
 The bundled models by Kay Lousberg (KayKit) and Quaternius, including the hero,
-skeleton, weapon, wolf, bull, stag, monster, crab, rock, mushroom, palm, harbor, and
-ship models, the portraits rendered from them, and the camp, beach rock, and
+skeleton, weapon, wolf, bull, stag, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
+ship models, and the camp, beach rock, and
 rowboat models and particle sprites by
 [Kenney](https://kenney.nl) are dedicated
 to the public domain under
@@ -31,12 +31,13 @@ other heroes.
 
 ## Pictures made for this game
 
-The pictures in `public/assets/ultimates/`, `public/assets/scenes/`, and
-`public/assets/npcs/` were made for this game with Gemini Nano Banana
-(`gemini-nano-banana-3`) from text prompts. Those of the ultimates also started from
-pictures of the hero models above, so their heroes resemble the characters that Kay
-Lousberg and Quaternius designed and dedicated to the public domain under CC0 1.0.
-Until it gets one of its own, `eyeOfTheStorm.webp` is a picture taken in the game.
+The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
+`public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`, and
+`public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
+(`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
+key art also started from pictures of the hero and animal models above, so
+their characters resemble those that Kay Lousberg and Quaternius designed and
+dedicated to the public domain under CC0 1.0.
 
 `public/assets/favicon.svg` and `public/assets/vfx/sigils.webp` were drawn for this
 game and contain nothing by anyone else.

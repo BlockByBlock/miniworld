@@ -23,7 +23,7 @@ function createMemoryStorage() {
 test('normalizes settings with safe defaults and respects prefersReducedMotion', () => {
   assert.deepEqual(normalizeSettings(null), DEFAULT_SETTINGS);
   assert.deepEqual(normalizeSettings(null, { prefersReducedMotion: true }), {
-    fpsCap: 'auto',
+    fpsCap: '30',
     reducedMotion: true,
     autoLoot: true,
   });
@@ -50,6 +50,15 @@ test('round-trips settings through storage and tolerates blocked or corrupted st
   assert.doesNotThrow(() => writeSettings(throwingStorage, { fpsCap: '60', reducedMotion: false, autoLoot: true }));
   assert.deepEqual(readSettings(throwingStorage), DEFAULT_SETTINGS);
   assert.deepEqual(readSettings(null), DEFAULT_SETTINGS);
+});
+
+test('a new player starts at 30 FPS, and whoever chose something else keeps it', () => {
+  const storage = createMemoryStorage();
+  assert.equal(readSettings(storage).fpsCap, '30');
+  for (const fpsCap of ['auto', '60']) {
+    writeSettings(storage, { ...DEFAULT_SETTINGS, fpsCap });
+    assert.equal(readSettings(storage).fpsCap, fpsCap);
+  }
 });
 
 test('cycles frame-rate caps cleanly and formats labels', () => {

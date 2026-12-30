@@ -65,21 +65,21 @@ test('every skill can be reached, and its last level is a choice that stands', (
     const path = pathTo(hero, skill.id, VERSION_LEVEL);
     assert.deepEqual(normalizeLearned(hero, path), path, skill.id);
   }
-  const two = ['thunder', 'thunder'];
-  const before = pathTo(hunter, 'thunder').slice(0, -1);
-  const [chain, thunderstorm] = ['thunder.chain_lightning', 'thunder.thunderstorm'];
-  const skill = hunter.tree[1].skills.find(({ id }) => id === 'thunder');
-  assert.deepEqual([nextEntries(['thunder'], skill), nextEntries(two, skill)], [['thunder'], [chain, thunderstorm]]);
+  const two = ['overload', 'overload'];
+  const before = pathTo(hunter, 'overload').slice(0, -1);
+  const [short, blackout] = ['overload.short_fuse', 'overload.blackout'];
+  const skill = hunter.tree[1].skills.find(({ id }) => id === 'overload');
+  assert.deepEqual([nextEntries(['overload'], skill), nextEntries(two, skill)], [['overload'], [short, blackout]]);
   const known = [...before, ...two];
   assert.equal(block([], 99, 'nonsense'), 'unknown-skill');
-  assert.equal(block(known, 99, 'thunder'), 'needs-version');
-  assert.equal(block(known, 99, 'thunder.nonsense'), 'unknown-version');
-  assert.equal(block([...before, 'thunder'], 99, chain), 'unknown-version', 'too early');
-  assert.equal(block(known, 99, chain), null);
-  const full = [...known, chain];
-  assert.equal(versionOf(full, skill).id, 'chain_lightning');
-  assert.deepEqual([block(full, 99, thunderstorm), block(full, 99, 'thunder'), nextCost(full, skill)], ['highest-level', 'highest-level', null]);
-  assert.deepEqual(normalizeLearned(hunter, [...known, 'thunder', thunderstorm, chain]), [...known, thunderstorm]);
+  assert.equal(block(known, 99, 'overload'), 'needs-version');
+  assert.equal(block(known, 99, 'overload.nonsense'), 'unknown-version');
+  assert.equal(block([...before, 'overload'], 99, short), 'unknown-version', 'too early');
+  assert.equal(block(known, 99, short), null);
+  const full = [...known, short];
+  assert.equal(versionOf(full, skill).id, 'short_fuse');
+  assert.deepEqual([block(full, 99, blackout), block(full, 99, 'overload'), nextCost(full, skill)], ['highest-level', 'highest-level', null]);
+  assert.deepEqual(normalizeLearned(hunter, [...known, 'overload', blackout, short]), [...known, blackout]);
 });
 
 test('the last skills of two branches go together', () => {
@@ -144,11 +144,11 @@ test('a skill that improves another one waits for it', () => {
 });
 
 test('taking one level back takes whatever needed it, and nothing else', () => {
-  const learned = ['second_wolf', 'second_wolf', 'up_again', 'the_bull', 'hungry_hawk'];
+  const learned = ['second_wolf', 'second_wolf', 'up_again', 'the_bull', 'stun_ray'];
   const left = withoutSkill(hunter, learned, 'second_wolf');
-  assert.deepEqual(left, ['second_wolf', 'up_again', 'hungry_hawk'], 'the level goes, and what needed the row');
-  assert.deepEqual(withoutSkill(hunter, learned, 'hungry_hawk'), learned.slice(0, -1));
-  assert.deepEqual(normalizeLearned(hunter, ['the_bull', 'stampede', 'hungry_hawk', 'nonsense']), ['hungry_hawk']);
+  assert.deepEqual(left, ['second_wolf', 'up_again', 'stun_ray'], 'the level goes, and what needed the row');
+  assert.deepEqual(withoutSkill(hunter, learned, 'stun_ray'), learned.slice(0, -1));
+  assert.deepEqual(normalizeLearned(hunter, ['the_bull', 'stampede', 'stun_ray', 'nonsense']), ['stun_ray']);
   assert.deepEqual([normalizeLearned(hunter, null), normalizeLearned(hunter, [null, 3])], [[], []]);
 });
 

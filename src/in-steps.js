@@ -1,4 +1,4 @@
-// Long work cut into short steps, so the game goes on while it is being done.
+// Long work cut into short steps, so the page can show how far it is while it is being done.
 // The work is a generator: every `yield` is a place to pause, and yielding a
 // promise waits for it.
 export function createJob(work, { now = () => performance.now(), onStep = null } = {}) {

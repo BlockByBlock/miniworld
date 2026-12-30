@@ -1267,11 +1267,37 @@ kbd {
   top: 132px;
   left: 50%;
   z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   /* Between the cards on both sides. */
   width: min(520px, calc(100vw - 740px));
   text-align: center;
   pointer-events: none;
   transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+
+/* Something huge rises behind it. */
+.boss-bar.is-faint {
+  opacity: 0.12;
+}
+
+.boss-portrait {
+  display: block;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border: 1px solid rgba(240, 206, 146, 0.62);
+  border-radius: 9px;
+  background: #141019;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.58);
+  object-fit: cover;
+}
+
+.boss-bar-body {
+  min-width: 0;
+  flex: 1;
 }
 
 #app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {
@@ -1699,6 +1725,12 @@ kbd {
   color: #8d8a9a;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
+}
+
+/* Now it asks for something, so it has to be read. */
+.loading-card.is-ready p {
+  color: #ebd9b3;
+  font-size: 12px;
 }
 
 .end-card {
@@ -2290,8 +2322,8 @@ kbd {
   flex: none;
   border: 2px solid var(--hero-color);
   border-radius: 50%;
-  background-position: 48% 22%;
-  background-size: 230%;
+  background-position: 50% 35%;
+  background-size: 170%;
 }
 
 .hero-keys {
@@ -3401,6 +3433,11 @@ button.skill-version[aria-disabled='true'] {
     left: 13px;
     width: calc(100vw - 210px);
     transform: none;
+  }
+
+  .boss-portrait {
+    width: 44px;
+    height: 44px;
   }
 
   #app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {

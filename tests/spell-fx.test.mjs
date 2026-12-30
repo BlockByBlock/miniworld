@@ -7,6 +7,14 @@ import { createCombatShow } from '../src/combat-show.js';
 import { createSpellFx } from '../src/spell-fx.js';
 import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
+import { createStrokes } from '../src/spell-strokes.js';
+import { createBerserkerShow } from '../src/berserker-show.js';
+import { createFoeEffects } from '../src/foe-effects.js';
+import { createHuntShow } from '../src/hunt-show.js';
+import { createKnightShow } from '../src/knight-show.js';
+import { createMageShow } from '../src/mage-show.js';
+import { createSeaShow } from '../src/sea-show.js';
+import { createSkillShow } from '../src/skill-show.js';
 import { mergeCharacter } from '../src/character-merge.js';
 import { mergeStatics } from '../src/static-merge.js';
 import { createUltimateShow } from '../src/ultimate-show.js';
@@ -27,10 +35,33 @@ function stage() {
     if (spec.coarseness) assert.ok(Number.isInteger(spec.coarseness), 'a volume with a fraction shows a seam');
   };
   const fx = {
-    sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'),
+    sprite: count('sprites'), chunk: count('chunks'), decal: count('shapes'), volume: count('shapes'), moveEye({ x, z }) { assert.ok(Number.isFinite(x + z)); },
   };
   return { drawn, fx, show: createSpellShow(fx, { flash() {} }) };
 }
+
+test('no two effects share a name, or one of them would never be seen', () => {
+  const { fx } = stage();
+  const strokes = createStrokes(fx);
+  const light = { flash() {} };
+  const { CHARGES, ...skills } = createSkillShow(fx, strokes, { ...light, zones: {} });
+  const parts = [
+    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow].map((create) => create(fx, strokes, light).effects),
+    createFoeEffects(fx, strokes, light), skills,
+  ];
+  const names = parts.flatMap(Object.keys);
+  assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
+});
+
+test('light runs over a hero with Charges, more of it with every one', () => {
+  const glow = (charges) => {
+    const { drawn, show } = stage();
+    for (let time = 0; time < 400; time += 1) show.electrified(origin, charges);
+    return drawn.sprites;
+  };
+  assert.ok(glow(5) > glow(1) * 1.3 && glow(1) > 300);
+  assert.ok(glow(10) <= 800, 'and never so much that it takes the room of other effects');
+});
 
 // Every way to learn every skill, and nothing at all.
 const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
@@ -106,7 +137,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
         const drawing = createCombatShow({
-          show, arms: props, light: props, magic: props, hunt: props,
+          show, arms: props, light: props, magic: props, hunt: props, sea: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
           playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
           grown: () => state.companions.filter(combat.isAlpha),
@@ -119,8 +150,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
-          // Every other time by an arrow.
-          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isMissile: step % 2 === 0 });
+          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
@@ -150,7 +180,7 @@ test('every ultimate fills the room from its first moment to its last, and leave
     for (const { ultimate } of tree) {
       const { drawn, fx, show } = stage();
       const ultimateShow = createUltimateShow({
-        fx, show, props: { start() {}, end() {}, update() {}, clear() {} }, wolves: { pour() {}, lead() {} },
+        fx, show, props: { start() {}, end() {}, update() {}, clear() {} }, wolves: { pour() {}, lead() {} }, sea: { swim() {} },
         flash() {}, shake() {}, playSfx() {}, isReducedMotion: () => false,
       });
       const enemies = [foe(0, 5, { hp: 9e4, maxHp: 9e4, tough: true })];
@@ -177,7 +207,7 @@ test('every ultimate fills the room from its first moment to its last, and leave
       assert.ok(ultimateShow.light && drawn.shapes > 0, `${ultimate.id} begins with something to see`);
       for (let step = 0; step < 20 * 20 && fight.state.combat.ultimate; step += 1) {
         fight.pass(0.05);
-        ultimateShow.update(0.05);
+        ultimateShow.update(0.05, fight.state.combat.ultimate?.middle);
         catchUp();
       }
       assert.ok(blows > 0, `${ultimate.id} strikes with something to see`);

@@ -1,8 +1,8 @@
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
 
-// The village opens first, and the crypt is fetched and built while the hero is
-// on the way to Rowan. The shore comes while the hero is back in between, and the
-// overrun village right after it. So the models come in parts. `npm test` checks that none is missing: neither
+// The village is built first, and then the crypt, both behind the first loading card.
+// The shore comes when the hero is back in between, and the overrun village right after
+// it, each behind a card of its own. So the models come in parts. `npm test` checks that none is missing: neither
 // a model, nor the one its picture is painted on.
 
 // Seen past the fences.
@@ -36,6 +36,8 @@ export const HELD = [
 const COAST = [
   'palmA', 'palmB', 'palmC', 'seaRockA', 'seaRockB', 'seaRockC', 'dock', 'dockBroken', 'cannon', 'anchor', 'hullHouse', 'longboat', 'rowboat', 'sailingShip',
 ];
+// The animals of an Aqua Master, whose clips and shapes sea-props.js bakes.
+const SEA = ['mantaRay', 'shark', 'dolphin'];
 // Beyond the fences of the overrun village, and between them.
 const HOMESTEADS = [
   'townTavern', 'townHomeA', 'townHomeB', 'townChurch', 'townWindmill', 'townFence', 'pineOrange', 'pineYellow', 'deadTree', 'haybale', 'boneA', 'pumpkin', 'openGrave',
@@ -68,7 +70,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, 'chest', 'chestGold']);
+  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...SEA, 'chest', 'chestGold']);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);
