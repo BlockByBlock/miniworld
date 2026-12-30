@@ -931,7 +931,7 @@ kbd {
 }
 
 .gear-shell {
-  width: min(860px, 100%);
+  width: min(760px, 100%);
 }
 
 .gear-shell .hero-header {
@@ -941,7 +941,7 @@ kbd {
 /* The hero in the middle, and what they wear on both sides. */
 .gear-pieces {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr) 184px;
   gap: 12px;
 }
 
@@ -950,6 +950,86 @@ kbd {
   flex-direction: column;
   justify-content: center;
   gap: 12px;
+}
+
+.gear-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--item-color) 45%, transparent);
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--item-color) 22%, #12141f), #12141f 78%);
+  color: var(--item-color);
+  text-align: center;
+}
+
+.gear-tile:hover,
+.gear-tile.is-shown {
+  border-color: var(--item-color);
+}
+
+.gear-tile-picture .item-icon {
+  width: 76px;
+  height: 76px;
+  margin: 8px 0 6px;
+}
+
+/* A sword takes more room than a stone. */
+.gear-tile[data-piece='weapon'] .item-icon {
+  width: 104px;
+  height: 104px;
+  margin-block: 22px 18px;
+}
+
+.gear-tile strong {
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.gear-tile b {
+  color: #fff6e6;
+  font-size: 18px;
+}
+
+.gear-tile.is-empty {
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* Only the outline of what belongs there, and a thin one at this size. */
+.gear-tile.is-empty .item-icon {
+  opacity: 0.8;
+}
+
+.gear-tile.is-empty :is(path, circle) {
+  stroke-width: 0.7;
+}
+
+/* As high for a long text as for a short one, so nothing below it jumps. */
+.gear-detail {
+  min-height: 82px;
+  margin-top: 12px;
+  padding: 10px 16px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.gear-detail .gear-piece {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: 14px;
+}
+
+.gear-detail .gear-piece-head {
+  grid-row: span 2;
+  margin-top: 0;
+}
+
+.gear-detail .gear-piece p {
+  margin: 2px 0 4px;
+  color: #f5efe3;
+  font-size: 15px;
 }
 
 .gear-hero {
@@ -974,36 +1054,8 @@ kbd {
   font-size: 18px;
 }
 
-.gear-pieces .gear-piece {
-  display: flex;
-  flex-direction: column;
-  padding: 14px 16px 16px;
-  border: 1px solid color-mix(in srgb, var(--item-color) 45%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--item-color) 8%, #12141f);
-}
-
-.gear-pieces .gear-piece.is-empty {
-  border-style: dashed;
-}
-
-.gear-pieces .item-icon {
-  width: 38px;
-  height: 38px;
-}
-
-.gear-pieces .gear-piece-title strong {
-  font-size: 17px;
-}
-
-.gear-pieces .gear-piece p {
-  margin: 10px 0 12px;
-  color: #f5efe3;
-  font-size: 15px;
-}
-
 .gear-range {
-  margin-top: auto;
+  display: block;
   color: #a9a3b3;
   font-size: 12px;
   line-height: 1.4;
@@ -1315,14 +1367,6 @@ kbd {
 .combat-text.is-callout {
   font-size: 13px;
   letter-spacing: 0.08em;
-}
-
-/* What the dead say. */
-.combat-text.is-mutter {
-  font-size: 14px;
-  font-style: italic;
-  font-weight: 600;
-  letter-spacing: 0.06em;
 }
 
 .combat-text.is-ultimate {
@@ -3041,14 +3085,44 @@ button.skill.is-ready:hover {
 }
 
 @media (max-width: 760px) {
-  /* One below the other, the hero first. */
+  /* The hero first, and what they wear in rows of three below. */
+  .gear-pieces {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
   .gear-hero {
+    grid-column: 1 / -1;
     order: -1;
     padding: 0 0 8px;
   }
 
   .gear-hero img {
     height: min(170px, 26vh);
+  }
+
+  .gear-side {
+    display: contents;
+  }
+
+  .gear-tile {
+    justify-content: flex-start;
+    padding: 8px 6px 10px;
+  }
+
+  .gear-tile .item-icon,
+  .gear-tile[data-piece='weapon'] .item-icon {
+    width: 56px;
+    height: 56px;
+    margin-block: 8px 6px;
+  }
+
+  .gear-detail {
+    min-height: 144px;
+  }
+
+  .gear-detail .gear-piece {
+    display: block;
   }
 
   .gear-drafts {
@@ -3077,7 +3151,6 @@ button.skill.is-ready:hover {
     height: 110px;
   }
 
-  .gear-pieces,
   .hero-details.has-beasts,
   .ultimate-cards,
   .hero-tree {

@@ -51,7 +51,7 @@ import {
 import { createSpellFx, createWardDome } from './spell-fx.js';
 import { createSkillProps } from './skill-props.js';
 import { createSpellShow } from './spell-show.js';
-import { createMutters, createTales } from './tales.js';
+import { createTales } from './tales.js';
 import { createBladeTrail } from './blade-trail.js';
 import { createGhostPack } from './ghost-pack.js';
 import { createUltimateProps } from './ultimate-props.js';
@@ -1384,13 +1384,6 @@ const tales = createTales({
   },
 });
 
-const mutters = createMutters({
-  foes: enemies,
-  canSpeak: (enemy) => ENEMY_PROFILES[enemy.profileKey].mutters && enemy.awake && !enemy.dead && enemy.frozenTimer <= 0 && isEnemyAccessible(enemy),
-  isCrownTaken: () => isOpened('warden-spoils'),
-  speak: (enemy, words, isLoud) => spawnCombatText(enemy.root.position, words, isLoud ? '#e8a8a0' : '#bcc8dc', enemy.height + 0.5, 'mutter'),
-});
-
 // Ravenrest, the heroes, and everything they can show in front of the practice
 // target. Enough to start playing.
 function buildVillage() {
@@ -2158,7 +2151,6 @@ function updateProgression() {
   areaName.textContent = transition.label;
   updateZoneVisibility(transition.roomId, true);
   foes.enterRoom();
-  mutters.enterRoom();
   foeShow.clear();
   syncRimMood();
   if (state.started) {
@@ -4875,7 +4867,6 @@ function animate() {
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
         tales.update(delta);
-        if (state.combatStarted) mutters.update(delta);
         updateCombatTexts(delta);
       }
     } else {

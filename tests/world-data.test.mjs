@@ -297,7 +297,7 @@ test('rejects notes and strangers that nobody could read or meet', () => {
     [(copy) => { delete giver(copy).gift.text; }, /tales\[4\]\.gift\.text/],
     [(copy) => { delete copy.encounters.ravenYard; }, /tales\[4\]\.gift: nobody guards the room/],
     [(copy) => { copy.enemyProfiles.warden.greeting = ''; }, /enemyProfiles\.warden\.greeting/],
-    [(copy) => { copy.enemyProfiles.husk.mutters = 'yes'; }, /enemyProfiles\.husk\.mutters/],
+    [(copy) => { copy.enemyProfiles.husk.hops = 'yes'; }, /enemyProfiles\.husk\.hops/],
   ];
   refuses(mistakes);
 });

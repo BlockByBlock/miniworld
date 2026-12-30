@@ -192,16 +192,20 @@ export const ITEM_ICONS = {
   </svg>`,
 };
 
-// What a slot looks like that holds nothing yet.
+// What a slot looks like that holds nothing yet: the outline of a sword, a
+// breastplate, and a rune stone.
 export const KIND_ICONS = {
   weapon: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M19.6 4.4L18.8 8.2L10.4 16.6L7.4 13.6L15.8 5.2ZM5.4 13.2L10.8 18.6M7.4 16.6L4 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M12 1.8L14 4.8V14.4H10V4.8ZM12 5.4V12M7.4 16.2V14.4H16.6V16.2M11 14.4V19H13V14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="12" cy="20.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
   </svg>`,
   armour: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3.4L4.8 6V11.6C4.8 15.8 7.8 19 12 20.6C16.2 19 19.2 15.8 19.2 11.6V6Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M8 3.4L4 5.4L5.2 10.2L6.8 11.2V17.8C8.2 19.6 10 20.6 12 20.6C14 20.6 15.8 19.6 17.2 17.8V11.2L18.8 10.2L20 5.4L16 3.4C15 6 9 6 8 3.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 8.4V17.4M8.8 11.4C10 12.6 11.2 12.6 12 11.6C12.8 12.6 14 12.6 15.2 11.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
   </svg>`,
   relic: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 3L19.4 12L12 21L4.6 12ZM4.6 12H19.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M9.2 2.8L15.6 3.6L19 8.6L18.4 16.8L14.6 21.2H8.6L5 16.2L5.4 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 7L14.8 10.2L12 13.4L9.2 10.2ZM12 13.4V17.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
   </svg>`,
 };
 
@@ -247,10 +251,10 @@ export function createCombatTextPool(container = document.body, capacity = 20) {
 
     slot.active = true;
     slot.position.set(position.x, position.y + height, position.z);
-    slot.maxLife = kind === 'mutter' ? 2.8 : kind === 'ultimate' ? 1.9 : kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
+    slot.maxLife = kind === 'ultimate' ? 1.9 : kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
     slot.life = slot.maxLife;
     slot.driftX = spread;
-    slot.riseSpeed = kind === 'mutter' ? 0.16 : kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
+    slot.riseSpeed = kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
     slot.baseScale = kind === 'boss' || kind === 'ultimate' ? 1.24 : kind === 'damage' ? 1.08 : 0.96;
 
     const el = slot.element;

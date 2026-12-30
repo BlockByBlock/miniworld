@@ -290,6 +290,11 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
     await page.keyboard.press('i');
     assert.equal(await screen.isVisible(), true);
     assert.match(await screen.textContent(), /Plain clothes/);
+    // Whatever is pointed at, or reached with Tab, says all about itself.
+    await screen.locator('[data-piece="relic"]').focus();
+    assert.match(await screen.locator('.gear-detail').textContent(), /No relic/);
+    await screen.locator('[data-piece="armour"]').hover();
+    assert.match(await screen.locator('.gear-detail').textContent(), /Plain clothes/);
     await page.keyboard.down('w');
     await game.frames(10);
     await page.keyboard.up('w');

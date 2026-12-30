@@ -59,11 +59,11 @@ What stands where, why, and how to add to it. All of it is data in
 The Crypt Warden's crown keeps the dead asleep. Wren, the last hero of Ravenrest, broke
 half of it off for glory, and the dead got up. Wren ran, threw their half off the harbor
 pier, and a drowned captain found it. In Ravenrest everybody blames the Warden, so the
-player kills the Warden and takes the other half, as in any game. From the first room
-on, the dead have been asking for one thing: "Put it back."
+player kills the Warden and takes the other half, as in any game. What the dead want is
+for somebody to put it back.
 
-Nothing may give this away before the forest. On a second run, the first room and the
-Warden's greeting mean something else.
+Nothing may give this away before the forest. On a second run, the Warden's greeting
+means something else.
 
 | Chapter (`state.chapter`) | What the player learns | What moves it on |
 | --- | --- | --- |
@@ -85,9 +85,8 @@ and what talking to them does. What people in the village say is in `src/main.js
 villager with a `chapter` is only there while it lasts.
 
 `tales` in `world.json` holds the notes and Wren in the harbor, with their words. Nobody
-has to find them: Vale and the objectives say what matters. An enemy with `mutters` is
-one of the dead, and a boss with a `greeting` says it when the fight begins.
-`src/tales.js` shows all of that.
+has to find them: Vale and the objectives say what matters. `src/tales.js` shows them. A
+boss with a `greeting` says it when the fight begins.
 
 ## Who lives there
 

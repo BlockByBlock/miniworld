@@ -23,8 +23,8 @@ test('Wren\'s notes can be read on foot, and turned over', { timeout: 60_000 }, 
   })));
 });
 
-test('Wren comes out once the harbor is safe, and the dead there want the crown back', { timeout: 60_000 }, async () => {
-  await Promise.all([withBrowserPage(async ({ page, origin }) => {
+test('Wren comes out once the harbor is safe', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
     const { name, position: [x, z], lines } = tale('wren-harbor');
     const game = await openGame(page, `${origin}/?e2e&scene=shoreHarbor`);
     await game.frames(20);
@@ -36,13 +36,7 @@ test('Wren comes out once the harbor is safe, and the dead there want the crown 
     await game.pressUntil('e', ({ lastInteraction }) => lastInteraction?.id === 'wren-harbor', 'speak with Wren');
     assert.deepEqual(await said(page), [name, lines[1]]);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
-  }), ...[['westGate', { x: -28, z: 7 }, 'Put it back.'], ['shoreGraveyard', { x: 70, z: -291 }, 'PUT IT BACK']].map(([scene, spot, words]) => withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e&scene=${scene}`);
-    await game.walkTo(spot);
-    const mutter = () => page.evaluate(() => document.querySelector('.combat-text.is-mutter')?.textContent);
-    for (let wait = 0; wait < 20 && !(await mutter()); wait += 1) await game.frames(10);
-    assert.equal(await mutter(), words, scene);
-  }))]);
+  });
 });
 
 test('whoever is saved from the dead comes out and helps, and the square stays shut until everyone is safe', { timeout: 60_000 }, async () => {

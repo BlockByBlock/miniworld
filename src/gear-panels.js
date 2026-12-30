@@ -108,8 +108,23 @@ export function createGearScreen({
   const close = button('hero-close', 'Close', onClose);
   const title = element('h2', '', 'Your gear');
   title.id = 'gear-screen-title';
-  const left = element('div', 'gear-side');
-  const right = element('div', 'gear-side');
+  // One picture for each kind. What it does stands below, for the one that was pointed
+  // at, reached with Tab, or tapped last. They stay, so the focus does too.
+  const detail = element('div', 'gear-detail');
+  let shownKind = null;
+  const tiles = new Map(GEAR_KINDS.map((kind) => {
+    const picture = element('span', 'gear-tile-picture');
+    const [name, number] = [element('strong'), element('b')];
+    const tile = button('gear-tile', '', () => showDetail(kind));
+    tile.dataset.piece = kind;
+    tile.append(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()), picture, name, number);
+    tile.addEventListener('pointerenter', () => showDetail(kind));
+    tile.addEventListener('focus', () => showDetail(kind));
+    return [kind, { tile, picture, name, number }];
+  }));
+  const side = (isHere) => element('div', 'gear-side', null, ...GEAR_KINDS.filter(isHere).map((kind) => tiles.get(kind).tile));
+  const left = side((kind) => ON_THE_LEFT.includes(kind));
+  const right = side((kind) => !ON_THE_LEFT.includes(kind));
   const portrait = element('img');
   // The name below says who it is.
   portrait.alt = '';
@@ -125,16 +140,34 @@ export function createGearScreen({
       'p', '', 'Every room you clear leaves one piece. Better weapons and armour go on by themselves. Relics are your choice: stand next to one and press E to swap.',
     )), close),
     element('div', 'gear-pieces', null, left, figure, right),
+    detail,
     element('div', 'gear-drafts', null, itemIcon('healingDraft'), element(
       'div', '', null, drafts, element('p', '', `${items.healingDraft.description} You can carry ${MOST_DRAFTS}. Press Q to drink one at any time in a fight.`),
     ), element('div', 'gear-drink-side', null, drink, note)),
   ));
 
-  function pieceCard(kind, piece) {
+  const rangeOf = (piece) => `Can be: ${itemText(items[piece.itemId])}`;
+
+  function showDetail(kind) {
+    shownKind = kind;
+    const piece = getContext().gear[kind];
     const node = describePiece(items, piece, kind);
-    node.prepend(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()));
-    if (piece) node.append(element('small', 'gear-range', `Can be: ${itemText(items[piece.itemId])}`));
-    return node;
+    if (piece) node.append(element('small', 'gear-range', rangeOf(piece)));
+    detail.replaceChildren(node);
+    for (const [each, { tile }] of tiles) tile.classList.toggle('is-shown', each === kind);
+  }
+
+  function showTile(kind, piece) {
+    const { tile, picture, name, number } = tiles.get(kind);
+    const item = piece && items[piece.itemId];
+    picture.replaceChildren(itemIcon(piece?.itemId, kind));
+    name.textContent = item?.name ?? NOTHING[kind];
+    number.textContent = item ? pieceNumber(item, piece.value) : '';
+    tile.classList.toggle('is-empty', !item);
+    tile.style.setProperty('--item-color', item?.color ?? '#857f8c');
+    setLabel(tile, `${KIND_NAMES[kind]}: ${item
+      ? `${item.name}, ${item.rarity}. ${pieceText(item, piece.value)} ${rangeOf(piece)}`
+      : `${NOTHING[kind]}. You have not found one yet.`}`);
   }
 
   return {
@@ -145,9 +178,8 @@ export function createGearScreen({
         portrait.src = hero.portrait;
         figure.style.setProperty('--hero-color', hero.color);
       }
-      const cards = (isHere) => GEAR_KINDS.filter(isHere).map((kind) => pieceCard(kind, gear[kind]));
-      left.replaceChildren(...cards((kind) => ON_THE_LEFT.includes(kind)));
-      right.replaceChildren(...cards((kind) => !ON_THE_LEFT.includes(kind)));
+      for (const kind of GEAR_KINDS) showTile(kind, gear[kind]);
+      showDetail(shownKind ?? GEAR_KINDS.find((kind) => gear[kind]) ?? GEAR_KINDS[0]);
       drafts.textContent = `${items.healingDraft.name} ×${draftsLeft}`;
       drink.disabled = drinkBlock !== null;
       note.textContent = drinkBlock ?? '';
