@@ -6,7 +6,6 @@
 // single blow, and those of changing shape. No THREE, no DOM.
 
 import { distanceBetween, lineToward, turnToward } from './lines.js';
-import { isHeld } from './statuses.js';
 import { comesUp } from './styles.js';
 
 const EPSILON = 1e-9;
@@ -47,10 +46,11 @@ export const createDruidState = () => ({
   // Running by itself: { left, turn, beat, slot, hits }. `hits` says how long nobody is hit
   // again, by id.
   rampage: null,
-  // How much of a second's feast the hero has had, and how many hits might have ripped a
-  // potion out of somebody.
+  // How much of a second's feast the hero has had, and how many enemies and how many
+  // hits on a boss might have given a potion.
   feasted: 0,
-  rips: 0,
+  ripKills: 0,
+  ripHits: 0,
   // How many times as hard the next bite is, or 0 for no harder than usual.
   crit: 0,
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
@@ -111,15 +111,21 @@ export function createDruidStyles({
       combat.feasted += share;
       fight.trickle(getState().playerMaxHp * share, 'Feast');
     }
-    if (!rip || enemy.ripped || enemy.isPracticeDummy) return;
-    combat.rips += 1;
-    if (!comesUp(combat.rips, rip.chance)) return;
-    enemy.ripped = true;
-    emit('ripped-loose', { enemy, itemId: 'healingDraft' });
+    if (!rip || !isBoss(enemy)) return;
+    combat.ripHits += 1;
+    if (comesUp(combat.ripHits, rip.bossChance)) emit('ripped-loose', { enemy, itemId: 'healingDraft' });
   }
+
+  // A champion is one of the others here.
+  const isBoss = (enemy) => enemy.boss && !enemy.champion;
 
   function killed(victim) {
     countCrowd();
+    const { rip } = passives();
+    if (rip && !isBoss(victim) && !victim.calledBy) {
+      now().ripKills += 1;
+      if (comesUp(now().ripKills, rip.chance)) emit('ripped-loose', { enemy: victim, itemId: 'healingDraft' });
+    }
     if (passives().seedlings && !victim.calledBy) plant(victim);
   }
 
@@ -127,7 +133,7 @@ export function createDruidStyles({
 
   // How much harder this enemy is hit, which a T. rex does to bosses with key 1.
   const bonusAgainst = (enemy, slot) => (enemy.heldTimer > 0 ? passives().heldTight?.pct ?? 0 : 0)
-    + (enemy.boss && slot === 'attack' ? passives().kingSlayer?.pct ?? 0 : 0);
+    + (enemy.boss && slot === 'attack' ? passives().apexPredator?.pct ?? 0 : 0);
 
   // Nobody is swallowed or impaled from across the room. That waits.
   const isPutOff = ({ kind, range }) => ['devour', 'impale'].includes(kind) && fight.enemiesNear('hero', range).length === 0;
@@ -210,8 +216,10 @@ export function createDruidStyles({
     if (attacker && !attacker.dead) throwBack(attacker, isSpell);
   }
 
-  // The closer to its end, the harder to hurt.
-  const stubborn = () => (passives().stubborn?.armorPct ?? 0) * (1 - getState().playerHp / getState().playerMaxHp);
+  function stubborn() {
+    const { stubborn: gift } = passives();
+    return gift && getState().playerHp < getState().playerMaxHp * gift.below ? gift.armorPct : 0;
+  }
   const seesRed = () => ((passives().seeingRed ?? passives().stillAngry)?.pct ?? 0) * now().red;
 
   // In another body. Whoever stays angry takes all of it along, for a while.

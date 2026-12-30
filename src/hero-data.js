@@ -327,10 +327,11 @@ const PASSIVE_FIELDS = {
   primalFear: shape({ pct: isShare, radius: isPositive }),
   // What every hit gives back, and how much of it in a second at most.
   feast: shape({ healPct: isShare, most: isShare }),
-  rip: shape({ chance: isShare }),
+  // How often somebody who falls leaves a potion, and a boss with every hit.
+  rip: shape({ chance: isShare, bossChance: isShare }),
   // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
   seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
-  stubborn: shape({ armorPct: isShare }),
+  stubborn: shape({ below: isShare, armorPct: isShare }),
   // The anger of the last body comes along. From in front, blows are weaker and spells
   // break, except for a boss's. And each blow in a row hurts less than the last.
   // A body that lasts longer with every blow it takes, that hurts whoever comes close to
@@ -353,7 +354,7 @@ const PASSIVE_FIELDS = {
   oldHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
   // Nothing slows it or takes hold of it, and key 1 hits bosses this much harder.
   tooBig: isFlag,
-  kingSlayer: shape({ pct: isPositive }),
+  apexPredator: shape({ pct: isPositive }),
   // Bosses take this much longer from one attack to the next.
   staredown: shape({ pct: isShare }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),

@@ -157,7 +157,7 @@ for (const { heroId, ultimate } of EVERY) {
     assert.deepEqual([enemies.front.dead, enemies.back.dead], all < 1 ? [false, false] : [true, true], 'the ordinary ones');
     // Wounds, and a hero who keeps swinging, take a little more.
     const { great } = heroes.roster[heroId].tree.find((branch) => branch.ultimate === ultimate);
-    const kings = great?.traits?.find(({ passives }) => passives.kingSlayer)?.passives.kingSlayer.pct ?? 0;
+    const kings = great?.traits?.find(({ passives }) => passives.apexPredator)?.passives.apexPredator.pct ?? 0;
     for (const kind of ['tough', 'boss']) {
       // Some bite bosses harder with every swing.
       const share = lost(enemies[kind]) / enemies[kind].maxHp / (kind === 'boss' && all === 1 ? 1 + kings * (1 - (ability.again?.pct ?? 0)) : 1);

@@ -4820,9 +4820,9 @@
                   "text": "Nothing can stun, slow, or push you, or stop your skills.", "passives": { "tooBig": true }
                 },
                 {
-                  "name": "King Slayer", "icon": "kingSlayer",
-                  "text": "Your bites deal {kingSlayer.pct%} more damage to bosses.",
-                  "passives": { "kingSlayer": { "pct": 0.75 } }
+                  "name": "Apex Predator", "icon": "apexPredator",
+                  "text": "Your bites deal {apexPredator.pct%} more damage to bosses.",
+                  "passives": { "apexPredator": { "pct": 0.15 } }
                 },
                 {
                   "name": "Staredown", "icon": "staredown",
@@ -4915,8 +4915,8 @@
                   },
                   {
                     "name": "Rip", "icon": "rip",
-                    "text": "Every hit has a {rip.chance%} chance to rip a healing potion out of your enemy. No enemy has more than one.",
-                    "passives": { "rip": { "chance": 0.03 } }
+                    "text": "Every enemy you bring down has a {rip.chance%} chance to leave a healing potion. Out of a boss, every hit has a {rip.bossChance%} chance to rip one, as often as it happens.",
+                    "passives": { "rip": { "chance": 0.2, "bossChance": 0.02 } }
                   }
                 ]
               }
@@ -5034,8 +5034,8 @@
                   },
                   {
                     "name": "Stubborn", "icon": "stubborn",
-                    "text": "The closer you are to dying, the less damage you take, down to {stubborn.armorPct%} less.",
-                    "passives": { "stubborn": { "armorPct": 0.45 } }
+                    "text": "Below {stubborn.below%} of your vitality you take {stubborn.armorPct%} less damage.",
+                    "passives": { "stubborn": { "below": 0.5, "armorPct": 0.45 } }
                   }
                 ]
               },
@@ -5095,7 +5095,7 @@
             ],
             "style": {
               "name": "Guardian",
-              "text": "Headbutt, headbutt, Hoof Stomp. A headbutt hits one enemy for {moves.butt1.damage} damage. Then your hooves come down on it for {moves.stomp.damage}, break its shield, and make it take {moves.stomp.sunder.pct%} more damage for {moves.stomp.sunder.seconds} seconds.",
+              "text": "Headbutt, headbutt, Hoof Stomp. A headbutt hits one enemy for {moves.butt1.damage} damage. Hoof Stomp comes down on one enemy, the same or another, for {moves.stomp.damage}. It breaks the shield, and makes that enemy take {moves.stomp.sunder.pct%} more damage for {moves.stomp.sunder.seconds} seconds.",
               "moves": {
                 "butt1": {
                   "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",

@@ -263,8 +263,8 @@ test('nothing slows a T. rex, and its bites are worst for bosses', () => {
     return lost(boss) - before;
   };
   const asKing = bitten();
-  delete fight.kit.passives.kingSlayer;
-  assert.ok(Math.abs(asKing / bitten() - 1.75) < 0.1);
+  delete fight.kit.passives.apexPredator;
+  assert.ok(Math.abs(asKing / bitten() - 1.15) < 0.05);
 });
 
 test('a boss takes its time under the eyes of a T. rex, and nobody else does', () => {
@@ -430,16 +430,22 @@ test('a raptor gets a little back with every hit, now and then a potion, and sca
     fight.pass(0.05);
   }
   assert.ok(spent < fight.events.length && gained() < feast.most * 2.2);
-  // One potion from each of them is all there is.
+  // One in five leaves a potion behind.
+  const small = Array.from({ length: 50 }, (_, index) => foe(index % 3, 2, { hp: 1, awake: true }));
+  const hunt = changed('raptor', small);
+  for (const enemy of small) hunt.combat.hurtFoe(enemy, 5, { source: 'hero', slot: 'attack', ability: hunt.kit.chain[0] });
+  assert.ok(small.every(({ dead }) => dead));
+  assert.ok(Math.abs(hunt.count('ripped-loose') / 50 - rip.chance) < 0.05);
+  // A boss may lose one with every hit.
+  const boss = strong(0, 2, { hp: 1e7, maxHp: 1e7, boss: true });
+  const long = changed('raptor', [boss]);
   for (let blow = 0; blow < 300; blow += 1) {
-    state.actionCooldowns.attack = 0;
-    fight.use('attack', enemies[0]);
-    fight.pass(0.05);
+    long.state.actionCooldowns.attack = 0;
+    long.use('attack', boss);
+    long.pass(0.05);
   }
-  const loose = fight.events.filter(({ type }) => type === 'ripped-loose');
-  assert.ok(loose.every(({ itemId }) => itemId === 'healingDraft') && enemies.every(({ ripped }) => ripped));
-  assert.deepEqual(new Set(loose.map(({ enemy }) => enemy)).size, loose.length);
-  assert.equal(rip.chance, 0.03);
+  const { ripHits } = long.state.combat;
+  assert.ok(ripHits > 100 && Math.abs(long.count('ripped-loose') / ripHits - rip.bossChance) < 0.011);
 
   const hurt = (body, z) => {
     const attacker = strong(0, z);
@@ -505,6 +511,27 @@ test('a bull sees red, never tires, and is hardest to hurt when it is nearly dow
   fight.pass(6);
   assert.equal(state.combat.red, 0, 'it calms down again');
   assert.ok(state.playerHp > before && state.playerHp < before + state.playerMaxHp * 0.08);
+});
+
+test('a bull is stubborn below half health and not before, and stomps on whoever it aims at', () => {
+  const [first, other] = [strong(0, 3), strong(1, 3)];
+  const fight = changed('bull', [first, other]);
+  const { combat, state, kit } = fight;
+  const taken = (share) => {
+    Object.assign(state, { playerHp: Math.round(state.playerMaxHp * share) });
+    const before = state.playerHp;
+    combat.hurt('hero', 20, {});
+    return before - state.playerHp;
+  };
+  const { below, armorPct } = kit.passives.stubborn;
+  assert.equal(below, 0.5);
+  assert.equal(taken(1), taken(0.6));
+  assert.ok(Math.abs(taken(0.45) / taken(1) - (1 - armorPct)) < 0.05);
+  assert.equal(taken(0.45), taken(0.25), 'a fixed amount');
+  bite(fight, first, 2);
+  assert.equal(lost(other), 0);
+  bite(fight, other, 1);
+  assert.ok(lost(other) > 0 && other.exposeTimer > 0);
 });
 
 test('a Triceratops butts everyone in front, and a bull only one', () => {
