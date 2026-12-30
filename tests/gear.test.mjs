@@ -85,6 +85,7 @@ test('every treasure and every other item can be found, and says what it does', 
   for (const stage of ['west', 'north', 'forest', 'shore', 'ravenrest']) assert.ok(itemsIn(items, stage).length >= 5, stage);
   assert.equal(pieceText(items.ossuaryEdge, 0.124), 'Main attack damage +12.4%.');
   assert.equal(itemText(items.ossuaryEdge), 'Main attack damage +8–20%.');
+  assert.match(pieceText(items.fourthKnell, 1), /^Every fourth main attack/);
   assert.deepEqual(
     [pieceNumber(items.ossuaryEdge, 0.124), pieceNumber(items.burialShroud, 0.05), pieceNumber(items.winterPhial, 2.4), pieceNumber(items.fourthKnell, 1.1)],
     ['+12.4%', '−5%', '2.4s', '110%'],

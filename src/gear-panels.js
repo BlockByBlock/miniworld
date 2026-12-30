@@ -133,7 +133,7 @@ export function createGearScreen({
   function pieceCard(kind, piece) {
     const node = describePiece(items, piece, kind);
     node.prepend(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()));
-    if (piece) node.append(element('small', 'gear-range', `Range: ${itemText(items[piece.itemId])}`));
+    if (piece) node.append(element('small', 'gear-range', `Can be: ${itemText(items[piece.itemId])}`));
     return node;
   }
 

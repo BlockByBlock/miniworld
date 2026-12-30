@@ -330,6 +330,7 @@ function validateBonus(path, item, actions, errors) {
   if (!(min < max)) errors.add(`${path}.max`, 'must be more than min');
   if (TAKES_AWAY.includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
   if (needs.includes('every') && !(Number.isInteger(item.every) && item.every >= 2)) errors.add(`${path}.every`, 'expected a whole number of at least 2');
+  if (needs.includes('every') && !String(description).includes('{every')) errors.add(`${path}.description`, 'expected {every} in it');
   // The player has to be able to read what it does.
   const blank = unit === '%' ? '{value%}' : '{value}';
   if (!String(description).includes(blank)) errors.add(`${path}.description`, `expected ${blank} in it`);

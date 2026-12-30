@@ -1005,9 +1005,10 @@ function setHeroScreenOpen(open, { unlocks = false } = {}) {
       onToggleDifficulty: toggleDifficulty,
       onClose: () => setHeroScreenOpen(false),
     });
-    heroScreen.refresh({ focus: true, unlocks });
   }
   coverGame(heroScreenRoot, open);
+  // Nothing on a hidden screen can have the focus.
+  if (open) heroScreen.refresh({ focus: true, unlocks });
   diagnostics?.publish(true);
 }
 

@@ -230,7 +230,7 @@
     },
     "fourthKnell": {
       "name": "The Fourth Knell", "kind": "relic", "rarity": "rare", "color": "#d7a6ff",
-      "description": "Every fourth main attack strikes twice, the second time for {value%} damage.",
+      "description": "{every|Every|Every second|Every third|Every fourth|Every fifth} main attack strikes twice, the second time for {value%} damage.",
       "effect": "knell", "min": 0.6, "max": 1.4, "every": 4, "found": ["north", "forest", "shore", "ravenrest"]
     },
     "galePlume": {

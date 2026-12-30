@@ -205,6 +205,7 @@ test('rejects gear that would do nothing, or say something else than it does', (
     [(items) => { delete items.fourthKnell.every; }, /fourthKnell\.every/],
     [(items) => { items.fourthKnell.every = 2.5; }, /fourthKnell\.every.*whole number/],
     [(items) => { items.fourthKnell.every = 1; }, /fourthKnell\.every.*at least 2/],
+    [(items) => { items.fourthKnell.description = 'Every fourth main attack strikes twice, for {value%}.'; }, /fourthKnell\.description.*every/],
     [(items) => { items.galePlume.description = 'Guard is windy.'; }, /galePlume\.description/],
     [(items) => { items.galePlume.found = ['shore', 'forest']; }, /galePlume\.found.*order/],
     [(items) => { items.galePlume.found = ['attic']; }, /galePlume\.found/],

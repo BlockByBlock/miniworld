@@ -312,6 +312,24 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
   });
 });
 
+test('changing from one screen to another does not start the journey behind them', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    await page.evaluate(() => window.__cryptTest.talkToNpcByRole('Hunter'));
+    await page.keyboard.press('k');
+    // The hero would have set out by now.
+    await game.frames(20);
+    for (const [key, id] of [['i', '#gear-screen'], ['k', '#hero-screen'], ['i', '#gear-screen']]) {
+      await page.keyboard.press(key);
+      assert.equal(await page.locator(id).isVisible(), true);
+      assert.equal(await page.evaluate((root) => document.querySelector(root).contains(document.activeElement), id), true, `${id} has the focus`);
+      assert.equal((await game.view()).mode, 'town', 'the journey waits');
+    }
+    await page.keyboard.press('Escape');
+    assert.equal((await game.view()).mode, 'dungeon', 'and starts once nothing covers the game');
+  });
+});
+
 test('pointing at an item on the floor says what it is', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
