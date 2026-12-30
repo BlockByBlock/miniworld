@@ -823,6 +823,8 @@ function syncHeroPresentation() {
   heroButtonLabel.textContent = kit.hero.name;
   heroBadge.classList.toggle('is-hidden', left === 0);
   heroBadge.textContent = left;
+  // Calls whoever has not learned anything yet, until they do.
+  heroButton.classList.toggle('is-calling', left > 0 && state.learned.length === 0);
   heroButton.setAttribute('aria-label', left > 0
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
@@ -2587,7 +2589,7 @@ function updateTargetUi() {
 }
 
 const ACTION_HINTS = {
-  locked: ' Clear a room to earn it.',
+  locked: ' Clear a room in a wing to earn it.',
   'invalid-target': ' There is no enemy here.',
   'out-of-range': ' Walks up to the enemy first.',
   'hp-full': ' Vitality is already full.',
@@ -3024,6 +3026,16 @@ const CRYPT_LADDER = [
     when: () => !state.started,
     title: 'Enter the crypt',
     detail: () => 'A seal lies at the end of the western wing, and another in the east. Take them in any order.',
+  },
+  {
+    when: () => state.currentRoomId === WORLD_DATA.bell.roomId && livingIn(state.currentRoomId) > 0,
+    title: 'Defeat the Bell Keeper',
+    detail: () => 'It stands before the bell, all alone, and it is worth a skill point.',
+  },
+  {
+    when: () => state.currentRoomId === WORLD_DATA.bell.roomId && heroButton.classList.contains('is-calling'),
+    title: 'Learn a skill',
+    detail: () => 'Press K, or click on the glowing button at the top. Skills change how you fight.',
   },
   {
     when: () => !hasBranchSeals(state.seals),
@@ -3835,6 +3847,12 @@ const COMBAT_EFFECTS = {
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
       queueToast(`${enemy.name} falls. That is worth a skill point: press K.`, 3800);
       syncHeroPresentation();
+    } else if (enemy.teaches) {
+      spellShow.earned(player.root.position, '#ffc860');
+      playSfx('earned');
+      spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
+      queueToast('Your first skill point. Press K and learn a skill with it.', 5200);
+      syncHeroPresentation();
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },
 
@@ -4144,7 +4162,7 @@ function useAction(slot, target = aimFor(slot)) {
   if (target && target !== selectedTarget) selectTarget(target, { clicked: false });
   switch (combat.blockReason(slot, target)) {
     case 'locked':
-      setToast(`Clear a room to earn ${ability.name}.`, 1500);
+      setToast(`Clear a room in a wing to earn ${ability.name}.`, 1500);
       return;
     case 'invalid-target':
       if (target && target !== player) clearSelectedTarget({ silent: true });

@@ -32,6 +32,8 @@ takes about half an hour.
   gate says who waits, and each one is worth a skill point.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
+- **The Bell Keeper,** a single enemy in the hub, is worth your first skill point. The
+  button that spends it glows until you do.
 - **The bell** gives every skill point back, as often as somebody rings it.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the
@@ -114,7 +116,8 @@ tree, and the panel beside it says what it does, with what the next level change
 A skill that only fits another way to fight sleeps until its branch leads; the three new
 keys always work.
 
-A whole run reaches level 30 and earns 58 points, and each of the six champions one more.
+A whole run reaches level 30 and earns 58 points, and one more each for the Bell Keeper
+and the six champions.
 A single branch costs 54. Ring the bell in the hub to take all points back, or give
 single levels back while you are home in the village. Anywhere else a choice stands once
 you close the tree.

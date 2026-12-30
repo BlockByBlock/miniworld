@@ -773,8 +773,9 @@ export function createCombat({
   // `last` is whoever fell last. What the room holds lies where they stood.
   function roomCleared(last) {
     const state = getState();
-    const earned = !state.signatureUnlocked;
-    state.signatureUnlocked = true;
+    // One thing at a time: the lesson at the bell is about skill points.
+    const earned = !state.signatureUnlocked && !last.teaches;
+    state.signatureUnlocked ||= earned;
     styles.rest();
     revive();
     emit('room-cleared', { signatureEarned: earned, last });

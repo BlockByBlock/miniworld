@@ -33,8 +33,8 @@ test('loads the canonical registry and derives runtime maps', () => {
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
   assert.equal(Object.keys(WORLD_DATA.items).length, 26);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 38);
-  assert.equal(Object.keys(WORLD_DATA.encounters).length, 37);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 39);
+  assert.equal(Object.keys(WORLD_DATA.encounters).length, 38);
   assert.equal(WORLD_DATA.chests.length, 20);
   assert.equal(WORLD_DATA.town.placements.length, 56);
   assert.equal(WORLD_DATA.town.npcs.length, 4);

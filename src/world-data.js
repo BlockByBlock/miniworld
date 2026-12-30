@@ -48,7 +48,7 @@ const PASSAGE_NEEDS = new Set(['warden-spoils']);
 const ROOM_MOODS = new Set(['hub', 'west', 'east', 'north', 'warden', 'reliquary', 'forest', 'camp', 'stones', 'road', 'shore', 'pools', 'wreckers', 'harbor', 'drowned', 'wreck', 'dawn', 'fallen', 'risen']);
 const TRAP_KINDS = new Set(['vent', 'geyser', 'spikes']);
 const MOVE_ACTS = new Set(['cast', 'leap', 'slam', 'strike']);
-const PROFILE_FLAGS = ['boss', 'champion', 'ghost', 'disguised', 'hops'];
+const PROFILE_FLAGS = ['boss', 'champion', 'teaches', 'ghost', 'disguised', 'hops'];
 const TALE_KINDS = new Set(['note', 'person']);
 const REQUIRED_DIFFICULTY_IDS = ['standard', 'heroic'];
 const COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
@@ -765,10 +765,10 @@ function validateWorldDataInternal(raw, options, errors) {
   if (assetPaths !== undefined && !(assetPaths instanceof Set)) errors.add('options.assetPaths', 'expected a Set when supplied');
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
-  // The most champions that any run can hold.
-  const isChampion = (foe) => profiles[foe?.[0]]?.champion === true;
+  // The most champions that any run can hold, and whoever else is worth a skill point.
+  const isWorthPoint = ([key] = []) => profiles[key]?.champion === true || profiles[key]?.teaches === true;
   const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
-    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isChampion).length : 0)))), 0);
+    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isWorthPoint).length : 0)))), 0);
   validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions });
 }
 

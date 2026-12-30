@@ -21,7 +21,7 @@ function clearAll(seed, kit) {
   const enemies = planRun(WORLD_DATA, seed).map(({ id, profileKey, roomId, calledBy = null }) => ({
     id, profileKey, roomId, calledBy, boss: enemyProfiles[profileKey].boss === true, dead: false,
   }));
-  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id]).map(({ id: roomId }) => {
+  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id] && id !== WORLD_DATA.bell.roomId).map(({ id: roomId }) => {
     for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
     return { roomId, find: findIn(WORLD_DATA, { seed, roomId, enemies, kit }) };
   });
@@ -45,6 +45,12 @@ test('every cleared room holds one piece, and the first three are one of each', 
     }
   }
   assert.equal(orders.size, 6, 'in any order');
+
+  // The lesson at the bell is worth a skill point instead, and changes no other find.
+  const enemies = planRun(WORLD_DATA, 1).map((spawn) => ({ ...spawn, dead: spawn.roomId === 'hub' }));
+  assert.equal(findIn(WORLD_DATA, { seed: 1, roomId: 'hub', enemies, kit: kits[0] }), null);
+  for (const enemy of enemies) if (enemy.roomId === 'westGate') enemy.dead = true;
+  assert.deepEqual(findIn(WORLD_DATA, { seed: 1, roomId: 'westGate', enemies, kit: kits[0] }), clearAll(1, kits[0])[0].find);
 });
 
 test('bosses give up their treasure, and never the poor end of it', () => {

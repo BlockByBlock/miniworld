@@ -118,9 +118,17 @@ const parse = (storage) => {
   }
 };
 
+// A run from before anybody kept the bell has the lesson behind it as soon as it is past
+// the hub, and the skill point with it. Nobody gets past the hub without it now.
+function withLesson(value, world) {
+  if (!value.discoveredRooms.some((id) => world.encounters[id] && id !== world.bell.roomId)) return value;
+  const teachers = planRun(world, value.seed).filter(({ profileKey }) => world.enemyProfiles[profileKey].teaches);
+  return { ...value, deadEnemies: [...new Set([...value.deadEnemies, ...teachers.map(({ id }) => id)])] };
+}
+
 export function readCheckpoint(storage, world) {
   const value = parse(storage);
-  return isValidCheckpoint(value, world) ? value : null;
+  return isValidCheckpoint(value, world) ? withLesson(value, world) : null;
 }
 
 // Whether a run was saved by a game that has changed too much since.

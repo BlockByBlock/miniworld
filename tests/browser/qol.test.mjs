@@ -132,6 +132,7 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 14);
+      window.__cryptTest.clearRoom();
       window.__cryptTest.placeAt(-9.4, 13.6);
       window.__cryptTest.createLootAtPlayer('ossuaryEdge', 0.09);
     });
@@ -198,6 +199,7 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
     await page.evaluate(() => {
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 12);
+      window.__cryptTest.clearRoom();
       window.__cryptTest.openGateById('west-corridor');
       window.__cryptTest.placeAt(-20.5, 9);
     });
@@ -231,6 +233,7 @@ test('one press finds an enemy, walks there, and strikes, and holding the key go
 test('a relic goes on when the player says so, and the one before it stays on the floor', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const card = page.locator('#find-card');
     const give = async (itemId, value) => {
       await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
@@ -265,6 +268,7 @@ test('a relic goes on when the player says so, and the one before it stays on th
 test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const screen = page.locator('#gear-screen');
     await page.keyboard.press('q');
     assert.match((await game.view()).toast, /None left/);
@@ -338,6 +342,7 @@ test('changing from one screen to another does not start the journey behind them
 test('pointing at an item on the floor says what it is', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     const label = page.locator('.drop-label');
     const pointAt = async (itemId) => {
       const { x, y } = await page.evaluate((id) => window.__cryptTest.whereIs(id), itemId);
@@ -402,6 +407,7 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
   await Promise.all([
     withBrowserPage(async ({ page, origin }) => {
       const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+      await page.evaluate(() => window.__cryptTest.clearRoom());
       await game.walkTo({ x: -5, z: 14.6 });
       await game.frames(30);
       const { interactionCount } = await game.view();

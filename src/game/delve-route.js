@@ -32,7 +32,7 @@ const VILLAGE_STEPS = [
 
 // From the crypt's door to the village.
 export const CRYPT_STEPS = [
-  gate('entry-corridor'), move(0, 14),
+  gate('entry-corridor'), move(0, 14), clear('hub'), move(-4, 11),
 
   // West: out through the Burial Hall, and back through the Cinder Court.
   gate('west-corridor'), move(-26, 9), clear('westGate'),

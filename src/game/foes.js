@@ -50,6 +50,7 @@ export function createFoeState(spawn, profile) {
     calledBy: spawn.calledBy ?? null,
     boss: profile.boss === true,
     champion: profile.champion === true,
+    teaches: profile.teaches === true,
     tough: profile.maxHp >= TOUGH_HP,
     dead: false,
     awake: false,

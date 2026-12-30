@@ -327,6 +327,7 @@ export function recordDeedProgress(storage, {
 const ENEMY_NOTES = {
   husk: ['Everywhere · Swarm', 'Weak alone, and never alone. Hit many at once.'],
   guard: ['Everywhere · Fighter', 'Slow and steady. Leave it for last.'],
+  bellKeeper: ['Bell Hub · Fighter', 'Slow, and all alone. Beating it is worth your first skill point.'],
   bulwark: ['Everywhere · Shield', 'Its shield takes every blow until key 2 breaks it at once.'],
   rusher: ['Everywhere · Fighter', 'Fast, and hits harder than a guard.'],
   pulser: ['Everywhere · Caster', 'Marks the floor under you. Step away, or break the cast with key 2.'],
@@ -387,7 +388,7 @@ export function buildEncounterJournal(worldData) {
     })),
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
-      'You start with your main attack and interrupt. Clear a room to earn key 5, and spend the skill points you gain for kills with K.',
+      'You start with your main attack and interrupt. The Bell Keeper is worth your first skill point: spend it with K. Clear a room in a wing to earn key 5.',
       'Marks on the floor fill up before the blow lands. Step out, or break a glowing cast with key 2.',
       'The wing you leave for last grows stronger, so start with the one your hero likes less.',
       'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',

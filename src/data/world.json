@@ -289,6 +289,9 @@
     "guard": {
       "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
+    "bellKeeper": {
+      "stands": "close", "name": "Bell Keeper", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 150, "speed": 1.05, "xp": 0, "teaches": true, "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+    },
     "bulwark": {
       "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
     },
@@ -794,6 +797,9 @@
     {"id": "raven-square", "connects": ["ravenStreet", "ravenSquare"], "bounds": {"minX": -4, "maxX": 4, "minZ": -413, "maxZ": -408}, "needs": "everyone-safe"}
   ],
   "encounters": {
+    "hub": [
+      { "name": "The first lesson", "foes": [["bellKeeper", 0, 2.4]] }
+    ],
     "westGate": [
       { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },
       { "name": "Ringer and blades", "foes": [["pulser", -5.5, 0], ["guard", -2, -3], ["rusher", -2, 3], ["rusher", -4.5, 4], ["husk", 0, 0]] },

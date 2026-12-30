@@ -2211,6 +2211,36 @@ kbd {
   font-weight: 800;
 }
 
+/* The first skill point: the button that leads to the skills, and then every skill it
+   can buy. Only the light around them breathes, which costs no layout and no paint. */
+.hero-button.is-calling {
+  border-color: rgba(255, 224, 138, 0.85);
+  background: rgba(255, 206, 98, 0.24);
+}
+
+.hero-button.is-calling::after,
+.skill-tile.is-calling .skill-ring::after {
+  position: absolute;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 138, 0.75),
+    0 0 20px 3px rgba(255, 206, 98, 0.75);
+  content: '';
+  inset: -1px;
+  pointer-events: none;
+}
+
+body:not(.is-calm) .hero-button.is-calling::after,
+body:not(.is-calm) .skill-tile.is-calling .skill-ring::after {
+  animation: calling 1100ms ease-in-out infinite alternate;
+}
+
+@keyframes calling {
+  from {
+    opacity: 0.25;
+  }
+}
+
 .setting-hint {
   color: #9e9aad;
   font-size: 10px;

@@ -170,14 +170,16 @@ function valueOf({ effect, found, min, max }, branch, luck) {
 const lastFight = ({ rooms, encounters }) => rooms.filter(({ id }) => encounters[id]).at(-1).id;
 
 // The one piece that a room holds for whoever has just cleared it, or null after the
-// last fight of a run, when nobody is left to use it on. The same hero who clears
-// the same rooms always finds the same. `enemies` is everyone in the run.
+// lesson at the bell, whose reward is a skill point, and after the last fight of a run,
+// when nobody is left to use it on. The same hero who clears the same rooms always finds
+// the same. `enemies` is everyone in the run.
 export function findIn(world, { seed, roomId, enemies, kit }) {
-  const { items } = world;
+  const { items, enemyProfiles } = world;
+  const isLesson = ({ profileKey }) => enemyProfiles[profileKey].teaches;
   const index = world.rooms.findIndex(({ id }) => id === roomId);
-  if (roomId === lastFight(world)) return null;
+  if (roomId === lastFight(world) || enemies.some((enemy) => enemy.roomId === roomId && isLesson(enemy))) return null;
   const branch = world.roomBranch[roomId];
-  const nth = countCleared(enemies);
+  const nth = countCleared(enemies.filter((enemy) => !isLesson(enemy)));
   // One of each comes first, so nobody goes without. After that it is luck.
   const kind = GEAR_KINDS[nth <= GEAR_KINDS.length ? ORDERS[draw(seed, ORDER, ORDERS.length)][nth - 1] : draw(seed, KIND + index, GEAR_KINDS.length)];
   const isWanted = (id) => isOfUse(items[id], kit);

@@ -91,6 +91,7 @@ Nobody speaks in a fight.
 
 | Place | Lives there | Boss | Champion |
 | --- | --- | --- | --- |
+| The Bell Hub | The Bell Keeper, alone | | |
 | All of the crypt | Husks, guards, reavers, shieldbearers, ringers, menders | | |
 | West | Imps that blaze out, fiends with fire lances | The Ashen Tyrant | Slagheart |
 | East | Toads that pounce, spitters | Old Gulper | Greedmaw |
@@ -105,7 +106,12 @@ Nobody speaks in a fight.
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
 level 30, and every level gives two points (`pointsPerLevel`): 10 by the first seal, 18 by
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
-champions adds one more.
+champions adds one more, and so does the Bell Keeper in the hub.
+
+The Bell Keeper is there to teach what skill points are for, before the first real fight.
+`teaches` in its profile makes it worth a point, and nothing else: no experience, no gear,
+and no key `5`, so everything after it stays as it was. Until the hero has learned a
+skill, the hero button glows, and so does every skill they can afford.
 
 Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
 

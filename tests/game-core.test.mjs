@@ -2,10 +2,10 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
-import { runDelve } from '../src/game/delve-route.js';
+import { fight, runDelve } from '../src/game/delve-route.js';
 import { growthAt, resolveKit } from '../src/game/heroes.js';
 import { ULTIMATE_LEVEL, progressOf } from '../src/game/skill-tree.js';
-import { isTaleOpen, whoAnswers } from '../src/game/world-rules.js';
+import { INTERACT_RADII, isTaleOpen, whoAnswers } from '../src/game/world-rules.js';
 import { loadWorldData, WORLD_DATA } from '../src/world-data.js';
 
 function freshCore() {
@@ -27,11 +27,12 @@ function enterDungeon(core) {
   assert.equal(core.describe().mode, 'dungeon');
 }
 
-// Through the first gate, into the Bell Hub.
+// Through the first gate, into the Bell Hub, with the lesson at the bell already learned.
 function enterHub(core) {
   enterDungeon(core);
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
+  core.clearRoom('hub');
 }
 
 // Into the first room of the western wing, with everyone in it still standing.
@@ -39,6 +40,7 @@ function enterBurialHall(core, x = -26) {
   enterDungeon(core);
   core.openGate('entry-corridor');
   core.moveTo(0, 14);
+  core.clearRoom('hub');
   core.openGate('west-corridor');
   assert.equal(core.moveTo(x, 9).ok, true);
   assert.equal(core.describe().room, 'westGate');
@@ -139,7 +141,9 @@ test('gates refuse to open while their room holds living guardians', () => {
   enterDungeon(core);
   // entry-corridor opens from entrance, which has no spawns.
   assert.equal(core.openGate('entry-corridor').ok, true);
-  assert.equal(core.moveTo(0, 10).ok, true); // hub has no spawns either
+  assert.equal(core.moveTo(0, 14).ok, true);
+  assert.match(core.openGate('west-corridor').reason, /sealed by 1 remaining guardian\./, 'the Bell Keeper');
+  core.clearRoom('hub');
   assert.equal(core.openGate('west-corridor').ok, true);
   assert.equal(core.moveTo(-26, 9).ok, true);
   const guardians = guardiansIn(core, 'westGate').length;
@@ -176,6 +180,7 @@ test('an extended corridor keeps its return gate on the adjoining wall', () => {
   assert.equal(core.interact().corridorId, 'entry-corridor');
   assert.equal(core.moveTo(0, 16.7).ok, true);
   assert.equal(core.describe().room, 'hub');
+  core.clearRoom('hub');
   assert.equal(core.interact().corridorId, 'entry-corridor');
   assert.equal(core.moveTo(0, 22).ok, true);
   assert.equal(core.describe().room, 'entrance');
@@ -186,6 +191,7 @@ test('switching gates reveals only the chosen room and closes after full entry',
   enterDungeon(core);
   assert.equal(core.openGate('entry-corridor').ok, true);
   assert.equal(core.moveTo(0, 12.5).ok, true);
+  core.clearRoom('hub');
   assert.equal(core.openGate('west-corridor').ok, true);
   assert.equal(core.openGate('east-corridor').ok, true);
 
@@ -241,6 +247,7 @@ test('the north gate requires both seals and can be reached through interact', (
 test('a wing leads back to the hub through a gate that opens only from its far end', () => {
   const core = freshCore();
   placeIn(core, 'hub', -9, -3);
+  core.clearRoom('hub');
   assert.equal(core.openGate('west-return').code, 'other-side');
 
   placeIn(core, 'westCourt', -21, -3);
@@ -597,6 +604,7 @@ test('notes can be read again and again, and nobody tells a tale in the middle o
   core.moveTo(0, 14);
   const [note] = WORLD_DATA.tales.filter(({ roomId }) => roomId === 'hub');
   assert.equal(core.interact().ok, false, 'out of reach');
+  core.clearRoom('hub');
   core.moveTo(...note.position);
   for (const time of ['once', 'twice']) assert.deepEqual([core.interact().taleId, core.describe().lastInteraction], [note.id, { kind: 'tale', id: note.id }], time);
   const there = { currentRoomId: 'hub', living: 0 };
@@ -736,6 +744,7 @@ test('a relic is swapped by hand, and the one put down lets a chest go first', (
   enterDungeon(core);
   core.openGate('entry-corridor');
   core.moveTo(0, 14);
+  core.clearRoom('hub');
   core.moveTo(-9.4, 13.6);
   const [worn, found] = [{ itemId: 'emberCharm', value: 0.2 }, { itemId: 'frostRune', value: 0.3 }];
   const checkpoint = core.saveCheckpoint();
@@ -779,6 +788,8 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.learnSkill('triple_bolt').reason, 'no-points');
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
+  core.clearRoom('hub');
+  assert.equal(core.useAction('signature').reason, 'locked', 'the bell teaches something else');
   core.openGate('west-corridor');
   core.moveTo(-26, 9);
   core.clearRoom('westGate');
@@ -786,7 +797,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.useAction('signature').reason, 'invalid-target', 'ready, but nobody is left');
 
   const { level, pointsLeft } = core.describe().hero;
-  assert.deepEqual([level, pointsLeft], [3, 4]);
+  assert.deepEqual([level, pointsLeft], [3, 5]);
   assert.equal(core.describe().player.maxHp, Math.round(WORLD_DATA.heroes.roster.mage.maxHp * growthAt(WORLD_DATA.heroes, level).vitality));
   assert.equal(core.learnSkill('parry').reason, 'unknown-skill', "another hero's skill");
   assert.equal(core.learnSkill('cracks').reason, 'needs-row');
@@ -797,7 +808,8 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.learnSkill('ring_of_ice').reason, 'needs-version');
   assert.equal(core.learnSkill('ring_of_ice.never_alone').reason, 'no-points');
   assert.equal(core.learnSkill('ice_armor').ok, true);
-  assert.equal(core.learnSkill('blizzard').reason, 'no-points', 'four points opened its row');
+  assert.equal(core.learnSkill('blizzard').ok, true, 'four points opened its row, and the fifth is from the bell');
+  assert.equal(core.learnSkill('blizzard').reason, 'no-points');
 
   const stolen = core.saveCheckpoint();
   stolen.state.learned.push('blizzard');
@@ -806,6 +818,42 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   const restored = freshCore();
   restored.loadCheckpoint(core.saveCheckpoint());
   assert.deepEqual(restored.describe(), core.describe());
+});
+
+test('the Bell Keeper stands alone, falls to any hero, and is worth the first skill point and nothing else', () => {
+  for (const [heroId, { tree }] of Object.entries(WORLD_DATA.heroes.roster)) {
+    for (const difficulty of ['standard', 'heroic']) {
+      const core = freshCore();
+      core.setHero(heroId);
+      core.setDifficulty(difficulty);
+      enterDungeon(core);
+      const [keeper, ...others] = guardiansIn(core, 'hub');
+      core.openGate('entry-corridor');
+      core.moveTo(0, 14);
+      const { position: [x, z], roomId } = WORLD_DATA.bell;
+      assert.deepEqual([keeper.profileKey, others.length, keeper.roomId], ['bellKeeper', 0, roomId]);
+      assert.ok(Math.hypot(keeper.x - x, keeper.z - z) < INTERACT_RADII.bell, 'at the bell');
+      const before = core.describe();
+      assert.equal(fight(core, 'hub', { dodges: 0 }), true, `${heroId} on ${difficulty}`);
+      const { hero, player, loot, elapsed } = core.describe();
+      assert.ok(player.hp > player.maxHp * 0.6, `${heroId} on ${difficulty} is left with ${player.hp}`);
+      assert.ok(elapsed - before.elapsed > 2 && elapsed - before.elapsed < 25, `${heroId} on ${difficulty} takes ${elapsed - before.elapsed} s`);
+      assert.deepEqual([hero.points, hero.pointsLeft, hero.level, hero.experience, hero.signatureUnlocked, loot], [1, 1, 1, 0, false, []]);
+      const [first] = tree[0].skills;
+      assert.equal(core.learnSkill(first.id).ok, true);
+      assert.equal(core.describe().hero.pointsLeft, 0);
+
+      // Out of the hub and back again.
+      core.moveTo(-6, 10);
+      core.openGate('west-corridor');
+      core.moveTo(-26, 9);
+      core.clearRoom('westGate');
+      core.openGate('west-corridor');
+      core.moveTo(-8, 9);
+      assert.equal(core.describe().room, 'hub');
+      assert.equal(guardiansIn(core, 'hub').length, 0, 'nobody keeps the bell twice');
+    }
+  }
 });
 
 test('an ultimate unlocks once, with its bar full, and survives a checkpoint', () => {
@@ -897,6 +945,7 @@ test('the wolf starts with the Beastmaster, follows through gates, and fights on
   assert.deepEqual(core.describe().companions.map(({ kind }) => kind), ['wolf']);
   core.openGate('entry-corridor');
   core.moveTo(0, 12.5);
+  core.clearRoom('hub');
   core.openGate('west-corridor');
   core.moveTo(-24, 9);
   const { player, companions: [wolf], enemies } = core.describe();

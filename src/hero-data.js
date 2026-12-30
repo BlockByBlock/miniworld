@@ -443,7 +443,7 @@ function checkWords(path, heroes, hero, skill, errors) {
   }
 }
 
-// `champions` is how many of them a run has, each worth a point.
+// `champions` is how many of them a run has, along with whoever else is worth a point.
 export function validateHeroes(heroes, assets, errors, { assetPaths, champions = 0 } = {}) {
   if (!isRecord(heroes)) return;
   checkNames('heroes', heroes, ['default', 'levels', 'growth', 'charge', 'pointsPerLevel', 'heal', 'roster', 'companions'], 'unknown field', errors);
