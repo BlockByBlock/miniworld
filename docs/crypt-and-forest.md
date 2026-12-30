@@ -126,8 +126,7 @@ how often they attack, and how much harder still they hit with marks on the floo
 four levels are gentle, and between the fifth and the seventh ordinary enemies catch up with
 the hero's skills. From then on a fight should cost about half of the hero's health, and some
 of the beasts. One blow never takes more than a fifth of the hero's health, or two fifths
-if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. On the Heroic Crypt
-the test below lets a hero who falls try the same room again, three times at most. An enemy takes its strength from the hero's level at the moment the
+if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. An enemy takes its strength from the hero's level at the moment the
 hero walks into a room, so nobody grows in the middle of a fight. What makes fights endless grows half as fast:
 the health of whoever is called again and again, and how much healers heal. That also makes the
 second wing harder than the first, whichever it is. A room with a `strength` (health) and a

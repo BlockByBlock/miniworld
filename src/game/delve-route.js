@@ -177,7 +177,8 @@ export function stepClear(hero, threats, { speed, canStand = () => true }) {
 
 // Someone who steps out of marks, but notices only `dodges` out of every three.
 // Returns where to go, or null to stay and fight.
-export function createDodger(dodges, seen = 0) {
+export function createDodger(dodges) {
+  let seen = 0;
   let known = new Set();
   let ignored = new Set();
   return (hero, threats, options) => {
@@ -202,9 +203,8 @@ function drinkBelow(core, share) {
 // Fights through real useAction() calls until the room is clear: step out of
 // marks, heal when low, guard when pressed, then whatever hits. Returns false on
 // defeat.
-export function fight(core, roomId, { dodges = 2, attempt = 0 } = {}) {
-  // Another try goes a little differently.
-  const dodge = createDodger(dodges, attempt);
+export function fight(core, roomId, { dodges = 2 } = {}) {
+  const dodge = createDodger(dodges);
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
   const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
@@ -292,24 +292,11 @@ function gather(core, roomId) {
   }
 }
 
-// Fights until the room is clear. Whoever falls starts the room again, as in the game,
-// `retries` times at most. Returns whether it worked out.
-function fightAgain(core, roomId, { retries, onFall }) {
-  if (retries === 0) return fight(core, roomId);
-  const before = core.saveCheckpoint();
-  for (let attempt = 0; attempt <= retries; attempt += 1) {
-    if (fight(core, roomId, { attempt })) return true;
-    onFall?.(roomId);
-    core.loadCheckpoint(before);
-  }
-  return false;
-}
-
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
 // step for logging; failures throw with the step description. `until(view)` ends
 // the delve early, and then no boss is fought either, because someone only wants to
 // be there (see scenes.js).
-export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null, retries = 0, onFall } = {}) {
+export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -334,7 +321,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
       case 'clearRoom':
       case 'fight':
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
-        else if (!fightAgain(core, step.roomId, { retries, onFall })) throw new Error(`the hero fell in ${step.roomId}`);
+        else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom || until) gather(core, step.roomId);
         if (everyRoom) rest(core);
         spendPoints(core, plan);

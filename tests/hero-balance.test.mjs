@@ -11,10 +11,9 @@ const { roster } = WORLD_DATA.heroes;
 const builds = Object.entries(roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => (
   [0, 1].map((version) => ({ heroId, plan: { branches, version }, label: `${heroId}/${hero.tree[branches[0]].name}/${version + 1}` })))));
 
-// Whoever falls on the Heroic Crypt may try that room again, as in the game.
-for (const [difficulty, retries] of [['standard', 0], ['heroic', 3]]) {
+for (const difficulty of ['standard', 'heroic']) {
   test(`every hero can win on ${difficulty} with any branch first, and none is far faster`, async () => {
-    const runs = builds.flatMap((build) => [1, 2].map((seed) => ({ ...build, difficulty, seed, retries })));
+    const runs = builds.flatMap((build) => [1, 2].map((seed) => ({ ...build, difficulty, seed })));
     const times = (await playAll(runs)).map(({ problem, learned, seconds }, index) => {
       const { label, seed } = runs[index];
       assert.equal(problem, undefined, `${label} in crypt ${seed}: ${problem}`);
