@@ -409,36 +409,45 @@ test('the raptor lets go when it stops, walks away, or is thrown off', () => {
   assert.equal(boss.state.combat.prey, null);
 });
 
-test('a raptor hits those who are down the hardest, bosses soon after, and is hard to hurt itself', () => {
-  const blow = (fields, { hp = 1, boss = false } = {}) => {
-    const target = strong(0, 2, { boss });
-    const fight = changed('raptor', [target]);
-    Object.assign(target, fields);
-    fight.state.playerHp = fight.state.playerMaxHp * hp;
-    fight.use('attack', target);
-    return lost(target);
-  };
-  const plain = blow({});
-  assert.ok(blow({ stunTimer: 1 }) > plain * 1.2 && blow({ rootTimer: 1 }) > plain * 1.2, 'knocked down, or held by roots');
-  assert.ok(blow({}, { hp: 0.3 }) > plain * 1.1);
-  const { traits } = predator.forms[1];
-  const { pct, most } = traits.find(({ name }) => name === 'Ancient Hunter').passives.ancientHunter;
-  assert.ok(Math.abs(blow({ stunTimer: 1 }, { hp: 0.3 }) / plain - (1 + most) / (1 + pct)) < 0.05, 'all of it together has a limit');
-  const boss = strong(0, 2, { boss: true });
-  const fight = changed('raptor', [boss]);
-  fight.use('interrupt', boss);
-  assert.ok(boss.preyTimer > 0);
+test('a raptor gets a little back with every hit, now and then a potion, and scares whoever is close', () => {
+  const enemies = [strong(0, 2), strong(1, 2), strong(-1, 2)];
+  const fight = changed('raptor', enemies);
+  const { state } = fight;
+  const { feast, rip } = fight.kit.passives;
+  state.playerHp = 1;
+  fight.use('attack', enemies[0]);
+  assert.ok(state.playerHp > 1);
+  bite(fight, enemies[0], 12);
+  const spent = fight.events.length;
+  const gained = () => (state.playerHp - 1) / state.playerMaxHp;
+  assert.ok(gained() > feast.healPct * 3);
+  // However fast the claws are, there is only so much in a second.
+  state.playerHp = 1;
+  state.combat.feasted = feast.most;
+  for (let blow = 0; blow < 40; blow += 1) {
+    state.actionCooldowns.attack = 0;
+    fight.use('attack', enemies[0]);
+    fight.pass(0.05);
+  }
+  assert.ok(spent < fight.events.length && gained() < feast.most * 2.2);
+  // One potion from each of them is all there is.
+  for (let blow = 0; blow < 300; blow += 1) {
+    state.actionCooldowns.attack = 0;
+    fight.use('attack', enemies[0]);
+    fight.pass(0.05);
+  }
+  const loose = fight.events.filter(({ type }) => type === 'ripped-loose');
+  assert.ok(loose.every(({ itemId }) => itemId === 'healingDraft') && enemies.every(({ ripped }) => ripped));
+  assert.deepEqual(new Set(loose.map(({ enemy }) => enemy)).size, loose.length);
+  assert.equal(rip.chance, 0.03);
+
   const hurt = (body, z) => {
     const attacker = strong(0, z);
-    const { combat, kit, state } = changed(body, [attacker]);
-    // A wolf shrugs off some of it, too, when there is only one.
-    delete kit.passives.loneTarget;
-    delete kit.passives.alphaWolf;
+    const { combat, state } = changed(body, [attacker]);
     const before = state.playerHp;
     combat.hurt('hero', 100, { attacker });
     return before - state.playerHp;
   };
-  assert.ok(hurt('raptor', 20) < hurt('wolf', 20));
   assert.ok(hurt('raptor', 3) < hurt('raptor', 20), 'whoever is close is afraid');
 });
 

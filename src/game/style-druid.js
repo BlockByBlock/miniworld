@@ -7,6 +7,7 @@
 
 import { distanceBetween, lineToward, turnToward } from './lines.js';
 import { isHeld } from './statuses.js';
+import { comesUp } from './styles.js';
 
 const EPSILON = 1e-9;
 // How fast somebody goes on the horns, and how far in front of the hero they are.
@@ -46,6 +47,10 @@ export const createDruidState = () => ({
   // Running by itself: { left, turn, beat, slot, hits }. `hits` says how long nobody is hit
   // again, by id.
   rampage: null,
+  // How much of a second's feast the hero has had, and how many hits might have ripped a
+  // potion out of somebody.
+  feasted: 0,
+  rips: 0,
   // How many times as hard the next bite is, or 0 for no harder than usual.
   crit: 0,
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
@@ -84,6 +89,7 @@ export function createDruidStyles({
     tickReserve(delta);
     tickSprout(delta);
     tickFlowers(delta);
+    if (now().feasted > 0) now().feasted = Math.max(0, now().feasted - (passives().feast?.most ?? 1) * delta);
     countCrowd();
   }
 
@@ -98,8 +104,18 @@ export function createDruidStyles({
 
   function bit(enemy, { source, slot, tick: isSmall }) {
     if (source !== 'hero' || slot === 'ultimate' || isSmall) return;
-    const { ancientHunter } = passives();
-    if (ancientHunter && enemy.boss && slot === 'interrupt') enemy.preyTimer = ancientHunter.bossSeconds;
+    const { feast, rip } = passives();
+    const combat = now();
+    if (feast && getState().playerHp > 0) {
+      const share = Math.min(feast.healPct, feast.most - combat.feasted);
+      combat.feasted += share;
+      fight.trickle(getState().playerMaxHp * share, 'Feast');
+    }
+    if (!rip || enemy.ripped || enemy.isPracticeDummy) return;
+    combat.rips += 1;
+    if (!comesUp(combat.rips, rip.chance)) return;
+    enemy.ripped = true;
+    emit('ripped-loose', { enemy, itemId: 'healingDraft' });
   }
 
   function killed(victim) {
@@ -109,19 +125,9 @@ export function createDruidStyles({
 
   // --- what the raptor knows -------------------------------------------------------
 
-  const isDown = (enemy) => enemy.stunTimer > 0 || isHeld(enemy) || enemy.preyTimer > 0;
-
   // How much harder this enemy is hit, which a T. rex does to bosses with key 1.
-  const bonusAgainst = (enemy, slot) => (enemy.heldTimer > 0 ? passives().heldTight?.pct ?? 0 : 0) + preyBonus(enemy, slot);
-
-  function preyBonus(enemy, slot) {
-    const { ancientHunter, kingSlayer } = passives();
-    if (kingSlayer && enemy.boss && slot === 'attack') return kingSlayer.pct;
-    if (!ancientHunter) return 0;
-    const { pct, below, lowPct, downPct, most } = ancientHunter;
-    const { playerHp, playerMaxHp } = getState();
-    return Math.min(most, pct + (playerHp < playerMaxHp * below ? lowPct : 0) + (isDown(enemy) ? downPct : 0));
-  }
+  const bonusAgainst = (enemy, slot) => (enemy.heldTimer > 0 ? passives().heldTight?.pct ?? 0 : 0)
+    + (enemy.boss && slot === 'attack' ? passives().kingSlayer?.pct ?? 0 : 0);
 
   // Nobody is swallowed or impaled from across the room. That waits.
   const isPutOff = ({ kind, range }) => ['devour', 'impale'].includes(kind) && fight.enemiesNear('hero', range).length === 0;
@@ -168,7 +174,6 @@ export function createDruidStyles({
     const { shreds } = now().prey;
     Object.assign(now().prey, { shreds: Math.min(most, shreds + 1), left: Math.max(now().prey.left, grip) });
     if (!enemy.boss) enemy.stunTimer = Math.max(enemy.stunTimer, now().prey.left);
-    else if (passives().ancientHunter) enemy.preyTimer = Math.max(enemy.preyTimer, grip);
     emit('shreds', { target: enemy, share: shreds / most });
     fight.hit(cast, enemy, { scale: 1 + harderPct * shreds });
   }
@@ -520,7 +525,7 @@ export function createDruidStyles({
 
   return {
     MOVES,
-    armorPct: () => 1 - [forEach(passives().alphaWolf, 'armorPct'), lone('armorPct'), passives().ancientScales?.armorPct ?? 0, stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
+    armorPct: () => 1 - [forEach(passives().alphaWolf, 'armorPct'), lone('armorPct'), stubborn(), hardened(), now().plates?.armorPct ?? 0, leftOver()].reduce((left, pct) => left * (1 - pct), 1),
     bit,
     bonusAgainst,
     calmDown,

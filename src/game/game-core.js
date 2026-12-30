@@ -349,6 +349,7 @@ export function createGameCore({
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
+      if (type === 'ripped-loose') layDown({ itemId: payload.itemId, value: 0 }, payload.enemy);
       if (type === 'room-cleared') spawnFind(payload.last);
       report(type, payload);
       if (type === 'hero-down') {

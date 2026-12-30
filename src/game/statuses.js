@@ -6,7 +6,7 @@ export const WOUNDS = Object.freeze(['burn', 'bleed']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'preyTimer', 'heldTimer',
+  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -33,6 +33,8 @@ export function clearStatuses(target) {
   target.held = 0;
   // Whether the hero has cut it before, or frozen it.
   target.wasCut = false;
+  // Whether a raptor has had a potion out of it.
+  target.ripped = false;
   // Pinned to its spot for good.
   target.impaled = false;
   target.frostbitten = false;

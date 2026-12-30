@@ -3967,6 +3967,14 @@ const COMBAT_EFFECTS = {
     setToast(`Interrupted ${enemy.name}'s ${attack.label.toLowerCase()}!`, 1400);
   },
 
+  'ripped-loose'({ enemy, itemId }) {
+    const { color } = ITEM_DEFS[itemId];
+    createLootVisual({ itemId }, enemy.root.position);
+    spawnBurst(enemy.root.position, tempColor.set(color).getHex(), 14);
+    spawnCombatText(enemy.root.position, 'POTION!', color, enemy.height + 0.9);
+    playSfx('pickup');
+  },
+
   'enemy-killed'({ enemy }) {
     enemy.deathTimer = 0.95;
     enemy.deathBurstTriggered = false;

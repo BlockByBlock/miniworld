@@ -325,10 +325,9 @@ const PASSIVE_FIELDS = {
   loneTarget: shape({ damagePct: isPositive, armorPct: isShare }),
   // Whoever is this close hits more weakly.
   primalFear: shape({ pct: isShare, radius: isPositive }),
-  ancientScales: shape({ armorPct: isShare }),
-  // Always harder, more so with little health left, and most of all against whoever is down.
-  // A boss never is, so it counts as down for some seconds after key 2 or 5 has hit it.
-  ancientHunter: shape({ pct: isPositive, below: isShare, lowPct: isPositive, downPct: isPositive, bossSeconds: isPositive, most: isPositive }),
+  // What every hit gives back, and how much of it in a second at most.
+  feast: shape({ healPct: isShare, most: isShare }),
+  rip: shape({ chance: isShare }),
   // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
   seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
   stubborn: shape({ armorPct: isShare }),

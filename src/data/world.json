@@ -4894,7 +4894,7 @@
                     "stun": { "seconds": 3, "warden": 0.3 }, "flurry": { "count": 4, "every": 0.18 },
                     "shred": {
                       "name": "Shred", "kind": "shred", "icon": "shred", "color": "#ff5a3a", "damage": 22,
-                      "wardenDamage": 14, "harderPct": 0.1, "hastePct": 0.08, "most": 8, "fastest": 0.2, "grip": 1.2,
+                      "wardenDamage": 14, "harderPct": 0.08, "hastePct": 0.06, "most": 8, "fastest": 0.2, "grip": 1.2,
                       "cooldown": 0.4, "range": 4.2, "windup": 0.12, "recovery": 0.34, "clip": "attack",
                       "clipSpeed": 1.6, "sound": "claws"
                     },
@@ -4909,18 +4909,14 @@
                     "passives": { "primalFear": { "pct": 0.2, "radius": 6 } }
                   },
                   {
-                    "name": "Ancient Scales", "icon": "ancientScales",
-                    "text": "Every kind of damage hurts you {ancientScales.armorPct%} less.",
-                    "passives": { "ancientScales": { "armorPct": 0.2 } }
+                    "name": "Feast", "icon": "feast",
+                    "text": "Every hit gives you {feast.healPct%} of your vitality back, up to {feast.most%} a second.",
+                    "passives": { "feast": { "healPct": 0.006, "most": 0.015 } }
                   },
                   {
-                    "name": "Ancient Hunter", "icon": "ancientHunter",
-                    "text": "You hit {ancientHunter.pct%} harder, {ancientHunter.lowPct%} more below half health, and {ancientHunter.downPct%} more against anyone knocked down or pinned.",
-                    "passives": {
-                      "ancientHunter": {
-                        "pct": 0.15, "below": 0.5, "lowPct": 0.2, "downPct": 0.4, "bossSeconds": 4, "most": 0.6
-                      }
-                    }
+                    "name": "Rip", "icon": "rip",
+                    "text": "Every hit has a {rip.chance%} chance to rip a healing potion out of your enemy. No enemy has more than one.",
+                    "passives": { "rip": { "chance": 0.03 } }
                   }
                 ]
               }
