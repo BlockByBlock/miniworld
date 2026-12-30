@@ -205,6 +205,7 @@ export function createGameCore({
   let state = makeState();
   // Which way the hero looks: along the last step, or at whoever is being hit.
   let heroTurn = 0;
+  let steering = null;
   let kit = resolveKit(heroes, state);
   // What everything the hero wears adds up to.
   let bonuses = resolveGear(state.gear, items);
@@ -339,6 +340,8 @@ export function createGameCore({
         this.moveHero(state.playerX + dx, state.playerZ + dz);
       },
       heroTurn: () => heroTurn,
+      turnHero(turn) { heroTurn = turn; },
+      steering: () => steering,
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
@@ -658,6 +661,7 @@ export function createGameCore({
     if (!ABILITY_SLOTS.includes(slot)) return { ok: false, reason: 'unknown-action' };
     const ability = combat.abilityFor(slot);
     if (!ability) return { ok: false, reason: 'not-learned' };
+    if (combat.halt(slot)) return { ok: true, action: slot, recovery: 0 };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
     const chosen = targetId === null || (slot === 'attack' && state.combat.prey) ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
     const target = needsTarget(ability) ? chosen : null;
@@ -1187,6 +1191,10 @@ export function createGameCore({
     changeForm,
     unlockUltimate,
     ringBell,
+    // Which way an animal should run that runs by itself: toward a point, or on ahead.
+    steer(x = null, z = null) {
+      steering = x === null ? null : Math.atan2(x - state.playerX, z - state.playerZ);
+    },
     canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom
     clearRoom(roomId) {

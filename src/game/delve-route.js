@@ -244,6 +244,13 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     }
     const { animal } = core.describe().effects;
     if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });
+    // It runs by itself, so all there is to do is to turn it, back to whoever is behind.
+    if (view.effects.rampage) {
+      const [goal] = foes.filter(({ id }) => !(view.effects.rampage.hits[id] > 0.4));
+      core.steer(goal?.x, goal?.z);
+      core.tick(0.1);
+      continue;
+    }
     const distance = distanceTo(foes[0]);
     // On top of somebody, only key 1 counts.
     const { prey } = core.describe().effects;

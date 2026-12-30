@@ -851,41 +851,56 @@ test('whatever reaches for an enemy is aimed at one', () => {
   for (const ability of all) assert.equal(needsTarget(ability), ability.range > 0, ability.name);
 });
 
-test('a Triceratops cracks the floor, stabs three times, and rams somebody into the wall', () => {
+test('every third blow of a Triceratops cracks the floor in a long line', () => {
   const spell = () => ({ kind: 'cast', label: 'DEATH PULSE', interruptible: true });
   const [near, far, beside] = [strong(0, 3), strong(0, 11, { pendingEnemyAttack: spell() }), strong(6, 3, { pendingEnemyAttack: spell() })];
-  const slam = changed('triceratops', [near, far, beside]);
-  assert.equal(slam.use('interrupt', near), 'used');
-  assert.deepEqual([near, far, beside].map(({ stunTimer }) => stunTimer > 1), [true, true, false]);
+  const fight = changed('triceratops', [near, far, beside]);
+  bite(fight, near, 2);
+  assert.deepEqual([lost(near) > 0, lost(far)], [true, 0]);
+  bite(fight, near, 1);
+  assert.deepEqual([near, far, beside].map(({ stunTimer }) => stunTimer > 0.4), [true, true, false]);
+  assert.ok(near.stunTimer < 1, 'nobody is held forever');
   assert.deepEqual([far.pendingEnemyAttack, beside.pendingEnemyAttack !== null], [null, true]);
+});
 
-  const held = strong(0, 3, { shield: 5000, maxShield: 5000 });
-  const thrust = changed('triceratops', [held, strong(0, -3)]);
-  assert.equal(thrust.use('guard', held), 'used');
-  thrust.pass(0.3);
-  assert.ok(held.shield > 0 && held.shield < 5000);
-  assert.equal(lost(held), 0);
-  thrust.pass(0.3);
-  assert.ok(held.shield === 0 && lost(held) > 0, 'the third one breaks it, and hurts');
-  assert.equal(thrust.count('horns-stab'), 3);
+test('a Stampede runs by itself, turns as it is told, and throws everyone it meets into the air', () => {
+  const caster = strong(0, 6, { pendingEnemyAttack: { kind: 'cast', label: 'DEATH PULSE', interruptible: true } });
+  const [boss, away] = [strong(1, 12, { boss: true }), strong(-9, 0)];
+  const fight = changed('triceratops', [caster, boss, away]);
+  const { combat, hero, state } = fight;
+  assert.equal(fight.use('interrupt'), 'used');
+  assert.deepEqual([combat.moveSpeedMult(), fight.use('attack', caster), fight.use('interrupt')], [0, 'under-way', 'under-way']);
+  const run = (seconds) => { for (let left = seconds; left > 1e-6; left -= 0.05) combat.tick(0.05); };
+  run(1.5);
+  assert.ok(hero.z > 12 && Math.abs(hero.x) < 0.01, 'straight on when nobody steers');
+  assert.ok(lost(caster) > 0 && caster.stunTimer > 0.5 && caster.pendingEnemyAttack === null);
+  assert.ok(lost(boss) > 0 && boss.stunTimer < 0.3);
+  assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [caster.id], 'a boss is too heavy');
+  const once = lost(caster);
+  hero.steer = Math.PI / 2;
+  run(0.2);
+  assert.ok(hero.turn > 0.4 && hero.turn < 0.8, 'it is too heavy to turn on the spot');
+  hero.steer = Math.PI;
+  run(1.8);
+  hero.steer = null;
+  assert.ok(hero.z < 12);
+  Object.assign(caster, { x: hero.x + Math.sin(hero.turn) * 2, z: hero.z + Math.cos(hero.turn) * 2 });
+  run(0.2);
+  assert.ok(lost(caster) >= once * 2, 'coming back pays');
+  run(0.6);
+  assert.deepEqual([state.combat.rampage, combat.moveSpeedMult(), lost(away)], [null, 1.15, 0]);
 
-  const ram = (fields, wall = 9) => {
-    const enemy = strong(0, 2, fields);
-    const fight = changed('triceratops', [enemy], { options: { wall } });
-    assert.equal(fight.use('signature', enemy), 'used');
-    if (!enemy.boss) assert.equal(fight.combat.moveSpeedMult(), 0);
-    fight.pass(1.2);
-    assert.equal(fight.combat.moveSpeedMult(), 1.15);
-    return { enemy, hero: fight.hero, hit: fight.events.find(({ type }) => type === 'rammed') };
-  };
-  const pushed = ram({});
-  assert.deepEqual([pushed.enemy.z, pushed.hit.wall], [9, true]);
-  assert.ok(pushed.hero.z > 6 && pushed.hero.z < 8, 'with the hero right behind');
-  assert.ok(pushed.enemy.stunTimer > 1);
-  const heavy = ram({ boss: true });
-  assert.deepEqual([heavy.enemy.z, heavy.hit.wall], [2, false]);
-  assert.ok(lost(heavy.enemy) > lost(pushed.enemy) * 0.7, 'and still takes all of it');
-  assert.ok(ram({}, Infinity).enemy.z <= 21, 'but not forever');
+  const short = changed('triceratops', [strong(0, 6)]);
+  short.use('interrupt');
+  assert.equal(short.combat.halt('attack'), false);
+  assert.deepEqual([short.combat.halt('interrupt'), short.state.combat.rampage], [true, null], 'the same key ends it');
+  // It does not stop at a wall.
+  const walled = changed('triceratops', [strong(0, 40)]);
+  walled.use('interrupt');
+  Object.defineProperty(walled.hero, 'z', { get: () => 0, set() {} });
+  walled.combat.tick(0.05);
+  walled.combat.tick(0.05);
+  assert.ok(Math.abs(walled.hero.turn) > 0.1);
 });
 
 test('nothing gets past the crest of a Triceratops from in front, and its back is open', () => {

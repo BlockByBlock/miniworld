@@ -150,9 +150,8 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     hardPlates: (hero, hand, windup) => ring(hero, 3, BONE, { life: windup, from: 1.4 }),
     skewer: (hero, hand, windup, target) => { if (target) ring(target, 1.8, 0xff9a6a, { life: windup, from: 1.6 }); },
     hornSlam: (hero, hand, windup) => gather(at(hero, 1.2), windup, 0xffb060, { count: 14, reach: 2 }),
-    threeHorns: (hero, hand, windup) => gather(at(hero, 1.1), windup, BONE, { count: 9, reach: 1.4 }),
-    ram: (hero, hand, windup, target) => {
-      if (target) ring(target, 1.9, 0xffc080, { life: windup, from: 1.6 });
+    rampage: (hero, hand, windup) => {
+      gather(at(hero, 1.1), windup, 0xffb060, { count: 14, reach: 2 });
       smoke(at(hero, 0.1), 7, DUST, { size: 1.6, push: 3, alpha: 0.4, delay: windup * 0.2 });
     },
     hoofStomp: (hero, hand, windup, target) => { if (target) ring(target, 1.7, BONE, { life: windup, from: 1.5 }); },
@@ -253,21 +252,21 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       shockwave(hero, 2.8, BONE, 0x7a5a30, { height: 1, life: 0.34 });
       flash(at(hero, 1), 0xffa050, 1);
     },
-    threeHorns({ hero, yaw }) {
-      shockwave(ahead(hero, yaw, 1.2, 0), 1.6, BONE, 0x9a5a2c, { height: 0.6, life: 0.26 });
-      slash(hero, yaw, { size: 4, side: 1, color: 0xffffff, fade: 0xe0b060, life: 0.2 });
-    },
-    heavyHeadbutt({ hero, yaw, ability }) {
+    // One streak for each horn.
+    threeHorns({ hero, yaw, ability }) {
+      const [dx, dz] = [Math.cos(yaw), -Math.sin(yaw)];
+      for (const side of [-1, 0, 1]) {
+        const [from, to] = [1, ability.range + (side === 0 ? 0.6 : 0)].map((way) => ahead(hero, yaw, way, 0));
+        const lean = side * 0.9;
+        streak({ x0: from.x + dx * lean * 0.5, z0: from.z + dz * lean * 0.5, x1: to.x + dx * lean, z1: to.z + dz * lean }, side === 0 ? 0xffffff : BONE, { y: side === 0 ? 0.9 : 1.4, life: 0.2, width: 0.5 });
+      }
       const front = ahead(hero, yaw, 2, 0);
-      slash(hero, yaw, { size: ability.range * 1.3, side: 1, color: 0xffffff, fade: 0xe08a40, life: 0.26 });
-      shockwave(front, 2.8, BONE, 0x9a5a2c, { height: 1.1, life: 0.36 });
-      sparks(at(front, CHEST), 16, 0xffd890, { speed: 7, lift: 3.4, yaw, spread: 2 });
-      rocks(front, 5, { speed: 3.4, lift: 5, size: 0.17, color: 0x6a5a48 });
+      shockwave(front, 1.9, BONE, 0x9a5a2c, { height: 0.7, life: 0.28 });
+      sparks(at(front, CHEST), 9, 0xffe0a0, { speed: 5.6, lift: 2.6, yaw, spread: 2 });
     },
-    ram({ hero, target }) {
-      if (target) teeth(target, { size: 1.5, fade: 0xe0a050 });
-      shockwave(hero, 2.4, BONE, 0x9a5a2c, { height: 0.9, life: 0.3 });
-      smoke(at(hero, 0.1), 6, DUST, { size: 1.7, push: 3, alpha: 0.4 });
+    rampage({ hero }) {
+      ring(hero, 3, 0xffc080, { life: 0.4 });
+      shockwave(hero, 3, BONE, 0x9a5a2c, { height: 1.1, life: 0.4 });
     },
     // Both hooves on one enemy, and nobody else.
     hoofStomp({ hero, yaw, target }) {
@@ -415,17 +414,17 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       if (isWhole) burst(at(position, 1), 1.6, 0xffe0c0, 0xc02a10, { life: 0.3, from: 1, additive: 0.7 });
       flash(at(position, 1.2), 0xff7a4a, 1.8);
     },
-    // One horn after the other, and the big one last.
-    hornsStab(position, turn, index, isLast) {
-      const side = isLast ? 0 : (index % 2 === 0 ? -0.6 : 0.6);
-      const from = ahead(position, turn, 1, 1);
-      const to = ahead(position, turn, isLast ? 6 : 4.8, 1);
-      const [dx, dz] = [Math.cos(turn) * side, -Math.sin(turn) * side];
-      const line = { x0: from.x + dx, z0: from.z + dz, x1: to.x + dx, z1: to.z + dz };
-      streak(line, BONE, { y: 1.1, life: 0.2, width: isLast ? 1.1 : 0.55 });
-      streak(line, 0xffffff, { y: 1.1, life: 0.14, width: isLast ? 0.4 : 0.2 });
-      sparks({ x: line.x1, y: 1.1, z: line.z1 }, isLast ? 14 : 6, 0xffd890, { speed: isLast ? 7 : 4.5, lift: 3, life: 0.36, yaw: turn, spread: 1.4 });
-      if (isLast) shockwave({ x: line.x1, y: 0, z: line.z1 }, 2.2, BONE, 0x9a5a2c, { height: 0.8, life: 0.3 });
+    // The floor shakes under every step, and a wall of dust stays behind.
+    hoofbeat(position, turn) {
+      const [dx, dz] = [Math.cos(turn), -Math.sin(turn)];
+      const back = ahead(position, turn, -1.2, 0);
+      for (const side of [-0.9, 0.9]) smoke({ x: back.x + dx * side, y: 0.15, z: back.z + dz * side }, 1, DUST, { size: 1.7, push: 1.6, alpha: 0.42 });
+      rocks(position, 2, { speed: 3, lift: 4, size: 0.15, color: 0x6a5a48 });
+      streak({ x0: back.x, z0: back.z, x1: position.x, z1: position.z }, 0xffb060, { y: 0.3, life: 0.3, width: 1.6, alpha: 0.4 });
+    },
+    runOver(position) {
+      burst(at(position, 0.9), 1.3, 0xfff0c8, 0xb06a30, { life: 0.26, from: 0.5, additive: 0.6 });
+      shockwave(position, 2.4, BONE, 0x9a5a2c, { height: 1, life: 0.3 });
     },
     // The floor opens along the way, a little later the farther it is.
     floorCracked(line, width) {

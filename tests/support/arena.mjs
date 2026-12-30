@@ -78,7 +78,9 @@ export function arena(choice, enemies, fields = {}, {
     field: {
       moveHero: (x, z) => Object.assign(hero, { x, z }),
       pushHero: (dx, dz) => Object.assign(hero, { x: hero.x + dx, z: hero.z + dz }),
-      heroTurn: () => hero.turn,
+      heroTurn: () => hero.turn ?? 0,
+      turnHero(turn) { hero.turn = turn; },
+      steering: () => hero.steer ?? null,
       // `wall` is how far north anyone can go.
       pushEnemy(enemy, dx, dz) {
         enemy.x += dx;

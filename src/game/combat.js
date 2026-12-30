@@ -128,7 +128,8 @@ export function createCombatState() {
 //                  it lands
 // companionHost    movement callbacks for stepCompanions()
 // placeCompanion(companion)  gives a new or returning companion its position
-// field            { moveHero(x, z), pushEnemy(enemy, dx, dz),
+// field            { moveHero(x, z), turnHero(turn), steering(), which is where the player
+//                  wants an animal to run that runs by itself, or null, pushEnemy(enemy, dx, dz),
 //                    putCompanion(companion, x, z), runCompanion(companion, dx, dz),
 //                    isInRoom(companion) says whether it is in the room with the hero }
 //
@@ -305,13 +306,17 @@ export function createCombat({
     if (slot === 'signature' && !state.signatureUnlocked && !getKit().form) return 'locked';
     if (ability.kind === 'ultimate') return ultimate.blockReason();
     if (slot === 'attack' && styles.isBusy()) return 'under-way';
+    if (ability.kind === 'rampage' && state.combat.rampage) return 'under-way';
     if (needsTarget(ability) && (!target || target.dead || !canReach(target))) return 'invalid-target';
     if (state.actionCooldowns[slot] > 0) return 'cooldown';
-    if (isRooted() && (ability.rush || ability.kind === 'charge')) return 'rooted';
+    if (isRooted() && (ability.rush || ['charge', 'rampage'].includes(ability.kind))) return 'rooted';
     if (ability.kind === 'heal' && state.playerHp >= state.playerMaxHp) return 'hp-full';
     if (target && reachFor(slot) !== null && distanceTo(target) > reachFor(slot)) return 'out-of-range';
     return null;
   }
+
+  // The same key ends a stampede. Returns whether there was one.
+  const halt = (slot) => getState().combat.rampage?.slot === slot && styles.stopRunning();
 
   // --- waiting for an ability ---------------------------------------------------
 
@@ -1031,7 +1036,7 @@ export function createCombat({
     for (const slot of Object.keys(left)) actionCooldowns[slot] = combat.resting[animal ?? 'human']?.[slot] ?? 0;
     delete combat.resting[animal ?? 'human'];
     // What one body works itself up into ends with it.
-    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
+    Object.assign(combat, { animal, step: 0, taken: null, rage: 0, rageHits: 0, ram: null, rampage: null, prey: null, crit: 0, hide: 0, hideTimer: 0, plates: 0 });
     renewKit();
     styles.calmDown();
     kitChanged();
@@ -1436,7 +1441,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }
@@ -1495,6 +1500,7 @@ export function createCombat({
     hurtFoe,
     healHero,
     kitChanged,
+    halt,
     moveSpeedMult,
     pickTarget,
     reachFor,

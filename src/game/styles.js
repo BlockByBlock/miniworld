@@ -170,6 +170,7 @@ export function createStyles(host) {
     calmDown: druid.calmDown,
     cling: druid.cling,
     letGo: druid.letGo,
+    stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
     takeCrit: druid.takeCrit,
     prey: druid.prey,

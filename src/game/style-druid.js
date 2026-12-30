@@ -16,12 +16,15 @@ const ON_THE_HORNS = 2.2;
 // far than this share of a step has met a wall.
 const RAM_STEP = 0.3;
 const MET_WALL = 0.5;
-const THRUST_REACH = 1;
 // Somebody thrown off the tail: how long they are in the air, how far they go with nobody
 // else around, and how far away the others may be.
 export const THROW_SECONDS = 0.35;
 const THROWN_ALONE = 7;
 const THROW_REACH = 14;
+// A stampede that gets less far than this share of a step turns away from the wall, and
+// how often it leaves a mark on the floor.
+const AGAINST_A_WALL = 0.5;
+const HOOFBEATS = 0.14;
 // However much of an animal's toughness is left on two feet, some of every blow gets through.
 const MOST_LEFT_OVER = 0.6;
 // How far away the prey can be before the claws come out of it, and how much longer it is
@@ -44,6 +47,9 @@ export const createDruidState = () => ({
   ram: null,
   hide: 0,
   hideTimer: 0,
+  // Running by itself: { left, turn, beat, slot, hits }. `hits` says how long nobody is hit
+  // again, by id.
+  rampage: null,
   // How many times as hard the next bite is, or 0 for no harder than usual.
   crit: 0,
   // Whoever lies under the hero: { id, shreds, left }. `shreds` counts the blows since then,
@@ -70,12 +76,13 @@ export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
   // Key 1 has to wait until nobody is on the horns anymore.
-  const isBusy = () => Boolean(now().ram || isSprout());
+  const isBusy = () => Boolean(now().ram || now().rampage || isSprout());
 
   function tick(delta) {
     if (now().redTimer === 0) now().red = 0;
     if (now().hideTimer === 0) now().hide = 0;
     tickRam(delta);
+    tickRampage(delta);
     tickPrey(delta);
     tickReserve(delta);
     tickSprout(delta);
@@ -203,8 +210,8 @@ export function createDruidStyles({
 
   // --- what the bull knows ---------------------------------------------------------
 
-  // Running with somebody on the horns, or still a sprout.
-  const isPlanted = () => now().ram !== null || isSprout();
+  // Running with somebody on the horns, or by itself, or still a sprout.
+  const isPlanted = () => now().ram !== null || now().rampage !== null || isSprout();
 
   function hurtBy({ attacker, isSpell, whole, isBossTelegraph }) {
     const { oldHide, seeingRed } = passives();
@@ -250,12 +257,58 @@ export function createDruidStyles({
   }
   const hardened = () => (passives().oldHide?.pct ?? 0) * now().hide;
 
-  // Three stabs, and no shield survives the last one.
-  function gore(cast, target) {
-    const turn = turnToward(heroSpot(), positionOf(target));
-    for (let index = 0; index < cast.ability.count; index += 1) {
-      fight.later('horns-stab', cast, index * cast.ability.every, { turn, index });
+  // It runs by itself, and the player only turns it.
+  function rampage({ slot, ability }) {
+    now().rampage = { left: ability.seconds, turn: field.heroTurn(), beat: 0, slot, hits: {} };
+    emit('rampages', { ability });
+  }
+
+  // Returns whether it was running.
+  function stopRunning() {
+    const wasRunning = now().rampage !== null;
+    now().rampage = null;
+    return wasRunning;
+  }
+
+  const aroundTheCircle = (turn) => Math.atan2(Math.sin(turn), Math.cos(turn));
+
+  function tickRampage(delta) {
+    const { rampage: run } = now();
+    if (!run) return;
+    const cast = castOf(run);
+    run.left -= delta;
+    if (!cast.ability || run.left <= EPSILON || getState().playerHp <= 0) {
+      stopRunning();
+      return;
     }
+    const { speed, turnDegrees, radius, every } = cast.ability;
+    const most = turnDegrees * (Math.PI / 180) * delta;
+    const wish = field.steering();
+    if (wish !== null) run.turn += Math.max(-most, Math.min(most, aroundTheCircle(wish - run.turn)));
+    const { x, z } = heroSpot();
+    const step = speed * delta;
+    field.pushHero(Math.sin(run.turn) * step, Math.cos(run.turn) * step);
+    // At a wall it turns the way it slides, or to the left when it is stuck. Twice as hard
+    // as the player could steer into the wall.
+    const after = heroSpot();
+    if (distanceBetween({ x, z }, after) < step * AGAINST_A_WALL) {
+      const slides = aroundTheCircle(Math.atan2(after.x - x, after.z - z) - run.turn);
+      const isStuck = distanceBetween({ x, z }, after) < EPSILON;
+      run.turn += most * (isStuck ? 1 : Math.sign(slides)) * (wish === null ? 1 : 2);
+    }
+    field.turnHero(run.turn);
+    for (const id in run.hits) run.hits[id] -= delta;
+    for (const enemy of fight.enemiesNear('hero', radius)) {
+      if (run.hits[enemy.id] > 0) continue;
+      run.hits[enemy.id] = every;
+      fight.hit(cast, enemy);
+      if (!enemy.boss && !enemy.dead) emit('tossed', { enemy });
+      emit('run-over', { target: enemy });
+    }
+    run.beat -= delta;
+    if (run.beat > 0) return;
+    run.beat += HOOFBEATS;
+    emit('hoofbeat', { turn: run.turn });
   }
 
   // The floor breaks open in a long line, right through the one it was meant for.
@@ -412,7 +465,7 @@ export function createDruidStyles({
     if (!evergreen || now().regrown) return;
     getState().playerHp = 1;
     if (isAnimal()) fight.toTwoFeet();
-    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, ram: null, prey: null });
+    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, ram: null, rampage: null, prey: null });
     emit('sprouts', { seconds: evergreen.seconds });
   }
 
@@ -477,7 +530,7 @@ export function createDruidStyles({
     fight.healHero(getState().playerMaxHp * ability.healPct, ability.name);
   }
 
-  const MOVES = { shred, crush, gore, crack, ram, plates: harden, skewer };
+  const MOVES = { shred, rampage, crush, crack, ram, plates: harden, skewer };
 
   const EVENTS = {
     // Down goes everyone it hits on its way, and whoever it lands on.
@@ -489,20 +542,11 @@ export function createDruidStyles({
       emit('thrown-lands', { ability: cast.ability, spot, targetId });
       for (const enemy of [...down, ...passed]) fight.hit(cast, enemy, { blow: crash });
     },
-    'horns-stab'(cast, { turn, index }) {
-      const { ability } = cast;
-      const isLast = index === ability.count - 1;
-      emit('horns-stab', { ability, turn, index, isLast });
-      const reach = ability.range + THRUST_REACH;
-      for (const enemy of fight.enemiesNear('hero', reach).filter((other) => isAhead(positionOf(other), turn, ability.arcDegrees))) {
-        if (isLast) fight.breakShield(enemy, cast);
-        fight.hit(cast, enemy, { scale: isLast ? ability.last : 1 });
-      }
-    },
   };
 
   function forget() {
     if (now().prey && !getKit().loaned.shred) now().prey = null;
+    if (now().rampage && fight.abilityFor(now().rampage.slot)?.kind !== 'rampage') now().rampage = null;
     if (now().ram && fight.abilityFor(now().ram.slot)?.kind !== 'ram') now().ram = null;
   }
 
@@ -535,6 +579,7 @@ export function createDruidStyles({
     prey,
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),
+    stopRunning,
     takeCrit,
     tick,
     weaknessOf,

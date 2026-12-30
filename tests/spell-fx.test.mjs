@@ -162,6 +162,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
+            Object.assign(hero, { x: 0, z: 0, turn: 0 });
             enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 2 - 3, z: 2 + index }));
             for (const companion of state.companions) if (step % 27 === 26 && !companion.down) combat.hurt(companion, 1e3);
           }

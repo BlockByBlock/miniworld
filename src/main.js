@@ -2777,7 +2777,7 @@ function updateActionUi() {
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
     // How often the claws have gone in, because every time makes them faster.
-    setText(label, action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }
@@ -3769,6 +3769,12 @@ const combat = createCombat({
     moveHero,
     pushHero: (dx, dz) => walkInSteps(player, dx, dz),
     heroTurn: () => player.root.rotation.y,
+    turnHero(turn) { player.root.rotation.y = turn; },
+    // By hand, or toward the spot that was clicked.
+    steering() {
+      if (steerByHand()) return Math.atan2(movementDirection.x, movementDirection.z);
+      return clickMoveActive ? Math.atan2(clickMoveTarget.x - player.root.position.x, clickMoveTarget.z - player.root.position.z) : null;
+    },
     pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
     runCompanion: ({ actor }, dx, dz) => walkInSteps(actor, dx, dz, COMPANION_PADDING),
     putCompanion(companion, x, z) {
@@ -4266,6 +4272,7 @@ const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
 
 function useAction(slot, target = aimFor(slot)) {
   if (!canPlay()) return;
+  if (combat.halt(slot)) return;
   const ability = combat.abilityFor(slot);
   if (!ability) {
     if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
@@ -4350,7 +4357,7 @@ function useAction(slot, target = aimFor(slot)) {
   if (slot !== 'heal') {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
-    if (['burst', 'ultimate'].includes(ability.kind)) state.combatStarted = true;
+    if (['burst', 'ultimate', 'rampage'].includes(ability.kind)) state.combatStarted = true;
   }
   player.play([ability.clip], {
     once: true, force: true, speed: (ability.clipSpeed ?? 1) * (ability.windup / windup), landsIn: windup,
@@ -4471,8 +4478,7 @@ function damagePlayer(amount, source, { attackLabel = 'Strike', isBossTelegraph 
 }
 
 // The run of whichever body the hero has, as fast as its feet have to go to keep up.
-function runOn() {
-  const pace = combat.moveSpeedMult();
+function runOn(pace = combat.moveSpeedMult()) {
   const { stride } = player.shape ?? {};
   player.play(['running', 'walking'], { speed: stride ? (player.speed * pace) / stride : 1 });
   if (state.footstepTimer > 0) return;
@@ -4572,6 +4578,28 @@ function updateGlide(delta) {
 // Stands there, or goes on breathing fire.
 const rest = () => player.play([state.combat.breath ? 'Spellcasting' : 'idle']);
 
+// Puts where the keys point into `movementDirection`, as seen by the camera. Returns
+// whether any is held down.
+function steerByHand() {
+  const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
+    - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+  const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
+    - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+  movementDirection.set(0, 0, 0);
+  if (forwardInput === 0 && strafeInput === 0) return false;
+  camera.getWorldDirection(cameraForward);
+  cameraForward.y = 0;
+  if (cameraForward.lengthSq() < 0.001) cameraForward.set(0, 0, -1);
+  else cameraForward.normalize();
+  cameraRight.crossVectors(cameraForward, worldUp).normalize();
+  const { x, z } = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
+  movementDirection.set(x, 0, z);
+  return true;
+}
+
+// Nobody can run a circle around a spot closer than this in the middle of a stampede.
+const STAMPEDE_ARRIVES = 3;
+
 function updatePlayer(delta) {
   if (diagnostics?.autoWalk(delta)) return;
   if (player.dead) return;
@@ -4587,25 +4615,20 @@ function updatePlayer(delta) {
     if (player.attackTimer <= 0) applyPlayerAction();
     if (!isRunActive()) return;
   }
+  // combat.js moves an animal that runs by itself.
+  if (state.combat.rampage) {
+    if (steerByHand() || player.root.position.distanceTo(clickMoveTarget) < STAMPEDE_ARRIVES) clearClickMove();
+    runOn(combat.abilityFor(state.combat.rampage.slot).speed / player.speed);
+    diagnostics?.sampleMovement();
+    return;
+  }
   updateHeldAttack();
   if (player.attackLock <= 0) {
-    const forwardInput = (keys.has('w') || keys.has('arrowup') ? 1 : 0)
-      - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
-    const strafeInput = (keys.has('d') || keys.has('arrowright') ? 1 : 0)
-      - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-    movementDirection.set(0, 0, 0);
     const speed = player.speed * combat.moveSpeedMult();
-    if (forwardInput !== 0 || strafeInput !== 0) {
+    if (steerByHand()) {
       // Steering takes over the walk, but not a blow that is about to follow.
       if (approach && !finishApproach()) cancelApproach();
       clearClickMove();
-      camera.getWorldDirection(cameraForward);
-      cameraForward.y = 0;
-      if (cameraForward.lengthSq() < 0.001) cameraForward.set(0, 0, -1);
-      else cameraForward.normalize();
-      cameraRight.crossVectors(cameraForward, worldUp).normalize();
-      const cameraRelative = cameraRelativeDirection(cameraForward, cameraRight, forwardInput, strafeInput);
-      movementDirection.set(cameraRelative.x, 0, cameraRelative.z);
       moveActorWithinMap(player, movementDirection.x * speed * delta, movementDirection.z * speed * delta, DUNGEON_ACTOR_PADDING);
       player.faceDirection(movementDirection);
       runOn();

@@ -678,10 +678,18 @@ export function createCombatShow({
       shake(0.36, 2.2);
     },
 
-    'horns-stab'({ turn, index, isLast }) {
-      show.hornsStab(at(), turn, index, isLast);
-      if (index > 0) playSfx(isLast ? 'headbutt' : 'three-horns');
-      shake(isLast ? 0.2 : 0.09, 1);
+    rampages() {
+      shout('STAMPEDE!', '#ffcf80', 0.9, 'boss');
+      playSfx('stampede');
+    },
+    hoofbeat({ turn }) {
+      show.hoofbeat(at(), turn);
+      shake(0.05, 0.9);
+    },
+    'run-over'({ target }) {
+      show.runOver(target.root.position);
+      playSfx('headbutt');
+      shake(0.2, 1.6);
     },
 
     'floor-cracks'({ ability, line }) {

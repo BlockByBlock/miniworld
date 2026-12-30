@@ -115,6 +115,8 @@ const ABILITY_FIELDS = {
   damageTakenMult: isPositive,
   // How much less every blow hurts for as long as it lasts.
   armorPct: isShare,
+  // How fast an animal turns that runs by itself, each second.
+  turnDegrees: isPositive,
   // Breaks a shield, and whoever had it takes more of every blow for a while.
   sunder: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive) }),
   // What key 1 becomes on top of somebody who is pinned down: how much harder and faster
@@ -132,8 +134,7 @@ const ABILITY_FIELDS = {
   lure: shape({ seconds: isPositive }),
   // How many times as hard the next blow with key 1 is.
   crit: isPositive,
-  // How much harder the last of several stabs is, and what the wall does to somebody.
-  last: isPositive,
+  // What the wall does to somebody.
   wall: blow({ stun: optional(statusEffect) }),
   extraBeasts: shape({ kind: isText, count: isCount, seconds: isPositive }),
   // The moves of a style, see styles.js. A family is what other skills call them.
@@ -207,7 +208,7 @@ const KIND_NEEDS = {
   charge: ['damage', 'wardenDamage', 'length', 'width'],
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
   cry: ['radius'],
-  gore: ['damage', 'wardenDamage', 'count', 'every', 'last', 'arcDegrees'],
+  rampage: ['damage', 'wardenDamage', 'seconds', 'speed', 'turnDegrees', 'radius', 'every'],
   crack: ['damage', 'wardenDamage', 'length', 'width'],
   plates: ['seconds', 'armorPct', 'reflect'],
   skewer: ['damage', 'wardenDamage', 'crash', 'lure'],
