@@ -246,9 +246,13 @@ skills to put points into first, which of the two things each skill becomes, or 
 `npm run play -- open shoreHarbor` keeps that game open, so the commands after it, which
 `tools/play.mjs` lists, go on where the last one stopped instead of loading it again.
 
+`npm run balance` plays whole games with every hero, without a browser, and prints how
+long each way to play them takes, what they drink, and which rooms hurt. With `-- --save`
+it remembers the numbers, and later runs show what a change did to them.
+
 `npm run test:browser` plays the rendered game with real keys and clicks: it
 walks the whole run, fights the Warden, and checks gates, checkpoints, and
-rendering. Pages that only check rules skip all drawing, which is most of the work. `npm run test:playthrough` plays the whole game with all the heroes,
+rendering. `npm run test:browser -- gates` runs one part of that. Pages that only check rules skip all drawing, which is most of the work. `npm run test:playthrough` plays the whole game with all the heroes,
 who share the rooms between them and each fight every boss. Both need
 a browser: run `npx playwright install chromium`, install Chrome, or point
 `CHROMIUM_PATH` at a Chromium executable.

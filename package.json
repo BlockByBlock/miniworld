@@ -13,7 +13,7 @@
     "play": "node tools/play.mjs",
     "balance": "node tools/balance.mjs",
     "test:headless": "node tools/crypt-headless.mjs",
-    "test:browser": "node --test tests/browser/*.test.mjs",
+    "test:browser": "node tools/test-browser.mjs",
     "test:playthrough": "FIGHT_EVERY_ROOM=1 node --test tests/browser/delve.test.mjs"
   },
   "dependencies": {

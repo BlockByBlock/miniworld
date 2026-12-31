@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 
 import { DRAFT_HEAL_PCT, MOST_DRAFTS } from '../../src/game/gear.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
+import test from './side-by-side.mjs';
 
 test('low-compute QoL features: practice target, pause tabs/settings, click-to-move, auto-loot, interrupts, and death recap', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {

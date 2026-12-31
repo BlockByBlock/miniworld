@@ -74,7 +74,7 @@ the single source of truth and is enforced by
 - While working, run `npm run test:changed -- tests/*.test.mjs`. It runs only the
   quick tests that something changed for. The stop check runs the same, and the build.
 - Of the browser tests, run only the files for what you touched, such as
-  `node --test tests/browser/gates.test.mjs`:
+  `npm run test:browser -- gates`, or part of one with `--only=<words of a name>`:
   - `heroes` and `skills`: heroes, their skills, and the hero screen
   - `bosses`: bosses and their attacks
   - `gates`: gates and corridors
@@ -88,6 +88,10 @@ the single source of truth and is enforced by
 - To look at one part of the game, open its scene: `npm run scene -- shoreHarbor`.
   `src/game/scenes.js` says how scenes work. To try several things there, keep it open
   with `npm run play -- open shoreHarbor`, and open it again after a change to the game.
+- When a change touches how strong anybody is, run `npm run balance -- --save` before it and
+  `npm run balance` after it. It plays the whole game with every hero, without a browser, and
+  shows how much longer or shorter each one takes and what they drink. It compares; it does
+  not say how hard the game is.
 - Start a full run (`bash scripts/check.sh` or `npm run test:playthrough`) only when
   the owner asks for one. Say when one is due, such as before a merge or after a
   change that reaches many areas.

@@ -24,7 +24,7 @@ test('npm run play keeps one game open from command to command', { timeout: 120_
   const opened = await play('open', 'hub', '--hero=mage');
   assert.equal(opened.code, 0, opened.stderr);
   assert.match(opened.stdout, /roomId: 'hub'/);
-  assert.equal((await play('run', 'await page.evaluate(() => { window.marked = 7; }); await game.openGate("west-corridor");')).code, 0);
+  assert.equal((await play('run', 'await page.evaluate(() => { window.marked = 7; window.__cryptTest.clearRoom(); }); await game.openGate("west-corridor");')).code, 0);
   const later = await play('run', '[await page.evaluate(() => window.marked), (await game.view()).hero.id]');
   assert.match(later.stdout, /\[ 7, 'mage' \]/, 'it is still the same page');
 

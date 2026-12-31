@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { withBrowserPage } from './harness.mjs';
+import test from './side-by-side.mjs';
 
 // This model belongs to the crypt, so holding it back keeps the crypt from being ready.
 const LATE_MODEL = '**/chars/enemies/spider.glb*';

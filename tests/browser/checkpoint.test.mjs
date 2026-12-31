@@ -1,5 +1,4 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { planRun } from '../../src/game/crypt-plan.js';
 import { emptyGear } from '../../src/game/gear.js';
 import { sceneSave } from '../../src/game/scenes.js';
@@ -7,6 +6,7 @@ import { createRunTracker } from '../../src/run-tracker.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
+import test from './side-by-side.mjs';
 
 const save = {
   version: CHECKPOINT_VERSION,

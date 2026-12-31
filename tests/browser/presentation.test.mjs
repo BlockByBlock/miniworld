@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { JOURNEYS, journeyOf } from '../../src/game/world-rules.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { sampleMetrics, settledMetrics } from './metrics.mjs';
+import test from './side-by-side.mjs';
 
 const roomsOn = (journey) => WORLD_DATA.map.rooms.filter(({ id }) => journeyOf(WORLD_DATA.roomBranch, id) === journey);
 
