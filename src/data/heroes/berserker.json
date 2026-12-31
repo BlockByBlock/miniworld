@@ -144,7 +144,7 @@
             {
               "id": "ambush", "name": "Cut Down",
               "text": "The first time you hit an enemy with key 1, it hits {firstCut.times} times as hard.",
-              "levels": [{ "passives": { "firstCut": { "times": 4 } } }]
+              "levels": [{ "passives": { "firstCut": { "times": 7 } } }]
             },
             {
               "id": "blood_spray", "name": "Blood Spray",
@@ -172,7 +172,7 @@
             {
               "id": "twenty", "name": "Out of Control",
               "text": "{skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each. When nobody is near, you jump at the next one by yourself.",
-              "levels": [{ "abilities": { "skill1": { "count": 22, "damage": 11, "wardenDamage": 8 } } }]
+              "levels": [{ "abilities": { "skill1": { "count": 22, "damage": 32, "wardenDamage": 8 } } }]
             },
             {
               "id": "blood_drunk", "name": "Blood Drunk",
@@ -242,7 +242,7 @@
             {
               "id": "raving", "name": "Raving Mad",
               "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
-              "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 8, "wardenDamage": 5 } } } }]
+              "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 16, "wardenDamage": 5 } } } }]
             },
             {
               "id": "blind_fury", "name": "Blind Fury",
@@ -391,7 +391,7 @@
               "abilities": {
                 "skill2": {
                   "name": "Axe Frenzy", "kind": "axeStorm", "family": "axe", "icon": "axeFrenzy", "color": "#ff9a3d",
-                  "damage": 3, "wardenDamage": 1, "home": { "damage": 1.5, "wardenDamage": 0.5, "width": 1.5 },
+                  "damage": 14, "wardenDamage": 1.6, "home": { "damage": 7, "wardenDamage": 0.8, "width": 1.5 },
                   "seconds": 3.4, "every": 0.18, "range": 11, "cooldown": 23, "windup": 0.1, "recovery": 0.3, "clip": "Cheer",
                   "clipSpeed": 3, "sound": "frenzy"
                 }
@@ -400,7 +400,7 @@
             {
               "abilities": {
                 "skill2": {
-                  "damage": 4, "wardenDamage": 1.2, "home": { "damage": 2, "wardenDamage": 0.6 }, "cooldown": 20
+                  "damage": 20, "wardenDamage": 2, "home": { "damage": 10, "wardenDamage": 1 }, "cooldown": 20
                 }
               }
             }
@@ -413,7 +413,7 @@
                 {
                   "abilities": {
                     "skill2": {
-                      "seconds": 6, "damage": 4, "wardenDamage": 1.2, "home": { "damage": 1.5, "wardenDamage": 0.5 }
+                      "seconds": 6, "damage": 30, "wardenDamage": 2, "home": { "damage": 15, "wardenDamage": 1 }
                     }
                   }
                 }
@@ -426,7 +426,7 @@
                 {
                   "abilities": {
                     "skill2": {
-                      "damage": 3, "wardenDamage": 1, "home": { "damage": 1.5, "wardenDamage": 0.5 }, "jumpsPct": 1,
+                      "damage": 26, "wardenDamage": 2, "home": { "damage": 13, "wardenDamage": 1 }, "jumpsPct": 1,
                       "jumpRadius": 6
                     }
                   }
