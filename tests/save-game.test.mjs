@@ -187,6 +187,7 @@ test('a run remembers at which level an egg hatched', () => {
   const save = sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' });
   const hatchedAt = (change) => heroChoiceFromCheckpoint({ ...save, ...change }, WORLD_DATA).hatchedAt;
   assert.ok(save.learned.filter((entry) => entry === 'raptor').length >= 16);
+  assert.equal(hasLostSkills(save, WORLD_DATA), false, 'the points in an animal are not lost');
   assert.deepEqual([hatchedAt({ hatchedAt: 9 }), hatchedAt({ hatchedAt: undefined }), hatchedAt({ hatchedAt: 'x' })], [9, 0, 0], 'older runs have waited long enough');
   assert.equal(hatchedAt({ hatchedAt: 9, learned: ['wolf', 'raptor'] }), null);
   assert.equal(heroChoiceFromCheckpoint({ ...save, hatchedAt: undefined, ultimateId: 'trex' }, WORLD_DATA).ultimateId, 'trex');
