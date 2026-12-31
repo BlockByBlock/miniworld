@@ -5,7 +5,7 @@
   "portrait": "/assets/portraits/beastmaster.webp",
   "assetKey": "ranger",
   "height": 1.9,
-  "maxHp": 95,
+  "maxHp": 108,
   "weapons": { "main": { "assetKey": "crossbow" } },
   "companions": ["wolf"],
   "abilities": {
@@ -97,8 +97,8 @@
             },
             {
               "companionStats": {
-                "wolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 },
-                "secondWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 }
+                "wolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.08 },
+                "secondWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.08 }
               }
             }
           ],
@@ -111,7 +111,7 @@
                   "companions": ["thirdWolf"],
                   "companionStats": {
                     "wolf": { "damage": 9, "wardenDamage": 7 }, "secondWolf": { "damage": 9, "wardenDamage": 7 },
-                    "thirdWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 }
+                    "thirdWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.08 }
                   }
                 }
               ]
@@ -122,8 +122,8 @@
               "levels": [
                 {
                   "companionStats": {
-                    "wolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.5 },
-                    "secondWolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.5 }
+                    "wolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.25 },
+                    "secondWolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.25 }
                   }
                 }
               ]
@@ -134,14 +134,14 @@
           "id": "up_again", "name": "Up Again", "icon": "upAgain", "row": 0,
           "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 5 howls, too.",
           "levels": [
-            { "passives": { "upAgain": { "hpPct": 0.17, "healPct": 0.025 } } },
-            { "passives": { "upAgain": { "hpPct": 0.3, "healPct": 0.045 } } }
+            { "passives": { "upAgain": { "hpPct": 0.09, "healPct": 0.025 } } },
+            { "passives": { "upAgain": { "hpPct": 0.15, "healPct": 0.045 } } }
           ],
           "versions": [
             {
               "id": "good_as_new_pack", "name": "Never Tired",
-              "text": "Every howl gets fallen animals back on their feet with all of their health, and heals the others by {upAgain.healPct%}. Key 5 howls, too.",
-              "levels": [{ "passives": { "upAgain": { "hpPct": 0.5, "healPct": 0.1 } } }]
+              "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 5 howls, too.",
+              "levels": [{ "passives": { "upAgain": { "hpPct": 0.25, "healPct": 0.1 } } }]
             },
             {
               "id": "you_too", "name": "You, Too",
@@ -175,7 +175,7 @@
           "text": "A bull joins you. It charges through everyone in its way for {bull.damage} damage, and throws them into the air.",
           "levels": [
             { "companions": ["bull"], "companionStats": { "bull": { "damage": 14, "wardenDamage": 11 } } },
-            { "companionStats": { "bull": { "damage": 17, "wardenDamage": 13, "maxHpPct": 0.15 } } }
+            { "companionStats": { "bull": { "damage": 17, "wardenDamage": 13, "maxHpPct": 0.08 } } }
           ],
           "versions": [
             {
@@ -190,7 +190,7 @@
                 {
                   "companionStats": {
                     "bull": {
-                      "damage": 26, "wardenDamage": 19, "height": 2.3, "maxHpPct": 0.6,
+                      "damage": 26, "wardenDamage": 19, "height": 2.3, "maxHpPct": 0.3,
                       "charge": { "width": 2.6, "stun": { "seconds": 1.4, "warden": 0.33 } }
                     }
                   }
@@ -306,17 +306,17 @@
         {
           "id": "living_wall", "name": "Living Wall", "icon": "livingWall", "row": 2,
           "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health.",
-          "levels": [{ "passives": { "wall": { "hpPct": 0.3, "reach": 4.5 } } }, { "passives": { "wall": { "hpPct": 0.5 } } }],
+          "levels": [{ "passives": { "wall": { "hpPct": 0.15, "reach": 4.5 } } }, { "passives": { "wall": { "hpPct": 0.25 } } }],
           "versions": [
             {
               "id": "thick_hide", "name": "Thick Hides",
               "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health.",
-              "levels": [{ "passives": { "wall": { "hpPct": 1, "reach": 6 } } }]
+              "levels": [{ "passives": { "wall": { "hpPct": 0.5, "reach": 6 } } }]
             },
             {
               "id": "shoulder", "name": "Shoulder to Shoulder",
               "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health, and while one of them stands, you take {wall.shelterPct%} less damage.",
-              "levels": [{ "passives": { "wall": { "hpPct": 0.6, "shelterPct": 0.17 } } }]
+              "levels": [{ "passives": { "wall": { "hpPct": 0.3, "shelterPct": 0.17 } } }]
             }
           ]
         }
@@ -326,21 +326,22 @@
       "name": "Aqua Master",
       "style": {
         "name": "Aqua Master",
-        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them.",
+        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder.",
+        "charge": { "exposedPct": 0.02 },
         "moves": {
           "shot1": {
             "at": 1, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
-            "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
+            "projectile": "arrow", "cooldown": 0.5, "range": 7, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
             "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
           },
           "shot2": {
             "at": 2, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
-            "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
+            "projectile": "arrow", "cooldown": 0.5, "range": 7, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
             "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
           },
           "bite": {
             "at": 3, "name": "Shark Bite", "short": "Shark", "kind": "sharkBite", "icon": "sharkBite", "color": "#7fe4ff",
-            "damage": 23, "wardenDamage": 14, "length": 9, "width": 3.2, "cooldown": 0.7, "range": 8.5, "windup": 0.18,
+            "damage": 23, "wardenDamage": 14, "length": 8, "width": 3.2, "cooldown": 0.7, "range": 7, "windup": 0.18,
             "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 1.8, "sound": "shark-rises"
           }
         }

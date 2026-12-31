@@ -44,9 +44,9 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
   };
 }
 
-// Tougher where enemies hit harder, so a beast holds as long on every difficulty.
-export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) {
-  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.wall?.hpPct ?? 0)));
+// The same on every difficulty, so where enemies hit harder a beast falls sooner, too.
+export function companionMaxHp({ companions, passives }, kind) {
+  return Math.round(companions[kind].maxHp * (1 + (passives.wall?.hpPct ?? 0)));
 }
 
 export const isActive = (companion) => !companion.down;

@@ -778,24 +778,6 @@ test('Knight, Paladin: light heals first, and then becomes a shield', () => {
   assert.equal(fight.state.combat.light, Math.round(fight.state.playerMaxHp * fight.kit.style.light.pct), 'and never more than this');
 });
 
-test('Knight, Paladin: a shield that bursts, one layer after the other, and wrath while it holds', () => {
-  const target = tank(0, 3);
-  const burst = paladin(knight(...three('bursting_shield', 'stunning_light')), [target]);
-  burst.combat.hurt('hero', burst.state.combat.light);
-  assert.equal(lost(target), burst.kit.style.bursting.damage);
-  assert.ok(target.stunTimer > 0);
-
-  const layered = paladin(upTo('knight', 'double_shield.triple_shield'), [target]);
-  assert.equal(layered.combat.lightLayers(), 3);
-  const one = Math.round(layered.state.playerMaxHp * layered.kit.style.light.pct);
-  layered.combat.hurt('hero', one);
-  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [2, 1]);
-  layered.combat.hurt('hero', 2 * one);
-  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [0, 3]);
-
-  const angry = paladin(knight(...three('holy_wrath', 'swift_wrath')), [target]);
-  const slow = angry.combat.cooldownFor('attack');
-  about(press(angry, target), moveOf(angry, 'swing1').damage * (1 + angry.kit.style.wrath.pct + angry.kit.style.light.harderPct));
 test('Knight, Paladin: strong in the light, badly exposed without it, and three pillars light it again', () => {
   const target = tank(0, 3);
   const fight = paladin(knight('bursting_shield'), [target]);
@@ -829,6 +811,24 @@ test('Knight, Paladin: strong in the light, badly exposed without it, and three 
   assert.equal(fight.combat.lightLayers(), 1);
 });
 
+test('Knight, Paladin: a shield that bursts, one layer after the other, and wrath while it holds', () => {
+  const target = tank(0, 3);
+  const burst = paladin(knight(...three('bursting_shield', 'stunning_light')), [target]);
+  burst.combat.hurt('hero', burst.state.combat.light);
+  assert.equal(lost(target), burst.kit.style.bursting.damage);
+  assert.ok(target.stunTimer > 0);
+
+  const layered = paladin(upTo('knight', 'double_shield.triple_shield'), [target]);
+  assert.equal(layered.combat.lightLayers(), 3);
+  const one = Math.round(layered.state.playerMaxHp * layered.kit.style.light.pct);
+  layered.combat.hurt('hero', one);
+  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [2, 1]);
+  layered.combat.hurt('hero', 2 * one);
+  assert.deepEqual([layered.combat.lightLayers(), layered.count('light-broken')], [0, 3]);
+
+  const angry = paladin(knight(...three('holy_wrath', 'swift_wrath')), [target]);
+  const slow = angry.combat.cooldownFor('attack');
+  about(press(angry, target), moveOf(angry, 'swing1').damage * (1 + angry.kit.style.wrath.pct + angry.kit.style.light.harderPct));
   angry.state.combat.light = 0;
   assert.equal(press(angry, target), moveOf(angry, 'swing1').damage);
   assert.ok(angry.combat.cooldownFor('attack') > slow);
@@ -1519,6 +1519,17 @@ test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite hard
   near(bite(below - 0.1).amount, bite(1).amount * times);
 });
 
+test('Beastmaster, Aqua Master: every Charge makes the next blow against you harder', () => {
+  const hurt = (charges) => {
+    const fight = arena(upTo('beastmaster', 'stun_ray'), []);
+    fight.state.combat.charges = charges;
+    fight.combat.hurt('hero', 50);
+    return { lost: fight.state.playerMaxHp - fight.state.playerHp, fight };
+  };
+  const { lost: calm, fight } = hurt(0);
+  near(hurt(5).lost, calm * (1 + 5 * fight.kit.style.charge.exposedPct));
+});
+
 test('Beastmaster, Pack Leader: a herd runs through the whole room, and the animals stand in the way', () => {
   const crowd = [tank(0, 4), tank(6, 10), tank(-5, -6)];
   const herd = alone(upTo('beastmaster', 'stampede'), crowd);
@@ -1544,7 +1555,7 @@ test('Beastmaster, Pack Leader: a herd runs through the whole room, and the anim
   assert.ok(!wall.combat.victimsFor(near1).includes('hero'), 'it cares for nobody else');
   wall.combat.hurt('hero', 20);
   near(wall.state.playerMaxHp - wall.state.playerHp, 20 * (1 - wall.kit.passives.wall.shelterPct));
-  assert.ok(wolf.maxHp > arena({ heroId: 'beastmaster' }, []).state.companions[0].maxHp * 1.8);
+  assert.ok(wolf.maxHp > arena({ heroId: 'beastmaster' }, []).state.companions[0].maxHp * 1.25);
   for (const companion of wall.state.companions) Object.assign(companion, { x: 0, z: 40 });
   assert.ok(wall.combat.victimsFor(near1).includes('hero'), 'too far away');
 });

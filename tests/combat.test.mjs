@@ -172,15 +172,17 @@ test('a bolt does nothing when a gate closed on its target', () => {
   assert.equal(events.some(({ type }) => type === 'landed'), false);
 });
 
-test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
-  const hitsToFall = (difficulty) => {
-    const { combat, state } = arena({ heroId: 'beastmaster' }, [], { difficulty });
-    let hits = 0;
-    for (; isActive(state.companions[0]); hits += 1) combat.hurt(state.companions[0], 4);
-    return hits;
+test('beasts have the same health on Heroic, so they fall sooner where enemies hit harder', () => {
+  const wolfOn = (difficulty) => {
+    const { combat, state: { companions: [wolf] } } = arena({ heroId: 'beastmaster' }, [], { difficulty });
+    const { maxHp } = wolf;
+    let blows = 0;
+    for (; isActive(wolf); blows += 1) combat.hurt(wolf, 2);
+    return { maxHp, blows };
   };
-  // Give or take one, because nobody has half a point of health.
-  assert.ok(Math.abs(hitsToFall('heroic') - hitsToFall('standard')) <= 1);
+  const [standard, heroic] = [wolfOn('standard'), wolfOn('heroic')];
+  assert.equal(heroic.maxHp, standard.maxHp);
+  assert.ok(heroic.blows < standard.blows);
 });
 
 test('a draft gives the hero and every beast that stands the same share of their health', () => {

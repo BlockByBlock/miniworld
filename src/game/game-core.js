@@ -45,7 +45,6 @@ import {
   bellBlock,
   canThinkAgain,
   computeZoneNeighbors,
-  difficultyMultipliers,
   evaluateChestBlock,
   evaluateGateOpen,
   findRoomAt,
@@ -1004,7 +1003,6 @@ export function createGameCore({
     }
     restored.hatchedAt = hatchLevel(heroes.roster[choice.heroId], restored.learned, { ...progress(restored), hatchedAt: restored.hatchedAt });
     const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
-    const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
     initial.foeLevel = restored.foeLevel;
@@ -1014,7 +1012,7 @@ export function createGameCore({
         uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
       }, 'companions');
       const { kind, hp, maxHp, remaining, cooldown, windup, stuck } = companion;
-      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind, enemyDamageMult)
+      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind)
         || hp < 0 || hp > maxHp || cooldown < 0 || windup < 0 || stuck < 0
         || !(remaining === null || (Number.isFinite(remaining) && remaining > 0))) {
         throw new TypeError('Invalid checkpoint companion');

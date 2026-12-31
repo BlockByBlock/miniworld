@@ -1188,9 +1188,7 @@ export function createCombat({
 
   // --- companions ----------------------------------------------------------
 
-  const maxHpOf = (kind) => companionMaxHp(
-    getKit(), kind, difficultyMultipliers(getState().difficulty, difficulties).enemyDamageMult,
-  );
+  const maxHpOf = (kind) => companionMaxHp(getKit(), kind);
 
   function addCompanion(kind, options) {
     const companion = createCompanion(kind, getKit().companions[kind], options);
