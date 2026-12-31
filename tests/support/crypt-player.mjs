@@ -1,4 +1,4 @@
-// Plays whole runs for tests/hero-balance.test.mjs and tools/balance.mjs, a few at a time
+// Plays whole runs for the two hero-balance.test.mjs and tools/balance.mjs, a few at a time
 // on their own threads. Runs do not depend on each other, so the order makes no difference.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';

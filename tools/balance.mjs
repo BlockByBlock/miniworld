@@ -99,7 +99,7 @@ console.table(Object.fromEntries(Object.entries(now.rooms).sort(([, first], [, s
 const losses = builds.flatMap(([label, build]) => build.losses.map((loss) => `${label}: ${loss}`));
 if (losses.length > 0) console.log(`Lost:\n  ${losses.join('\n  ')}`);
 const times = builds.map(([, { seconds }]) => seconds).filter(Number.isFinite);
-if (times.length > 1) console.log(`The slowest takes ${(times.at(-1) / times[0]).toFixed(2)} times as long as the fastest. The quick tests allow less than 1.75.`);
+if (times.length > 1) console.log(`The slowest takes ${(times.at(-1) / times[0]).toFixed(2)} times as long as the fastest. The full check allows less than 1.75.`);
 
 if (values.save && values.hero) console.log('Not saved: that takes a run with every hero.');
 else if (values.save) {

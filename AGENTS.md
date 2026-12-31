@@ -106,7 +106,8 @@ the single source of truth and is enforced by
 - When a change touches how strong anybody is, run `npm run balance -- --save` before it and
   `npm run balance` after it. It plays the whole game with every hero, without a browser, and
   shows how much longer or shorter each one takes and what they drink. It compares; it does
-  not say how hard the game is.
+  not say how hard the game is. The quick tests only play one game with each hero; whether
+  one is far faster than another is checked by `npm test`, which runs `tests/full` as well.
 - Start a full run (`bash scripts/check.sh` or `npm run test:playthrough`) only when
   the owner asks for one. Say when one is due, such as before a merge or after a
   change that reaches many areas.
