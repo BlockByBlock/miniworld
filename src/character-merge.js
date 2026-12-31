@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { copyNormals, copyPairs, copyPositions } from './copy-corners.js';
 
 // Character models arrive as nine or more parts, each drawn on its own with its
 // own copy of the skeleton. Joining the parts that share a look turns a
@@ -50,19 +51,18 @@ function joinParts(parts, material) {
   const look = new Float32Array(vertexCount * (textured ? 2 : 3));
   const skinIndex = new Uint16Array(vertexCount * 4);
   const skinWeight = new Float32Array(vertexCount * 4);
-  const point = new THREE.Vector3();
   const normalMatrix = new THREE.Matrix3();
   let base = 0;
   for (const { mesh, offset, bone } of parts) {
     const { geometry } = mesh;
     const { position, normal, uv, skinIndex: joints, skinWeight: weights } = geometry.attributes;
     normalMatrix.getNormalMatrix(offset);
+    copyPositions(position, offset, positions, base);
+    copyNormals(normal, normalMatrix, normals, base);
+    if (textured) copyPairs(uv, look, base);
     for (let index = 0; index < position.count; index += 1) {
       const at = base + index;
-      point.fromBufferAttribute(position, index).applyMatrix4(offset).toArray(positions, at * 3);
-      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().toArray(normals, at * 3);
-      if (textured) look.set([uv.getX(index), uv.getY(index)], at * 2);
-      else mesh.material.color.toArray(look, at * 3);
+      if (!textured) mesh.material.color.toArray(look, at * 3);
       if (bone === undefined) {
         for (let slot = 0; slot < 4; slot += 1) {
           skinIndex[at * 4 + slot] = joints.getComponent(index, slot);

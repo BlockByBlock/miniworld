@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { copyNormals, copyPairs, copyPositions } from './copy-corners.js';
 import { runAll } from './in-steps.js';
 
 // Joins the still props of a room or village into one mesh per picture. Every
@@ -49,7 +50,6 @@ function bake(meshes, textured, inverse) {
   const normals = new Int8Array(vertexCount * 4);
   const extra = new Float32Array(vertexCount * (textured ? 2 : 3));
   const indices = new (vertexCount > 0xffff ? Uint32Array : Uint16Array)(indexCount);
-  const point = new THREE.Vector3();
   const matrix = new THREE.Matrix4();
   const normalMatrix = new THREE.Matrix3();
   let vertex = 0;
@@ -60,21 +60,22 @@ function bake(meshes, textured, inverse) {
     const uv = geometry.getAttribute('uv');
     matrix.multiplyMatrices(inverse, matrixWorld);
     normalMatrix.getNormalMatrix(matrix);
-    for (let index = 0; index < position.count; index += 1) {
-      const at = vertex + index;
-      point.fromBufferAttribute(position, index).applyMatrix4(matrix).toArray(positions, at * 3);
-      point.fromBufferAttribute(normal, index).applyMatrix3(normalMatrix).normalize().multiplyScalar(facing * 127).round().toArray(normals, at * 4);
-      if (textured) extra.set([uv.getX(index), uv.getY(index)], at * 2);
-      else material.color.toArray(extra, at * 3);
-    }
-    const count = geometry.index?.count ?? position.count;
-    const corner = (index) => vertex + (geometry.index ? geometry.index.getX(index) : index);
+    copyPositions(position, matrix, positions, vertex);
+    copyNormals(normal, normalMatrix, normals, vertex, { size: 4, scale: facing * 127 });
+    if (textured) copyPairs(uv, extra, vertex);
+    else for (let index = 0; index < position.count; index += 1) material.color.toArray(extra, (vertex + index) * 3);
+    const order = geometry.index?.array;
+    const count = order?.length ?? position.count;
+    // The other way around, a corner comes before the one it follows.
+    const [second, third] = facing > 0 ? [1, 2] : [2, 1];
     for (let index = 0; index < count; index += 3) {
-      const [a, b, c] = facing > 0
-        ? [corner(index), corner(index + 1), corner(index + 2)]
-        : [corner(index), corner(index + 2), corner(index + 1)];
+      const a = vertex + (order ? order[index] : index);
+      const b = vertex + (order ? order[index + second] : index + second);
+      const c = vertex + (order ? order[index + third] : index + third);
       if (isUnderside(positions, a, b, c)) continue;
-      indices.set([a, b, c], cursor);
+      indices[cursor] = a;
+      indices[cursor + 1] = b;
+      indices[cursor + 2] = c;
       cursor += 3;
     }
     vertex += position.count;

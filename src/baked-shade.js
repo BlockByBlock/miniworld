@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { copyPositions } from './copy-corners.js';
 import { runAll } from './in-steps.js';
 
 // Soft shadows that cost one picture lookup. At startup, every wall and prop is
@@ -165,7 +166,6 @@ function* joinCasters(roots) {
   }
   const pieces = [];
   const place = new THREE.Matrix4();
-  const point = new THREE.Vector3();
   for (let first = 0; first < casters.length;) {
     let vertexCount = 0;
     let indexCount = 0;
@@ -188,11 +188,10 @@ function* joinCasters(roots) {
       } else {
         place.copy(object.matrixWorld);
       }
-      for (let at = 0; at < position.count; at += 1) {
-        point.fromBufferAttribute(position, at).applyMatrix4(place).toArray(positions, (vertex + at) * 3);
-      }
-      const count = index?.count ?? position.count;
-      for (let at = 0; at < count; at += 1) indices[cursor + at] = vertex + (index ? index.getX(at) : at);
+      copyPositions(position, place, positions, vertex);
+      const order = index?.array;
+      const count = order?.length ?? position.count;
+      for (let at = 0; at < count; at += 1) indices[cursor + at] = vertex + (order ? order[at] : at);
       vertex += position.count;
       cursor += count;
     }
