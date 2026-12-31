@@ -102,12 +102,12 @@ export function createCombatState() {
     // body they are not in still have to wait.
     animal: null,
     resting: {},
-    // The great power of an ancient animal: how many seconds of it are left in this fight, or
-    // null before anybody has used any, and how many fights it has to rest after that.
+    // The great power of an ancient animal: how many seconds of it are left, or null for all
+    // of them, and how long the hero has to wait once it has run out.
     ancientLeft: null,
-    ancientRest: 0,
+    ancientWait: 0,
     // Each body has a health of its own: how full those are that the hero is not in, with
-    // nothing here for a full one, and how many more fights the fallen ones are out.
+    // nothing here for a full one, and how many more seconds the fallen ones are out.
     vitality: {},
     fallen: {},
   };
@@ -851,7 +851,6 @@ export function createCombat({
     state.signatureUnlocked ||= earned;
     styles.rest();
     revive();
-    restAncient();
     restAnimals();
     state.combat.regrown = false;
     emit('room-cleared', { signatureEarned: earned, last });
@@ -917,13 +916,37 @@ export function createCombat({
   // How long the hero can be in this body, or null for as long as they like.
   const limitOf = (body) => formOf(getKit().hero, body)?.lasts ?? null;
 
-  // It only counts while there is somebody to fight.
+  // It only counts while there is somebody to fight, and comes back in any other body.
   function tickAncient(delta) {
     const { combat } = getState();
+    combat.ancientWait = countDown(combat.ancientWait, delta);
     const limit = limitOf(combat.animal);
-    if (!limit || !living().some(({ awake }) => awake)) return;
+    if (!limit) {
+      refillAncient(delta);
+      return;
+    }
+    if (!living().some(({ awake }) => awake)) return;
     combat.ancientLeft = Math.max(0, (combat.ancientLeft ?? limit.seconds) - delta);
-    if (combat.ancientLeft === 0 && !styles.isBusy()) calmDown();
+    if (combat.ancientLeft > 0 || styles.isBusy()) return;
+    combat.ancientWait = limit.again;
+    calmDown();
+  }
+
+  function refillAncient(delta) {
+    const { combat } = getState();
+    if (combat.ancientLeft === null) return;
+    const limit = formsNow().find(({ lasts }) => lasts)?.lasts;
+    if (!limit) return;
+    combat.ancientLeft += (limit.seconds / limit.refill) * delta;
+    if (combat.ancientLeft >= limit.seconds) combat.ancientLeft = null;
+  }
+
+  function tickFallen(delta) {
+    const { fallen } = getState().combat;
+    for (const body in fallen) {
+      fallen[body] = countDown(fallen[body], delta);
+      if (fallen[body] === 0) delete fallen[body];
+    }
   }
 
   // Back to two feet, whether the hero likes it or not.
@@ -939,16 +962,15 @@ export function createCombat({
     const { animal: body } = combat;
     calmDown();
     delete combat.vitality[body];
-    // This fight counts, too, but not as one that it rests.
-    combat.fallen[body] = getKit().hero.animals.rest + 1;
+    combat.fallen[body] = getKit().hero.animals.rest;
     combat.changeWait = changeSeconds();
     emit('animal-fell', { body, rest: getKit().hero.animals.rest });
   }
 
-  // How many fights an animal needs yet, before the hero can turn into it again.
+  // How many seconds an animal needs yet, before the hero can turn into it again.
   function restOf(body) {
-    const { ancientRest, fallen } = getState().combat;
-    return Math.max(limitOf(body) ? ancientRest : 0, Math.min(fallen[body] ?? 0, getKit().hero.animals?.rest ?? 0));
+    const { ancientWait, fallen } = getState().combat;
+    return Math.max(limitOf(body) ? ancientWait : 0, fallen[body] ?? 0);
   }
 
   // How much of its health a body has, from 0 to 1. The human's is there for `null`.
@@ -966,25 +988,7 @@ export function createCombat({
     for (const [body, share] of Object.entries(combat.vitality)) {
       if (body !== 'human') combat.vitality[body] = Math.min(1, share + animals.recoverPct);
     }
-    for (const body of Object.keys(combat.fallen)) {
-      combat.fallen[body] -= 1;
-      if (combat.fallen[body] <= 0) delete combat.fallen[body];
-    }
     if (combat.animal && !ultimate.form()) healHero(getState().playerMaxHp * animals.recoverPct, 'Rest', { quiet: true });
-  }
-
-  // One fight is over. Whoever was ancient in it needs a few without it.
-  function restAncient() {
-    const { combat } = getState();
-    const { ultimate: under } = combat;
-    if (combat.ancientLeft === null && !limitOf(combat.animal)) {
-      combat.ancientRest = Math.max(0, combat.ancientRest - 1);
-      return;
-    }
-    const used = getKit().hero.tree.flatMap(({ forms = [] }) => forms).find(({ lasts }) => lasts);
-    Object.assign(combat, { ancientLeft: null, ancientRest: used?.lasts.rest ?? 0 });
-    if (under?.former && limitOf(under.former.animal)) under.former.animal = null;
-    if (limitOf(combat.animal)) calmDown();
   }
 
   // Why the hero cannot take this shape right now, or null when they can.
@@ -992,7 +996,7 @@ export function createCombat({
     const { combat } = getState();
     if (body !== combat.animal && !formsNow().some((form) => form.body === body)) return 'not-learned';
     if (combat.ultimate || styles.isBusy()) return 'under-way';
-    if (body !== combat.animal && (restOf(body) > 0 || (limitOf(body) && combat.ancientLeft === 0))) return 'resting';
+    if (body !== combat.animal && restOf(body) > 0) return 'resting';
     return combat.changeWait > 0 ? 'cooldown' : null;
   }
 
@@ -1427,6 +1431,7 @@ export function createCombat({
     styles.tick(delta);
     ultimate.tick(delta);
     tickAncient(delta);
+    tickFallen(delta);
   }
 
   function regenerate(delta) {

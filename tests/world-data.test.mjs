@@ -397,6 +397,10 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
     [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
+    // An animal that would never come back, or never run out.
+    [({ roster }) => { roster.druid.animals.rest = 0; }, /druid\.animals/],
+    [({ roster }) => { delete roster.druid.tree[1].forms[1].lasts.refill; }, /forms\[1\]\.lasts/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].lasts.again = 0; }, /forms\[1\]\.lasts/],
     // A misspelled bonus.
     [({ roster }) => { roster.mage.tree[1].skills[4].levels[1].abilities.skill2.chil = { after: 1 }; }, /chil.*unknown field/],
     [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
@@ -433,7 +437,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
-    [({ roster }) => { roster.druid.tree[0].skills.length = 6; }, /skills, and an ultimate each/],
+    [({ roster }) => { roster.druid.tree[1].skills.length = 6; }, /skills, and an ultimate each/],
     [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
     [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],

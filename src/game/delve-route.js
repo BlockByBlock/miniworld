@@ -250,10 +250,11 @@ export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
     if (health < thirst - 0.1 && player.drafts > 0) core.drink();
-    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one,
+    // so that the ancient one has more left for the next fight.
     const isWorthIt = foes.length > 2 || foes.some(({ boss, champion }) => boss || champion);
     for (const { body, lasts } of [...forms].reverse()) {
-      if (body === view.effects.animal || (!lasts || isWorthIt) && core.changeForm(body).ok) break;
+      if ((!lasts || isWorthIt) && (body === view.effects.animal || core.changeForm(body).ok)) break;
     }
     const { animal } = core.describeFight().effects;
     if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });

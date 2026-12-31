@@ -817,8 +817,8 @@ test('a garden can walk along', () => {
   assert.ok(fight.state.playerHp > 60);
 });
 
-test('an animal that falls leaves the human as they were, and rests for two fights', () => {
-  const enemies = Array.from({ length: 5 }, (_, index) => strong(0, 3, { roomId: index ? `room-${index}` : undefined }));
+test('an animal that falls leaves the human as they were, and rests for a while', () => {
+  const enemies = Array.from({ length: 2 }, (_, index) => strong(0, 3, { roomId: index ? `room-${index}` : undefined }));
   const fight = arena({ heroId: 'druid', learned: ['wolf', 'bull', ...natural(...mastered('evergreen', 0))], level: 25 }, enemies);
   const { combat, state } = fight;
   const human = state.playerMaxHp;
@@ -828,7 +828,7 @@ test('an animal that falls leaves the human as they were, and rests for two figh
   assert.deepEqual([state.combat.animal, state.playerHp, state.playerMaxHp], [null, 40, human], 'however hard the blow was');
   assert.deepEqual([fight.count('animal-fell'), fight.count('hero-down'), state.combat.sprout], [1, 0, null]);
   fight.pass(CHANGE_SECONDS);
-  assert.deepEqual([combat.changeBlock('wolf'), combat.restOf('wolf'), combat.vitalityOf('wolf'), combat.changeBlock('bull')], ['resting', 2, 0, null]);
+  assert.deepEqual([combat.changeBlock('wolf'), Math.round(combat.restOf('wolf')), combat.vitalityOf('wolf'), combat.changeBlock('bull')], ['resting', druid.animals.rest - CHANGE_SECONDS, 0, null]);
   // The human has only the one life, and the sprout.
   combat.hurt('hero', 1e5, {});
   assert.ok(state.combat.sprout > 0);
@@ -841,9 +841,10 @@ test('an animal that falls leaves the human as they were, and rests for two figh
       fight.use('attack', enemies[index]);
       fight.pass(0.1);
     }
-    return combat.restOf('wolf');
   };
-  assert.deepEqual([clear(0), clear(1), clear(2)], [2, 1, 0]);
+  clear(0);
+  assert.equal(combat.changeBlock('wolf'), 'resting', 'the end of a fight is not enough');
+  fight.pass(combat.restOf('wolf'));
   assert.deepEqual([combat.changeForm('wolf'), state.playerHp], [null, state.playerMaxHp]);
   // Whatever it has lost comes back between fights, but not at once.
   state.playerHp = Math.round(state.playerMaxHp * 0.2);
@@ -852,7 +853,7 @@ test('an animal that falls leaves the human as they were, and rests for two figh
   fight.pass(20);
   const { recoverPct } = druid.animals;
   assert.ok(Math.abs(combat.vitalityOf('wolf') - 0.2) < 0.01);
-  clear(3);
+  clear(1);
   assert.ok(Math.abs(combat.vitalityOf('wolf') - 0.2 - recoverPct) < 0.01);
 });
 
@@ -875,29 +876,37 @@ test('healing gives an animal as much as a human, and a giant cannot fall', () =
   assert.equal(fight.count('animal-fell'), 0);
 });
 
-test('an ancient animal lasts for one fight, and then rests for one', () => {
+test('an ancient animal has so many seconds, which come back in any other body', () => {
   const { lasts } = predator.forms[1];
-  const enemies = [strong(0, 3), ...Array.from({ length: 4 }, (_, index) => strong(0, 3, { roomId: `room-${index}` }))];
-  const fight = changed('raptor', enemies);
+  const [here, elsewhere] = [strong(0, 3), strong(0, 60, { roomId: 'next-room', awake: false })];
+  const fight = changed('raptor', [here, elsewhere]);
   const { combat, state } = fight;
-  fight.pass(lasts.seconds - CHANGE_SECONDS - 1);
-  assert.equal(state.combat.animal, 'raptor');
-  fight.pass(2);
-  assert.deepEqual([state.combat.animal, combat.changeBlock('raptor'), combat.changeBlock('wolf')], [null, 'resting', null]);
-  // Each room that is cleared is a fight.
-  const clear = (index) => {
-    state.currentRoomId = enemies[index].roomId;
-    enemies[index].hp = 1;
-    fight.use('attack', enemies[index]);
-    fight.pass(1);
-    assert.equal(enemies[index].dead, true);
-    return state.combat.ancientRest;
-  };
-  assert.deepEqual([clear(0), clear(1)], [1, 0]);
+  const isNear = (value, wanted) => assert.ok(Math.abs(value - wanted) < 0.2, `${value} is not ${wanted}`);
+  // Whoever changes back early keeps the rest, and gets more.
+  fight.pass(20 - CHANGE_SECONDS);
+  isNear(state.combat.ancientLeft, lasts.seconds - 20);
+  combat.changeForm('raptor');
+  fight.pass(9);
+  isNear(state.combat.ancientLeft, lasts.seconds - 20 + (9 * lasts.seconds) / lasts.refill);
+  // The end of a fight changes nothing, and nothing is used up without one.
   assert.equal(combat.changeForm('raptor'), null);
-  // And the end of a fight is the end of it, however little of it was used.
-  fight.pass(0.5);
-  assert.deepEqual([clear(3), state.combat.animal], [1, null]);
+  here.hp = 1;
+  fight.use('attack', here);
+  fight.pass(1);
+  assert.deepEqual([here.dead, state.combat.animal], [true, 'raptor']);
+  const { ancientLeft } = state.combat;
+  fight.pass(30);
+  assert.equal(state.combat.ancientLeft, ancientLeft);
+  // Whoever uses it all has to wait.
+  state.currentRoomId = elsewhere.roomId;
+  elsewhere.awake = true;
+  fight.pass(ancientLeft + 0.1);
+  assert.deepEqual([state.combat.animal, combat.changeBlock('raptor'), combat.changeBlock('wolf')], [null, 'resting', null]);
+  fight.pass(lasts.again);
+  assert.equal(combat.changeBlock('raptor'), null);
+  isNear(state.combat.ancientLeft, (lasts.again * lasts.seconds) / lasts.refill);
+  fight.pass(lasts.refill);
+  assert.equal(state.combat.ancientLeft, null, 'all of it is back');
 });
 
 test('a T. rex is for bosses, and a Stegosaurus for a crowd', () => {

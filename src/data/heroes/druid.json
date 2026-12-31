@@ -2,7 +2,7 @@
   "name": "Druid",
   "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
   "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
-  "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
+  "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 90, "recoverPct": 0.5 },
   "forms": {
     "wolf": {
       "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -396,7 +396,7 @@
         },
         {
           "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
-          "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
+          "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
           "style": {
             "name": "Raptor",
             "text": "Claw, claw, Tail Swipe. A claw hits everyone in front of you for {moves.claw1.damage} damage. Your tail hits everyone around you for {moves.tail.damage}, and stuns them for {moves.tail.stun.seconds} seconds.",
@@ -579,7 +579,7 @@
         },
         {
           "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
-          "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
+          "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
           "style": {
             "name": "Triceratops",
             "text": "Tri-Horn, Tri-Horn, Horn Slam. Tri-Horn hits everyone in front of you for {moves.horns1.damage} damage. Horn Slam breaks the ground open in a long line. Everyone on it takes {moves.slam.damage}, is stunned for {moves.slam.stun.seconds} seconds, and stops casting.",

@@ -196,7 +196,7 @@ const COMBAT_EFFECTS = {
 
   'animal-fell'({ body, rest }) {
     const { name } = kit.hero.forms[body];
-    queueToast(`Your ${name.toLowerCase()} is down, and rests for ${rest} fights. You are human again.`, 2600);
+    queueToast(`Your ${name.toLowerCase()} is down, and rests for ${rest} seconds. You are human again.`, 2600);
     playSfx('hurt');
     addCameraFeedback(0.3, 1.6);
   },

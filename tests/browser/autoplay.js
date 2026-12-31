@@ -124,7 +124,7 @@ export async function follow(path) {
 // now, and which are ready.
 const animalsNow = () => [...document.querySelectorAll('[data-form]:not(.is-hidden)')].map((button) => {
   const word = button.querySelector('strong').textContent;
-  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: word === 'CHANGE' && !button.classList.contains('is-cooling') };
+  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: (word === 'CHANGE' || word.startsWith('USE')) && !button.classList.contains('is-cooling') };
 });
 
 // Fights everyone in the current room, stepping out of most marks on the floor.
@@ -169,7 +169,8 @@ export async function fight(dodges) {
       await frames(2);
       continue;
     }
-    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one,
+    // so that the ancient one has more left for the next fight.
     const animals = animalsNow();
     const body = animals.find(({ isNow }) => isNow)?.body ?? null;
     if (body !== animal) {
@@ -177,7 +178,7 @@ export async function fight(dodges) {
       ({ abilities } = kitAs(animal));
     }
     const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
-    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => isNow || (isReady && (isWorthIt || !formOf(roster[hero.id], other).lasts)));
+    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => (isNow || isReady) && (isWorthIt || !formOf(roster[hero.id], other).lasts));
     // It may have to wait for the end of a blow.
     if (best && !best.isNow && turns - changedAt > 15) {
       changedAt = turns;

@@ -424,8 +424,9 @@ const FORM_FIELDS = {
   cost: isCount,
   // What an egg gives with every point in it, until it hatches.
   egg: shape({ damagePct: optional(isShare), armorPct: optional(isShare) }),
-  // For so many seconds of one fight, and then not in the next few.
-  lasts: shape({ seconds: isPositive, rest: isCount }),
+  // For so many seconds of fighting. They come back while the hero is in another body, all of
+  // them after `refill` seconds. Once none are left, it takes `again` seconds before the next change.
+  lasts: shape({ seconds: isPositive, refill: isPositive, again: isPositive }),
   // How much faster it runs than the hero on two feet.
   speedPct: isShare,
   maxHpPct: isPositive,
@@ -451,9 +452,9 @@ const OWN_NEEDS = [
   ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
-// How many fights an animal rests after it has fallen, and what share of its health any of
+// How many seconds an animal rests after it has fallen, and what share of its health any of
 // them gets back after each fight.
-const ANIMALS = shape({ rest: isCount, recoverPct: isShare });
+const ANIMALS = shape({ rest: isPositive, recoverPct: isShare });
 const BRANCHES = 3;
 const ROW_SKILLS = 3;
 const VERSIONS = 2;

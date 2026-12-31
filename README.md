@@ -101,7 +101,7 @@ have animals to turn into:
 
 A key turns you into its animal, and the same key turns you back. Each animal has a health of its
 own, far more than the human's. One that falls leaves you on two feet, as healthy as you were
-before, and rests for two fights. The others get half of theirs back after every fight, and healing
+before, and rests for 90 seconds. The others get half of theirs back after every fight, and healing
 gives an animal as much as it gives a human. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
 on two feet goes on under an animal, too, such as the Healing Grove, which only a human can plant.
@@ -112,9 +112,11 @@ Animals run 10 to 40% faster than you, and grow stronger with your level.
 With the first animal of a branch you find an egg. Every point you
 feed it makes you a little stronger: 1% more damage for the raptor's, 1% less damage taken for
 the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
-in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40
-seconds at most, and then rests for one. The giant, which is the ultimate of the branch, comes
-with the next level after that, from level 13 on.
+in a run. An ancient animal is far stronger than the first, but you can only fight as it for 40
+seconds. They come back while you are in another body, all of them in four minutes, and the key
+says how many there are. Once they run out, the animal rests for a minute. The giant, which is
+the ultimate of the branch, comes with the next level after that, from
+level 13 on.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`

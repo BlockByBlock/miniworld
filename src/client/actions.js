@@ -187,9 +187,7 @@ export function useForm(body) {
   }
   const block = combat.changeBlock(body);
   if (block === 'resting') {
-    const rest = combat.restOf(body);
-    const { name } = kit.hero.forms[body];
-    setToast(rest > 0 ? `The ${name} rests for ${rest === 1 ? 'one more fight' : `${rest} more fights`}.` : `The ${name} has given all it had in this fight.`, 1600);
+    setToast(`The ${kit.hero.forms[body].name} rests for ${Math.ceil(combat.restOf(body))} more seconds.`, 1600);
     return;
   }
   if (block === 'cooldown') {
@@ -199,14 +197,14 @@ export function useForm(body) {
   formAhead = { body, left: FORM_PATIENCE_SECONDS };
 }
 
-// What stands under the key of an animal. The ancient ones do not last.
+// What stands under the key of an animal. The ancient ones do not last, so it says how much is left.
 function formWords(body) {
   const form = formOf(kit.hero, body);
   if (!form) return '';
   const { ancientLeft, animal } = state.combat;
   const rest = combat.restOf(body);
-  if (rest > 0) return rest === 1 ? '1 FIGHT' : `${rest} FIGHTS`;
-  if (form.lasts && ancientLeft !== null) return `${Math.ceil(ancientLeft)}s LEFT`;
+  if (rest > 0) return `IN ${Math.ceil(rest)}s`;
+  if (form.lasts && ancientLeft !== null) return animal === body ? `${Math.ceil(ancientLeft)}s LEFT` : `USE ${Math.floor(ancientLeft)}s`;
   return animal === body ? 'BACK' : 'CHANGE';
 }
 
