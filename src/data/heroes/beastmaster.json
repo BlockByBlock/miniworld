@@ -575,16 +575,16 @@
           "shot1": {
             "at": 1, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
             "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 8
+            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 16, "wardenDamage": 10
           },
           "shot2": {
             "at": 2, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
             "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 8
+            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 16, "wardenDamage": 10
           },
           "pierce": {
             "at": 3, "name": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
-            "damage": 34, "wardenDamage": 21, "length": 26, "width": 1.4, "perBodyPct": 0.2, "cooldown": 0.75, "range": 10,
+            "damage": 44, "wardenDamage": 27, "length": 26, "width": 1.4, "perBodyPct": 0.2, "cooldown": 0.75, "range": 10,
             "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
           }
         }

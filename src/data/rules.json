@@ -26,9 +26,9 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +40% health and +60% damage, and give +50% experience.",
+      "description": "Enemies gain +40% health and +70% damage, and give +50% experience.",
       "enemyHpMult": 1.4,
-      "enemyDamageMult": 1.6,
+      "enemyDamageMult": 1.7,
       "xpMult": 1.5
     }
   }
