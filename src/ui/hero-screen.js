@@ -12,6 +12,13 @@ import {
 const countOf = (points) => `${points} ${points === 1 ? 'point' : 'points'}`;
 const morePoints = (points) => `${points} more ${points === 1 ? 'point' : 'points'}`;
 const percent = (share) => `${Math.round(share * 1000) / 10}%`;
+// How much a way to fight asks of whoever plays it: its label, and what that means.
+const CHALLENGE = {
+  easy: ['Easy', 'It keeps you safe, so it is good for a first run.'],
+  normal: ['Normal', 'It is strong at one thing and weak at another.'],
+  expert: ['Expert', 'It hits hard, but one mistake can end a run.'],
+  partner: ['Combine me', 'Not enough by itself. Put some points here, and the rest into an animal.'],
+};
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
 function button(className, id, onClick, text) {
@@ -135,6 +142,8 @@ function withChanges(text, other) {
 export function createHeroScreen({
   root, heroes, getContext, onChooseHero, onLearn, onTakeBack, onUnlock, onToggleDifficulty, onClose,
 }) {
+  const starter = heroes.roster[heroes.default];
+  const easiest = starter.tree.find(({ challenge }) => challenge === 'easy').name;
   // Why the last click did nothing. Any other change to the screen clears it.
   let refusal = null;
   let unlocks = false;
@@ -574,6 +583,13 @@ export function createHeroScreen({
     return node;
   }
 
+  function challengeNote({ challenge }) {
+    const [label, meaning] = CHALLENGE[challenge];
+    const node = element('p', 'hero-note');
+    node.append(element('b', '', `${label}.`), ` ${meaning}`);
+    return node;
+  }
+
   // What key 1 does for a branch, and who fights at the hero's side.
   function stylePanel(context, branch) {
     const { kit, canChooseHero } = context;
@@ -583,6 +599,7 @@ export function createHeroScreen({
     node.append(
       movesOf(chain, { named: true }),
       element('span', 'skill-text', styleText(heroes, branch, kit.level)),
+      challengeNote(branch),
       element('p', 'hero-note', 'Key 1 fights this way while this branch has the most of your points.'),
     );
     const beasts = canChooseHero ? null : beastsOf(context);
@@ -708,6 +725,7 @@ export function createHeroScreen({
     const own = kitOf(context, form);
     const { key } = form;
     const node = openPanel(branch.ultimate.color, own.form.name, icon(form.body), `${branch.name}, key ${key}`);
+    if (canChooseHero) node.append(challengeNote(branch));
     const isEgg = Boolean(form.egg) && !hasForm(kit.learned, form);
     if (isEgg && !canChooseHero) node.querySelector('.skill-heading').append(element('span', 'egg-points', `${countOf(context.pointsLeft)} free`));
     if (isEgg || (form.egg && eggNews === 'hatched')) node.append(eggCard(context, form));
@@ -818,7 +836,9 @@ export function createHeroScreen({
       column.style.setProperty('--branch-color', branch.ultimate.color);
       column.style.setProperty('--branch-art', `url(${ultimatePicture(branch.ultimate)})`);
       const name = opener('hero-branch-name', `style-${branch.name}`);
-      name.append(element('strong', '', branch.name));
+      const label = element('em', 'hero-challenge', CHALLENGE[branch.challenge][0]);
+      label.dataset.challenge = branch.challenge;
+      name.append(label, element('strong', '', branch.name));
       if (!canChooseHero) {
         name.append(element('span', '', countOf(pointsIn(branch, kit.learned))));
         column.classList.toggle('is-leading', styleBranch(kit.hero, kit.learned) === branch);
@@ -853,7 +873,7 @@ export function createHeroScreen({
       shell.append(unlockHeader(context), ultimateCards(context));
     } else if (context.canChooseHero) {
       shell.append(
-        header(context, 'Choose your hero', 'You can change your mind until you enter the crypt.'),
+        header(context, 'Choose your hero', `New here? The ${starter.name} is a good start, with your points in ${easiest}. You can change your mind until you enter the crypt.`),
         roster(context),
         details(context),
         tree(context),

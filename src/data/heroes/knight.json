@@ -54,7 +54,7 @@
   },
   "tree": [
     {
-      "name": "Duelist",
+      "name": "Duelist", "challenge": "normal",
       "style": {
         "name": "Duelist",
         "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}. Nothing is better against bosses.",
@@ -323,7 +323,7 @@
       ]
     },
     {
-      "name": "Juggernaut",
+      "name": "Juggernaut", "challenge": "easy",
       "style": {
         "name": "Juggernaut",
         "text": "Bash, bash, charge. Every bash hits for {moves.bash1.damage} damage and stuns. The charge runs down everyone in its way for {moves.charge.damage}, and whoever was just stunned takes {moves.charge.vsDazed} times that.",
@@ -607,7 +607,7 @@
       ]
     },
     {
-      "name": "Paladin",
+      "name": "Paladin", "challenge": "expert",
       "style": {
         "name": "Paladin",
         "text": "Swing, swing, and a pillar of light. A swing hits everyone in front of you for {moves.swing1.damage} damage, and the pillar everyone around your enemy for {moves.pillar.damage}. {moves.pillar.mendPct%} of that heals you, and what you do not need becomes a shield of light, up to {light.pct%} of your health. With it you hit {light.harderPct%} harder. Without it every blow hurts you {light.exposedPct%} more, until {light.relight|one pillar lights|two pillars in a row light|three pillars in a row light} it again.",

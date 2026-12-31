@@ -105,7 +105,7 @@
   },
   "tree": [
     {
-      "name": "Nature",
+      "name": "Nature", "challenge": "partner",
       "style": {
         "name": "Nature",
         "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
@@ -319,7 +319,7 @@
       ]
     },
     {
-      "name": "Predator",
+      "name": "Predator", "challenge": "normal",
       "great": {
         "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
         "style": {
@@ -488,7 +488,7 @@
       "skills": []
     },
     {
-      "name": "Guardian",
+      "name": "Guardian", "challenge": "normal",
       "great": {
         "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
         "style": {

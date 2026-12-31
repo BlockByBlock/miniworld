@@ -459,6 +459,8 @@ const ROW_SKILLS = 3;
 const VERSIONS = 2;
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
 // Whatever a skill may bring or change. The ultimates are no skills.
+// What a way to fight asks of whoever plays it.
+const CHALLENGES = ['easy', 'normal', 'expert', 'partner'];
 const SKILL_SLOTS = ABILITY_SLOTS.filter((slot) => slot !== 'ultimate');
 const WEAPON = shape({
   assetKey: isText,
@@ -644,9 +646,11 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     // The heal is everyone's, but for whoever has one of their own, and the other numbered
     // slots come from the tree.
     checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'heal', 'guard', 'signature'], 'unknown ability slot', errors);
+    if (heroId === heroes.default && !hero.tree.some(({ challenge }) => challenge === 'easy')) errors.add(`${path}.tree`, 'needs an easy way to fight, because beginners are sent to it');
     let complete = true;
     for (const branch of hero.tree) {
-      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      if (!CHALLENGES.includes(branch.challenge)) errors.add(`${path}.tree.${branch.name}.challenge`, `expected ${CHALLENGES.join(', ')}`);
       if ((branch.forms || branch.great) && !(branch.forms?.length > 0 && branch.great)) {
         errors.add(`${path}.tree.${branch.name}.forms`, 'needs at least one form, and a great one');
         complete = false;

@@ -56,7 +56,7 @@
   },
   "tree": [
     {
-      "name": "Pack Leader",
+      "name": "Pack Leader", "challenge": "easy",
       "style": {
         "name": "Pack Leader",
         "text": "Shot, shot, howl. A shot hits for {moves.shot1.damage} damage. The howl drives your animals wild: for {moves.howl.seconds} seconds they bite twice as fast.",
@@ -323,7 +323,7 @@
       ]
     },
     {
-      "name": "Aqua Master",
+      "name": "Aqua Master", "challenge": "normal",
       "style": {
         "name": "Aqua Master",
         "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder.",
@@ -567,7 +567,7 @@
       ]
     },
     {
-      "name": "Sniper",
+      "name": "Sniper", "challenge": "normal",
       "style": {
         "name": "Sniper", "guarded": true,
         "text": "Shot, shot, big bolt. A quick shot hits for {moves.shot1.damage} damage. The big bolt flies through the whole room and everyone in it, for {moves.pierce.damage} damage and {moves.pierce.perBodyPct%} more with every body it passes. Your wolf stays in front of you.",

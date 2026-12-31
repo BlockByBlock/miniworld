@@ -56,7 +56,7 @@
   },
   "tree": [
     {
-      "name": "Fire",
+      "name": "Fire", "challenge": "normal",
       "style": {
         "name": "Fire",
         "text": "Bolt, bolt, fireball. A bolt hits for {moves.bolt1.damage} damage and sets a flame on your enemy. The fireball hits everyone around it for {moves.fireball.damage}, and blows up every flame in the room at once, for {flame.damage} damage each.",
@@ -332,7 +332,7 @@
       ]
     },
     {
-      "name": "Frost",
+      "name": "Frost", "challenge": "easy",
       "style": {
         "name": "Frost",
         "text": "Shard, shard, ice spear. A shard hits for {moves.shard1.damage} damage, and {frost.after|one|two|three} of them freeze an enemy solid. The spear hits for {moves.spear.damage}. It shatters ice for {moves.spear.vsIce} times that, and the pieces hit everyone near for {moves.spear.pieces.damage}.",
@@ -596,7 +596,7 @@
       ]
     },
     {
-      "name": "Time",
+      "name": "Time", "challenge": "easy",
       "style": {
         "name": "Time",
         "text": "Pulse, pulse, Rewind. A pulse hits for {moves.pulse1.damage} damage. Rewind hits everyone in the room for {moves.rewind.damage}, and all the damage you did to them in the last {moves.rewind.seconds} seconds happens again, in one moment. It starts slowly: each Rewind in a fight remembers {moves.rewind.learns.seconds} seconds more than the one before, up to {moves.rewind.learns.most} more.",

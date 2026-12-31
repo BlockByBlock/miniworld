@@ -51,7 +51,7 @@
   },
   "tree": [
     {
-      "name": "Blood",
+      "name": "Blood", "challenge": "expert",
       "style": {
         "name": "Blood",
         "text": "Cut, cut, Devour. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Devour hits for {moves.devour.damage}, and gives back {moves.devour.devourPct} times the health you spent. The more hurt you are, the harder you hit: up to {rage.pct%} with next to nothing left.",
@@ -275,7 +275,7 @@
       ]
     },
     {
-      "name": "Thrower",
+      "name": "Thrower", "challenge": "normal",
       "style": {
         "name": "Thrower",
         "text": "Throw, throw, Recall. An axe hits for {moves.throw1.damage} damage and stays where it lands. Recall brings them all home at once, and each hits everyone on its way for {moves.recall.damage}.",
@@ -570,7 +570,7 @@
       ]
     },
     {
-      "name": "Earthshaker",
+      "name": "Earthshaker", "challenge": "normal",
       "style": {
         "name": "Earthshaker",
         "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits adds a stone to you, up to 5. The jump lands for {moves.jump.damage}, stuns, and spends them all: each stone makes it {moves.jump.perStone.pct%} harder, and wider.",
