@@ -66,7 +66,8 @@ export function useAction(slot, target = aimFor(slot)) {
   const ability = combat.abilityFor(slot);
   if (!ability) {
     if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
-    else if (kit.form) setToast('An animal has everything on keys 1 and 2.', 1600);
+    // An ultimate is unlocked in any body.
+    else if (kit.form && slot !== 'ultimate') setToast('An animal has everything on keys 1 and 2.', 1600);
     else if (slot === 'guard' && kit.hero.forms) setToast('A Druid needs no key 4. The rest is on 1, 2, 3, and 5.', 1800);
     else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();

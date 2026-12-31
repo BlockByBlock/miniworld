@@ -481,6 +481,22 @@ test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, asyn
   });
 });
 
+test('key R opens the ultimates for a Druid who is an animal, too', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=druid&branch=Predator&ultimate=none`);
+    await game.frames(2);
+    await page.keyboard.press(await page.locator('[data-form="wolf"]').getAttribute('data-key'));
+    await game.frames(20);
+    assert.equal((await game.view()).hero.effects.animal, 'wolf');
+    assert.match(await page.locator('[data-ability="ultimate"]').textContent(), /UNLOCK/);
+    await page.keyboard.press('r');
+    await game.frames(2);
+    const { hero, windowRuntimeErrors } = await game.view();
+    assert.equal(hero.screenOpen, true);
+    assert.deepEqual(windowRuntimeErrors, []);
+  });
+});
+
 test('an ultimate unlocks by itself, goes off once for show, and is ready for the next fight', { timeout: 90_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     // One level too early, with the points of the hero in a single branch.
