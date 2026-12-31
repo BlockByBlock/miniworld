@@ -35,8 +35,11 @@ takes about half an hour.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
 - **The Bell Keeper,** a single enemy in the hub, is worth your first skill point, and
-  drops a poor weapon and a draft. One after the other, the buttons for them glow until
-  you have used them.
+  drops a poor weapon and a draft. Then the bell wakes five weak husks, and five more,
+  for another skill point each and four more drafts. One after the other, the buttons for
+  all of that glow until you have used them.
+- **Nothing heals or shields everyone.** Each way to fight has skills of its own for that,
+  and you can carry twenty drafts.
 - **The bell** gives every skill point back, as often as somebody rings it.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the
@@ -79,25 +82,27 @@ one instead:
 | --- | --- | --- | --- | --- |
 | `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots |
 | `2` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
-| `3` | Heal | Heal | Heal | Heal |
-| `4` | Ward | Ward | Bloodthirst | Ward |
-| `5` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
-| `6` learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
-| `7` learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
-| `8` learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
+| `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
+| `4` | | Heal | Bloodthirst | |
+| learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
+| learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
+| learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
 | `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
 
-The hero is locked once a run starts. Key `5` is earned by clearing the first
+Learned skills go on the next free keys, in the order you learn them: from `4` on for the Knight
+and the Beastmaster, and from `5` on for the others.
+
+The hero is locked once a run starts. Key `3` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
-Beastmaster (108) and the Mage (80) have to keep their distance. Every run starts fresh.
+Beastmaster (108) and the Mage (90) have to keep their distance. Every run starts fresh.
 
 The Druid (130) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
 
 | Branch | First animal, one point | Ancient animal, an egg of 16 points | Ultimate, a level after the egg hatched |
 | --- | --- | --- | --- |
-| Predator | Key `6`, wolf: wild in a full room, and strongest against the last enemy | Key `8`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
-| Guardian | Key `7`, bull: goes for one enemy, and fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
+| Predator | Key `5`, wolf: wild in a full room, and strongest against the last enemy | Key `7`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
+| Guardian | Key `6`, bull: goes for one enemy, and fights best when it is hurt | Key `7`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
 
 A key turns you into its animal, and the same key turns you back. Each animal has a health of its
 own, far more than the human's. One that falls leaves you on two feet, as healthy as you were
@@ -138,18 +143,18 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
 | Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |
-| Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows. Made for bosses, not for a crowd. Expert. |
+| Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in
-every second row is a new ability on key `6`, `7`, or `8`. Each skill has three levels, for 1,
+every second row is a new ability on a key of its own. Each skill has three levels, for 1,
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
 A skill that only fits another way to fight sleeps until its branch leads; the three new
 keys always work.
 
-A whole run reaches level 30 and earns 58 points, and one more each for the Bell Keeper
-and the six champions.
+A whole run reaches level 30 and earns 58 points, and one more each for the three
+fights at the bell and the six champions.
 A single branch costs 54. Ring the bell in the hub to take all points back, or give
 single levels back while you are home in the village. Anywhere else a choice stands once
 you close the tree.

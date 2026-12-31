@@ -116,7 +116,7 @@ export function syncHeroPresentation() {
 
 // Whatever was learned first stands first, on the first free key.
 function syncLearnedKeys() {
-  let before = abilitySlots.find(({ dataset }) => dataset.ability === 'signature');
+  let before = abilitySlots.find(({ dataset }) => dataset.ability === 'extra');
   for (const name of learnedInTurn(kit.keys)) {
     const slot = abilitySlots.find(({ dataset }) => dataset.ability === name);
     const key = kit.keys[name];

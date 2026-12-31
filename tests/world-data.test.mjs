@@ -37,9 +37,9 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
   assert.equal(Object.keys(WORLD_DATA.items).length, 27);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 39);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 41);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 38);
   assert.equal(WORLD_DATA.chests.length, 20);
   assert.equal(WORLD_DATA.town.placements.length, 56);
@@ -48,7 +48,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
-  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit5');
+  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit3');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
     { ...WORLD_DATA.raw.rooms[0].bounds, id: 'entrance', label: 'Entrance Vault', branch: null, openings: { north: [[-4, 4]] } },
@@ -59,7 +59,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'ultimate']);
   const itemsOf = (kind) => Object.keys(WORLD_DATA.items).filter((id) => WORLD_DATA.items[id].kind === kind);
   assert.deepEqual(itemsOf('draft'), ['healingDraft']);
   assert.deepEqual(itemsOf('weapon'), ['rustedBlade', 'ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
@@ -205,7 +205,7 @@ test('rejects gear that would do nothing, or say something else than it does', (
     [(items) => { items.frostRune.effect = 'shelter'; }, /no relic can do shelter/],
     [(items) => { delete items.frostRune.slots; }, /frostRune\.slots/],
     [(items) => { items.frostRune.slots = ['kick']; }, /unknown action kick/],
-    [(items) => { items.ossuaryEdge.slots = ['heal']; }, /main attack and nothing else/],
+    [(items) => { items.ossuaryEdge.slots = ['extra']; }, /main attack and nothing else/],
     [(items) => { items.frostRune.max = 0.1; }, /frostRune\.max.*more than min/],
     [(items) => { items.burialShroud.max = 1; }, /burialShroud\.max.*something over/],
     [(items) => { delete items.fourthKnell.every; }, /fourthKnell\.every/],
@@ -430,7 +430,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.druid.tree[1].forms[0].body = 'poodle'; }, /unknown form poodle/],
     [({ roster }) => { roster.druid.tree[1].forms[1].cost = 0; }, /cost/],
     [({ roster }) => { delete roster.druid.tree[2].forms[0].cost; }, /cost.*required/],
-    [({ roster }) => { roster.druid.tree[1].forms[1].key = '5'; }, /key/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].key = '4'; }, /key/],
     [({ roster }) => { delete roster.druid.tree[1].forms[0].speedPct; }, /speedPct.*required/],
     [({ roster }) => { roster.druid.forms.wolf.stride = 0; }, /forms.wolf/],
     [({ roster }) => { roster.druid.tree[1].forms[1].egg.damagePct = 2; }, /egg/],
@@ -549,7 +549,7 @@ test('every boss and champion has a title, and a picture for the health bar and 
 });
 
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
-  const { heal, roster, companions } = WORLD_DATA.heroes;
+  const { roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
@@ -570,7 +570,7 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     const moves = [hero, ...hero.tree.filter(({ forms }) => !forms), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
+    for (const { name, clip, icon } of [...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
       if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
       if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }

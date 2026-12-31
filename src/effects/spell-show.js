@@ -48,10 +48,6 @@ export function createSpellShow(fx, { flash }) {
       underfoot(1.7, SIGIL.life, 0x4fe88c, { appear: windup, life: windup + 1.3, spin: 0.5, core: 0xeaffd8 });
       gather(at(hero, 1.1), windup, 0xa9ffc4, { count: 10 });
     },
-    ward: (hero, hand, windup) => {
-      underfoot(1.55, SIGIL.ward, 0xa07aff, { appear: windup, life: windup + 0.3, spin: 0.35, core: 0xffffff });
-      gather(at(hero, 1.1), windup, 0xcfaeff, { count: 10, reach: 1.4 });
-    },
     pack: (hero, hand, windup) => {
       // The wolf's head is solid, so it must stay dim enough to be recognised.
       underfoot(3, SIGIL.pack, 0x2fc47e, { appear: windup * 1.1, life: windup + 1.5, core: 0x8ff0bc, alpha: 0.6 });
@@ -192,12 +188,6 @@ export function createSpellShow(fx, { flash }) {
       });
       motes(at(hero, 0.2), 28, 0x8dffb0, { radius: 1.2, rise: 2.6, life: 1.2, tile: TILE.star, size: 0.3 });
       flash(at(hero, 1), 0x4fe88c, 1.3);
-    },
-    ward({ hero }) {
-      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.4, end: 2.3, height: 0.8, life: 0.45, coarseness: 3, thickness: 0.7, rim: 1, color: 0xe0ccff, deep: 0x6a3ce0, alpha: 0.6 });
-      ring(hero, 2, 0xc39cff, { life: 0.5 });
-      motes(at(hero, 0.3), 16, 0xd9c2ff, { radius: 1.1, rise: 2 });
-      flash(at(hero, 1), 0xa87cff, 0.9);
     },
     freeze({ hero, yaw }) {
       const muzzle = ahead(hero, yaw, 0.75, 1.15);
@@ -401,11 +391,7 @@ export function createSpellShow(fx, { flash }) {
       motes(at(position, 0.2), 12, color, { radius: 0.8, rise: 2.4 });
       flash(at(position, 0.8), color, 0.6);
     },
-    // The shield's circle turns under the hero for as long as it holds.
-    warded(seconds) {
-      underfoot(1.5, SIGIL.ward, 0x9a70ff, { appear: 0.3, life: seconds, spin: 0.35, alpha: 0.85, core: 0xffffff });
-    },
-    // Key 5 earned, or a skill learned: the brightest moment outside a fight.
+    // Key 3 earned, or a skill learned: the brightest moment outside a fight.
     earned(position, color) {
       underfoot(2.7, SIGIL.glory, 0xffc040, { appear: 0.5, life: 2.4, spin: 0.5, core: 0xffffff });
       volume({ follow: true, radius: 1.5, end: 1.1, height: 6, top: 0.8, twist: 4, spin: 2.6, rise: 1.2, coarseness: 3, thickness: 0.45, life: 1.9, delay: 0.2, color: 0xfff4d0, deep: 0xd08a20, alpha: 0.7 });

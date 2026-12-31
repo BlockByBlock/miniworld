@@ -31,6 +31,12 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.keyboard.up('w');
     assert.equal(await page.evaluate(() => window.__cryptTest.isClickMoving()), false, 'WASD must cancel click-to-move');
 
+    // Nobody can heal in town, where nothing hurts.
+    await game.chooseHero('mage');
+    await game.frames(2);
+    assert.equal(await page.locator('[data-ability="extra"]').evaluate((el) => el.classList.contains('is-unusable')), true, 'Heal should be unusable in town');
+    await game.chooseHero('knight');
+
     // 2. Town Practice Target (select, test key 1 + key 2 for live DPS, then clean handoff into crypt).
     await page.evaluate(() => {
       window.__cryptTest.placeAt(6.2, 10.2);
@@ -43,12 +49,6 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.equal(abilityVisible, true, 'selecting Archery Target should reveal action bar');
     assert.equal(await page.locator('#target-name').textContent(), 'Archery Target');
 
-    // Heal & Ward stay disabled in town.
-    assert.equal(
-      await page.locator('[data-ability="heal"]').evaluate((el) => el.classList.contains('is-unusable')),
-      true,
-      'Heal should be unusable in town',
-    );
     await page.keyboard.press('1');
     await game.frames(16);
     await page.keyboard.press('2');
@@ -308,8 +308,8 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
     await game.frames(20);
     const full = await game.view();
     assert.equal(full.drafts, MOST_DRAFTS);
-    assert.equal(full.loot.filter(({ collected, itemId }) => !collected && itemId === 'healingDraft').length, 1, 'the seventh stays on the floor');
-    assert.match(await page.locator('#interaction').textContent(), /You carry 6 drafts/);
+    assert.equal(full.loot.filter(({ collected, itemId }) => !collected && itemId === 'healingDraft').length, 1, 'one too many stays on the floor');
+    assert.match(await page.locator('#interaction').textContent(), new RegExp(`You carry ${MOST_DRAFTS} drafts`));
     await page.keyboard.press('q');
     assert.match((await game.view()).toast, /already full/);
 

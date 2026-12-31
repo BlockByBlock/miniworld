@@ -38,14 +38,12 @@ test('abilities refuse when locked, cooling down, out of range, or without a tar
   assert.equal(use('signature'), 'locked');
   assert.equal(use('attack', null), 'invalid-target');
   assert.equal(use('attack', foe(0, 9)), 'out-of-range');
-  assert.equal(use('heal'), 'hp-full');
   assert.equal(use('attack', near), 'used');
   assert.equal(use('attack', near), 'cooldown');
   combat.tick(heroes.roster.knight.abilities.attack.cooldown);
   assert.equal(use('attack', near), 'used');
-  state.playerHp = 10;
-  assert.equal(use('heal'), 'used');
-  assert.equal(state.playerHp, 10 + Math.round(state.playerMaxHp * heroes.heal.healPct));
+  assert.equal(use('extra'), 'not-learned');
+  assert.equal(state.playerHp, state.playerMaxHp);
 });
 
 test('without a chosen enemy, an ability goes for a caster, the current enemy, or the closest', () => {
@@ -72,10 +70,10 @@ test('an ability that hits all around knows when it would hit nobody', () => {
   assert.equal(combat.blockReason('signature', near), null);
   assert.equal(combat.blockReason('signature', far), 'out-of-range');
   assert.equal(combat.blockReason('signature', null), null, 'it needs no target');
-  assert.equal(combat.reachFor('heal'), null);
+  assert.equal(combat.reachFor('interrupt') > 0, true);
 });
 
-test('clearing the first room earns key 5 once', () => {
+test('clearing the first room earns key 3 once', () => {
   const only = foe(0, 2, { hp: 1 });
   const { events, use } = arena({ heroId: 'knight' }, [only], { signatureUnlocked: false });
   use('attack', only);
@@ -84,17 +82,20 @@ test('clearing the first room earns key 5 once', () => {
   assert.equal(use('signature'), 'used');
 });
 
-test('Ward blocks all damage and strengthens hits until it runs out', () => {
-  const enemy = foe(0, 2);
-  const { combat, state, use } = arena({ heroId: 'knight' }, [enemy]);
-  use('guard');
-  combat.hurt('hero', 50);
-  assert.equal(state.playerHp, state.playerMaxHp);
-  use('attack', enemy);
-  assert.equal(lost(enemy), Math.round(damageOf('knight', 'attack') * 1.4));
-  combat.tick(heroes.roster.knight.abilities.guard.seconds);
-  combat.hurt('hero', 50);
-  assert.equal(state.playerHp, state.playerMaxHp - 50);
+test('a Mage heals by a share of all their health, and only a few heroes have a key 4 of their own', () => {
+  const { abilities: { extra }, maxHp } = heroes.roster.mage;
+  const healedAt = (level) => {
+    const { state, use } = arena({ heroId: 'mage', level }, [], { playerHp: 10 });
+    assert.equal(use('extra'), 'used');
+    assert.equal(state.playerHp, 10 + Math.round(state.playerMaxHp * extra.healPct));
+    return state.playerHp - 10;
+  };
+  assert.equal(healedAt(1), Math.round(maxHp * extra.healPct));
+  assert.ok(healedAt(20) > healedAt(1) * 1.5, 'it grows with the health');
+  const { use } = arena({ heroId: 'mage' }, []);
+  assert.equal(use('extra'), 'hp-full', 'and is never wasted');
+  const own = Object.entries(heroes.roster).filter(([, { abilities }]) => abilities.extra).map(([heroId, { abilities }]) => [heroId, abilities.extra.name]);
+  assert.deepEqual(own.sort(), [['berserker', 'Bloodthirst'], ['druid', 'Healing Grove'], ['mage', 'Heal']]);
 });
 
 test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways', () => {
@@ -104,13 +105,13 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   const swing = damageOf('berserker', 'attack');
   assert.deepEqual(front.map(lost), [swing, swing, 0], 'the swing hits the front, not the back');
 
-  const { maxHp, passives, abilities: { guard } } = heroes.roster.berserker;
+  const { maxHp, passives, abilities: { extra } } = heroes.roster.berserker;
   const enemy = foe(0, 2);
   const hurt = arena({ heroId: 'berserker' }, [enemy], { playerHp: 15 });
-  hurt.use('guard');
+  hurt.use('extra');
   hurt.use('attack', enemy);
   assert.equal(lost(enemy), Math.round(swing * (1 + passives.lowHealthPowerPct * (1 - 15 / maxHp))), 'most of the vitality is missing');
-  assert.equal(hurt.state.playerHp, 15 + Math.round(lost(enemy) * guard.lifestealPct));
+  assert.equal(hurt.state.playerHp, 15 + Math.round(lost(enemy) * extra.lifestealPct));
 
   const calm = hurt.combat.cooldownFor('attack');
   hurt.use('signature');
@@ -301,8 +302,6 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   const { combat, events, state, use } = arena(upTo('knight', 'parry'), [attacker, other], { playerHp: 3 });
   assert.equal(use('interrupt', attacker), 'used');
   Object.assign(attacker, { hp: 1, dead: false });
-  use('guard');
-  combat.tick(20);
   combat.hurt('hero', 999, { attacker });
   combat.hurt('hero', 999, { attacker });
   assert.equal(state.playerHp, 0);
@@ -375,7 +374,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
           const slot = ABILITY_SLOTS[step % ABILITY_SLOTS.length];
           if (slot === 'ultimate' && step % 90 === 89) state.combat.charge = 1;
           // Some are never hurt for long.
-          if (slot === 'heal') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
+          if (slot === 'extra') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
           if (use(slot, target) === 'used') used.add(slot);
           if (step % 50 === 0) combat.hurt('hero', 20, { attacker: target });
           pass(0.05);

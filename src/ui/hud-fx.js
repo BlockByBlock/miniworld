@@ -25,10 +25,6 @@ export const ABILITY_ICONS = {
     <path d="M9.5 3.8H14.5V9.5H20.2V14.5H14.5V20.2H9.5V14.5H3.8V9.5H9.5Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M12 7.2V16.8M7.2 12H16.8" stroke="#ecfff3" stroke-width="1.5" stroke-linecap="round"/>
   </svg>`,
-  ward: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 2.8L19.4 5.8V11.8C19.4 16.5 16.1 19.8 12 21.3C7.9 19.8 4.6 16.5 4.6 11.8V5.8L12 2.8Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M12 7.2L13.7 10.6L17.2 12L13.7 13.4L12 16.8L10.3 13.4L6.8 12L10.3 10.6Z" fill="#f5ebff"/>
-  </svg>`,
   whirlwind: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4.5 13.5C5.2 17.5 8.5 20 12.6 20C16.8 20 19.8 17.1 19.8 13.2C19.8 9.7 17.3 7.2 13.8 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>

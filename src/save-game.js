@@ -37,8 +37,8 @@ export function heroChoiceFromCheckpoint({
   // No more than the defeated enemies pay for, should the tree have changed.
   const hero = world.heroes.roster[choice.heroId];
   const dead = new Set(deadEnemies);
-  const enemies = planRun(world, seed).map(({ id, profileKey, calledBy }) => ({
-    profileKey, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
+  const enemies = planRun(world, seed).map(({ id, profileKey, wave, calledBy }) => ({
+    profileKey, wave, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
   }));
   const progress = progressOf(enemies, world, difficulty);
   const { level, points } = progress;

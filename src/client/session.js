@@ -54,7 +54,6 @@ export const state = {
   gearScreenOpen: false,
   playerHp: kit.maxHp,
   playerMaxHp: kit.maxHp,
-  playerBuffTimer: 0,
   ...initialChoice,
   // The level at which the egg of an ancient animal hatched. See hatchLevel().
   hatchedAt: null,
@@ -100,7 +99,7 @@ export function renewKit() {
 }
 
 // Abilities that build up before they go off, and show the cast bar.
-const SPELL_KINDS = new Set(['heal', 'ward', 'blast', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'forward']);
+const SPELL_KINDS = new Set(['heal', 'blast', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'forward']);
 
 export function isSpell(ability) {
   return SPELL_KINDS.has(ability.kind) || ability.projectile === 'frost' || ['gravityWell', 'blizzard'].includes(ability.icon);

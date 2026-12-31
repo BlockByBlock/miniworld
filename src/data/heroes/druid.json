@@ -65,7 +65,7 @@
       "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3.5, "warden": 1 }, "windup": 0.36,
       "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
     },
-    "heal": {
+    "extra": {
       "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
       "at": "hero",
       "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
@@ -247,21 +247,21 @@
         },
         {
           "id": "in_bloom", "name": "In Bloom", "icon": "inBloom", "row": 1,
-          "text": "Your Healing Grove reaches {heal.radius} metres, and gives you back {heal.healPct/s%} of your vitality each second.",
+          "text": "Your Healing Grove reaches {extra.radius} metres, and gives you back {extra.healPct/s%} of your vitality each second.",
           "levels": [
-            { "abilities": { "heal": { "radius": 5.2, "healPct": 0.044 } } },
-            { "abilities": { "heal": { "radius": 6, "healPct": 0.053 } } }
+            { "abilities": { "extra": { "radius": 5.2, "healPct": 0.044 } } },
+            { "abilities": { "extra": { "radius": 6, "healPct": 0.053 } } }
           ],
           "versions": [
             {
               "id": "great_garden", "name": "The Great Garden",
-              "text": "Your Healing Grove reaches {heal.radius} metres, stays for {heal.seconds} seconds, and gives you back {heal.healPct/s%} of your vitality each second.",
-              "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
+              "text": "Your Healing Grove reaches {extra.radius} metres, stays for {extra.seconds} seconds, and gives you back {extra.healPct/s%} of your vitality each second.",
+              "levels": [{ "abilities": { "extra": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
             },
             {
               "id": "walking_garden", "name": "Walking Garden",
-              "text": "Your Healing Grove reaches {heal.radius} metres, moves along with you, and gives you back {heal.healPct/s%} of your vitality each second.",
-              "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.057 } } }]
+              "text": "Your Healing Grove reaches {extra.radius} metres, moves along with you, and gives you back {extra.healPct/s%} of your vitality each second.",
+              "levels": [{ "abilities": { "extra": { "follow": "hero", "healPct": 0.057 } } }]
             }
           ]
         },
@@ -366,7 +366,7 @@
       },
       "forms": [
         {
-          "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
+          "body": "wolf", "key": "5", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
           "abilities": {
             "interrupt": {
               "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
@@ -395,7 +395,7 @@
           ]
         },
         {
-          "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
+          "body": "raptor", "key": "7", "cost": 16, "egg": { "damagePct": 0.01 },
           "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
           "style": {
             "name": "Raptor",
@@ -548,7 +548,7 @@
       },
       "forms": [
         {
-          "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
+          "body": "bull", "key": "6", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
           "abilities": {
             "interrupt": {
               "name": "Horn Charge", "short": "Charge", "kind": "ram", "icon": "hornCharge", "color": "#ffb070",
@@ -578,7 +578,7 @@
           ]
         },
         {
-          "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
+          "body": "triceratops", "key": "7", "cost": 16, "egg": { "armorPct": 0.01 },
           "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
           "style": {
             "name": "Triceratops",

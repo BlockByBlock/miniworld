@@ -141,6 +141,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
       for (const enemy of inside) fight.hit(cast, enemy, { blow, tick: true });
     }
     if (rules.feeds && inside.length > 0) fight.feedLight(rules.feeds);
+    if (rules.mends && inside.length > 0) fight.healHero(getState().playerMaxHp * rules.mends, cast.ability.name, { quiet: true });
     if (rules.snags) snag(zone, rules, inside);
     if (rules.chill) {
       for (const enemy of near) {

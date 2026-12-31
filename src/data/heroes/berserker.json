@@ -22,10 +22,10 @@
       "stun": { "seconds": 1.5, "warden": 0.8 }, "windup": 0.24, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop",
       "clipSpeed": 1.6, "sound": "bash"
     },
-    "guard": {
+    "extra": {
       "name": "Bloodthirst", "kind": "lifesteal", "icon": "bloodthirst", "color": "#e06a5f",
-      "description": "For 7 seconds, your hits heal you for 30% of the damage they deal.", "seconds": 7, "lifestealPct": 0.3,
-      "cooldown": 16, "range": 0, "windup": 0.2, "recovery": 0.45, "clip": "Cheer", "clipSpeed": 2.4
+      "description": "For 7 seconds, your hits heal you for 45% of the damage they deal.", "seconds": 7, "lifestealPct": 0.45,
+      "cooldown": 12, "range": 0, "windup": 0.2, "recovery": 0.45, "clip": "Cheer", "clipSpeed": 2.4
     },
     "signature": {
       "name": "Blood Frenzy", "short": "Frenzy", "kind": "frenzy", "icon": "frenzy", "color": "#e5533f",

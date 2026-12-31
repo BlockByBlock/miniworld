@@ -12,7 +12,7 @@ import { fillText } from './heroes.js';
 export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
 // From the plainest to the best.
 export const RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'epic', 'legendary']);
-export const MOST_DRAFTS = 6;
+export const MOST_DRAFTS = 20;
 // The share of their health that a draft gives back to the hero and to every beast.
 export const DRAFT_HEAL_PCT = 0.35;
 // What an enemy drops lies there for a moment before the hero picks it up.
@@ -29,16 +29,22 @@ export const GEAR_EFFECTS = Object.freeze({
   damage: { kinds: ['weapon', 'relic'], needs: [], sign: '+', unit: '%' },
   cooldown: { kinds: ['relic'], needs: [], sign: '−', unit: '%' },
   shelter: { kinds: ['armour'], needs: [], sign: '−', unit: '%' },
-  // Heal freezes whoever is near.
-  frostHeal: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 's' },
+  // Whoever hits the hero may freeze.
+  chill: { kinds: ['relic'], needs: ['seconds'], sign: '', unit: '%' },
+  // Every kill heals.
+  feed: { kinds: ['relic'], needs: [], sign: '+', unit: '%' },
   // The interrupt hits one more.
   fork: { kinds: ['relic'], needs: ['radius'], sign: '', unit: '%' },
   // Every so many main attacks land twice.
   knell: { kinds: ['relic'], needs: ['every'], sign: '', unit: '%' },
-  // The guard throws everyone back.
-  gust: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 'm' },
+  // A blow that takes more than this share of the hero's health throws everyone back.
+  gust: { kinds: ['relic'], needs: ['radius', 'above'], sign: '', unit: 'm' },
+  // The first blow in every fight does nothing, and then so many a minute.
+  shell: { kinds: ['relic'], needs: [], sign: '', unit: '/min' },
   // A draft makes the hero faster.
   swiftDraft: { kinds: ['relic'], needs: ['seconds'], sign: '+', unit: '%' },
+  // Drafts heal more.
+  brew: { kinds: ['relic'], needs: [], sign: '+', unit: '%' },
 });
 export const NAMES_SLOTS = Object.freeze(['damage', 'cooldown']);
 // These take a share away, and must leave something over.
@@ -95,7 +101,6 @@ export function isOfUse({ effect, slots }, { abilities }) {
     case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
     // Whatever strikes a whole crowd needs no fork.
     case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt?.kind);
-    case 'gust': return Boolean(abilities.guard);
     default: return true;
   }
 }

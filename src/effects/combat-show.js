@@ -76,12 +76,6 @@ export function createCombatShow({
       shake(0.18, 1.4);
     },
 
-    'frost-heal'({ radius }) {
-      show.iceBurst(at(), radius);
-      playSfx('shatter');
-      shake(0.14, 1.2);
-    },
-
     // A blow while time stands still waits until it goes on.
     'enemy-held'({ enemy, amount }) {
       show.struck(enemy.root.position, '#c9a2ff');
@@ -536,6 +530,11 @@ export function createCombatShow({
       playSfx('straw');
     },
 
+    'smoke-bomb'({ x, z, radius }) {
+      show.smokeBomb({ x, y: 0, z }, radius);
+      playSfx('smoke');
+    },
+
     // The shot at the end of a leap back.
     'back-shot'({ ability, target }) {
       const { position } = hero().root;
@@ -610,6 +609,13 @@ export function createCombatShow({
     'ray-zaps'({ enemies }) {
       for (const { root } of enemies) show.zapped(at(), root.position);
       playSfx('spark');
+    },
+
+    // The small ray takes a blow for the hero.
+    'ray-saves'({ enemy }) {
+      if (enemy) show.zapped(at(), enemy.root.position);
+      shout('SAVED BY THE RAY', '#9fe8ff', 0.4);
+      playSfx('shield-struck');
     },
 
     'dolphin-dives'({ target, from, seconds }) {

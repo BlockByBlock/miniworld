@@ -60,7 +60,7 @@
   },
   "emberCharm": {
     "name": "Ember Charm", "kind": "relic", "rarity": "rare", "color": "#d68b65",
-    "description": "Key 5 hits {value%} harder.",
+    "description": "Key 3 hits {value%} harder.",
     "effect": "damage", "slots": ["signature"], "min": 0.15, "max": 0.35, "found": ["wings", "north", "forest"]
   },
   "frostRune": {
@@ -80,8 +80,8 @@
   },
   "winterPhial": {
     "name": "Winter Phial", "kind": "relic", "rarity": "rare", "color": "#b9e6ff",
-    "description": "Heal also freezes every enemy within {radius} metres for {value} seconds.",
-    "effect": "frostHeal", "min": 1.5, "max": 3, "radius": 4.5, "found": ["north", "forest", "shore"]
+    "description": "Whoever hits you has a {value%} chance to freeze for {seconds} seconds.",
+    "effect": "chill", "min": 0.2, "max": 0.35, "seconds": 1.5, "found": ["north", "forest", "shore"]
   },
   "fourthKnell": {
     "name": "The Fourth Knell", "kind": "relic", "rarity": "rare", "color": "#d7a6ff",
@@ -90,23 +90,23 @@
   },
   "galePlume": {
     "name": "Gale Plume", "kind": "relic", "rarity": "rare", "color": "#a9f0dc",
-    "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
-    "effect": "gust", "min": 2.5, "max": 4.5, "radius": 4.5, "found": ["forest", "shore", "ravenrest"]
+    "description": "A blow that takes more than {above%} of your vitality throws every enemy within {radius} metres back by {value} metres.",
+    "effect": "gust", "min": 2.5, "max": 4.5, "radius": 4.5, "above": 0.08, "found": ["forest", "shore", "ravenrest"]
   },
   "slagHeart": {
     "name": "Slagheart", "kind": "relic", "rarity": "epic", "color": "#ff8a3c",
-    "description": "Keys 6, 7 and 8 are ready {value%} sooner.",
+    "description": "Skills you learned for a key are ready {value%} sooner.",
     "effect": "cooldown", "slots": ["skill1", "skill2", "skill3"], "min": 0.18, "max": 0.28
   },
   "broodFang": {
     "name": "Brood Fang", "kind": "relic", "rarity": "epic", "color": "#a8e08a",
-    "description": "Heal is ready {value%} sooner.",
-    "effect": "cooldown", "slots": ["heal"], "min": 0.25, "max": 0.35
+    "description": "Every enemy that falls gives you back {value%} of your vitality.",
+    "effect": "feed", "min": 0.02, "max": 0.04
   },
   "gulperGullet": {
     "name": "Gulper's Gullet", "kind": "relic", "rarity": "epic", "color": "#3cc6d8",
-    "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
-    "effect": "gust", "min": 2, "max": 3.5, "radius": 6
+    "description": "Drafts give you back {value%} more vitality.",
+    "effect": "brew", "min": 0.25, "max": 0.4
   },
   "wardenRelic": {
     "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
@@ -115,17 +115,17 @@
   },
   "barnacleShell": {
     "name": "Old Barnacle's Shell", "kind": "relic", "rarity": "legendary", "color": "#ff9a7a",
-    "description": "Key 4 is ready {value%} sooner.",
-    "effect": "cooldown", "slots": ["guard"], "min": 0.3, "max": 0.42
+    "description": "The first blow in every fight does nothing to you, and after that up to {value} blows a minute.",
+    "effect": "shell", "min": 2, "max": 3
   },
   "powderHorn": {
     "name": "Bram's Powder Horn", "kind": "relic", "rarity": "legendary", "color": "#ffb03c",
-    "description": "Key 5 is ready {value%} sooner.",
+    "description": "Key 3 is ready {value%} sooner.",
     "effect": "cooldown", "slots": ["signature"], "min": 0.25, "max": 0.35
   },
   "widowLamp": {
     "name": "The Widow's Lamp", "kind": "relic", "rarity": "legendary", "color": "#a8d0ff",
-    "description": "Keys 6, 7 and 8 hit {value%} harder.",
+    "description": "Skills you learned for a key hit {value%} harder.",
     "effect": "damage", "slots": ["skill1", "skill2", "skill3"], "min": 0.2, "max": 0.32
   },
   "fathomPearl": {

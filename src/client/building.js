@@ -38,7 +38,7 @@ import { createOverrun } from '../scenery/overrun.js';
 import { showDeeds, showJournal } from '../ui/run-panels.js';
 import { createSeaProps, SEA_MODELS } from '../effects/sea-props.js';
 import { createSeaMaterial, createShore } from '../scenery/shore.js';
-import { createSpellFx, createWardDome } from '../effects/spell-fx.js';
+import { createSpellFx } from '../effects/spell-fx.js';
 import { createSpellShow } from '../effects/spell-show.js';
 import { mergeInSteps, mergeStatics } from '../scenery/static-merge.js';
 import { createStoneFinish } from '../scenery/stone-finish.js';
@@ -147,7 +147,6 @@ export let townWorldGroup = null;
 export let townScenery = null;
 export let spellFx = null;
 export let spellShow = null;
-export let wardDome = null;
 // Baked shadows, materials, and surroundings, by region.
 const shades = {};
 export const finishes = {};
@@ -481,7 +480,6 @@ export function buildVillage() {
     recordDodge: (source, attack) => runTracker.recordDodge({ t: runTracker.getDuration(state.elapsed), source, attack }),
     onPhase: syncRimMood,
   });
-  wardDome = createWardDome();
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
   projectilePool = createProjectilePool(combatFxRoot);
@@ -513,7 +511,7 @@ export function buildVillage() {
     grown: () => state.companions.filter((companion) => isActive(companion) && combat.isAlpha(companion)),
     spotOf: positionOf,
   });
-  combatFxRoot.add(spellFx.group, wardDome.mesh, bladeTrail.mesh, ghostPack.group, ultimateProps.group);
+  combatFxRoot.add(spellFx.group, bladeTrail.mesh, ghostPack.group, ultimateProps.group);
   dungeonScene.add(combatFxRoot);
   hitFlash = createHitFlashController();
   hostileReticle = createHostileReticle(dungeonScene);

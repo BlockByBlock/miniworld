@@ -11,7 +11,7 @@ import { isRunActive } from './playing.js';
 import { player } from './hero.js';
 import {
   berserkerProps, bladeTrail, frostCages, ghostPack, huntProps, knightProps, mageProps, moodLighting, projectilePool,
-  seaProps, spellShow, townDummy, ultimateShow, wardDome,
+  seaProps, spellShow, townDummy, ultimateShow,
 } from './building.js';
 import { isDisguised } from './overhead.js';
 import { combat } from './combat-effects.js';
@@ -220,6 +220,5 @@ export function updateAbilityVisuals(delta) {
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
-  wardDome.update(delta, state.playerBuffTimer, player.root.position);
   updateLastingEffects(delta);
 }

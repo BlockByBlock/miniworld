@@ -769,9 +769,10 @@ function validateWorldDataInternal(raw, options, errors) {
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
   // The most champions that any run can hold, and whoever else is worth a skill point.
-  const isWorthPoint = ([key] = []) => profiles[key]?.champion === true || profiles[key]?.teaches === true;
+  const pointsOf = (foes) => foes.filter(([key] = []) => profiles[key]?.champion === true).length
+    + new Set(foes.filter(([key] = []) => profiles[key]?.teaches === true).map(([, , , wave = 1]) => wave)).size;
   const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
-    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isWorthPoint).length : 0)))), 0);
+    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? pointsOf(group.foes) : 0)))), 0);
   validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions, passed: options?.passedHeroes });
 }
 

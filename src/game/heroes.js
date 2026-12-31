@@ -8,17 +8,17 @@ import {
   effectsOf, eggOf, findSkill, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
-// In the order of the action bar: what every hero starts with, then what a run
-// gives them. The last four are empty until the hero learns a skill for them.
+// In the order of the action bar: what every hero starts with, the one thing more that
+// some do, and what a run gives them. The last four are empty until the hero learns a
+// skill for them.
 export const ABILITY_SLOTS = Object.freeze([
-  'attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate',
+  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'ultimate',
 ]);
 // What a hero learns for a key of its own. These have no key until then, see keysOf().
 export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3']);
-const FIRST_FREE_KEY = ABILITY_SLOTS.indexOf(LEARNED_SLOTS[0]) + 1;
-export const SLOT_KEYS = Object.freeze({
-  ...Object.fromEntries(ABILITY_SLOTS.slice(0, FIRST_FREE_KEY - 1).map((slot, index) => [slot, String(index + 1)])), ultimate: 'R',
-});
+// The keys that are the same for every hero.
+export const SLOT_KEYS = Object.freeze({ attack: '1', interrupt: '2', signature: '3', ultimate: 'R' });
+const FIRST_FREE_KEY = 4;
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -48,12 +48,14 @@ export function normalizeHeroChoice(heroes, { heroId, learned, ultimateId } = {}
 // The key a skill puts a new ability on, or null for one that changes others.
 export const newSlotOf = ({ levels }) => ABILITY_SLOTS.find((slot) => levels[0].abilities?.[slot]?.kind) ?? null;
 
-// The key of every slot. Whatever was learned first is on the first free key, and what
-// nobody has learned yet comes after that.
+// The key of every slot. The one thing more that some heroes start with comes right after
+// what everybody has. Whatever was learned first is on the first key after that, and what
+// nobody has learned yet follows.
 export function keysOf(hero, learned) {
   const taught = learned.map((entry) => findSkill(hero, entry)).map((skill) => skill && newSlotOf(skill));
   const inTurn = [...new Set([...taught.filter((slot) => LEARNED_SLOTS.includes(slot)), ...LEARNED_SLOTS])];
-  return { ...SLOT_KEYS, ...Object.fromEntries(inTurn.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
+  const free = [...hero.abilities.extra ? ['extra'] : [], ...inTurn];
+  return { ...SLOT_KEYS, ...Object.fromEntries(free.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
 }
 
 // The learned slots from the first free key to the last.
@@ -96,15 +98,11 @@ const flatten = ({
   abilities = {}, passives = {}, companionStats = {}, style = {},
 }) => ({ ...abilities, ...passives, ...companionStats, ...style });
 
-function startingAbilities(heroes, hero) {
-  return { heal: heroes.heal, ...hero.abilities };
-}
-
 // What a skill does at one of its levels, for a hero of this strength, on top of
 // what every hero of this kind starts with.
 const sheetOf = (heroes, hero, skill, { level, version = null, heroLevel = 1 }) => grow(
   effectsOf(skill, level, version).reduce(merge, {
-    abilities: startingAbilities(heroes, hero), style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
+    abilities: hero.abilities, style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
   }), growthAt(heroes, heroLevel).damage,
 );
 
@@ -161,7 +159,7 @@ export function resolveKit(heroes, choice) {
     });
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it.
-  const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : startingAbilities(heroes, hero);
+  const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : { ...hero.abilities };
   for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
@@ -263,7 +261,7 @@ export function resolveKit(heroes, choice) {
   };
 }
 
-// Key 5 is earned by clearing the first guarded room after the lesson at the bell.
+// Key 3 is earned by clearing the first guarded room after the lesson at the bell.
 export function hasClearedRoom(enemies) {
   return enemies.some((enemy) => enemy.dead && !enemy.calledBy && !enemy.teaches
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));

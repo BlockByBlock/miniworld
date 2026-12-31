@@ -157,6 +157,8 @@ export function createPaladinStyles({
   return {
     EVENTS,
     MOVES: { pillar, hammer: throwHammer },
+    // All of the light, and it takes some of every blow.
+    armorPct: () => (now().light >= 1 - EPSILON ? styleNow().radiance?.armorPct ?? 0 : 0),
     exposedPct: () => (now().light > 0 ? 0 : styleNow().light?.exposedPct ?? 0),
     feed,
     forget,

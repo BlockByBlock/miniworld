@@ -127,6 +127,7 @@ export function createBastionStyles({
     const back = whole * reflection.pct;
     const isWide = Boolean(reflection.radius) && filled() >= reflection.from;
     const others = isWide ? fight.enemiesNear('hero', reflection.radius).filter((enemy) => enemy !== attacker) : [];
+    if (reflection.healPct) fight.healHero(getState().playerMaxHp * reflection.healPct, 'Reflection');
     emit('reflected', { enemy: attacker, radius: isWide ? reflection.radius : 0 });
     for (const enemy of [attacker, ...others]) {
       fight.damageEnemy(enemy, back, { source: 'hero', slot: 'attack', ability: fight.abilityFor('attack'), tick: true });

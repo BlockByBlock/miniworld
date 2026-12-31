@@ -7,20 +7,6 @@
   "growth": { "vitality": 0.04, "damage": 0.04 },
   "charge": { "foe": 0.06, "tough": 0.11, "boss": 0.35, "hurt": 0.08 },
   "pointsPerLevel": 2,
-  "heal": {
-    "name": "Heal",
-    "kind": "heal",
-    "description": "Restore 30% of your vitality.",
-    "icon": "heal",
-    "color": "#8ed9a8",
-    "cooldown": 14,
-    "range": 0,
-    "windup": 0.44,
-    "recovery": 0.65,
-    "clip": "Spellcast_Raise",
-    "clipSpeed": 4.8,
-    "healPct": 0.3
-  },
   "companions": {
     "wolf": {
       "name": "Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf", "height": 1.15,

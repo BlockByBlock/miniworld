@@ -54,7 +54,7 @@ export function aimFor(slot) {
 
 // What a spell sounds like while it gathers strength.
 const CAST_SOUNDS = {
-  heal: 'heal', ward: 'ward', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
 };
 const EARLY_PRESS_SECONDS = 0.45;
 
@@ -65,10 +65,9 @@ export function useAction(slot, target = aimFor(slot)) {
   if (combat.halt(slot)) return;
   const ability = combat.abilityFor(slot);
   if (!ability) {
-    if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
+    if (kit.form && slot === 'extra') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
     // An ultimate is unlocked in any body.
     else if (kit.form && slot !== 'ultimate') setToast('An animal has everything on keys 1 and 2.', 1600);
-    else if (slot === 'guard' && kit.hero.forms) setToast('A Druid needs no key 4. The rest is on 1, 2, 3, and 5.', 1800);
     else if (slot !== 'ultimate') setToast(`Nothing on key ${kit.keys[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (giantToCome()) {
@@ -82,7 +81,7 @@ export function useAction(slot, target = aimFor(slot)) {
   const inTown = state.mode === 'town';
   if (inTown) {
     if (state.teleporting) return;
-    if (slot === 'heal' || slot === 'guard' || slot === 'ultimate') {
+    if (slot === 'extra' || slot === 'ultimate') {
       setToast(slot === 'ultimate' ? `Save ${ability.name} for a real fight.` : `${ability.name} is available inside the crypt.`, 1200);
       return;
     }
@@ -145,7 +144,7 @@ export function useAction(slot, target = aimFor(slot)) {
     player.face(target.root.position);
     if (!inTown) state.combatStarted = true;
   }
-  if (slot !== 'heal') {
+  if (!ability.healPct) {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
     if (['burst', 'ultimate', 'rampage'].includes(ability.kind)) state.combatStarted = true;

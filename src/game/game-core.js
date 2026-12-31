@@ -158,7 +158,6 @@ export function createGameCore({
       failed: false,
       playerHp: maxHp,
       playerMaxHp: maxHp,
-      playerBuffTimer: 0,
       ...choice,
       // The level at which the egg of an ancient animal hatched. See hatchLevel().
       hatchedAt: null,
@@ -288,7 +287,6 @@ export function createGameCore({
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
-    warded: ({ seconds }) => ['buff-active', { duration: seconds }],
     'hero-hit': ({ amount, absorbed, from }) => (absorbed
       ? ['damage-absorbed', { from }]
       : ['player-damaged', { from, damage: amount, hp: state.playerHp }]),
@@ -1136,7 +1134,6 @@ export function createGameCore({
         z: state.playerZ,
         hp: state.playerHp,
         maxHp: state.playerMaxHp,
-        buffTimer: state.playerBuffTimer,
         cooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, cooldownWait(slot)])),
         gear: structuredClone(state.gear),
         drafts: state.drafts,

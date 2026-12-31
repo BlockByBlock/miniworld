@@ -274,7 +274,8 @@ export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
     const { prey } = core.describeFight().effects;
     let recovery = 0;
     const isUsed = (prey ? ['attack'] : [
-      health < 0.5 && 'heal', health < 0.8 && 'guard',
+      // A heal must not go to waste, and everything else works from the start.
+      health < (kit.abilities.extra?.kind === 'heal' ? 0.65 : 0.8) && 'extra',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       'interrupt', 'attack',
     ]).some((slot) => {
@@ -311,11 +312,11 @@ export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
-// What a careful player does before opening the next gate: heals, and drinks what it
+// What a careful player does before opening the next gate: rests, and drinks what it
 // takes to go on with most of their health.
 function rest(core) {
   const { player } = core.describe();
-  if (player.hp < player.maxHp * 0.9) core.useAction('heal');
+  if (player.hp < player.maxHp * 0.9) core.useAction('extra');
   core.tick(1);
   while (drinkBelow(core, 0.75));
 }

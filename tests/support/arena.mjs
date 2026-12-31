@@ -43,7 +43,6 @@ export function arena(choice, enemies, fields = {}, {
     level: choice.level ?? 1,
     learned: choice.learned ?? [],
     currentRoomId: 'room',
-    playerBuffTimer: 0,
     actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
     difficulty: 'standard',
     signatureUnlocked: true,

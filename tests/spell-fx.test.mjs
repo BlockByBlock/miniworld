@@ -67,7 +67,7 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
 
 test('every ability has an effect of its own when it goes off, whatever version it is', () => {
   for (const { name, choice } of WAYS) {
-    for (const slot of ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3']) {
+    for (const slot of ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3']) {
       const enemies = [foe(0, 3, { hp: 9e4, maxHp: 9e4 }), foe(1.5, 4, { hp: 9e4, maxHp: 9e4 })];
       const fight = arena(choice, enemies);
       const ability = fight.kit.abilities[slot];
@@ -113,7 +113,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
     assert.ok(SFX_RECIPES[name]?.length > 0, `there is no sound called ${name}`);
   };
   // What some relics add to a fight is drawn too.
-  const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['gulperGullet', 3], ['winterPhial', 2]].map(([itemId, value]) => ({ itemId, value }));
+  const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['galePlume', 3], ['winterPhial', 0.3]].map(([itemId, value]) => ({ itemId, value }));
   let fights = 0;
   for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
     for (const branch of tree) {
@@ -147,7 +147,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           const target = enemies.find(({ dead }) => !dead);
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
-          if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
+          if (target && step < 30) use('extra', target);
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {

@@ -545,9 +545,9 @@ test('Knight, Duelist: some hits do nothing, and the answer is perfect', () => {
     guard.state.playerHp = guard.state.playerMaxHp;
     guard.combat.hurt('hero', 10, { attacker });
   }
-  assert.equal(guard.count('parried'), 5, 'one in four');
-  assert.equal(guard.count('hero-hit'), 15);
-  assert.equal(lost(attacker), 5 * guard.kit.passives.parry.damage);
+  assert.equal(guard.count('parried'), 7, 'one in three');
+  assert.equal(guard.count('hero-hit'), 13);
+  assert.equal(lost(attacker), 7 * guard.kit.passives.parry.damage);
 
   const stunned = arena(knight(...three('parry', 'not_even_close')), [attacker]);
   while (stunned.count('parried') === 0) stunned.combat.hurt('hero', 1, { attacker });
@@ -934,11 +934,12 @@ test('Knight, Paladin: a wide pillar, blind enemies, and light from the start', 
 
   const misses = (light, choice = knight('blinding')) => {
     const fight = paladin(choice, [target]);
-    for (let blow = 0; blow < 20; blow += 1) {
+    for (let blow = 0; blow < 100; blow += 1) {
+      fight.state.playerHp = fight.state.playerMaxHp;
       fight.state.combat.light = light;
       strike(fight, target, 1);
     }
-    return fight.count('blinded') / 20;
+    return fight.count('blinded') / 100;
   };
   about(misses(1), arena(knight('blinding'), []).kit.style.bright.chance);
   assert.equal(misses(0.8), 0, 'only when it is full');
@@ -1701,23 +1702,23 @@ test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite hard
   near(bite(below - 0.1).amount, bite(1).amount * times);
 });
 
-test('what a hero learns first is on key 6, whatever it is, and the next one on key 7', () => {
+test('what a hero learns first is on the first free key, whatever it is, and the next one after it', () => {
   const keysWith = (...learned) => arena({ heroId: 'beastmaster', learned }, []).kit.keys;
   const none = keysWith();
-  assert.deepEqual([none.attack, none.signature, none.ultimate], ['1', '5', 'R']);
+  assert.deepEqual([none.attack, none.signature, none.ultimate], ['1', '3', 'R']);
   const pathOf = (id) => upTo('beastmaster', id).learned;
   const storm = keysWith(...pathOf('storm_ray'));
-  assert.deepEqual([storm.skill2, storm.skill1, storm.skill3], ['6', '7', '8'], 'whoever has none yet waits behind it');
+  assert.deepEqual([storm.skill2, storm.skill1, storm.skill3], ['4', '5', '6'], 'whoever has none yet waits behind it');
   const bowFirst = [...pathOf('giant_crossbow'), ...pathOf('storm_ray'), ...pathOf('the_alpha')];
   const all = keysWith(...bowFirst);
-  assert.deepEqual([all.skill3, all.skill2, all.skill1], ['6', '7', '8']);
+  assert.deepEqual([all.skill3, all.skill2, all.skill1], ['4', '5', '6']);
   // Without the first one, the others move up.
   const left = keysWith(...bowFirst.filter((id) => id !== 'giant_crossbow'));
-  assert.deepEqual([left.skill2, left.skill1, left.skill3], ['6', '7', '8']);
+  assert.deepEqual([left.skill2, left.skill1, left.skill3], ['4', '5', '6']);
   assert.deepEqual(learnedInTurn(left), ['skill2', 'skill1', 'skill3']);
   // One that only makes another better needs no key.
   const rocks = arena(upTo('berserker', 'two_boulders'), []).kit;
-  assert.deepEqual([rocks.keys.skill3, rocks.keys.skill1, rocks.keys.skill2], ['6', '7', '8']);
+  assert.deepEqual([rocks.keys.extra, rocks.keys.skill3, rocks.keys.skill1, rocks.keys.skill2], ['4', '5', '6', '7'], 'behind Bloodthirst');
 });
 
 test('Beastmaster, Aqua Master: a shark swims where the wolf ran, and is as strong', () => {
@@ -2018,7 +2019,12 @@ test('Beastmaster, Aqua Master: a small ray zaps whoever comes close', () => {
   const { fight, guard } = zaps('ray_guard.shock_absorber');
   const { playerHp } = fight.state;
   fight.combat.hurt('hero', 50);
+  assert.deepEqual([fight.state.playerHp, fight.count('ray-saves')], [playerHp, 1], 'the ray takes the first blow');
+  fight.combat.hurt('hero', 50);
   near(playerHp - fight.state.playerHp, 50 * (1 - guard.armorPct));
+  fight.pass(guard.saves);
+  fight.combat.hurt('hero', 50);
+  assert.equal(fight.count('ray-saves'), 2, 'and one more every so often');
 });
 
 test('Beastmaster, Aqua Master: the sharks grow with everyone who falls, and swallow the weak', () => {

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { createGameCore } from '../src/game/game-core.js';
 import { fight, runDelve } from '../src/game/delve-route.js';
+import { MOST_DRAFTS } from '../src/game/gear.js';
 import { growthAt, resolveKit } from '../src/game/heroes.js';
 import { ULTIMATE_LEVEL, progressOf } from '../src/game/skill-tree.js';
 import { INTERACT_RADII, isTaleOpen, nextLesson, whoAnswers } from '../src/game/world-rules.js';
@@ -142,7 +143,7 @@ test('gates refuse to open while their room holds living guardians', () => {
   // entry-corridor opens from entrance, which has no spawns.
   assert.equal(core.openGate('entry-corridor').ok, true);
   assert.equal(core.moveTo(0, 14).ok, true);
-  assert.match(core.openGate('west-corridor').reason, /sealed by 1 remaining guardian\./, 'the Bell Keeper');
+  assert.match(core.openGate('west-corridor').reason, /sealed by 11 remaining guardians/, 'the Bell Keeper, and whoever the bell wakes');
   core.clearRoom('hub');
   assert.equal(core.openGate('west-corridor').ok, true);
   assert.equal(core.moveTo(-26, 9).ok, true);
@@ -481,6 +482,7 @@ test('full delve: New Game to victory via the shared delve route', async () => {
 
 test('in the overrun village, everyone who is saved helps, and the crown goes back only once the Warden is down', () => {
   const core = freshCore();
+  core.setHero('mage');
   let arrival;
   runDelve(core, { onStep: () => { if (core.describe().chapter === 'ravenrest') arrival ??= core.saveCheckpoint(); } });
   core.loadCheckpoint(arrival);
@@ -496,9 +498,9 @@ test('in the overrun village, everyone who is saved helps, and the crown goes ba
   const healWait = () => {
     const { state, events } = core.saveCheckpoint();
     const probe = createGameCore();
-    probe.loadCheckpoint({ state: { ...state, playerHp: state.playerHp - 20, actionCooldowns: { ...state.actionCooldowns, heal: 0 } }, events });
-    assert.equal(probe.useAction('heal').ok, true);
-    return probe.describe().player.cooldowns.heal;
+    probe.loadCheckpoint({ state: { ...state, playerHp: state.playerHp - 20, actionCooldowns: { ...state.actionCooldowns, extra: 0 } }, events });
+    assert.equal(probe.useAction('extra').ok, true);
+    return probe.describe().player.cooldowns.extra;
   };
   core.moveTo(0, -350);
   go(['raven-gate', 0, -360]);
@@ -606,6 +608,7 @@ test('notes can be read again and again, and nobody tells a tale in the middle o
   assert.equal(core.interact().ok, false, 'out of reach');
   core.clearRoom('hub');
   core.moveTo(...note.position);
+  while (core.interact().kind === 'loot');
   for (const time of ['once', 'twice']) assert.deepEqual([core.interact().taleId, core.describe().lastInteraction], [note.id, { kind: 'tale', id: note.id }], time);
   const there = { currentRoomId: 'hub', living: 0 };
   assert.deepEqual([isTaleOpen(note, there), isTaleOpen(note, { ...there, living: 1 }), isTaleOpen(note, { ...there, currentRoomId: 'westGate' })], [true, false, false]);
@@ -821,7 +824,7 @@ test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () 
   assert.equal(core.describe().difficulty, 'heroic');
 });
 
-test('a hero is chosen in town, earns key 5 from a cleared room, and learns skills with what the kills are worth', () => {
+test('a hero is chosen in town, earns key 3 from a cleared room, and learns skills with what the kills are worth', () => {
   const core = freshCore();
   assert.equal(core.describe().hero.id, 'knight');
   assert.equal(core.setHero('nobody').ok, false);
@@ -843,7 +846,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.useAction('signature').reason, 'invalid-target', 'ready, but nobody is left');
 
   const { level, pointsLeft } = core.describe().hero;
-  assert.deepEqual([level, pointsLeft], [3, 5]);
+  assert.deepEqual([level, pointsLeft], [3, 7]);
   assert.equal(core.describe().player.maxHp, Math.round(WORLD_DATA.heroes.roster.mage.maxHp * growthAt(WORLD_DATA.heroes, level).vitality));
   assert.equal(core.learnSkill('parry').reason, 'unknown-skill', "another hero's skill");
   assert.equal(core.learnSkill('cracks').reason, 'needs-row');
@@ -852,13 +855,14 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.equal(core.learnSkill('ring_of_ice').ok, true);
   assert.equal(core.learnSkill('ring_of_ice').ok, true, 'and its second level');
   assert.equal(core.learnSkill('ring_of_ice').reason, 'needs-version');
-  assert.equal(core.learnSkill('ring_of_ice.never_alone').reason, 'no-points');
   assert.equal(core.learnSkill('ice_armor').ok, true);
-  assert.equal(core.learnSkill('blizzard').ok, true, 'four points opened its row, and the fifth is from the bell');
-  assert.equal(core.learnSkill('blizzard').reason, 'no-points');
+  assert.equal(core.learnSkill('blizzard').ok, true, 'four points opened its row, and three more are from the bell');
+  assert.equal(core.learnSkill('blizzard').ok, true);
+  assert.equal(core.learnSkill('ring_of_ice.never_alone').reason, 'no-points');
+  assert.equal(core.learnSkill('frostbite').reason, 'no-points');
 
   const stolen = core.saveCheckpoint();
-  stolen.state.learned.push('blizzard');
+  stolen.state.learned.push('frostbite');
   assert.throws(() => core.loadCheckpoint(stolen), /Invalid checkpoint hero/, 'more skills than points');
 
   const restored = freshCore();
@@ -866,7 +870,7 @@ test('a hero is chosen in town, earns key 5 from a cleared room, and learns skil
   assert.deepEqual(restored.describe(), core.describe());
 });
 
-test('the Bell Keeper stands alone, falls to any hero, and is worth the first skill point, a draft, and a poor blade', () => {
+test('the Bell Keeper and those the bell wakes fall to any hero, and are worth three skill points, five drafts, and a poor blade', () => {
   for (const [heroId, { tree }] of Object.entries(WORLD_DATA.heroes.roster)) {
     for (const difficulty of ['standard', 'heroic']) {
       const core = freshCore();
@@ -877,21 +881,23 @@ test('the Bell Keeper stands alone, falls to any hero, and is worth the first sk
       core.openGate('entry-corridor');
       core.moveTo(0, 14);
       const { position: [x, z], roomId } = WORLD_DATA.bell;
-      assert.deepEqual([keeper.profileKey, others.length, keeper.roomId], ['bellKeeper', 0, roomId]);
+      assert.deepEqual([keeper.profileKey, others.length, keeper.roomId], ['bellKeeper', 10, roomId]);
+      assert.ok(others.every(({ dormant }) => dormant), 'nobody else is there yet');
       assert.ok(Math.hypot(keeper.x - x, keeper.z - z) < INTERACT_RADII.bell, 'at the bell');
       const before = core.describe();
       assert.equal(fight(core, 'hub', { dodges: 0 }), true, `${heroId} on ${difficulty}`);
       const { hero, player, loot, elapsed } = core.describe();
       assert.ok(player.hp > player.maxHp * 0.6, `${heroId} on ${difficulty} is left with ${player.hp}`);
-      assert.ok(elapsed - before.elapsed > 2 && elapsed - before.elapsed < 25, `${heroId} on ${difficulty} takes ${elapsed - before.elapsed} s`);
-      assert.deepEqual([hero.points, hero.pointsLeft, hero.level, hero.experience, hero.signatureUnlocked], [1, 1, 1, 0, false]);
-      assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), ['healingDraft', 'rustedBlade']);
-      assert.equal(core.moveTo(loot[0].x, loot[0].z).ok, true);
-      assert.deepEqual([core.interact().kind, core.interact().kind], ['loot', 'loot']);
+      assert.ok(elapsed - before.elapsed > 2 && elapsed - before.elapsed < 60, `${heroId} on ${difficulty} takes ${elapsed - before.elapsed} s`);
+      assert.deepEqual([hero.points, hero.pointsLeft, hero.level, hero.experience, hero.signatureUnlocked], [3, 3, 1, 0, false]);
+      assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), [...Array(5).fill('healingDraft'), 'rustedBlade']);
+      for (const { x: lootX, z: lootZ } of loot) {
+        assert.equal(core.moveTo(lootX, lootZ).ok, true);
+        while (core.interact().kind === 'loot');
+      }
       const { gear, drafts } = core.describe().player;
-      assert.deepEqual([gear.weapon.itemId, gear.armour, gear.relic, drafts], ['rustedBlade', null, null, 1]);
-      const [first] = tree[0].skills;
-      assert.equal(core.learnSkill(first.id).ok, true);
+      assert.deepEqual([gear.weapon.itemId, gear.armour, gear.relic, drafts], ['rustedBlade', null, null, 5]);
+      for (const { id } of tree[0].skills.slice(0, 3)) assert.equal(core.learnSkill(id).ok, true, id);
       assert.equal(core.describe().hero.pointsLeft, 0);
 
       // Out of the hub and back again.
@@ -953,12 +959,12 @@ test('an ultimate unlocks once, with its bar full, and survives a checkpoint', (
   }
 });
 
-test('what is no better stays on the floor, and so does a seventh draft', () => {
+test('what is no better stays on the floor, and so does a draft too many', () => {
   const core = freshCore();
   enterDungeon(core);
   const { x, z } = core.describe().player;
   const checkpoint = core.saveCheckpoint();
-  Object.assign(checkpoint.state, { drafts: 6 });
+  Object.assign(checkpoint.state, { drafts: MOST_DRAFTS });
   checkpoint.state.gear.weapon = { itemId: 'greedTooth', value: 0.2 };
   checkpoint.state.loot = [lying('ossuaryEdge', 0.19, x, z), lying('healingDraft', 0, x, z)];
   core.loadCheckpoint(checkpoint);
@@ -967,7 +973,7 @@ test('what is no better stays on the floor, and so does a seventh draft', () => 
   core.loadCheckpoint(checkpoint);
   assert.equal(core.interact().itemId, 'ossuaryEdge');
   assert.deepEqual(core.describe().loot.map(({ itemId }) => itemId), ['healingDraft'], 'the outdone weapon is gone');
-  for (const change of [{ drafts: 7 }, { drafts: -1 }, { gear: { weapon: { itemId: 'frostRune', value: 1 }, armour: null, relic: null } }]) {
+  for (const change of [{ drafts: MOST_DRAFTS + 1 }, { drafts: -1 }, { gear: { weapon: { itemId: 'frostRune', value: 1 }, armour: null, relic: null } }]) {
     const broken = structuredClone(checkpoint);
     Object.assign(broken.state, change);
     assert.throws(() => core.loadCheckpoint(broken), TypeError, JSON.stringify(change));

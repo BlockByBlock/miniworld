@@ -41,9 +41,6 @@ export function updateHealthUi() {
   if (state.difficulty === 'heroic') {
     chips.push('<span class="status-chip is-danger">HEROIC</span>');
   }
-  if (state.playerBuffTimer > 0) {
-    chips.push(`<span class="status-chip">WARD ${state.playerBuffTimer.toFixed(1)}s</span>`);
-  }
   const { combat: effect } = state;
   const timed = [
     ['frenzy', kit.abilities.signature?.name ?? '', 'is-danger'],
@@ -52,7 +49,7 @@ export function updateHealthUi() {
     ['sprout', 'Evergreen'],
     ['thickTimer', 'Thick-skinned'],
     ['openerTimer', 'Head Start'],
-    ['lifesteal', kit.abilities.guard?.name ?? '', 'is-danger'],
+    ['lifesteal', kit.abilities.extra?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],
     ['bow', kit.abilities.skill3?.name ?? '', 'is-light'],
@@ -235,7 +232,7 @@ export function updateActionUi() {
     const cdFill = remaining > 0
       ? THREE.MathUtils.clamp((remaining / combat.cooldownFor(action)) * 100, 0, 100)
       : 0;
-    const townOnly = inTown && (action === 'heal' || action === 'guard');
+    const townOnly = inTown && action === 'extra';
     const reason = combat.blockReason(action, player ? aimFor(action) : null);
     const locked = reason === 'locked';
     slot.classList.toggle('is-cooling', remaining > 0);
@@ -243,7 +240,7 @@ export function updateActionUi() {
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
     slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0))
-      || (action === 'guard' && state.combat.lifesteal > 0));
+      || (action === 'extra' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');

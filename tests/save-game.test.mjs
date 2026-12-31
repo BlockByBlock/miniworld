@@ -5,6 +5,7 @@ import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
 import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
 import { planRun } from '../src/game/crypt-plan.js';
+import { MOST_DRAFTS } from '../src/game/gear.js';
 import { sceneSave } from '../src/game/scenes.js';
 import {
   CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasLostSkills, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
@@ -19,6 +20,8 @@ function memoryStorage() {
   };
 }
 
+// The Bell Keeper, and whoever the bell wakes after that.
+const AT_THE_BELL = Array.from({ length: 11 }, (_, index) => `hub:${index}`);
 const checkpoint = {
   seed: 7,
   difficulty: 'standard',
@@ -31,7 +34,7 @@ const checkpoint = {
   seals: { west: false, east: false },
   archiveKey: false,
   openedChests: ['hub-cache'],
-  deadEnemies: ['hub:0', 'westGate:0', 'westGate:1'],
+  deadEnemies: [...AT_THE_BELL, 'westGate:0', 'westGate:1'],
   loot: [{ itemId: 'frostRune', value: 0.25, x: -24, z: 8 }],
   gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub', visibleFrames: ['entrance', 'hub'] }],
 };
@@ -63,7 +66,7 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, roomId: 'missingRoom' },
     { ...checkpoint, deadEnemies: ['missing-spawn'] },
     { ...checkpoint, openedChests: ['missing-chest'] },
-    { ...checkpoint, drafts: 7 },
+    { ...checkpoint, drafts: MOST_DRAFTS + 1 },
     { ...checkpoint, gear: undefined },
     { ...checkpoint, gear: { ...checkpoint.gear, armour: checkpoint.gear.relic } },
     { ...checkpoint, gear: { ...checkpoint.gear, relic: { itemId: 'emberCharm' } } },
@@ -128,13 +131,13 @@ test('a run from the old crypt is noticed, and a broken save is not taken for on
   assert.equal(hasOutdatedCheckpoint(storage), false);
 });
 
-test('a run from before the Bell Keeper has the first skill point too, unless the lesson is still to come', () => {
+test('a run from before the Bell Keeper has the first skill points too, unless the lesson is still to come', () => {
   const read = (extra) => {
     const storage = memoryStorage();
     writeCheckpoint(storage, { ...checkpoint, ...extra });
     return readCheckpoint(storage, WORLD_DATA);
   };
-  assert.deepEqual(read({ deadEnemies: ['westGate:0'] }).deadEnemies, ['westGate:0', 'hub:0'], 'nobody waits behind the hero');
+  assert.deepEqual(read({ deadEnemies: ['westGate:0'] }).deadEnemies, ['westGate:0', ...AT_THE_BELL], 'nobody waits behind the hero');
   assert.deepEqual(read({}).deadEnemies, checkpoint.deadEnemies, 'and nobody falls twice');
   const inHub = { roomId: 'hub', position: { x: 0, z: 16 }, discoveredRooms: ['entrance', 'hub'], deadEnemies: [] };
   assert.deepEqual(read(inHub).deadEnemies, [], 'the Bell Keeper still stands there');
@@ -153,9 +156,9 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'stun_ray', 'stun_ray', 'second_wolf', 'up_again', 'never_enough',
+    'stun_ray', 'stun_ray', 'second_wolf', 'up_again', 'never_enough', 'dolphin_dive', 'overload',
   ];
-  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 4)]);
+  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 6)]);
   assert.deepEqual(
     heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
     ['beastmaster', greedy],

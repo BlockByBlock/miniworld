@@ -188,7 +188,7 @@ export function createStyles(host) {
       bastion.hurtBy();
       paladin.hurtBy();
       druid.hurtBy(info);
-      sniper.hurtBy();
+      sniper.hurtBy(info);
     },
     isMove,
     cling: druid.cling,
@@ -213,7 +213,7 @@ export function createStyles(host) {
     // Too bright to aim, or turned aside.
     meetBlow(info) {
       now().blows += 1;
-      return paladin.meetBlow(info) || knight.meetBlow(info);
+      return paladin.meetBlow(info) || knight.meetBlow(info) || aqua.meetBlow(info);
     },
     // How much of a blow gets past what the hero holds in front of them.
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info),
@@ -247,6 +247,6 @@ export function createStyles(host) {
     tick,
     use,
     // How much weaker this enemy hits.
-    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)),
+    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),
   };
 }

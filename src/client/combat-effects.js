@@ -23,7 +23,7 @@ import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
   combatShow, foeShow, ghostPack, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
-  ultimateShow, wardDome,
+  ultimateShow,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
 import { updateActionUi, updateHealthUi, updateProgressUi, updateTargetUi } from './hud.js';
@@ -215,14 +215,6 @@ const COMBAT_EFFECTS = {
     updateActionUi();
   },
 
-  warded({ seconds }) {
-    wardDome.activate();
-    spellShow.warded(seconds);
-    playSfx('ward-impact');
-    spawnCombatText(player.root.position, 'WARD', '#d8b5f0', player.height + 0.2);
-    if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
-  },
-
   'enemy-hit'({ enemy, amount, source, slot, ability, definition, tick, staggers }) {
     // Practice in the village is no part of the run.
     if (state.mode === 'dungeon' && source !== 'foe' && source !== 'trap') runTracker.recordPlayerDamageDealt(amount);
@@ -306,11 +298,11 @@ const COMBAT_EFFECTS = {
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
       queueToast(`${enemy.name} falls. That is worth a skill point: press K.`, 3800);
       syncHeroPresentation();
-    } else if (enemy.teaches) {
+    } else if (enemy.teaches && !enemies.some(({ teaches, wave, dead }) => teaches && wave === enemy.wave && !dead)) {
       spellShow.earned(player.root.position, '#ffc860');
       playSfx('earned');
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
-      queueToast('Your first skill point. Press K and learn a skill with it.', 5200);
+      queueToast(enemy.wave > 1 ? 'Another skill point. Press K to use it.' : 'Your first skill point. Press K and learn a skill with it.', 5200);
       syncHeroPresentation();
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },
@@ -361,8 +353,8 @@ const COMBAT_EFFECTS = {
       isBossTelegraph,
     });
     if (absorbed) {
-      wardDome.hit();
       setToast(`${source}'s hit is absorbed.`, 900);
+      playSfx('ward-impact');
       spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
       return;
     }

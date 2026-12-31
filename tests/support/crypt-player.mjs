@@ -7,9 +7,9 @@ import { createGameCore } from '../../src/game/game-core.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 
 // Nature is made for somebody with an animal, and Blood hits hardest when it is badly hurt,
-// so whoever plays it drinks late.
+// so whoever plays it drinks late, but with twenty drafts in the bag not at the last moment.
 const FIRST_ANIMALS = { Nature: ['wolf', 'bull'] };
-const THIRST = { Blood: 0.3 };
+const THIRST = { Blood: 0.4 };
 
 // Everyone with each branch first, and with either version of every skill.
 export const BUILDS = Object.entries(WORLD_DATA.heroes.roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => {

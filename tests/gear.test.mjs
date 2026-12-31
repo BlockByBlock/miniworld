@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeOff, takeUp,
+  DRAFT_HEAL_PCT, GEAR_KINDS, MOST_DRAFTS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeOff, takeUp,
   verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
@@ -129,13 +129,13 @@ test('every treasure and every other item can be found, and says what it does', 
   assert.equal(itemText(items.ossuaryEdge), 'Main attack damage +8–20%.');
   assert.match(pieceText(items.fourthKnell, 1), /^Every fourth main attack/);
   assert.deepEqual(
-    [pieceNumber(items.ossuaryEdge, 0.124), pieceNumber(items.burialShroud, 0.05), pieceNumber(items.winterPhial, 2.4), pieceNumber(items.fourthKnell, 1.1)],
-    ['+12.4%', '−5%', '2.4s', '110%'],
+    [pieceNumber(items.ossuaryEdge, 0.124), pieceNumber(items.burialShroud, 0.05), pieceNumber(items.galePlume, 2.4), pieceNumber(items.fourthKnell, 1.1)],
+    ['+12.4%', '−5%', '2.4m', '110%'],
   );
 });
 
 test('better weapons and armour go on by themselves, and relics wait for the player', () => {
-  const carrier = { gear: emptyGear(), drafts: 5 };
+  const carrier = { gear: emptyGear(), drafts: MOST_DRAFTS - 1 };
   const verdict = (itemId, value) => verdictOn(of(itemId, value), carrier, items);
   for (const id of ['ossuaryEdge', 'burialShroud', 'frostRune', 'healingDraft']) {
     assert.equal(verdict(id, 0.1), 'take', id);
@@ -196,11 +196,36 @@ test('a relic that nobody has a use for is not offered', () => {
   assert.equal(isOfUse(items.twinClapper, { abilities: { ...knight.abilities, interrupt: quake } }), false, 'it strikes everyone already');
 });
 
-test('Winter Phial: Heal freezes whoever is near', () => {
-  const [near, far, boss] = [foe(3, 0), foe(6, 0), foe(0, 3, { boss: true })];
-  const fight = arena({ heroId: 'knight' }, [near, far, boss], { playerHp: 20 }, { gear: { relic: of('winterPhial', 2) } });
-  fight.use('heal', null);
-  assert.deepEqual([near.frozenTimer, far.frozenTimer, boss.frozenTimer], [2, 0, 1]);
+test('Winter Phial: some who hit the hero freeze', () => {
+  const enemy = foe(1.5, 0, { hp: 1e5, maxHp: 1e5 });
+  const fight = arena({ heroId: 'knight' }, [enemy], {}, { gear: { relic: of('winterPhial', 0.25) } });
+  let frozen = 0;
+  for (let blow = 0; blow < 20; blow += 1) {
+    Object.assign(enemy, { frozenTimer: 0 });
+    fight.state.playerHp = fight.state.playerMaxHp;
+    fight.combat.hurt('hero', 5, { attacker: enemy });
+    if (enemy.frozenTimer > 0) frozen += 1;
+  }
+  assert.equal(frozen, 5, 'one in four');
+});
+
+test("Brood Fang feeds on whoever falls, and Barnacle's Shell takes the first blow", () => {
+  const enemy = foe(1.5, 0, { hp: 1 });
+  const fed = arena({ heroId: 'knight' }, [enemy, foe(0, 20)], { playerHp: 50 }, { gear: { relic: of('broodFang', 0.04) } });
+  fed.use('attack', enemy);
+  assert.deepEqual([enemy.dead, fed.state.playerHp], [true, 50 + Math.round(fed.state.playerMaxHp * 0.04)]);
+
+  const attacker = foe(1.5, 0);
+  const { combat, pass, state } = arena({ heroId: 'mage' }, [attacker], {}, { gear: { relic: of('barnacleShell', 3) } });
+  const hurtBy = () => {
+    const before = state.playerHp;
+    combat.hurt('hero', 10, { attacker });
+    return before - state.playerHp;
+  };
+  assert.equal(hurtBy(), 0);
+  assert.ok(hurtBy() > 0, 'but not the second one');
+  pass(20);
+  assert.equal(hurtBy(), 0, 'three times a minute');
 });
 
 test('Twin Bell Clapper: the interrupt strikes one more, and stops them too', () => {
@@ -230,20 +255,23 @@ test('The Fourth Knell: every fourth main attack strikes twice', () => {
   assert.deepEqual(belled.map((amount, index) => Math.round(amount / bare[index])), [1, 1, 1, 2, 1, 1, 1, 2]);
 });
 
-test('Gale Plume: the guard throws them back, but no boss', () => {
+test('Gale Plume: a hard blow throws everyone back, but no boss', () => {
   const [near, far, boss] = [foe(2, 0), foe(9, 0), foe(0, 2, { boss: true })];
   const fight = arena({ heroId: 'berserker' }, [near, far, boss], {}, { gear: { relic: of('galePlume', 3) } });
-  fight.use('guard', null);
+  fight.combat.hurt('hero', 2, { attacker: near });
+  assert.equal(near.x, 2, 'not a scratch');
+  fight.combat.hurt('hero', fight.state.playerMaxHp / 4, { attacker: near });
   assert.deepEqual([near.x, far.x, boss.z], [5, 9, 2]);
 });
 
-test("Gulper's Gullet: Old Gulper leaves it, and it reaches farther than the Gale Plume", () => {
+test("Gulper's Gullet: Old Gulper leaves it, and drafts give back more", () => {
   assert.equal(enemyProfiles.gulper.treasure, 'gulperGullet');
-  assert.ok(items.gulperGullet.radius > items.galePlume.radius);
-  const [near, far] = [foe(5.5, 0), foe(6.5, 0)];
-  const fight = arena({ heroId: 'berserker' }, [near, far], {}, { gear: { relic: of('gulperGullet', 3) } });
-  fight.use('guard', null);
-  assert.deepEqual([near.x, far.x], [8.5, 6.5]);
+  const drunk = (gear) => {
+    const fight = arena({ heroId: 'knight' }, [], { drafts: 1, playerHp: 10 }, { gear });
+    fight.combat.drinkDraft('Draft');
+    return fight.state.playerHp - 10;
+  };
+  assert.ok(Math.abs(drunk({ relic: of('gulperGullet', 0.4) }) / drunk({}) - 1.4) < 0.03);
 });
 
 test("Runner's Flask: a draft makes the hero faster for a while", () => {

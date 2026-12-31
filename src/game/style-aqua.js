@@ -255,6 +255,18 @@ export function createAquaStyles({
     swimOn();
   }
 
+  // --- a blow against the hero ----------------------------------------------------------
+
+  // The small ray takes one for the hero, and then needs a rest. True when it did.
+  function meetBlow({ attacker }) {
+    const { rayGuard } = passives();
+    const combat = now();
+    if (!rayGuard?.saves || combat.rayRest > 0) return false;
+    combat.rayRest = rayGuard.saves;
+    emit('ray-saves', { enemy: attacker && !attacker.dead ? attacker : null });
+    return true;
+  }
+
   // --- together -------------------------------------------------------------------------
 
   const MOVES = { sharkBite: bite, stormRay: callStormRay };
@@ -288,7 +300,11 @@ export function createAquaStyles({
       const spot = target ? positionOf(target) : { x, z };
       const wet = fight.enemiesNear({ x: spot.x, z: spot.z }, landing.radius);
       emit('dolphin-lands', { x: spot.x, z: spot.z, radius: landing.radius, enemies: wet });
-      for (const enemy of wet) shock(cast, enemy, { blow: landing, tick: true });
+      for (const enemy of wet) {
+        // Whoever is wet through hits more weakly, too.
+        if (landing.weakPct) enemy.soakedTimer = enemy.boss ? landing.expose.warden : landing.expose.seconds;
+        shock(cast, enemy, { blow: landing, tick: true });
+      }
       if (number >= (landing.dives ?? 1)) return;
       // On to those who are still dry, if there are any.
       const left = awake();
@@ -304,6 +320,7 @@ export function createAquaStyles({
       const { overload } = passives();
       if (!overload) return;
       emit('overloads', { x, z, radius: overload.radius });
+      if (overload.healPct) fight.healHero(getState().playerMaxHp * overload.healPct, 'Overload');
       for (const enemy of fight.enemiesNear({ x, z }, overload.radius)) fight.hit(cast, enemy, { blow: overload, tick: true });
     },
     'trident-lands'(cast, { x, z }) {
@@ -323,6 +340,8 @@ export function createAquaStyles({
   return {
     EVENTS,
     MOVES,
+    meetBlow,
+    weaknessOf: (attacker) => (attacker?.soakedTimer > 0 ? passives().dive?.weakPct ?? 0 : 0),
     armorPct: () => passives().rayGuard?.armorPct ?? 0,
     // Whoever is full of lightning feels every blow more.
     exposedPct: () => (getKit().style.charge?.exposedPct ?? 0) * now().charges,

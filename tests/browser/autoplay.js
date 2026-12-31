@@ -194,8 +194,7 @@ export async function fight(dodges) {
     const ready = (slot) => state.ready.includes(slot);
     const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], distance);
     const next = [
-      ready('heal') && health < 0.6 && 'heal',
-      reaches('guard') && health < 0.85 && 'guard',
+      reaches('extra') && health < (abilities.extra.kind === 'heal' ? 0.65 : 0.85) && 'extra',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
     ].find(Boolean);
     if (next) press(keys[next].toLowerCase());

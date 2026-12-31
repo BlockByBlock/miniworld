@@ -91,9 +91,9 @@ export function createFoeShow({
       riseFoe(foe);
       show.emerged(place(foe), 0xa86ce0);
     },
-    wave() {
-      playSfx('rise');
-      toast('More of them rise from the floor!', 1800);
+    wave({ isLesson }) {
+      playSfx(isLesson ? 'toll' : 'rise');
+      toast(isLesson ? 'The bell tolls, and the dead wake up!' : 'More of them rise from the floor!', 1800);
     },
     summoned({ foe, called }) {
       playSfx('rise');

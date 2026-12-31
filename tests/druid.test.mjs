@@ -124,14 +124,14 @@ test('the keys of a body go on waiting while the hero is in another, and only a 
   const fight = arena({ heroId: 'druid', learned: paid('raptor'), level: 8 }, [enemy]);
   const { combat, state } = fight;
   state.playerHp = 20;
-  assert.deepEqual([fight.use('signature', enemy), fight.use('heal')], ['used', 'used']);
-  const { signature, heal } = state.actionCooldowns;
+  assert.deepEqual([fight.use('signature', enemy), fight.use('extra')], ['used', 'used']);
+  const { signature, extra } = state.actionCooldowns;
   combat.changeForm('wolf');
   assert.equal(state.actionCooldowns.signature, 0, 'the fangs are ready');
-  assert.equal(fight.use('heal'), 'not-learned');
+  assert.equal(fight.use('extra'), 'not-learned');
   fight.pass(CHANGE_SECONDS);
   combat.changeForm('wolf');
-  for (const [slot, wait] of Object.entries({ signature, heal })) assert.ok(Math.abs(state.actionCooldowns[slot] - (wait - CHANGE_SECONDS)) < 0.01, slot);
+  for (const [slot, wait] of Object.entries({ signature, extra })) assert.ok(Math.abs(state.actionCooldowns[slot] - (wait - CHANGE_SECONDS)) < 0.01, slot);
 });
 
 test('an animal knows its own keys and nothing the hero learned with two hands', () => {
@@ -680,7 +680,7 @@ test('Nature has eight passives, and an animal remembers all of them', () => {
   const [human, wolf] = [null, 'wolf'].map((animal) => arena({ heroId: 'druid', learned, level: 20, animal }, []).kit);
   for (const name of Object.keys(human.passives)) assert.deepEqual(wolf.passives[name], human.passives[name], name);
   assert.equal(Object.keys(human.passives).length, 7);
-  assert.ok(human.abilities.heal.radius > druid.abilities.heal.radius);
+  assert.ok(human.abilities.extra.radius > druid.abilities.extra.radius);
 });
 
 test('Quick Change and Parting Roots make changing pay', () => {
@@ -735,7 +735,7 @@ test('whoever is held takes more, from every body', () => {
       const enemy = strong(0, 2);
       const fight = arena({ heroId: 'druid', learned: ['wolf', 'thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy, strong(9, 9)]);
       if (fields) {
-        fight.use('heal');
+        fight.use('extra');
         fight.combat.hurt('hero', 1, {});
         Object.assign(enemy, fields);
         fight.pass(after);
@@ -811,7 +811,7 @@ test('flowers grow where somebody fell, and wait for whoever needs them', () => 
 
 test('a garden can walk along', () => {
   const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('in_bloom', 1)], level: 13 }, [strong(0, 20)], { playerHp: 30 });
-  assert.equal(fight.use('heal'), 'used');
+  assert.equal(fight.use('extra'), 'used');
   Object.assign(fight.hero, { x: 15, z: 0 });
   fight.pass(3);
   assert.ok(fight.state.playerHp > 60);
@@ -860,7 +860,7 @@ test('an animal that falls leaves the human as they were, and rests for a while'
 test('healing gives an animal as much as a human, and a giant cannot fall', () => {
   const healed = (animal) => {
     const fight = arena({ heroId: 'druid', learned: ['bull'], level: 13 }, []);
-    fight.use('heal');
+    fight.use('extra');
     if (animal) fight.combat.changeForm(animal);
     fight.state.playerHp = 10;
     fight.pass(3);
@@ -1064,7 +1064,7 @@ test('Entangle holds everyone near, and stops their spells', () => {
 test('what the Druid casts on two feet goes on under an animal', () => {
   const fight = arena({ heroId: 'druid', learned: ['wolf'], level: 5 }, [strong(0, 20)], { playerHp: 40 });
   const { combat, hero, state } = fight;
-  assert.deepEqual([fight.use('heal'), fight.use('signature')], ['used', 'used']);
+  assert.deepEqual([fight.use('extra'), fight.use('signature')], ['used', 'used']);
   assert.equal(combat.changeForm('wolf'), null);
   assert.equal(state.combat.zones.length, 2);
   state.playerHp = 40;

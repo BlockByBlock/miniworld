@@ -111,7 +111,7 @@
   ],
   "encounters": {
     "hub": [
-      { "name": "The first lesson", "foes": [["bellKeeper", 0, 2.4]] }
+      { "name": "The first lesson", "foes": [["bellKeeper", 0, 2.4], ["wokenHusk", -7, -3, 2], ["wokenHusk", 7, -3, 2], ["wokenHusk", 0, -8, 2], ["wokenMonk", -3.5, -7, 2], ["wokenMonk", 3.5, -7, 2], ["wokenHusk", -8, 2, 3], ["wokenHusk", 8, 2, 3], ["wokenHusk", 0, 8, 3], ["wokenMonk", -4, 7, 3], ["wokenMonk", 4, 7, 3]] }
     ],
     "westGate": [
       { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },

@@ -215,7 +215,7 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
 }
 
 // Multi-part hostile crimson/gold selection reticle that cleanly separates
-// targeted enemies from purple Ward/Loot visuals.
+// targeted enemies from purple loot visuals.
 // It lies on the floor, so only its top is drawn. Both sides would take two passes,
 // and a shader for the one that nobody sees.
 export function createHostileReticle(scene) {

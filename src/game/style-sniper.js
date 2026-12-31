@@ -62,8 +62,9 @@ export function createSniperStyles({
   }
 
   // A blow closes it one step, but not while the great crossbow stands.
-  function hurtBy() {
+  function hurtBy({ attacker }) {
     const combat = now();
+    getAway(attacker);
     if (combat.aim === 0 || isBowUp()) return;
     combat.aim -= 1;
     emit('aim-shaken', { enemy: byId(combat.aimId), aim: combat.aim });
@@ -129,14 +130,33 @@ export function createSniperStyles({
   const reachOf = (ability) => (isShot(ability) ? passives().farAway?.reach ?? 0 : 0);
   const shotRange = (ability) => ability.range + reachOf(ability);
 
-  function leapBack(target) {
+  // Away from one enemy, and the shot at the end of it goes at this or another one.
+  function leapBack(target, prey = target) {
     const { x, z } = heroSpot();
     const from = positionOf(target);
     const distance = Math.hypot(x - from.x, z - from.z);
     const meters = now().snared > 0 ? 0 : Math.max(0, Math.min(passives().hopBack.meters, shotRange(quickShot().ability) * HOP_WITHIN - distance));
     const pace = meters / HOP_SECONDS / (distance || 1);
-    now().hop = { left: HOP_SECONDS, x: (x - from.x) * pace, z: (z - from.z) * pace, targetId: target.id };
+    now().hop = { left: HOP_SECONDS, x: (x - from.x) * pace, z: (z - from.z) * pace, targetId: prey.id };
     emit('hopped-back', { x, z, seconds: HOP_SECONDS });
+    const { safe, smoke } = passives().hopBack;
+    if (smoke) {
+      emit('smoke-bomb', { x, z, radius: smoke.radius });
+      for (const enemy of fight.enemiesNear('hero', smoke.radius)) fight.stun(enemy, smoke.stun);
+    }
+    // Nobody hits what they cannot catch.
+    if (!safe) return;
+    now().safe = Math.max(now().safe, HOP_SECONDS + safe);
+    emit('safe', { seconds: HOP_SECONDS + safe });
+  }
+
+  // Whoever is hit leaps away from it, too, but not every time.
+  function getAway(attacker) {
+    const combat = now();
+    const { hopBack } = passives();
+    if (!hopBack?.escape || !aimRules() || combat.hopWait > 0 || combat.hop || !attacker || attacker.dead || getState().playerHp <= 0) return;
+    combat.hopWait = hopBack.escape;
+    leapBack(attacker, byId(combat.aimId) ?? attacker);
   }
 
   // The shot at the end of it, at whoever is next when the big bolt was the end of them.

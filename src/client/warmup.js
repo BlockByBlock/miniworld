@@ -10,7 +10,7 @@ import { camera, clickMarkers, combatFxRoot, drawGame, renderer, scene, townScen
 import { player } from './hero.js';
 import {
   berserkerProps, bladeTrail, building, cryptParticles, frostCages, gateFx, ghostPack, hitFlash, hostileReticle,
-  huntProps, knightProps, mageProps, projectilePool, seaMaterial, seaProps, telegraphPool, ultimateProps, wardDome,
+  huntProps, knightProps, mageProps, projectilePool, seaMaterial, seaProps, telegraphPool, ultimateProps,
 } from './building.js';
 import { createLootModel } from './loot.js';
 
@@ -25,8 +25,6 @@ function createLootSamples() {
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
   for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
-  wardDome.mesh.position.set(0, -100, 0);
-  wardDome.mesh.visible = visible;
 }
 
 // Those whose shapes come out of the models of the first journey, after the village has

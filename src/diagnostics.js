@@ -113,7 +113,7 @@ export function installDiagnostics(game) {
       threats: game.getThreats().map(({ label, damage, remaining, shapes }) => ({ label, damage, remaining, shapes })),
       gear: structuredClone(state.gear),
       drafts: state.drafts,
-      loot: lootDrops.map(({ itemId, value, collected, discarded }) => ({ itemId, value, collected, discarded })),
+      loot: lootDrops.map(({ itemId, value, collected, discarded, position: { x, z } }) => ({ itemId, value, collected, discarded, x, z })),
       objectives: {
         complete: runObjectivesComplete(),
         title: objective.textContent,

@@ -24,7 +24,7 @@ import { growFoes, syncDifficultyUi } from './options.js';
 import { growToLevel, player, syncBody, syncHeroPresentation } from './hero.js';
 import {
   foeShow, frostCages, gateFrames, hitFlash, hurryJourney, isJourneyReady, leaveJourney, moodLighting, sceneries,
-  spellFx, startBuilding, syncRimMood, tales, townDummy, townNpcs, ultimateShow, updateMinimap, villageFolk, wardDome,
+  spellFx, startBuilding, syncRimMood, tales, townDummy, townNpcs, ultimateShow, updateMinimap, villageFolk,
 } from './building.js';
 import { isOpened, updateZoneVisibility } from './zones.js';
 import { applyJourneyProgress, applyRunProgress, rememberPlace, saveCheckpoint } from './checkpoint.js';
@@ -258,7 +258,6 @@ export function clearCombatView() {
   // An ultimate hangs one of the lamps over the hero.
   dungeonLights.apply();
   player.root.scale.setScalar(1);
-  wardDome.mesh.visible = false;
   frostCages?.clear();
   foeShow.clear();
   hitFlash?.clear();

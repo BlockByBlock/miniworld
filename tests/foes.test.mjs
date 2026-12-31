@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { foeStrength, groupFor, planRun, setStrength } from '../src/game/crypt-plan.js';
 import { stepClear } from '../src/game/delve-route.js';
-import { createFoeState, createFoes, isInside } from '../src/game/foes.js';
+import { LESSON_PAUSE, createFoeState, createFoes, isInside } from '../src/game/foes.js';
 import { distanceToLine, lineWithin } from '../src/game/lines.js';
 import { foeGrowth } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
@@ -217,6 +217,19 @@ test('the second wave comes when one of the first is left', () => {
   pass(0.2);
   assert.equal(list[3].dormant, false);
   assert.deepEqual(named('wave').map(({ count }) => count), [1]);
+});
+
+test('the bell wakes the next ones only when nobody of the last wave is left, and gives the hero a moment', () => {
+  const { list, named, pass } = room([['husk', 5, 5], ['husk', -5, 5], ['husk', 5, -5, { wave: 2, teaches: true }], ['husk', -5, -5, { wave: 3, teaches: true }]]);
+  list[0].dead = true;
+  pass(LESSON_PAUSE + 2);
+  assert.equal(list[2].dormant, true, 'one is left');
+  list[1].dead = true;
+  pass(LESSON_PAUSE - 1);
+  assert.equal(list[2].dormant, true, 'time to look around');
+  pass(1.2);
+  assert.deepEqual([list[2].dormant, list[3].dormant], [false, true]);
+  assert.deepEqual(named('wave').map(({ isLesson }) => isLesson), [true]);
 });
 
 test('a chest with teeth waits until someone comes close', () => {

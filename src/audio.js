@@ -139,7 +139,6 @@ export const SFX_RECIPES = {
   ],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
-  'cast-ward': [{ tone: { frequency: 220, endFrequency: 740, duration: 0.28, gain: 0.018, type: 'triangle' } }],
   'ward-impact': [{ tone: { frequency: 360, endFrequency: 180, duration: 0.24, gain: 0.022, type: 'triangle' } }],
   hurt: [
     { noise: { duration: 0.13, gain: 0.045, frequency: 520 } },
@@ -372,6 +371,10 @@ export const SFX_RECIPES = {
   straw: [
     { noise: { duration: 0.2, gain: 0.04, frequency: 3600 } },
     { noise: { duration: 0.12, gain: 0.03, frequency: 900 } },
+  ],
+  smoke: [
+    { noise: { duration: 0.34, gain: 0.05, frequency: 520 } },
+    { noise: { duration: 0.08, gain: 0.04, frequency: 2400 } },
   ],
   'hop-back': [{ noise: { duration: 0.14, gain: 0.034, frequency: 760 } }],
   headshot: [

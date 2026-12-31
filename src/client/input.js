@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { initAudio } from '../audio.js';
 import { createDropLabel } from '../ui/drop-label.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
-import { LEARNED_SLOTS, learnedInTurn } from '../game/heroes.js';
+import { ABILITY_SLOTS } from '../game/heroes.js';
 import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';
 import { canvas } from './page.js';
 import { ACTION_BY_KEY, ITEM_DEFS, MOVE_KEYS } from './world.js';
@@ -65,10 +65,12 @@ export function clickChest(chest) {
   state.lastInteraction = { kind: 'chest', id: chest.id };
 }
 
-// What this key does now. What was learned moves up to the first free one.
+// What this key does now, or null. What was learned moves up to the first free one.
 function slotOn(code) {
   const slot = ACTION_BY_KEY.get(code);
-  return LEARNED_SLOTS.includes(slot) ? learnedInTurn(kit.keys)[LEARNED_SLOTS.indexOf(slot)] : slot;
+  if (!slot || slot === 'ultimate') return slot;
+  const key = String(ABILITY_SLOTS.indexOf(slot) + 1);
+  return ABILITY_SLOTS.find((name) => kit.keys[name] === key) ?? null;
 }
 
 function onKeyDown(event) {

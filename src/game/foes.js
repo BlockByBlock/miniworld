@@ -25,6 +25,8 @@ const PACK_SIGHT = 4.5;
 const PATIENCE = 5;
 // The next wave comes when this few of the one before are left.
 const WAVE_LEFT = 1;
+// A lesson has to be over first, and leaves this long until the bell calls the next one.
+export const LESSON_PAUSE = 5;
 const HEAL_REACH = 8;
 const CHARGE_STEP = 0.35;
 // Moves that carry whoever makes them across the room.
@@ -92,6 +94,8 @@ export function createFoeState(spawn, profile) {
 //                    place(foe, x, z), face(foe, point), act(foe, name, { landsIn }) }
 export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], listFoes, positionOf, combat, host, emit }) {
   let roomId = null;
+  // Seconds until the next lesson at the bell.
+  let lessonPause = LESSON_PAUSE;
   let sinceEntry = 0;
   let traps = [];
 
@@ -501,12 +505,17 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
     }
   }
 
-  function callWaves() {
+  function callWaves(delta) {
     // Most steps have no later wave to think about, and then this makes no lists.
     if (!listFoes().some((foe) => foe.roomId === roomId && foe.dormant && isGuardian(foe))) return;
     const guardians = listFoes().filter((foe) => foe.roomId === roomId && isGuardian(foe));
     const waiting = guardians.filter(({ dormant }) => dormant);
     if (guardians.length - waiting.length > WAVE_LEFT) return;
+    const isLesson = waiting.some(({ teaches }) => teaches);
+    if (isLesson && guardians.length > waiting.length) return;
+    lessonPause -= delta;
+    if (isLesson && lessonPause > 0) return;
+    lessonPause = LESSON_PAUSE;
     const next = Math.min(...waiting.map(({ wave }) => wave));
     const arriving = waiting.filter(({ wave }) => wave === next);
     for (const foe of arriving) {
@@ -514,7 +523,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       foe.awake = true;
       emit('arrived', { foe, called: false });
     }
-    emit('wave', { wave: next, count: arriving.length });
+    emit('wave', { wave: next, count: arriving.length, isLesson });
   }
 
   // What was called up falls with whoever called it.
@@ -550,7 +559,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       const heroFell = () => getState().playerHp <= 0;
       for (const foe of foes) if (!foe.dead && !heroFell()) stepFoe(foe, delta);
       if (heroFell()) return;
-      callWaves();
+      callWaves(delta);
       stepTraps(delta);
     },
     // Every mark on the floor right now, for anyone who wants to get out of it.
