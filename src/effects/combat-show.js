@@ -14,10 +14,10 @@ const REWIND_CLOCK = 3.6;
 // Two full turns while the whirlwind lasts.
 export const WHIRL_SECONDS = 0.5;
 
-// `arms` are the axes and rocks of a Berserker, `light` the plates, the blades
-// of light, and the hammer of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
-// bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
-// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
+// `arms` are the axes and rocks of a Berserker, `light` the hammer of
+// a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the bolts of a
+// Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the hero for some
+// seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
   show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
@@ -195,15 +195,21 @@ export function createCombatShow({
       spin(0);
     },
 
-    stones({ isFull }) {
-      show.stoneCaught(at(), isFull);
-      playSfx(isFull ? 'stones-full' : 'stone');
+    tremor({ isFull }) {
+      show.groundStirred(at(), isFull);
+      playSfx(isFull ? 'tremor-full' : 'tremor');
     },
 
-    'jump-landed'({ x, z, radius, stones, isFull }) {
-      show.jumpLanded({ x, y: 0, z }, radius, { stones, isFull });
+    aftershock({ x, z, radius }) {
+      show.shookAgain({ x, y: 0, z }, radius);
+      playSfx('tremor');
+      shake(0.09, 1.2);
+    },
+
+    'jump-landed'({ x, z, radius, tremor, isFull }) {
+      show.jumpLanded({ x, y: 0, z }, radius, { tremor, isFull });
       playSfx(isFull ? 'meteor' : 'crash');
-      shake(0.16 + stones * 0.03 + (isFull ? 0.12 : 0), 1.6 + stones * 0.2);
+      shake(0.16 + tremor * 0.03 + (isFull ? 0.12 : 0), 1.6 + tremor * 0.2);
     },
 
     'skull-bash'({ target, radius }) {
@@ -265,23 +271,21 @@ export function createCombatShow({
       playSfx('shield-struck');
     },
 
-    'shield-filled'({ isFull }) {
-      light.struck();
-      show.dented(at(), hero().root.rotation.y, isFull);
-      if (!isFull) return;
-      shout('SHIELD FULL!', '#ffb070', 0.6);
+    'shield-full'() {
+      show.shieldFilled(at(), hero().root.rotation.y);
+      shout('SHIELD FULL!', '#cad8ff', 0.3);
       playSfx('shield-struck');
     },
 
-    slam({ radius, share, isLast }) {
-      show.groundShook(at(), radius, share, isLast);
-      if (isLast) playSfx('crash');
-      if (share > 0.95) shout('EVERYTHING BACK!', '#ffb070', 0.9, 'boss');
-      shake(0.14 + share * 0.2, 1.4 + share);
+    'echo-blow'({ enemy }) {
+      show.echoed(enemy.root.position);
     },
 
-    'heavy-hit'({ count }) {
-      if (count > 1 && saysAgain('heavy')) shout(`HEAVY ×${count}`, '#dfe9ff', 0.4);
+    slam({ radius, share, isOwn, isLast }) {
+      show.groundShook(at(), radius, share, isLast);
+      if (isLast) playSfx('crash');
+      if (isOwn) shout('COUNTERFORCE!', '#cad8ff', 1.7, 'boss');
+      shake(0.14 + share * 0.2, 1.4 + share);
     },
 
     reflected({ enemy, radius }) {

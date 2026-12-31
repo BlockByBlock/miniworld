@@ -1,6 +1,6 @@
 // What an ability leaves on the hero and in the room while it lasts.
 import * as THREE from 'three';
-import { wearIron } from '../bodies/character-fx.js';
+import { chargeShield, wearIron } from '../bodies/character-fx.js';
 import { WHIRL_SECONDS } from '../effects/combat-show.js';
 import { growToward } from '../bodies/companion-bodies.js';
 import { createSpellFlight } from '../effects/spell-flight.js';
@@ -83,6 +83,7 @@ function updateLastingEffects(delta) {
     if (whiteHot && enemy.flames >= whiteHot.at) spellShow.glowed(enemy.root.position);
     if (enemy.frostbitten) spellShow.frostbitten(enemy.root.position);
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
+    if (enemy.awake && kit.style.shield && combat.paceOf(enemy) < 0.95) spellShow.pressed(enemy.root.position, position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.rootTimer > 0 && !kit.hero.forms) spellShow.heldFast(enemy.root.position);
@@ -179,6 +180,7 @@ export function stopHeroAction() {
   huntProps.clear();
   seaProps.clear();
   wearIron(player, false);
+  chargeShield(player, 0, 0);
   player.glide = null;
   stopWhirl();
   endHop();
@@ -203,7 +205,8 @@ export function updateAbilityVisuals(delta) {
   ultimateShow.update(delta, state.combat.ultimate?.middle);
   growToward(player.root, sizeOfHero(), delta);
   berserkerProps.update(delta, player.root.position);
-  knightProps.update(delta, player.root, { filled: combat.filledShield() });
+  knightProps.update(delta, player.root);
+  chargeShield(player, combat.filledShield(), state.elapsed);
   mageProps.update(delta, player.root, foesShown(), {
     spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
   });

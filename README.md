@@ -129,9 +129,9 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | --- | --- | --- | --- |
 | Berserker | Blood | Cut, cut, Devour | Cuts cost health, and the less you have left, the harder you hit. Devour is the way back. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
-| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. The jump stuns, and lets all of it loose. |
+| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. It fades when you stop hitting. The jump stuns, lets all of it loose, and leaves cracks that shake twice more. |
 | Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Great against bosses, slow against crowds. |
-| Knight | Bastion | Bash, bash, Slam | Every blow against you goes into your shield, and the slam gives all of them back to everyone around you. You are slow, but hardly anything kills you. Easy. |
+| Knight | Bastion | Bash, bash, Slam | Your shield fills with Counterforce by itself, faster in a crowd. The fuller it is, the weaker blows are, the slower everyone near you is, and the harder each bash echoes. Once it is full, your next hit is one huge slam. Hardly anything kills you. Easy. |
 | Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
 | Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. Easy. |

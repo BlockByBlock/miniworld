@@ -75,7 +75,6 @@ export function updateHealthUi() {
     ['HEAVY', effect.weight],
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
-  if (kit.style.shield && effect.stored > 0) chips.push(`<span class="status-chip is-light">SHIELD ${Math.round(combat.filledShield() * 100)}%</span>`);
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
@@ -196,11 +195,12 @@ let shownStep = 0;
 let chainIcons = [];
 
 export function buildChain(slot) {
-  const { chain, loaned: { perfect, pierce, shred } } = kit;
+  const { chain, loaned: { perfect, pierce, shred, giantSlam } } = kit;
   shownMove = null;
   // These may come in between, whether they are among the others or not.
-  chainIcons = [...chain, ...[perfect, pierce, shred].filter((move) => move && !chain.includes(move))];
-  movePips.replaceChildren(...chain.map(() => document.createElement('i')));
+  chainIcons = [...chain, ...[perfect, pierce, shred, giantSlam].filter((move) => move && !chain.includes(move))];
+  // The moves of a Bastion follow the shield, and its bar already says when the slam comes.
+  movePips.replaceChildren(...(kit.style.shield ? [] : chain).map(() => document.createElement('i')));
   slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
 }
 
@@ -213,8 +213,8 @@ function showMove(slot, ability) {
   chainIcons.forEach((move, index) => icons[index].classList.toggle('is-hidden', move !== ability));
   // A blow in between leaves the chain where it was.
   const now = step % kit.chain.length;
-  kit.chain.forEach((move, index) => {
-    movePips.children[index].className = index === now ? 'is-now' : index < now ? 'is-done' : '';
+  [...movePips.children].forEach((pip, index) => {
+    pip.className = index === now ? 'is-now' : index < now ? 'is-done' : '';
   });
   slot.style.setProperty('--ability-color', ability.color);
   setText(slot.querySelector('small'), ability.short ?? ability.name);

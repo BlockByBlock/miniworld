@@ -1,6 +1,6 @@
 // Draws everything once before anyone sees it, so nothing has to be prepared in a fight.
 import * as THREE from 'three';
-import { prepareIron } from '../bodies/character-fx.js';
+import { prepareIron, prepareShield } from '../bodies/character-fx.js';
 import { JOURNEYS } from '../game/world-rules.js';
 import { EFFECT_DROP } from '../scenery/town-scenery.js';
 import { canvas } from './page.js';
@@ -160,6 +160,7 @@ export function* prepareJourneyGraphics() {
   // kind is enough, because the others share its shape.
   const kinds = new Map(enemies.map((enemy) => [enemy.assetKey, enemy]));
   // The white flash of a hit needs its own copy of every coat, armor of iron included.
+  prepareShield(heroActors.get('knight'));
   prepareIron(heroActors.get('knight'));
   for (const { shapes } of heroActors.values()) for (const shape of shapes.values()) hitFlash.prepare(shape);
   for (const actor of [...heroActors.values(), ...companionActors, ...new Map(enemies.map((enemy) => [enemy.profileKey, enemy])).values()]) hitFlash.prepare(actor);

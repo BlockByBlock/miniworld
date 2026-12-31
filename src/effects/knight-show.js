@@ -77,7 +77,7 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       smoke({ ...front, y: 0.1 }, 2, DUST, { size: 1, alpha: 0.26, push: 2 });
     },
     groundSlam({ hero }) {
-      flare(at(hero, 0.6), 3, HOT_IRON, { tile: TILE.burst });
+      flare(at(hero, 0.6), 3, IRON, { tile: TILE.burst });
     },
     // Heavy all of a sudden: the floor cracks under every step.
     ironGiant({ hero, ability }) {
@@ -181,20 +181,32 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
 
     // --- Bastion ---------------------------------------------------------------------
 
-    // The shield goes into the floor, and everything on it jumps. `share` is how full it was.
+    // The shield goes into the floor, and everything on it jumps. `share` is how hard.
     groundShook(position, radius, share, isLast) {
       const force = 0.45 + share * 0.55;
-      for (const [reach, delay] of [[0.55, 0], [1, 0.08]]) shockwave(position, radius * reach, 0xffe0c0, isLast ? 0x46567a : 0xa8480c, { height: 0.8 + force * 0.8, life: 0.45, delay });
-      fissure(position, Math.min(radius, 6) * 0.75 * force, { hot: 0xffe8d0, color: 0xff8a30, life: 0.8 + force });
-      ring(position, radius, share > 0.95 ? 0xffc080 : IRON, { life: 0.45 });
+      for (const [reach, delay] of [[0.55, 0], [1, 0.08]]) shockwave(position, radius * reach, 0xf0f5ff, isLast ? 0x46567a : 0x3a62b0, { height: 0.8 + force * 0.8, life: 0.45, delay });
+      fissure(position, Math.min(radius, 6) * 0.75 * force, { hot: 0xffffff, color: 0x86aaff, life: 0.8 + force });
+      ring(position, radius, IRON, { life: 0.45 });
       rocks(position, Math.round(6 + force * 12), { speed: radius * 1.5, lift: 4 + force * 3, size: 0.2 });
       smoke(at(position, 0.1), Math.round(2 + force * 4), DUST, { size: 1.5, push: radius * 1.2, alpha: 0.3 });
-      flash(at(position, 1), 0xffb070, 0.7 + force);
+      flash(at(position, 1), 0xbcd0ff, 0.7 + force);
     },
-    // A blow goes into the shield, and the last one that fits makes it glow.
-    dented(hero, yaw, isFull) {
-      sparks(ahead(hero, yaw, 0.8, 1.1), isFull ? 14 : 4, HOT_IRON, { speed: 5, lift: 3, yaw, spread: 1.6, life: 0.3 });
-      if (isFull) ring(hero, 1.7, HOT_IRON, { life: 0.4 });
+    // No more goes in: it shows on the shield, and on the floor for a moment.
+    shieldFilled(hero, yaw) {
+      sparks(ahead(hero, yaw, 0.8, 1.1), 10, IRON, { speed: 5, lift: 3, yaw, spread: 1.6, life: 0.3 });
+      ring(hero, 1.9, IRON, { life: 0.4 });
+    },
+    // The push that comes after a bash.
+    echoed(position) {
+      burst(at(position, 1), 0.95, 0xffffff, 0x6f95f0, { life: 0.22, rim: 1, thickness: 0.6, alpha: 0.5 });
+      ring(position, 1.1, IRON, { life: 0.26 });
+    },
+    // About twenty times a second, under everyone who stands against the force.
+    pressed({ x, z }, hero) {
+      if (Math.random() > 0.05) return;
+      const [dx, dz] = [x - hero.x, z - hero.z];
+      const far = Math.hypot(dx, dz) || 1;
+      streak({ x0: x - (dx / far) * 0.9, z0: z - (dz / far) * 0.9, x1: x + (dx / far) * 0.5, z1: z + (dz / far) * 0.5 }, IRON, { y: 0.25, life: 0.4, width: 0.3 });
     },
     // The blow goes back the way it came.
     reflected(hero, position, radius) {

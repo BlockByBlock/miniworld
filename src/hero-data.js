@@ -144,8 +144,10 @@ const ABILITY_FIELDS = {
   through: shape({ length: isPositive, width: isPositive }),
   times: isCount,
   home: blow({ width: isPositive }),
-  stones: isCount,
-  perStone: shape({ pct: isPositive, radius: isPositive }),
+  tremor: isCount,
+  perStep: shape({ pct: isPositive, radius: isPositive }),
+  // How often the cracks of a jump go off again, and how hard next to the jump.
+  aftershock: shape({ count: isCount, every: isPositive, pct: isShare }),
   follows: isFlag,
   speed: isPositive,
   // How much harder every blow is while it lasts, or against someone just stunned.
@@ -154,6 +156,8 @@ const ABILITY_FIELDS = {
   mendPct: isShare,
   // What a giant of iron does when its time is up.
   crash: blow({ radius: isPositive, stun: statusEffect }),
+  // What key 1 becomes meanwhile.
+  slams: isRecord,
   // How much of a Paladin's light every enemy it hits gives, and the ground it leaves holy.
   feeds: isShare,
   holy: zonePart({ radius: isPositive, feeds: isShare }),
@@ -200,7 +204,7 @@ const KIND_NEEDS = {
   recall: ['damage', 'wardenDamage', 'family', 'width'],
   rethrow: ['damage', 'wardenDamage', 'family', 'width', 'times'],
   axeStorm: ['damage', 'wardenDamage', 'family', 'seconds', 'every', 'home'],
-  jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStone', 'rush'],
+  jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStep', 'rush'],
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
@@ -214,7 +218,7 @@ const KIND_NEEDS = {
   shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
-  giant: ['seconds', 'crash'],
+  giant: ['seconds', 'crash', 'slams'],
   pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
   hammer: ['damage', 'wardenDamage', 'length', 'width'],
   fireball: ['damage', 'wardenDamage', 'projectile', 'radius'],
@@ -240,16 +244,23 @@ const STYLE_FIELDS = {
   hastePct: isPositive,
   skull: shape({ chance: isShare, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
   rock: shape({ pct: isShare, thorns: optional(shape({ damage: isPositive })) }),
-  start: shape({ stones: isCount, firstTimes: optional(isPositive) }),
-  keepsStones: isCount,
+  start: shape({ tremor: isCount, firstTimes: optional(isPositive) }),
+  keepsTremor: isCount,
+  // How long the Tremor stays after the last hit, and how long each step of it then takes.
+  tremor: shape({ holds: isPositive, fades: isPositive }),
   wider: isPositive,
   full: shape({ times: isPositive, holds: optional(statusEffect) }),
-  // The shield of a Bastion: how much of the hero's health it can hold, how much of every
-  // blow goes into it, how many times over a slam gives it back, and how much stays in it.
-  shield: shape({ holds: isShare, pct: isPositive, back: isPositive, keeps: optional(isShare) }),
-  heavy: shape({ pct: isPositive, most: isCount }),
-  taunt: shape({ seconds: isPositive, warden: isPositive, hastePct: isPositive, weakPct: isShare }),
-  reflection: shape({ pct: isPositive, radius: optional(isPositive) }),
+  // The shield of a Bastion: how much of it fills in a second, and for each enemy this
+  // close, up to so many. What all of it does: weaker blows, slower enemies, and an echo
+  // after each bash. How much faster it fills, and how much a slam leaves in it.
+  shield: shape({
+    fills: isShare, crowd: isShare, most: isCount, radius: isPositive, armorPct: isShare, slowPct: isShare, echoPct: isPositive, faster: optional(isPositive), keeps: optional(isShare),
+  }),
+  heavy: shape({ pct: isPositive }),
+  // `counts` is how many enemies an angry one counts for.
+  taunt: shape({ seconds: isPositive, warden: isPositive, weakPct: isShare, counts: isCount }),
+  // `from` is how full the shield has to be to reach everyone.
+  reflection: shape({ pct: isPositive, radius: optional(isPositive), from: optional(isShare) }),
   willOfIron: shape({ pct: isPositive, champions: optional(isFlag) }),
   // How much harder the hero hits with next to no health, and how much of it has to be gone.
   rage: shape({ pct: isPositive, fullAt: isShare }),
@@ -738,6 +749,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
       if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
+      if (kit.loaned.giantSlam) checkAbility(`${kitPath}.giantSlam`, kit.loaned.giantSlam, errors);
       if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
       // An animal may do it with key 1.

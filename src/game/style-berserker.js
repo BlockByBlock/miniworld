@@ -1,12 +1,12 @@
 // The Berserker's three ways to fight. Blood owes health until it is won back, and
 // goes mad. Thrower leaves axes where they fell until they are called home. Earthshaker
-// gathers stones until a jump spends them. styles.js says which move comes next, and
+// shakes the ground harder and harder until a jump spends it. styles.js says which move comes next, and
 // combat.js owns the rules of a single blow. No THREE, no DOM.
 
 import { distanceBetween, lineToward, pointAlong, turnToward } from './lines.js';
 
 const EPSILON = 1e-9;
-export const MOST_STONES = 5;
+export const MOST_TREMOR = 5;
 export const MOST_AXES = 30;
 const AXE_SPEED = 30;
 const FIRST_AXE_SECONDS = 0.06;
@@ -37,8 +37,10 @@ export const createBerserkerState = () => ({
   quiet: 0,
   // Axes thrown by themselves for a while: { left, next, slot, power }.
   storm: null,
-  // Stones on the hero now, how many the last jump had, and bashes so far.
-  stones: 0,
+  // How strong the Tremor is now, seconds until it fades, how strong it was at the last
+  // jump, and bashes so far.
+  tremor: 0,
+  tremorFor: 0,
   landedWith: 0,
   bashCount: 0,
   // No jump yet since the last fight.
@@ -333,38 +335,55 @@ export function createBerserkerStyles({
     return skull && comesUp(combat.bashCount, skull.chance) ? skull : null;
   }
 
-  function gatherStones(count) {
+  function shakeGround(count) {
     const combat = now();
-    const before = combat.stones;
-    combat.stones = Math.min(MOST_STONES, before + count);
-    if (combat.stones > before) emit('stones', { count: combat.stones, isFull: combat.stones === MOST_STONES });
+    const before = combat.tremor;
+    combat.tremor = Math.min(MOST_TREMOR, before + count);
+    combat.tremorFor = getKit().style.tremor?.holds ?? 0;
+    if (combat.tremor > before) emit('tremor', { count: combat.tremor, isFull: combat.tremor === MOST_TREMOR });
   }
 
-  const armorPct = () => (getKit().style.rock?.pct ?? 0) * now().stones;
+  const armorPct = () => (getKit().style.rock?.pct ?? 0) * now().tremor;
 
-  // Whoever hits a hero covered in stones hurts themselves.
-  const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().stones;
+  // Whoever hits a hero while the ground shakes hurts themselves.
+  const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().tremor;
 
   function land(cast) {
     const { ability } = cast;
     const { style } = getKit();
     const combat = now();
     // A jump after a jump takes along what the first one had.
-    const stones = ability.follows ? combat.landedWith : combat.stones;
-    if (!ability.follows) combat.stones = Math.min(stones, style.keepsStones ?? 0);
-    combat.landedWith = stones;
-    const full = stones >= MOST_STONES ? style.full : null;
+    const tremor = ability.follows ? combat.landedWith : combat.tremor;
+    if (!ability.follows) combat.tremor = Math.min(tremor, style.keepsTremor ?? 0);
+    combat.landedWith = tremor;
+    const full = tremor >= MOST_TREMOR ? style.full : null;
     const first = combat.isFresh ? style.start?.firstTimes ?? 1 : 1;
     combat.isFresh = false;
-    const radius = (ability.radius + stones * ability.perStone.radius) * (1 + (style.wider ?? 0));
-    const scale = (1 + stones * ability.perStone.pct) * (full?.times ?? 1) * first;
+    const radius = (ability.radius + tremor * ability.perStep.radius) * (1 + (style.wider ?? 0));
+    const scale = (1 + tremor * ability.perStep.pct) * (full?.times ?? 1) * first;
     const spot = heroSpot();
-    emit('jump-landed', { ...spot, ability, radius, stones, isFull: Boolean(full), isHigh: Boolean(ability.follows) });
+    emit('jump-landed', { ...spot, ability, radius, tremor, isFull: Boolean(full), isHigh: Boolean(ability.follows) });
     for (const enemy of fight.enemiesNear('hero', radius)) {
       fight.hit(cast, enemy, { scale });
       if (full?.holds && !enemy.dead) fight.root(enemy, full.holds);
     }
+    const { aftershock } = ability;
+    for (let count = 1; count <= (aftershock?.count ?? 0); count += 1) {
+      fight.later('aftershock', cast, count * aftershock.every, { ...spot, radius, scale: scale * aftershock.pct });
+    }
     if (ability.quake) fight.placeZone(cast, spot, { part: 'quake' });
+  }
+
+  // The ground calms down when nobody is hit for a while, one step at a time. What a hero
+  // brings into a fight stays until the first jump.
+  function letTremorFade(delta) {
+    const combat = now();
+    const { start, tremor } = getKit().style;
+    if (!tremor || combat.tremor <= (combat.isFresh ? start?.tremor ?? 0 : 0)) return;
+    combat.tremorFor -= delta;
+    if (combat.tremorFor > 0) return;
+    combat.tremor -= 1;
+    combat.tremorFor = tremor.fades;
   }
 
   // Whoever has a head start opens a fight with the jump.
@@ -380,7 +399,7 @@ export function createBerserkerStyles({
     combat.isFresh = true;
     if (!start) return;
     combat.step = openingStep();
-    if (combat.stones < start.stones) gatherStones(start.stones - combat.stones);
+    if (combat.tremor < start.tremor) shakeGround(start.tremor - combat.tremor);
   }
 
   // A rock as big as the hero. It takes a moment to reach the last one.
@@ -408,6 +427,11 @@ export function createBerserkerStyles({
     'axes-out': axesAreOut,
     'axes-back': axesAreBack,
     'storm-over': (cast) => recall(cast),
+    // The cracks go off once more, under whoever stands on them by then.
+    aftershock(cast, { x, z, radius, scale }) {
+      emit('aftershock', { x, z, radius });
+      for (const enemy of fight.enemiesNear({ x, z }, radius)) fight.hit(cast, enemy, { scale, statuses: false, tick: true });
+    },
     'rolled-over'(cast, { targetId }) {
       const target = byId(targetId);
       if (!target) return;
@@ -425,6 +449,7 @@ export function createBerserkerStyles({
     tickMadness(delta);
     tickStorm(delta);
     tidyUp(delta);
+    letTremorFade(delta);
   }
 
   // The room is clear: all debts are paid, and the next fight may come.
@@ -439,13 +464,13 @@ export function createBerserkerStyles({
     if (combat.mad && !fight.abilityFor(combat.mad.slot, combat.mad.move)?.count) combat.mad = null;
     if (combat.storm && abilities.skill2?.kind !== 'axeStorm') combat.storm = null;
     if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
-    if (!chain.some(({ kind }) => kind === 'jump')) combat.stones = 0;
+    if (!chain.some(({ kind }) => kind === 'jump')) combat.tremor = 0;
     if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
     // In the middle of a fight nobody gets a second head start.
     if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
   }
 
   return {
-    EVENTS, MOVES, armorPct, bonusFor, forget, gatherStones, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick, winBack,
+    EVENTS, MOVES, armorPct, bonusFor, forget, shakeGround, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick, winBack,
   };
 }

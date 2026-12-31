@@ -1,8 +1,8 @@
 // What a way to fight builds up, for the bar on the right of the screen: the light of a
-// Paladin, the tremor of an Earthshaker, the Charges of an Aqua Master, and how far back
+// Paladin, the Counterforce of a Bastion, the Tremor of an Earthshaker, the Charges of an Aqua Master, and how far back
 // the Rewind of a Time mage reaches. Nobody has more than one. No THREE, no DOM.
 
-import { MOST_STONES } from './style-berserker.js';
+import { MOST_TREMOR } from './style-berserker.js';
 import { MOST_CHARGES } from './style-aqua.js';
 
 const steps = (kind, name, count, most) => ({
@@ -20,7 +20,13 @@ export function powerMeter({ abilities, chain, passives, style }, combat) {
       isFull: combat.light >= 1 - 1e-6, isEmpty, note: isEmpty ? 'Exposed' : '',
     };
   }
-  if (chain.some(({ kind }) => kind === 'jump')) return steps('tremor', 'Tremor', combat.stones, MOST_STONES);
+  if (style.shield) {
+    return {
+      kind: 'force', name: 'Counterforce', value: `${Math.floor(combat.force * 100 + 1e-6)}%`, share: combat.force, steps: 0,
+      isFull: combat.force >= 1, isEmpty: combat.force === 0, note: '',
+    };
+  }
+  if (chain.some(({ kind }) => kind === 'jump')) return steps('tremor', 'Tremor', combat.tremor, MOST_TREMOR);
   if (style.moves?.bite || passives.charged || abilities.skill2?.kind === 'stormRay') {
     const meter = steps('charge', 'Charges', combat.charges, passives.charged?.most ?? MOST_CHARGES);
     const exposed = Math.round((style.charge?.exposedPct ?? 0) * combat.charges * 100);

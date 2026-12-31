@@ -254,11 +254,11 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.05, gain: 0.04, frequency: 2300 } },
     { tone: { frequency: 300, endFrequency: 220, duration: 0.12, gain: 0.026, type: 'triangle' } },
   ],
-  stone: [
+  tremor: [
     { noise: { duration: 0.05, gain: 0.026, frequency: 700 } },
     { tone: { frequency: 150, endFrequency: 110, duration: 0.08, gain: 0.018, type: 'triangle' } },
   ],
-  'stones-full': [
+  'tremor-full': [
     { noise: { duration: 0.16, gain: 0.036, frequency: 480 } },
     { tone: { frequency: 98, endFrequency: 147, duration: 0.3, gain: 0.034, type: 'triangle' } },
   ],

@@ -91,7 +91,7 @@ export function arena(choice, enemies, fields = {}, {
       isInRoom: () => true,
     },
     // Whoever arrives or strikes moves on, so note where they were.
-    emit: (type, payload) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),
+    emit: (type, payload = {}) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),
   });
   combat.resetCompanions();
   const use = (slot, target) => {

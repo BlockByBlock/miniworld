@@ -92,6 +92,15 @@
     display: none;
   }
 
+  .power-meter[data-meter='force'] {
+    column-gap: 8px;
+  }
+
+  .power-meter[data-meter='force'] .power-name {
+    font-size: 10px;
+    letter-spacing: 0.02em;
+  }
+
   .help-card {
     right: 13px;
     bottom: 107px;

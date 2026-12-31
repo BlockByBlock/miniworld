@@ -622,7 +622,7 @@ export function createCombat({
     if (ability.kind === 'bolt') strikeOne(cast, target);
     else for (const enemy of [target, ...inArc]) hit(cast, enemy, { scale: lucky?.times ?? 1 });
     for (const enemy of dazed) if (!enemy.dead) stun(enemy, lucky.stun);
-    if (ability.stones) styles.gatherStones(ability.stones * (1 + inArc.length));
+    if (ability.tremor) styles.shakeGround(ability.tremor * (1 + inArc.length));
     if (ability.devourPct) styles.winBack(ability.devourPct, ability.name);
   }
 
@@ -745,7 +745,7 @@ export function createCombat({
     enemy.exposeTimer = Math.max(enemy.exposeTimer, secondsFor(effect, enemy));
   }
 
-  // It attacks faster but more weakly for a while, see style-bastion.js.
+  // It attacks more weakly for a while, see style-bastion.js.
   function anger(enemy, effect) {
     enemy.angryTimer = Math.max(enemy.angryTimer, secondsFor(effect, enemy));
   }
@@ -1145,7 +1145,6 @@ export function createCombat({
     if (state.playerHp <= 0) return;
     const whole = incomingDamage(raw, 'hero', info);
     if (isUntouchable()) {
-      styles.fillShield(whole, info);
       emit('shrugged-off', info);
       return;
     }
@@ -1158,7 +1157,6 @@ export function createCombat({
       emit('spell-broken', info);
       return;
     }
-    styles.fillShield(whole, info);
     let amount = Math.max(1, Math.round(Math.min(whole * heroDefence() * past, styles.mostFromOneBlow())));
     if (!absorbed) {
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -1189,8 +1187,6 @@ export function createCombat({
 
   function hurtCompanion(companion, raw, info) {
     if (companion.down || getKit().companions[companion.kind].untouchable || styles.isUnhurt(companion)) return;
-    // Whoever comes for a while fights with the hero's own shield.
-    if (getKit().companions[companion.kind].visits) styles.fillShield(raw, info);
     const amount = Math.max(1, Math.round(raw));
     companion.hp = Math.max(0, companion.hp - amount);
     emit('companion-hit', { companion, amount, ...info });

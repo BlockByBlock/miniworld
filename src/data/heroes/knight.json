@@ -326,8 +326,10 @@
       "name": "Bastion", "challenge": "easy",
       "style": {
         "name": "Bastion",
-        "text": "Bash, bash, slam. Your shield stores {shield.pct%} of what each blow, arrow, or spell aimed at you would have done. The slam puts all of it into the floor: everyone within {moves.slam.radius} metres takes {moves.slam.damage} damage, and {shield.back} times what was stored on top. The shield holds up to {shield.holds%} of your health.",
-        "shield": { "holds": 0.5, "pct": 1, "back": 5 },
+        "text": "Bash until your shield is full of Counterforce, and your next hit is a Slam for {moves.slam.damage} damage within {moves.slam.radius} metres. The shield fills by itself in a fight, and faster for every enemy within {shield.radius} metres. The fuller it is, the weaker blows against you are, up to {shield.armorPct%}, and the slower the enemies near you, up to {shield.slowPct%}. A bash hits for {moves.bash1.damage}, and a full shield echoes it for {shield.echoPct%} more.",
+        "shield": {
+          "fills": 0.06, "crowd": 0.035, "most": 5, "radius": 5, "armorPct": 0.4, "slowPct": 0.25, "echoPct": 0.25
+        },
         "moves": {
           "bash1": {
             "at": 1, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#b9c4d8", "cooldown": 0.55,
@@ -340,8 +342,8 @@
             "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
           },
           "slam": {
-            "at": 3, "name": "Slam", "kind": "slam", "icon": "groundSlam", "color": "#ffb070", "damage": 60,
-            "wardenDamage": 45, "radius": 6, "stun": { "seconds": 0.3, "warden": 0.1 }, "cooldown": 0.75, "range": 4,
+            "at": 3, "name": "Slam", "kind": "slam", "icon": "groundSlam", "color": "#cad8ff", "damage": 140,
+            "wardenDamage": 105, "radius": 6, "stun": { "seconds": 0.3, "warden": 0.1 }, "cooldown": 0.75, "range": 4,
             "windup": 0.26, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "crash"
           }
         }
@@ -355,30 +357,30 @@
       },
       "skills": [
         {
-          "id": "deep_dents", "name": "Deep Dents", "icon": "deepDents", "row": 0, "onlyWith": [],
-          "text": "Every blow leaves a deeper dent: your shield stores {shield.pct%} of what each of them would have done.",
-          "levels": [{ "style": { "shield": { "pct": 1.3 } } }, { "style": { "shield": { "pct": 1.5 } } }],
+          "id": "coiled_spring", "name": "Coiled Spring", "icon": "coiledSpring", "row": 0, "onlyWith": [],
+          "text": "Your shield fills {shield.faster%} faster.",
+          "levels": [{ "style": { "shield": { "faster": 0.15 } } }, { "style": { "shield": { "faster": 0.25 } } }],
           "versions": [
             {
-              "id": "deeper_dents", "name": "Beaten Iron",
-              "text": "Every blow leaves a deeper dent: your shield stores {shield.pct%} of what each of them would have done.",
-              "levels": [{ "style": { "shield": { "pct": 2 } } }]
+              "id": "tight_spring", "name": "Packed Tight",
+              "text": "Your shield fills {shield.faster%} faster, and every enemy near you fills it by {shield.crowd%} a second.",
+              "levels": [{ "style": { "shield": { "faster": 0.3, "crowd": 0.055 } } }]
             },
             {
-              "id": "it_remembers", "name": "It Remembers",
-              "text": "Your shield stores {shield.pct%} of what each blow would have done. After a slam it still holds {shield.keeps%} of what was in it.",
-              "levels": [{ "style": { "shield": { "pct": 1.6, "keeps": 0.35 } } }]
+              "id": "springs_back", "name": "Springs Back",
+              "text": "Your shield fills {shield.faster%} faster. After a slam, {shield.keeps%} of the Counterforce is still in it.",
+              "levels": [{ "style": { "shield": { "faster": 0.3, "keeps": 0.3 } } }]
             }
           ]
         },
         {
           "id": "thick_plates", "name": "Thick Plates", "icon": "thickPlates", "row": 0,
-          "text": "Every blow against you is {thickPlates.pct%} weaker, always. Your shield still stores all of it.",
+          "text": "Every blow against you is {thickPlates.pct%} weaker, always.",
           "levels": [{ "passives": { "thickPlates": { "pct": 0.12 } } }, { "passives": { "thickPlates": { "pct": 0.2 } } }],
           "versions": [
             {
               "id": "thicker_plates", "name": "Thicker Still",
-              "text": "Every blow against you is {thickPlates.pct%} weaker, always. Your shield still stores all of it.",
+              "text": "Every blow against you is {thickPlates.pct%} weaker, always.",
               "levels": [{ "passives": { "thickPlates": { "pct": 0.3 } } }]
             },
             {
@@ -390,24 +392,24 @@
         },
         {
           "id": "heavy_hands", "name": "Heavy Hands", "icon": "heavyHands", "row": 0, "onlyWith": [],
-          "text": "Every blow you take makes your next hit with key 1 {heavy.pct%} harder, up to {heavy.most} blows at once.",
+          "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}.",
           "levels": [
-            { "style": { "heavy": { "pct": 0.2, "most": 4 } } },
-            { "style": { "heavy": { "pct": 0.3 } } }
+            { "style": { "heavy": { "pct": 0.35 } } },
+            { "style": { "heavy": { "pct": 0.6 } } }
           ],
           "versions": [
             {
               "id": "heavier_hands", "name": "Hands of Stone",
-              "text": "Every blow you take makes your next hit with key 1 {heavy.pct%} harder, up to {heavy.most} blows at once.",
-              "levels": [{ "style": { "heavy": { "pct": 0.5 } } }]
+              "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}.",
+              "levels": [{ "style": { "heavy": { "pct": 1.1 } } }]
             },
             {
               "id": "wide_swing", "name": "Wide Swing",
-              "text": "Every blow you take makes your next hit with key 1 {heavy.pct%} harder, up to {heavy.most} blows at once. A bash now hits everyone in front of you.",
+              "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}. A bash now hits everyone in front of you.",
               "levels": [
                 {
                   "style": {
-                    "heavy": { "pct": 0.35 },
+                    "heavy": { "pct": 0.7 },
                     "moves": { "bash1": { "arcDegrees": 170, "range": 3.8 }, "bash2": { "arcDegrees": 170, "range": 3.8 } }
                   }
                 }
@@ -417,7 +419,7 @@
         },
         {
           "id": "shield_up", "name": "Shield Up", "icon": "shieldUp", "row": 1,
-          "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less. Your shield still stores all of it.",
+          "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less.",
           "levels": [
             { "passives": { "shieldUp": { "pct": 0.12, "degrees": 140 } } },
             { "passives": { "shieldUp": { "pct": 0.18 } } }
@@ -425,7 +427,7 @@
           "versions": [
             {
               "id": "closed_ranks", "name": "Head Down",
-              "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less. Your shield still stores all of it.",
+              "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less.",
               "levels": [{ "passives": { "shieldUp": { "pct": 0.3 } } }]
             },
             {
@@ -437,7 +439,7 @@
         },
         {
           "id": "iron_giant", "name": "Iron Giant", "icon": "ironGiant", "row": 1,
-          "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every blow still fills your shield, which keeps all of it. Then a giant slam gives it back to everyone within {skill2.crash.radius} metres, with {skill2.crash.damage} damage on top. Ready again after {skill2.cooldown} seconds.",
+          "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}. Ready again after {skill2.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
@@ -445,48 +447,53 @@
                   "name": "Iron Giant", "kind": "giant", "icon": "ironGiant", "color": "#b9c4d8", "seconds": 4.5,
                   "cooldown": 32, "range": 0, "windup": 0.14, "recovery": 0.3, "clip": "Cheer", "clipSpeed": 2.4,
                   "sound": "giant",
-                  "crash": { "damage": 60, "wardenDamage": 45, "radius": 8, "stun": { "seconds": 0.8, "warden": 0.25 } }
+                  "slams": {
+                    "name": "Giant Slam", "kind": "slam", "icon": "groundSlam", "color": "#cad8ff", "damage": 60,
+                    "wardenDamage": 45, "radius": 6, "stun": { "seconds": 0.2, "warden": 0.07 }, "cooldown": 0.7, "range": 4, "windup": 0.26, "recovery": 0.6,
+                    "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "crash"
+                  },
+                  "crash": { "damage": 100, "wardenDamage": 75, "radius": 8, "stun": { "seconds": 0.8, "warden": 0.25 } }
                 }
               }
             },
-            { "abilities": { "skill2": { "cooldown": 28, "crash": { "damage": 90, "wardenDamage": 66 } } } }
+            { "abilities": { "skill2": { "cooldown": 28, "slams": { "damage": 75, "wardenDamage": 56 }, "crash": { "damage": 140, "wardenDamage": 105 } } } }
           ],
           "versions": [
             {
               "id": "colossus", "name": "Colossus",
-              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every blow still fills your shield. Then a giant slam gives all of it back to everyone within {skill2.crash.radius} metres, with {skill2.crash.damage} damage on top.",
-              "levels": [{ "abilities": { "skill2": { "seconds": 7, "crash": { "damage": 110, "wardenDamage": 80 } } } }]
+              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}.",
+              "levels": [{ "abilities": { "skill2": { "seconds": 7, "crash": { "damage": 160, "wardenDamage": 120 } } } }]
             },
             {
               "id": "falling_tower", "name": "Falling Tower",
-              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every blow still fills your shield. Then a giant slam gives all of it back to everyone within {skill2.crash.radius} metres, with {skill2.crash.damage} damage on top.",
-              "levels": [{ "abilities": { "skill2": { "crash": { "damage": 190, "wardenDamage": 140, "radius": 10 } } } }]
+              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}.",
+              "levels": [{ "abilities": { "skill2": { "crash": { "damage": 340, "wardenDamage": 255, "radius": 10 } } } }]
             }
           ]
         },
         {
           "id": "taunt", "name": "Taunt", "icon": "taunt", "row": 1, "onlyWith": [],
-          "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They attack {taunt.hastePct%} faster, but {taunt.weakPct%} more weakly, and your shield stores each blow as if it were a full one.",
+          "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
           "levels": [
-            { "style": { "taunt": { "seconds": 3, "warden": 2, "hastePct": 0.3, "weakPct": 0.25 } } },
-            { "style": { "taunt": { "hastePct": 0.4, "weakPct": 0.32 } } }
+            { "style": { "taunt": { "seconds": 4, "warden": 3, "weakPct": 0.15, "counts": 2 } } },
+            { "style": { "taunt": { "weakPct": 0.22 } } }
           ],
           "versions": [
             {
               "id": "long_memory", "name": "They Won't Forget",
-              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They attack {taunt.hastePct%} faster, but {taunt.weakPct%} more weakly, and your shield stores each blow as if it were a full one.",
-              "levels": [{ "style": { "taunt": { "seconds": 7, "warden": 5, "hastePct": 0.5, "weakPct": 0.36 } } }]
+              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
+              "levels": [{ "style": { "taunt": { "seconds": 8, "warden": 6, "weakPct": 0.26, "counts": 3 } } }]
             },
             {
               "id": "blind_rage", "name": "Blind Rage",
-              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They attack {taunt.hastePct%} faster, but {taunt.weakPct%} more weakly, and your shield stores each blow as if it were a full one.",
-              "levels": [{ "style": { "taunt": { "seconds": 4, "warden": 3, "weakPct": 0.5 } } }]
+              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
+              "levels": [{ "style": { "taunt": { "seconds": 5, "warden": 4, "weakPct": 0.4 } } }]
             }
           ]
         },
         {
           "id": "reinforcement", "name": "Reinforcement", "icon": "reinforcement", "row": 2,
-          "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. Blows against a soldier fill your shield, too. It can happen once in {reinforcement.wait} seconds.",
+          "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
           "levels": [
             {
               "companions": ["soldier"],
@@ -500,12 +507,12 @@
           "versions": [
             {
               "id": "two_soldiers", "name": "Side by Side",
-              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. Blows against them fill your shield, too. It can happen once in {reinforcement.wait} seconds.",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
               "levels": [{ "passives": { "reinforcement": { "count": 2 } } }]
             },
             {
               "id": "stands_longer", "name": "Until the End",
-              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. Blows against a soldier fill your shield, too. It can happen once in {reinforcement.wait} seconds.",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
               "levels": [{ "passives": { "reinforcement": { "seconds": 18 } } }]
             }
           ]
@@ -522,24 +529,24 @@
             },
             {
               "id": "full_shield", "name": "Ringing Shield",
-              "text": "{reflection.pct%} of every blow goes back to whoever hits you. While your shield is full, everyone within {reflection.radius} metres gets it, too.",
-              "levels": [{ "style": { "reflection": { "pct": 2.4, "radius": 6 } } }]
+              "text": "{reflection.pct%} of every blow goes back to whoever hits you. While your shield is at least {reflection.from%} full, everyone within {reflection.radius} metres gets it, too.",
+              "levels": [{ "style": { "reflection": { "pct": 2.4, "radius": 6, "from": 0.5 } } }]
             }
           ]
         },
         {
           "id": "will_of_iron", "name": "Will of Iron", "icon": "willOfIron", "row": 2, "onlyWith": [],
-          "text": "A slam hits bosses {willOfIron.pct%} harder, with everything that was stored.",
+          "text": "A slam hits bosses {willOfIron.pct%} harder.",
           "levels": [{ "style": { "willOfIron": { "pct": 0.3 } } }, { "style": { "willOfIron": { "pct": 0.5 } } }],
           "versions": [
             {
               "id": "bigger_they_are", "name": "The Bigger They Are",
-              "text": "A slam hits bosses {willOfIron.pct%} harder, with everything that was stored.",
+              "text": "A slam hits bosses {willOfIron.pct%} harder.",
               "levels": [{ "style": { "willOfIron": { "pct": 1 } } }]
             },
             {
               "id": "no_champions", "name": "No More Champions",
-              "text": "A slam hits bosses and champions {willOfIron.pct%} harder, with everything that was stored.",
+              "text": "A slam hits bosses and champions {willOfIron.pct%} harder.",
               "levels": [{ "style": { "willOfIron": { "pct": 0.75, "champions": true } } }]
             }
           ]

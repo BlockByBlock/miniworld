@@ -192,6 +192,9 @@ export function resolveKit(heroes, choice) {
   // On top of somebody, key 1 is another one for a while.
   const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
   if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
+  // A giant does nothing but slam.
+  const { slams } = sheet.abilities.skill2 ?? {};
+  if (slams) loaned.giantSlam = { ...plain, ...slams, id: 'giantSlam' };
   // And against a boss, too.
   const { primalChallenge } = sheet.passives;
   if (primalChallenge) {

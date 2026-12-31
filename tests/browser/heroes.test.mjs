@@ -368,23 +368,28 @@ test('a branch in rows opens step by step, and key 1 shows the next move of its 
   });
 });
 
-test('bash, bash, slam: blows fill the shield, and the slam gives them back to everyone around', { timeout: 60_000 }, async () => {
+test('a Bastion bashes until the shield is full, and then slams with all of it', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=knight&branch=Bastion&ultimate=none`);
     await game.frames(2);
     const move = () => page.locator('[data-ability="attack"] small').textContent();
-    const chips = async () => (await page.locator('.status-chip').allTextContents()).join(' ');
-    for (let press = 0; press < 20 && await move() !== 'Slam'; press += 1) {
+    const meter = page.locator('#power-meter');
+    const full = async () => Number(await meter.getAttribute('aria-valuenow'));
+    assert.match(await meter.textContent(), /Counterforce0%/);
+    for (let press = 0; press < 4; press += 1) {
+      assert.equal(await move(), 'Bash', 'no slam from a shield that is not full');
       await page.keyboard.press('1');
       await game.frames(6);
     }
-    for (let wait = 0; wait < 40 && !/SHIELD \d+%/.test(await chips()); wait += 1) await game.frames(6);
-    assert.match(await chips(), /SHIELD \d+%/);
+    for (let wait = 0; wait < 60 && await full() < 100; wait += 1) await game.frames(6);
+    assert.equal(await full(), 100, 'it fills by itself');
+    assert.equal(await move(), 'Slam');
     for (let press = 0; press < 20 && await move() === 'Slam'; press += 1) {
       await page.keyboard.press('1');
       await game.frames(6);
     }
     assert.equal(await move(), 'Bash');
+    assert.ok(await full() < 100, 'and all of it is spent');
     // Only the slam makes them angry.
     assert.match(await page.locator('#target-status').textContent(), /ANGRY/);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
@@ -457,7 +462,7 @@ test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 
 
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'knight', 'deep_dents', 'deep_dents', 'thick_plates', 'iron_giant');
+    const game = await enterWith(page, origin, 'knight', 'coiled_spring', 'coiled_spring', 'thick_plates', 'iron_giant');
     const prompt = page.locator('#interaction');
     // The blade of the Bell Keeper lies in front of the bell.
     await page.keyboard.press('e');

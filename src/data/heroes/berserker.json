@@ -573,23 +573,25 @@
       "name": "Earthshaker", "challenge": "normal",
       "style": {
         "name": "Earthshaker",
-        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits makes the Tremor stronger, up to 5. The jump lands for {moves.jump.damage}, stuns, and lets all of it loose: each step of the Tremor makes it {moves.jump.perStone.pct%} harder, and wider.",
+        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits makes the Tremor stronger, up to 5. The jump lands for {moves.jump.damage}, stuns, and lets all of it loose: each step makes it {moves.jump.perStep.pct%} harder, and wider. The cracks shake {moves.jump.aftershock.count} more times, for {moves.jump.aftershock.pct%} as much. If you hit nobody for {tremor.holds} seconds, the Tremor slowly fades.",
+        "tremor": { "holds": 4, "fades": 1 },
         "moves": {
           "bash1": {
             "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
-            "wardenDamage": 19, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "wardenDamage": 19, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "bash2": {
             "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
-            "wardenDamage": 19, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "wardenDamage": 19, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "jump": {
             "at": 4, "name": "Jump", "kind": "jump", "family": "jump", "icon": "jump", "color": "#ff8f4a", "radius": 3.2,
-            "perStone": { "pct": 0.13, "radius": 0.3 }, "rush": true, "cooldown": 0.8, "range": 7, "windup": 0.32,
+            "perStep": { "pct": 0.13, "radius": 0.3 }, "rush": true, "cooldown": 0.8, "range": 7, "windup": 0.32,
             "recovery": 0.65, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "earthsplitter",
-            "damage": 34, "wardenDamage": 29, "stun": { "seconds": 0.6, "warden": 0.2 }
+            "damage": 34, "wardenDamage": 29, "stun": { "seconds": 0.6, "warden": 0.2 },
+            "aftershock": { "count": 2, "every": 1.2, "pct": 0.2 }
           }
         }
       },
@@ -640,53 +642,53 @@
         },
         {
           "id": "head_start", "name": "Head Start", "icon": "headStart", "row": 0, "onlyWith": [],
-          "text": "You walk into every fight with the Tremor already at {start.stones}, and open it with the jump.",
-          "levels": [{ "style": { "start": { "stones": 3 } } }, { "style": { "start": { "stones": 5 } } }],
+          "text": "You walk into every fight with the Tremor already at {start.tremor}, and open it with the jump.",
+          "levels": [{ "style": { "start": { "tremor": 3 } } }, { "style": { "start": { "tremor": 5 } } }],
           "versions": [
             {
               "id": "first_strike", "name": "Out of Nowhere",
-              "text": "You open every fight with a jump, with the Tremor at {start.stones}, and that one hits {start.firstTimes} times as hard.",
+              "text": "You open every fight with a jump, with the Tremor at {start.tremor}, and that one hits {start.firstTimes} times as hard.",
               "levels": [{ "style": { "start": { "firstTimes": 3 } } }]
             },
             {
               "id": "leftovers", "name": "Never Bare",
-              "text": "You open every fight with a jump, with the Tremor at {start.stones}, and after every jump it is still at {keepsStones}.",
-              "levels": [{ "style": { "keepsStones": 3 } }]
+              "text": "You open every fight with a jump, with the Tremor at {start.tremor}, and after every jump it is still at {keepsTremor}.",
+              "levels": [{ "style": { "keepsTremor": 3 } }]
             }
           ]
         },
         {
           "id": "third_bash", "name": "Third Bash", "icon": "thirdBash", "row": 1, "onlyWith": [],
-          "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits.",
+          "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.tremor} for every enemy it hits.",
           "levels": [
             {
               "style": {
                 "moves": {
                   "bash3": {
                     "at": 3, "name": "Big Bash", "kind": "melee", "family": "bash", "icon": "thirdBash", "color": "#ffb04a",
-                    "damage": 19, "wardenDamage": 14, "stones": 1, "cooldown": 0.65, "range": 3.9, "arcDegrees": 150,
+                    "damage": 19, "wardenDamage": 14, "tremor": 1, "cooldown": 0.65, "range": 3.9, "arcDegrees": 150,
                     "windup": 0.24, "recovery": 0.55, "sound": "bash", "clip": "Dualwield_Melee_Attack_Chop",
                     "clipSpeed": 1.4
                   }
                 }
               }
             },
-            { "style": { "moves": { "bash3": { "damage": 29, "wardenDamage": 21, "stones": 2 } } } }
+            { "style": { "moves": { "bash3": { "damage": 29, "wardenDamage": 21, "tremor": 2 } } } }
           ],
           "versions": [
             {
               "id": "both_fists", "name": "With Everything",
-              "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits.",
-              "levels": [{ "style": { "moves": { "bash3": { "damage": 49, "wardenDamage": 35, "stones": 3 } } } }]
+              "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.tremor} for every enemy it hits.",
+              "levels": [{ "style": { "moves": { "bash3": { "damage": 49, "wardenDamage": 35, "tremor": 3 } } } }]
             },
             {
               "id": "lift_off", "name": "Knocked Out",
-              "text": "One more bash before the jump, for {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits, and they are stunned for {moves.bash3.stun.seconds} seconds.",
+              "text": "One more bash before the jump, for {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.tremor} for every enemy it hits, and they are stunned for {moves.bash3.stun.seconds} seconds.",
               "levels": [
                 {
                   "style": {
                     "moves": {
-                      "bash3": { "damage": 34, "wardenDamage": 24, "stones": 3, "stun": { "seconds": 0.8, "warden": 0.33 } }
+                      "bash3": { "damage": 34, "wardenDamage": 24, "tremor": 3, "stun": { "seconds": 0.8, "warden": 0.33 } }
                     }
                   }
                 }
@@ -813,7 +815,7 @@
                 "moves": {
                   "jump2": {
                     "at": 5, "name": "Second Jump", "kind": "jump", "family": "jump", "icon": "secondJump",
-                    "color": "#ff8f4a", "radius": 3.2, "perStone": { "pct": 0.08, "radius": 0.3 }, "rush": true,
+                    "color": "#ff8f4a", "radius": 3.2, "perStep": { "pct": 0.08, "radius": 0.3 }, "rush": true,
                     "cooldown": 0.6, "range": 7, "windup": 0.4, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop",
                     "clipSpeed": 1.4, "sound": "earthsplitter", "damage": 14, "wardenDamage": 10, "follows": true
                   }
@@ -833,7 +835,7 @@
                       "jump2": { "damage": 23, "wardenDamage": 16 },
                       "jump3": {
                         "at": 6, "name": "Third Jump", "kind": "jump", "family": "jump", "icon": "secondJump",
-                        "color": "#ff8f4a", "radius": 3.2, "perStone": { "pct": 0.08, "radius": 0.3 }, "rush": true,
+                        "color": "#ff8f4a", "radius": 3.2, "perStep": { "pct": 0.08, "radius": 0.3 }, "rush": true,
                         "cooldown": 0.6, "range": 7, "windup": 0.46, "recovery": 0.6, "clip": "Dualwield_Melee_Attack_Chop",
                         "clipSpeed": 1.4, "sound": "earthsplitter", "damage": 28, "wardenDamage": 20, "follows": true
                       }

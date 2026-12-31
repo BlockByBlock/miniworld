@@ -44,7 +44,7 @@ export function createPowerMeter(root) {
     const label = `${meter.name}: ${meter.value}`;
     if (root.getAttribute('aria-valuetext') !== label) {
       root.setAttribute('aria-valuetext', label);
-      root.setAttribute('aria-valuenow', String(Math.round(meter.share * 100)));
+      root.setAttribute('aria-valuenow', String(Math.floor(meter.share * 100)));
     }
     // The number jumps whenever there is more. Two names for one movement start it over.
     if (meter.share > before + 0.02) {

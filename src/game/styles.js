@@ -84,6 +84,8 @@ export function createStyles(host) {
     if (knight.isExtra()) return 'perfect';
     if (beastmaster.isBowUp()) return 'pierce';
     if (druid.prey()) return 'shred';
+    const move = bastion.comingMove(now().step);
+    if (move) return move;
     const { id } = chain[now().step % chain.length];
     return mage.isPutOff(id) || druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
   }
@@ -94,7 +96,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || bastion.isSafe() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -103,7 +105,9 @@ export function createStyles(host) {
   function nextMove() {
     const { chain } = getKit();
     const combat = now();
-    if (!combat.taken?.isExtra) combat.step = (combat.step + 1) % chain.length;
+    // A Bastion skips the slam until the shield is full, so its next step follows from the move.
+    const at = getKit().style.shield ? chain.findIndex(({ id }) => id === combat.taken?.move) : combat.step;
+    if (!combat.taken?.isExtra) combat.step = (at + 1) % chain.length;
     combat.taken = null;
     combat.chainTimer = CHAIN_SECONDS;
   }
@@ -162,7 +166,6 @@ export function createStyles(host) {
     comingMove,
     exposedPct: () => paladin.exposedPct() + aqua.exposedPct(),
     feedLight: paladin.feed,
-    fillShield: bastion.fill,
     filledShield: bastion.filled,
     followUp(cast, target) {
       mage.followUp(cast, target);
@@ -190,7 +193,10 @@ export function createStyles(host) {
     stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
     // How many times as hard the next hit with key 1 is.
-    takeCrit: (target) => druid.takeCrit(target) * bastion.takeWeight(),
+    takeCrit: druid.takeCrit,
+    bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability),
+    // How fast time passes for an enemy.
+    paceOf: (enemy) => mage.paceOf(enemy) * bastion.paceOf(enemy),
     prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
@@ -221,7 +227,7 @@ export function createStyles(host) {
     power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
-    restPaceOf: (enemy) => druid.restPaceOf(enemy) * bastion.restPaceOf(enemy),
+    restPaceOf: druid.restPaceOf,
     rest() {
       berserker.rest();
       mage.rest();
@@ -232,6 +238,7 @@ export function createStyles(host) {
     struck(enemy, lost, info) {
       mage.struck(enemy, lost, info);
       paladin.struck(enemy, lost, info);
+      bastion.struck(enemy, lost, info);
     },
     tick,
     use,

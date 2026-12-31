@@ -1,4 +1,4 @@
-/* The bar for what a hero builds up in a fight: a blade of light, a cracking floor, bolts, or a clock. */
+/* The bar for what a hero builds up in a fight: a blade of light, a shield, a cracking floor, bolts, or a clock. */
 
 .power-meter {
   --lit: #ffe08a;
@@ -136,6 +136,29 @@
   75% { transform: translate(1px, 1px); }
 }
 
+/* The Bastion: a shield that fills from the point up. */
+.power-meter[data-meter='force'] {
+  --lit: #e6eeff;
+  --deep: #5f86e0;
+}
+
+.power-meter[data-meter='force'] .power-cell {
+  background: linear-gradient(0deg, var(--deep), var(--lit) calc(var(--share) * 100%), #3b4254 0);
+  clip-path: polygon(50% 0, 96% 13%, 96% 55%, 80% 81%, 50% 100%, 20% 81%, 4% 55%, 4% 13%);
+}
+
+/* The rim and the cross of iron on it. */
+.power-meter[data-meter='force'] .power-cell::before {
+  position: absolute;
+  z-index: 1;
+  background:
+    linear-gradient(#1b2030, #1b2030) 50% 0 / 4px 100% no-repeat,
+    linear-gradient(#1b2030, #1b2030) 0 40% / 100% 4px no-repeat;
+  content: '';
+  inset: 0;
+  opacity: 0.55;
+}
+
 /* The Aqua Master: one bolt for each Charge. */
 .power-meter[data-meter='charge'] {
   --lit: #7fe6ff;
@@ -146,32 +169,40 @@
   clip-path: polygon(46% 0, 82% 0, 62% 36%, 92% 36%, 28% 100%, 44% 56%, 12% 56%);
 }
 
-/* Time: a clock that fills around, and the seconds the next Rewind brings back. */
+/* A picture on the left, with the name and the number beside it. */
+.power-meter[data-meter='force'],
 .power-meter[data-meter='memory'] {
-  --lit: #d9b8ff;
-  --deep: #7a48d8;
   grid-template-columns: 58px minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 12px;
 }
 
+.power-meter[data-meter='force'] .power-track,
 .power-meter[data-meter='memory'] .power-track {
   grid-area: 1 / 1 / span 2 / 2;
-  width: 58px;
   height: 58px;
 }
 
+.power-meter[data-meter='force'] .power-name,
 .power-meter[data-meter='memory'] .power-name {
   grid-area: 1 / 2;
 }
 
+.power-meter[data-meter='force'] .power-note,
 .power-meter[data-meter='memory'] .power-note {
   display: none;
 }
 
+.power-meter[data-meter='force'] .power-value,
 .power-meter[data-meter='memory'] .power-value {
   grid-area: 2 / 2;
   transform-origin: 0 60%;
+}
+
+/* Time: a clock that fills around, and the seconds the next Rewind brings back. */
+.power-meter[data-meter='memory'] {
+  --lit: #d9b8ff;
+  --deep: #7a48d8;
 }
 
 .power-meter[data-meter='memory'] .power-cell {
@@ -205,6 +236,7 @@
   transition: transform 0.3s ease-out;
 }
 
+.power-meter[data-meter='force'] .power-cell b,
 .power-meter[data-meter='memory'] .power-cell b {
   display: none;
 }

@@ -176,19 +176,19 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
     },
 
     // The Tremor grows, and then it cannot grow any more.
-    stoneCaught(position, isFull) {
+    groundStirred(position, isFull) {
       smoke(at(position, 0.5), 2, 0x9d96b4, { size: 0.7, push: 1, alpha: 0.25 });
       if (!isFull) return;
       ring(position, 1.6, 0xffc080, { life: 0.4 });
       underfoot(1.5, SIGIL.cracks, 0xffa050, { reveal: REVEAL.spread, appear: 0.2, life: 1.2, core: 0xffe0b0, alpha: 0.7 });
     },
     // The wider and heavier, the more of the floor comes along.
-    jumpLanded(position, radius, { stones, isFull }) {
-      shockwave(position, radius, 0xffc080, 0xa8240c, { height: 0.9 + stones * 0.12, life: 0.45 });
-      fissure(position, radius * 0.8, { hot: 0xffe0a0, color: 0xff6a24, life: isFull ? 3 : 1.6 });
+    jumpLanded(position, radius, { tremor, isFull }) {
+      shockwave(position, radius, 0xffc080, 0xa8240c, { height: 0.9 + tremor * 0.12, life: 0.45 });
+      fissure(position, radius * 0.8, { hot: 0xffe0a0, color: 0xff6a24, life: 3 });
       ring(position, radius, 0xff9a4a, { life: 0.4 });
-      rocks(position, 8 + stones * 3, { speed: radius * 1.7, lift: 5.5 + stones * 0.4, size: 0.2, color: 0xa08a86 });
-      smoke(at(position, 0.1), 5 + stones, 0x9d96b4, { size: 1.5, push: radius * 1.4, alpha: 0.32 });
+      rocks(position, 8 + tremor * 3, { speed: radius * 1.7, lift: 5.5 + tremor * 0.4, size: 0.2, color: 0xa08a86 });
+      smoke(at(position, 0.1), 5 + tremor, 0x9d96b4, { size: 1.5, push: radius * 1.4, alpha: 0.32 });
       flash(at(position, 1), 0xff9a4a, isFull ? 2 : 1.2);
       if (!isFull) return;
       // A crater: broken floor standing up all around it.
@@ -197,6 +197,13 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       scorch(position, radius * 0.7, { life: 4, alpha: 0.7 });
       burst(at(position, 0.4), radius * 0.6, 0xffd8a0, 0xc03408, { life: 0.4 });
       sparks(at(position, 0.4), 26, 0xffc060, { speed: radius * 1.8, lift: 8, life: 0.8 });
+    },
+    // The cracks open once more, without the crater.
+    shookAgain(position, radius) {
+      ring(position, radius, 0xff9a4a, { life: 0.35 });
+      fissure(position, radius * 0.7, { hot: 0xffe0a0, color: 0xff6a24, life: 0.7 });
+      rocks(position, 6, { speed: radius, lift: 3.6, size: 0.15, color: 0xa08a86 });
+      smoke(at(position, 0.1), 2, 0x9d96b4, { size: 1.2, push: radius, alpha: 0.24 });
     },
     skullBashed(position, radius) {
       flare(at(position, 1.6), 4.4, 0xfff0c0, { tile: TILE.burst, life: 0.32 });

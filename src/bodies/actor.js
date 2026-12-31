@@ -138,7 +138,8 @@ export class Actor {
         this.setWeaponSheathed(true);
       }
     }
-    if (weapons?.off) attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
+    this.offHand = null;
+    if (weapons?.off) this.offHand = attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
     // In a holder of its own, because an actor can have more than one body, and Three.js
     // works out the bones of an invisible one too.
     this.holder = new VisibilityGroup();
