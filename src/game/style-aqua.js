@@ -66,7 +66,13 @@ export function createAquaStyles({
 
   function gainCharge() {
     const combat = now();
-    if (!hasCharges() || combat.charges >= mostCharges()) return;
+    if (!hasCharges()) return;
+    if (combat.charges >= mostCharges()) {
+      // Whoever is full has some left for their wounds.
+      const { charged } = passives();
+      if (charged?.healPct) fight.trickle(getState().playerMaxHp * charged.healPct, 'Charged Up');
+      return;
+    }
     combat.charges += 1;
     if (combat.charges === mostCharges()) emit('fully-charged', { charges: combat.charges });
   }

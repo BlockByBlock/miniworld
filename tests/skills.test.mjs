@@ -1644,7 +1644,7 @@ test('Beastmaster, Pack Leader: a second wolf, a third, a bull, and a stag', () 
   assert.deepEqual(kindsOf(arena(hunter(...three('second_wolf', 'third_wolf')), [])), ['wolf', 'secondWolf', 'thirdWolf']);
   const big = arena(hunter(...three('second_wolf', 'big_brothers')), []);
   const { maxHpPct } = heroes.roster.beastmaster.tree[0].skills[0].versions[1].levels[0].companionStats.wolf;
-  near(beast(big, 'wolf').maxHp, arena(hunter('second_wolf'), []).state.companions[0].maxHp * (1 + maxHpPct));
+  near(beast(big, 'wolf').maxHp, arena(hunter(), []).state.companions[0].maxHp * (1 + maxHpPct));
 
   const row = [tank(0, 5), tank(0, 7), tank(6, 5)];
   const charging = arena(upTo('beastmaster', 'the_bull'), row);
@@ -1653,7 +1653,7 @@ test('Beastmaster, Pack Leader: a second wolf, a third, a bull, and a stag', () 
   assert.ok(charging.count('beast-charges') > 0);
   assert.ok(lost(row[0]) > 0 && lost(row[1]) > 0, 'everyone on its way');
   assert.ok(charging.events.some(({ type, enemy }) => type === 'tossed' && enemy === row[1]));
-  assert.ok(row[0].stunTimer > 0 || row[1].stunTimer > 0);
+  assert.ok(charging.events.some(({ type, status }) => type === 'enemy-status' && status === 'stunned'));
 
   const healing = arena(upTo('beastmaster', 'the_stag'), [], { playerHp: 20 });
   const wolf = beast(healing, 'wolf');
@@ -1662,6 +1662,14 @@ test('Beastmaster, Pack Leader: a second wolf, a third, a bull, and a stag', () 
   healing.pass(attackCooldown + 0.6);
   assert.ok(healing.state.playerHp > 20, 'whoever is hurt most');
   assert.equal(wolf.hp, Math.round(wolf.maxHp * 0.9));
+  // It keeps harm away from whoever stands near it, and nobody can hurt it.
+  const { stag } = healing.kit.companions;
+  const { playerHp } = healing.state;
+  healing.combat.hurt('hero', 15);
+  near(playerHp - healing.state.playerHp, 15 * (1 - stag.shelter.pct));
+  healing.combat.hurt(beast(healing, 'stag'), 9999);
+  assert.equal(isActive(beast(healing, 'stag')), true);
+  assert.ok(!healing.combat.victimsFor(tank(0, 3)).includes(beast(healing, 'stag')), 'so nobody goes for it');
   const king = arena(upTo('beastmaster', 'the_stag.king_of_the_forest'), [], { playerHp: 20 });
   const mate = beast(king, 'wolf');
   mate.hp = Math.round(mate.maxHp * 0.5);
@@ -1703,13 +1711,16 @@ test('Beastmaster, Pack Leader: up again, and an alpha as big as a house', () =>
 
 test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite harder', () => {
   const [weak, other] = [foe(0, 3, { hp: 1 }), tank(0, 4)];
-  const fight = alone(upTo('beastmaster', 'never_enough.wilder'), [weak, other]);
+  const fight = alone(upTo('beastmaster', 'never_enough.wilder'), [weak, other], { playerHp: 20 });
   until(fight, other, 'howl');
   const { wild } = fight.state.combat;
-  swing(fight, weak, 1);
-  const { seconds, harderPct } = fight.kit.passives.neverEnough;
-  about(fight.state.combat.wild, wild + seconds);
   const [wolf] = fight.state.companions;
+  Object.assign(wolf, { down: false, hp: 5 });
+  swing(fight, weak, 1);
+  const { seconds, harderPct, healPct } = fight.kit.passives.neverEnough;
+  about(fight.state.combat.wild, wild + seconds);
+  near(wolf.hp, 5 + wolf.maxHp * healPct);
+  near(fight.state.playerHp, 20 + fight.state.playerMaxHp * healPct, 'and the hero, too');
   wolf.down = false;
   fight.pass(1);
   near(bitesOf(fight, 'wolf')[0], fight.kit.companions.wolf.damage * (1 + harderPct));
@@ -1897,6 +1908,7 @@ test('Beastmaster, Aqua Master: now and then a shot is a shark that goes through
   near(lost(row[0]), moveOf(fight, 'shot1').damage * 4 + torpedo.damage, 'the shark is there instead of the shot');
   near(lost(row[1]), torpedo.damage);
   assert.equal(lost(row[2]), 0);
+  assert.deepEqual(row.map((enemy) => fight.events.some(({ type, status, enemy: who }) => type === 'enemy-status' && status === 'stunned' && who === enemy)), [true, true, false], 'and nobody it went through can move');
   assert.equal(shoot('shark_torpedo.every_other_shark', 6).fight.count('torpedo'), 3);
   const great = shoot('shark_torpedo.great_white', 5);
   near(lost(great.row[2]), great.torpedo.damage, 'a wide one');
@@ -2001,7 +2013,9 @@ test('Beastmaster, Aqua Master: the third shock on the same enemy explodes', () 
   assert.equal(shocks('overload.short_fuse').bite(4), 2);
   // An explosion is no shock itself, or it would never end.
   const wide = shocks('overload.blackout');
+  wide.fight.state.playerHp = 20;
   assert.equal(wide.bite(3), 1);
+  near(wide.fight.state.playerHp, 20 + wide.fight.state.playerMaxHp * wide.fight.kit.passives.overload.healPct);
   assert.equal(target.shocks, 0);
 });
 
@@ -2023,6 +2037,18 @@ test('Beastmaster, Aqua Master: Charges make every blow harder, and take it thro
   assert.equal(battery.charged.through, alone(upTo('beastmaster', 'charged_up', 2), []).kit.passives.charged.through, 'and each of them is worth as much as before');
   const ten = battery.fight;
   assert.deepEqual([ten.state.combat.charges, ten.count('fully-charged')], [10, 1]);
+
+  // Whoever has all of them gets a little health back with every attack.
+  const healed = (before) => {
+    const enemy = tank(0, 5);
+    const fight = alone(upTo('beastmaster', 'charged_up'), [enemy], { playerHp: 20 });
+    Object.assign(fight.state.combat, { charges: before, rayWait: Infinity, diveWait: Infinity, dryShots: -99 });
+    swing(fight, enemy, 5 - before + 4);
+    return { back: fight.state.playerHp - 20, fight };
+  };
+  const { back, fight: full } = healed(5);
+  about(back, Math.floor(full.state.playerMaxHp * full.kit.passives.charged.healPct * 4), 'four of them');
+  near(healed(1).back, back, 'and none on the way there');
 });
 
 test('Beastmaster, Aqua Master: a small ray zaps whoever comes close', () => {

@@ -119,6 +119,10 @@ export function createBeastmasterStyles({
     if (!neverEnough || combat.wild <= 0) return;
     combat.wildKills = Math.min(neverEnough.most, combat.wildKills + 1);
     combat.wild += neverEnough.seconds;
+    if (neverEnough.healPct) {
+      fight.healBeasts(neverEnough.healPct);
+      fight.healHero(getState().playerMaxHp * neverEnough.healPct, 'Never Enough');
+    }
   }
 
   function forget() {
