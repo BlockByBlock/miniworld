@@ -144,7 +144,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
 | Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |
-| Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
+| Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, quick shots can slow, steady hands shove enemies back, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in

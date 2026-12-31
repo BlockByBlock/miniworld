@@ -381,6 +381,8 @@ test('rejects invalid geometry and missing progression records', () => {
   assert.throws(() => check(copy), /rooms\[0\].*bounds|warden-spoils/i);
 });
 
+const sniperSkill = ({ beastmaster }, wanted) => beastmaster.tree[2].skills.find(({ id }) => id === wanted);
+
 test('rejects heroes that would break or quietly do nothing in a fight', () => {
   const mistakes = [
     [(heroes) => { heroes.default = 'paladin'; }, /unknown hero paladin/],
@@ -439,6 +441,13 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
+    // What a Sniper keeps enemies away with.
+    [({ roster }) => { delete sniperSkill(roster, 'hop_back').levels[0].passives.hopBack.smoke.slowSeconds; }, /hopBack: has an invalid value/],
+    [({ roster }) => { sniperSkill(roster, 'far_away').levels[0].passives.farAway.slowSeconds = 0; }, /farAway: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'steady_hands').levels[0].passives.steady.push; }, /steady: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.damage; }, /damage.*required/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.armorPct; }, /armorPct.*required/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.toughPct; }, /toughPct.*required/],
     // Animals to turn into come one after the other, and each has its price.
     [({ roster }) => { roster.druid.tree[1].forms = []; }, /forms.*at least one form/],
     [({ roster }) => { roster.druid.tree[1].forms[0].body = 'poodle'; }, /unknown form poodle/],

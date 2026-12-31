@@ -115,6 +115,8 @@ const ABILITY_FIELDS = {
   damageTakenMult: isPositive,
   // How much less every blow hurts for as long as it lasts.
   armorPct: isShare,
+  // How much harder it hits bosses and champions.
+  toughPct: isPositive,
   // How fast an animal turns that runs by itself, each second.
   turnDegrees: isPositive,
   // Breaks a shield, and whoever had it takes more of every blow for a while.
@@ -231,7 +233,7 @@ const KIND_NEEDS = {
   sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
   stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width'],
-  bigBow: ['seconds', 'bolts'],
+  bigBow: ['damage', 'toughPct', 'seconds', 'bolts', 'armorPct'],
 };
 // What else comes with a way to fight, besides its moves.
 const isSwimmer = (value) => value === 'shark';
@@ -403,12 +405,15 @@ const PASSIVE_FIELDS = {
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
   // How far back, how hard the shot after it is, how many steps it opens the weak spot, and
   // for how long after it nothing hurts. `escape` is how often a blow brings it, too, and `smoke`
-  // stuns everyone who stood close.
-  hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount, safe: optional(isPositive), escape: optional(isPositive), smoke: optional(shape({ radius: isPositive, stun: statusEffect })) }),
+  // stuns everyone who stood close, and slows them for a while after that.
+  hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount, safe: optional(isPositive), escape: optional(isPositive), smoke: optional(shape({ radius: isPositive, stun: statusEffect, slowSeconds: isPositive })) }),
   holdStill: shape({ stun: statusEffect, breaks: optional(isFlag) }),
   trophy: shape({ pct: isPositive, below: optional(isShare), lowPct: optional(isPositive) }),
-  farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
-  steady: shape({ pct: isPositive, most: isCount, armorPct: optional(isShare) }),
+  // Quick shots also slow whoever they hit.
+  farAway: shape({ pct: isPositive, at: isPositive, slowSeconds: isPositive, reach: optional(isPositive) }),
+  // `push` is how far every shot shoves an enemy once the hero has stood still for `most` shots,
+  // and `armorPct` how much less every blow hurts meanwhile.
+  steady: shape({ pct: isPositive, most: isCount, push: isPositive, armorPct: optional(isShare) }),
 };
 const COMPANION_FIELDS = {
   name: isText,

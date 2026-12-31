@@ -37,6 +37,7 @@ export function createSniperStyles({
 }) {
   const passives = () => getKit().passives;
   const isShot = ({ family }) => family === 'shot';
+  const slow = (enemy, seconds) => { enemy.slowTimer = Math.max(enemy.slowTimer, seconds); };
   const isBowUp = () => now().bow > 0 && Boolean(getKit().loaned.pierce);
 
   // --- the weak spot -----------------------------------------------------------------
@@ -72,8 +73,9 @@ export function createSniperStyles({
 
   // --- the big bolt ------------------------------------------------------------------
 
-  // Straight ahead, until it is stuck in somebody. Returns who that will be, or null.
-  function shootAlong(cast, turn, into) {
+  // Straight ahead, until it is stuck in somebody. Returns who that will be, or null. `into`
+  // is who has the weak spot it is meant for, or null.
+  function shootAlong(cast, turn, into, { isFromBow = false } = {}) {
     const { ability } = cast;
     const hero = heroSpot();
     const line = lineToward(hero, turn, ability.length);
@@ -84,7 +86,7 @@ export function createSniperStyles({
     const flight = { ...line, x1: line.x0 + (line.x1 - line.x0) * share, z1: line.z0 + (line.z1 - line.z0) * share };
     const isWeak = Boolean(first) && first.enemy === into;
     emit('big-bolt', { ability, line: flight, seconds: (ability.length * share) / BOLT_SPEED, isWeak });
-    if (first) fight.later('bolt-lands', cast, first.distance / BOLT_SPEED, { targetId: first.enemy.id, isWeak });
+    if (first) fight.later('bolt-lands', cast, first.distance / BOLT_SPEED, { targetId: first.enemy.id, isWeak, isFromBow });
     return first?.enemy ?? null;
   }
 
@@ -93,7 +95,7 @@ export function createSniperStyles({
     const turn = turnToward(heroSpot(), positionOf(target));
     if (isBowUp()) {
       const { bolts, spreadDegrees = 0 } = getKit().abilities.skill3;
-      for (let index = 0; index < bolts; index += 1) shootAlong(cast, turn + (index - (bolts - 1) / 2) * spreadDegrees * (Math.PI / 180), null);
+      for (let index = 0; index < bolts; index += 1) shootAlong(cast, turn + (index - (bolts - 1) / 2) * spreadDegrees * (Math.PI / 180), null, { isFromBow: true });
       if (aimRules() && (combat.aimId === null || combat.aimId === target.id)) open(target, 1);
       return;
     }
@@ -118,10 +120,24 @@ export function createSniperStyles({
     if (passives().hopBack) leapBack(target);
   }
 
+  // How many times as hard as an ordinary big bolt one from the great crossbow hits.
+  function bowTimes({ ability }, { boss, champion }) {
+    const { skill3 } = getKit().abilities;
+    if (skill3?.kind !== 'bigBow') return 1;
+    return (skill3.damage / ability.damage) * (1 + (boss || champion ? skill3.toughPct : 0));
+  }
+
   function setUpBow({ ability }) {
     now().bow = ability.seconds;
     getState().actionCooldowns.attack = 0;
     emit('bow', { ability, ...heroSpot() });
+  }
+
+  // Behind the great crossbow, and with steady hands, blows hurt less.
+  function armorPct() {
+    const behindBow = now().bow > 0 ? getKit().abilities.skill3?.armorPct ?? 0 : 0;
+    const steady = now().steady > 0 ? passives().steady?.armorPct ?? 0 : 0;
+    return 1 - (1 - behindBow) * (1 - steady);
   }
 
   // --- the leap back -----------------------------------------------------------------
@@ -142,7 +158,11 @@ export function createSniperStyles({
     const { safe, smoke } = passives().hopBack;
     if (smoke) {
       emit('smoke-bomb', { x, z, radius: smoke.radius });
-      for (const enemy of fight.enemiesNear('hero', smoke.radius)) fight.stun(enemy, smoke.stun);
+      for (const enemy of fight.enemiesNear('hero', smoke.radius)) {
+        fight.stun(enemy, smoke.stun);
+        // Whoever comes out of it can hardly see, so the slow begins when the stun ends.
+        slow(enemy, enemy.stunTimer + smoke.slowSeconds);
+      }
     }
     // Nobody hits what they cannot catch.
     if (!safe) return;
@@ -165,7 +185,10 @@ export function createSniperStyles({
     const target = byId(targetId) ?? fight.enemiesNear('hero', shotRange(cast.ability)).find(({ awake }) => awake);
     if (!target) return;
     emit('back-shot', { ability: cast.ability, target });
-    fight.fly(cast, target, () => fight.hit(cast, target));
+    fight.fly(cast, target, () => {
+      fight.hit(cast, target);
+      landed(cast, target);
+    });
     open(target, passives().hopBack.steps);
   }
 
@@ -212,6 +235,27 @@ export function createSniperStyles({
     if (farAway) bonus += farAway.pct * Math.min(1, distanceBetween(heroSpot(), positionOf(enemy)) / farAway.at);
     if (steady) bonus += steady.pct * now().steady;
     return (1 + bonus) * (1 + trophyPct(ability, enemy));
+  }
+
+  // --- what keeps enemies away -------------------------------------------------------
+
+  // Back, but never so far that quick shots do not reach them. Bosses are too heavy.
+  function shove(enemy, meters) {
+    if (enemy.boss) return;
+    const { chain, loaned } = getKit();
+    const room = shotRange(chain.find(isShot) ?? loaned.pierce) * HOP_WITHIN - distanceBetween(heroSpot(), positionOf(enemy));
+    if (room <= 0) return;
+    fight.pushAway(enemy, 'hero', Math.min(meters, room));
+    emit('shoved', { enemy });
+  }
+
+  // A shot is there. A quick one slows whoever it hits, and once the hero has stood still for
+  // long enough, every shot shoves them.
+  function landed({ ability }, enemy) {
+    if (!isShot(ability) || enemy.dead) return;
+    const { farAway, steady } = passives();
+    if (farAway && ability.kind === 'bolt') slow(enemy, farAway.slowSeconds);
+    if (steady && now().steady >= steady.most) shove(enemy, steady.push);
   }
 
   // What a big bolt does besides, right into the weak spot.
@@ -273,12 +317,13 @@ export function createSniperStyles({
   const MOVES = { bigBolt: shootBig, bigBow: setUpBow };
 
   const EVENTS = {
-    'bolt-lands'(cast, { targetId, isWeak }) {
+    'bolt-lands'(cast, { targetId, isWeak, isFromBow }) {
       const target = byId(targetId);
       if (!target) return;
       emit('bolt-lands', { target, isWeak });
-      fight.hit(cast, target, { scale: isWeak ? aimRules()?.times ?? 1 : 1 });
+      fight.hit(cast, target, { scale: isWeak ? aimRules()?.times ?? 1 : isFromBow ? bowTimes(cast, target) : 1 });
       if (isWeak && !target.dead) leaveMarks(target);
+      landed(cast, target);
     },
   };
 
@@ -294,7 +339,7 @@ export function createSniperStyles({
     MOVES,
     // How far open the weak spot is, from 0 to 1.
     aimShare: () => (isWideOpen() ? 1 : now().aim / (aimRules()?.steps ?? 1)),
-    armorPct: () => (now().steady > 0 ? passives().steady?.armorPct ?? 0 : 0),
+    armorPct,
     comingMove,
     // After every shot.
     followUp({ ability }, target) {
@@ -307,6 +352,7 @@ export function createSniperStyles({
     hastePct: () => (isBowUp() ? getKit().abilities.skill3.hastePct ?? 0 : 0),
     hurtBy,
     isBowUp,
+    landed,
     killed(victim) {
       if (victim.id === now().aimId) close();
     },

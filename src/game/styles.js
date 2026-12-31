@@ -225,7 +225,10 @@ export function createStyles(host) {
       sniper.killed(victim);
       druid.killed(victim);
     },
-    landed: mage.landed,
+    landed(cast, target) {
+      mage.landed(cast, target);
+      sniper.landed(cast, target);
+    },
     moveTaken,
     nextMove,
     power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),

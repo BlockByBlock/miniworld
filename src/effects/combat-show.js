@@ -530,6 +530,10 @@ export function createCombatShow({
       playSfx('straw');
     },
 
+    shoved({ enemy }) {
+      show.shoved(enemy.root.position);
+    },
+
     'smoke-bomb'({ x, z, radius }) {
       show.smokeBomb({ x, y: 0, z }, radius);
       playSfx('smoke');

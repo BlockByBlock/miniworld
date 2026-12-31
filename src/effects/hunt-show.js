@@ -190,6 +190,10 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       sparks(middle, 18, 0xffe08a, { speed: 3.8, lift: 3.4, fade: 0xb07820 });
       ring(position, 1.4, GOLD, { life: 0.35 });
     },
+    // Its feet slide over the floor.
+    shoved(position) {
+      smoke(at(position, 0.1), 4, DUST, { size: 0.7, push: 1.6, alpha: 0.4 });
+    },
     // It bursts where the hero stood, and hides everyone who is in it.
     smokeBomb(position, radius) {
       flare(at(position, 0.5), 1.6, 0xfff0c8, { life: 0.2 });

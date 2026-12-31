@@ -620,86 +620,87 @@
         },
         {
           "id": "hop_back", "name": "Hop Back", "icon": "hopBack", "row": 0, "onlyWith": [],
-          "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds, and nothing hurts you until {hopBack.safe} seconds after it.",
+          "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
           "levels": [
-            { "passives": { "hopBack": { "meters": 3, "times": 1.5, "steps": 1, "safe": 0.6, "escape": 7, "smoke": { "radius": 3, "stun": { "seconds": 1.5, "warden": 0.4 } } } } },
-            { "passives": { "hopBack": { "meters": 3.5, "times": 2.2, "safe": 0.9, "escape": 6, "smoke": { "radius": 3, "stun": { "seconds": 2, "warden": 0.6 } } } } }
+            { "passives": { "hopBack": { "meters": 3, "times": 1, "steps": 1, "safe": 0.2, "escape": 18, "smoke": { "radius": 3, "stun": { "seconds": 0.8, "warden": 0.3 }, "slowSeconds": 2 } } } },
+            { "passives": { "hopBack": { "meters": 3.5, "times": 1.5, "safe": 0.3, "escape": 16, "smoke": { "radius": 3, "stun": { "seconds": 1.1, "warden": 0.4 }, "slowSeconds": 2.5 } } } }
           ],
           "versions": [
             {
               "id": "parting_shot", "name": "Parting Shot",
-              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds, and nothing hurts you until {hopBack.safe} seconds after it.",
-              "levels": [{ "passives": { "hopBack": { "times": 5 } } }]
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+              "levels": [{ "passives": { "hopBack": { "times": 3.5 } } }]
             },
             {
               "id": "head_start", "name": "Head Start",
-              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds, and nothing hurts you until {hopBack.safe} seconds after it.",
-              "levels": [{ "passives": { "hopBack": { "steps": 2, "safe": 1.3, "escape": 5, "smoke": { "radius": 4, "stun": { "seconds": 2.8, "warden": 0.8 } } } } }]
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+              "levels": [{ "passives": { "hopBack": { "steps": 2, "safe": 0.4, "escape": 14, "smoke": { "radius": 4, "stun": { "seconds": 1.4, "warden": 0.5 }, "slowSeconds": 3 } } } }]
             }
           ]
         },
         {
           "id": "steady_hands", "name": "Steady Hands", "icon": "steadyHands", "row": 0,
-          "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times.",
+          "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
           "levels": [
-            { "passives": { "steady": { "pct": 0.02, "most": 8 } } },
-            { "passives": { "steady": { "pct": 0.035 } } }
+            { "passives": { "steady": { "pct": 0.03, "most": 5, "push": 1.2, "armorPct": 0.15 } } },
+            { "passives": { "steady": { "pct": 0.05, "push": 1.5 } } }
           ],
           "versions": [
             {
               "id": "like_a_rock", "name": "Like a Rock",
-              "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times, and you take {steady.armorPct%} less damage.",
-              "levels": [{ "passives": { "steady": { "pct": 0.04, "armorPct": 0.21 } } }]
+              "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
+              "levels": [{ "passives": { "steady": { "pct": 0.06, "armorPct": 0.3 } } }]
             },
             {
               "id": "no_limit", "name": "Holding My Breath",
-              "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times.",
-              "levels": [{ "passives": { "steady": { "pct": 0.04, "most": 14 } } }]
+              "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
+              "levels": [{ "passives": { "steady": { "pct": 0.06, "most": 9 } } }]
             }
           ]
         },
         {
           "id": "far_away", "name": "Far Away", "icon": "farAway", "row": 1,
-          "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
-          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 9 } } }, { "passives": { "farAway": { "pct": 0.29 } } }],
+          "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
+          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 9, "slowSeconds": 2 } } }, { "passives": { "farAway": { "pct": 0.29, "slowSeconds": 2.5 } } }],
           "versions": [
             {
               "id": "eagle_eye", "name": "Eagle Eye",
-              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Your shots reach {farAway.reach} metres farther.",
+              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Your shots reach {farAway.reach} metres farther. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
               "levels": [{ "passives": { "farAway": { "pct": 0.36, "reach": 4 } } }]
             },
             {
               "id": "hawk", "name": "Out of Sight",
-              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
+              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
               "levels": [{ "passives": { "farAway": { "pct": 0.5, "at": 10 } } }]
             }
           ]
         },
         {
           "id": "giant_crossbow", "name": "Giant Crossbow", "icon": "giantCrossbow", "row": 1,
-          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {moves.pierce.damage} damage. A Sniper opens the weak spot a step with each, and nothing closes it. Ready again after {skill3.cooldown} seconds.",
+          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {skill3.damage} damage. It hits bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each, and nothing closes it. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
                   "name": "Giant Crossbow", "short": "Giant Bow", "kind": "bigBow", "icon": "giantCrossbow",
                   "color": "#ffd98a", "seconds": 4.2, "bolts": 1, "hastePct": 0.15, "cooldown": 29, "range": 0,
+                  "damage": 60, "toughPct": 1.8, "armorPct": 0.4,
                   "windup": 0.24, "recovery": 0.35, "clip": "Cheer", "clipSpeed": 2.2, "sound": "bow-lands"
                 }
               }
             },
-            { "abilities": { "skill3": { "seconds": 5.1, "cooldown": 24 } } }
+            { "abilities": { "skill3": { "seconds": 5.1, "cooldown": 24, "armorPct": 0.45 } } }
           ],
           "versions": [
             {
               "id": "all_day", "name": "All Day Long",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {moves.pierce.damage} damage. A Sniper opens the weak spot a step with each, and nothing closes it.",
-              "levels": [{ "abilities": { "skill3": { "seconds": 9 } } }]
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {skill3.damage} damage. It hits bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each, and nothing closes it.",
+              "levels": [{ "abilities": { "skill3": { "seconds": 9, "armorPct": 0.5 } } }]
             },
             {
               "id": "three_strings", "name": "Three Strings",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts, for {moves.pierce.damage} damage each. A Sniper opens the weak spot a step with each press, and nothing closes it.",
-              "levels": [{ "abilities": { "skill3": { "bolts": 3, "spreadDegrees": 9 } } }]
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts, for {skill3.damage} damage each. They hit bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each press, and nothing closes it.",
+              "levels": [{ "abilities": { "skill3": { "bolts": 3, "spreadDegrees": 9, "armorPct": 0.5 } } }]
             }
           ]
         },
