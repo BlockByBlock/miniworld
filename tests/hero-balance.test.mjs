@@ -3,17 +3,13 @@ import test from 'node:test';
 
 import { DELVE_STEPS } from '../src/game/delve-route.js';
 import { WORLD_DATA } from '../src/world-data.js';
-import { playAll } from './support/crypt-player.mjs';
+import { BUILDS, playAll } from './support/crypt-player.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
-// Each branch first, with either version of every skill.
-const builds = Object.entries(roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => (
-  [0, 1].map((version) => ({ heroId, plan: { branches, version }, label: `${heroId}/${hero.tree[branches[0]].name}/${version + 1}` })))));
-
 for (const difficulty of ['standard', 'heroic']) {
   test(`every hero can win on ${difficulty} with any branch first, and none is far faster`, async () => {
-    const runs = builds.flatMap((build) => [1, 2].map((seed) => ({ ...build, difficulty, seed })));
+    const runs = BUILDS.flatMap((build) => [1, 2].map((seed) => ({ ...build, difficulty, seed })));
     const times = (await playAll(runs)).map(({ problem, learned, seconds }, index) => {
       const { label, seed } = runs[index];
       assert.equal(problem, undefined, `${label} in crypt ${seed}: ${problem}`);

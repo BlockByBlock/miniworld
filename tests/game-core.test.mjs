@@ -658,6 +658,34 @@ test('a draft from the floor heals the hero, up to full vitality', () => {
   assert.equal(core.drink().reason, 'no-drafts');
 });
 
+test('what someone in a fight sees is what the whole description says', () => {
+  const core = freshCore();
+  enterDungeon(core);
+  let looks = 0;
+  const compare = (roomId) => {
+    const { failed, player, effects, threats, enemies, room } = core.describe();
+    const seen = core.describeFight(roomId);
+    assert.equal(seen.failed, failed);
+    assert.deepEqual(seen.player, { x: player.x, z: player.z, hp: player.hp, maxHp: player.maxHp, drafts: player.drafts });
+    assert.deepEqual([seen.effects.animal, seen.effects.prey], [effects.animal, effects.prey]);
+    assert.deepEqual(seen.threats, threats);
+    const standing = enemies.filter(({ dead, roomId: at }) => !dead && at === (roomId ?? room));
+    assert.deepEqual(seen.standing, standing.map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })));
+    looks += 1;
+  };
+  const { roomId } = core.describe().enemies[0];
+  compare();
+  compare(roomId);
+  // What was seen stays as it was, whatever happens next.
+  const before = core.describeFight();
+  const copy = structuredClone(before);
+  core.moveTo(before.player.x + 1, before.player.z);
+  core.tick(1);
+  assert.deepEqual(before, copy);
+  compare();
+  assert.equal(looks, 3);
+});
+
 test('replaying the same actions produces identical event logs', () => {
   const run = () => {
     const core = freshCore();

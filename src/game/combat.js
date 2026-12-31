@@ -18,7 +18,7 @@ import {
 import { needsTarget } from './heroes.js';
 import { formOf, formsOpen } from './skill-tree.js';
 import {
-  WOUNDS, advanceWound, clearStatuses, exposureOf, wound,
+  WOUNDS, advanceWound, clearStatuses, exposureOf, isWounded, wound,
 } from './statuses.js';
 import { createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
@@ -1441,6 +1441,7 @@ export function createCombat({
     // Nobody bleeds while time stands still.
     if (ultimate.isStopped()) return;
     for (const enemy of listEnemies()) {
+      if (!isWounded(enemy)) continue;
       for (const kind of WOUNDS) {
         const amount = advanceWound(enemy, kind, delta);
         if (amount > 0) damageEnemy(enemy, amount, { source: kind });
