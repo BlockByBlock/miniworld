@@ -4,8 +4,11 @@
 // the test server, so it shares its modules with the game it plays.
 import { createDodger, nextSkill, nextUltimate, worthUsing } from '../../src/game/delve-route.js';
 import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
+import { formOf } from '../../src/game/skill-tree.js';
 import { findWalkPath } from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
+
+const { roster } = WORLD_DATA.heroes;
 
 // The game caps one frame at 50 ms of game time, so this is its largest step.
 const FRAME_MS = 50;
@@ -117,6 +120,13 @@ export async function follow(path) {
   return { ...state, problem };
 }
 
+// The animals a hero can turn into, by the buttons that show them: which one the hero is
+// now, and which are ready.
+const animalsNow = () => [...document.querySelectorAll('[data-form]:not(.is-hidden)')].map((button) => {
+  const word = button.querySelector('strong').textContent;
+  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: word === 'CHANGE' && !button.classList.contains('is-cooling') };
+});
+
 // Fights everyone in the current room, stepping out of most marks on the floor.
 // Says what went wrong, or null.
 export async function fight(dodges) {
@@ -129,7 +139,10 @@ export async function fight(dodges) {
     return known.get(key);
   };
   const { hero } = view({ onlyHere: true });
-  const { abilities } = resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id });
+  const kitAs = (animal) => resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id, animal });
+  let { abilities } = kitAs(null);
+  let animal = null;
+  let changedAt = -Infinity;
   for (let turns = 0; turns < 6000; turns += 1) {
     const state = view({ onlyHere: true });
     if (state.failed) return `the ${hero.id} died in ${state.roomId}`;
@@ -153,6 +166,22 @@ export async function fight(dodges) {
     }
     if (!foe) {
       hold([]);
+      await frames(2);
+      continue;
+    }
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    const animals = animalsNow();
+    const body = animals.find(({ isNow }) => isNow)?.body ?? null;
+    if (body !== animal) {
+      animal = body;
+      ({ abilities } = kitAs(animal));
+    }
+    const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
+    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => isNow || (isReady && (isWorthIt || !formOf(roster[hero.id], other).lasts)));
+    // It may have to wait for the end of a blow.
+    if (best && !best.isNow && turns - changedAt > 15) {
+      changedAt = turns;
+      press(best.key);
       await frames(2);
       continue;
     }
@@ -229,10 +258,8 @@ async function unlock(plan) {
 export const unlockUltimate = (plan) => onScreen(() => unlock(plan));
 
 export async function spendPoints(plan) {
-  const next = () => {
-    const hero = heroNow();
-    return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
-  };
+  const heroOf = () => WORLD_DATA.heroes.roster[heroNow().id];
+  const next = () => nextSkill(heroOf(), heroNow(), plan);
   // Most rooms leave nothing to spend.
   if (!heroNow().screenOpen && next() === null && !nextUltimate(WORLD_DATA.heroes.roster[heroNow().id], heroNow(), plan)) return null;
   return onScreen(async () => {
@@ -243,7 +270,7 @@ export async function spendPoints(plan) {
         const { length } = heroNow().learned;
         // A skill has to be opened first. Either of its two versions has a button of its own.
         const [skillId, version] = entry.split('.');
-        click(`[data-tile="${skillId}"]`);
+        click(heroOf().forms?.[skillId] ? `[data-focus-id="form-${skillId}"]` : `[data-tile="${skillId}"]`);
         click(`[data-${version ? 'version' : 'learn'}="${entry}"]`);
         if (heroNow().learned.slice(length).join() !== entry) throw new Error(`could not learn ${entry}`);
       }
