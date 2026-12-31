@@ -1,12 +1,13 @@
 import { strict as assert } from 'node:assert';
+import { readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  GEAR_KINDS, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+  DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
-import { ITEM_ICONS } from '../src/hud-fx.js';
+import { itemPicture, showItem } from '../src/item-pictures.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import {
   arena, foe, heroes, lost, upTo,
@@ -21,7 +22,7 @@ function clearAll(seed, kit) {
   const enemies = planRun(WORLD_DATA, seed).map(({ id, profileKey, roomId, calledBy = null }) => ({
     id, profileKey, roomId, calledBy, boss: enemyProfiles[profileKey].boss === true, dead: false,
   }));
-  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id]).map(({ id: roomId }) => {
+  return WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id] && id !== WORLD_DATA.bell.roomId).map(({ id: roomId }) => {
     for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
     return { roomId, find: findIn(WORLD_DATA, { seed, roomId, enemies, kit }) };
   });
@@ -45,6 +46,18 @@ test('every cleared room holds one piece, and the first three are one of each', 
     }
   }
   assert.equal(orders.size, 6, 'in any order');
+
+  // The lesson at the bell holds the same poor blade for everyone, and changes no other find.
+  const enemies = planRun(WORLD_DATA, 1).map((spawn) => ({ ...spawn, dead: spawn.roomId === 'hub' }));
+  for (const kit of kits) {
+    const blade = findIn(WORLD_DATA, { seed: 1, roomId: 'hub', enemies, kit });
+    assert.equal(blade.itemId, 'rustedBlade');
+    assert.ok(isOfUse(items.rustedBlade, kit), `${kit.heroId} can use it`);
+    const weapons = Object.entries(items).filter(([itemId, { kind }]) => kind === 'weapon' && itemId !== 'rustedBlade');
+    for (const [itemId, { min }] of weapons) assert.equal(verdictOn({ itemId, value: min }, { gear: { ...emptyGear(), weapon: blade }, drafts: 1 }, items), 'take', `any ${itemId} is better`);
+  }
+  for (const enemy of enemies) if (enemy.roomId === 'westGate') enemy.dead = true;
+  assert.deepEqual(findIn(WORLD_DATA, { seed: 1, roomId: 'westGate', enemies, kit: kits[0] }), clearAll(1, kits[0])[0].find);
 });
 
 test('bosses give up their treasure, and never the poor end of it', () => {
@@ -56,6 +69,34 @@ test('bosses give up their treasure, and never the poor end of it', () => {
     assert.equal(find.itemId, treasure);
     assert.ok(find.value >= min + (max - min) * 0.69, `${treasure} of ${find.value}`);
   }
+});
+
+test('by the shore no room holds anything worse than what the hero wears, and one ordinary room in four holds a treasure', () => {
+  const rarityOf = (piece) => RARITIES.indexOf(items[piece.itemId].rarity);
+  const [ordinary, lucky] = [[], []];
+  for (let seed = 1; seed <= 60; seed += 1) {
+    for (const kit of kits) {
+      const carrier = { gear: emptyGear(), drafts: 0 };
+      const enemies = planRun(WORLD_DATA, seed).map((spawn) => ({ ...spawn, boss: enemyProfiles[spawn.profileKey].boss === true, dead: false }));
+      for (const { id: roomId } of WORLD_DATA.rooms.filter(({ id }) => WORLD_DATA.encounters[id])) {
+        for (const enemy of enemies) if (enemy.roomId === roomId) enemy.dead = true;
+        const context = { seed, roomId, enemies, kit, gear: carrier.gear };
+        const find = findIn(WORLD_DATA, context);
+        if (!find) continue;
+        const worn = carrier.gear[items[find.itemId].kind];
+        const verdict = verdictOn(find, carrier, items);
+        if (WORLD_DATA.roomBranch[roomId] === 'shore') {
+          assert.ok(verdict === 'take' || (verdict === 'ask' && rarityOf(find) >= rarityOf(worn)), `${roomId}: ${JSON.stringify([worn, find])}`);
+          assert.ok(find.value >= items[find.itemId].min && find.value <= items[find.itemId].max && isOfUse(items[find.itemId], kit), JSON.stringify(find));
+          assert.deepEqual(findIn(WORLD_DATA, context), find, 'the same hero finds the same');
+          if (!enemies.some((enemy) => enemy.roomId === roomId && enemy.boss)) (rarityOf(find) >= RARITIES.indexOf('epic') ? lucky : ordinary).push(find);
+        } else assert.deepEqual(findIn(WORLD_DATA, { ...context, gear: undefined }), find, 'gear changes nothing anywhere else');
+        if (verdict === 'take' || (verdict === 'ask' && rarityOf(find) >= rarityOf(worn))) takeUp(carrier, find, items);
+      }
+    }
+  }
+  const share = lucky.length / (lucky.length + ordinary.length);
+  assert.ok(share > 0.18 && share < 0.33, `${share} of the ordinary rooms`);
 });
 
 test('each kind gets better from one part of the run to the next, and pieces differ', () => {
@@ -194,13 +235,40 @@ test("Runner's Flask: a draft makes the hero faster for a while", () => {
   assert.equal(fight.combat.drinkDraft('Draft'), 'hp-full');
   fight.state.playerHp = 20;
   assert.equal(fight.combat.drinkDraft('Draft'), null);
-  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [50, 1, 1.4]);
+  assert.deepEqual([fight.state.playerHp, fight.state.drafts, fight.combat.moveSpeedMult()], [Math.floor(20 + fight.state.playerMaxHp * DRAFT_HEAL_PCT), 1, 1.4]);
   fight.pass(6);
   assert.equal(fight.combat.moveSpeedMult(), 1);
   fight.combat.drinkDraft('Draft');
   assert.equal(fight.combat.drinkDraft('Draft'), 'no-drafts');
 });
 
-test('every item has a picture', () => {
-  for (const itemId of Object.keys(WORLD_DATA.items)) assert.match(ITEM_ICONS[itemId] ?? '', /^<svg/, itemId);
+test('every item has a picture, and those that share one differ in color', () => {
+  const folder = new URL('../public/assets/items/', import.meta.url);
+  const ids = Object.keys(items);
+  assert.deepEqual([...new Set(ids.map((itemId) => itemPicture(itemId).split('/').at(-1)))].sort(), readdirSync(folder).sort());
+  const looks = ids.map((itemId) => itemPicture(itemId) + items[itemId].color);
+  assert.equal(new Set(looks).size, ids.length);
+});
+
+test('a slot keeps its outline until the picture is there, and never shows an old one', (t) => {
+  const made = [];
+  t.after(() => { delete globalThis.Image; });
+  globalThis.Image = class extends EventTarget {
+    complete = false;
+
+    constructor() {
+      super();
+      made.push(this);
+    }
+  };
+  const node = { dataset: {}, innerHTML: '', shown: null, replaceChildren(picture) { this.shown = picture; } };
+  showItem(node, 'tidecutter', 'weapon');
+  assert.match(node.innerHTML, /^<svg/);
+  showItem(node, 'thornGlaive', 'weapon');
+  made[0].dispatchEvent(new Event('load'));
+  assert.equal(node.shown, null, 'that one is gone again');
+  made[1].dispatchEvent(new Event('load'));
+  assert.equal(node.shown.src, '/assets/items/glaive.webp');
+  showItem(node, null, 'weapon');
+  assert.ok(node.innerHTML.startsWith('<svg') && !node.dataset.item);
 });

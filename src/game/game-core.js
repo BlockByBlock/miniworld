@@ -31,7 +31,7 @@ import {
   resolveKit,
 } from './heroes.js';
 import {
-  ULTIMATE_LEVEL, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
+  ULTIMATE_LEVEL, hatchLevel, learnBlock, pointsLeft, pointsSpent, progressOf, skillLevel, ultimateBlock, withoutSkill,
 } from './skill-tree.js';
 import {
   CHAPTERS,
@@ -119,12 +119,12 @@ export function createGameCore({
         maxHp: spawn.maxHp,
         lootDropped: false,
       };
-      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
+      setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe, run));
       return foe;
     });
   }
 
-  // The health and shield an enemy has before difficulty and wing count.
+  // The health and shield an enemy has before it grows with the hero.
   const bodies = new Map();
   function bodyOf({ id }, runSeed) {
     if (!bodies.has(runSeed)) {
@@ -135,19 +135,21 @@ export function createGameCore({
     return bodies.get(runSeed).get(id);
   }
 
-  // Claiming a seal wakes the other wing, and so does a change of difficulty.
+  // For the difficulty and the hero's level. The dead as well, because some of them can
+  // be called again.
   function refreshStrength(run = state) {
-    for (const foe of run.enemies) {
-      if (!foe.dead) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe.roomId, run));
-    }
+    for (const foe of run.enemies) setStrength(foe, bodyOf(foe, run.seed), foeStrength(worldData, foe, run));
   }
 
   function makeState(runSeed = seed) {
     const choice = normalizeHeroChoice(heroes);
     const { maxHp } = resolveKit(heroes, choice);
-    const run = { seed: runSeed, difficulty: 'standard', seals: { west: false, east: false } };
+    const run = { seed: runSeed, difficulty: 'standard', foeLevel: 1 };
     return {
+      // `foeLevel` is the hero's level when they came into the room. Nobody grows in the
+      // middle of a fight.
       ...run,
+      seals: { west: false, east: false },
       mode: 'town',
       // How far the story is: see CHAPTERS.
       chapter: 'crypt',
@@ -159,6 +161,8 @@ export function createGameCore({
       playerMaxHp: maxHp,
       playerBuffTimer: 0,
       ...choice,
+      // The level at which the egg of an ancient animal hatched. See hatchLevel().
+      hatchedAt: null,
       level: 1,
       signatureUnlocked: false,
       companions: [],
@@ -201,6 +205,9 @@ export function createGameCore({
   }
 
   let state = makeState();
+  // Which way the hero looks: along the last step, or at whoever is being hit.
+  let heroTurn = 0;
+  let steering = null;
   let kit = resolveKit(heroes, state);
   // What everything the hero wears adds up to.
   let bonuses = resolveGear(state.gear, items);
@@ -331,6 +338,12 @@ export function createGameCore({
         state.playerX = point.x;
         state.playerZ = point.z;
       },
+      pushHero(dx, dz) {
+        this.moveHero(state.playerX + dx, state.playerZ + dz);
+      },
+      heroTurn: () => heroTurn,
+      turnHero(turn) { heroTurn = turn; },
+      steering: () => steering,
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
@@ -338,6 +351,7 @@ export function createGameCore({
     },
     emit(type, payload) {
       if (type === 'enemy-killed') spawnLoot(payload.enemy);
+      if (type === 'ripped-loose') layDown({ itemId: payload.itemId, value: 0 }, payload.enemy);
       if (type === 'room-cleared') spawnFind(payload.last);
       report(type, payload);
       if (type === 'hero-down') {
@@ -356,7 +370,9 @@ export function createGameCore({
     positionOf: (entity) => (entity === 'hero' ? heroPoint() : entity),
     combat: {
       victimsFor: combat.victimsFor,
+      isCowed: combat.isCowed,
       paceOf: combat.paceOf,
+      restPaceOf: combat.restPaceOf,
       hurt: (victim, amount, { attacker, ...info }) => combat.hurt(victim, amount, { ...info, attacker, from: attacker?.id ?? info.label }),
       hurtFoe: combat.hurtFoe,
       snare: combat.snare,
@@ -383,6 +399,12 @@ export function createGameCore({
 
   // --- internal transitions ----------------------------------------------------
 
+  // Everyone is as strong as the hero deserves, from the moment they walk in.
+  function growFoes() {
+    state.foeLevel = progress().level;
+    refreshStrength();
+  }
+
   function enterDungeon() {
     if (state.mode === 'dungeon') return;
     // Mirrors the rendered trail: the actor always arrives where the journey
@@ -395,6 +417,7 @@ export function createGameCore({
     state.playerZ = z;
     state.currentRoomId = roomId;
     state.currentZoneId = roomId;
+    growFoes();
     state.discoveredRooms = [...new Set([...(state.chapter === 'crypt' ? [] : state.discoveredRooms), roomId])];
     recomputeVisibleZones();
     combat.resetCompanions();
@@ -442,6 +465,7 @@ export function createGameCore({
       record('gate-closed', { corridorId: traversedGate.corridorId, from: state.currentRoomId, to: transition.roomId });
     }
     state.currentRoomId = transition.roomId;
+    growFoes();
     if (!state.discoveredRooms.includes(transition.roomId)) state.discoveredRooms.push(transition.roomId);
     recomputeVisibleZones();
     leftBehind(state.companions, zoneById.get(transition.roomId), (companion) => companion).forEach(placeCompanion);
@@ -457,7 +481,7 @@ export function createGameCore({
 
   // What the room holds for whoever cleared it.
   function spawnFind(enemy) {
-    const find = findIn(worldData, { seed: state.seed, roomId: enemy.roomId, enemies: state.enemies, kit });
+    const find = findIn(worldData, { seed: state.seed, roomId: enemy.roomId, enemies: state.enemies, kit, gear: state.gear });
     if (find) layDown(find, enemy);
   }
 
@@ -545,6 +569,7 @@ export function createGameCore({
       state.started = true;
       state.playerX = point.x;
       state.playerZ = point.z;
+      heroTurn = Math.atan2(dx, dz);
       updateProgression();
       tick(SIM_STEP_SECONDS);
       // Whoever reaches the road home is where they wanted to be.
@@ -618,9 +643,6 @@ export function createGameCore({
     }
     chest.opened = true;
     const summary = applyChestRewards(state, chest);
-    if (summary.kind === 'seal') {
-      refreshStrength();
-    }
     record('chest-opened', { chestId: chest.id, kind: summary.kind, healed: summary.healed });
     return { ok: true, chestId: chest.id, summary };
   }
@@ -648,8 +670,9 @@ export function createGameCore({
     if (!ABILITY_SLOTS.includes(slot)) return { ok: false, reason: 'unknown-action' };
     const ability = combat.abilityFor(slot);
     if (!ability) return { ok: false, reason: 'not-learned' };
+    if (combat.halt(slot)) return { ok: true, action: slot, recovery: 0 };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
-    const chosen = targetId === null ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
+    const chosen = targetId === null || (slot === 'attack' && state.combat.prey) ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
     const target = needsTarget(ability) ? chosen : null;
     const reason = combat.blockReason(slot, target);
     if (reason === 'cooldown') {
@@ -662,6 +685,7 @@ export function createGameCore({
     }
     if (reason) return { ok: false, reason };
     if (ability.rush) rushTo(target);
+    if (target) heroTurn = Math.atan2(target.x - state.playerX, target.z - state.playerZ);
     const recovery = combat.recoveryFor(slot);
     combat.begin(slot);
     combat.release(slot, target);
@@ -673,7 +697,7 @@ export function createGameCore({
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
     if (isRunUnderWay(state) || state.trailTimer > 0) return { ok: false, reason: 'locked-in-dungeon' };
     if (!Object.hasOwn(heroes.roster, heroId)) return { ok: false, reason: 'unknown-hero' };
-    Object.assign(state, normalizeHeroChoice(heroes, { heroId }));
+    Object.assign(state, normalizeHeroChoice(heroes, { heroId }), { hatchedAt: null });
     kit = resolveKit(heroes, state);
     state.playerMaxHp = kit.maxHp;
     state.playerHp = kit.maxHp;
@@ -681,17 +705,31 @@ export function createGameCore({
     return { ok: true, heroId };
   }
 
+  function noteHatching() {
+    state.hatchedAt = hatchLevel(kit.hero, state.learned, { ...progress(), hatchedAt: state.hatchedAt });
+  }
+
   // Learns the next level of a skill. The third one names a version of it, such as
   // 'parry.not_even_close'.
   function learnSkill(entry) {
     if (state.finished || state.failed) return { ok: false, reason: 'run-over' };
-    const reason = learnBlock(kit.hero, { learned: state.learned, points: progress().points }, entry);
+    const reason = learnBlock(kit.hero, { ...progress(), learned: state.learned }, entry);
     if (reason) return { ok: false, reason };
     state.learned = [...state.learned, entry];
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('skill-learned', { skillId: entry });
     return { ok: true, skillId: entry };
+  }
+
+  // Into the animal with this body, or with the same one again back to two feet.
+  function changeForm(body) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    const reason = combat.changeBlock(body);
+    if (reason) return { ok: false, reason };
+    combat.changeForm(body);
+    return { ok: true, form: kit.form?.body ?? null };
   }
 
   // The one ultimate of a run. It costs no points, and stays.
@@ -713,6 +751,7 @@ export function createGameCore({
     if (!canThinkAgain(state)) return { ok: false, reason: 'settled' };
     if (skillLevel(state.learned, skillId) === 0) return { ok: false, reason: 'not-learned' };
     state.learned = withoutSkill(kit.hero, state.learned, skillId);
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('skill-taken-back', { skillId });
@@ -729,6 +768,7 @@ export function createGameCore({
     const reason = bellBlock(state);
     if (reason) return { ok: false, reason };
     state.learned = [];
+    noteHatching();
     kit = resolveKit(heroes, state);
     combat.kitChanged();
     record('bell-rung');
@@ -750,6 +790,7 @@ export function createGameCore({
     state.playerZ = z;
     state.currentRoomId = roomId;
     state.currentZoneId = roomId;
+    growFoes();
     if (!state.discoveredRooms.includes(roomId)) state.discoveredRooms.push(roomId);
     recomputeVisibleZones();
     state.companions.filter(({ down }) => !down).forEach(placeCompanion);
@@ -938,6 +979,8 @@ export function createGameCore({
       throw new TypeError('Invalid checkpoint state');
     }
     restored.pendingTime ??= 0;
+    // Whoever has an ancient animal in an older run has waited long enough.
+    restored.hatchedAt ??= 0;
     if (!Number.isInteger(restored.seed)) throw new TypeError('Invalid checkpoint seed');
     const initial = makeState(restored.seed);
     validateCheckpointShape(restored, {
@@ -948,6 +991,7 @@ export function createGameCore({
       heroId: '',
       learned: [],
       ultimateId: null,
+      hatchedAt: 0,
     });
     if (typeof restored.difficulty !== 'string' || !Object.hasOwn(worldData.difficulties ?? {}, restored.difficulty)) {
       throw new TypeError('Invalid checkpoint difficulty');
@@ -958,11 +1002,12 @@ export function createGameCore({
       || (restored.ultimateId && progress(restored).level < ULTIMATE_LEVEL)) {
       throw new TypeError('Invalid checkpoint hero');
     }
+    restored.hatchedAt = hatchLevel(heroes.roster[choice.heroId], restored.learned, { ...progress(restored), hatchedAt: restored.hatchedAt });
     const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
     const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
-    initial.seals = { ...restored.seals };
+    initial.foeLevel = restored.foeLevel;
     refreshStrength(initial);
     for (const companion of restored.companions) {
       validateCheckpointShape(companion, {
@@ -1078,6 +1123,7 @@ export function createGameCore({
         id: state.heroId,
         learned: [...state.learned],
         ultimateId: state.ultimateId,
+        hatchedAt: state.hatchedAt,
         signatureUnlocked: state.signatureUnlocked,
         ...progress(),
         pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),
@@ -1152,8 +1198,13 @@ export function createGameCore({
     setHero,
     learnSkill,
     takeBackSkill,
+    changeForm,
     unlockUltimate,
     ringBell,
+    // Which way an animal should run that runs by itself: toward a point, or on ahead.
+    steer(x = null, z = null) {
+      steering = x === null ? null : Math.atan2(x - state.playerX, z - state.playerZ);
+    },
     canStand: ({ x, z }) => isTraversable(x, z, DUNGEON_ACTOR_PADDING),
     // test affordance mirroring __cryptTest.clearRoom
     clearRoom(roomId) {

@@ -13,9 +13,13 @@
     "heroClips": "/assets/models/chars/players/hero_clips.glb",
     "mage": "/assets/models/chars/players/mage.glb",
     "barbarian": "/assets/models/chars/players/barbarian.glb",
+    "druid": "/assets/models/chars/players/druid.glb",
     "wolf": "/assets/models/chars/beasts/wolf.glb",
     "bull": "/assets/models/chars/beasts/bull.glb",
     "stag": "/assets/models/chars/beasts/stag.glb",
+    "trex": "/assets/models/chars/beasts/trex.glb",
+    "triceratops": "/assets/models/chars/beasts/triceratops.glb",
+    "stegosaurus": "/assets/models/chars/beasts/stegosaurus.glb",
     "mantaRay": "/assets/models/chars/beasts/sea_manta_ray.glb",
     "shark": "/assets/models/chars/beasts/sea_shark.glb",
     "dolphin": "/assets/models/chars/beasts/sea_dolphin.glb",
@@ -154,7 +158,12 @@
   "items": {
     "healingDraft": {
       "name": "Gravebloom Draft", "kind": "draft", "rarity": "common", "color": "#91cfa7",
-      "description": "Restore 30 vitality."
+      "description": "Restore 35% of your vitality, and of your beasts'."
+    },
+    "rustedBlade": {
+      "name": "Rusted Blade", "kind": "weapon", "rarity": "common", "color": "#b98a6e",
+      "description": "Main attack damage +{value%}.",
+      "effect": "damage", "slots": ["attack"], "min": 0.03, "max": 0.05
     },
     "ossuaryEdge": {
       "name": "Ossuary Edge", "kind": "weapon", "rarity": "uncommon", "color": "#8fc8bd",
@@ -288,6 +297,9 @@
     },
     "guard": {
       "stands": "close", "name": "Burial Guard", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 210, "speed": 1.05, "xp": 10, "loot": "healingDraft", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
+    },
+    "bellKeeper": {
+      "stands": "close", "name": "Bell Keeper", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 150, "speed": 1.05, "xp": 0, "teaches": true, "loot": "healingDraft", "treasure": "rustedBlade", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
     },
     "bulwark": {
       "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
@@ -698,55 +710,55 @@
   "rooms": [
     {"id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": {"minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34}, "openings": {"north": [[-4, 4]]}},
     {"id": "hub", "label": "The Bell Hub", "branch": null, "bounds": {"minX": -14, "maxX": 14, "minZ": -6, "maxZ": 18}, "openings": {"south": [[-4, 4]], "west": [[4, 12], [-6, 0]], "east": [[4, 12], [-6, 0]], "north": [[-4, 4]]}},
-    {"id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16}, "openings": {"east": [[4, 12]], "west": [[4, 12]]}, "strength": 0.85},
-    {"id": "westBurial", "label": "The Ember Nave", "branch": "west", "bounds": {"minX": -58, "maxX": -38, "minZ": 2, "maxZ": 18}, "openings": {"east": [[4, 12]], "north": [[-50, -44]]}, "strength": 1.05, "might": 1.05, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": 6, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -44, "z": 14, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -54, "z": 13, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
-    {"id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0}, "openings": {"south": [[-50, -44]], "east": [[-12, -4]], "north": [[-50, -44]]}, "strength": 1.2, "might": 1.1},
-    {"id": "westCourt", "label": "The Cinder Court", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": -18, "maxZ": 0}, "openings": {"west": [[-12, -4]], "east": [[-6, 0]]}, "strength": 1.2, "might": 1.15, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -30, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -22, "z": -13, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
-    {"id": "slagPit", "label": "The Slag Pit", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -38, "maxZ": -20}, "openings": {"south": [[-50, -44]]}, "strength": 1.2, "might": 1.35, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": -25, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -42, "z": -33, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
-    {"id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": {"minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "east": [[4, 12]]}, "strength": 0.85},
-    {"id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": {"minX": 38, "maxX": 62, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "north": [[52, 58]]}, "strength": 1.05, "might": 1.05},
-    {"id": "eastCistern", "label": "The Cistern", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -16, "maxZ": 0}, "openings": {"south": [[52, 58]], "west": [[-12, -4]], "north": [[50, 56]]}, "strength": 1.2, "might": 1.1, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 48, "z": -3.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 58, "z": -12, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 49, "z": -12.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
-    {"id": "eastCourt", "label": "The Tidal Court", "branch": "east", "bounds": {"minX": 18, "maxX": 38, "minZ": -18, "maxZ": 0}, "openings": {"east": [[-12, -4]], "west": [[-6, 0]]}, "strength": 1.2, "might": 1.15, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 23, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 33, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
-    {"id": "reliquary", "label": "The Reliquary", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -38, "maxZ": -20}, "openings": {"south": [[50, 56]]}, "strength": 1.2, "might": 1.35, "mood": "reliquary"},
-    {"id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -26, "maxZ": -12}, "openings": {"south": [[-4, 4]], "west": [[-26, -20]], "north": [[-4, 4]]}, "strength": 2.2, "might": 1.8},
-    {"id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": {"minX": -36, "maxX": -18, "minZ": -40, "maxZ": -20}, "openings": {"east": [[-26, -20], [-40, -32]]}, "strength": 2.3, "might": 1.9},
-    {"id": "northEcho", "label": "Hall of Echoes", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -46, "maxZ": -32}, "openings": {"west": [[-40, -32]], "south": [[-4, 4]], "east": [[-44, -36]], "north": [[-4, 4]]}, "strength": 2.55, "might": 2, "traps": [{"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": -8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 4}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 0, "z": -42, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
-    {"id": "webCellar", "label": "The Web Cellar", "branch": "north", "bounds": {"minX": 18, "maxX": 36, "minZ": -48, "maxZ": -30}, "openings": {"west": [[-44, -36]]}, "strength": 2.15, "might": 2},
-    {"id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": {"minX": -16, "maxX": 16, "minZ": -70, "maxZ": -50}, "openings": {"south": [[-4, 4]]}, "strength": 2.3, "might": 2, "mood": "warden"},
+    {"id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16}, "openings": {"east": [[4, 12]], "west": [[4, 12]]}},
+    {"id": "westBurial", "label": "The Ember Nave", "branch": "west", "bounds": {"minX": -58, "maxX": -38, "minZ": 2, "maxZ": 18}, "openings": {"east": [[4, 12]], "north": [[-50, -44]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": 6, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -44, "z": 14, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -54, "z": 13, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0}, "openings": {"south": [[-50, -44]], "east": [[-12, -4]], "north": [[-50, -44]]}},
+    {"id": "westCourt", "label": "The Cinder Court", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": -18, "maxZ": 0}, "openings": {"west": [[-12, -4]], "east": [[-6, 0]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -30, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -22, "z": -13, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "slagPit", "label": "The Slag Pit", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -38, "maxZ": -20}, "openings": {"south": [[-50, -44]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": -25, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -42, "z": -33, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": {"minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "east": [[4, 12]]}},
+    {"id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": {"minX": 38, "maxX": 62, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "north": [[52, 58]]}},
+    {"id": "eastCistern", "label": "The Cistern", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -16, "maxZ": 0}, "openings": {"south": [[52, 58]], "west": [[-12, -4]], "north": [[50, 56]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 48, "z": -3.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 58, "z": -12, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 49, "z": -12.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "eastCourt", "label": "The Tidal Court", "branch": "east", "bounds": {"minX": 18, "maxX": 38, "minZ": -18, "maxZ": 0}, "openings": {"east": [[-12, -4]], "west": [[-6, 0]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 23, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 33, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "reliquary", "label": "The Reliquary", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -38, "maxZ": -20}, "openings": {"south": [[50, 56]]}, "mood": "reliquary"},
+    {"id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -26, "maxZ": -12}, "openings": {"south": [[-4, 4]], "west": [[-26, -20]], "north": [[-4, 4]]}},
+    {"id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": {"minX": -36, "maxX": -18, "minZ": -40, "maxZ": -20}, "openings": {"east": [[-26, -20], [-40, -32]]}},
+    {"id": "northEcho", "label": "Hall of Echoes", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -46, "maxZ": -32}, "openings": {"west": [[-40, -32]], "south": [[-4, 4]], "east": [[-44, -36]], "north": [[-4, 4]]}, "traps": [{"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": -8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 4}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 0, "z": -42, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "webCellar", "label": "The Web Cellar", "branch": "north", "bounds": {"minX": 18, "maxX": 36, "minZ": -48, "maxZ": -30}, "openings": {"west": [[-44, -36]]}},
+    {"id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": {"minX": -16, "maxX": 16, "minZ": -70, "maxZ": -50}, "openings": {"south": [[-4, 4]]}, "mood": "warden"},
     {"id": "forestEdge", "label": "The Gloamwood", "branch": "forest", "bounds": {"minX": -10, "maxX": 10, "minZ": -116, "maxZ": -102}, "openings": {"north": [[-4, 4]]}, "region": "forest", "mood": "forest"},
-    {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "strength": 2.95, "might": 2.4, "region": "forest", "mood": "forest"},
-    {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "strength": 3, "might": 2.45, "region": "forest", "mood": "camp"},
-    {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "strength": 2.6, "might": 2.2, "region": "forest", "mood": "stones"},
+    {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "region": "forest", "mood": "forest"},
+    {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "region": "forest", "mood": "camp"},
+    {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "region": "forest", "mood": "stones"},
     {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"},
     {"id": "shoreLanding", "label": "The Coast Road", "branch": "shore", "bounds": {"minX": 18, "maxX": 38, "minZ": -228, "maxZ": -212}, "openings": {"west": [[-224, -216]]}, "region": "shore", "mood": "shore"},
-    {"id": "shoreDunes", "label": "Whispering Dunes", "branch": "shore", "bounds": {"minX": -14, "maxX": 12, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-224, -216]], "west": [[-225, -217]]}, "strength": 3.7, "might": 3.05, "region": "shore", "mood": "shore"},
-    {"id": "shoreFlats", "label": "Kelp Flats", "branch": "shore", "bounds": {"minX": -46, "maxX": -20, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-225, -217]], "north": [[-37, -29]]}, "strength": 3.95, "might": 3.1, "region": "shore", "mood": "shore"},
-    {"id": "shorePools", "label": "The Tide Pools", "branch": "shore", "bounds": {"minX": -46, "maxX": -18, "minZ": -260, "maxZ": -238}, "openings": {"south": [[-37, -29]], "west": [[-253, -245]], "east": [[-253, -245]]}, "strength": 3.95, "might": 3.2, "region": "shore", "mood": "pools", "traps": [
+    {"id": "shoreDunes", "label": "Whispering Dunes", "branch": "shore", "bounds": {"minX": -14, "maxX": 12, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-224, -216]], "west": [[-225, -217]]}, "region": "shore", "mood": "shore"},
+    {"id": "shoreFlats", "label": "Kelp Flats", "branch": "shore", "bounds": {"minX": -46, "maxX": -20, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-225, -217]], "north": [[-37, -29]]}, "region": "shore", "mood": "shore"},
+    {"id": "shorePools", "label": "The Tide Pools", "branch": "shore", "bounds": {"minX": -46, "maxX": -18, "minZ": -260, "maxZ": -238}, "openings": {"south": [[-37, -29]], "west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "pools", "traps": [
       {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -41, "z": -244, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3},
       {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -24, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5},
       {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -39, "z": -255.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}
     ]},
-    {"id": "shoreBurrow", "label": "Barnacle's Burrow", "branch": "shore", "bounds": {"minX": -72, "maxX": -52, "minZ": -259, "maxZ": -239}, "openings": {"east": [[-253, -245]]}, "strength": 3.25, "might": 2.85, "region": "shore", "mood": "pools"},
-    {"id": "shoreCamp", "label": "The Wreckers' Camp", "branch": "shore", "bounds": {"minX": -12, "maxX": 14, "minZ": -262, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "strength": 3.1, "might": 2.75, "region": "shore", "mood": "wreckers"},
-    {"id": "shoreGrove", "label": "Lantern Palms", "branch": "shore", "bounds": {"minX": 20, "maxX": 44, "minZ": -260, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "strength": 4.25, "might": 3.35, "region": "shore", "mood": "wreckers"},
-    {"id": "shoreHarbor", "label": "The Old Harbor", "branch": "shore", "bounds": {"minX": 50, "maxX": 80, "minZ": -264, "maxZ": -238}, "openings": {"west": [[-253, -245]], "south": [[62, 68]], "north": [[70, 78]]}, "strength": 3.4, "might": 3, "region": "shore", "mood": "harbor", "traps": [
+    {"id": "shoreBurrow", "label": "Barnacle's Burrow", "branch": "shore", "bounds": {"minX": -72, "maxX": -52, "minZ": -259, "maxZ": -239}, "openings": {"east": [[-253, -245]]}, "region": "shore", "mood": "pools"},
+    {"id": "shoreCamp", "label": "The Wreckers' Camp", "branch": "shore", "bounds": {"minX": -12, "maxX": 14, "minZ": -262, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreGrove", "label": "Lantern Palms", "branch": "shore", "bounds": {"minX": 20, "maxX": 44, "minZ": -260, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreHarbor", "label": "The Old Harbor", "branch": "shore", "bounds": {"minX": 50, "maxX": 80, "minZ": -264, "maxZ": -238}, "openings": {"west": [[-253, -245]], "south": [[62, 68]], "north": [[70, 78]]}, "region": "shore", "mood": "harbor", "traps": [
       {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 55, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6},
       {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 75, "z": -243.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}
     ]},
-    {"id": "shorePowder", "label": "The Powder Store", "branch": "shore", "bounds": {"minX": 55, "maxX": 75, "minZ": -232, "maxZ": -212}, "openings": {"north": [[62, 68]]}, "strength": 3.5, "might": 3.05, "region": "shore", "mood": "wreckers"},
-    {"id": "shoreGraveyard", "label": "The Ships' Graveyard", "branch": "shore", "bounds": {"minX": 52, "maxX": 80, "minZ": -306, "maxZ": -284}, "openings": {"south": [[70, 78]], "east": [[-299, -291]], "west": [[-299, -291]]}, "strength": 4.65, "might": 3.65, "region": "shore", "mood": "drowned"},
-    {"id": "shoreReef", "label": "The Widow's Reef", "branch": "shore", "bounds": {"minX": 86, "maxX": 106, "minZ": -305, "maxZ": -285}, "openings": {"west": [[-299, -291]]}, "strength": 3.8, "might": 3.2, "region": "shore", "mood": "drowned"},
-    {"id": "shoreHold", "label": "The Broken Hold", "branch": "shore", "bounds": {"minX": 24, "maxX": 46, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "strength": 4.8, "might": 3.7, "region": "shore", "mood": "drowned"},
-    {"id": "shoreAnchors", "label": "Field of Anchors", "branch": "shore", "bounds": {"minX": -6, "maxX": 18, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "strength": 5, "might": 3.9, "region": "shore", "mood": "drowned"},
-    {"id": "shoreWreck", "label": "The Captain's Wreck", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "strength": 3.95, "might": 3.3, "region": "shore", "mood": "wreck"},
+    {"id": "shorePowder", "label": "The Powder Store", "branch": "shore", "bounds": {"minX": 55, "maxX": 75, "minZ": -232, "maxZ": -212}, "openings": {"north": [[62, 68]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreGraveyard", "label": "The Ships' Graveyard", "branch": "shore", "bounds": {"minX": 52, "maxX": 80, "minZ": -306, "maxZ": -284}, "openings": {"south": [[70, 78]], "east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreReef", "label": "The Widow's Reef", "branch": "shore", "bounds": {"minX": 86, "maxX": 106, "minZ": -305, "maxZ": -285}, "openings": {"west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreHold", "label": "The Broken Hold", "branch": "shore", "bounds": {"minX": 24, "maxX": 46, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreAnchors", "label": "Field of Anchors", "branch": "shore", "bounds": {"minX": -6, "maxX": 18, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreWreck", "label": "The Captain's Wreck", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "region": "shore", "mood": "wreck"},
     {"id": "shoreRoad", "label": "The Cliff Path Home", "branch": "shore", "bounds": {"minX": -74, "maxX": -52, "minZ": -304, "maxZ": -288}, "openings": {"east": [[-300, -292]]}, "region": "shore", "mood": "dawn"},
     {"id": "ravenRoad", "label": "The Road to Ravenrest", "branch": "ravenrest", "bounds": {"minX": -10, "maxX": 10, "minZ": -352, "maxZ": -336}, "openings": {"north": [[-4, 4]]}, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenGate", "label": "Behind the Broken Gate", "branch": "ravenrest", "bounds": {"minX": -13, "maxX": 13, "minZ": -378, "maxZ": -357}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "east": [[-371, -363]]}, "strength": 6.15, "might": 4.8, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenYard", "label": "Rowan's Archery Yard", "branch": "ravenrest", "bounds": {"minX": 18, "maxX": 42, "minZ": -379, "maxZ": -357}, "openings": {"west": [[-371, -363]]}, "strength": 6.3, "might": 4.85, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenStreet", "label": "Hearth Street", "branch": "ravenrest", "bounds": {"minX": -14, "maxX": 14, "minZ": -408, "maxZ": -383}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "west": [[-399, -391]], "east": [[-399, -391]]}, "strength": 6.55, "might": 5.05, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenMarket", "label": "The Buried Market", "branch": "ravenrest", "bounds": {"minX": -43, "maxX": -19, "minZ": -406, "maxZ": -384}, "openings": {"east": [[-399, -391]]}, "strength": 6.65, "might": 5.15, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenForge", "label": "Vale's Forge", "branch": "ravenrest", "bounds": {"minX": 19, "maxX": 42, "minZ": -406, "maxZ": -384}, "openings": {"west": [[-399, -391]]}, "strength": 6.8, "might": 5.25, "region": "ravenrest", "mood": "fallen"},
-    {"id": "ravenSquare", "label": "The Well Square", "branch": "ravenrest", "bounds": {"minX": -18, "maxX": 18, "minZ": -442, "maxZ": -413}, "openings": {"south": [[-4, 4]]}, "strength": 5.3, "might": 3.65, "region": "ravenrest", "mood": "risen"}
+    {"id": "ravenGate", "label": "Behind the Broken Gate", "branch": "ravenrest", "bounds": {"minX": -13, "maxX": 13, "minZ": -378, "maxZ": -357}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "east": [[-371, -363]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenYard", "label": "Rowan's Archery Yard", "branch": "ravenrest", "bounds": {"minX": 18, "maxX": 42, "minZ": -379, "maxZ": -357}, "openings": {"west": [[-371, -363]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenStreet", "label": "Hearth Street", "branch": "ravenrest", "bounds": {"minX": -14, "maxX": 14, "minZ": -408, "maxZ": -383}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "west": [[-399, -391]], "east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenMarket", "label": "The Buried Market", "branch": "ravenrest", "bounds": {"minX": -43, "maxX": -19, "minZ": -406, "maxZ": -384}, "openings": {"east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenForge", "label": "Vale's Forge", "branch": "ravenrest", "bounds": {"minX": 19, "maxX": 42, "minZ": -406, "maxZ": -384}, "openings": {"west": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenSquare", "label": "The Well Square", "branch": "ravenrest", "bounds": {"minX": -18, "maxX": 18, "minZ": -442, "maxZ": -413}, "openings": {"south": [[-4, 4]]}, "strength": 9.3, "might": 5.5, "region": "ravenrest", "mood": "risen"}
   ],
   "corridors": [
     {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
@@ -794,6 +806,9 @@
     {"id": "raven-square", "connects": ["ravenStreet", "ravenSquare"], "bounds": {"minX": -4, "maxX": 4, "minZ": -413, "maxZ": -408}, "needs": "everyone-safe"}
   ],
   "encounters": {
+    "hub": [
+      { "name": "The first lesson", "foes": [["bellKeeper", 0, 2.4]] }
+    ],
     "westGate": [
       { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },
       { "name": "Ringer and blades", "foes": [["pulser", -5.5, 0], ["guard", -2, -3], ["rusher", -2, 3], ["rusher", -4.5, 4], ["husk", 0, 0]] },
@@ -1054,9 +1069,9 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +75% health and +50% damage, and give +50% experience.",
-      "enemyHpMult": 1.75,
-      "enemyDamageMult": 1.5,
+      "description": "Enemies gain +15% health and +15% damage, and give +50% experience.",
+      "enemyHpMult": 1.15,
+      "enemyDamageMult": 1.15,
       "xpMult": 1.5
     }
   },
@@ -1067,7 +1082,7 @@
       966, 1020, 1075, 1131, 1188, 1250
     ],
     "growth": { "vitality": 0.04, "damage": 0.04 },
-    "charge": { "foe": 0.22, "tough": 0.4, "boss": 1.5, "hurt": 0.3 },
+    "charge": { "foe": 0.06, "tough": 0.11, "boss": 0.35, "hurt": 0.08 },
     "pointsPerLevel": 2,
     "heal": {
       "name": "Heal",
@@ -1700,18 +1715,18 @@
               "light": { "pct": 0.11, "layers": 1 },
               "moves": {
                 "swing1": {
-                  "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
-                  "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+                  "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
+                  "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
                   "sound": "sword", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
                 },
                 "swing2": {
-                  "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
-                  "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+                  "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
+                  "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
                   "sound": "sword", "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
                 },
                 "pillar": {
                   "at": 3, "name": "Pillar of Light", "short": "Pillar", "kind": "pillar", "icon": "pillar", "color": "#fff0a8",
-                  "damage": 32, "wardenDamage": 23, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
+                  "damage": 40, "wardenDamage": 29, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
                   "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
                 }
               }
@@ -1858,20 +1873,20 @@
                       "moves": {
                         "hammer": {
                           "at": 4, "name": "Hammer of Light", "short": "Hammer", "kind": "hammer", "icon": "lightHammer",
-                          "color": "#ffe08a", "damage": 12, "wardenDamage": 8, "length": 13, "width": 2.6, "cooldown": 0.75,
+                          "color": "#ffe08a", "damage": 15, "wardenDamage": 10, "length": 13, "width": 2.6, "cooldown": 0.75,
                           "range": 10, "windup": 0.24, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3,
                           "sound": "light-hammer"
                         }
                       }
                     }
                   },
-                  { "style": { "moves": { "hammer": { "damage": 19, "wardenDamage": 13 } } } }
+                  { "style": { "moves": { "hammer": { "damage": 24, "wardenDamage": 16 } } } }
                 ],
                 "versions": [
                   {
                     "id": "giants_hammer", "name": "A Giant's Hammer",
                     "text": "After the pillar you throw a hammer of light, {moves.hammer.width} metres wide. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time.",
-                    "levels": [{ "style": { "moves": { "hammer": { "damage": 28, "wardenDamage": 20, "width": 5 } } } }]
+                    "levels": [{ "style": { "moves": { "hammer": { "damage": 35, "wardenDamage": 25, "width": 5 } } } }]
                   },
                   {
                     "id": "thunder_hammer", "name": "Thunder Hammer",
@@ -1879,7 +1894,7 @@
                     "levels": [
                       {
                         "style": {
-                          "moves": { "hammer": { "damage": 25, "wardenDamage": 18, "stun": { "seconds": 0.9, "warden": 0.26 } } }
+                          "moves": { "hammer": { "damage": 31, "wardenDamage": 22, "stun": { "seconds": 0.9, "warden": 0.26 } } }
                         }
                       }
                     ]
@@ -4458,6 +4473,673 @@
                 ]
               }
             ]
+          }
+        ]
+      },
+      "druid": {
+        "name": "Druid",
+        "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
+        "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
+        "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
+        "forms": {
+          "wolf": {
+            "name": "Wolf", "assetKey": "wolf", "height": 1.5,
+            "colors": { "Main": "#3a5a2e", "Main_Light": "#d6dca0" },
+            "clips": {
+              "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack", "leap": "Gallop"
+            },
+            "stride": 4.9
+          },
+          "raptor": {
+            "name": "Raptor", "assetKey": "raptor", "height": 2.1,
+            "colors": { "LightBrown": "#d6dca0", "Brown": "#3f6a30" },
+            "clips": {
+              "idle": "Velociraptor_Idle", "run": "Velociraptor_Run", "hit": "Velociraptor_Idle",
+              "attack": "Velociraptor_Attack", "leap": "Velociraptor_Jump"
+            },
+            "stride": 5.5
+          },
+          "trex": {
+            "name": "T. rex", "assetKey": "trex", "height": 3.2,
+            "colors": { "Green": "#4c7038", "LightGreen": "#d6dca0" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
+            "contact": 0.48, "stride": 5.6
+          },
+          "bull": {
+            "name": "Bull", "assetKey": "bull", "height": 1.9,
+            "colors": {
+              "Main": "#4a6a35", "Main_Light": "#93ab62", "Muzzle": "#7a5a40", "Horns": "#f4ecd0", "Hooves": "#caa060"
+            },
+            "clips": {
+              "idle": "Idle", "run": "Gallop", "hit": "Idle_HitReact_Left", "attack": "Attack_Headbutt",
+              "leap": "Gallop"
+            },
+            "contact": 0.55, "stride": 4.5
+          },
+          "triceratops": {
+            "name": "Triceratops", "assetKey": "triceratops", "height": 2.9,
+            "colors": { "Purple": "#557540", "LightBrown": "#d6dca0", "Brown": "#f4ecd0" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Run" },
+            "contact": 0.46, "stride": 3
+          },
+          "stegosaurus": {
+            "name": "Stegosaurus", "assetKey": "stegosaurus", "height": 3.1,
+            "colors": { "DarkBrown": "#4c7038", "LightBrown": "#d6dca0", "Brown": "#c8662c" },
+            "clips": { "idle": "Idle", "run": "Run", "hit": "Idle", "attack": "Attack", "leap": "Attack" },
+            "contact": 0.8, "stride": 3.5
+          }
+        },
+        "abilities": {
+          "attack": {
+            "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+            "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+            "clipSpeed": 2.9, "description": "A thorn from range, {damage} damage each.", "damage": 22,
+            "wardenDamage": 13
+          },
+          "interrupt": {
+            "name": "Entangle", "kind": "burst", "icon": "entangle", "color": "#8fdc4a",
+            "description": "Roots shoot up all around you. They deal {damage} damage to everyone near you, stop their spells, stun them for {stun.seconds} second, and hold them for {pin.seconds}.",
+            "damage": 18, "wardenDamage": 12, "radius": 6.5, "cooldown": 9, "range": 0, "interrupts": true,
+            "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3.5, "warden": 1 }, "windup": 0.36,
+            "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
+          },
+          "heal": {
+            "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
+            "at": "hero",
+            "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
+            "damage": 5, "wardenDamage": 4, "healPct": 0.035, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
+            "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
+            "clipSpeed": 2.4, "sound": "grove"
+          },
+          "signature": {
+            "name": "Thorn Hedge", "short": "Hedge", "kind": "zone", "icon": "thornHedge", "color": "#f0606a",
+            "at": "hero",
+            "description": "A hedge of thorns shoots up around you for {seconds} seconds. Whoever wants to reach you has to come through: it holds them for {snags.seconds} seconds, and tears at them for {damage/s} damage each second.",
+            "damage": 14, "wardenDamage": 9, "snags": { "seconds": 1.6, "warden": 0.4 }, "slowSeconds": 0.7,
+            "inner": 3.4, "radius": 5.2, "seconds": 9, "every": 0.4, "cooldown": 16, "range": 0, "windup": 0.3,
+            "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "hedge"
+          }
+        },
+        "style": {
+          "name": "Wild Magic",
+          "text": "Thorn, thorn, and brambles. A thorn hits for {moves.thorn1.damage} damage, and the brambles everyone around your enemy for {moves.brambles.damage}. With one skill point you can turn into an animal.",
+          "moves": {
+            "thorn1": {
+              "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+              "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+            },
+            "thorn2": {
+              "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+              "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+              "clipSpeed": 2.9, "damage": 22, "wardenDamage": 14
+            },
+            "brambles": {
+              "at": 3, "name": "Brambles", "kind": "blast", "icon": "brambles", "color": "#c08af0", "cooldown": 0.7,
+              "range": 8.5, "windup": 0.24, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.8,
+              "damage": 34, "wardenDamage": 22, "radius": 2.8, "sound": "brambles"
+            }
+          }
+        },
+        "tree": [
+          {
+            "name": "Nature",
+            "style": {
+              "name": "Nature",
+              "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
+              "moves": {
+                "thorn1": {
+                  "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 61, "wardenDamage": 40
+                },
+                "thorn2": {
+                  "at": 2, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
+                  "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+                  "clipSpeed": 2.9, "damage": 61, "wardenDamage": 40
+                },
+                "crush": {
+                  "at": 3, "name": "Crushing Roots", "short": "Roots", "kind": "crush", "icon": "crushingRoots",
+                  "color": "#e0b070", "damage": 122, "wardenDamage": 80, "interrupts": true, "radius": 3.2,
+                  "pin": { "seconds": 1.5, "warden": 0.4 }, "healPct": 0.08, "cooldown": 0.75, "range": 9,
+                  "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
+                }
+              }
+            },
+            "ultimate": {
+              "id": "forestWrath", "name": "Wrath of the Forest", "icon": "forestWrath", "color": "#7fe08a",
+              "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1, "count": 6,
+              "every": 1, "again": { "after": 1, "pct": 0.3 }, "stun": { "seconds": 1.2, "warden": 0.3 },
+              "lifestealPct": 0.12,
+              "description": "Giant roots burst out of the floor and crush everyone for {count} seconds, until thorns burst out of every root. What they lose heals you. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+            },
+            "skills": [
+              {
+                "id": "quick_change", "name": "Quick Change", "icon": "quickChange", "row": 0,
+                "text": "You can change your body again after {quickChange.wait} seconds instead of 3.",
+                "levels": [
+                  { "passives": { "quickChange": { "wait": 2.2 } } },
+                  { "passives": { "quickChange": { "wait": 1.5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "heartbeat", "name": "In a Heartbeat",
+                    "text": "You can change your body again after only {quickChange.wait} seconds.",
+                    "levels": [{ "passives": { "quickChange": { "wait": 0.5 } } }]
+                  },
+                  {
+                    "id": "head_start", "name": "Head Start",
+                    "text": "You can change your body again after {quickChange.wait} seconds. For {quickChange.opener.seconds} seconds after every change you hit {quickChange.opener.pct%} harder.",
+                    "levels": [{ "passives": { "quickChange": { "opener": { "pct": 0.3, "seconds": 3 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "parting_roots", "name": "Parting Roots", "icon": "partingRoots", "row": 0,
+                "text": "When a human turns into an animal, roots hold everyone within {partingRoots.radius} metres for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                "levels": [
+                  {
+                    "passives": { "partingRoots": { "radius": 5, "wait": 8, "pin": { "seconds": 1.5, "warden": 0.5 } } }
+                  },
+                  {
+                    "passives": { "partingRoots": { "radius": 6, "pin": { "seconds": 2.2, "warden": 0.7 } } }
+                  }
+                ],
+                "versions": [
+                  {
+                    "id": "whole_forest", "name": "The Whole Forest",
+                    "text": "When a human turns into an animal, roots hold everyone within {partingRoots.radius} metres for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                    "levels": [
+                      {
+                        "passives": { "partingRoots": { "radius": 11, "pin": { "seconds": 3, "warden": 1 } } }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "hard_goodbye", "name": "Hard Goodbye",
+                    "text": "When a human turns into an animal, roots crush everyone within {partingRoots.radius} metres for {partingRoots.blow.damage} damage and hold them for {partingRoots.pin.seconds} seconds. That works every {partingRoots.wait} seconds.",
+                    "levels": [{ "passives": { "partingRoots": { "blow": { "damage": 55, "wardenDamage": 36 } } } }]
+                  }
+                ]
+              },
+              {
+                "id": "thick_skinned", "name": "Thick-skinned", "icon": "thickSkinned", "row": 0,
+                "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                "levels": [
+                  { "passives": { "thickSkinned": { "armorPct": 0.15, "seconds": 4 } } },
+                  { "passives": { "thickSkinned": { "armorPct": 0.25, "seconds": 5 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "second_hide", "name": "Second Hide",
+                    "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                    "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.3, "seconds": 12 } } }]
+                  },
+                  {
+                    "id": "hard_as_horn", "name": "Hard as Horn",
+                    "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+                    "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.45 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "held_tight", "name": "Held Tight", "icon": "heldTight", "row": 1,
+                "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
+                "levels": [
+                  { "passives": { "heldTight": { "pct": 0.25 } } },
+                  { "passives": { "heldTight": { "pct": 0.4 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "strangled", "name": "Strangled",
+                    "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in.",
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.7 } } }]
+                  },
+                  {
+                    "id": "still_sore", "name": "Still Sore",
+                    "text": "Enemies held by roots or thorns take {heldTight.pct%} more damage from you, whichever body you are in, and for {heldTight.after} seconds after they get free.",
+                    "levels": [{ "passives": { "heldTight": { "pct": 0.5, "after": 4 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "seedlings", "name": "Seedlings", "icon": "seedlings", "row": 1,
+                "text": "A flower grows where an enemy falls. Walk over it to get back {seedlings.healPct%} of your vitality. It wilts after {seedlings.seconds} seconds.",
+                "levels": [
+                  { "passives": { "seedlings": { "healPct": 0.04, "seconds": 12 } } },
+                  { "passives": { "seedlings": { "healPct": 0.06 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "big_bloom", "name": "Big Bloom",
+                    "text": "A great flower grows where an enemy falls. Walk over it to get back {seedlings.healPct%} of your vitality. It wilts after {seedlings.seconds} seconds.",
+                    "levels": [{ "passives": { "seedlings": { "healPct": 0.1, "seconds": 20 } } }]
+                  },
+                  {
+                    "id": "on_the_wind", "name": "On the Wind",
+                    "text": "A flower grows where an enemy falls, and flies to you as soon as you are hurt. It gives you back {seedlings.healPct%} of your vitality.",
+                    "levels": [{ "passives": { "seedlings": { "healPct": 0.07, "reach": 40 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "in_bloom", "name": "In Bloom", "icon": "inBloom", "row": 1,
+                "text": "Your Healing Grove reaches {heal.radius} metres, and gives you back {heal.healPct/s%} of your vitality each second.",
+                "levels": [
+                  { "abilities": { "heal": { "radius": 5.2, "healPct": 0.044 } } },
+                  { "abilities": { "heal": { "radius": 6, "healPct": 0.053 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "great_garden", "name": "The Great Garden",
+                    "text": "Your Healing Grove reaches {heal.radius} metres, stays for {heal.seconds} seconds, and gives you back {heal.healPct/s%} of your vitality each second.",
+                    "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
+                  },
+                  {
+                    "id": "walking_garden", "name": "Walking Garden",
+                    "text": "Your Healing Grove reaches {heal.radius} metres, moves along with you, and gives you back {heal.healPct/s%} of your vitality each second.",
+                    "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.057 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "deep_reserves", "name": "Deep Reserves", "icon": "deepReserves", "row": 2,
+                "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less after {deepReserves.fills} seconds. It fades over {deepReserves.lasts} seconds.",
+                "levels": [
+                  { "passives": { "deepReserves": { "armorPct": 0.2, "fills": 10, "lasts": 10 } } },
+                  { "passives": { "deepReserves": { "armorPct": 0.3 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "long_winter", "name": "Long Winter",
+                    "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less after {deepReserves.fills} seconds. It fades very slowly, over {deepReserves.lasts} seconds.",
+                    "levels": [{ "passives": { "deepReserves": { "armorPct": 0.35, "lasts": 25 } } }]
+                  },
+                  {
+                    "id": "full_store", "name": "Full Store",
+                    "text": "The longer you were an animal, the less damage you take as a human: up to {deepReserves.armorPct%} less, after only {deepReserves.fills} seconds. It fades over {deepReserves.lasts} seconds.",
+                    "levels": [{ "passives": { "deepReserves": { "armorPct": 0.45, "fills": 5 } } }]
+                  }
+                ]
+              },
+              {
+                "id": "evergreen", "name": "Evergreen", "icon": "evergreen", "row": 2,
+                "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+                "levels": [
+                  { "passives": { "evergreen": { "seconds": 2, "healPct": 0.25 } } },
+                  { "passives": { "evergreen": { "healPct": 0.4 } } }
+                ],
+                "versions": [
+                  {
+                    "id": "old_growth", "name": "Old Growth",
+                    "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+                    "levels": [{ "passives": { "evergreen": { "healPct": 0.8 } } }]
+                  },
+                  {
+                    "id": "spring_storm", "name": "Spring Storm",
+                    "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality, and brambles burst out around you for {evergreen.burst.damage} damage and hold everyone there.",
+                    "levels": [
+                      {
+                        "passives": {
+                          "evergreen": {
+                            "healPct": 0.5,
+                            "burst": {
+                              "damage": 117, "wardenDamage": 78, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Predator",
+            "great": {
+              "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
+              "style": {
+                "name": "T. rex",
+                "text": "Big Bite, Devour. A Big Bite tears a huge piece out of one enemy, for {moves.chomp.damage} damage. Devour swallows an ordinary enemy whole, and keeps you a T. rex {moves.devour.seconds} seconds longer, up to 18 in all. Champions and bosses take a huge bite instead, for {moves.devour.wardenDamage} damage.",
+                "moves": {
+                  "chomp": {
+                    "at": 1, "name": "Big Bite", "short": "Bite", "kind": "melee", "icon": "bigBite",
+                    "color": "#ff9a5a", "cooldown": 0.7, "range": 5, "windup": 0.3, "recovery": 0.62, "clip": "attack",
+                    "clipSpeed": 1.4, "sound": "wolf-bite", "damage": 127, "wardenDamage": 21
+                  },
+                  "devour": {
+                    "at": 2, "name": "Devour", "kind": "devour", "icon": "rexDevour", "color": "#ff7a5a",
+                    "wardenDamage": 37, "seconds": 0.5, "cooldown": 0.9, "range": 6, "windup": 0.3, "recovery": 0.85,
+                    "clip": "attack", "clipSpeed": 1, "sound": "devour"
+                  }
+                }
+              },
+              "abilities": {
+                "interrupt": {
+                  "name": "King's Roar", "short": "Roar", "kind": "cry", "icon": "rexRoar", "color": "#ffc27a",
+                  "description": "Your roar stuns the whole room for {stun.seconds} seconds, stops every spell, and breaks all shields. For {sunder.seconds} seconds everyone takes {sunder.pct%} more damage. Your next bite is critical, and hits {crit} times as hard.",
+                  "radius": 40, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.6 },
+                  "sunder": { "pct": 0.3, "seconds": 6, "warden": 6 }, "crit": 2, "cooldown": 9, "range": 0,
+                  "windup": 0.24, "recovery": 0.7, "clip": "attack", "clipSpeed": 0.9, "sound": "rex-roar"
+                }
+              },
+              "traits": [
+                {
+                  "name": "Too Big to Stop", "icon": "tooBig",
+                  "text": "Nothing can stun, slow, or push you, or stop your skills.", "passives": { "tooBig": true }
+                },
+                {
+                  "name": "Apex Predator", "icon": "apexPredator",
+                  "text": "Your bites deal {apexPredator.pct%} more damage to bosses.",
+                  "passives": { "apexPredator": { "pct": 0.25 } }
+                },
+                {
+                  "name": "Staredown", "icon": "staredown",
+                  "text": "Bosses that face you wait {staredown.pct%} longer between their attacks.",
+                  "passives": { "staredown": { "pct": 0.8 } }
+                }
+              ]
+            },
+            "forms": [
+              {
+                "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
+                "abilities": {
+                  "interrupt": {
+                    "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
+                    "description": "You leap at an enemy, bite it {flurry.count} times for {damage} damage each, stun it for {stun.seconds} seconds, and stop its spells. The less health it has left, the harder you bite, up to {woundedPct%} more.",
+                    "damage": 16, "wardenDamage": 11, "woundedPct": 1.5, "interrupts": true, "rush": true,
+                    "stun": { "seconds": 1.5, "warden": 0.3 }, "flurry": { "count": 4, "every": 0.12 }, "cooldown": 9,
+                    "range": 8, "windup": 0.2, "recovery": 0.6, "clip": "attack", "clipSpeed": 1.6, "sound": "fangs"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Alpha", "icon": "alphaWolf",
+                    "text": "For every enemy in the room you hit {alphaWolf.damagePct%} harder and take {alphaWolf.armorPct%} less damage. No more than {alphaWolf.most} count.",
+                    "passives": { "alphaWolf": { "damagePct": 0.1, "armorPct": 0.1, "most": 6 } }
+                  },
+                  {
+                    "name": "Hunger", "icon": "hunger",
+                    "text": "You attack {hunger.hastePct%} faster for every enemy in the room. No more than {hunger.most} count.",
+                    "passives": { "hunger": { "hastePct": 0.2, "most": 6, "fastest": 0.21 } }
+                  },
+                  {
+                    "name": "Lone Target", "icon": "loneTarget",
+                    "text": "When only one enemy is left, you hit {loneTarget.damagePct%} harder and take {loneTarget.armorPct%} less damage.",
+                    "passives": { "loneTarget": { "damagePct": 0.6, "armorPct": 0.5 } }
+                  }
+                ]
+              },
+              {
+                "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
+                "style": {
+                  "name": "Raptor",
+                  "text": "Claw, claw, Tail Swipe. A claw hits everyone in front of you for {moves.claw1.damage} damage. Your tail hits everyone around you for {moves.tail.damage}, and stuns them for {moves.tail.stun.seconds} seconds.",
+                  "moves": {
+                    "claw1": {
+                      "at": 1, "name": "Claw", "kind": "melee", "icon": "claws", "color": "#ffb27a", "cooldown": 0.42,
+                      "range": 3.8, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                      "sound": "claws", "damage": 25, "wardenDamage": 13, "arcDegrees": 150
+                    },
+                    "claw2": {
+                      "at": 2, "name": "Claw", "kind": "melee", "icon": "claws", "color": "#ffb27a", "cooldown": 0.42,
+                      "range": 3.8, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                      "sound": "claws", "damage": 25, "wardenDamage": 13, "arcDegrees": 150
+                    },
+                    "tail": {
+                      "at": 3, "name": "Tail Swipe", "short": "Tail", "kind": "melee", "icon": "tailSwipe",
+                      "color": "#d8e8a0", "cooldown": 0.65, "range": 4.8, "windup": 0.18, "recovery": 0.5,
+                      "clip": "attack", "clipSpeed": 1.3, "sound": "tail-swipe", "damage": 32, "wardenDamage": 22,
+                      "arcDegrees": 360, "stun": { "seconds": 0.5, "warden": 0.1 }
+                    }
+                  }
+                },
+                "abilities": {
+                  "interrupt": {
+                    "name": "Pin Down", "short": "Pin", "kind": "melee", "icon": "pinDown", "color": "#ff8a5a",
+                    "description": "You leap on an enemy, stop its spell, pin it down for {stun.seconds} seconds, and tear at it {flurry.count} times for {damage} damage. Keep pressing key 1 to shred it, faster and harder every time, until it is dead. A spell or the big attack of a boss throws you off.",
+                    "damage": 18, "wardenDamage": 20, "rush": true, "interrupts": true,
+                    "stun": { "seconds": 3, "warden": 0.3 }, "flurry": { "count": 4, "every": 0.18 },
+                    "shred": {
+                      "name": "Shred", "kind": "shred", "icon": "shred", "color": "#ff5a3a", "damage": 22,
+                      "wardenDamage": 14, "harderPct": 0.14, "hastePct": 0.11, "most": 8, "fastest": 0.2, "grip": 1.2,
+                      "cooldown": 0.4, "range": 4.2, "windup": 0.12, "recovery": 0.34, "clip": "attack",
+                      "clipSpeed": 1.6, "sound": "claws"
+                    },
+                    "cooldown": 12, "range": 9, "windup": 0.26, "recovery": 0.8, "clip": "leap", "clipSpeed": 1.4,
+                    "sound": "pin-down"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Primal Fear", "icon": "primalFear",
+                    "text": "Everyone near you is scared, and hits {primalFear.pct%} more weakly.",
+                    "passives": { "primalFear": { "pct": 0.2, "radius": 6 } }
+                  },
+                  {
+                    "name": "Feast", "icon": "feast",
+                    "text": "Every hit gives you {feast.healPct%} of your vitality back, up to {feast.most%} a second.",
+                    "passives": { "feast": { "healPct": 0.006, "most": 0.015 } }
+                  },
+                  {
+                    "name": "Rip", "icon": "rip",
+                    "text": "Every enemy you bring down has a {rip.chance%} chance to leave a healing potion. Out of a boss, every hit has a {rip.bossChance%} chance to rip one, up to {rip.most} times.",
+                    "passives": { "rip": { "chance": 0.4, "bossChance": 0.04, "most": 6 } }
+                  }
+                ]
+              }
+            ],
+            "style": {
+              "name": "Predator",
+              "text": "Bite, bite, Claws. A bite hits for {moves.bite1.damage} damage, and leaves a wound that bleeds for {moves.bite1.bleed.damage} more. Then {moves.claws.flurry.count} fast slashes hit everyone in front of you for {moves.claws.damage} each.",
+              "moves": {
+                "bite1": {
+                  "at": 1, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
+                  "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12,
+                  "bleed": { "damage": 8, "seconds": 4, "adds": true }
+                },
+                "bite2": {
+                  "at": 2, "name": "Bite", "kind": "melee", "icon": "bite", "color": "#ffb27a", "cooldown": 0.42,
+                  "range": 3.6, "windup": 0.15, "recovery": 0.36, "clip": "attack", "clipSpeed": 1.4,
+                  "sound": "wolf-bite", "damage": 17, "wardenDamage": 12,
+                  "bleed": { "damage": 8, "seconds": 4, "adds": true }
+                },
+                "claws": {
+                  "at": 3, "name": "Claws", "kind": "melee", "icon": "claws", "color": "#ffd0b0", "cooldown": 0.7,
+                  "range": 4, "windup": 0.14, "recovery": 0.46, "clip": "attack", "clipSpeed": 1.8, "sound": "claws",
+                  "damage": 6, "wardenDamage": 5, "arcDegrees": 150, "flurry": { "count": 5, "every": 0.08 }
+                }
+              }
+            },
+            "ultimate": {
+              "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
+              "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
+              "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9,
+              "form": { "seconds": 12, "every": 0.8, "size": 1, "longest": 18, "single": true },
+              "again": { "after": 0.1, "pct": 0.3 }, "stun": { "seconds": 0.3, "warden": 0.1 },
+              "description": "For {form.seconds} seconds you are a giant T. rex and cannot die. You go from one enemy to the next, swallow the ordinary ones whole, and tear big pieces out of bosses. One last roar shakes the whole room at the end."
+            },
+            "skills": []
+          },
+          {
+            "name": "Guardian",
+            "great": {
+              "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
+              "style": {
+                "name": "Stegosaurus",
+                "text": "Spiked Tail, Spiked Tail, Impale. Your tail hits the whole room for {moves.tail1.damage} damage. Impale drives a spike through one enemy for {moves.impale.damage}, stops its spell, and stuns it for {moves.impale.stun.seconds} seconds. After that it stays pinned to its spot until it dies. Champions and bosses only take the damage.",
+                "moves": {
+                  "tail1": {
+                    "at": 1, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
+                    "wardenDamage": 10
+                  },
+                  "tail2": {
+                    "at": 2, "name": "Spiked Tail", "short": "Tail", "kind": "melee", "icon": "spikedTail",
+                    "color": "#f0d8a0", "cooldown": 0.8, "range": 5.5, "windup": 0.32, "recovery": 0.62,
+                    "clip": "attack", "clipSpeed": 1.3, "sound": "headbutt", "arcDegrees": 360, "damage": 50,
+                    "wardenDamage": 10
+                  },
+                  "impale": {
+                    "at": 3, "name": "Impale", "kind": "impale", "icon": "impale", "color": "#ff9a6a", "damage": 90,
+                    "wardenDamage": 23, "interrupts": true, "stun": { "seconds": 6, "warden": 0.1 }, "cooldown": 0.8,
+                    "range": 9, "windup": 0.34, "recovery": 0.8, "clip": "attack", "clipSpeed": 1.1, "sound": "impale"
+                  }
+                }
+              },
+              "abilities": {
+                "interrupt": {
+                  "name": "Blood Plates", "short": "Plates", "kind": "plates", "icon": "bloodPlates",
+                  "color": "#ff6a5a",
+                  "description": "For {seconds} seconds you take {armorPct%} less damage and get {healPct%} of your vitality back every second. Ordinary enemies lose sight of you and do not attack. It goes on when you change back.",
+                  "seconds": 20, "armorPct": 0.5, "healPct": 0.03, "cooldown": 25, "range": 0, "windup": 0.12,
+                  "recovery": 0.4, "clip": "idle", "clipSpeed": 1, "sound": "blood-plates"
+                }
+              },
+              "traits": [
+                {
+                  "name": "Impressive Scale", "icon": "impressiveScale",
+                  "text": "Whoever fights up close dares not attack you, champions included. Only shooters, casters, and bosses still do.",
+                  "passives": { "impressiveScale": true }
+                },
+                {
+                  "name": "Primal Challenge", "icon": "primalChallenge",
+                  "text": "Against a champion or a boss, Spiked Tail becomes one mighty blow. It hits {primalChallenge.times} times as hard, and nobody else feels it. Every blow a boss lands on you keeps you a Stegosaurus {primalChallenge.stays|one second|two seconds} longer, up to 18 in all.",
+                  "passives": {
+                    "primalChallenge": {
+                      "times": 3, "stays": 1, "name": "Primal Challenge", "icon": "primalChallenge",
+                      "color": "#ffb060", "sound": "primal-challenge"
+                    }
+                  }
+                },
+                {
+                  "name": "Well Plated", "icon": "wellPlated",
+                  "text": "No single blow can take more than {wellPlated.pct%} of your vitality, however strong it is.",
+                  "passives": { "wellPlated": { "pct": 0.02 } }
+                }
+              ]
+            },
+            "forms": [
+              {
+                "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
+                "abilities": {
+                  "interrupt": {
+                    "name": "Horn Charge", "short": "Charge", "kind": "ram", "icon": "hornCharge", "color": "#ffb070",
+                    "description": "You take an enemy on your horns for {damage} damage, stop its spell, and run with it all the way to the wall. There it takes {wall.damage} more and is stunned for {wall.stun.seconds} seconds. A boss is too heavy to push, but takes all of it.",
+                    "damage": 30, "wardenDamage": 22, "length": 40, "rush": true, "interrupts": true,
+                    "stun": { "seconds": 1.2, "warden": 0.2 },
+                    "wall": { "damage": 70, "wardenDamage": 50, "stun": { "seconds": 2.5, "warden": 0.4 } },
+                    "cooldown": 10, "range": 9, "windup": 0.28, "recovery": 0.9, "clip": "leap", "clipSpeed": 1.5,
+                    "sound": "horn-rush"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Seeing Red", "icon": "seeingRed",
+                    "text": "Every blow you take makes you hit {seeingRed.pct%} harder for {seeingRed.seconds} seconds, up to {seeingRed.most} times.",
+                    "passives": { "seeingRed": { "pct": 0.1, "most": 6, "seconds": 5 } }
+                  },
+                  {
+                    "name": "Never Tired", "icon": "neverTired",
+                    "text": "Your vitality slowly comes back, even in a fight.", "passives": { "regenPct": 0.005 }
+                  },
+                  {
+                    "name": "Stubborn", "icon": "stubborn",
+                    "text": "Below {stubborn.below%} of your vitality you take {stubborn.armorPct%} less damage.",
+                    "passives": { "stubborn": { "below": 0.5, "armorPct": 0.45 } }
+                  }
+                ]
+              },
+              {
+                "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
+                "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
+                "style": {
+                  "name": "Triceratops",
+                  "text": "Tri-Horn, Tri-Horn, Horn Slam. Tri-Horn hits everyone in front of you for {moves.horns1.damage} damage. Horn Slam breaks the ground open in a long line. Everyone on it takes {moves.slam.damage}, is stunned for {moves.slam.stun.seconds} seconds, and stops casting.",
+                  "moves": {
+                    "horns1": {
+                      "at": 1, "name": "Tri-Horn", "kind": "melee", "icon": "threeHorns", "color": "#f0d8a0",
+                      "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                      "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 26
+                    },
+                    "horns2": {
+                      "at": 2, "name": "Tri-Horn", "kind": "melee", "icon": "threeHorns", "color": "#f0d8a0",
+                      "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack",
+                      "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 26
+                    },
+                    "slam": {
+                      "at": 3, "name": "Horn Slam", "short": "Slam", "kind": "crack", "icon": "hornSlam",
+                      "color": "#ffc890", "damage": 50, "wardenDamage": 35, "length": 12, "width": 3.4,
+                      "interrupts": true, "stun": { "seconds": 0.6, "warden": 0.1 }, "cooldown": 0.75, "range": 8,
+                      "windup": 0.26, "recovery": 0.58, "clip": "attack", "clipSpeed": 1.1, "sound": "horn-slam"
+                    }
+                  }
+                },
+                "abilities": {
+                  "interrupt": {
+                    "name": "Stampede", "kind": "rampage", "icon": "rampage", "color": "#ffb070",
+                    "description": "For {seconds} seconds you run and run, and steer left and right as you go. Whoever you run into is thrown into the air for {damage} damage, stunned for {stun.seconds} seconds, and stops casting. Turn around and hit them again. The same key ends it early.",
+                    "damage": 60, "wardenDamage": 42, "seconds": 4, "speed": 10, "turnDegrees": 170, "radius": 2.8,
+                    "every": 1, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.2 }, "cooldown": 12,
+                    "range": 0, "windup": 0.24, "recovery": 0.3, "clip": "leap", "clipSpeed": 1.3,
+                    "sound": "horn-rush"
+                  }
+                },
+                "traits": [
+                  {
+                    "name": "Momentum", "icon": "momentum",
+                    "text": "Every enemy your Stampede runs into makes it last {momentum.seconds} seconds longer, up to {momentum.longest} seconds in all.",
+                    "passives": { "momentum": { "seconds": 0.5, "longest": 8 } }
+                  },
+                  {
+                    "name": "Ancient Hide", "icon": "ancientHide",
+                    "text": "Every blow in a row hurts {ancientHide.pct%} less than the last, up to {ancientHide.most} times. After {ancientHide.seconds} seconds without one, it starts again.",
+                    "passives": { "ancientHide": { "pct": 0.06, "most": 5, "seconds": 4 } }
+                  },
+                  {
+                    "name": "Crest Shield", "icon": "crestShield",
+                    "text": "From in front, blows hurt {crestShield.armorPct%} less, nothing holds you, and spells break on your crest. Only a boss gets {crestShield.bossPct%} of its spells through. Your back is open.",
+                    "passives": { "crestShield": { "degrees": 140, "armorPct": 0.3, "bossPct": 0.5 } }
+                  }
+                ]
+              }
+            ],
+            "style": {
+              "name": "Guardian",
+              "text": "Headbutt, headbutt, Hoof Stomp. A headbutt hits one enemy for {moves.butt1.damage} damage. Hoof Stomp comes down on one enemy, the same or another, for {moves.stomp.damage}. It breaks the shield, and makes that enemy take {moves.stomp.sunder.pct%} more damage for {moves.stomp.sunder.seconds} seconds.",
+              "moves": {
+                "butt1": {
+                  "at": 1, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                  "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack", "clipSpeed": 1.3,
+                  "sound": "headbutt", "damage": 26, "wardenDamage": 17
+                },
+                "butt2": {
+                  "at": 2, "name": "Headbutt", "kind": "melee", "icon": "headbutt", "color": "#f0d8a0",
+                  "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack", "clipSpeed": 1.3,
+                  "sound": "headbutt", "damage": 26, "wardenDamage": 17
+                },
+                "stomp": {
+                  "at": 3, "name": "Hoof Stomp", "short": "Stomp", "kind": "melee", "icon": "hoofStomp",
+                  "color": "#e8d0a0", "cooldown": 0.7, "range": 3.8, "windup": 0.26, "recovery": 0.55,
+                  "clip": "attack", "clipSpeed": 1.3, "sound": "hoof-stomp", "damage": 48, "wardenDamage": 31,
+                  "sunder": { "pct": 0.2, "seconds": 5, "warden": 5 }
+                }
+              }
+            },
+            "ultimate": {
+              "id": "stegosaurus", "name": "Stegosaurus", "icon": "stegosaurus", "color": "#e0b45a",
+              "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
+              "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.08 }, "first": 0.9,
+              "form": { "seconds": 12, "every": 0.9, "size": 1, "longest": 18 },
+              "again": { "after": 0.1, "pct": 0.3 }, "slowSeconds": 1.2,
+              "description": "For {form.seconds} seconds you are a giant Stegosaurus and cannot die. Your spiked tail hits the whole room and slows everyone in it, or strikes one boss with all its might. One last stomp shakes it at the end. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+            },
+            "skills": []
           }
         ]
       }

@@ -33,7 +33,7 @@ export function foe(x, z, fields = {}) {
 // `launch` and `canReach` stand in for bolts in flight and closed gates, and `gear`
 // is what the hero wears, by kind.
 export function arena(choice, enemies, fields = {}, {
-  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {},
+  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {}, wall = Infinity,
 } = {}) {
   const bonuses = resolveGear({ ...emptyGear(), ...gear }, WORLD_DATA.items);
   let kit = resolveKit(heroes, choice);
@@ -41,6 +41,7 @@ export function arena(choice, enemies, fields = {}, {
     playerHp: kit.maxHp,
     playerMaxHp: kit.maxHp,
     level: choice.level ?? 1,
+    learned: choice.learned ?? [],
     currentRoomId: 'room',
     playerBuffTimer: 0,
     actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
@@ -51,12 +52,12 @@ export function arena(choice, enemies, fields = {}, {
     drafts: 0,
     ...fields,
   };
-  const hero = { x: 0, z: 0 };
+  const hero = { x: 0, z: 0, turn: 0 };
   const events = [];
   const combat = createCombat({
     getState: () => state,
     getKit: () => kit,
-    renewKit: () => { kit = resolveKit(heroes, { ...choice, level: state.level }); },
+    renewKit: () => { kit = resolveKit(heroes, { ...choice, learned: state.learned, level: state.level, combat: state.combat }); },
     getGear: () => bonuses,
     getLevel: () => Math.max(choice.level ?? 1, progressFrom(heroes, experienceFrom(enemies, WORLD_DATA)).level),
     difficulties: WORLD_DATA.difficulties,
@@ -76,9 +77,14 @@ export function arena(choice, enemies, fields = {}, {
     placeCompanion: (companion) => Object.assign(companion, hero),
     field: {
       moveHero: (x, z) => Object.assign(hero, { x, z }),
+      pushHero: (dx, dz) => Object.assign(hero, { x: hero.x + dx, z: hero.z + dz }),
+      heroTurn: () => hero.turn ?? 0,
+      turnHero(turn) { hero.turn = turn; },
+      steering: () => hero.steer ?? null,
+      // `wall` is how far north anyone can go.
       pushEnemy(enemy, dx, dz) {
         enemy.x += dx;
-        enemy.z += dz;
+        enemy.z = Math.min(wall, enemy.z + dz);
       },
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => Object.assign(companion, { x: companion.x + dx, z: companion.z + dz }),
@@ -96,7 +102,8 @@ export function arena(choice, enemies, fields = {}, {
     return 'used';
   };
   const learn = (...learned) => {
-    kit = resolveKit(heroes, { ...choice, learned });
+    state.learned = learned;
+    kit = resolveKit(heroes, { ...choice, learned, combat: state.combat });
     combat.kitChanged();
   };
   // Time goes by for the hero, for wounds, and for the beasts.

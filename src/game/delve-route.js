@@ -8,10 +8,10 @@
 
 import { WORLD_DATA } from '../world-data.js';
 import { isInside } from './foes.js';
-import { verdictOn } from './gear.js';
+import { RARITIES, verdictOn } from './gear.js';
 import { resolveKit } from './heroes.js';
 import { pointAlong } from './lines.js';
-import { learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
+import { formsOpen, giantAhead, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
 const FIGHT_LOOP_GUARD = 6000;
@@ -32,7 +32,7 @@ const VILLAGE_STEPS = [
 
 // From the crypt's door to the village.
 export const CRYPT_STEPS = [
-  gate('entry-corridor'), move(0, 14),
+  gate('entry-corridor'), move(0, 14), clear('hub'), move(-4, 11),
 
   // West: out through the Burial Hall, and back through the Cinder Court.
   gate('west-corridor'), move(-26, 9), clear('westGate'),
@@ -129,6 +129,14 @@ export function worthUsing(ability, distance) {
 // skill becomes.
 export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
   for (const index of branches) {
+    const { forms } = hero.tree[index];
+    if (forms) {
+      // One side is enough for anybody.
+      const other = hero.tree.some((branch) => branch.forms && branch.forms !== forms && skillLevel(learned, branch.forms[0].body) > 0);
+      const next = other ? null : forms.find(({ body }) => learnBlock(hero, { learned, points: Infinity }, body) === null);
+      if (next) return learnBlock(hero, { learned, points }, next.body) === null ? next.body : null;
+      continue;
+    }
     const open = hero.tree[index].skills
       .map((skill) => {
         const entries = nextEntries(learned, skill);
@@ -141,10 +149,13 @@ export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], ver
   return null;
 }
 
-// The ultimate of the first branch that has one open, or null when none has yet.
+// The ultimate of the first branch that has one open, or null when none has yet, or when
+// a giant is worth waiting for.
 export function nextUltimate(hero, progress, { branches = [0, 1, 2] } = {}) {
   const open = openUltimates(hero, progress);
-  return branches.map((index) => hero.tree[index].ultimate.id).find((id) => open.includes(id)) ?? null;
+  const ahead = giantAhead(hero, progress);
+  const first = branches.map((index) => hero.tree[index]).find((branch) => branch === ahead || open.includes(branch.ultimate.id));
+  return first && first !== ahead ? first.ultimate.id : null;
 }
 
 export function spendPoints(core, plan) {
@@ -194,6 +205,12 @@ export function createDodger(dodges) {
   };
 }
 
+// Drinks one draft if the hero has less than this share of their health.
+function drinkBelow(core, share) {
+  const { player } = core.describe();
+  return player.hp < player.maxHp * share && core.drink().ok;
+}
+
 // Fights through real useAction() calls until the room is clear: step out of
 // marks, heal when low, guard when pressed, then whatever hits. Returns false on
 // defeat.
@@ -201,9 +218,12 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   const dodge = createDodger(dodges);
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
-  const kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown });
+  let kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, combat: core.describe().effects });
+  const forms = formsOpen(kit.hero, grown.learned);
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
+    // Two quick blows can take half of somebody's health, also on the way out of a mark.
+    drinkBelow(core, 0.5);
     const view = core.describe();
     if (view.failed) return false;
     const { player } = view;
@@ -225,13 +245,29 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
     if (health < 0.4 && player.drafts > 0) core.drink();
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    const isWorthIt = foes.length > 2 || foes.some(({ boss, champion }) => boss || champion);
+    for (const { body, lasts } of [...forms].reverse()) {
+      if (body === view.effects.animal || (!lasts || isWorthIt) && core.changeForm(body).ok) break;
+    }
+    const { animal } = core.describe().effects;
+    if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });
+    // It runs by itself, so all there is to do is to turn it, back to whoever is behind.
+    if (view.effects.rampage) {
+      const [goal] = foes.filter(({ id }) => !(view.effects.rampage.hits[id] > 0.4));
+      core.steer(goal?.x, goal?.z);
+      core.tick(0.1);
+      continue;
+    }
     const distance = distanceTo(foes[0]);
+    // On top of somebody, only key 1 counts.
+    const { prey } = core.describe().effects;
     let recovery = 0;
-    const isUsed = [
+    const isUsed = (prey ? ['attack'] : [
       health < 0.5 && 'heal', health < 0.8 && 'guard',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       'interrupt', 'attack',
-    ].some((slot) => {
+    ]).some((slot) => {
       if (!slot) return false;
       const outcome = core.useAction(slot, foes[0].id);
       ({ recovery } = outcome);
@@ -239,6 +275,11 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
     });
     if (isUsed) {
       core.tick(Math.max(0.1, recovery));
+      continue;
+    }
+    // Between two of those blows it stays where it is.
+    if (prey) {
+      core.tick(0.05);
       continue;
     }
     const reach = kit.abilities.attack.range * 0.85;
@@ -256,7 +297,14 @@ export function fight(core, roomId, { dodges = 2 } = {}) {
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
-const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+// What a careful player does before opening the next gate: heals, and drinks what it
+// takes to go on with most of their health.
+function rest(core) {
+  const { player } = core.describe();
+  if (player.hp < player.maxHp * 0.9) core.useAction('heal');
+  core.tick(1);
+  while (drinkBelow(core, 0.75));
+}
 
 // What someone goes by who has to choose between two relics.
 function worthOf({ itemId, value }) {
@@ -306,6 +354,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else if (!fight(core, step.roomId)) throw new Error(`the hero fell in ${step.roomId}`);
         if (everyRoom || until) gather(core, step.roomId);
+        if (everyRoom) rest(core);
         spendPoints(core, plan);
         break;
       case 'interact': {

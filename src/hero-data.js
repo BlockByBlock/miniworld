@@ -4,7 +4,7 @@
 
 import { COMPANION_ROLES } from './game/companions.js';
 import {
-  ABILITY_SLOTS, needsTarget, newSlotOf, resolveKit, skillText, styleText, ultimatePicture, ultimateText,
+  ABILITY_SLOTS, bodiesOf, needsTarget, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
   ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent,
@@ -67,14 +67,19 @@ const ABILITY_FIELDS = {
   stun: statusEffect,
   pin: statusEffect,
   slowSeconds: isPositive,
+  // A zone that is only a ring, and holds everyone once who comes into it.
+  inner: isPositive,
+  snags: statusEffect,
   expose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive), max: optional(isPositive) }),
   burn: wound({ adds: optional(isFlag) }),
-  bleed: wound(),
+  bleed: wound({ adds: optional(isFlag) }),
   // Who else it hits, and where.
   flurry: shape({ count: isCount, every: isPositive }),
   again: shape({ after: isPositive, pct: isPositive }),
   // Which enemies it hits harder.
   execute: shape({ below: isShare, pct: isPositive }),
+  // How much harder against someone who has nothing left, and less for whoever has some.
+  woundedPct: isPositive,
   // What stays on the floor or around the hero.
   at: (value) => ['hero', 'target'].includes(value),
   follow: (value) => value === 'hero',
@@ -100,12 +105,31 @@ const ABILITY_FIELDS = {
   drag: isPositive,
   // Whether everyone lives to see its last blow.
   spares: isFlag,
-  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive) }),
+  form: shape({ seconds: isPositive, every: isPositive, size: isPositive, healPct: optional(isPositive), longest: optional(isPositive), single: optional(isFlag) }),
   stop: shape({ seconds: isPositive, pct: optional(isPositive) }),
+  // How fast fights fill its bar, next to any other ultimate.
+  fillPace: isPositive,
   // What it does for the hero.
   lifestealPct: isPositive,
   attackTimeMult: isPositive,
   damageTakenMult: isPositive,
+  // How much less every blow hurts for as long as it lasts.
+  armorPct: isShare,
+  // How fast an animal turns that runs by itself, each second.
+  turnDegrees: isPositive,
+  // Breaks a shield, and whoever had it takes more of every blow for a while.
+  sunder: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive) }),
+  // What key 1 becomes on top of somebody who is pinned down: how much harder and faster
+  // every blow is than the last, up to so many times, how fast at most, and for how long
+  // each of them holds on.
+  shred: isRecord,
+  most: isCount,
+  fastest: isPositive,
+  grip: isPositive,
+  // How many times as hard the next blow with key 1 is.
+  crit: isPositive,
+  // What the wall does to somebody.
+  wall: blow({ stun: optional(statusEffect) }),
   extraBeasts: shape({ kind: isText, count: isCount, seconds: isPositive }),
   // The moves of a style, see styles.js. A family is what other skills call them.
   family: (value) => ['cut', 'axe', 'bash', 'jump', 'shot'].includes(value),
@@ -175,7 +199,16 @@ const KIND_NEEDS = {
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
-  charge: ['damage', 'wardenDamage', 'length', 'width', 'vsDazed'],
+  charge: ['damage', 'wardenDamage', 'length', 'width'],
+  crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
+  cry: ['radius'],
+  rampage: ['damage', 'wardenDamage', 'seconds', 'speed', 'turnDegrees', 'radius', 'every'],
+  crack: ['damage', 'wardenDamage', 'length', 'width'],
+  plates: ['seconds', 'armorPct', 'healPct'],
+  impale: ['damage', 'wardenDamage', 'stun'],
+  ram: ['damage', 'wardenDamage', 'length', 'wall'],
+  shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
+  devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
   giant: ['seconds', 'tremor'],
   pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
@@ -285,6 +318,49 @@ const PASSIVE_FIELDS = {
   rayGuard: blow({ every: isPositive, radius: isPositive, count: isCount, armorPct: optional(isShare) }),
   megalodon: shape({ pct: isPositive, most: isCount, swallows: optional(isShare) }),
   trident: blow({ every: isCount, radius: isPositive, stun: optional(statusEffect) }),
+  // What the animals of a Druid know.
+  // For each enemy in the room, up to so many.
+  alphaWolf: shape({ damagePct: isPositive, armorPct: isShare, most: isCount }),
+  hunger: shape({ hastePct: isPositive, most: isCount, fastest: isPositive }),
+  loneTarget: shape({ damagePct: isPositive, armorPct: isShare }),
+  // Whoever is this close hits more weakly.
+  primalFear: shape({ pct: isShare, radius: isPositive }),
+  // What every hit gives back, and how much of it in a second at most.
+  feast: shape({ healPct: isShare, most: isShare }),
+  // How often somebody who falls leaves a potion, and a boss with every hit, up to so many.
+  rip: shape({ chance: isShare, bossChance: isShare, most: isCount }),
+  // Every blow taken makes the hero hit harder, and the less health, the less each one hurts.
+  seeingRed: shape({ pct: isPositive, most: isCount, seconds: isPositive }),
+  stubborn: shape({ below: isShare, armorPct: isShare }),
+  // The anger of the last body comes along. From in front, blows are weaker and spells
+  // break, except for a boss's. And each blow in a row hurts less than the last.
+  // A body that lasts longer with every blow it takes, that hurts whoever comes close to
+  // land one, and that no single blow does much to.
+  // Nobody who fights up close dares to come near, but for bosses.
+  impressiveScale: isFlag,
+  // What key 1 becomes against a boss, instead of a blow for the whole room, and how much
+  // longer the hero stays in this body for every blow of a boss.
+  primalChallenge: shape({ times: isPositive, stays: isPositive, name: isText, icon: isText, color: isText, sound: isText }),
+  wellPlated: shape({ pct: isShare }),
+  // What a hero with several bodies knows in all of them: how soon they can change again, and
+  // hit harder after it, roots left behind, toughness that is left over, a second life in every
+  // fight, and flowers where somebody fell.
+  quickChange: shape({ wait: isPositive, opener: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+  partingRoots: shape({ radius: isPositive, wait: isPositive, pin: statusEffect, blow: optional(blow({})) }),
+  thickSkinned: shape({ armorPct: isShare, seconds: isPositive }),
+  deepReserves: shape({ armorPct: isShare, fills: isPositive, lasts: isPositive }),
+  heldTight: shape({ pct: isPositive, after: optional(isPositive) }),
+  evergreen: shape({ seconds: isPositive, healPct: isShare, burst: optional(blow({ radius: isPositive, pin: statusEffect })) }),
+  seedlings: shape({ healPct: isShare, seconds: isPositive, reach: optional(isPositive) }),
+  // How much longer a stampede runs for everyone it meets, and for how long at most.
+  momentum: shape({ seconds: isPositive, longest: isPositive }),
+  crestShield: shape({ degrees: isPositive, armorPct: isShare, bossPct: isShare }),
+  ancientHide: shape({ pct: isShare, most: isCount, seconds: isPositive }),
+  // Nothing slows it or takes hold of it, and key 1 hits bosses this much harder.
+  tooBig: isFlag,
+  apexPredator: shape({ pct: isPositive }),
+  // Bosses take this much longer from one attack to the next.
+  staredown: shape({ pct: isShare }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
   keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
@@ -320,6 +396,37 @@ const COMPANION_FIELDS = {
   shelter: shape({ pct: isShare, radius: isPositive }),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
+// The body of an animal, and which of its clips goes with what the hero does.
+const BODY = shape({
+  name: isText,
+  assetKey: isText,
+  height: isPositive,
+  colors: (value) => isRecord(value) && Object.values(value).every(isColor),
+  clips: shape({ idle: isText, run: isText, hit: isText, attack: isText, leap: isText }),
+  // How many metres its feet cover in a second of its run.
+  stride: isPositive,
+  // When the blow falls in its own attack, in seconds.
+  contact: optional(isPositive),
+});
+const TRAIT = shape({ name: isText, icon: isText, text: isText, passives: isRecord });
+// What a path makes of the hero, from this level on, and on which key.
+const FORM_FIELDS = {
+  body: isText,
+  key: (value) => ['6', '7', '8'].includes(value),
+  cost: isCount,
+  // What an egg gives with every point in it, until it hatches.
+  egg: shape({ damagePct: optional(isShare), armorPct: optional(isShare) }),
+  // For so many seconds of one fight, and then not in the next few.
+  lasts: shape({ seconds: isPositive, rest: isCount }),
+  // How much faster it runs than the hero on two feet.
+  speedPct: isShare,
+  maxHpPct: isPositive,
+  damagePct: isPositive,
+  armorPct: isShare,
+  abilities: isRecord,
+  traits: (value) => Array.isArray(value) && value.every(TRAIT),
+  style: isRecord,
+};
 const HERO_FIELDS = {
   name: isText,
   tagline: isText,
@@ -335,7 +442,10 @@ const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [
 const OWN_NEEDS = [
   ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
 ];
-const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'tree'];
+const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
+// How many fights an animal rests after it has fallen, and what share of its health any of
+// them gets back after each fight.
+const ANIMALS = shape({ rest: isCount, recoverPct: isShare });
 const BRANCHES = 3;
 const ROW_SKILLS = 3;
 const VERSIONS = 2;
@@ -443,7 +553,7 @@ function checkWords(path, heroes, hero, skill, errors) {
   }
 }
 
-// `champions` is how many of them a run has, each worth a point.
+// `champions` is how many of them a run has, along with whoever else is worth a point.
 export function validateHeroes(heroes, assets, errors, { assetPaths, champions = 0 } = {}) {
   if (!isRecord(heroes)) return;
   checkNames('heroes', heroes, ['default', 'levels', 'growth', 'charge', 'pointsPerLevel', 'heal', 'roster', 'companions'], 'unknown field', errors);
@@ -494,9 +604,14 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     for (const kind of hero.companions ?? []) {
       if (!Object.hasOwn(companions, kind)) errors.add(`${path}.companions`, `unknown companion ${kind}`);
     }
+    // Whose skills are still being chosen, and says so.
+    // Whoever turns into animals has their keys, and so fewer skills of their own.
+    const hasBodies = isRecord(hero.forms);
+    const mostSkills = ROW_SKILLS * ROW_POINTS.length;
+    const leastSkills = hasBodies ? ROW_SKILLS * (ROW_POINTS.length - 1) + 1 : mostSkills;
     if (!isRecord(hero.abilities) || !isRecord(hero.style) || !Array.isArray(hero.tree) || hero.tree.length !== BRANCHES
       || hero.tree.some((branch) => !isText(branch?.name) || !isRecord(branch.style) || !isText(branch.ultimate?.id)
-        || branch.skills?.length !== ROW_SKILLS * ROW_POINTS.length)) {
+        || !Array.isArray(branch.skills) || (branch.forms ? branch.skills.length > 0 : branch.skills.length < leastSkills || branch.skills.length > mostSkills))) {
       errors.add(path, `needs abilities, a style, and a tree of ${BRANCHES} named branches with a style, ${ROW_SKILLS * ROW_POINTS.length} skills, and an ultimate each`);
       continue;
     }
@@ -506,11 +621,32 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       errors.add(path, 'skill ids must be unique non-empty strings without a dot');
       continue;
     }
-    // The heal is everyone's, and the other numbered slots come from the tree.
-    checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'guard', 'signature'], 'unknown ability slot', errors);
+    if (hasBodies ? !ANIMALS(hero.animals) : hero.animals !== undefined) errors.add(`${path}.animals`, 'has an invalid value');
+    const { forms: bodies = {} } = hero;
+    for (const [name, body] of Object.entries(bodies)) {
+      if (!BODY(body)) errors.add(`${path}.forms.${name}`, 'has an invalid value');
+      else checkAsset(`${path}.forms.${name}.assetKey`, body.assetKey);
+    }
+    // The heal is everyone's, but for whoever has one of their own, and the other numbered
+    // slots come from the tree.
+    checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'heal', 'guard', 'signature'], 'unknown ability slot', errors);
     let complete = true;
     for (const branch of hero.tree) {
-      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'ultimate', 'skills'], 'unknown field', errors);
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      if ((branch.forms || branch.great) && !(branch.forms?.length > 0 && branch.great)) {
+        errors.add(`${path}.tree.${branch.name}.forms`, 'needs at least one form, and a great one');
+        complete = false;
+        continue;
+      }
+      bodiesOf(branch).forEach((form, index) => {
+        const isGreat = form === branch.great;
+        const where = `${path}.tree.${branch.name}.${isGreat ? 'great' : `forms[${index}]`}`;
+        checkFields(where, form, FORM_FIELDS, isGreat ? ['body', 'speedPct'] : ['body', 'key', 'cost', 'speedPct'], errors);
+        if (form.egg && index === 0) errors.add(`${where}.egg`, 'needs an animal before it');
+        if (!Object.hasOwn(bodies, form.body)) errors.add(`${where}.body`, `unknown form ${form.body}`);
+        if (ids.includes(form.body)) errors.add(`${where}.body`, 'has the name of a skill');
+        checkNames(`${where}.abilities`, form.abilities ?? {}, SKILL_SLOTS.filter((slot) => !['attack', 'heal'].includes(slot)), 'unknown ability slot', errors);
+      });
       branch.skills.forEach((skill, index) => {
         const earlier = branch.skills.slice(0, index).map(({ id }) => id);
         if (skill.improves !== undefined && ![skill.improves].flat().every((id) => earlier.includes(id))) {
@@ -551,28 +687,34 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
         Array.from({ length: VERSION_LEVEL }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
       ...everything,
     ];
-    if (everything.some((learned) => pointsSpent(hero, learned) <= heroes.levels.length * heroes.pointsPerLevel + champions)) {
+    // Animals cost points, too, but only one egg hatches in a run.
+    if (!hasBodies && everything.some((learned) => pointsSpent(hero, learned) <= heroes.levels.length * heroes.pointsPerLevel + champions)) {
       errors.add(`${path}.tree`, 'someone at the highest level could learn everything');
     }
-    for (const learned of builds) {
-      const kit = resolveKit(heroes, { heroId, learned, level: heroes.levels.length + 1 });
-      const kitPath = `${path}${learned.length > 0 ? `.tree.${learned.at(-1)}` : ''}`;
+    // Every animal, too.
+    const animals = hero.tree.flatMap((branch) => bodiesOf(branch).map(({ body }) => ({ learned: [], animal: body })));
+    for (const { learned, animal } of [...builds.map((entries) => ({ learned: entries })), ...animals]) {
+      const kit = resolveKit(heroes, { heroId, learned, animal, level: heroes.levels.length + 1 });
+      const kitPath = `${path}${animal ? `.forms.${animal}` : learned.length > 0 ? `.tree.${learned.at(-1)}` : ''}`;
       if (kit.learned.length !== learned.length) errors.add(kitPath, 'cannot be reached');
       for (const slot of ABILITY_SLOTS) {
-        const open = !Object.hasOwn(hero.abilities, slot) && slot !== 'heal' && kit.abilities[slot] === undefined;
+        const open = (kit.form || !Object.hasOwn(hero.abilities, slot)) && (kit.form || slot !== 'heal') && kit.abilities[slot] === undefined;
         if (!open) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
       }
+      for (const trait of kit.form?.traits ?? []) if (/[{}]/.test(traitText(trait))) errors.add(kitPath, `has a number it cannot find: ${trait.text}`);
       checkFields(`${kitPath}.passives`, kit.passives, PASSIVE_FIELDS, [], errors);
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
+      if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
+      if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
-      if (kit.abilities.interrupt?.interrupts !== true) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
-      const called = kit.abilities.signature?.extraBeasts?.kind;
-      if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
+      // An animal may do it with key 1.
+      if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
+      for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
     }
     for (const slot of NEW_SLOTS) {
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);
-      if (bringing.length !== 1) errors.add(`${path}.tree`, `needs exactly one new skill for ${slot}`);
+      if (bringing.length !== (hasBodies ? 0 : 1)) errors.add(`${path}.tree`, hasBodies ? `needs ${slot} for an animal` : `needs exactly one new skill for ${slot}`);
     }
   }
 }

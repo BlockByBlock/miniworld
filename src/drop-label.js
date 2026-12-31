@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pieceText } from './game/gear.js';
-import { ITEM_ICONS } from './hud-fx.js';
+import { showItem } from './item-pictures.js';
 
 // What lies on the floor, for whoever points the mouse at it.
 
@@ -64,7 +64,7 @@ export function createDropLabel({ drops, items, camera, canSee }) {
     const { itemId, value } = drop;
     const item = items[itemId];
     element.style.setProperty('--item-color', item.color);
-    icon.innerHTML = ITEM_ICONS[itemId] ?? '';
+    showItem(icon, itemId);
     name.textContent = item.name;
     rarity.textContent = `${item.rarity} ${item.kind}`;
     description.textContent = pieceText(item, value);

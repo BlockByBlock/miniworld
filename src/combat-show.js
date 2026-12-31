@@ -46,9 +46,13 @@ export function createCombatShow({
     },
 
     flurry({ ability, target, index }) {
-      if (ability.arcDegrees) show.slashed(target.root.position, index);
+      const isBite = ['fangs', 'pinDown'].includes(ability.icon);
+      const isAnimal = isBite || ability.icon === 'claws';
+      if (isBite) show.torn(target.root.position, index);
+      else if (isAnimal) show.clawed(at(), yawTo(target.root.position), index);
+      else if (ability.arcDegrees) show.slashed(target.root.position, index);
       else show.stabbed(at(), yawTo(target.root.position), index);
-      playSfx('sword');
+      playSfx(ability.icon === 'fangs' ? 'wolf-bite' : isAnimal ? 'claws' : 'sword');
       shake(0.1, 0.8);
     },
 
@@ -629,6 +633,123 @@ export function createCombatShow({
       show.tridentFell({ x, y: 0, z }, radius);
       playSfx('trident');
       shake(radius > 4.5 ? 0.32 : 0.22, 1.9);
+    },
+
+    // --- the roots and the animals of a Druid, see style-druid.js ---
+
+    'roots-crush'({ x, z, radius }) {
+      show.rootsCrushed({ x, y: 0, z }, radius, at());
+      shake(0.16, 1.4);
+    },
+
+    gripped({ enemy, grip, seconds }) {
+      show.gripped(enemy.root.position, enemy.height, seconds, grip);
+    },
+
+    clings({ target }) {
+      show.clungTo(target.root.position);
+      text(target.root.position, 'PINNED! KEEP PRESSING 1', '#ff9a6a', target.height + 0.9);
+    },
+
+    shreds({ target, share }) {
+      show.shredded(target.root.position, at(), yawTo(target.root.position), share);
+      shake(0.06 + share * 0.08, 0.8);
+    },
+
+    'thrown-off'({ target }) {
+      show.thrownOff(target.root.position);
+      shout('THROWN OFF!', '#ffcf80', 0.7);
+      playSfx('crash');
+      shake(0.2, 1.6);
+    },
+
+    'crit-waits'() {
+      shout('NEXT BITE IS CRITICAL', '#ffd070', 0.9, 'boss');
+    },
+    critical({ target }) {
+      show.critical(target.root.position);
+      text(target.root.position, 'CRITICAL!', '#ffd070', target.height + 1.2, 'boss');
+      playSfx('critical-bite');
+      shake(0.36, 2.2);
+    },
+
+    rampages() {
+      shout('STAMPEDE!', '#ffcf80', 0.9, 'boss');
+      playSfx('stampede');
+    },
+    hoofbeat({ turn }) {
+      show.hoofbeat(at(), turn);
+      shake(0.05, 0.9);
+    },
+    'run-over'({ target }) {
+      show.runOver(target.root.position);
+      playSfx('headbutt');
+      shake(0.2, 1.6);
+    },
+
+    'floor-cracks'({ ability, line }) {
+      show.floorCracked(line, ability.width);
+      shake(0.24, 1.8);
+    },
+
+    'on-the-horns'({ target }) {
+      show.leapLanded(target.root.position);
+      shake(0.12, 1);
+    },
+
+    rammed({ target, wall }) {
+      show.rammed(target.root.position, wall);
+      playSfx('crash');
+      shake(0.3, 2);
+      if (wall) shout('AGAINST THE WALL!', '#ffcf80', 0.7);
+    },
+
+    // Whoever cannot see the hero anymore wonders where they went.
+    'blood-plates'({ ability, blind }) {
+      show.plated(at(), ability.seconds);
+      for (const enemy of blind) text(enemy.root.position, '?', '#ffd0c0', enemy.height + 0.6);
+      shake(0.12, 1);
+    },
+    awed({ enemies }) {
+      for (const enemy of enemies) text(enemy.root.position, '!', '#ffe0a0', enemy.height + 0.6);
+    },
+
+    impales({ target }) {
+      show.impaled(target.root.position);
+      if (!target.boss) text(target.root.position, 'IMPALED!', '#ff9a6a', target.height + 0.9);
+      shake(0.24, 1.6);
+    },
+
+    'parting-roots'({ x, z, radius }) {
+      show.partedRoots({ x, y: 0, z }, radius);
+      playSfx('roots');
+    },
+    sprouts({ seconds }) {
+      show.sprouted(at(), seconds);
+      shout('EVERGREEN!', '#b8f090', 0.9, 'boss');
+      playSfx('grove');
+    },
+    'grown-back'({ radius }) {
+      show.grownBack(at(), radius);
+      playSfx('change-shape');
+      shake(radius > 0 ? 0.24 : 0.1, 1.4);
+    },
+    'flower-grows'({ x, z }) {
+      show.flowerGrew({ x, y: 0, z });
+    },
+    'flower-glows'({ x, z, seconds }) {
+      show.flowerGlows({ x, y: 0, z }, seconds);
+    },
+    'flower-picked'({ x, z }) {
+      show.flowerPicked({ x, y: 0, z }, at());
+      playSfx('heal-impact');
+    },
+
+    // Whoever is swallowed is simply gone.
+    devoured({ ability, target, isWhole }) {
+      show.devoured(target.root.position, isWhole);
+      text(target.root.position, isWhole ? 'SWALLOWED!' : 'CHOMP!', ability.color, target.height + 0.9, 'boss');
+      shake(0.3, 2);
     },
 
     'enemy-status'({ enemy, status }) {

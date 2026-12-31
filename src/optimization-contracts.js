@@ -174,6 +174,20 @@ export function computeAdaptiveResolution({
   return { nextScale: currentScale, fastSamples: 0, changed: false };
 }
 
+// The corner of the canvas that is drawn at this scale, in the units of the window, and how
+// far it is stretched to fill the window. It ends on a whole pixel, or its edge would show.
+export function drawnCorner({ width, height, pixelRatio, scale }) {
+  if (scale >= 1) return { width, height, stretchX: 1, stretchY: 1 };
+  const measure = (length) => {
+    const whole = Math.floor(length * pixelRatio);
+    const drawn = Math.max(1, Math.round(whole * scale));
+    // A little more than a whole pixel, because Three.js rounds down in some places.
+    return { length: (drawn + 0.01) / pixelRatio, stretch: whole / drawn };
+  };
+  const [across, down] = [measure(width), measure(height)];
+  return { width: across.length, height: down.length, stretchX: across.stretch, stretchY: down.stretch };
+}
+
 export function evaluateFrameBudget(sample, budget = PERFORMANCE_BUDGET) {
   const violations = [];
   if (!sample || typeof sample !== 'object') {

@@ -76,8 +76,8 @@ Nobody has to sit on a throne: the crown only has to be whole and with the Warde
 The gate to the square opens once the yard, the market, and the forge are clear. A tale
 with a `gift` is somebody who hides in one of them. As soon as that room is clear they
 come out and help for the rest of the night, whether or not the hero speaks with them:
-12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). Like the
-strength of the wings, that follows from who is still standing, so nothing is stored.
+12% more damage, 12% less damage taken, or abilities 12% sooner (`GIFT_EFFECTS`). That
+follows from who is still standing, so nothing is stored.
 
 `storyRole` and `storyStep` in the shared rules decide who in the village matters next
 and what talking to them does. What people in the village say is in `src/main.js`, and a
@@ -91,6 +91,7 @@ Nobody speaks in a fight.
 
 | Place | Lives there | Boss | Champion |
 | --- | --- | --- | --- |
+| The Bell Hub | The Bell Keeper, alone | | |
 | All of the crypt | Husks, guards, reavers, shieldbearers, ringers, menders | | |
 | West | Imps that blaze out, fiends with fire lances | The Ashen Tyrant | Slagheart |
 | East | Toads that pounce, spitters | Old Gulper | Greedmaw |
@@ -105,11 +106,32 @@ Nobody speaks in a fight.
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
 level 30, and every level gives two points (`pointsPerLevel`): 10 by the first seal, 18 by
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
-champions adds one more.
+champions adds one more, and so does the Bell Keeper in the hub.
 
-Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with. A
-room's `strength` multiplies the health of whoever lives in it, and its `might` the damage
-they deal. Both rise along the way.
+The Bell Keeper is there to teach, before the first real fight. `teaches` in its profile
+makes it worth a skill point. It also drops one draft and its `treasure`, the Rusted Blade,
+which is weaker than any other weapon, so the next one replaces it by itself. It gives no
+experience and no key `5`, and counts for nothing in `findIn()`, so everything after it
+stays as it was. `nextLesson()` in the shared rules says what the player is shown next, one
+thing at a time: the glowing hero button and skills until a skill is learned, what lies on
+the floor, the weapon slot until the gear screen (`I`) was open, and the draft slot (`Q`)
+the first time the hero is badly hurt.
+
+Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
+
+Enemies grow with the hero. `foeGrowth()` in `src/game/world-rules.js` says what the numbers
+in `enemyProfiles` are multiplied by at every level, for ordinary enemies and for bosses:
+their health, what a blow costs the hero, what it costs a beast, whose health never grows,
+how often they attack, and how much harder still they hit with marks on the floor. The first
+four levels are gentle, and between the fifth and the seventh ordinary enemies catch up with
+the hero's skills. From then on a fight should cost about half of the hero's health, and some
+of the beasts. One blow never takes more than a fifth of the hero's health, or two fifths
+if it comes from a boss (`mostFromOneBlow()`), before the difficulty counts. An animal goes by the
+health of its human there, so its own bigger health is worth something. An enemy takes its strength from the hero's level at the moment the
+hero walks into a room, so nobody grows in the middle of a fight. What makes fights endless grows half as fast:
+the health of whoever is called again and again, and how much healers heal. That also makes the
+second wing harder than the first, whichever it is. A room with a `strength` (health) and a
+`might` (damage) of its own does not grow. Only the last one, the Well Square, has them.
 
 A skill has three levels: two in `levels`, and the last in each of its two `versions`, of
 which the hero picks one. Every level only names what it changes about the one before. The
@@ -132,13 +154,33 @@ has one of the skills it names.
 Every branch ends in an `ultimate`. One of the three unlocks at level 13 (`ULTIMATE_LEVEL`),
 in a branch with 8 points in it (`ULTIMATE_POINTS`), and stays for the run as `ultimateId`.
 With one open it unlocks by itself once the room is quiet; with more, the player says which.
+In a branch with an egg it comes a level after the egg has hatched instead (`hatchedAt` in the state, and
+`hatchLevel()`), and while a giant is still ahead (`giantAhead()`) no other one unlocks by itself.
 Its bar starts full, and it goes off once for show, which hurts nobody. `share` in its data says how
 much health it takes from an ordinary enemy, a big one (`TOUGH_HP` or more), and a boss, all
 its blows together. When each blow falls is in `src/game/ultimate.js`, and what it looks
-like in `src/ultimate-show.js`.
+like in `src/ultimate-show.js`. About three fights fill the bar again, whichever hero it is:
+`charge` in `world.json` has the share that a whole ordinary enemy, a big one, a boss, and all
+of the hero's own health are worth.
+
+A branch can have `forms` instead of skills: the animals a hero can turn into, one after the
+other. Each has its `key`, its `cost` in points, `speedPct` (how much faster it runs), `abilities`, `traits` (passives with a name),
+and sometimes a `style`, an `egg` (what every point gives until it hatches), and `lasts` (how
+many seconds of a fight it is there, and how many fights it rests). `learned` holds the name of
+its body once for every point paid. The one `great` form is the body the ultimate of the branch
+gives the hero. What the bodies look like is in `forms` of the hero, with a `stride`: the metres its run covers in a second, so that its feet do not slide. `state.combat.animal` says
+which one the hero is in, and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
+wait on in `state.combat.resting`.
+
+A hero with `forms` has one branch of skills instead of three, with seven to nine of them, because
+animals take the place of the rest. An animal keeps what its human has learned: every passive.
+The abilities on its keys are its own, and it cannot heal itself with one. Each body
+keeps its own health: `combat.vitality` has how full those are that the hero is not in, and `animals`
+in the data says how much comes back after a fight and how long a fallen one rests. An ultimate with
+a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.
 
 Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
-the Beastmaster, and 80 for the Mage. A test plays the whole run with every branch first,
+the Beastmaster, 130 for the Druid, and 80 for the Mage. A test plays the whole run with every branch first,
 and fails if somebody falls or if the slowest takes 1.75 times as long as the fastest.
 
 ## Adding things
@@ -148,12 +190,17 @@ and fails if somebody falls or if the slowest takes 1.75 times as long as the fa
   test keeps the groups of a room within four experience of each other, and another
   walks to everyone in it.
 - **An enemy.** Add a profile to `enemyProfiles`, a model to `assets`, and, if the
-  model is new, its clips in `src/foe-bodies.js`, where its colors go too. Moves are described at the top of
+  model is new, its clips in `src/foe-bodies.js`, where its colors go too. A boss or a champion needs a `title`, and two pictures
+  named after its profile: 256 pixels in `public/assets/bosses`, for the health bar, and 512 in
+  `large`, for the card before the fight. Moves are described at the top of
   `src/game/foes.js`. A cast that key 2 can break has to leave every hero 0.4 seconds
   to react, which a test checks.
 - **A piece of gear.** Add it to `items`: a kind, an `effect` from `src/game/gear.js`, and
   the weakest and strongest it can be. `found` says where it turns up; without one, it is
-  the `treasure` of a boss or champion. It needs a picture in `src/hud-fx.js`. Nothing it
+  the `treasure` of a boss or champion. An epic or legendary one also turns up in one of four
+  ordinary rooms on the shore, where no room holds anything worse than what the hero wears
+  (`findIn()`). No piece changes how the hero looks. It needs a picture in
+  `public/assets/items`, of its own or shared (`src/item-pictures.js`). Nothing it
   does may let one hero win much faster than another, which
   `tests/hero-balance.test.mjs` checks.
 - **A skill, or a version of one.** Add it to a branch in `world.json`. `src/hero-data.js`

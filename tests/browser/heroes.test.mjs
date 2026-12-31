@@ -39,11 +39,9 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
     assert.equal(await page.evaluate(() => window.__cryptTest.setHero('mage').ok), false);
     await page.keyboard.press('5');
     await game.frames(2);
-    assert.match((await game.view()).toast, /clear a room to earn call the pack/i);
+    assert.match((await game.view()).toast, /clear a room in a wing to earn call the pack/i);
     await page.evaluate(() => {
-      window.__cryptTest.openGateById('entry-corridor');
-      window.__cryptTest.placeAt(0, 12);
-      window.__cryptTest.openGateById('west-corridor');
+      // Past the Bell Keeper, who has a test of their own.
       window.__cryptTest.placeAt(-26, 9);
       window.__cryptTest.clearRoom();
     });
@@ -133,6 +131,60 @@ test('a hero is chosen in town, earns key 5, and spends skill points', { timeout
   });
 });
 
+test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after the other', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub&hero=knight`);
+    const [button, weapon, draft] = [page.locator('#hero-button'), page.locator('[data-gear="weapon"]'), page.locator('#draft-slot')];
+    const glowing = async () => Promise.all([button, weapon, draft].map(async (one) => (await one.getAttribute('class')).includes('is-calling')));
+    await game.frames(4);
+    assert.equal((await game.view()).objectives.title, 'Defeat the Bell Keeper');
+    assert.deepEqual(await glowing(), [false, false, false], 'there is nothing to spend yet');
+    await game.fight();
+    await game.frames(4);
+    const { hero, objectives, loot, toast } = await game.view();
+    assert.deepEqual([hero.points, hero.pointsLeft, hero.learned], [1, 1, []]);
+    assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), ['healingDraft', 'rustedBlade']);
+    assert.equal(objectives.title, 'Learn a skill');
+    assert.match(toast, /first skill point\. press k/i);
+    assert.deepEqual(await glowing(), [true, false, false]);
+    assert.equal(await page.locator('#hero-badge').textContent(), '1');
+
+    await button.click();
+    assert.equal(await page.locator('.hero-points').textContent(), '1 point to spend. Click on a glowing skill.');
+    const calling = page.locator('.skill-tile.is-calling');
+    // The first row of every branch.
+    assert.equal(await calling.count(), 9);
+    const id = await calling.first().getAttribute('data-tile');
+    await calling.first().click();
+    await page.locator(`[data-learn="${id}"]`).click();
+    assert.equal(await calling.count(), 0);
+    await page.keyboard.press('Escape');
+    await game.frames(4);
+    if ((await game.view()).objectives.title === 'Pick up what it dropped') {
+      await game.walkTo({ x: 0, z: 8.4 });
+      await game.frames(12);
+    }
+    const armed = await game.view();
+    assert.deepEqual([armed.hero.learned, armed.gear.weapon?.itemId, armed.drafts], [[id], 'rustedBlade', 1]);
+    assert.equal(armed.objectives.title, 'Look at your gear');
+    assert.match(armed.toast, /rusted blade now\. press i/i);
+    assert.deepEqual(await glowing(), [false, true, false]);
+
+    await page.keyboard.press('i');
+    await page.keyboard.press('Escape');
+    await game.frames(4);
+    assert.equal((await game.view()).objectives.title, 'Claim the two seals');
+    assert.deepEqual(await glowing(), [false, false, false], 'nobody has to drink when they are well');
+    await page.evaluate(() => window.__cryptTest.damagePlayer(70));
+    await game.frames(4);
+    assert.deepEqual(await glowing(), [false, false, true]);
+    await page.keyboard.press('q');
+    await game.frames(4);
+    assert.deepEqual(await glowing(), [false, false, false]);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
 test('a fallen beast stays down until it is called or the room is clear', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e`);
@@ -141,6 +193,7 @@ test('a fallen beast stays down until it is called or the room is clear', { time
       window.__cryptTest.enterDungeon();
       window.__cryptTest.openGateById('entry-corridor');
       window.__cryptTest.placeAt(0, 12);
+      window.__cryptTest.clearRoom();
     });
     await game.frames(4);
     // The gate closed behind the hero, and the wolf came through.
@@ -195,7 +248,7 @@ test('Heroic Crypt is switched on in town, toughens every guardian, and stays lo
     assert.equal(difficulty, 'heroic');
     const { enemyHpMult } = WORLD_DATA.difficulties.heroic;
     enemies.forEach(({ id, maxHp }, index) => {
-      assert.equal(maxHp, Math.round(standard[index].maxHp * enemyHpMult), `${id} is not tougher`);
+      assert.ok(Math.abs(maxHp - standard[index].maxHp * enemyHpMult) <= 1, `${id} is not tougher`);
     });
     assert.match(await page.locator('#player-status').textContent(), /HEROIC/);
     assert.equal(await page.evaluate(() => window.__cryptTest.setDifficulty('standard').ok), false);
@@ -239,7 +292,7 @@ async function enterWith(page, origin, heroId, ...skills) {
   const learned = await page.evaluate((ids) => {
     window.__cryptTest.enterDungeon();
     window.__cryptTest.openGateById('entry-corridor');
-    for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8]]) {
+    for (const [x, z] of [[0, 12], [-26, 9], [-47, 5], [-47, -8]]) {
       window.__cryptTest.placeAt(x, z);
       window.__cryptTest.clearRoom();
     }

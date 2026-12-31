@@ -4,7 +4,7 @@ import {
   TAU, ahead, alongLine, at, createStrokes, random, spotIn,
 } from './spell-strokes.js';
 
-// What the twelve ultimates look like, keyed by an ability's `look`. The room goes
+// What the ultimates look like, keyed by an ability's `look`. The room goes
 // dark and takes on the ultimate's own light, the camera steps back, and something
 // far too big for the room comes into it. src/game/ultimate.js says when each blow
 // falls; nothing here affects a fight, and nothing is left on the floor afterwards.
@@ -29,6 +29,9 @@ const LIGHTS = {
   worldBreaker: { sky: 0x8a2c08, ground: 0xff4208, fill: 0.75, moon: 0xff6a2c, key: 0.35, fog: 0x1c0601, lamp: 0xff5a14, power: 50 },
   wildHunt: { sky: 0x4a88e0, ground: 0x0c1a34, fill: 0.45, moon: 0xb4dcff, key: 0.62, fog: 0x050e20, lamp: 0x8fc8ff, power: 34 },
   jawsOfTheStorm: { sky: 0x3a8ae0, ground: 0x06202c, fill: 0.4, moon: 0xb8f0ff, key: 0.44, fog: 0x031420, lamp: 0x6fe0ff, power: 28 },
+  forestWrath: { sky: 0x3cb858, ground: 0x143412, fill: 0.42, moon: 0xb8ff98, key: 0.45, fog: 0x041408, lamp: 0x7fe860, power: 40 },
+  trex: { sky: 0xe06a30, ground: 0x2c1208, fill: 0.5, moon: 0xffb070, key: 0.55, fog: 0x160803, lamp: 0xff8a3c, power: 44 },
+  stegosaurus: { sky: 0xc8a040, ground: 0x202c0c, fill: 0.48, moon: 0xffe0a0, key: 0.55, fog: 0x0e1004, lamp: 0xffc860, power: 42 },
   perfectShot: { sky: 0x4a5270, ground: 0x0a0a12, fill: 0.3, moon: 0xfff0c8, key: 0.2, fog: 0x020205, lamp: 0xfff0c0, power: 30 },
 };
 
@@ -127,7 +130,7 @@ export function createUltimateShow({
   const secondsOfBlows = ({ first, count = 0, every = 0 }) => first + Math.max(0, count - 1) * every;
   const lastBlow = () => secondsOfBlows(now.ability) + (now.ability.finale?.after ?? 0);
 
-  // --- the twelve ----------------------------------------------------------------
+  // --- each of them ----------------------------------------------------------------
 
   const SHOWS = {
     skyFalls: {
@@ -763,6 +766,144 @@ export function createUltimateShow({
       },
     },
 
+    forestWrath: {
+      begin({ center, reach, ability, enemies }) {
+        summon(0x7fe860, 0xf0ffd0, SIGIL.thorns);
+        const over = lastBlow() + 0.6;
+        const COUNT = 16;
+        // Two around everybody, and the rest wherever there is room.
+        now.roots = Array.from({ length: COUNT }, (_, index) => {
+          const enemy = enemies[Math.floor(index / 2)];
+          const angle = index * 2.39996;
+          const distance = reach * (0.35 + 0.55 * ((index * 0.37) % 1));
+          const spot = enemy ? { x: enemy.x + Math.sin(index * 2.6) * 1.1, z: enemy.z + Math.cos(index * 2.6) * 1.1 }
+            : inside({ x: center.x + Math.sin(angle) * distance, z: center.z + Math.cos(angle) * distance });
+          return { x: spot.x, y: 0, z: spot.z, aim: enemy ? Math.atan2(enemy.x - spot.x, enemy.z - spot.z) - Math.PI / 2 : angle, size: random(0.95, 1.45) };
+        });
+        const { roots } = now;
+        const squeeze = { at: -1 };
+        now.squeeze = squeeze;
+        props.start('root', {
+          delay: ability.first * 0.6, life: over - ability.first * 0.6 + (ability.again ? ability.again.after : 0), count: COUNT, fade: 0.7, color: 0x8a9a4c, deep: 0x26301a, vein: 0xb8ff60, veins: 0.7, grain: 0.32,
+          pose(place, index, time) {
+            const root = roots[index];
+            const risen = easeOut(clamp01((time - index * 0.03) / 0.45));
+            const pressed = squeeze.at < 0 ? 0 : Math.exp(-(now ? now.time - squeeze.at : 9) * 4.5);
+            place.position.set(root.x, (risen - 1) * 3.4, root.z);
+            place.rotation.set(Math.sin(time * 1.9 + index) * 0.07, root.aim, Math.sin(time * 2.3 + index * 2) * 0.09 - pressed * 0.42);
+            place.scale.set(root.size, root.size * (1 - pressed * 0.12), root.size);
+          },
+        });
+        sigil(center, now.fit, SIGIL.thorns, 0x4fc040, { delay: ability.first * 0.5, appear: 0.8, life: over, spin: 0.12, grow: 1, alpha: 0.7, core: 0xe0ffb0 });
+      },
+      tick() {
+        motes(at(somewhere(), 0.2), 2, 0xb8ff80, { radius: 1, rise: 2, life: 1.5, tile: TILE.flame, size: 0.26, spin: 3 });
+        if (now.time < now.ability.first && now.time > now.ability.first * 0.6) {
+          const root = now.roots[Math.floor(Math.random() * now.roots.length)];
+          rocks(root, 4, { speed: 3, lift: 6, size: 0.22, color: 0x6a5a48 });
+          smoke(at(root, 0.1), 1, 0x6f7a60, { size: 1.6, alpha: 0.34, push: 2 });
+        }
+      },
+      blow({ part, enemies }) {
+        const { hero, center, reach, roots, squeeze, time } = now;
+        squeeze.at = time;
+        if (part === 'again') {
+          for (const root of roots) spikes(root, 7, 1, { height: 2.6, width: 0.4, life: 0.9, color: 0x9ae050 });
+          blast(center, reach, 0xc8ff90, 0x2c7a20);
+          quake();
+          return;
+        }
+        for (const enemy of enemies) {
+          burst(at(enemy, 0.9), 1.2, 0xd8ffa0, 0x3a8a24, { life: 0.35 });
+          show.drained(at(enemy, 0), hero, 0xa8ff70, 0x3a9a30);
+        }
+        ring(hero, 2.4, 0x9bf06a, { life: 0.5 });
+        shockwave(center, reach * 0.8, 0xc8ff90, 0x2c7a20, { height: 0.8, life: 0.5, alpha: 0.5 });
+        shake(0.18, 1.2);
+        playSfx('roots');
+      },
+    },
+    // The hero is the ultimate: main.js puts them into the body of it.
+    trex: {
+      begin({ hero, ability, seconds }) {
+        summon(0xff7a34, 0xffe0b0, SIGIL.cracks);
+        underfoot(2.6, SIGIL.cracks, 0xff6a24, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, core: 0xffd0a0, alpha: 0.6 });
+        this.roar(at(hero, 0), ability.first);
+      },
+      // Rings of air, and dust shaken off the walls.
+      roar(hero, delay = 0) {
+        for (const later of [0, 0.14, 0.28]) {
+          volume({ form: FORM.dome, x: hero.x, z: hero.z, delay: delay + later, radius: 1, end: now.reach * 1.3, height: 0.6, life: 0.7, coarseness: 3, thickness: 0.7, rim: 1, color: 0xffe0c0, deep: 0xb04a14, alpha: 0.6 });
+          ring(hero, now.reach, 0xffb070, { delay: delay + later, life: 0.6 });
+        }
+        smoke(at(now.center, 0.2), 12, 0x8a7868, { radius: now.reach, size: 2, push: 2, alpha: 0.26, delay: delay + 0.2 });
+      },
+      tick() {
+        const { hero } = now;
+        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7868, { radius: 1.2, size: 1.1, push: 1.4, alpha: 0.28 });
+        motes(at(somewhere(), 0.2), 1, 0xff9a50, { radius: 1, rise: 2, size: 0.18, fade: 0x8a2008 });
+      },
+      blow({ part }) {
+        const { hero, reach } = now;
+        if (part !== 'again') return;
+        this.roar(hero);
+        blast(hero, reach, 0xffc080, 0xa83c0c);
+        upheaval(hero, reach, 0x8a6a50);
+        quake(1.1);
+      },
+      // The jaws come down on one of them.
+      sweep({ turn, enemies }) {
+        const { hero } = now;
+        const front = ahead(hero, turn, 3, 0);
+        shockwave(enemies[0] ?? front, 3.6, 0xffc890, 0x9a3c10, { height: 1.3, life: 0.45, alpha: 0.7 });
+        for (const side of [0, Math.PI]) sprite({ tile: TILE.crescent, ...at(front, 1.1), life: 0.28, size: 2.4, end: 4.6, turn: side, color: 0xffffff, fade: 0xff7a34 });
+        for (const enemy of enemies) show.hugeBite(enemy, 1.4);
+        rocks(front, 12, { speed: 7, lift: 6, size: 0.24, color: 0x8a6a50 });
+        flash(at(front, 1.1), 0xff8a3c, 1.4);
+        shake(0.26, 1.9);
+        playSfx('huge-bite');
+      },
+    },
+    stegosaurus: {
+      begin({ hero, ability, seconds }) {
+        summon(0xe8b04a, 0xfff0c0, SIGIL.thorns);
+        underfoot(2.8, SIGIL.thorns, 0xd89a34, { delay: ability.first * 0.8, appear: 0.5, life: seconds - ability.first, spin: 0.3, core: 0xfff0c0, alpha: 0.6 });
+        shockwave(hero, now.reach * 0.7, 0xffe0a0, 0x8a5a14, { delay: ability.first, height: 1.4 });
+      },
+      tick() {
+        const { hero } = now;
+        if (Math.random() < 0.5) smoke(at(hero, 0.1), 1, 0x8a7a60, { radius: 1.4, size: 1.2, push: 1.3, alpha: 0.28 });
+        motes(at(hero, 0.3), 1, 0xb8f080, { radius: 1.8, rise: 2, tile: TILE.flame, size: 0.24, spin: 3 });
+      },
+      blow({ part }) {
+        const { hero, reach } = now;
+        if (part !== 'again') return;
+        spikes(hero, 26, reach * 0.6, { height: 2.4, width: 0.44, life: 1, color: 0xd8843c, spread: 0.45 });
+        blast(hero, reach, 0xffe0a0, 0x9a6410);
+        upheaval(hero, reach, 0x8a7450);
+        quake(1.1);
+      },
+      // The tail goes all the way around. What it does to somebody big is in druid-show.js.
+      sweep({ turn, enemies, isSingle }) {
+        const { hero, reach } = now;
+        if (isSingle) {
+          shake(0.34, 2.2);
+          return;
+        }
+        for (const [height, delay] of [[0.5, 0], [1, 0.06]]) {
+          sprite({ tile: TILE.crescent, facing: FACING.floor, x: hero.x, y: height, z: hero.z, delay, life: 0.4, size: reach * 0.7, end: reach * 1.9, turn: turn + 2.2, spin: 11, color: 0xfff0d0, fade: 0xd8842c });
+        }
+        shockwave(hero, reach, 0xffe0a0, 0x8a5a14, { height: 1.2, life: 0.45, alpha: 0.7 });
+        for (const enemy of enemies) {
+          show.slashed(enemy, random(0, 6));
+          show.drained(at(enemy, 0), hero, 0xc8ff90, 0x3a8a24);
+        }
+        rocks(hero, 9, { speed: 7, lift: 6, size: 0.22, color: 0x8a7450 });
+        flash(at(hero, 1.6), 0xffc860, 1.3);
+        shake(0.24, 1.8);
+        playSfx('crash');
+      },
+    },
     perfectShot: {
       begin({ hero, turn, ability, reach }) {
         const hand = ahead(ground(hero), turn, 1.1, 1.3);

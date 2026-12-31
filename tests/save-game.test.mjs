@@ -31,7 +31,7 @@ const checkpoint = {
   seals: { west: false, east: false },
   archiveKey: false,
   openedChests: ['hub-cache'],
-  deadEnemies: ['westGate:0', 'westGate:1'],
+  deadEnemies: ['hub:0', 'westGate:0', 'westGate:1'],
   loot: [{ itemId: 'frostRune', value: 0.25, x: -24, z: 8 }],
   gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub', visibleFrames: ['entrance', 'hub'] }],
 };
@@ -128,6 +128,19 @@ test('a run from the old crypt is noticed, and a broken save is not taken for on
   assert.equal(hasOutdatedCheckpoint(storage), false);
 });
 
+test('a run from before the Bell Keeper has the first skill point too, unless the lesson is still to come', () => {
+  const read = (extra) => {
+    const storage = memoryStorage();
+    writeCheckpoint(storage, { ...checkpoint, ...extra });
+    return readCheckpoint(storage, WORLD_DATA);
+  };
+  assert.deepEqual(read({ deadEnemies: ['westGate:0'] }).deadEnemies, ['westGate:0', 'hub:0'], 'nobody waits behind the hero');
+  assert.deepEqual(read({}).deadEnemies, checkpoint.deadEnemies, 'and nobody falls twice');
+  const inHub = { roomId: 'hub', position: { x: 0, z: 16 }, discoveredRooms: ['entrance', 'hub'], deadEnemies: [] };
+  assert.deepEqual(read(inHub).deadEnemies, [], 'the Bell Keeper still stands there');
+  assert.deepEqual(read({ ...inHub, deadEnemies: ['hub:0'] }).deadEnemies, ['hub:0'], 'or not any more');
+});
+
 test('a saved hero comes back with what the fallen enemies of that very crypt pay for', () => {
   const heroFor = (extra) => {
     const storage = memoryStorage();
@@ -140,12 +153,12 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'stun_ray', 'stun_ray', 'second_wolf', 'up_again',
+    'stun_ray', 'stun_ray', 'second_wolf', 'up_again', 'never_enough',
   ];
-  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 3)]);
+  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 4)]);
   assert.deepEqual(
     heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
-    ['beastmaster', greedy.slice(0, 4)],
+    ['beastmaster', greedy],
     'a champion pays for one more',
   );
   // From before a skill had versions, and when it stood in another row.
@@ -165,6 +178,15 @@ test('a saved ultimate comes back, unless it is unknown or came too soon', () =>
   for (const change of [{ ultimateId: undefined }, { ultimateId: 'angel' }, { deadEnemies: [] }]) {
     assert.equal(heroChoiceFromCheckpoint({ ...save, ...change }, WORLD_DATA).ultimateId, null);
   }
+});
+
+test('a run remembers at which level an egg hatched', () => {
+  const save = sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' });
+  const hatchedAt = (change) => heroChoiceFromCheckpoint({ ...save, ...change }, WORLD_DATA).hatchedAt;
+  assert.ok(save.learned.filter((entry) => entry === 'raptor').length >= 16);
+  assert.deepEqual([hatchedAt({ hatchedAt: 9 }), hatchedAt({ hatchedAt: undefined }), hatchedAt({ hatchedAt: 'x' })], [9, 0, 0], 'older runs have waited long enough');
+  assert.equal(hatchedAt({ hatchedAt: 9, learned: ['wolf', 'raptor'] }), null);
+  assert.equal(heroChoiceFromCheckpoint({ ...save, hatchedAt: undefined, ultimateId: 'trex' }, WORLD_DATA).ultimateId, 'trex');
 });
 
 test('a run with skills of the Stormhawk goes on, and has their points back', () => {

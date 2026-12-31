@@ -43,8 +43,9 @@ test('kills give experience, and levels give points, vitality, and strength', ()
     experience: 20, level: 2, points: 2, champions: 0, share: 0.5, next: 30,
   });
   assert.deepEqual([progressFrom(steps, 99).share, progressFrom(steps, 99).next], [1, null]);
-  const { points, next } = progressFrom(steps, 20, 2);
+  const { points, next } = progressFrom(steps, 20, { champions: 2 });
   assert.deepEqual([points, next], [4, 30], 'a champion is worth a point, but no level');
+  assert.equal(progressFrom(steps, 20, { champions: 2, lessons: 1 }).points, 5, 'and so is the first lesson');
 });
 
 test('everything a hero does grows with their level, whatever it comes from', () => {
@@ -187,6 +188,14 @@ test('a run pays for a last skill early on, and never for everything', () => {
   assert.ok(after('heroic', { champions: true, journeys: ['crypt'] }).points > crypt.points);
   assert.ok(most.points > least.points);
   for (const [heroId, hero] of Object.entries(heroes.roster)) {
+    // A hero who becomes animals has only one branch of skills, and pays for the animals too.
+    if (hero.forms) {
+      const nature = hero.tree.flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL)));
+      const animals = hero.tree.flatMap(({ forms = [] }) => forms).filter((form, _, all) => !form.egg || form === all.find(({ egg }) => egg)).flatMap(({ body, cost }) => Array(cost).fill(body));
+      const [skills, everything] = [nature, [...animals, ...nature]].map((learned) => pointsSpent(hero, normalizeLearned(hero, learned)));
+      assert.ok(skills <= least.points && everything > least.points, `${heroId} needs ${skills}, and ${everything} with the animals`);
+      continue;
+    }
     const whole = hero.tree.map(({ skills }) => normalizeLearned(hero, skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL))));
     const [first, second] = whole.map((learned) => pointsSpent(hero, learned)).sort((one, other) => one - other);
     assert.ok(first <= least.points, `${heroId} can finish one branch`);

@@ -11,6 +11,8 @@ name and branding are not used by this preview.
 | --- | --- | --- | --- |
 | `public/assets/models/chars/players/knight.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `rogue_hooded.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/players/druid.glb` | KayKit Character Pack Adventurers (Extra) | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/beasts/trex.glb`, `triceratops.glb`, `stegosaurus.glb` | Animated Dinosaur Pack | Quaternius | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/wolf.glb`, `bull.glb`, `stag.glb` | Quaternius animated creatures | Quaternius | CC0 1.0 |
 | `public/assets/models/chars/beasts/sea_manta_ray.glb`, `sea_shark.glb`, `sea_dolphin.glb` | [LowPoly Animated Fish](https://quaternius.com/packs/animatedfish.html) | Quaternius | CC0 1.0 |
@@ -25,10 +27,11 @@ name and branding are not used by this preview.
 | `public/assets/vfx/sigils.webp`, `noise.webp` | Drawn for this game by `tools/paint-magic.py` (`blood`, `pack`, `shield`, and `arrows` tiles refined in-repo) | Forgotten Crypt | Original to this repository |
 | `public/assets/favicon.svg` | Drawn for this game (golden split crown) | Forgotten Crypt | Original to this repository |
 | `public/assets/portraits/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero and wolf models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
-| `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero and sea animal models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
+| `public/assets/ultimates/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the hero, dinosaur, and sea animal models above | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
 | `public/assets/scenes/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (chapter loading backdrops, Wren's harbor chart, Wren's torn note, dawn ending, and chapter defeat banners) | Forgotten Crypt | Original to this repository |
 | `public/assets/npcs/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (Wren, Rowan, Elin, and Vale dialogue portraits) | Forgotten Crypt | Original to this repository |
-| `public/assets/bosses/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts (Crypt Warden, Gloamwing, Old Fathom, Captain Pell, and The Risen Warden boss bar portraits) | Forgotten Crypt | Original to this repository |
+| `public/assets/bosses/*.webp`, `public/assets/bosses/large/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and reference renders of the boss models above (portraits of all eight bosses and six champions, small for the health bar and large for the card before a fight) | Forgotten Crypt | Original to this repository |
+| `public/assets/items/*.webp` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts, cut out, and the gems and flasks recolored for each item | Forgotten Crypt | Original to this repository |
 | `public/assets/key-art.jpg` | Illustrated with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts and references of the hero portraits above (social share card and README banner) | Forgotten Crypt (inspired by Kay Lousberg / Quaternius character designs) | Original to this repository |
 | `public/assets/models/chars/enemies/skeleton_warrior.glb`, `skeleton_golem.glb`, `skeleton_mage.glb`, `skeleton_rogue.glb`, `skeleton_minion.glb`, `public/assets/models/weapons/skeleton_staff.glb`, `skeleton_axe.glb` | KayKit Character Pack Skeletons | Kay Lousberg | CC0 1.0 |
 | Every other file in `public/assets/models/dungeon/`, and `public/assets/models/biome/kcas_barrel.glb`, `kcas_bench.glb` | KayKit Dungeon Remastered | Kay Lousberg | CC0 1.0 |

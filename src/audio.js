@@ -497,6 +497,119 @@ export const SFX_RECIPES = {
     { tone: { frequency: 220, endFrequency: 880, duration: 1.2, gain: 0.026, type: 'sine' } },
     { noise: { duration: 0.35, gain: 0.03, frequency: 700 } },
   ],
+  // --- a Druid ---
+  'cast-hedge': [{ tone: { frequency: 150, endFrequency: 84, duration: 0.22, gain: 0.02, type: 'sawtooth' } }],
+  'cast-thorn': [{ tone: { frequency: 280, endFrequency: 620, duration: 0.16, gain: 0.013, type: 'triangle' } }],
+  'thorn-launch': [{ noise: { duration: 0.08, gain: 0.024, frequency: 2200 } }],
+  'thorn-impact': [
+    { noise: { duration: 0.07, gain: 0.03, frequency: 1300 } },
+    { tone: { frequency: 210, endFrequency: 110, duration: 0.09, gain: 0.018, type: 'triangle' } },
+  ],
+  brambles: [
+    { noise: { duration: 0.22, gain: 0.04, frequency: 1100 } },
+    { tone: { frequency: 150, endFrequency: 70, duration: 0.24, gain: 0.03, type: 'triangle' } },
+  ],
+  roots: [
+    { noise: { duration: 0.34, gain: 0.05, frequency: 620 } },
+    { tone: { frequency: 92, endFrequency: 46, duration: 0.42, gain: 0.05, type: 'triangle' } },
+  ],
+  // Wood that creaks as it grows, and shuts.
+  hedge: [
+    { tone: { frequency: 118, endFrequency: 210, duration: 0.3, gain: 0.03, type: 'sawtooth' } },
+    { noise: { duration: 0.12, gain: 0.05, frequency: 1500 } },
+    { tone: { frequency: 78, endFrequency: 44, duration: 0.5, gain: 0.05, type: 'triangle' } },
+  ],
+  grove: [
+    { tone: { frequency: 392, endFrequency: 523, duration: 0.5, gain: 0.024, type: 'sine' } },
+    { tone: { frequency: 587, endFrequency: 784, duration: 0.7, gain: 0.02, type: 'triangle' } },
+    { noise: { duration: 0.3, gain: 0.018, frequency: 1600 } },
+  ],
+  'change-shape': [
+    { tone: { frequency: 150, endFrequency: 340, duration: 0.28, gain: 0.032, type: 'triangle' } },
+    { noise: { duration: 0.26, gain: 0.036, frequency: 900 } },
+  ],
+  'wolf-bite': [
+    { noise: { duration: 0.07, gain: 0.042, frequency: 1500 } },
+    { tone: { frequency: 190, endFrequency: 90, duration: 0.1, gain: 0.026, type: 'square' } },
+  ],
+  fangs: [
+    { noise: { duration: 0.16, gain: 0.07, frequency: 900 } },
+    { tone: { frequency: 160, endFrequency: 48, duration: 0.26, gain: 0.06, type: 'sawtooth' } },
+  ],
+  claws: [
+    { noise: { duration: 0.06, gain: 0.04, frequency: 2600 } },
+    { tone: { frequency: 420, endFrequency: 180, duration: 0.07, gain: 0.018, type: 'sawtooth' } },
+  ],
+  'tail-swipe': [
+    { noise: { duration: 0.24, gain: 0.06, frequency: 700 } },
+    { tone: { frequency: 170, endFrequency: 60, duration: 0.3, gain: 0.05, type: 'triangle' } },
+  ],
+  'pin-down': [
+    { noise: { duration: 0.14, gain: 0.06, frequency: 460 } },
+    { tone: { frequency: 240, endFrequency: 70, duration: 0.24, gain: 0.044, type: 'sawtooth' } },
+  ],
+  'rex-roar': [
+    { tone: { frequency: 110, endFrequency: 44, duration: 1.3, gain: 0.12, type: 'sawtooth' } },
+    { noise: { duration: 1.1, gain: 0.08, frequency: 420 } },
+  ],
+  'critical-bite': [
+    { noise: { duration: 0.12, gain: 0.1, frequency: 2200 } },
+    { tone: { frequency: 220, endFrequency: 36, duration: 0.6, gain: 0.12, type: 'sawtooth' } },
+    { tone: { frequency: 880, endFrequency: 440, duration: 0.3, gain: 0.04, type: 'triangle' } },
+  ],
+  devour: [
+    { noise: { duration: 0.16, gain: 0.09, frequency: 800 } },
+    { tone: { frequency: 130, endFrequency: 40, duration: 0.5, gain: 0.09, type: 'sawtooth' } },
+  ],
+  'horn-slam': [
+    { tone: { frequency: 120, endFrequency: 30, duration: 0.5, gain: 0.1, type: 'sine' } },
+    { noise: { duration: 0.45, gain: 0.07, frequency: 260 } },
+  ],
+  'three-horns': [
+    { tone: { frequency: 260, endFrequency: 120, duration: 0.12, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.1, gain: 0.05, frequency: 900 } },
+  ],
+  'crest-breaks': [
+    { tone: { frequency: 620, endFrequency: 1240, duration: 0.18, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.12, gain: 0.03, frequency: 2600 } },
+  ],
+  'blood-plates': [
+    { tone: { frequency: 72, endFrequency: 58, duration: 0.18, gain: 0.1, type: 'sine' } },
+    { tone: { frequency: 180, endFrequency: 320, duration: 0.6, gain: 0.05, type: 'triangle' } },
+    { noise: { duration: 0.2, gain: 0.05, frequency: 1400 } },
+  ],
+  'primal-challenge': [
+    { tone: { frequency: 110, endFrequency: 26, duration: 0.7, gain: 0.12, type: 'sine' } },
+    { tone: { frequency: 300, endFrequency: 80, duration: 0.24, gain: 0.05, type: 'sawtooth' } },
+    { noise: { duration: 0.4, gain: 0.09, frequency: 420 } },
+  ],
+  impale: [
+    { tone: { frequency: 420, endFrequency: 140, duration: 0.2, gain: 0.06, type: 'sawtooth' } },
+    { noise: { duration: 0.22, gain: 0.07, frequency: 800 } },
+  ],
+  'egg-hatches': [
+    { noise: { duration: 0.06, gain: 0.08, frequency: 2600 } },
+    { noise: { duration: 0.3, gain: 0.07, frequency: 1300 } },
+    { tone: { frequency: 330, endFrequency: 990, duration: 0.7, gain: 0.05, type: 'triangle' } },
+    { tone: { frequency: 660, endFrequency: 1320, duration: 0.9, gain: 0.03, type: 'sine' } },
+  ],
+  'egg-cracks': [
+    { noise: { duration: 0.05, gain: 0.06, frequency: 3200 } },
+    { tone: { frequency: 120, endFrequency: 70, duration: 0.16, gain: 0.06, type: 'sine' } },
+    { tone: { frequency: 520, endFrequency: 780, duration: 0.22, gain: 0.04, type: 'triangle' } },
+  ],
+  'hoof-stomp': [
+    { tone: { frequency: 90, endFrequency: 34, duration: 0.42, gain: 0.1, type: 'sine' } },
+    { noise: { duration: 0.24, gain: 0.07, frequency: 340 } },
+  ],
+  headbutt: [
+    { noise: { duration: 0.09, gain: 0.05, frequency: 520 } },
+    { tone: { frequency: 120, endFrequency: 54, duration: 0.16, gain: 0.042, type: 'triangle' } },
+  ],
+  'horn-rush': [
+    { noise: { duration: 0.32, gain: 0.06, frequency: 380 } },
+    { tone: { frequency: 84, endFrequency: 40, duration: 0.42, gain: 0.06, type: 'triangle' } },
+  ],
   'ultimate-hit': [
     { tone: { frequency: 96, endFrequency: 24, duration: 1.4, gain: 0.12, type: 'sine' } },
     { tone: { frequency: 150, endFrequency: 40, duration: 0.6, gain: 0.05, type: 'triangle' } },

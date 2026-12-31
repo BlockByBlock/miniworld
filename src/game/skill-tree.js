@@ -22,6 +22,34 @@ export const ROW_POINTS = Object.freeze([0, 4, 10]);
 const skillsOf = (hero) => hero.tree.flatMap(({ skills }) => skills);
 const branchOf = (hero, skillId) => hero.tree.find(({ skills }) => skills.some(({ id }) => id === skillId));
 
+// A branch can have animals to turn into instead of skills, one after the other. Each is
+// learned by the name of its body, with an entry for every point that was put into it,
+// and is there once all of it is paid. See formsOpen().
+const formsOf = (hero) => hero.tree.flatMap(({ forms = [] }) => forms);
+export const formOf = (hero, entry) => formsOf(hero).find(({ body }) => body === entry) ?? null;
+export const hasForm = (learned, { body, cost }) => skillLevel(learned, body) >= cost;
+// Whichever has to be there before this one, or null.
+export const formBefore = (hero, form) => {
+  const { forms } = hero.tree.find((branch) => branch.forms?.includes(form));
+  return forms[forms.indexOf(form) - 1] ?? null;
+};
+export const formsOpen = (hero, learned) => formsOf(hero).filter((form) => hasForm(learned, form));
+
+// An ancient animal comes out of an egg, and grows in it with every point. The hero has
+// one as soon as the animal before it is there. The first point in it decides, because
+// nobody can raise two of them in one run.
+const begunEgg = (hero, learned) => formsOf(hero).find(({ body, egg }) => egg && skillLevel(learned, body) > 0) ?? null;
+
+// The egg of this hero, and how many points are in it, or null without one.
+export function eggOf(hero, learned) {
+  const begun = begunEgg(hero, learned);
+  const form = begun ?? formsOf(hero).filter((one) => one.egg && formBefore(hero, one))
+    .map((one) => ({ one, since: learned.indexOf(formBefore(hero, one).body) }))
+    .filter(({ since }) => since >= 0)
+    .sort((first, second) => first.since - second.since)[0]?.one;
+  return form && !hasForm(learned, form) ? { form, paid: skillLevel(learned, form.body) } : null;
+}
+
 const skillIdOf = (entry) => String(entry).split('.')[0];
 const versionIdOf = (entry) => String(entry).split('.')[1] ?? null;
 // Without cutting the entry apart, because everything here asks it again and again.
@@ -59,15 +87,16 @@ export function experienceFrom(enemies, { enemyProfiles, difficulties, difficult
 }
 
 // `levels` lists the experience each new level needs. Every level is worth a few
-// points, and every fallen champion one more.
-export function progressFrom({ levels, pointsPerLevel }, experience, champions = 0) {
+// points. Every fallen champion is worth one more, and so is whoever teaches what the
+// points are for.
+export function progressFrom({ levels, pointsPerLevel }, experience, { champions = 0, lessons = 0 } = {}) {
   const gained = levels.filter((needed) => experience >= needed).length;
   const from = levels[gained - 1] ?? 0;
   const to = levels[gained] ?? null;
   return {
     experience,
     level: gained + 1,
-    points: gained * pointsPerLevel + champions,
+    points: gained * pointsPerLevel + champions + lessons,
     champions,
     // How far along the current level is, from 0 to 1.
     share: to === null ? 1 : (experience - from) / (to - from),
@@ -81,12 +110,15 @@ export function progressOf(enemies, world, difficulty) {
   return progressFrom(
     world.heroes,
     experienceFrom(enemies, { ...world, difficulty }),
-    enemies.filter(({ dead, champion }) => dead && champion).length,
+    {
+      champions: enemies.filter(({ dead, champion }) => dead && champion).length,
+      lessons: enemies.filter(({ dead, profileKey }) => dead && world.enemyProfiles[profileKey].teaches).length,
+    },
   );
 }
 
-export const pointsIn = ({ skills }, learned) => skills.flatMap((skill) => LEVEL_COSTS.slice(0, skillLevel(learned, skill.id)))
-  .reduce((sum, cost) => sum + cost, 0);
+export const pointsIn = ({ skills, forms = [] }, learned) => skills.flatMap((skill) => LEVEL_COSTS.slice(0, skillLevel(learned, skill.id)))
+  .reduce((sum, cost) => sum + cost, 0) + forms.reduce((sum, { body }) => sum + skillLevel(learned, body), 0);
 export const pointsSpent = ({ tree }, learned) => tree.reduce((sum, branch) => sum + pointsIn(branch, learned), 0);
 export const pointsLeft = (hero, learned, points) => points - pointsSpent(hero, learned);
 
@@ -121,6 +153,14 @@ export function isAsleep(hero, learned, skill) {
 // Why the next level of a skill cannot be learned now, or null when it can. A skill
 // waits for its row, and one that improves what another brings waits for that one, too.
 export function learnBlock(hero, { learned, points }, entry) {
+  const form = formOf(hero, entry);
+  if (form) {
+    if (hasForm(learned, form)) return 'highest-level';
+    const before = formBefore(hero, form);
+    if (before && !hasForm(learned, before)) return 'needs-form';
+    if (form.egg && (begunEgg(hero, learned) ?? form) !== form) return 'other-egg';
+    return points !== Infinity && pointsLeft(hero, learned, points) < 1 ? 'no-points' : null;
+  }
   const skill = findSkill(hero, entry);
   if (!skill) return 'unknown-skill';
   const versionId = versionIdOf(entry);
@@ -145,7 +185,8 @@ export const nextEntries = (learned, skill) => (skillLevel(learned, skill.id) + 
 
 // Whether the points left are enough for anything at all.
 export const canLearnMore = (hero, progress) => skillsOf(hero)
-  .some((skill) => nextEntries(progress.learned, skill).some((entry) => learnBlock(hero, progress, entry) === null));
+  .some((skill) => nextEntries(progress.learned, skill).some((entry) => learnBlock(hero, progress, entry) === null))
+  || formsOf(hero).some(({ body }) => learnBlock(hero, progress, body) === null);
 
 // Keeps what this hero can really have learned: known skills, no higher than they
 // go, and each one only after what it needs.
@@ -199,26 +240,55 @@ export const ULTIMATE_LEVEL = 13;
 // Only a branch the hero really uses unlocks its own: one with this many points in
 // it. By that level there are enough for all three.
 export const ULTIMATE_POINTS = 8;
+// Or all there are, for a branch that is still growing.
+export const pointsForUltimate = ({ skills, forms = [] }) => Math.min(ULTIMATE_POINTS, skills.reduce((sum, { versions }) => (
+  sum + LEVEL_COSTS.slice(0, versions.length > 0 ? VERSION_LEVEL : VERSION_LEVEL - 1).reduce((all, cost) => all + cost, 0)), 0)
+  + forms.reduce((sum, { cost }) => sum + cost, 0));
+export const leastForUltimate = (hero) => Math.min(...hero.tree.map(pointsForUltimate));
 
 export const findUltimate = (hero, id) => hero.tree.find(({ ultimate }) => ultimate.id === id)?.ultimate ?? null;
 
+// An ancient giant comes a level after the egg of its branch has hatched. This is the
+// level it hatched at: null while it has not, and 0 when there is nothing to wait for,
+// at the top level and in runs that were saved before anybody counted.
+export function hatchLevel(hero, learned, { level, next, hatchedAt = null }) {
+  if (!formsOf(hero).some((form) => form.egg && hasForm(learned, form))) return null;
+  return hatchedAt ?? (next === null ? 0 : level);
+}
+
 // Why an ultimate cannot be unlocked now, or null when it can.
-export function ultimateBlock(hero, { learned, level, ultimateId }, id) {
+export function ultimateBlock(hero, {
+  learned, level, ultimateId, hatchedAt = 0,
+}, id) {
   if (!findUltimate(hero, id)) return 'unknown-ultimate';
+  const branch = hero.tree.find(({ ultimate }) => ultimate.id === id);
   if (ultimateId) return 'already-unlocked';
+  const raised = branch.forms?.find(({ egg }) => egg);
+  if (raised && !hasForm(learned, raised)) return 'needs-egg';
   if (level < ULTIMATE_LEVEL) return 'needs-level';
-  return pointsIn(hero.tree.find(({ ultimate }) => ultimate.id === id), learned) < ULTIMATE_POINTS ? 'needs-points' : null;
+  if (raised) return level > (hatchedAt ?? 0) ? null : 'needs-next-level';
+  return pointsIn(branch, learned) < pointsForUltimate(branch) ? 'needs-points' : null;
 }
 
 // The ultimates that could be unlocked right now.
 export const openUltimates = (hero, progress) => hero.tree.map(({ ultimate }) => ultimate.id)
   .filter((id) => ultimateBlock(hero, progress, id) === null);
 
-// Whether the points a hero has not spent yet could open another one.
+// The branch whose egg the hero raises or has hatched, while its giant is still to come.
+// Whoever unlocks another ultimate before that gives the giant up.
+export function giantAhead(hero, progress) {
+  const form = begunEgg(hero, progress.learned) ?? eggOf(hero, progress.learned)?.form;
+  const branch = form && hero.tree.find(({ forms }) => forms?.includes(form));
+  return branch && ultimateBlock(hero, progress, branch.ultimate.id)?.startsWith('needs-') ? branch : null;
+}
+
+// Whether the points a hero has not spent yet could open another one. A giant takes more
+// than points.
 export function couldOpenAnother(hero, { learned, points }) {
   const left = pointsLeft(hero, learned, points);
   return hero.tree.some((branch) => {
-    const missing = ULTIMATE_POINTS - pointsIn(branch, learned);
+    if (branch.forms) return false;
+    const missing = pointsForUltimate(branch) - pointsIn(branch, learned);
     return missing > 0 && missing <= left;
   });
 }

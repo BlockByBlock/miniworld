@@ -67,6 +67,7 @@ export function sceneSave(name, {
     heroId: hero.id,
     learned: hero.learned,
     ultimateId: hasUltimate ? hero.ultimateId : null,
+    hatchedAt: hero.hatchedAt,
     gear: player.gear,
     drafts: player.drafts,
     seals: view.seals,

@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import * as THREE from 'three';
 
+import { bodiesOf } from '../src/game/heroes.js';
 import { SFX_RECIPES } from '../src/audio.js';
 import { createCombatShow } from '../src/combat-show.js';
 import { createSpellFx } from '../src/spell-fx.js';
@@ -9,6 +10,7 @@ import { FORM, SIGIL } from '../src/spell-shapes.js';
 import { createSpellShow } from '../src/spell-show.js';
 import { createStrokes } from '../src/spell-strokes.js';
 import { createBerserkerShow } from '../src/berserker-show.js';
+import { createDruidShow } from '../src/druid-show.js';
 import { createFoeEffects } from '../src/foe-effects.js';
 import { createHuntShow } from '../src/hunt-show.js';
 import { createKnightShow } from '../src/knight-show.js';
@@ -46,7 +48,7 @@ test('no two effects share a name, or one of them would never be seen', () => {
   const light = { flash() {} };
   const { CHARGES, ...skills } = createSkillShow(fx, strokes, { ...light, zones: {} });
   const parts = [
-    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow].map((create) => create(fx, strokes, light).effects),
+    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow, createDruidShow].map((create) => create(fx, strokes, light).effects),
     createFoeEffects(fx, strokes, light), skills,
   ];
   const names = parts.flatMap(Object.keys);
@@ -66,6 +68,7 @@ test('light runs over a hero with Charges, more of it with every one', () => {
 // Every way to learn every skill, and nothing at all.
 const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
   { name: heroId, choice: { heroId, learned: [] } },
+  ...tree.flatMap(bodiesOf).map(({ body }) => ({ name: body, choice: { heroId, learned: [], animal: body } })),
   ...tree.flatMap(({ skills }) => skills).flatMap(({ id, versions }) => [
     { name: id, choice: upTo(heroId, id, 2) },
     ...versions.map((version) => ({ name: `${id}.${version.id}`, choice: upTo(heroId, `${id}.${version.id}`, 2 + version.levels.length) })),
@@ -123,16 +126,21 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
   const relics = [['fourthKnell', 1], ['twinClapper', 0.5], ['gulperGullet', 3], ['winterPhial', 2]].map(([itemId, value]) => ({ itemId, value }));
   let fights = 0;
   for (const [heroId, { tree }] of Object.entries(heroes.roster)) {
-    for (const { skills } of tree) {
-      for (const pick of [0, 1]) {
+    for (const branch of tree) {
+      const { skills } = branch;
+      const bodies = branch.forms ? bodiesOf(branch) : [null, null];
+      for (const [pick, form] of bodies.entries()) {
         const relic = relics[fights % relics.length];
         fights += 1;
-        const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: 300 * 10 ** index, maxHp: 1e5 }));
+        const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: (branch.forms ? 900 : 300) * 10 ** index, maxHp: branch.forms ? 1e6 : 1e5 }));
         for (const enemy of enemies) embody(enemy);
-        const learned = skills.flatMap(({ id, versions }) => [id, id, `${id}.${versions[pick].id}`]);
-        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12 }, enemies, {}, { gear: { relic } });
+        const learned = skills.flatMap(({ id, versions }) => [id, id, ...versions.slice(pick, pick + 1).map((version) => `${id}.${version.id}`)]);
+        // Whoever can become an animal does so in the end.
+        const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
+        if (animal) learned.push(animal);
+        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
         const { drawn, show } = stage();
-        const body = { height: 1.8, face() {} };
+        const body = { height: 1.8, face() {}, play() {} };
         embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
@@ -150,13 +158,15 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) for (const slot of ['guard', 'heal']) use(slot, target);
-          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target });
+          if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
+            Object.assign(hero, { x: 0, z: 0, turn: 0 });
             enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 2 - 3, z: 2 + index }));
             for (const companion of state.companions) if (step % 27 === 26 && !companion.down) combat.hurt(companion, 1e3);
           }
+          if (step === 60 && animal) assert.equal(combat.changeForm(animal), null);
           pass(0.25);
           for (const companion of state.companions) embody(companion);
           for (; read < events.length; read += 1) {
@@ -170,8 +180,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
       }
     }
   }
-  // These take an ultimate, many kills, luck, or somebody who is hurt.
-  const rare = ['axes-out', 'blinded', 'enemy-held', 'fed', 'flurry', 'mended'];
+  // These take an ultimate, many kills, luck, a boss, or somebody who is hurt.
+  const rare = ['awed', 'axes-out', 'blinded', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended'];
   assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 

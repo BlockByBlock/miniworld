@@ -2,10 +2,7 @@
 // its hand-made groups, picked by the run's seed, so the same seed always gives
 // the same crypt. No THREE, no DOM.
 
-import { difficultyMultipliers } from './world-rules.js';
-
-// Enemies in the second wing have had time to wake up.
-const SECOND_WING = Object.freeze({ hp: 1.3, might: 1.25 });
+import { difficultyMultipliers, foeGrowth } from './world-rules.js';
 
 // One of `count` choices. Scrambles the seed with the room's place in the list, so
 // rooms do not all change together.
@@ -32,7 +29,7 @@ export function planRun(world, seed) {
         const { name, assetKey, height, maxHp, speed, weapons } = world.enemyProfiles[key];
         spawns.push({
           id, name, assetKey, height, speed, weapons, profileKey: key, roomId: room.id,
-          position: [center.x + x, center.z + z], maxHp: Math.round(maxHp * (room.strength ?? 1)), ...extra,
+          position: [center.x + x, center.z + z], maxHp, ...extra,
         });
       };
       const id = `${room.id}:${index}`;
@@ -47,32 +44,29 @@ export function planRun(world, seed) {
   return spawns;
 }
 
-// Only while exactly one seal is claimed does the other wing count as second:
-// before that neither is, and after it both are empty.
-const isSecondWing = (branch, seals) => (branch === 'west' && seals.east && !seals.west)
-  || (branch === 'east' && seals.west && !seals.east);
-
-const holdsChampion = ({ corridors }, roomId) => corridors.some(({ sign, connects }) => sign && connects[1] === roomId);
-
-// How tough an enemy in this room is, compared to its numbers in the plan.
-export function foeStrength(world, roomId, { seals, difficulty }) {
+// How strong an enemy is against a hero of this level, compared to its numbers in
+// `enemyProfiles`. In a room with a `strength` and a `might` of its own nobody grows.
+// Whoever is called again and again gains only half as much health, or some fights would
+// never end.
+export function foeStrength(world, { roomId, boss, calledBy }, { difficulty, foeLevel }) {
   const { enemyHpMult } = difficultyMultipliers(difficulty, world.difficulties);
-  // Champions are as strong whenever they are met, because nobody has to.
-  const second = isSecondWing(world.roomBranch[roomId], seals) && !holdsChampion(world, roomId);
-  const { might = 1 } = world.roomById.get(roomId);
-  return {
-    hp: enemyHpMult * (second ? SECOND_WING.hp : 1),
-    might: might * (second ? SECOND_WING.might : 1),
-  };
+  const { strength, might } = world.roomById.get(roomId);
+  const { hp, ...growth } = strength ? { hp: strength, fury: might, might } : foeGrowth(boss, foeLevel);
+  return { hp: (calledBy && !strength ? (1 + hp) / 2 : hp) * enemyHpMult, ...growth };
 }
 
 // Gives an enemy its health and strength. One who is already hurt keeps the
 // same share of it.
-export function setStrength(foe, { baseMaxHp, baseShield = 0 }, strength) {
+export function setStrength(foe, { baseMaxHp, baseShield = 0 }, {
+  hp, fury, might, marks = 1, haste = 1, markHaste = 1,
+}) {
   const share = foe.maxHp > 0 ? foe.hp / foe.maxHp : 1;
-  foe.maxHp = Math.max(1, Math.round(baseMaxHp * strength.hp));
+  foe.maxHp = Math.max(1, Math.round(baseMaxHp * hp));
   foe.hp = foe.dead ? 0 : Math.max(1, Math.round(foe.maxHp * share));
-  foe.maxShield = Math.round(baseShield * strength.hp);
+  foe.maxShield = Math.round(baseShield * hp);
   foe.shield = foe.dead ? 0 : foe.maxShield;
-  foe.might = strength.might;
+  // How much harder it hits the hero than a beast.
+  Object.assign(foe, {
+    might, fury: fury / might, marks, haste, markHaste,
+  });
 }
