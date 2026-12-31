@@ -8,6 +8,7 @@ import { clipsFor } from '../src/foe-bodies.js';
 import { ultimatePicture } from '../src/game/heroes.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
+import { clientSource } from './support/client-source.mjs';
 
 // A mistake about one hero says nothing about the others, and checking a hero is slow.
 const passedHeroes = new Set();
@@ -350,7 +351,7 @@ test('all canonical asset files exist under public', () => {
   unseen.delete('/assets/ultimates/timeStop.webp');
   assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
   // Pictures that the page and the code name themselves.
-  const named = ['../index.html', '../src/main.js', '../src/dialogue.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  const named = [clientSource(), ...['../index.html', '../src/dialogue.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))].flatMap((text) => text.match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
   assert.ok(named.length >= 10, `found ${named}`);
   for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 

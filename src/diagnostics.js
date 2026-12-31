@@ -7,13 +7,12 @@ import { WORLD_DATA } from './world-data.js';
 // Opt-in browser diagnostics for ?e2e pages: published state snapshots, the
 // keyboard smoke, the fast functional checkpoint, the __cryptRun profiling
 // route, and window.__cryptTest. `game` exposes the internals they drive;
-// `player` and `renderingPaused` are getters because the game reassigns them.
+// `player`, `townNpcs`, and `renderingPaused` are getters, because the game sets them later.
 export function installDiagnostics(game) {
   const {
     app,
     state,
     camera,
-    townNpcs,
     zoneRenderGroups,
     enemies,
     lootDrops,
@@ -230,7 +229,7 @@ export function installDiagnostics(game) {
     let roomId = null;
     const play = {
       talkTo: async ({ role }) => {
-        const npc = townNpcs.find((candidate) => candidate.role === role);
+        const npc = game.townNpcs.find((candidate) => candidate.role === role);
         if (!instant) await walkTo(npc.root.position.x, npc.root.position.z);
         window.__cryptMark(`town:at-${npc.id ?? role}`);
         talkToTownNpc(npc);
@@ -412,7 +411,7 @@ export function installDiagnostics(game) {
     if (blocked) throw new Error(blocked);
     e2eState.activeDiagnostic = 'keyboard-smoke';
     clearInputState();
-    const rowan = townNpcs.find((npc) => npc.role === 'Hunter');
+    const rowan = game.townNpcs.find((npc) => npc.role === 'Hunter');
     if (rowan) game.player.root.position.copy(rowan.root.position);
     state.lastInteraction = null;
     camera.getWorldDirection(cameraForward);
@@ -540,7 +539,7 @@ export function installDiagnostics(game) {
     unlockUltimate: (ultimateId) => game.unlockUltimate(ultimateId),
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
     talkToNpcByRole: (role) => {
-      const npc = townNpcs.find((candidate) => candidate.role === role);
+      const npc = game.townNpcs.find((candidate) => candidate.role === role);
       if (npc) talkToTownNpc(npc);
       return Boolean(npc);
     },
