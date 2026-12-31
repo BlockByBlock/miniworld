@@ -4,7 +4,8 @@ import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
 import {
-  DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
+  DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeOff, takeUp,
+  verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
 import { itemPicture, showItem } from '../src/ui/item-pictures.js';
@@ -148,6 +149,21 @@ test('better weapons and armour go on by themselves, and relics wait for the pla
   assert.deepEqual(takeUp(carrier, of('emberCharm', 0.2), items), of('frostRune', 0.2));
   const pull = (itemId, value, discarded) => pullOf({ ...of(itemId, value), discarded }, carrier, items);
   assert.deepEqual([pull('frostRune', 0.2, false), pull('frostRune', 0.2, true), pull('ossuaryEdge', 0.05, false)], [2, 1, 0]);
+});
+
+test('what the hero puts down stays on the floor until they ask for it', () => {
+  const carrier = { gear: { ...emptyGear(), relic: of('frostRune', 0.2) }, drafts: 0 };
+  assert.deepEqual(takeOff(carrier, 'relic'), of('frostRune', 0.2));
+  assert.equal(carrier.gear.relic, null);
+  assert.equal(takeOff(carrier, 'relic'), null, 'there is nothing left to put down');
+  const down = { ...of('frostRune', 0.2), discarded: true };
+  assert.equal(verdictOn(down, carrier, items), 'ask');
+  assert.equal(pullOf(down, carrier, items), 1, 'a gate comes first');
+  assert.equal(verdictOn(of('emberCharm', 0.1), carrier, items), 'take', 'there is room for another');
+  // Not even when they wear something weaker by then.
+  carrier.gear.weapon = of('ossuaryEdge', 0.1);
+  assert.equal(verdictOn({ ...of('ossuaryEdge', 0.12), discarded: true }, carrier, items), 'ask');
+  assert.equal(verdictOn({ ...of('ossuaryEdge', 0.05), discarded: true }, carrier, items), 'worse');
 });
 
 test('weapon, armour, and relic add up', () => {

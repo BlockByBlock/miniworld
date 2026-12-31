@@ -265,6 +265,36 @@ test('a relic goes on when the player says so, and the one before it stays on th
   });
 });
 
+test('Put down on the gear screen lays a relic on the floor, so another one can be chosen', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    const give = async (itemId, value) => {
+      await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+      await game.frames(12);
+    };
+    const screen = page.locator('#gear-screen');
+    await page.keyboard.press('i');
+    assert.equal(await screen.locator('[data-put-down="relic"]').isDisabled(), true, 'there is nothing to put down');
+    await page.keyboard.press('i');
+    await give('emberCharm', 0.16);
+    await page.keyboard.press('i');
+    await screen.getByRole('button', { name: 'Put down Ember Charm' }).click();
+    assert.match(await screen.locator('.gear-detail').textContent(), /No relic/);
+    await page.keyboard.press('i');
+    await game.frames(30);
+    const bare = await game.view();
+    assert.equal(bare.gear.relic, null, 'it does not jump back');
+    assert.match(await page.locator('#interaction').textContent(), /E to pick up Ember Charm/);
+    await give('frostRune', 0.1);
+    assert.equal((await game.view()).gear.relic.itemId, 'frostRune', 'there is room for the rune');
+    await page.keyboard.press('e');
+    await game.frames(12);
+    assert.equal((await game.view()).gear.relic.itemId, 'emberCharm', 'and E swaps them again');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
 test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);

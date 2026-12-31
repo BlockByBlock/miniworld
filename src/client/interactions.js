@@ -90,7 +90,7 @@ function interactionHint(candidate) {
     case undefined:
       return leftoverHint();
     case 'loot':
-      return press(verdictOn(item, state, ITEM_DEFS) === 'ask'
+      return press(verdictOn(item, state, ITEM_DEFS) === 'ask' && state.gear[ITEM_DEFS[item.itemId].kind]
         ? `to wear ${ITEM_DEFS[item.itemId].name} instead`
         : `to pick up ${ITEM_DEFS[item.itemId].name}`);
     case 'chest':

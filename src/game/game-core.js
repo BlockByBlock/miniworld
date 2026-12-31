@@ -22,7 +22,7 @@ import { COMPANION_PADDING, companionMaxHp, leftBehind, stoodIn } from './compan
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
-  GEAR_KINDS, emptyGear, findIn, isDraftCount, isFind, isPiece, lootFor, pullOf, resolveGear, takeUp,
+  GEAR_KINDS, emptyGear, findIn, isDraftCount, isFind, isPiece, lootFor, pullOf, resolveGear, takeOff, takeUp,
 } from './gear.js';
 import {
   ABILITY_SLOTS,
@@ -626,6 +626,16 @@ export function createGameCore({
     return { ok: true, itemId: drop.itemId, value: drop.value };
   }
 
+  // Puts down what the hero wears of this kind. It stays there until they press E for it.
+  function putDown(kind) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    const piece = GEAR_KINDS.includes(kind) ? takeOff(state, kind) : null;
+    if (!piece) return { ok: false, reason: 'nothing-worn' };
+    bonuses = resolveGear(state.gear, items);
+    layDown(piece, { x: state.playerX, z: state.playerZ }, true);
+    return { ok: true, itemId: piece.itemId };
+  }
+
   function chestBlockReason(chest) {
     return evaluateChestBlock({
       chest,
@@ -1204,6 +1214,7 @@ export function createGameCore({
     moveTo,
     interact,
     openGate,
+    putDown,
     useAction,
     drink,
     setDifficulty,

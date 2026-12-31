@@ -213,6 +213,11 @@
     display: contents;
   }
 
+  /* The buttons below the pictures stand in one line. */
+  .gear-place {
+    grid-template-rows: 1fr auto;
+  }
+
   .gear-tile {
     justify-content: flex-start;
     padding: 8px 6px 10px;

@@ -109,16 +109,18 @@ export function lootFor(enemy, profiles) {
 
 // What to make of something on the floor:
 // 'take'   worth having, and nothing to think about
-// 'ask'    another relic than the one the hero wears, so the player decides
+// 'ask'    another relic than the one the hero wears, or something they put down
+//          themselves, so the player decides
 // 'worse'  no better than what the hero wears already
 // 'full'   a draft, when the hero has no hand free for it
-export function verdictOn({ itemId, value }, { gear, drafts }, items) {
+export function verdictOn({ itemId, value, discarded = false }, { gear, drafts }, items) {
   const { kind } = items[itemId];
   if (kind === 'draft') return drafts < MOST_DRAFTS ? 'take' : 'full';
   const worn = gear[kind];
-  if (!worn) return 'take';
+  const better = discarded ? 'ask' : 'take';
+  if (!worn) return better;
   if (kind === 'relic' && worn.itemId !== itemId) return 'ask';
-  return value > worn.value ? 'take' : 'worse';
+  return value > worn.value ? better : 'worse';
 }
 
 // How much key E wants something on the floor: 2 for right away, 1 for only when there
@@ -142,6 +144,13 @@ export function takeUp(carrier, { itemId, value }, items) {
   const before = carrier.gear[kind];
   carrier.gear[kind] = { itemId, value };
   return kind === 'relic' && before?.itemId !== itemId ? before : null;
+}
+
+// Takes off what the hero wears of this kind, and returns it, or null if there is nothing.
+export function takeOff(carrier, kind) {
+  const piece = carrier.gear[kind];
+  carrier.gear[kind] = null;
+  return piece;
 }
 
 // --- What a cleared room holds --------------------------------------------------------

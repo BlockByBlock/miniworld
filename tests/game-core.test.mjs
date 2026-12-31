@@ -790,6 +790,24 @@ test('a relic is swapped by hand, and the one put down lets a chest go first', (
   assert.deepEqual(core.describe().player.gear.relic, worn);
 });
 
+test('gear can be put down in the crypt, and picked up again with E', () => {
+  const core = freshCore();
+  assert.deepEqual(core.putDown('relic'), { ok: false, reason: 'not-in-dungeon' });
+  enterDungeon(core);
+  assert.deepEqual(core.putDown('weapon'), { ok: false, reason: 'nothing-worn' });
+  assert.deepEqual(core.putDown('hat'), { ok: false, reason: 'nothing-worn' });
+  const worn = { itemId: 'emberCharm', value: 0.2 };
+  const checkpoint = core.saveCheckpoint();
+  checkpoint.state.gear.relic = worn;
+  core.loadCheckpoint(checkpoint);
+  assert.deepEqual(core.putDown('relic'), { ok: true, itemId: 'emberCharm' });
+  core.tick(1);
+  assert.equal(core.describe().player.gear.relic, null);
+  assert.equal(core.describe().loot.at(-1).discarded, true);
+  assert.equal(core.interact().kind, 'loot');
+  assert.deepEqual(core.describe().player.gear.relic, worn);
+});
+
 test('Heroic Crypt scales enemy HP in town and locks once inside the crypt', () => {
   const core = freshCore();
   const standardHp = core.describe().enemies.find((e) => e.id === 'westGate:0').maxHp;

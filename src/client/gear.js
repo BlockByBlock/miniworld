@@ -12,7 +12,7 @@ import { queueToast, setToast, waitingToasts } from './messages.js';
 import { setPaused } from './options.js';
 import { canLearnNow, setHeroScreenOpen } from './hero.js';
 import { coverGame, isAwaitingJourney } from './journeys.js';
-import { pullOfDrop } from './loot.js';
+import { pullOfDrop, putDownGear } from './loot.js';
 import { combat } from './combat-effects.js';
 import { diagnostics } from './test-hooks.js';
 
@@ -110,9 +110,10 @@ export function setGearScreenOpen(open) {
       root: gearScreenRoot,
       items: ITEM_DEFS,
       getContext: () => ({
-        hero: kit.hero, gear: state.gear, drafts: state.drafts, drinkBlock: drinkBlock(),
+        hero: kit.hero, gear: state.gear, drafts: state.drafts, drinkBlock: drinkBlock(), canPutDown: state.mode === 'dungeon',
       }),
       onDrink: drinkDraft,
+      onPutDown: putDownGear,
       onClose: () => setGearScreenOpen(false),
     });
   }

@@ -199,6 +199,30 @@
   border-color: var(--item-color);
 }
 
+.gear-place {
+  display: grid;
+  gap: 5px;
+}
+
+.gear-put-down {
+  min-height: 30px;
+  border: 1px solid rgba(235, 217, 179, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f5efe3;
+  font-size: 13px;
+}
+
+.gear-put-down:hover:not(:disabled) {
+  border-color: #efbd85;
+}
+
+.gear-put-down:disabled {
+  color: #a9a3b3;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .gear-tile-picture .item-icon {
   width: 76px;
   height: 76px;

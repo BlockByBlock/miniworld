@@ -177,6 +177,8 @@ change what an ability does: a card compares the one on the floor with yours, `E
 them, and the old one stays where you stand. Drafts restore 35% of your vitality, and of your beasts'. You carry up to
 six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
 while the game waits. Point the mouse at an item on the floor to see what it does.
+**Put down** on that screen lays what you wear at your feet, where it stays until you
+press `E` for it.
 With walk-over auto-loot off in the pause settings, you press `E` for everything.
 
 Press `P` or the pause button to pause; `P` or `Esc` resumes, `K` opens or
