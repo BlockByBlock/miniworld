@@ -171,11 +171,13 @@ export function resolveKit(heroes, choice) {
   }
   sheet = grow(sheet, growth.damage);
   const words = flatten(sheet);
+  const { style } = sheet;
+  // The same key, under a name that goes with this way to fight.
+  if (!form) for (const [slot, name] of Object.entries(style.keys ?? {})) Object.assign(sheet.abilities[slot], name);
   for (const [slot, ability] of Object.entries(sheet.abilities)) {
     const taught = known.find((entry) => entry.slot === slot);
     ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
   }
-  const { style } = sheet;
   const plain = sheet.abilities.attack;
   const chain = chainOf(plain, style.moves);
   sheet.abilities.attack = {
@@ -210,7 +212,8 @@ export function resolveKit(heroes, choice) {
     const { maxHpPct = 0, damagePct = 0, ...body } = merge(grow(heroes.companions[kind], growth.damage), stats);
     body.maxHp *= (1 + maxHpPct) * growth.vitality;
     for (const field of ['damage', 'wardenDamage']) if (body[field]) body[field] *= 1 + damagePct;
-    return [kind, body];
+    // Some have another body for whoever fights in one way, and stay what they are.
+    return [kind, Object.assign(body, style.becomes?.[kind])];
   }));
   // What grows in the egg helps in every body, a little more with each point.
   const raised = eggOf(hero, learned);

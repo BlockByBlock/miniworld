@@ -201,7 +201,7 @@
         },
         {
           "id": "the_alpha", "name": "The Alpha", "icon": "alpha", "row": 1,
-          "text": "For {skill1.seconds} seconds your wolf is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more. Ready again after {skill1.cooldown} seconds.",
+          "text": "For {skill1.seconds} seconds your wolf, or your shark, is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
@@ -217,12 +217,12 @@
           "versions": [
             {
               "id": "long_shadow", "name": "Long Shadow",
-              "text": "For {skill1.seconds} seconds your wolf is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
+              "text": "For {skill1.seconds} seconds your wolf, or your shark, is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
               "levels": [{ "abilities": { "skill1": { "seconds": 13, "damage": 15, "wardenDamage": 6 } } }]
             },
             {
               "id": "pack_of_giants", "name": "Pack of Giants",
-              "text": "For {skill1.seconds} seconds all of your wolves are as big as houses. Nothing can hurt them, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
+              "text": "For {skill1.seconds} seconds all of your wolves and sharks are as big as houses. Nothing can hurt them, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
               "levels": [{ "abilities": { "skill1": { "wholePack": true, "damage": 15, "wardenDamage": 6 } } }]
             }
           ]
@@ -326,8 +326,18 @@
       "name": "Aqua Master", "challenge": "normal",
       "style": {
         "name": "Aqua Master",
-        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder.",
+        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder. An electric shark swims at your side.",
         "charge": { "exposedPct": 0.02 },
+        "becomes": {
+          "wolf": { "name": "Shark", "description": "Attacks whatever you attack.", "color": "#7fe8ff", "swims": "shark" }
+        },
+        "keys": {
+          "signature": {
+            "name": "Call the Sharks", "short": "Sharks", "icon": "callSharks", "color": "#7fe8ff",
+            "description": "Call {extraBeasts.count|a|two|three} more sharks for {extraBeasts.seconds} seconds. Whoever has fallen gets up again, and for {seconds} seconds all of your animals are wild: they bite twice as fast.",
+            "sound": "shark-rises"
+          }
+        },
         "moves": {
           "shot1": {
             "at": 1, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",

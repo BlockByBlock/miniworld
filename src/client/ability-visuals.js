@@ -215,7 +215,7 @@ export function updateAbilityVisuals(delta) {
     isBowUp: state.combat.bow > 0,
   });
   seaProps.update(delta, player.root, {
-    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null,
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null, friends: companionActors,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);

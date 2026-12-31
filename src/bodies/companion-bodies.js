@@ -35,6 +35,9 @@ export function createCompanionBodies({ bodies, hero, sceneNow, moveWithinMap, d
     companion.definition = definitionOf(companion.kind);
     const { actor, definition } = companion;
     actor.height = definition.height;
+    // A sea animal is drawn by sea-props.js, wherever this one is.
+    actor.swims = definition.swims ?? null;
+    actor.holder.visible = !actor.swims;
     actor.nameplate?.element.querySelector('.enemy-nameplate-name').replaceChildren(definition.name);
   }
 

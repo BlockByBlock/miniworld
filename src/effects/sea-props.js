@@ -15,6 +15,14 @@ const POSES = 8;
 // other characters, or nothing would tell their bellies from their backs.
 export const SEA_MODELS = { ray: 'mantaRay', shark: 'shark', dolphin: 'dolphin' };
 const TAU = Math.PI * 2;
+// A shark at the side of a hero is this long, swims this high, and lunges this far.
+const FRIEND_METERS = 2.3;
+const FRIEND_HEIGHT = 0.75;
+const LUNGE_METERS = 0.7;
+// Several of them may go for the same enemy from the same spot, so each swims this far to
+// one side of it and turns in this much.
+const FRIEND_ASIDE = [0, 0.85, -0.85];
+const TURNED_IN = 0.4;
 // How far a dolphin leaps.
 export const DIVE_METERS = 4.5;
 
@@ -195,6 +203,34 @@ export function createSeaProps({ parent, noise }) {
     }
   }
 
+  // Those that fight beside the hero. The rules move them like any other animal.
+  function drawFriends(friends) {
+    let number = -1;
+    for (const actor of friends) {
+      if (!actor.swims) continue;
+      number += 1;
+      if (!actor.root.visible) continue;
+      const side = FRIEND_ASIDE[number % FRIEND_ASIDE.length];
+      const { position, rotation, scale } = actor.root;
+      const { companion, visual, deathTimer } = actor;
+      const windup = companion?.windup > 0 ? 1 - companion.windup / companion.definition.windup : 0;
+      const lunge = Math.sin(Math.min(1, windup) * Math.PI) * LUNGE_METERS;
+      // A leap moves the body inside of the actor.
+      const [sin, cos] = [Math.sin(rotation.y), Math.cos(rotation.y)];
+      const [aside, before] = [visual.position.x * scale.x + side * scale.x, visual.position.z * scale.x + lunge];
+      const bob = deathTimer > 0 ? 0 : Math.sin(time.value * 2.6 + position.x) * 0.07;
+      place.position.set(
+        position.x + aside * cos + before * sin,
+        position.y + (FRIEND_HEIGHT + visual.position.y - actor.ground) * scale.x + bob,
+        position.z - aside * sin + before * cos,
+      );
+      // Belly up, once it has fallen.
+      place.rotation.set(-lunge * 0.35, rotation.y - side * TURNED_IN, deathTimer > 0 ? Math.PI * 0.85 : 0);
+      place.scale.setScalar(FRIEND_METERS * scale.x);
+      put(actor.swims);
+    }
+  }
+
   // It comes down over the room, circles there, and rises again.
   function drawStorm(delta, hero) {
     storm.age += delta;
@@ -309,11 +345,13 @@ export function createSeaProps({ parent, noise }) {
       for (const ray of guardRays) ray.isOut = false;
       for (const mesh of meshes) show(mesh, 0);
     },
-    // `guards` is how many small rays are with the hero, and `room` where the walls are.
-    update(delta, hero, { guards, guardRadius = 0, room = null }) {
+    // `guards` is how many small rays are with the hero, `room` where the walls are, and
+    // `friends` the bodies of everyone who fights beside the hero.
+    update(delta, hero, { guards, guardRadius = 0, room = null, friends = [] }) {
       time.value += delta;
       for (const animal of Object.values(animals)) animal.count = 0;
       drawGuards(delta, hero, guards, guardRadius, room);
+      drawFriends(friends);
       drawSwims(delta);
       drawStorm(delta, hero);
       drawTridents(delta);

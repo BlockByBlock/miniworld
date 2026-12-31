@@ -383,6 +383,19 @@ test('Mage, Time: Rewind does it all again, but never what it did itself', () =>
   press(over, target);
   assert.equal(over.state.combat.rewinds, 1);
 
+  // It does everything again already, so its echo is weaker than that of any other spell.
+  const twice = arena(mage('echo'), [target]);
+  const { echo } = twice.kit.passives;
+  assert.ok(echo.rewindPct < echo.pct);
+  swing(twice, target, 2);
+  twice.state.combat.spellCount = echo.every - 1;
+  const from = twice.events.length;
+  swing(twice, target, 1);
+  twice.pass(0.6);
+  const rewound = twice.events.slice(from).filter(({ type, ability }) => type === 'enemy-hit' && ability?.kind === 'rewind').map(({ amount }) => amount);
+  assert.equal(rewound.length, 2);
+  near(rewound[1], rewound[0] * echo.rewindPct);
+
   const long = arena(upTo('mage', 'long_memory'), [target]);
   swing(long, target, 2);
   long.pass(seconds + long.kit.passives.rewind.moreSeconds - 0.5);
@@ -1685,6 +1698,27 @@ test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite hard
   };
   const { below, times } = bite(1).scent.kit.passives.bloodScent;
   near(bite(below - 0.1).amount, bite(1).amount * times);
+});
+
+test('Beastmaster, Aqua Master: a shark swims where the wolf ran, and is as strong', () => {
+  const enemy = tank(0, 3);
+  const fight = arena(upTo('beastmaster', 'stun_ray'), [enemy]);
+  const { wolf } = fight.kit.companions;
+  assert.deepEqual([wolf.name, wolf.swims, fight.kit.abilities.signature.name], ['Shark', 'shark', 'Call the Sharks']);
+  const { wolf: other } = arena(hunter(), []).kit.companions;
+  assert.deepEqual([other.name, other.swims], ['Wolf', undefined], 'only for an Aqua Master');
+  for (const stat of ['maxHp', 'damage', 'wardenDamage', 'speed', 'attackRange', 'attackCooldown', 'windup']) assert.equal(wolf[stat], other[stat], stat);
+  assert.equal(fight.use('signature'), 'used');
+  fight.pass(0.5);
+  assert.deepEqual(kindsOf(fight), ['wolf', 'wolf', 'wolf'], 'key 5 calls more of the same');
+  // What a Pack Leader teaches works on it, and the second one is a real wolf.
+  const both = arena(besides('beastmaster', 'ray_guard', 'the_alpha'), [enemy]);
+  const wolves = arena(besides('beastmaster', 'ray_guard', 'second_wolf'), [enemy]).kit;
+  assert.deepEqual([both.kit.style.name, wolves.style.name], ['Aqua Master', 'Aqua Master']);
+  assert.deepEqual([both.kit.companions.wolf.swims, wolves.companions.wolf.swims, wolves.companions.secondWolf.swims], ['shark', 'shark', undefined]);
+  both.use('skill1');
+  both.combat.hurt(beast(both, 'wolf'), 9999);
+  assert.equal(isActive(beast(both, 'wolf')), true, 'nothing can hurt an alpha');
 });
 
 test('Beastmaster, Aqua Master: every Charge makes the next blow against you harder', () => {

@@ -628,18 +628,18 @@
       "skills": [
         {
           "id": "echo", "name": "Echo", "icon": "echo", "row": 0,
-          "text": "One spell in {echo.every} casts itself again, for free.",
-          "levels": [{ "passives": { "echo": { "every": 4, "pct": 1 } } }, { "passives": { "echo": { "every": 3 } } }],
+          "text": "One spell in {echo.every} casts itself again, for free. A Rewind comes back with only {echo.rewindPct%} of its strength.",
+          "levels": [{ "passives": { "echo": { "every": 4, "pct": 1, "rewindPct": 0.5 } } }, { "passives": { "echo": { "every": 3 } } }],
           "versions": [
             {
               "id": "every_other", "name": "Every Other Spell",
-              "text": "Every other spell casts itself again, for free.",
+              "text": "Every other spell casts itself again, for free. A Rewind comes back with only {echo.rewindPct%} of its strength.",
               "levels": [{ "passives": { "echo": { "every": 2 } } }]
             },
             {
               "id": "louder", "name": "Louder",
-              "text": "One spell in {echo.every} casts itself again, for free, and hits {echo.pct} times as hard as the first time.",
-              "levels": [{ "passives": { "echo": { "pct": 1.6 } } }]
+              "text": "One spell in {echo.every} casts itself again, for free, and hits {echo.pct} times as hard as the first time. A Rewind comes back with only {echo.rewindPct%} of its strength.",
+              "levels": [{ "passives": { "echo": { "pct": 1.6, "rewindPct": 0.8 } } }]
             }
           ]
         },

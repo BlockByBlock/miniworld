@@ -235,6 +235,7 @@ const KIND_NEEDS = {
   bigBow: ['seconds', 'bolts'],
 };
 // What else comes with a way to fight, besides its moves.
+const isSwimmer = (value) => value === 'shark';
 const STYLE_FIELDS = {
   name: isText,
   text: isText,
@@ -287,6 +288,10 @@ const STYLE_FIELDS = {
   twin: shape({ kind: isText, seconds: isPositive, every: isPositive }),
   // Which animal is this much sturdier, and from how far away enemies go for it.
   companion: shape({ kind: isText, hpPct: isPositive, reach: isPositive }),
+  // Which animals have another body here, and which keys another name. They do what they
+  // always did.
+  becomes: (value) => isRecord(value) && Object.values(value).every(shape({ name: isText, description: isText, color: isColor, swims: isSwimmer })),
+  keys: (value) => isRecord(value) && Object.keys(value).every((slot) => slot === 'signature') && Object.values(value).every(shape({ name: isText, short: isText, icon: isText, color: isColor, description: isText, sound: isText })),
 };
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
@@ -309,7 +314,8 @@ const PASSIVE_FIELDS = {
   frostbite: shape({ pct: isShare, slowerPct: optional(isShare) }),
   colder: shape({ pct: isShare, seconds: isPositive, every: isPositive, freeze: statusEffect }),
   block: shape({ below: isShare, seconds: isPositive, healPct: isShare, freeze: optional(statusEffect) }),
-  echo: shape({ every: isCount, pct: isPositive }),
+  // How much of a spell comes back, and how much of a Rewind.
+  echo: shape({ every: isCount, pct: isPositive, rewindPct: isShare }),
   slowWorld: shape({ pct: isShare, radius: isPositive }),
   borrowed: shape({ seconds: isPositive, healPct: optional(isShare) }),
   stolen: shape({ pct: isPositive, most: isCount, radius: isPositive, boss: optional(isCount), powerPct: optional(isPositive) }),
@@ -432,6 +438,8 @@ const COMPANION_FIELDS = {
   visits: isFlag,
   // The weapon in its hand.
   holds: isText,
+  // The sea animal that is drawn in its place, see sea-props.js.
+  swims: isSwimmer,
   shelter: shape({ pct: isShare, radius: isPositive }),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
@@ -481,7 +489,7 @@ const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
 const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'holds', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -769,6 +777,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       const { twin, companion } = kit.style;
       if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
       if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');
+      for (const kind of Object.keys(kit.style.becomes ?? {})) if (!Object.hasOwn(kit.companions, kind)) errors.add(`${kitPath}.style.becomes`, `unknown companion ${kind}`);
       if (companion && !Object.hasOwn(kit.companions, companion.kind)) errors.add(`${kitPath}.style.companion`, `unknown companion ${companion.kind}`);
     }
     for (const slot of NEW_SLOTS) {

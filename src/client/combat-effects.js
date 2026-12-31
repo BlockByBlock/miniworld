@@ -141,7 +141,7 @@ const COMBAT_EFFECTS = {
       spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
       addCameraFeedback(0.1, 1);
       if (ability.kind === 'lifesteal') playSfx('heal-impact');
-      if (ability.kind === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
+      if (ability.kind === 'pack' && ability.icon === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
     }
   },
 
@@ -384,7 +384,10 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-up'({ companion }) {
-    if (state.loaded && !isDecoy(companion)) spellShow.arrived(companion.actor.root.position, 0x63e6a4);
+    if (!state.loaded || isDecoy(companion)) return;
+    const { position } = companion.actor.root;
+    if (companion.definition.swims) spellShow.surfaced(position);
+    else spellShow.arrived(position, 0x63e6a4);
   },
 
   'companion-hit'({ companion, amount }) {
@@ -434,6 +437,7 @@ const COMBAT_EFFECTS = {
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
     if (isDecoy(companion) && companion.hp > 0) spellShow.strawFlew(companion.actor.root.position);
+    if (companion.definition.swims && companion.hp > 0) spellShow.surfaced(companion.actor.root.position);
     companionBodies.release(companion);
   },
 };

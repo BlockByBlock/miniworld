@@ -481,7 +481,10 @@ export function createCombat({
     if (!echo || !SPELLS.has(cast.ability.kind)) return;
     const { combat } = getState();
     combat.spellCount += 1;
-    if (combat.spellCount % echo.every === 0) later('echo', cast, ECHO_SECONDS, { targetId: target?.id ?? null, power: cast.power * echo.pct });
+    if (combat.spellCount % echo.every !== 0) return;
+    // A Rewind does everything again already.
+    const pct = cast.ability.kind === 'rewind' ? echo.rewindPct : echo.pct;
+    later('echo', cast, ECHO_SECONDS, { targetId: target?.id ?? null, power: cast.power * pct });
   }
 
   // --- shapes ----------------------------------------------------------------------

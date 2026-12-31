@@ -103,6 +103,11 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
       alongLine(line, 5, (spot, share) => floorGlow(spot, 1.3, WATER, { life: 0.6, delay: share * seconds * 2 }));
       flash(at(start, 1), BOLT, 0.8);
     },
+    // One of those that stay with the hero comes, or goes.
+    surfaced(position) {
+      splash(position, 0.9);
+      crackle(at(position, 0.8), 1.4);
+    },
     // Two rows of teeth that meet.
     seaBite(position, size = 1) {
       const body = at(position, 1);
@@ -236,10 +241,16 @@ export function createSeaShow({ sprite, decal, volume }, strokes, { flash }) {
 
   const CHARGES = {
     sharkBite: (hero, hand, windup) => gather(at(hero, 0.5), windup, BOLT, { count: 9, reach: 1.4, tile: TILE.star }),
+    callSharks: (hero, hand, windup) => gather(at(hero, 0.6), windup, BOLT, { count: 10, reach: 1.6, tile: TILE.star }),
     stormRay: (hero, hand, windup) => gather(at(hero, 1.5), windup, BOLT, { count: 16, reach: 2.2, tile: TILE.star }),
   };
 
   const RELEASES = {
+    callSharks({ hero }) {
+      underfoot(1.8, SIGIL.ward, BOLT, { appear: 0.15, life: 0.8, spin: 1.4, core: 0xffffff });
+      ring(hero, 4, BOLT, { life: 0.6 });
+      flash(at(hero, 1.2), BOLT, 0.8);
+    },
     // An arm points, and the ground answers, see `sharkRose`.
     sharkBite({ hero, yaw }) {
       flare(ahead(hero, yaw, 0.7, 1.3), 1.2, SPARK, { tile: TILE.arcs, life: 0.18 });
