@@ -79,6 +79,7 @@ function createFailureCollector() {
     add(path, reason) {
       failures.push(`${path}: ${reason}`);
     },
+    isEmpty: () => failures.length === 0,
     throwIfAny() {
       if (failures.length > 0) throw new Error(failures.join('\n'));
     },
@@ -769,7 +770,7 @@ function validateWorldDataInternal(raw, options, errors) {
   const isChampion = (foe) => profiles[foe?.[0]]?.champion === true;
   const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
     sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isChampion).length : 0)))), 0);
-  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions });
+  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions, passed: options?.passedHeroes });
 }
 
 export function validateWorldData(raw, options = {}) {

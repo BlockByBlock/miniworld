@@ -9,13 +9,18 @@ import { ultimatePicture } from '../src/game/heroes.js';
 import { ABILITY_ICONS } from '../src/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
+// A mistake about one hero says nothing about the others, and checking a hero is slow.
+const passedHeroes = new Set();
+const check = (copy) => validateWorldData(copy, { passedHeroes });
+check(WORLD_DATA.raw);
+
 // Makes each mistake in a fresh copy of the data, which must then be refused with
 // the message beside it. `part` picks what the mistakes are about.
 function refuses(mistakes, part = (copy) => copy) {
   for (const [spoil, message] of mistakes) {
     const copy = structuredClone(WORLD_DATA.raw);
     spoil(part(copy));
-    assert.throws(() => validateWorldData(copy), message);
+    assert.throws(() => check(copy), message);
   }
 }
 
@@ -79,19 +84,19 @@ test('exposes the runtime content contracts', () => {
 test('rejects duplicate content IDs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.rooms.push(structuredClone(copy.rooms[0]));
-  assert.throws(() => validateWorldData(copy), /rooms.*duplicate.*entrance/i);
+  assert.throws(() => check(copy), /rooms.*duplicate.*entrance/i);
 });
 
 test('rejects missing cross-references', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.encounters.westGate[0].foes[0][0] = 'missing-profile';
-  assert.throws(() => validateWorldData(copy), /encounters\.westGate.*missing-profile/i);
+  assert.throws(() => check(copy), /encounters\.westGate.*missing-profile/i);
 });
 
 test('rejects invalid corridor topology and geometry', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.corridors[0].connects = ['entrance'];
-  assert.throws(() => validateWorldData(copy), /corridors\[0\].*exactly two/i);
+  assert.throws(() => check(copy), /corridors\[0\].*exactly two/i);
 });
 
 test('rejects corridors with a third geometric room neighbor', () => {
@@ -103,7 +108,7 @@ test('rejects corridors with a third geometric room neighbor', () => {
     bounds: { minX: -4, maxX: 4, minZ: 18, maxZ: 22 },
     openings: {},
   });
-  assert.throws(() => validateWorldData(copy), /corridors\[0\].*geometric.*neighbor/i);
+  assert.throws(() => check(copy), /corridors\[0\].*geometric.*neighbor/i);
 });
 
 test('rejects doorways with insufficient player clearance in either direction', () => {
@@ -114,7 +119,7 @@ test('rejects doorways with insufficient player clearance in either direction', 
   for (const [id, bounds] of narrowCorridors) {
     const copy = structuredClone(WORLD_DATA.raw);
     Object.assign(copy.corridors.find((corridor) => corridor.id === id).bounds, bounds);
-    assert.throws(() => validateWorldData(copy), /doorway.*clearance/i);
+    assert.throws(() => check(copy), /doorway.*clearance/i);
   }
 });
 
@@ -256,13 +261,13 @@ test('the shore stands on its own: no way in from the crypt, and no room that no
 test('rejects malformed town placements', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.town.placements = null;
-  assert.throws(() => validateWorldData(copy), /town\.placements.*array/i);
+  assert.throws(() => check(copy), /town\.placements.*array/i);
 });
 
 test('rejects malformed town NPCs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   delete copy.town.npcs;
-  assert.throws(() => validateWorldData(copy), /town\.npcs.*array/i);
+  assert.throws(() => check(copy), /town\.npcs.*array/i);
 });
 
 test('somebody in the village can always move the story on', () => {
@@ -312,20 +317,20 @@ test('rejects reserved progression chest mismatches', () => {
   for (const [id, field, value] of mismatches) {
     const copy = structuredClone(WORLD_DATA.raw);
     copy.chests.find((chest) => chest.id === id)[field] = value;
-    assert.throws(() => validateWorldData(copy), new RegExp(`${id}.*${field}`, 'i'));
+    assert.throws(() => check(copy), new RegExp(`${id}.*${field}`, 'i'));
   }
 });
 
 test('rejects renamed reserved progression chests', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.chests.find((chest) => chest.id === 'west-seal').id = 'renamed-seal';
-  assert.throws(() => validateWorldData(copy), /missing progression chest west-seal/i);
+  assert.throws(() => check(copy), /missing progression chest west-seal/i);
 });
 
 test('rejects unsafe or missing asset paths', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.assets.knight = '/assets/../secret.glb';
-  assert.throws(() => validateWorldData(copy), /assets\.knight.*path/i);
+  assert.throws(() => check(copy), /assets\.knight.*path/i);
 });
 
 test('all canonical asset files exist under public', () => {
@@ -345,7 +350,7 @@ test('all canonical asset files exist under public', () => {
   unseen.delete('/assets/ultimates/timeStop.webp');
   assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
   // Pictures that the page and the code name themselves.
-  const named = ['../index.html', '../src/main.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  const named = ['../index.html', '../src/main.js', '../src/dialogue.js'].flatMap((file) => readFileSync(new URL(file, import.meta.url), 'utf8').match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
   assert.ok(named.length >= 10, `found ${named}`);
   for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 
@@ -358,7 +363,7 @@ test('rejects invalid geometry and missing progression records', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.rooms[0].bounds.maxX = copy.rooms[0].bounds.minX;
   copy.chests = copy.chests.filter(({ id }) => id !== 'warden-spoils');
-  assert.throws(() => validateWorldData(copy), /rooms\[0\].*bounds|warden-spoils/i);
+  assert.throws(() => check(copy), /rooms\[0\].*bounds|warden-spoils/i);
 });
 
 test('rejects heroes that would break or quietly do nothing in a fight', () => {
@@ -436,10 +441,28 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
   refuses(mistakes, ({ heroes }) => heroes);
 });
 
+test('a hero who passed is checked again as soon as anything they depend on is different', () => {
+  const passed = new Set();
+  const checkWith = (spoil = () => {}) => {
+    const copy = structuredClone(WORLD_DATA.raw);
+    spoil(copy);
+    validateWorldData(copy, { passedHeroes: passed });
+  };
+  const spoilt = ({ heroes }) => { heroes.roster.mage.vitality = 0; };
+  assert.throws(() => checkWith(spoilt), /mage.*vitality/);
+  assert.equal(passed.size, 0, 'nobody passes with a mistake around');
+  checkWith();
+  assert.equal(passed.size, Object.keys(WORLD_DATA.heroes.roster).length);
+  for (const attempt of [1, 2]) assert.throws(() => checkWith(spoilt), /mage.*vitality/, `attempt ${attempt}`);
+  // Neither of these is written in the entry of any one hero.
+  assert.throws(() => checkWith(({ heroes }) => { delete heroes.companions.wolf; }), /unknown companion wolf/);
+  assert.throws(() => checkWith(({ heroes }) => { heroes.levels.push(...Array.from({ length: 200 }, (_, index) => 1e7 + index)); }), /could learn everything/);
+});
+
 test('rejects impossible difficulties', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   copy.difficulties.heroic.enemyHpMult = 0;
-  assert.throws(() => validateWorldData(copy), /enemyHpMult/i);
+  assert.throws(() => check(copy), /enemyHpMult/i);
 });
 
 const publicPath = (path) => fileURLToPath(new URL(`../public${path}`, import.meta.url));

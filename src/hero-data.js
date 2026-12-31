@@ -443,8 +443,10 @@ function checkWords(path, heroes, hero, skill, errors) {
   }
 }
 
-// `champions` is how many of them a run has, each worth a point.
-export function validateHeroes(heroes, assets, errors, { assetPaths, champions = 0 } = {}) {
+// `champions` is how many of them a run has, each worth a point. Whoever checks much the
+// same data again and again can keep a Set as `passed`: a hero who was fine before is
+// not checked again until something about them, or around them, is different.
+export function validateHeroes(heroes, assets, errors, { assetPaths, champions = 0, passed } = {}) {
   if (!isRecord(heroes)) return;
   checkNames('heroes', heroes, ['default', 'levels', 'growth', 'charge', 'pointsPerLevel', 'heal', 'roster', 'companions'], 'unknown field', errors);
   if (!isCount(heroes.pointsPerLevel)) errors.add('heroes.pointsPerLevel', 'expected a whole number of points');
@@ -475,7 +477,10 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
   }
   checkAbility('heroes.heal', heal, errors);
 
+  const around = passed && JSON.stringify([{ ...heroes, roster: null }, Object.keys(assets), assetPaths && [...assetPaths], champions]);
+  const keyOf = (heroId) => `${heroId} ${JSON.stringify(roster[heroId])} ${around}`;
   for (const [heroId, hero] of Object.entries(roster)) {
+    if (passed?.has(keyOf(heroId))) continue;
     const path = `heroes.roster.${heroId}`;
     if (!isRecord(hero)) {
       errors.add(path, 'expected an object');
@@ -575,4 +580,5 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (bringing.length !== 1) errors.add(`${path}.tree`, `needs exactly one new skill for ${slot}`);
     }
   }
+  if (passed && errors.isEmpty()) for (const heroId of Object.keys(roster)) passed.add(keyOf(heroId));
 }
