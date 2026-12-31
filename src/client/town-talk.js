@@ -60,7 +60,7 @@ export function talkToTownNpc(npc) {
   }
   if (step === 'leave') {
     if (state.chapter === 'shore') setOut(npc, 'The Old Harbor, then. Find Wren, and hurry.', 'The gate to the coast road swings open…');
-    else setOut(npc, 'It is the Warden who wakes them. Follow my mark into the crypt.', 'The hunter opens a trail beneath Ravenrest…');
+    else setOut(npc, 'It is the Warden who wakes them. Come, I will take you as far as the bell.', 'The hunter opens a trail beneath Ravenrest…');
     return;
   }
   const words = SMALL_TALK[npc.role]?.[state.chapter];

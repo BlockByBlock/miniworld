@@ -22,7 +22,7 @@ import { dungeonLights, dungeonScene, movementDirection, tempColor, tempVector, 
 import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  combatShow, foeShow, ghostPack, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
+  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
   ultimateShow,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
@@ -302,7 +302,7 @@ const COMBAT_EFFECTS = {
       spellShow.earned(player.root.position, '#ffc860');
       playSfx('earned');
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
-      queueToast(enemy.wave > 1 ? 'Another skill point. Press K to use it.' : 'Your first skill point. Press K and learn a skill with it.', 5200);
+      if (!guide.willSay('point')) queueToast(enemy.wave > 1 ? 'Another skill point. Press K to use it.' : 'Your first skill point. Press K and learn a skill with it.', 5200);
       syncHeroPresentation();
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },

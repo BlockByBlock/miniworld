@@ -418,6 +418,11 @@ kbd {
   border-radius: 11px;
 }
 
+/* A message in the middle of the window stops short of whoever talks. */
+#app:has(> .dialogue-card:not(.is-hidden, .has-chart)) .toast {
+  max-width: min(440px, calc(100vw - 736px));
+}
+
 .dialogue-card.has-chart {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 264px;

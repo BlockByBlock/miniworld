@@ -13,6 +13,7 @@ import {
 import { controls } from './stage.js';
 import { heroProgress, rememberHero, setHeroScreenOpen, skillsLearned } from './hero.js';
 import { clearCombatView, showPicture } from './journeys.js';
+import { hideDialogue } from './messages.js';
 import { clearSelectedTarget } from './targeting.js';
 import { updateHealthUi } from './hud.js';
 import { setGearScreenOpen } from './gear.js';
@@ -79,6 +80,7 @@ export function finishRun(success) {
     showRecap([]);
     showDeeds(sessionDeedRecord);
   } else {
+    hideDialogue();
     showPicture(endArt, DEFEAT_ART[state.chapter]);
     endArt.alt = `${DEFEATS[state.chapter].title}: ${DEFEATS[state.chapter].last}`;
     endArt.classList.remove('is-hidden');

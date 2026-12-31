@@ -19,6 +19,7 @@ import {
   zoneContains,
   zonesTouch,
 } from './game/world-rules.js';
+import { GUIDE_LINES, GUIDE_SPOTS } from './bodies/guide.js';
 import { validateHeroes } from './hero-data.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
@@ -37,6 +38,7 @@ const SECTION_SHAPES = {
   passages: 'array',
   bell: 'object',
   tales: 'array',
+  guide: 'object',
   player: 'object',
   difficulties: 'object',
   heroes: 'object',
@@ -539,6 +541,21 @@ function validateTales(tales, roomsById, assets, encounters, errors) {
   }
 }
 
+// Who goes with the hero to the bell, with a line for every moment and somewhere to stand.
+function validateGuide(guide, bellRoomId, roomsById, assets, errors) {
+  for (const field of ['name', 'role']) if (!isText(guide[field])) errors.add(`guide.${field}`, 'expected a non-empty string');
+  if (!hasOwn(assets, guide.assetKey)) errors.add('guide.assetKey', `unknown asset ${guide.assetKey}`);
+  validatePositiveNumber('guide.height', guide.height, errors);
+  const lines = isRecord(guide.lines) ? guide.lines : {};
+  for (const id of GUIDE_LINES) if (!isText(lines[id])) errors.add(`guide.lines.${id}`, 'expected a non-empty string');
+  for (const id of Object.keys(lines)) if (!GUIDE_LINES.includes(id)) errors.add(`guide.lines.${id}`, 'nobody ever says this');
+  for (const name of GUIDE_SPOTS) {
+    const spots = guide.spots?.[name];
+    const roomId = name === 'gate' ? JOURNEYS.crypt.entrance.roomId : bellRoomId;
+    if (!Array.isArray(spots) || spots.length === 0 || !spots.every((spot) => isInRoom(roomsById, roomId, spot))) errors.add(`guide.spots.${name}`, `expected one or more places inside ${roomId}`);
+  }
+}
+
 // Whoever has a gift is saved by clearing the room, so somebody has to be in it.
 function validateGift(path, { gift, roomId }, encounters, errors) {
   if (!isRecord(gift)) {
@@ -683,6 +700,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
   validateTales(tales, roomsById, assets, encounters, errors);
+  if (isRecord(raw.guide)) validateGuide(raw.guide, isRecord(raw.bell) ? raw.bell.roomId : null, roomsById, assets, errors);
   validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);

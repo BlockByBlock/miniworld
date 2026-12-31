@@ -189,8 +189,23 @@
   }
 }
 
+/* Somebody talks beside the messages, clear of what to do next. */
+@media (min-width: 881px) and (max-width: 980px) {
+  .dialogue-card:not(.has-chart) {
+    bottom: 176px;
+  }
+
+  #app:has(> .dialogue-card:not(.is-hidden, .has-chart)) .toast {
+    max-width: min(440px, calc(100vw - 612px));
+  }
+}
+
 /* No room beside the messages any more, so the card goes above them. */
 @media (max-width: 880px) {
+  #app:has(> .dialogue-card:not(.is-hidden, .has-chart)) .toast {
+    max-width: min(440px, calc(100vw - 40px));
+  }
+
   .find-card {
     right: 13px;
     bottom: 304px;

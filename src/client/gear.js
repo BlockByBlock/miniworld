@@ -11,6 +11,7 @@ import { renderingPaused, runInProgress } from './playing.js';
 import { queueToast, setToast, waitingToasts } from './messages.js';
 import { setPaused } from './options.js';
 import { canLearnNow, setHeroScreenOpen } from './hero.js';
+import { guide } from './building.js';
 import { coverGame, isAwaitingJourney } from './journeys.js';
 import { pullOfDrop, putDownGear } from './loot.js';
 import { combat } from './combat-effects.js';
@@ -45,7 +46,7 @@ export function showGear() {
 const FIRST_FIND = Object.values(ENEMY_PROFILES).find(({ teaches }) => teaches)?.treasure;
 export let lesson = null;
 // In this run, or since it was loaded.
-let hasDrunk = false;
+export let hasDrunk = false;
 let hasSeenGear = false;
 const lessonsTold = new Set();
 
@@ -72,8 +73,8 @@ export function updateLesson() {
   gearSlots.find(({ dataset }) => dataset.gear === 'weapon').classList.toggle('is-calling', lesson === 'look');
   if (lessonsTold.has(lesson)) return;
   lessonsTold.add(lesson);
-  if (lesson === 'drink') queueToast('You are hurt. Press Q to drink a draft.', 3200, 'lesson');
-  if (lesson === 'look') queueToast(`You wear a ${ITEM_DEFS[FIRST_FIND].name} now. Press I to look at your gear.`, 4600, 'lesson');
+  if (lesson === 'drink' && !guide.willSay('drafts')) queueToast('You are hurt. Press Q to drink a draft.', 3200, 'lesson');
+  if (lesson === 'look' && !guide.willSay('gear')) queueToast(`You wear a ${ITEM_DEFS[FIRST_FIND].name} now. Press I to look at your gear.`, 4600, 'lesson');
 }
 
 // Why the hero cannot drink right now, or null.

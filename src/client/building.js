@@ -17,12 +17,14 @@ import { createCryptScenery } from '../scenery/crypt-scenery.js';
 import { DUNGEON_LIGHT_POOL_SIZE } from '../scenery/dungeon-lights.js';
 import { dressFoe } from '../bodies/foe-bodies.js';
 import { createFoeShow } from '../effects/foe-show.js';
+import { createGuide } from '../bodies/guide.js';
 import { createForest } from '../scenery/forest.js';
 import { createFrostCages } from '../effects/frost-cage.js';
 import { isActive } from '../game/companions.js';
 import { planRun } from '../game/crypt-plan.js';
 import { createFoeState } from '../game/foes.js';
-import { journeyOf } from '../game/world-rules.js';
+import { journeyOf, JOURNEYS, zoneContains } from '../game/world-rules.js';
+import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';
 import { createGateFxController } from '../effects/gate-fx.js';
 import { createGates } from '../scenery/gates.js';
 import { createGhostPack } from '../effects/ghost-pack.js';
@@ -49,7 +51,7 @@ import { createUltimateProps } from '../effects/ultimate-props.js';
 import { createUltimateShow } from '../effects/ultimate-show.js';
 import { createPracticeTarget, createVillageFolk, dye } from '../bodies/village-folk.js';
 import { WORLD_DATA } from '../world-data.js';
-import { minimap } from './page.js';
+import { findCardRoot, minimap } from './page.js';
 import {
   ENEMY_PROFILES, isOnJourney, JOURNEY_REGIONS, MAP, MOON_DIRECTION, regionOf, REGIONS, ROOM_BRANCH, ROOM_IDS,
   SUN_DIRECTION, TOWN_WORLD, ZONE_BY_ID, ZONE_NEIGHBORS, zonesIn,
@@ -61,13 +63,14 @@ import {
 import {
   combatFxRoot, dungeonLights, dungeonScene, renderer, scene, softwareRenderer, townScene,
 } from './stage.js';
-import { setToast, showDialogue } from './messages.js';
+import { hideDialogue, setToast, showDialogue, wordsShown } from './messages.js';
 import { growFoes } from './options.js';
 import { buildHeroActors, buildHeroShapes, player, showHeroActor, syncHeroPresentation } from './hero.js';
-import { isOpened } from './zones.js';
+import { isOpened, zoneAtPosition } from './zones.js';
 import { setLoading } from './journeys.js';
-import { moveActorWithinMap } from './targeting.js';
+import { isWalkable, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
 import { updateHealthUi } from './hud.js';
+import { hasDrunk, isAtBell, lesson } from './gear.js';
 import { livingIn } from './places.js';
 import { updateQuestUi } from './goals.js';
 import { spinHero } from './ability-visuals.js';
@@ -456,6 +459,47 @@ export const tales = createTales({
   },
 });
 
+// The rooms Rowan walks through. Once the hero has seen another one, they are gone.
+const GUIDED_ROOMS = new Set([JOURNEYS.crypt.entrance.roomId, WORLD_DATA.bell.roomId]);
+export const guide = createGuide({
+  ...WORLD_DATA.guide,
+  hero: () => player,
+  look(facts, { x, z }) {
+    const bellRoom = WORLD_DATA.bell.roomId;
+    const here = livingEnemiesInRoom(bellRoom);
+    const openGate = state.gates.find(({ open }) => open);
+    facts.isHere = state.mode === 'dungeon' && state.chapter === 'crypt' && [...state.discoveredRooms].every((id) => GUIDED_ROOMS.has(id));
+    facts.isAtBell = isAtBell();
+    facts.knowsBell = state.discoveredRooms.has(bellRoom);
+    facts.hasStarted = state.started;
+    facts.isGateOpen = openGate !== undefined;
+    facts.isLeaving = openGate !== undefined && !openGate.roomIds.every((id) => GUIDED_ROOMS.has(id));
+    facts.isCutOff = !openGate && !zoneContains(ZONE_BY_ID.get(state.currentRoomId), x, z);
+    facts.isFight = facts.isAtBell && here.length > 0;
+    facts.isClear = facts.isAtBell && here.length === 0;
+    // Whoever the bell wakes comes after the first one.
+    facts.isKeeperUp = here.some(({ wave }) => wave === 1);
+    facts.isFirstWaveUp = here.some(({ wave, dormant }) => wave === 2 && !dormant);
+    facts.isAnyoneUp = here.some(({ dormant }) => !dormant);
+    facts.lesson = lesson;
+    facts.drafts = state.drafts;
+    facts.hasDrunk = hasDrunk;
+    facts.dangers.length = 0;
+    facts.dangers.push(player);
+    for (const enemy of here) if (facts.isAtBell && !enemy.dormant) facts.dangers.push(enemy);
+  },
+  isSeen: (position) => visibleZoneIds.has(zoneAtPosition(position)?.id),
+  canStand: (x, z) => isWalkable(x, z, DUNGEON_ACTOR_PADDING),
+  move: (actor, dx, dz) => moveActorWithinMap(actor, dx, dz, DUNGEON_ACTOR_PADDING),
+  card: {
+    say: (line) => showDialogue(WORLD_DATA.guide.name, line, 3000 + line.length * 55),
+    hush: hideDialogue,
+    words: wordsShown,
+    // Two relics side by side.
+    isTaken: () => !findCardRoot.classList.contains('is-hidden'),
+  },
+});
+
 // Ravenrest, the heroes, and everything they can show in front of the practice
 // target. Enough to start playing.
 export function buildVillage() {
@@ -477,6 +521,7 @@ export function buildVillage() {
     shake: addCameraFeedback,
     hero: () => player,
     isReducedMotion: () => settings.reducedMotion,
+    isTold: (line) => guide.willSay(line),
     recordDodge: (source, attack) => runTracker.recordDodge({ t: runTracker.getDuration(state.elapsed), source, attack }),
     onPhase: syncRimMood,
   });
@@ -612,6 +657,11 @@ function* buildJourney(journey) {
   buildChests(journey);
   yield BUILD_PARTS.folk;
   tales.build(WORLD_DATA.tales.filter(({ roomId }) => journeyOf(ROOM_BRANCH, roomId) === journey));
+  if (journey === 'crypt') {
+    guide.build(spawnPerson({ ...WORLD_DATA.guide, position: [0, 0] }, dungeonScene));
+    // For the name over them, and the shadow under them.
+    tales.people.push(guide.actor);
+  }
   for (const { id } of zones) if (!ROOM_IDS.has(id)) applyFinish(zoneRenderGroups.get(id), finishFor(id));
   yield;
   if (!areAllCompanionsBuilt) {
@@ -665,6 +715,7 @@ export function leaveJourney(journey) {
   const roots = [...enemies, ...tales.people].map(({ root }) => root);
   for (const { nameplate } of [...enemies, ...tales.people]) nameplate.element.remove();
   tales.clear();
+  guide.clear();
   for (const { root } of lootDrops) root.removeFromParent();
   for (const list of [enemies, lootDrops, staticColliders]) list.length = 0;
   state.chests = [];

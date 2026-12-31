@@ -134,6 +134,56 @@ test('a hero is chosen in town, earns key 3, and spends skill points', { timeout
   });
 });
 
+// Everything Ranger Rowan says from now on, by its name in data/guide.json.
+const { lines } = WORLD_DATA.guide;
+async function listen(page) {
+  await page.evaluate(() => {
+    const words = document.querySelector('#dialogue-copy');
+    window.__heard = [];
+    new MutationObserver(() => window.__heard.push(words.textContent)).observe(words, { childList: true });
+  });
+  return async () => (await page.evaluate(() => window.__heard)).map((words) => Object.keys(lines).find((id) => lines[id] === words) ?? words);
+}
+
+test('Ranger Rowan leads the hero to the bell, speaks at every step, and is gone in a wing', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e`);
+    const heard = await listen(page);
+    const distance = ({ guide, position }) => Math.hypot(guide.x - position.x, guide.z - position.z);
+    assert.equal((await game.view()).guide, null, 'the one in the village is somebody else');
+    await page.evaluate(() => window.__cryptTest.enterDungeon());
+    await game.frames(20);
+    assert.ok(distance(await game.view()) < 2.5, 'beside the hero');
+    assert.deepEqual(await heard(), ['arrive']);
+    assert.ok(await page.locator('#dialogue-card').isVisible());
+    // Nobody waits for them.
+    await game.openGate('entry-corridor');
+    await game.walkTo({ x: 0, z: 14.6 });
+    await game.frames(24);
+    const inHub = await game.view();
+    assert.equal(inHub.roomId, 'hub');
+    assert.ok(inHub.guide.z < 17.5, 'came along through the gate');
+    assert.ok(distance(inHub) > 3, 'out of the way of the fight');
+    assert.deepEqual(await heard(), ['arrive', 'keeper']);
+
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    await game.openGate('west-corridor');
+    await game.frames(14);
+    assert.equal((await heard()).at(-1), 'goodbye', 'whoever leaves early hears it as well');
+    await game.walkTo({ x: -22, z: 8 });
+    const inWing = await game.view();
+    assert.deepEqual([inWing.roomId, inWing.guide], ['westGate', null]);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    await game.openGate('west-corridor');
+    await game.walkTo({ x: -8, z: 8 });
+    await game.frames(10);
+    const back = await game.view();
+    assert.deepEqual([back.roomId, back.guide], ['hub', null], 'nobody comes twice');
+    assert.equal(new Set(await heard()).size, (await heard()).length, 'every line is said once');
+    assert.deepEqual(back.windowRuntimeErrors, []);
+  });
+});
+
 test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after the other', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub&hero=knight`);
@@ -142,6 +192,7 @@ test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after
     await game.frames(4);
     assert.equal((await game.view()).objectives.title, 'Defeat the Bell Keeper');
     assert.deepEqual(await glowing(), [false, false, false], 'there is nothing to spend yet');
+    const heard = await listen(page);
     await game.fight();
     await game.frames(24);
     const { hero, objectives, loot, toast } = await game.view();
@@ -171,13 +222,18 @@ test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after
     const armed = await game.view();
     assert.deepEqual([armed.hero.learned, armed.gear.weapon?.itemId, armed.drafts], [[id], 'rustedBlade', 5]);
     assert.equal(armed.objectives.title, 'Look at your gear');
-    assert.match(armed.toast, /rusted blade now\. press i/i);
+    // Rowan says so, and no message says it again.
+    assert.doesNotMatch(armed.toast, /press i/i);
+    await page.evaluate((line) => window.__play.until(() => window.__heard.includes(line), { frames: 200 }), lines.gear);
+    assert.deepEqual(await heard(), ['keeper', 'point', 'husks', 'drafts', 'gear']);
     assert.deepEqual(await glowing(), [false, true, false]);
 
     await page.keyboard.press('i');
     await page.keyboard.press('Escape');
     await game.frames(4);
     assert.equal((await game.view()).objectives.title, 'Claim the two seals');
+    await game.frames(16);
+    assert.equal((await heard()).at(-1), 'goodbye');
     assert.deepEqual(await glowing(), [false, false, false], 'nobody has to drink when they are well');
     await page.evaluate(() => window.__cryptTest.damagePlayer(70));
     await game.frames(4);

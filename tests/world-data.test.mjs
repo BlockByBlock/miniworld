@@ -283,6 +283,20 @@ test('somebody in the village can always move the story on', () => {
   refuses(mistakes);
 });
 
+test('rejects a guide to the bell who has nothing to say or nowhere to stand', () => {
+  refuses([
+    [(copy) => { delete copy.guide; }, /guide: is required/],
+    [(copy) => { copy.guide.assetKey = 'nobody'; }, /guide\.assetKey/],
+    [(copy) => { delete copy.guide.height; }, /guide\.height/],
+    [(copy) => { copy.guide.name = ''; }, /guide\.name/],
+    [(copy) => { delete copy.guide.lines.point; }, /guide\.lines\.point: expected/],
+    [(copy) => { copy.guide.lines.joke = 'Knock, knock.'; }, /guide\.lines\.joke: nobody ever says this/],
+    [(copy) => { copy.guide.spots.bell = []; }, /guide\.spots\.bell/],
+    [(copy) => { copy.guide.spots.aside[0] = [0, 25]; }, /guide\.spots\.aside.*inside hub/],
+    [(copy) => { copy.guide.spots.gate[0] = [0, 0]; }, /guide\.spots\.gate.*inside entrance/],
+  ]);
+});
+
 test('rejects notes and strangers that nobody could read or meet', () => {
   const giver = (copy) => copy.tales.find(({ gift }) => gift);
   const mistakes = [

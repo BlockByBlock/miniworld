@@ -21,7 +21,7 @@ import { setToast } from './client/messages.js';
 import { applySettingsEffects } from './client/options.js';
 import { celebrate, player, setHeroScreenOpen } from './client/hero.js';
 import {
-  blobShadows, building, buildVillage, causticWater, cryptParticles, finishes, floorSigils, foeShow, gateFx, hitFlash,
+  blobShadows, building, buildVillage, causticWater, cryptParticles, finishes, floorSigils, foeShow, gateFx, guide, hitFlash,
   hurryJourney, isBuildingHurried, isWardenPhaseTwo, landmarks, moodLighting, sceneries, spellFx, startBuilding, tales,
   torchFx, townDummy, townScenery, townShade, townWorldGroup, ultimateShow, updateMinimap, villageFolk,
 } from './client/building.js';
@@ -100,6 +100,7 @@ function animate() {
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
         tales.update(delta);
+        guide.update(delta);
         updateCombatTexts(delta);
       }
     } else {

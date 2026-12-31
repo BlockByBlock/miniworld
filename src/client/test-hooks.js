@@ -8,7 +8,7 @@ import { setDifficulty, updateSetting } from './options.js';
 import {
   getHeroState, learnSkill, player, setHero, setHeroScreenOpen, takeBackSkill, unlockUltimate,
 } from './hero.js';
-import { restoreShade, townDummy, townNpcs } from './building.js';
+import { guide, restoreShade, townDummy, townNpcs } from './building.js';
 import { countLivingEnemies, isOpened, updateZoneVisibility } from './zones.js';
 import { enterDungeon } from './journeys.js';
 import { talkToTownNpc } from './town-talk.js';
@@ -74,6 +74,7 @@ export const diagnostics = E2E_ENABLED ? installDiagnostics({
   getDeathRecap: () => runTracker.getDeathRecap(),
   getPracticeSummary: () => practiceMeter.summary(state.elapsed),
   getHeroState,
+  getGuide: () => (guide.isHere && guide.actor.root.visible ? { x: guide.actor.root.position.x, z: guide.actor.root.position.z } : null),
   setHeroScreenOpen,
   setHero,
   learnSkill,

@@ -3,7 +3,7 @@
 ![Forgotten Crypt — Knight, Mage, Berserker, and Beastmaster standing before the mossy crypt archway and golden crown](public/assets/key-art.jpg)
 
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
-Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
+Choose a hero in Ravenrest Village, follow Ranger Rowan down into the crypt,
 defeat its Warden, and walk home through the forest. But the dead still walk, so the
 coast road leads on to Saltgrave Shore and to the last hero who went below. By the time
 the two come home, the dead are in the village, and they want something returned. A run
@@ -37,7 +37,8 @@ takes about half an hour.
 - **The Bell Keeper,** a single enemy in the hub, is worth your first skill point, and
   drops a poor weapon and a draft. Then the bell wakes five weak husks, and five more,
   for another skill point each and four more drafts. One after the other, the buttons for
-  all of that glow until you have used them.
+  all of that glow until you have used them. Ranger Rowan comes along as far as the bell and
+  says what each of them is for.
 - **Nothing heals or shields everyone.** Each way to fight has skills of its own for that,
   and you can carry twenty drafts.
 - **The bell** gives every skill point back, as often as somebody rings it.

@@ -72,6 +72,8 @@ export function installDiagnostics(game) {
         x: companion.actor.root.position.x,
         z: companion.actor.root.position.z,
       })),
+      // Where Rowan is, as long as anybody can see them in the crypt.
+      guide: game.getGuide(),
       charge: state.combat.charge,
       ultimate: state.combat.ultimate && { ...state.combat.ultimate },
       seals: { ...state.seals },

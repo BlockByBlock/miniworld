@@ -23,7 +23,7 @@ import { hideDialogue, setToast, showDialogue } from './messages.js';
 import { growFoes, syncDifficultyUi } from './options.js';
 import { growToLevel, player, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  foeShow, frostCages, gateFrames, hitFlash, hurryJourney, isJourneyReady, leaveJourney, moodLighting, sceneries,
+  foeShow, frostCages, gateFrames, guide, hitFlash, hurryJourney, isJourneyReady, leaveJourney, moodLighting, sceneries,
   spellFx, startBuilding, syncRimMood, tales, townDummy, townNpcs, ultimateShow, updateMinimap, villageFolk,
 } from './building.js';
 import { isOpened, updateZoneVisibility } from './zones.js';
@@ -225,11 +225,10 @@ export function arriveInDungeon(checkpoint = null) {
   } else if (state.chapter === 'ravenrest') {
     setToast('Ravenrest is burning, and the dead are in its streets. Wren is on the road ahead.', 4200);
   } else {
-    showDialogue('Ranger Rowan', `Wren went down there and never came back, ${kit.hero.name}, and the dead have walked ever since. End the Warden, and it stops.`, 7000);
-    setToast(state.difficulty === 'heroic'
-      ? 'Entered the Heroic Crypt (+40% foe HP, +60% damage).'
-      : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
+    // Rowan has come along, and does the talking.
+    if (state.difficulty === 'heroic') setToast('Entered the Heroic Crypt (+40% foe HP, +60% damage).', 2600);
   }
+  guide.arrive({ drafts: state.drafts });
   saveCheckpoint();
 }
 

@@ -85,7 +85,7 @@ villager with a `chapter` is only there while it lasts.
 
 `tales` in `world.json` holds the notes and Wren in the harbor, with their words. Nobody
 has to find them: Vale and the objectives say what matters. `src/tales.js` shows them.
-Nobody speaks in a fight.
+Nobody speaks in a fight, except Rowan in the hub, who teaches it.
 
 ## Who lives there
 
@@ -116,6 +116,13 @@ stays as it was. `nextLesson()` in the shared rules says what the player is show
 thing at a time: the glowing hero button and skills until a skill is learned, what lies on
 the floor, the weapon slot until the gear screen (`I`) was open, and the draft slot (`Q`)
 the first time the hero is badly hurt.
+
+Rowan walks with the hero from the entrance to the bell and puts each lesson into words.
+`src/bodies/guide.js` decides which line comes, and `src/data/guide.json` has the words and
+the spots where Rowan stands. Nobody can hit them, nothing waits for them, and the headless
+game knows nothing about them. They are there as long as the hero has seen only the entrance
+and the hub, so a reload needs nothing extra in the save. A line whose moment has passed is
+dropped, and a message that would say the same as Rowan is left out.
 
 Every level also adds 4% (`growth`) to the vitality and the damage a hero starts with.
 

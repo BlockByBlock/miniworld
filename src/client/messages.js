@@ -28,7 +28,7 @@ export function queueToast(message, duration, about = 'points') {
   waitingToasts.splice(waiting < 0 ? waitingToasts.length : waiting, 1, [message, duration, about]);
 }
 
-export const { show: showDialogue, hide: hideDialogue } = createDialogue({
+export const { show: showDialogue, hide: hideDialogue, words: wordsShown } = createDialogue({
   card: $('#dialogue-card'),
   name: $('#dialogue-name'),
   copy: $('#dialogue-copy'),

@@ -12,7 +12,7 @@ import { camera, clickMarkers } from './stage.js';
 import { canPlay } from './playing.js';
 import { setPaused, toggleMuted } from './options.js';
 import { player, setHeroScreenOpen } from './hero.js';
-import { tales, townDummy, townNpcs } from './building.js';
+import { guide, tales, townDummy, townNpcs } from './building.js';
 import {
   actorFromObject, aimRay, clearSelectedTarget, isTargetableEnemy, isWalkable, pickActor, pickChest, raycaster,
   selectedTarget, selectTarget,
@@ -225,8 +225,8 @@ function updateHoverCursor(clientX, clientY) {
     return;
   }
   hoverRootsScratch.length = 0;
-  for (const { root } of tales.people) {
-    if (root.visible) hoverRootsScratch.push(root);
+  for (const person of tales.people) {
+    if (person.root.visible && person !== guide.actor) hoverRootsScratch.push(person.root);
   }
   for (const chest of state.chests) {
     if (!chest.opened && visibleZoneIds.has(chest.roomId)) hoverRootsScratch.push(chest.root);
