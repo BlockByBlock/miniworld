@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SKILL_ICONS } from './skill-icons.js';
 
-// Vector icons named by world.json, so the action bar needs no image requests and
+// Vector icons named by the level data, so the action bar needs no image requests and
 // looks the same on every system.
 export const ABILITY_ICONS = {
   ...SKILL_ICONS,

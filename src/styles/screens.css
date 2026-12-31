@@ -1,0 +1,657 @@
+/* Messages, and the cards that cover the game: loading, the end, and the pause screen. */
+
+.toast {
+  bottom: 218px;
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 40px));
+  padding: 10px 15px;
+  border: 1px solid rgba(220, 190, 135, 0.21);
+  border-radius: 9px;
+  background: rgba(10, 11, 18, 0.78);
+  color: #e7dcc7;
+  font-size: 12px;
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Next to a chart there is no room for a message, so it goes between the cards at the top. */
+@media (min-width: 981px) {
+  #app:has(> .dialogue-card.has-chart:not(.is-hidden)) .toast {
+    top: 124px;
+    bottom: auto;
+    max-width: min(440px, calc(100vw - 740px));
+    background: rgb(10, 11, 18);
+  }
+
+  #app:has(> .gpu-notice:not(.is-hidden)):has(> .dialogue-card.has-chart:not(.is-hidden)) .toast {
+    top: 204px;
+  }
+}
+
+/* Over a screen that covers the game, messages keep clear of its text. */
+#app:has(> #pause-screen:not(.is-hidden)) .toast {
+  bottom: 18px;
+  background: rgb(10, 11, 18);
+}
+
+#app:has(> .hero-modal:not(.is-hidden)) .toast {
+  top: 20px;
+  bottom: auto;
+  background: rgb(10, 11, 18);
+}
+
+.screen-card {
+  top: 50%;
+  left: 50%;
+  z-index: 20;
+  width: min(430px, calc(100vw - 40px));
+  padding: 30px 32px 32px;
+  border: 1px solid rgba(235, 217, 179, 0.2);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(19, 21, 35, 0.99), rgba(11, 12, 21, 0.98));
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.06);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.screen-card h2 {
+  margin-top: 8px;
+  color: #fff7e9;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.screen-card p {
+  margin: 10px auto 0;
+  max-width: 310px;
+  color: #aaa7b5;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.loading-card {
+  pointer-events: auto;
+}
+
+.loading-card.has-art {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.loading-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-bottom: 1px solid rgba(235, 217, 179, 0.2);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.loading-body {
+  padding: 20px 28px 26px;
+}
+
+.loading-card .eyebrow {
+  color: #e1bb83;
+}
+
+.loading-track {
+  height: 7px;
+  margin-top: 24px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.loading-track span {
+  background: linear-gradient(90deg, #bd7a72, #e6bd7d);
+  transform: scaleX(0);
+}
+
+.loading-card p {
+  margin-top: 9px;
+  color: #8d8a9a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+/* Now it asks for something, so it has to be read. */
+.loading-card.is-ready p {
+  color: #ebd9b3;
+  font-size: 12px;
+}
+
+.end-card {
+  pointer-events: auto;
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+}
+
+.end-art {
+  display: block;
+  width: calc(100% + 64px);
+  max-width: none;
+  height: auto;
+  margin: -30px -32px 18px;
+  border-radius: 17px 17px 0 0;
+  border-bottom: 1px solid rgba(235, 217, 179, 0.22);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.end-card button {
+  margin-top: 23px;
+  padding: 11px 18px;
+  border: 1px solid rgba(244, 211, 157, 0.3);
+  border-radius: 8px;
+  background: #d99b6f;
+  color: #1c1412;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.end-card button:hover {
+  background: #efbd85;
+  transform: translateY(-1px);
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 23px;
+}
+
+.card-actions button {
+  margin-top: 0;
+}
+
+.end-card button.secondary {
+  background: transparent;
+  color: #f3d8aa;
+}
+
+.end-card button.secondary:hover {
+  background: rgba(239, 221, 182, 0.1);
+}
+
+.pause-button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(239, 221, 182, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f3d8aa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+
+.pause-button:hover {
+  background: rgba(239, 221, 182, 0.12);
+}
+
+#scene[data-hover='enemy'] {
+  cursor: crosshair;
+}
+
+#scene[data-hover='interact'] {
+  cursor: pointer;
+}
+
+.legend-foe {
+  background: #e5665c;
+}
+
+.legend-loot {
+  border-radius: 2px;
+  background: #7ad8c9;
+  transform: rotate(45deg);
+}
+
+.status-chip.is-interruptible {
+  border-color: rgba(255, 224, 130, 0.65);
+  background: rgba(226, 165, 58, 0.24);
+  color: #ffe8a3;
+}
+
+.enemy-cast.is-interruptible .enemy-cast-label {
+  color: #ffe38a;
+  font-weight: 700;
+}
+
+.enemy-cast.is-interruptible .enemy-cast-track {
+  box-shadow: 0 0 0 1px rgba(255, 224, 130, 0.55);
+}
+
+.enemy-cast.is-interruptible .enemy-cast-track span {
+  background: linear-gradient(90deg, #98e6ff, #ffe38a);
+}
+
+.gpu-notice {
+  top: 124px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  max-width: min(440px, calc(100vw - 36px));
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 8px 12px;
+  border-color: rgba(242, 198, 94, 0.42);
+  border-radius: 10px;
+  color: #f3e4c3;
+  font-size: 11px;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.gpu-notice button {
+  padding: 5px 10px;
+  border: 1px solid rgba(244, 211, 157, 0.35);
+  border-radius: 6px;
+  background: #d99b6f;
+  color: #1c1412;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gpu-notice button.secondary {
+  background: transparent;
+  color: #f3d8aa;
+}
+
+.pause-card {
+  width: min(520px, calc(100vw - 36px));
+}
+
+.pause-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.pause-tab {
+  margin-top: 0 !important;
+  padding: 7px 14px !important;
+  border: 1px solid rgba(235, 217, 179, 0.2) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #c5bece !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.pause-tab.is-active {
+  border-color: rgba(244, 211, 157, 0.55) !important;
+  background: rgba(217, 155, 111, 0.22) !important;
+  color: #fff3da !important;
+}
+
+.pause-panel {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.pause-copy {
+  max-width: none !important;
+  text-align: center;
+  font-size: 12px !important;
+}
+
+.settings-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 11px;
+  border: 1px solid rgba(235, 217, 179, 0.14);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #e8e0d2;
+  font-size: 12px;
+}
+
+.setting-toggle {
+  margin-top: 0 !important;
+  padding: 6px 11px !important;
+  font-size: 11px !important;
+}
+
+.gpu-status-line {
+  max-width: none !important;
+  margin-top: 10px !important;
+  color: #9b97a8 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px !important;
+  text-align: center;
+}
+
+.journal-scroll {
+  display: grid;
+  max-height: 270px;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.journal-group-title {
+  margin: 4px 0 2px;
+  color: #e8c98e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.journal-entry {
+  padding: 8px 10px;
+  border: 1px solid rgba(235, 217, 179, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.journal-entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.journal-entry-head strong {
+  color: #f8eedc;
+  font-size: 12px;
+}
+
+.journal-entry-head small {
+  color: #b7aec7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.journal-entry p {
+  max-width: none;
+  margin-top: 4px;
+  color: #b4b0bf;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.deeds-record-line {
+  max-width: none !important;
+  margin-bottom: 10px !important;
+  color: #e8c98e !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px !important;
+  text-align: center;
+}
+
+.deeds-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deed-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(235, 217, 179, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.deed-item.is-unlocked {
+  border-color: rgba(242, 207, 124, 0.45);
+  background: rgba(242, 207, 124, 0.08);
+}
+
+.deed-item strong {
+  display: block;
+  color: #f8eedc;
+  font-size: 12px;
+}
+
+.deed-item span {
+  display: block;
+  margin-top: 2px;
+  color: #a9a5b5;
+  font-size: 11px;
+}
+
+.deed-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #9e9aad;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.deed-item.is-unlocked .deed-badge {
+  background: rgba(242, 207, 124, 0.22);
+  color: #f5d88b;
+}
+
+.run-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.run-stat {
+  padding: 7px 10px;
+  border: 1px solid rgba(235, 217, 179, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.run-stat span {
+  display: block;
+  color: #9b97a8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.run-stat strong {
+  display: block;
+  margin-top: 2px;
+  color: #f7ebd7;
+  font-size: 13px;
+}
+
+.deeds-earned {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.deeds-earned-chip {
+  padding: 4px 9px;
+  border: 1px solid rgba(242, 207, 124, 0.45);
+  border-radius: 999px;
+  background: rgba(242, 207, 124, 0.14);
+  color: #f7da92;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+}
+
+.death-recap {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(226, 120, 110, 0.3);
+  border-radius: 10px;
+  background: rgba(48, 16, 22, 0.34);
+  text-align: left;
+}
+
+.death-recap-list {
+  display: grid;
+  max-height: 165px;
+  gap: 4px;
+  margin: 7px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  color: #dfd4ce;
+}
+
+.death-recap-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.death-recap-list li.is-hit strong {
+  color: #f29a8a;
+}
+
+.death-recap-list li.is-heal strong {
+  color: #9fe1bb;
+}
+
+.death-recap-list li.is-interrupt strong {
+  color: #ffe38a;
+}
+
+.ability-slot.is-empowered {
+  border-color: #ffe28c;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 230, 150, 0.8),
+    0 0 18px rgba(255, 206, 98, 0.42);
+}
+
+.hero-button {
+  position: relative;
+  display: inline-flex;
+  height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px 0 8px;
+  border: 1px solid rgba(239, 221, 182, 0.3);
+  border-radius: 8px;
+  background: rgba(217, 155, 111, 0.12);
+  color: #f6e1b8;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  pointer-events: auto;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.hero-button:hover,
+.hero-button:focus-visible {
+  border-color: rgba(246, 214, 154, 0.65);
+  background: rgba(217, 155, 111, 0.24);
+  outline: none;
+}
+
+.hero-button kbd {
+  min-width: 19px;
+  min-height: 18px;
+  padding: 0 4px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  min-width: 17px;
+  height: 17px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #e9a85b;
+  color: #1a120d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+/* One lesson at a time: the button that leads to the skills, then every skill the first
+   point can buy, then the weapon the hero found, and the draft once they are hurt. Only the light around them breathes, which costs no layout and no paint. */
+.hero-button.is-calling,
+.gear-slot.is-calling {
+  border-color: rgba(255, 224, 138, 0.85);
+  background: rgba(255, 206, 98, 0.24);
+}
+
+.hero-button.is-calling::after,
+.gear-slot.is-calling::after,
+.skill-tile.is-calling .skill-ring::after {
+  position: absolute;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 138, 0.75),
+    0 0 20px 3px rgba(255, 206, 98, 0.75);
+  content: '';
+  inset: -1px;
+  pointer-events: none;
+}
+
+body:not(.is-calm) .hero-button.is-calling::after,
+body:not(.is-calm) .gear-slot.is-calling::after,
+body:not(.is-calm) .skill-tile.is-calling .skill-ring::after {
+  animation: calling 1100ms ease-in-out infinite alternate;
+}
+
+@keyframes calling {
+  from {
+    opacity: 0.25;
+  }
+}
+
+.setting-hint {
+  color: #9e9aad;
+  font-size: 10px;
+}
+
+.setting-toggle.is-heroic {
+  border-color: rgba(240, 118, 104, 0.65) !important;
+  background: rgba(186, 66, 56, 0.26) !important;
+  color: #ffd3c8 !important;
+}
+
+.setting-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

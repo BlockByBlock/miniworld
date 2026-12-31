@@ -1,5 +1,5 @@
 // What each skill does, at its first level and as either of its two versions. The
-// numbers come from world.json, so tuning one never needs a change here.
+// numbers come from data/heroes, so tuning one never needs a change here.
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 

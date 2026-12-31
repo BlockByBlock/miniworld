@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Opens the game somewhere in the middle of a run, takes a picture, and says what
-// is there. Scenes are the rooms of src/data/world.json and the stops in the village.
+// is there. Scenes are the rooms of src/data/map.json and the stops in the village.
 //   npm run scene -- shoreHarbor
 //   npm run scene -- shoreHarbor shoreWreck --hero=mage --difficulty=heroic
 //   npm run scene -- shoreHarbor --hero=knight --branch=Banner --version=2    skills from there first, in their second version

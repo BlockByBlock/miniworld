@@ -71,7 +71,7 @@ JS
   second of game time. Only `screenshot` draws the scene, so use it for pictures,
   and it needs `peek: true`. Without that a page skips all work on graphics.
 - `DELVE_STEPS` in `src/game/delve-route.js` has the route to every room, and
-  `src/data/world.json` has the ids and positions.
+  `src/data/map.json` has the ids and positions.
 - `page.evaluate(() => window.__cryptTest.clearRoom())` clears a room at once.
   Fight for real when the change touches combat.
 - Every call to the page takes longer than a frame of the game. To watch for

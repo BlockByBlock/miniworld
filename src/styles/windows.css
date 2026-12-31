@@ -1,0 +1,427 @@
+/* Small windows, and Reduced Motion. Comes last, so it has the last word. */
+
+.is-hidden {
+  display: none !important;
+}
+
+@media (max-width: 1270px) {
+  .help-line span {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .gpu-notice {
+    top: 270px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
+    transform: none;
+  }
+
+  .hud-top {
+    top: 13px;
+    left: 13px;
+    right: 13px;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 12px 12px;
+    padding: 12px 14px;
+  }
+
+  .health-block {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .threat-block {
+    min-width: 78px;
+  }
+
+  .hero-button span {
+    display: none;
+  }
+
+  .quest-card {
+    top: 165px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
+  }
+
+  .target-card {
+    top: 165px;
+    right: 13px;
+    width: 150px;
+  }
+
+  /* Below the quest, left of the map. */
+  .boss-bar {
+    top: 286px;
+    left: 13px;
+    width: calc(100vw - 210px);
+    transform: none;
+  }
+
+  .boss-portrait {
+    width: 44px;
+    height: 44px;
+  }
+
+  #app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {
+    top: 366px;
+  }
+
+  .minimap-card {
+    top: 282px;
+    right: 13px;
+    width: 170px;
+    padding: 8px;
+  }
+
+  .minimap-heading strong,
+  .minimap-legend {
+    display: none;
+  }
+
+  .help-card {
+    right: 13px;
+    bottom: 107px;
+    gap: 6px;
+    padding: 8px 9px;
+  }
+
+  .ability-strip {
+    bottom: 14px;
+    gap: 3px;
+    padding: 5px;
+  }
+
+  .gear-card {
+    bottom: 107px;
+    left: 13px;
+    grid-template-columns: repeat(3, 50px) 56px;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .gear-slot {
+    height: 48px;
+  }
+
+  .gear-slot .item-icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .find-card {
+    bottom: 176px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
+  }
+
+  #app:has(> .find-card:not(.is-hidden)) .toast {
+    max-width: min(440px, calc(100vw - 612px));
+  }
+
+  .cast-bar {
+    bottom: 92px;
+    width: 204px;
+  }
+
+  .ability-slot {
+    width: 47px;
+    min-height: 57px;
+    grid-template-rows: 26px 12px;
+    padding: 10px 3px 4px;
+    text-align: center;
+  }
+
+  .ability-slot .ability-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .ability-slot small {
+    display: none;
+  }
+
+  .interaction {
+    bottom: 182px;
+  }
+
+  .dialogue-card {
+    bottom: 282px;
+    left: 13px;
+    width: min(285px, calc(100vw - 26px));
+  }
+
+  .dialogue-card.has-chart {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(285px, calc(100vw - 26px));
+    /* Up to the bar at the top. What does not fit can be scrolled to. */
+    max-height: calc(100vh - 282px - 165px);
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+
+  .toast {
+    bottom: 242px;
+  }
+}
+
+/* No room beside the messages any more, so the card goes above them. */
+@media (max-width: 880px) {
+  .find-card {
+    right: 13px;
+    bottom: 304px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    max-width: 520px;
+  }
+
+  #app:has(> .find-card:not(.is-hidden)) .toast {
+    max-width: min(440px, calc(100vw - 40px));
+  }
+
+  .find-side {
+    padding: 8px 10px;
+  }
+
+  .find-side + .find-side {
+    border-top: none;
+    border-left: 1px solid rgba(235, 217, 179, 0.16);
+  }
+}
+
+@media (max-width: 760px) {
+  /* The hero first, and what they wear in rows of three below. */
+  .gear-pieces {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gear-hero {
+    grid-column: 1 / -1;
+    order: -1;
+    padding: 0 0 8px;
+  }
+
+  .gear-hero img {
+    height: min(170px, 26vh);
+  }
+
+  .gear-side {
+    display: contents;
+  }
+
+  .gear-tile {
+    justify-content: flex-start;
+    padding: 8px 6px 10px;
+  }
+
+  .gear-tile .item-icon,
+  .gear-tile[data-piece='weapon'] .item-icon {
+    width: 56px;
+    height: 56px;
+    margin-block: 8px 6px;
+  }
+
+  .gear-detail {
+    min-height: 144px;
+  }
+
+  .gear-detail .gear-piece {
+    display: block;
+  }
+
+  .gear-drafts {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .gear-drink-side {
+    grid-column: 1 / -1;
+  }
+
+  .hero-shell {
+    padding: 0 14px 14px;
+  }
+
+  .hero-header {
+    margin-inline: -14px;
+    padding: 12px 14px 8px;
+  }
+
+  .hero-roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hero-card img {
+    height: 110px;
+  }
+
+  .hero-details.has-beasts,
+  .ultimate-cards,
+  .ultimate-cards.has-one,
+  .hero-tree {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* "Later" gets a line of its own, above the words. */
+  .ultimate-header .hero-close {
+    position: static;
+    order: -1;
+    justify-self: end;
+  }
+
+  .hero-branch-name {
+    min-height: 130px;
+  }
+
+  .hero-branch::before {
+    height: 200px;
+  }
+}
+
+/* No room for a fourth column: what was clicked stays at the lower edge. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .hero-tree {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-tree {
+    --ring: 54px;
+  }
+
+  .skill-panel {
+    top: auto;
+    bottom: 0;
+    z-index: 2;
+    max-height: 46vh;
+    grid-column: 1 / -1;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 224, 138, 0.35);
+    contain: none;
+  }
+
+  .hero-header.is-run {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .hero-who {
+    flex: 1;
+  }
+
+  .hero-keys {
+    order: 1;
+    margin: 0;
+  }
+
+  .is-run .hero-level > span:last-child {
+    display: none;
+  }
+}
+
+/* A low window, such as that of a small laptop. */
+@media (max-height: 790px) {
+  .hero-tree {
+    --ring: 52px;
+  }
+
+  .hero-branch-name {
+    min-height: 118px;
+  }
+
+  .hero-branch::before {
+    height: 180px;
+  }
+
+  .skill-row {
+    gap: 8px;
+  }
+
+  .skill-ultimate {
+    margin-bottom: 11px;
+    padding-block: 7px;
+  }
+
+  .skill-panel {
+    --ring: 50px;
+    gap: 8px;
+    padding: 13px 18px 0;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .skill-heading strong {
+    font-size: 19px;
+  }
+
+  .skill-version {
+    gap: 0;
+    padding: 5px 11px 6px;
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .skill-actions {
+    margin-inline: -18px;
+    padding: 8px 18px 12px;
+  }
+
+  .skill-levels i {
+    line-height: 16px;
+  }
+
+  .skill-learn {
+    padding-block: 10px;
+  }
+}
+
+@media (max-width: 440px) {
+  .ability-slot {
+    width: 41px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-face,
+  .hero-keys,
+  .is-run .hero-level-track {
+    display: none;
+  }
+
+  .cast-bar {
+    bottom: 226px;
+  }
+
+  .toast {
+    bottom: 268px;
+  }
+
+  .find-card {
+    bottom: 344px;
+  }
+
+  .dialogue-card {
+    bottom: 316px;
+  }
+
+  .dialogue-card.has-chart {
+    max-height: calc(100vh - 316px - 165px);
+  }
+
+  .help-card {
+    display: none;
+  }
+}
+
+/* Reduced Motion: controls and messages change at once instead of sliding. */
+.is-calm *,
+.is-calm *::before,
+.is-calm *::after {
+  transition: none !important;
+  animation: none !important;
+}

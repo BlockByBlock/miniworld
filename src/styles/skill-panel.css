@@ -1,0 +1,636 @@
+/* On the hero screen: one skill in full, the egg, and the ultimates. */
+
+/* Whatever was clicked, in full. As tall as the branches and never taller, so that the
+   button at its end is always in view. */
+.skill-panel {
+  --ring: 74px;
+  position: sticky;
+  top: var(--top);
+  display: flex;
+  max-height: calc(min(860px, 100vh - 24px) - var(--top));
+  flex-direction: column;
+  gap: 13px;
+  padding: 22px 22px 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--branch-color) 13%, #151a29), #121623 45%);
+  color: #e4dfea;
+  contain: size;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.skill-panel > :last-child:not(.skill-actions) {
+  padding-bottom: 14px;
+}
+
+.skill-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.skill-heading .skill-copy {
+  color: #b9b3c4;
+  font-size: 12.5px;
+}
+
+.skill-heading strong {
+  color: #fffaf0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.skill-heading b {
+  color: #ffe08a;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.skill-heading > .hero-icon {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--branch-color) 26%, #151a2a);
+  color: #fff8ea;
+}
+
+.skill-heading > .hero-icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.skill-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.skill-levels i {
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #9b96a8;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 650;
+  line-height: 20px;
+  text-align: center;
+}
+
+.skill-levels .is-last {
+  box-shadow: inset 0 0 0 1px var(--last-run);
+  color: var(--last-run);
+}
+
+.skill-levels .is-filled {
+  background: var(--branch-color);
+  color: #10131d;
+}
+
+/* The egg of an ancient animal: how full it is, and what it gives. */
+.egg-points {
+  margin-left: auto;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 215, 106, 0.16);
+  color: #ffd76a;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.egg-card {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  padding: 4px 0 6px;
+}
+
+.egg-shown {
+  position: relative;
+  display: grid;
+  width: 190px;
+  place-items: center;
+  filter: drop-shadow(0 0 20px color-mix(in srgb, var(--branch-color) 45%, transparent));
+}
+
+.egg-picture {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.egg-shell {
+  fill: #3b3542;
+}
+
+.egg-light {
+  fill: var(--branch-color);
+}
+
+.egg-surface {
+  stroke: color-mix(in srgb, var(--branch-color) 45%, #fff);
+  stroke-width: 4;
+}
+
+.egg-inside g {
+  fill: #2a1512;
+  fill-opacity: 1;
+  stroke: #2a1512;
+}
+
+.egg-inside g + g {
+  fill: none;
+  stroke: var(--branch-color);
+}
+
+.egg-cracks {
+  fill: none;
+  stroke: #fff2dc;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.egg-rim {
+  fill: none;
+  stroke: #f3e6cc;
+  stroke-width: 5;
+}
+
+.egg-card .egg-count {
+  margin-top: 8px;
+  color: #fffaf0;
+  font-size: 34px;
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.egg-card p {
+  margin: 2px 0 0;
+  color: #d9b98a;
+  font-size: 14px;
+}
+
+.egg-card dl {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr auto;
+  gap: 1px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.egg-card dt,
+.egg-card dd {
+  display: grid;
+  align-items: center;
+  margin: 0;
+  padding: 9px 10px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.egg-card dt {
+  color: #b9b3c4;
+}
+
+.egg-card dd {
+  color: #fff6e6;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* A point goes in: the egg jumps, and its light flares. */
+.egg-card.is-fed .egg-shown {
+  animation: egg-fed 420ms ease-out;
+}
+
+@keyframes egg-fed {
+  35% {
+    filter: brightness(1.5) drop-shadow(0 0 34px var(--branch-color));
+    transform: scale(1.08) rotate(-2deg);
+  }
+}
+
+/* It hatches: the shell comes apart, and the light in it bursts out around the animal. */
+.egg-half.is-top {
+  transform: translate(30px, -34px) rotate(17deg);
+  transform-origin: 80px 100px;
+}
+
+.egg-half.is-bottom {
+  transform: translateY(10px);
+}
+
+.is-hatched .egg-inside {
+  display: none;
+}
+
+.is-hatched .egg-shown::before {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8, color-mix(in srgb, var(--branch-color) 70%, transparent) 42%, transparent 70%);
+  content: '';
+  inset: -12px -34px;
+}
+
+.is-hatched .egg-picture {
+  position: relative;
+}
+
+/* There is no room for the animal in half a shell, so the light shows it. */
+.egg-shown > .hero-icon {
+  position: absolute;
+  top: calc(50% - 58px);
+  left: calc(50% - 58px);
+  width: 116px;
+  height: 116px;
+  color: #2a1512;
+  filter: drop-shadow(0 0 14px #fff6d8);
+}
+
+.egg-shown > .hero-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.egg-shown > .hero-icon g {
+  fill-opacity: 1;
+}
+
+.is-hatched .egg-half {
+  animation: egg-breaks 900ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.is-hatched .egg-shown::before {
+  animation: egg-bursts 1200ms ease-out;
+}
+
+.is-hatched .egg-shown > .hero-icon {
+  animation: egg-frees 900ms ease-out;
+}
+
+@keyframes egg-breaks {
+  from,
+  22% {
+    transform: none;
+  }
+}
+
+@keyframes egg-bursts {
+  from,
+  20% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes egg-frees {
+  from,
+  25% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  65% {
+    transform: scale(1.15);
+  }
+}
+
+.skill-last {
+  color: var(--last-run);
+  font-size: 13px;
+}
+
+.skill-panel .style-moves {
+  gap: 10px 26px;
+  padding: 4px 0;
+}
+
+.skill-panel .style-move {
+  color: #d8d2df;
+  font-size: 12px;
+}
+
+.skill-panel .style-move .hero-icon {
+  width: 34px;
+  height: 34px;
+}
+
+.skill-panel .style-move + .style-move::before {
+  top: 16px;
+  left: -19px;
+  width: 11px;
+}
+
+.skill-panel .hero-beasts {
+  margin-top: 4px;
+}
+
+.skill-panel .skill-sleep {
+  margin: 0;
+  color: #ffb9a8;
+}
+
+.skill-next {
+  color: #aea8ba;
+}
+
+.skill-next em,
+.skill-versions > em {
+  display: block;
+  margin-bottom: 1px;
+  color: #ffe08a;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 650;
+}
+
+.skill-next b,
+.skill-version b {
+  color: #ffe08a;
+  font-weight: 650;
+}
+
+/* The two things a skill can become at level 3. */
+.skill-versions {
+  display: grid;
+  gap: 8px;
+}
+
+.skill-version {
+  display: grid;
+  gap: 2px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  color: #aea8ba;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.skill-version strong {
+  color: #fff6e6;
+  font-size: 14px;
+}
+
+button.skill-version {
+  border-color: #ffd76a;
+  background: rgba(255, 215, 106, 0.11);
+  color: #d9d4e0;
+}
+
+button.skill-version:hover {
+  background: rgba(255, 215, 106, 0.22);
+}
+
+button.skill-version[aria-disabled='true'] {
+  border-color: rgba(235, 217, 179, 0.25);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.skill-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 9px;
+  margin: auto -22px 0;
+  padding: 12px 22px 18px;
+  background: #121623;
+  color: #ffe9b8;
+  font-size: 13px;
+}
+
+.skill-actions em {
+  color: #ffb9a8;
+  font-style: normal;
+}
+
+.skill-learn {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 18px;
+  border-radius: 11px;
+  background: #ffd76a;
+  color: #241805;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.skill-learn span {
+  font-weight: 550;
+}
+
+.skill-learn:hover {
+  background: #ffe59a;
+}
+
+.skill-learn.is-quiet {
+  border: 1px solid rgba(255, 215, 106, 0.7);
+  background: transparent;
+  color: #ffd76a;
+}
+
+.skill-learn.is-quiet:hover {
+  background: rgba(255, 215, 106, 0.14);
+}
+
+.skill-learn[aria-disabled='true'] {
+  background: rgba(255, 255, 255, 0.08);
+  color: #a6a1b1;
+}
+
+.skill-undo {
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 224, 138, 0.4);
+  border-radius: 9px;
+  background: transparent;
+  color: #ffe08a;
+  font-size: 13px;
+}
+
+.skill-undo:hover {
+  background: rgba(255, 224, 138, 0.14);
+}
+
+/* The moment an ultimate is unlocked: one card lit, and two in the dark. */
+.hero-shell.is-unlocking {
+  width: min(1140px, 100%);
+  padding-bottom: 28px;
+}
+
+.ultimate-header {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  background: transparent;
+}
+
+.hero-shell .ultimate-header h2 {
+  color: #ffe9bd;
+  font-size: 38px;
+  font-weight: 750;
+  line-height: 1.1;
+  text-shadow: 0 0 34px rgba(255, 205, 110, 0.55);
+}
+
+.hero-shell .ultimate-header p {
+  font-size: 15px;
+}
+
+.ultimate-header .hero-close {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+}
+
+.ultimate-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.ultimate-cards.has-one {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr) minmax(0, 0.62fr);
+}
+
+/* Whichever it is stands in the middle. */
+.has-one .ultimate-card {
+  order: 3;
+}
+
+.has-one .ultimate-card.is-mine {
+  order: 2;
+}
+
+.has-one .ultimate-card.is-dark:first-of-type,
+.has-one .ultimate-card.is-mine:first-of-type + .is-dark {
+  order: 1;
+}
+
+.ultimate-card {
+  display: grid;
+  border: 1px solid var(--ability-color);
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ability-color) 26%, #12141f), #0f111b 80%);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--ability-color) 32%, transparent);
+  overflow: hidden;
+}
+
+.ultimate-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.ultimate-card.is-mine {
+  border-width: 2px;
+  box-shadow: 0 0 70px color-mix(in srgb, var(--ability-color) 55%, transparent);
+  animation: unlocked 620ms cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes unlocked {
+  from {
+    filter: brightness(2.6);
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+.ultimate-card.is-dark {
+  border-color: rgba(235, 217, 179, 0.14);
+  background: #0f111a;
+  box-shadow: none;
+}
+
+.ultimate-card.is-dark img {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.ultimate-copy {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 14px 18px 16px;
+  color: #d5d0de;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.ultimate-copy em {
+  color: var(--ability-color);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.ultimate-copy strong {
+  color: #fff6e6;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+
+.is-mine .ultimate-copy {
+  padding: 18px 24px;
+  font-size: 15px;
+}
+
+.is-mine .ultimate-copy strong {
+  font-size: 30px;
+}
+
+.is-dark .ultimate-copy {
+  color: #a19cad;
+  font-size: 13px;
+}
+
+.is-dark .ultimate-copy em {
+  color: #a19cad;
+}
+
+.is-dark .ultimate-copy strong {
+  color: #c4bfce;
+  font-size: 18px;
+}
+
+.ultimate-go {
+  min-height: 44px;
+  margin: 0 18px 18px;
+  border-radius: 9px;
+  background: var(--ability-color);
+  color: #17120f;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.is-mine .ultimate-go {
+  min-height: 50px;
+  margin: 0 24px 24px;
+  font-size: 16px;
+}
+
+.ultimate-go:hover {
+  filter: brightness(1.15);
+}
+
+.hero-shell .ultimate-hurdle {
+  margin: 0 18px 16px;
+  color: #ffb9a8;
+  font-size: 13px;
+}

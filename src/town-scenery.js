@@ -6,7 +6,7 @@ import { FACING, TILE } from './spell-fx.js';
 
 // Everything around Ravenrest that is only for looking at: the ground, the
 // grass, the forest past the fences, ravens, lantern light, smoke, and falling
-// leaves. Props a player can walk into are placements in world.json.
+// leaves. Props a player can walk into are placements in data/village.json.
 
 export const DUSK = 0xd9a585;
 export const TOWN_GROUND = Object.freeze({ minX: -38, maxX: 38, minZ: -38, maxZ: 38 });

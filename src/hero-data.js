@@ -1,4 +1,4 @@
-// Checks the `heroes` section of world.json. Every hero is resolved with every
+// Checks the heroes in data/heroes. Every hero is resolved with every
 // skill of the tree, so a typo in one fails here instead of quietly doing
 // nothing in a fight.
 

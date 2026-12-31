@@ -1,4 +1,4 @@
-import worldJson from './data/world.json' with { type: 'json' };
+import worldJson from './data/index.js';
 import { MOVE_TYPES } from './game/foes.js';
 import {
   GEAR_EFFECTS, GEAR_KINDS, NAMES_SLOTS, STAGES, TAKES_AWAY,

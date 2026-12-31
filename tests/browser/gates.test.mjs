@@ -15,7 +15,7 @@ test('entering a room mounts alternate closed corridors on the current wall', { 
       connects: ['hub', 'northHall'],
       bounds: { minX: -11, maxX: -5, minZ: -14, maxZ: -4 },
     });
-    await page.route('**/src/data/world.json*', (route) => route.fulfill({
+    await page.route('**/src/data/index.js*', (route) => route.fulfill({
       contentType: 'application/javascript',
       body: `export default ${JSON.stringify(world)};`,
     }));

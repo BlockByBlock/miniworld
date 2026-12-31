@@ -188,7 +188,7 @@ export class Actor {
     this.play(type === 'player' ? ['idle'] : ['idle_combat', 'idle']);
   }
 
-  // Another body in the same place. `body` is one of the forms of a hero in world.json.
+  // Another body in the same place. `body` is one of the forms of a hero in data/heroes.
   addShape(name, body) {
     const source = assets.get(body.assetKey);
     if (this.shapes.has(name) || !source) return;

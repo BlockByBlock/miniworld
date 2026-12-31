@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { INTERACT_RADII, isTaleOpen } from './game/world-rules.js';
 
 // What the hero can read and hear on the way: Wren's notes, Wren, and whoever is saved
-// from the dead. `tales` in world.json holds the words. None of it is needed to finish,
+// from the dead. data/tales.json holds the words. None of it is needed to finish,
 // and world-rules.js says when it is there.
 
 const PAPER = 0xe9dcb2;

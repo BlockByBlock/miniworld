@@ -1,0 +1,82 @@
+{
+  "default": "knight",
+  "levels": [
+    16, 38, 64, 96, 130, 165, 201, 238, 276, 315, 355, 396, 438, 481, 525, 570, 616, 663, 711, 760, 810, 861, 913,
+    966, 1020, 1075, 1131, 1188, 1250
+  ],
+  "growth": { "vitality": 0.04, "damage": 0.04 },
+  "charge": { "foe": 0.06, "tough": 0.11, "boss": 0.35, "hurt": 0.08 },
+  "pointsPerLevel": 2,
+  "heal": {
+    "name": "Heal",
+    "kind": "heal",
+    "description": "Restore 30% of your vitality.",
+    "icon": "heal",
+    "color": "#8ed9a8",
+    "cooldown": 14,
+    "range": 0,
+    "windup": 0.44,
+    "recovery": 0.65,
+    "clip": "Spellcast_Raise",
+    "clipSpeed": 4.8,
+    "healPct": 0.3
+  },
+  "companions": {
+    "wolf": {
+      "name": "Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf", "height": 1.15,
+      "color": "#b9c4d6", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7, "attackCooldown": 1.1,
+      "windup": 0.3,
+      "clips": {
+        "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
+      }
+    },
+    "secondWolf": {
+      "name": "Second Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf",
+      "height": 1.15, "color": "#d8b9c4", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7,
+      "attackCooldown": 1.1, "windup": 0.3,
+      "clips": {
+        "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
+      }
+    },
+    "thirdWolf": {
+      "name": "Third Wolf", "role": "striker", "description": "Attacks whatever you attack.", "assetKey": "wolf",
+      "height": 1.15, "color": "#c4d8b9", "maxHp": 48, "damage": 8, "wardenDamage": 6, "speed": 4.9, "attackRange": 1.7,
+      "attackCooldown": 1.1, "windup": 0.3,
+      "clips": {
+        "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack", "hit": "Idle_HitReact_Left", "death": "Death"
+      }
+    },
+    "bull": {
+      "name": "Bull", "role": "striker", "description": "Charges through your enemies and throws them into the air.",
+      "assetKey": "bull", "height": 1.5, "color": "#d9a27c", "maxHp": 85, "damage": 18, "wardenDamage": 14, "speed": 4.6,
+      "attackRange": 5.5, "attackCooldown": 2.4, "windup": 0.4,
+      "charge": { "length": 8, "width": 1.8, "stun": { "seconds": 1, "warden": 0.25 } },
+      "clips": {
+        "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left",
+        "death": "Death"
+      }
+    },
+    "stag": {
+      "name": "Stag", "role": "healer", "description": "Stays close and heals whoever is hurt.", "assetKey": "stag",
+      "height": 1.95, "color": "#d8c79a", "maxHp": 60, "healPct": 0.05, "speed": 4.6, "attackCooldown": 2.5, "windup": 0.4,
+      "clips": {
+        "idle": "Idle", "walk": "Walk", "run": "Gallop", "attack": "Attack_Headbutt", "hit": "Idle_HitReact_Left",
+        "death": "Death"
+      }
+    },
+    "iceGolem": {
+      "name": "Ice Golem", "role": "protector",
+      "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
+      "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
+      "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
+    },
+    "secondGolem": {
+      "name": "Second Golem", "role": "protector",
+      "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
+      "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 110, "damage": 16, "wardenDamage": 10, "speed": 4.4,
+      "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
+      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
+    }
+  }
+}

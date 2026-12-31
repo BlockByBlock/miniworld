@@ -1,0 +1,305 @@
+{
+  "world": {
+    "minX": -78,
+    "maxX": 110,
+    "minZ": -446,
+    "maxZ": 37
+  },
+  "regions": {
+    "crypt": { "minX": -62, "maxX": 66, "minZ": -74, "maxZ": 37 },
+    "forest": { "minX": -26, "maxX": 58, "minZ": -188, "maxZ": -96 },
+    "shore": { "minX": -78, "maxX": 110, "minZ": -318, "maxZ": -204 },
+    "ravenrest": { "minX": -46, "maxX": 45, "minZ": -446, "maxZ": -334 }
+  },
+  "rooms": [
+    {"id": "entrance", "label": "Entrance Vault", "branch": null, "bounds": {"minX": -10, "maxX": 10, "minZ": 20, "maxZ": 34}, "openings": {"north": [[-4, 4]]}},
+    {"id": "hub", "label": "The Bell Hub", "branch": null, "bounds": {"minX": -14, "maxX": 14, "minZ": -6, "maxZ": 18}, "openings": {"south": [[-4, 4]], "west": [[4, 12], [-6, 0]], "east": [[4, 12], [-6, 0]], "north": [[-4, 4]]}},
+    {"id": "westGate", "label": "Burial Hall", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": 2, "maxZ": 16}, "openings": {"east": [[4, 12]], "west": [[4, 12]]}},
+    {"id": "westBurial", "label": "The Ember Nave", "branch": "west", "bounds": {"minX": -58, "maxX": -38, "minZ": 2, "maxZ": 18}, "openings": {"east": [[4, 12]], "north": [[-50, -44]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": 6, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -44, "z": 14, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -54, "z": 13, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "westOssuary", "label": "The Ossuary", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -16, "maxZ": 0}, "openings": {"south": [[-50, -44]], "east": [[-12, -4]], "north": [[-50, -44]]}},
+    {"id": "westCourt", "label": "The Cinder Court", "branch": "west", "bounds": {"minX": -34, "maxX": -18, "minZ": -18, "maxZ": 0}, "openings": {"west": [[-12, -4]], "east": [[-6, 0]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -30, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -22, "z": -13, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "slagPit", "label": "The Slag Pit", "branch": "west", "bounds": {"minX": -56, "maxX": -38, "minZ": -38, "maxZ": -20}, "openings": {"south": [[-50, -44]]}, "traps": [{"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -52, "z": -25, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "vent", "label": "FIRE VENT", "color": "#ff6a1c", "x": -42, "z": -33, "radius": 1.7, "every": 6.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "eastGate", "label": "Flooded Hall", "branch": "east", "bounds": {"minX": 18, "maxX": 34, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "east": [[4, 12]]}},
+    {"id": "eastFlooded", "label": "Drowned Gallery", "branch": "east", "bounds": {"minX": 38, "maxX": 62, "minZ": 2, "maxZ": 16}, "openings": {"west": [[4, 12]], "north": [[52, 58]]}},
+    {"id": "eastCistern", "label": "The Cistern", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -16, "maxZ": 0}, "openings": {"south": [[52, 58]], "west": [[-12, -4]], "north": [[50, 56]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 48, "z": -3.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 58, "z": -12, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 49, "z": -12.5, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}]},
+    {"id": "eastCourt", "label": "The Tidal Court", "branch": "east", "bounds": {"minX": 18, "maxX": 38, "minZ": -18, "maxZ": 0}, "openings": {"east": [[-12, -4]], "west": [[-6, 0]]}, "traps": [{"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 23, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "geyser", "label": "GEYSER", "color": "#3cc6d8", "x": 33, "z": -14, "radius": 1.7, "every": 7, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}]},
+    {"id": "reliquary", "label": "The Reliquary", "branch": "east", "bounds": {"minX": 44, "maxX": 62, "minZ": -38, "maxZ": -20}, "openings": {"south": [[50, 56]]}, "mood": "reliquary"},
+    {"id": "northHall", "label": "Catacomb Crossing", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -26, "maxZ": -12}, "openings": {"south": [[-4, 4]], "west": [[-26, -20]], "north": [[-4, 4]]}},
+    {"id": "northLibrary", "label": "The Silent Archive", "branch": "north", "bounds": {"minX": -36, "maxX": -18, "minZ": -40, "maxZ": -20}, "openings": {"east": [[-26, -20], [-40, -32]]}},
+    {"id": "northEcho", "label": "Hall of Echoes", "branch": "north", "bounds": {"minX": -14, "maxX": 14, "minZ": -46, "maxZ": -32}, "openings": {"west": [[-40, -32]], "south": [[-4, 4]], "east": [[-44, -36]], "north": [[-4, 4]]}, "traps": [{"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": -8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 4}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 0, "z": -42, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6}, {"kind": "spikes", "label": "SPIKES", "color": "#c8ccd8", "x": 8, "z": -36, "radius": 1.7, "every": 5.5, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 8}]},
+    {"id": "webCellar", "label": "The Web Cellar", "branch": "north", "bounds": {"minX": 18, "maxX": 36, "minZ": -48, "maxZ": -30}, "openings": {"west": [[-44, -36]]}},
+    {"id": "wardenKeep", "label": "Warden's Keep", "branch": "north", "bounds": {"minX": -16, "maxX": 16, "minZ": -70, "maxZ": -50}, "openings": {"south": [[-4, 4]]}, "mood": "warden"},
+    {"id": "forestEdge", "label": "The Gloamwood", "branch": "forest", "bounds": {"minX": -10, "maxX": 10, "minZ": -116, "maxZ": -102}, "openings": {"north": [[-4, 4]]}, "region": "forest", "mood": "forest"},
+    {"id": "forestGlade", "label": "Howling Glade", "branch": "forest", "bounds": {"minX": -18, "maxX": 18, "minZ": -144, "maxZ": -122}, "openings": {"south": [[-4, 4]], "east": [[-138, -130]]}, "region": "forest", "mood": "forest"},
+    {"id": "forestCamp", "label": "The Raiders' Camp", "branch": "forest", "bounds": {"minX": 24, "maxX": 48, "minZ": -146, "maxZ": -122}, "openings": {"west": [[-138, -130]], "north": [[32, 38]]}, "region": "forest", "mood": "camp"},
+    {"id": "forestStones", "label": "The Old Stones", "branch": "forest", "bounds": {"minX": 18, "maxX": 50, "minZ": -180, "maxZ": -152}, "openings": {"south": [[32, 38]], "west": [[-176, -168]]}, "region": "forest", "mood": "stones"},
+    {"id": "forestRoad", "label": "The Road Home", "branch": "forest", "bounds": {"minX": -12, "maxX": 12, "minZ": -180, "maxZ": -164}, "openings": {"east": [[-176, -168]]}, "region": "forest", "mood": "road"},
+    {"id": "shoreLanding", "label": "The Coast Road", "branch": "shore", "bounds": {"minX": 18, "maxX": 38, "minZ": -228, "maxZ": -212}, "openings": {"west": [[-224, -216]]}, "region": "shore", "mood": "shore"},
+    {"id": "shoreDunes", "label": "Whispering Dunes", "branch": "shore", "bounds": {"minX": -14, "maxX": 12, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-224, -216]], "west": [[-225, -217]]}, "region": "shore", "mood": "shore"},
+    {"id": "shoreFlats", "label": "Kelp Flats", "branch": "shore", "bounds": {"minX": -46, "maxX": -20, "minZ": -232, "maxZ": -210}, "openings": {"east": [[-225, -217]], "north": [[-37, -29]]}, "region": "shore", "mood": "shore"},
+    {"id": "shorePools", "label": "The Tide Pools", "branch": "shore", "bounds": {"minX": -46, "maxX": -18, "minZ": -260, "maxZ": -238}, "openings": {"south": [[-37, -29]], "west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "pools", "traps": [
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -41, "z": -244, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 3},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -24, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 5},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": -39, "z": -255.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 7}
+    ]},
+    {"id": "shoreBurrow", "label": "Barnacle's Burrow", "branch": "shore", "bounds": {"minX": -72, "maxX": -52, "minZ": -259, "maxZ": -239}, "openings": {"east": [[-253, -245]]}, "region": "shore", "mood": "pools"},
+    {"id": "shoreCamp", "label": "The Wreckers' Camp", "branch": "shore", "bounds": {"minX": -12, "maxX": 14, "minZ": -262, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreGrove", "label": "Lantern Palms", "branch": "shore", "bounds": {"minX": 20, "maxX": 44, "minZ": -260, "maxZ": -238}, "openings": {"west": [[-253, -245]], "east": [[-253, -245]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreHarbor", "label": "The Old Harbor", "branch": "shore", "bounds": {"minX": 50, "maxX": 80, "minZ": -264, "maxZ": -238}, "openings": {"west": [[-253, -245]], "south": [[62, 68]], "north": [[70, 78]]}, "region": "shore", "mood": "harbor", "traps": [
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 55, "z": -243, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 6},
+      {"kind": "geyser", "label": "TIDE SPOUT", "color": "#3cc6d8", "x": 75, "z": -243.5, "radius": 1.7, "every": 6, "warn": 1.2, "damage": 5, "foeDamage": 45, "first": 9}
+    ]},
+    {"id": "shorePowder", "label": "The Powder Store", "branch": "shore", "bounds": {"minX": 55, "maxX": 75, "minZ": -232, "maxZ": -212}, "openings": {"north": [[62, 68]]}, "region": "shore", "mood": "wreckers"},
+    {"id": "shoreGraveyard", "label": "The Ships' Graveyard", "branch": "shore", "bounds": {"minX": 52, "maxX": 80, "minZ": -306, "maxZ": -284}, "openings": {"south": [[70, 78]], "east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreReef", "label": "The Widow's Reef", "branch": "shore", "bounds": {"minX": 86, "maxX": 106, "minZ": -305, "maxZ": -285}, "openings": {"west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreHold", "label": "The Broken Hold", "branch": "shore", "bounds": {"minX": 24, "maxX": 46, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreAnchors", "label": "Field of Anchors", "branch": "shore", "bounds": {"minX": -6, "maxX": 18, "minZ": -306, "maxZ": -284}, "openings": {"east": [[-299, -291]], "west": [[-299, -291]]}, "region": "shore", "mood": "drowned"},
+    {"id": "shoreWreck", "label": "The Captain's Wreck", "branch": "shore", "bounds": {"minX": -46, "maxX": -12, "minZ": -310, "maxZ": -282}, "openings": {"east": [[-299, -291]], "west": [[-300, -292]]}, "region": "shore", "mood": "wreck"},
+    {"id": "shoreRoad", "label": "The Cliff Path Home", "branch": "shore", "bounds": {"minX": -74, "maxX": -52, "minZ": -304, "maxZ": -288}, "openings": {"east": [[-300, -292]]}, "region": "shore", "mood": "dawn"},
+    {"id": "ravenRoad", "label": "The Road to Ravenrest", "branch": "ravenrest", "bounds": {"minX": -10, "maxX": 10, "minZ": -352, "maxZ": -336}, "openings": {"north": [[-4, 4]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenGate", "label": "Behind the Broken Gate", "branch": "ravenrest", "bounds": {"minX": -13, "maxX": 13, "minZ": -378, "maxZ": -357}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "east": [[-371, -363]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenYard", "label": "Rowan's Archery Yard", "branch": "ravenrest", "bounds": {"minX": 18, "maxX": 42, "minZ": -379, "maxZ": -357}, "openings": {"west": [[-371, -363]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenStreet", "label": "Hearth Street", "branch": "ravenrest", "bounds": {"minX": -14, "maxX": 14, "minZ": -408, "maxZ": -383}, "openings": {"south": [[-4, 4]], "north": [[-4, 4]], "west": [[-399, -391]], "east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenMarket", "label": "The Buried Market", "branch": "ravenrest", "bounds": {"minX": -43, "maxX": -19, "minZ": -406, "maxZ": -384}, "openings": {"east": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenForge", "label": "Vale's Forge", "branch": "ravenrest", "bounds": {"minX": 19, "maxX": 42, "minZ": -406, "maxZ": -384}, "openings": {"west": [[-399, -391]]}, "region": "ravenrest", "mood": "fallen"},
+    {"id": "ravenSquare", "label": "The Well Square", "branch": "ravenrest", "bounds": {"minX": -18, "maxX": 18, "minZ": -442, "maxZ": -413}, "openings": {"south": [[-4, 4]]}, "strength": 9.3, "might": 5.5, "region": "ravenrest", "mood": "risen"}
+  ],
+  "corridors": [
+    {"id": "entry-corridor", "connects": ["entrance", "hub"], "bounds": {"minX": -4, "maxX": 4, "minZ": 18, "maxZ": 22}},
+    {"id": "west-corridor", "connects": ["hub", "westGate"], "bounds": {"minX": -18, "maxX": -14, "minZ": 4, "maxZ": 12}},
+    {"id": "west-deep-corridor", "connects": ["westGate", "westBurial"], "bounds": {"minX": -38, "maxX": -34, "minZ": 4, "maxZ": 12}},
+    {"id": "west-drop", "connects": ["westBurial", "westOssuary"], "bounds": {"minX": -50, "maxX": -44, "minZ": -2, "maxZ": 4}},
+    {"id": "west-court-corridor", "connects": ["westOssuary", "westCourt"], "bounds": {"minX": -38, "maxX": -34, "minZ": -12, "maxZ": -4}},
+    {"id": "west-return", "connects": ["westCourt", "hub"], "bounds": {"minX": -18, "maxX": -14, "minZ": -6, "maxZ": 0}, "opensFrom": "westCourt", "needs": "west-seal"},
+    {"id": "slag-corridor", "connects": ["westOssuary", "slagPit"], "bounds": {"minX": -50, "maxX": -44, "minZ": -20, "maxZ": -16}, "sign": {"name": "Slagheart", "detail": "A stone giant behind a shield. Key 2 breaks it."}},
+    {"id": "east-corridor", "connects": ["hub", "eastGate"], "bounds": {"minX": 14, "maxX": 18, "minZ": 4, "maxZ": 12}},
+    {"id": "east-deep-corridor", "connects": ["eastGate", "eastFlooded"], "bounds": {"minX": 34, "maxX": 38, "minZ": 4, "maxZ": 12}},
+    {"id": "east-drop", "connects": ["eastFlooded", "eastCistern"], "bounds": {"minX": 52, "maxX": 58, "minZ": -2, "maxZ": 4}},
+    {"id": "east-court-corridor", "connects": ["eastCistern", "eastCourt"], "bounds": {"minX": 38, "maxX": 44, "minZ": -12, "maxZ": -4}},
+    {"id": "east-return", "connects": ["eastCourt", "hub"], "bounds": {"minX": 14, "maxX": 18, "minZ": -6, "maxZ": 0}, "opensFrom": "eastCourt", "needs": "east-seal"},
+    {"id": "reliquary-corridor", "connects": ["eastCistern", "reliquary"], "bounds": {"minX": 50, "maxX": 56, "minZ": -20, "maxZ": -16}, "sign": {"name": "Greedmaw", "detail": "Something hungry sits on the gold. It leaps far."}},
+    {"id": "north-corridor", "connects": ["hub", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -12, "maxZ": -6}, "needs": "both-seals"},
+    {"id": "archive-corridor", "connects": ["northHall", "northLibrary"], "bounds": {"minX": -18, "maxX": -14, "minZ": -26, "maxZ": -20}},
+    {"id": "echo-corridor", "connects": ["northLibrary", "northEcho"], "bounds": {"minX": -18, "maxX": -14, "minZ": -40, "maxZ": -32}, "needs": "archive-key"},
+    {"id": "north-return", "connects": ["northEcho", "northHall"], "bounds": {"minX": -4, "maxX": 4, "minZ": -32, "maxZ": -26}, "opensFrom": "northEcho"},
+    {"id": "web-corridor", "connects": ["northEcho", "webCellar"], "bounds": {"minX": 14, "maxX": 18, "minZ": -44, "maxZ": -36}, "sign": {"name": "Broodmother", "detail": "A spider that calls her young. Hit many at once."}},
+    {"id": "warden-corridor", "connects": ["northEcho", "wardenKeep"], "bounds": {"minX": -4, "maxX": 4, "minZ": -50, "maxZ": -46}},
+    {"id": "trail-glade", "connects": ["forestEdge", "forestGlade"], "bounds": {"minX": -4, "maxX": 4, "minZ": -122, "maxZ": -116}},
+    {"id": "trail-camp", "connects": ["forestGlade", "forestCamp"], "bounds": {"minX": 18, "maxX": 24, "minZ": -138, "maxZ": -130}},
+    {"id": "trail-stones", "connects": ["forestCamp", "forestStones"], "bounds": {"minX": 32, "maxX": 38, "minZ": -152, "maxZ": -146}},
+    {"id": "trail-home", "connects": ["forestStones", "forestRoad"], "bounds": {"minX": 12, "maxX": 18, "minZ": -176, "maxZ": -168}},
+    {"id": "coast-dunes", "connects": ["shoreLanding", "shoreDunes"], "bounds": {"minX": 12, "maxX": 18, "minZ": -224, "maxZ": -216}},
+    {"id": "coast-flats", "connects": ["shoreDunes", "shoreFlats"], "bounds": {"minX": -20, "maxX": -14, "minZ": -225, "maxZ": -217}},
+    {"id": "coast-pools", "connects": ["shoreFlats", "shorePools"], "bounds": {"minX": -37, "maxX": -29, "minZ": -238, "maxZ": -232}},
+    {"id": "coast-burrow", "connects": ["shorePools", "shoreBurrow"], "bounds": {"minX": -52, "maxX": -46, "minZ": -253, "maxZ": -245}, "sign": {"name": "Old Barnacle", "detail": "A crab as old as the reef. Key 2 breaks its shell."}},
+    {"id": "coast-camp", "connects": ["shorePools", "shoreCamp"], "bounds": {"minX": -18, "maxX": -12, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-grove", "connects": ["shoreCamp", "shoreGrove"], "bounds": {"minX": 14, "maxX": 20, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-harbor", "connects": ["shoreGrove", "shoreHarbor"], "bounds": {"minX": 44, "maxX": 50, "minZ": -253, "maxZ": -245}},
+    {"id": "coast-powder", "connects": ["shoreHarbor", "shorePowder"], "bounds": {"minX": 62, "maxX": 68, "minZ": -238, "maxZ": -232}, "sign": {"name": "Blackpowder Bram", "detail": "Loud, and full of powder. Keep moving."}},
+    {"id": "coast-graveyard", "connects": ["shoreHarbor", "shoreGraveyard"], "bounds": {"minX": 70, "maxX": 78, "minZ": -284, "maxZ": -264}},
+    {"id": "coast-reef", "connects": ["shoreGraveyard", "shoreReef"], "bounds": {"minX": 80, "maxX": 86, "minZ": -299, "maxZ": -291}, "sign": {"name": "The Lantern Widow", "detail": "A ghost that appears behind you. Watch the light."}},
+    {"id": "coast-hold", "connects": ["shoreGraveyard", "shoreHold"], "bounds": {"minX": 46, "maxX": 52, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-anchors", "connects": ["shoreHold", "shoreAnchors"], "bounds": {"minX": 18, "maxX": 24, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-wreck", "connects": ["shoreAnchors", "shoreWreck"], "bounds": {"minX": -12, "maxX": -6, "minZ": -299, "maxZ": -291}},
+    {"id": "coast-road", "connects": ["shoreWreck", "shoreRoad"], "bounds": {"minX": -52, "maxX": -46, "minZ": -300, "maxZ": -292}, "needs": "both-halves"},
+    {"id": "raven-gate", "connects": ["ravenRoad", "ravenGate"], "bounds": {"minX": -4, "maxX": 4, "minZ": -357, "maxZ": -352}},
+    {"id": "raven-yard", "connects": ["ravenGate", "ravenYard"], "bounds": {"minX": 13, "maxX": 18, "minZ": -371, "maxZ": -363}},
+    {"id": "raven-street", "connects": ["ravenGate", "ravenStreet"], "bounds": {"minX": -4, "maxX": 4, "minZ": -383, "maxZ": -378}},
+    {"id": "raven-market", "connects": ["ravenStreet", "ravenMarket"], "bounds": {"minX": -19, "maxX": -14, "minZ": -399, "maxZ": -391}},
+    {"id": "raven-forge", "connects": ["ravenStreet", "ravenForge"], "bounds": {"minX": 14, "maxX": 19, "minZ": -399, "maxZ": -391}},
+    {"id": "raven-square", "connects": ["ravenStreet", "ravenSquare"], "bounds": {"minX": -4, "maxX": 4, "minZ": -413, "maxZ": -408}, "needs": "everyone-safe"}
+  ],
+  "encounters": {
+    "hub": [
+      { "name": "The first lesson", "foes": [["bellKeeper", 0, 2.4]] }
+    ],
+    "westGate": [
+      { "name": "Grave watch", "foes": [["guard", -3, -2], ["guard", -4, 3], ["rusher", 0, 1], ["husk", -6, 0], ["husk", -5.5, -4], ["husk", -2, 4.5]] },
+      { "name": "Ringer and blades", "foes": [["pulser", -5.5, 0], ["guard", -2, -3], ["rusher", -2, 3], ["rusher", -4.5, 4], ["husk", 0, 0]] },
+      { "name": "The restless", "foes": [["husk", 0, -3], ["husk", 0, 3], ["husk", -2, 0], ["husk", -4, -4], ["husk", -4, 4], ["guard", -5, -1.5], ["guard", -5, 1.8]] }
+    ],
+    "westBurial": [
+      { "name": "Sparks", "foes": [["imp", -1, -3], ["imp", -1, 3.5], ["imp", -4, 0], ["imp", -7, 3], ["guard", -5, -3], ["fiend", -7.5, 0]] },
+      { "name": "Ash and embers", "foes": [["husk", 0, -2], ["husk", 0, 3], ["husk", -3, 0], ["husk", -5, 4], ["husk", -5, -4], ["guard", -6, 0], ["imp", -7, -4, 2], ["imp", -7, 5, 2]] },
+      { "name": "Lances", "foes": [["fiend", -7, -4], ["fiend", -7, 4.5], ["guard", -3, 0], ["imp", -2, -4, 1], ["imp", -2, 4.5, 1]] }
+    ],
+    "westOssuary": [
+      { "name": "Wall of bone", "foes": [["bulwark", -1, -3], ["bulwark", 2.5, -3], ["support", 0.5, -6], ["rusher", -5, 0]] },
+      { "name": "Two bells", "foes": [["pulser", -6, -4.5], ["pulser", 6, -4.5], ["bulwark", 0, -3], ["rusher", 4, 1]] },
+      { "name": "Bones that rise", "foes": [["husk", -3, -2], ["husk", 3, -2], ["husk", 0, -5], ["husk", -5, 2], ["bulwark", -2, -4, 2], ["fiend", 4, -5, 2], ["husk", 5, 2, 2]] }
+    ],
+    "westCourt": [
+      { "name": "The Ashen Tyrant", "foes": [["tyrant", -1, -3]] }
+    ],
+    "slagPit": [
+      { "name": "Slagheart", "foes": [["slagGolem", 0, -4]] }
+    ],
+    "eastGate": [
+      { "name": "Croaking dark", "foes": [["toad", 2, -3], ["toad", 3, 3.5], ["guard", 4.5, 0], ["husk", 0, 0], ["husk", 6, -4], ["husk", 5.5, 4]] },
+      { "name": "Brine and bone", "foes": [["spitter", 6, -3.5], ["spitter", 6, 4], ["guard", 2, -2], ["guard", 2, 3], ["husk", 0, 0]] },
+      { "name": "Washed ashore", "foes": [["toad", 1, 0], ["spitter", 6, 3], ["guard", 3.5, -3], ["rusher", 4.5, 1], ["husk", 2, 4]] }
+    ],
+    "eastFlooded": [
+      { "name": "Firing line", "foes": [["spitter", 9, -4], ["spitter", 10, 0], ["spitter", 9, 4.5], ["bulwark", 2, 0], ["husk", 5, 2]] },
+      { "name": "Ambush in the shallows", "foes": [["toad", -2, -3.5], ["toad", 0, 4], ["spitter", 9, 0], ["rusher", 5, -2], ["husk", 6, 3]] },
+      { "name": "Bell over water", "foes": [["pulser", 9, 0], ["spitter", 9.5, -4.5], ["spitter", 9.5, 4.8], ["bulwark", 3, 1]] }
+    ],
+    "eastCistern": [
+      { "name": "Leaping pit", "foes": [["toad", -4, -3], ["toad", 4, -3.5], ["toad", 0, -6], ["toad", -2, 1], ["husk", 5, 2]] },
+      { "name": "Holding the drain", "foes": [["support", 0, -6], ["bulwark", -3, -2.5], ["bulwark", 2.5, -2.5], ["spitter", 6, -5.5]] },
+      { "name": "The water rises", "foes": [["husk", -4, -1], ["husk", 0, -3], ["husk", 3, -1], ["husk", -2, -5], ["toad", -5, -5, 2], ["toad", 4, -5, 2], ["spitter", 0, -6.5, 2]] }
+    ],
+    "eastCourt": [
+      { "name": "Old Gulper", "foes": [["gulper", 0, -3]] }
+    ],
+    "reliquary": [
+      { "name": "Greedmaw", "foes": [["greedmaw", 0, -3.5]] }
+    ],
+    "northHall": [
+      { "name": "Cold company", "foes": [["wraith", -6, -2], ["wraith", 7, -3], ["guard", -2, -3], ["pulser", 3, -5]] },
+      { "name": "The old order", "foes": [["wraith", 6, -4], ["bulwark", 0, -2.5], ["rusher", -5, -1], ["support", -2, -5]] },
+      { "name": "Under the webs", "foes": [["spider", -4, -1], ["spider", 4, -1], ["spider", 0, -3], ["spider", -7, -4], ["spider", 7, -4], ["wraith", -3, -5], ["wraith", 4, -5]] }
+    ],
+    "northLibrary": [
+      { "name": "A quiet summons", "foes": [["caller", -6, 2], ["bulwark", -1, 1], ["support", -6, -4], ["husk", 0, -4]] },
+      { "name": "Two voices", "foes": [["caller", -6.5, -5], ["caller", -6.5, 5], ["guard", -1, 0], ["spider", -3, 3]] },
+      { "name": "Restless pages", "foes": [["caller", -6.5, 0], ["pulser", -4, -7], ["wraith", -3, 5], ["spider", 0, -3], ["spider", 0, 3]] }
+    ],
+    "northEcho": [
+      { "name": "Echoes of the fallen", "foes": [["husk", -4, -1], ["husk", 0, -2], ["husk", 4, -1], ["husk", 2, 2], ["husk", 7, 1], ["wraith", 9, -3, 2], ["bulwark", 3, -4, 2]] },
+      { "name": "Second watch", "foes": [["guard", -1, -2], ["guard", 3, 1], ["pulser", 8, -3, 2], ["rusher", 6, 2, 2]] },
+      { "name": "What the dark breeds", "foes": [["spider", -3, -2], ["spider", 1, -3], ["spider", 5, -1], ["spider", 3, 3], ["spider", 8, 2], ["caller", 9, -3, 2], ["rusher", 4, -4, 2]] }
+    ],
+    "webCellar": [
+      { "name": "Broodmother", "foes": [["broodmother", 2, 0]] }
+    ],
+    "wardenKeep": [
+      { "name": "The Warden and his shield", "foes": [["warden", 0, -2], ["bulwark", -6, 1], ["rusher", 6, 1]] },
+      { "name": "The Warden and his choir", "foes": [["warden", 0, -2], ["support", -7, -4], ["rusher", 6, 1]] },
+      { "name": "The Warden and his bells", "foes": [["warden", 0, -2], ["pulser", 8, -4], ["husk", -5, 1], ["husk", 5, 1]] }
+    ],
+    "forestGlade": [
+      { "name": "The pack", "foes": [["raptor", -4, -3], ["raptor", 4, -4], ["raptor", 0, -7], ["shaman", 7, -6]] },
+      { "name": "Nest in the thorns", "foes": [["raptor", -7, -4], ["raptor", 7, -3], ["spider", -3, 0], ["spider", 3, 0], ["spider", 0, -4], ["spider", -5, -7], ["spider", 5, -7]] },
+      { "name": "Hunters behind you", "foes": [["raptor", -3, -4], ["raptor", 4, -3], ["raptor", -10, 3, 2], ["raptor", 10, 2, 2]] }
+    ],
+    "forestCamp": [
+      { "name": "Raiders at rest", "foes": [["ogre", 2, -3], ["shaman", 7, -5], ["raptor", 0, 4], ["spider", 5, 3]] },
+      { "name": "Two brothers", "foes": [["ogre", 1, -4], ["ogre", 4, 3], ["shaman", 8, 0]] },
+      { "name": "A bad place to rest", "foes": [["ogre", 3, -2], ["raptor", 5, 4], ["raptor", -3, -6, 2], ["spider", 7, -6, 2]] }
+    ],
+    "forestStones": [
+      { "name": "Gloamwing", "foes": [["drake", 0, -3]] }
+    ],
+    "shoreDunes": [
+      { "name": "Sand that moves", "foes": [["crab", 3, -3], ["crab", 3, 3], ["crab", 0, 0], ["crab", -3, -5], ["crab", -3, 5], ["pincer", -6, 0]] },
+      { "name": "Washed up", "foes": [["deckhand", 2, -2], ["deckhand", 2, 3], ["deckhand", -1, 5], ["bosun", -4, 0], ["pincer", -6, -4]] },
+      { "name": "Beachcombers", "foes": [["cutthroat", -3, -3], ["cutthroat", -5, 3], ["crab", 2, 0], ["crab", 0, -5], ["crab", 0, 5]] }
+    ],
+    "shoreFlats": [
+      { "name": "A song in the kelp", "foes": [["siren", -7, -4], ["bosun", -2, 0], ["deckhand", 1, -3], ["deckhand", 1, 3], ["deckhand", -3, 5]] },
+      { "name": "Brine and claws", "foes": [["spitter", -8, -4], ["spitter", -8, 4], ["toad", 0, -3], ["pincer", -2, 2]] },
+      { "name": "What the tide left", "foes": [["crab", 1, -3], ["crab", 1, 3], ["crab", -2, 0], ["crab", -4, 5], ["siren", -7, -5], ["toad", -5, -1, 2]] }
+    ],
+    "shorePools": [
+      { "name": "Everything leaps", "foes": [["toad", -3, 1], ["toad", 4, -1], ["spitter", -8, -6], ["spitter", 7, -6], ["crab", 0, -3], ["crab", 1, 2]] },
+      { "name": "Under every stone", "foes": [["pincer", -3, -1], ["pincer", 4, 0], ["siren", 1, -7], ["crab", -6, 3], ["crab", 7, 3]] },
+      { "name": "First of the crew", "foes": [["bosun", 1, -1], ["gunner", -7, -6], ["gunner", 8, -5], ["deckhand", -9, 2, 2], ["deckhand", 10, 2, 2]] }
+    ],
+    "shoreBurrow": [
+      { "name": "Old Barnacle", "foes": [["oldBarnacle", -2, -2]] }
+    ],
+    "shoreCamp": [
+      { "name": "Mother Gall and her knives", "foes": [["motherGall", 1, -3], ["cutthroat", 4, 3], ["cutthroat", 5, -6]] },
+      { "name": "Mother Gall and her muscle", "foes": [["motherGall", 1, -3], ["brute", 5, 2], ["crab", -2, 4]] },
+      { "name": "Mother Gall and her powder", "foes": [["motherGall", 1, -3], ["gunner", 8, -6], ["cutthroat", 4, 4]] }
+    ],
+    "shoreGrove": [
+      { "name": "Lights in the palms", "foes": [["brute", 1, 0], ["cutthroat", 4, -4], ["cutthroat", 4, 4], ["gunner", 8, 0]] },
+      { "name": "Crabs for supper", "foes": [["cutthroat", 2, -3], ["siren", 8, -5], ["pincer", 3, 3], ["crab", -1, -1], ["crab", -1, 3], ["crab", 6, 5]] },
+      { "name": "They wait behind the trees", "foes": [["cutthroat", 1, -3], ["cutthroat", 1, 3], ["cutthroat", 5, 0], ["brute", 8, -4, 2]] }
+    ],
+    "shoreHarbor": [
+      { "name": "Old Fathom and the brine", "foes": [["fathom", 0, -3], ["spitter", 9, -7]] },
+      { "name": "Old Fathom and the claws", "foes": [["fathom", 0, -3], ["crab", -5, 1], ["crab", 6, 1]] }
+    ],
+    "shorePowder": [
+      { "name": "Blackpowder Bram", "foes": [["powderBram", 0, 2]] }
+    ],
+    "shoreGraveyard": [
+      { "name": "The dog watch", "foes": [["bosun", -3, 0], ["bosun", 3, -2], ["gunner", 0, -7], ["deckhand", -6, 2], ["deckhand", 6, 2], ["deckhand", -7, -4]] },
+      { "name": "Voices of the drowned", "foes": [["siren", -2, -7], ["wraith", -6, -2], ["wraith", 6, -3], ["bosun", 1, -1], ["deckhand", -9, 3, 2], ["deckhand", 9, 3, 2]] },
+      { "name": "Gun crew", "foes": [["gunner", -6, -7], ["gunner", 6, -7], ["deckhand", -3, 0], ["deckhand", 3, 0], ["deckhand", 0, -3], ["deckhand", 7, 2], ["siren", 0, -8, 2]] }
+    ],
+    "shoreReef": [
+      { "name": "The Lantern Widow", "foes": [["lanternWidow", 2, 0]] }
+    ],
+    "shoreHold": [
+      { "name": "Hands from below", "foes": [["deckhand", 2, -3], ["deckhand", 2, 3], ["deckhand", -1, 0], ["deckhand", -3, -5], ["deckhand", -3, 5], ["bosun", -7, -2, 2], ["gunner", -8, 3, 2]] },
+      { "name": "Cold water", "foes": [["wraith", 0, -4], ["wraith", 0, 4], ["siren", -8, 0], ["bosun", -3, -1], ["crab", 2, 1]] },
+      { "name": "Three good sailors", "foes": [["bosun", 1, -3], ["bosun", 1, 3], ["bosun", -3, 0], ["siren", -8, -4]] }
+    ],
+    "shoreAnchors": [
+      { "name": "The first watch", "foes": [["bosun", 0, -3], ["bosun", 0, 3], ["gunner", -8, -5], ["gunner", -8, 5], ["deckhand", 8, -7, 2], ["deckhand", 8, 7, 2]] },
+      { "name": "Between the tides", "foes": [["siren", -8, -5], ["siren", -8, 5], ["pincer", 0, -2], ["pincer", 0, 3], ["deckhand", -5, 0, 2], ["deckhand", 7, -7, 2], ["deckhand", 7, 7, 2]] },
+      { "name": "All that is left of them", "foes": [["wraith", -2, -4], ["wraith", -2, 4], ["bosun", 1, 0], ["gunner", -8, 0], ["crab", 2, -5], ["siren", -9, -5, 2]] }
+    ],
+    "shoreWreck": [
+      { "name": "Captain Pell and the mates", "foes": [["captain", -2, -3], ["bosun", 4, 2], ["gunner", -9, -7]] },
+      { "name": "Captain Pell and the choir", "foes": [["captain", -2, -3], ["siren", -10, -6], ["deckhand", 4, -1], ["deckhand", 4, 4]] }
+    ],
+    "ravenGate": [
+      { "name": "The gate is open", "foes": [["guard", -4, -3], ["guard", 4, -3], ["husk", -7, 1], ["husk", 7, -1], ["husk", 0, -6], ["pulser", 0, -8], ["husk", -10, -6, 2], ["husk", 10, -7, 2]] },
+      { "name": "From the crypt and the sea", "foes": [["deckhand", -3, -1], ["deckhand", 3, -1], ["bosun", 0, -4], ["siren", -7, -7], ["guard", 6, -5], ["husk", 9, -8, 2], ["husk", -10, -2, 2]] },
+      { "name": "They know the way", "foes": [["rusher", -5, -3], ["rusher", 5, -3], ["bulwark", 0, -5], ["caller", 0, -8], ["husk", -9, 0, 2], ["husk", 9, -6, 2]] }
+    ],
+    "ravenYard": [
+      { "name": "Moving targets", "foes": [["rusher", 1, -4], ["rusher", 1, 4], ["gunner", 8, -6], ["husk", 4, 0], ["husk", 6, 3], ["bosun", 8, 5, 2]] },
+      { "name": "Something behind the hay", "foes": [["wraith", 2, -4], ["wraith", 2, 4], ["pulser", 8, 0], ["husk", 5, -3], ["husk", 5, 3], ["rusher", 9, -7, 2]] }
+    ],
+    "ravenStreet": [
+      { "name": "At every door", "foes": [["guard", -5, -3], ["bosun", 5, -3], ["pulser", -5, -8], ["gunner", 5, -8], ["husk", -10, 0, 2], ["husk", 10, 0, 2], ["husk", 0, -9, 2]] },
+      { "name": "The dead walk home", "foes": [["husk", -6, -1], ["husk", -3, -3], ["husk", 0, -1], ["husk", 3, -3], ["husk", 6, -1], ["bulwark", 0, -5], ["caller", 0, -9], ["deckhand", -10, 1, 2], ["deckhand", 10, 1, 2]] },
+      { "name": "Cold hearths", "foes": [["wraith", -6, -2], ["wraith", 6, -2], ["siren", 0, -9], ["guard", 0, -4], ["rusher", -9, -3, 2], ["rusher", 9, -3, 2]] }
+    ],
+    "ravenMarket": [
+      { "name": "Nothing left to sell", "foes": [["husk", 3, -4], ["husk", 3, 4], ["husk", 0, 0], ["guard", -3, -3], ["guard", -3, 3], ["caller", -8, 0], ["husk", -7, 6, 2]] },
+      { "name": "The guards who fell before", "foes": [["bulwark", -1, -3], ["bulwark", -1, 3], ["siren", -8, 1], ["bosun", -5, 0], ["husk", -8, -6, 2], ["husk", -8, 6, 2]] }
+    ],
+    "ravenForge": [
+      { "name": "Cold iron", "foes": [["bulwark", 1, -3], ["bulwark", 1, 3], ["guard", 4, 0], ["pulser", 8, -4], ["husk", 8, 5, 2], ["husk", 7, -7, 2]] },
+      { "name": "Hammers without hands", "foes": [["wraith", 1, -4], ["wraith", 1, 4], ["bosun", 3, 0], ["gunner", 8, -4], ["deckhand", 6, 3], ["deckhand", 7, 5]] }
+    ],
+    "ravenSquare": [
+      { "name": "The Warden and the first to rise", "foes": [["risenWarden", 0, -4], ["guard", -7, 1], ["guard", 7, 1]] },
+      { "name": "The Warden and the drowned", "foes": [["risenWarden", 0, -4], ["bosun", -6, 2], ["siren", 8, -6]] }
+    ]
+  },
+  "chests": [
+    {"id": "hub-cache", "name": "Bell Hub cache", "position": [-10.6, 14.4], "roomId": "hub", "kind": "cache", "branch": null},
+    {"id": "ashen-cache", "name": "Ossuary cache", "position": [-54, -8], "roomId": "westOssuary", "kind": "cache", "branch": null},
+    {"id": "west-seal", "name": "Cinder Court reliquary", "position": [-26, -16], "roomId": "westCourt", "kind": "seal", "branch": "west"},
+    {"id": "slag-cache", "name": "Slag Pit cache", "position": [-47, -36], "roomId": "slagPit", "kind": "cache", "branch": null},
+    {"id": "drowned-cache", "name": "Cistern cache", "position": [60, -8], "roomId": "eastCistern", "kind": "cache", "branch": null},
+    {"id": "east-seal", "name": "Tidal Court reliquary", "position": [28, -16], "roomId": "eastCourt", "kind": "seal", "branch": "east"},
+    {"id": "archive-key", "name": "Silent Archive cache", "position": [-27, -37.6], "roomId": "northLibrary", "kind": "archive", "branch": null},
+    {"id": "brood-cache", "name": "Web Cellar cache", "position": [33.6, -39], "roomId": "webCellar", "kind": "cache", "branch": null},
+    {"id": "warden-spoils", "name": "Warden's spoils", "position": [-6, -67.4], "roomId": "wardenKeep", "kind": "final", "branch": null},
+    {"id": "trail-cache", "name": "Rowan's trail cache", "position": [7, -108], "roomId": "forestEdge", "kind": "cache", "branch": null},
+    {"id": "landing-cache", "name": "Elin's supply cache", "position": [23.5, -225], "roomId": "shoreLanding", "kind": "cache", "branch": null},
+    {"id": "pools-cache", "name": "Tide pool cache", "position": [-20.5, -257.5], "roomId": "shorePools", "kind": "cache", "branch": null},
+    {"id": "burrow-cache", "name": "Burrow cache", "position": [-69.4, -256], "roomId": "shoreBurrow", "kind": "cache", "branch": null},
+    {"id": "camp-cache", "name": "Wreckers' plunder", "position": [-1, -259.6], "roomId": "shoreCamp", "kind": "cache", "branch": null},
+    {"id": "powder-cache", "name": "Powder store cache", "position": [72.4, -214.6], "roomId": "shorePowder", "kind": "cache", "branch": null},
+    {"id": "harbor-cache", "name": "Harbormaster's strongbox", "position": [54, -261.4], "roomId": "shoreHarbor", "kind": "cache", "branch": null},
+    {"id": "reef-cache", "name": "Reef cache", "position": [103.4, -302], "roomId": "shoreReef", "kind": "cache", "branch": null},
+    {"id": "captain-chest", "name": "Captain Pell's sea chest", "position": [-37, -306.4], "roomId": "shoreWreck", "kind": "final", "branch": null},
+    {"id": "tavern-cache", "name": "Tavern strongbox", "position": [5.4, -406.4], "roomId": "ravenStreet", "kind": "cache", "branch": null},
+    {"id": "crown-rest", "name": "The Warden's grave", "position": [0, -434.4], "roomId": "ravenSquare", "kind": "final", "branch": null}
+  ],
+  "passages": [
+    {"id": "keep-stairs", "name": "the stairs up to the forest", "roomId": "wardenKeep", "position": [0, -67.2], "to": {"roomId": "forestEdge", "position": [0, -105.4]}, "needs": "warden-spoils"},
+    {"id": "forest-stairs", "name": "the stairs down to the crypt", "roomId": "forestEdge", "position": [0, -103.2], "to": {"roomId": "wardenKeep", "position": [0, -65.6]}}
+  ],
+  "bell": { "roomId": "hub", "position": [0, 6] }
+}
