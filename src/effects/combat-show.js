@@ -14,8 +14,8 @@ const REWIND_CLOCK = 3.6;
 // Two full turns while the whirlwind lasts.
 export const WHIRL_SECONDS = 0.5;
 
-// `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
-// hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
+// `arms` are the axes and rocks of a Berserker, `light` the plates, the blades
+// of light, and the hammer of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
 // bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
 // hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
@@ -259,32 +259,39 @@ export function createCombatShow({
       text(enemy.root.position, 'MISSED YOU', '#fff0b8', enemy.height + 0.5);
     },
 
-    ringing({ enemy, radius }) {
-      show.rang(radius > 0 ? at() : enemy.root.position, radius);
-      playSfx('bell');
-    },
-
     'shrugged-off'() {
       show.shruggedOff(at(), light.isGiant());
       if (saysAgain('nothing')) shout('NOTHING!', light.isGiant() ? '#cad8ff' : '#fff0b8', 0.4);
       playSfx('shield-struck');
     },
 
-    charge({ ability, line, count }) {
-      show.ranThrough(line, ability.width, count);
-      if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
-      shake(0.14 + Math.min(5, count) * 0.03, 1.5);
+    'shield-filled'({ isFull }) {
+      light.struck();
+      show.dented(at(), hero().root.rotation.y, isFull);
+      if (!isFull) return;
+      shout('SHIELD FULL!', '#ffb070', 0.6);
+      playSfx('shield-struck');
     },
 
-    'slammed-down'({ enemies }) {
-      for (const enemy of enemies) show.slammedDown(enemy.root.position);
-      playSfx('crash');
-      shake(0.2, 1.7);
+    slam({ radius, share, isLast }) {
+      show.groundShook(at(), radius, share, isLast);
+      if (isLast) playSfx('crash');
+      if (share > 0.95) shout('EVERYTHING BACK!', '#ffb070', 0.9, 'boss');
+      shake(0.14 + share * 0.2, 1.4 + share);
     },
 
-    slam({ radius }) {
-      show.groundShook(at(), radius);
-      shake(0.3, 2.2);
+    'heavy-hit'({ count }) {
+      if (count > 1 && saysAgain('heavy')) shout(`HEAVY ×${count}`, '#dfe9ff', 0.4);
+    },
+
+    reflected({ enemy, radius }) {
+      show.reflected(at(), enemy.root.position, radius);
+      if (saysAgain('reflected')) playSfx('parry');
+    },
+
+    soldiers() {
+      shout('REINFORCEMENT!', '#cad8ff', 0.9, 'boss');
+      playSfx('giant');
     },
 
     giant({ ability }) {
@@ -292,26 +299,28 @@ export function createCombatShow({
       shake(0.2, 1.8);
     },
 
-    tremor({ radius }) {
-      show.trembled(at(), radius);
-      playSfx('tremor');
-      shake(0.16, 1.5);
-    },
-
-    light({ layers }) {
+    'light-full'() {
       show.lightRose(at());
-      if (layers > 1) shout(`SHIELD ×${layers}`, '#ffe08a', 0.5);
+      shout('FULL LIGHT!', '#ffe08a', 0.6);
       playSfx('light');
     },
 
-    'light-gathers'({ count, needed }) {
-      shout(`LIGHT ${count}/${needed}`, '#ffe08a', 0.5);
+    'first-light'() {
+      show.lightRose(at());
+      playSfx('light');
     },
 
-    'light-broken'({ radius }) {
-      show.lightBroke(at(), radius);
-      playSfx(radius > 0 ? 'ward-burst' : 'shatter');
-      shake(radius > 0 ? 0.24 : 0.08, 1.6);
+    'light-out'({ isFighting }) {
+      show.lightWentOut(at());
+      if (!isFighting) return;
+      shout('NO LIGHT!', '#f19b87', 0.6);
+      playSfx('shatter');
+    },
+
+    judged({ enemy, count, radius }) {
+      show.judged(enemy.root.position, count, radius);
+      if (count > 2) text(enemy.root.position, `JUDGED ×${count}`, '#ffe08a', enemy.height + 0.8);
+      playSfx('perfect');
     },
 
     pillar({ x, z, radius }) {
@@ -329,16 +338,6 @@ export function createCombatShow({
       show.hammerPassed(target.root.position);
       playSfx('bash');
       shake(0.09, 0.8);
-    },
-
-    'guardian-strikes'({ target, index }) {
-      light.guardStrikes(index, target.root.position);
-      show.guardStruck(target.root.position, index);
-      playSfx('sword');
-    },
-
-    halo({ radius }) {
-      show.haloBurned(at(), radius);
     },
 
     // --- the spells of a Mage, see style-mage.js ---

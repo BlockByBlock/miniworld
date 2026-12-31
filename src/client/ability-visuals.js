@@ -90,6 +90,7 @@ function updateLastingEffects(delta) {
     if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
     else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
+    if (enemy.angryTimer > 0) spellShow.angry(enemy.root.position, enemy.height);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
     if (enemy.pendingEnemyAttack?.kind === 'cast') spellShow.casting(enemy.root.position, enemy.pendingEnemyAttack.color);
@@ -204,7 +205,7 @@ export function updateAbilityVisuals(delta) {
   growToward(player.root, sizeOfHero(), delta);
   berserkerProps.setStones(state.combat.stones);
   berserkerProps.update(delta, player.root.position);
-  knightProps.update(delta, player.root, combat.lightLeft(), combat.guards());
+  knightProps.update(delta, player.root, { filled: combat.filledShield(), light: combat.lightLeft() });
   mageProps.update(delta, player.root, foesShown(), {
     spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
   });

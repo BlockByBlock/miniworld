@@ -620,10 +620,6 @@ function* buildJourney(journey) {
     yield* buildCompanionActors({ early: false });
     buildHeroShapes();
     yield;
-    knightProps.buildGuardian({
-      scene: assets.get('knight').scene, clip: assets.get('heroClips').animations.find(({ name }) => name === '1H_Melee_Attack_Chop'),
-    });
-    yield;
     const { scene, animations } = assets.get('bull');
     huntProps.buildHerd({ scene, clip: animations.find(({ name }) => name === 'Gallop') });
     yield;

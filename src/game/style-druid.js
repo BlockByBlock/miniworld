@@ -1,11 +1,12 @@
 // The Druid's ways to fight: with thorns and roots, or as an animal. The wolf bites until
 // it raves, and fights best alone. The raptor brings its enemies down, and hits those
-// hardest. The bull runs through everyone with its horns, which is the charge of a Knight
-// without the shield, see style-knight.js. The Triceratops turns its crest of bone to
+// hardest. The bull runs through everyone with its horns. The Triceratops turns its crest of bone to
 // whoever comes. The Stegosaurus pins them down one by one. styles.js says which move comes next, and combat.js owns the rules of a
 // single blow, and those of changing shape. No THREE, no DOM.
 
-import { distanceBetween, lineToward, turnToward } from './lines.js';
+import {
+  distanceBetween, isAhead, lineToward, turnToward,
+} from './lines.js';
 import { comesUp } from './styles.js';
 
 const EPSILON = 1e-9;
@@ -228,15 +229,10 @@ export function createDruidStyles({
 
   // --- what the Triceratops knows --------------------------------------------------
 
-  const isAhead = (point, turn, degrees) => {
-    const off = turnToward(heroSpot(), point) - turn;
-    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= (degrees / 2) * (Math.PI / 180);
-  };
-
   // A crest of bone stands between the hero and whoever is in front.
   function isInFront({ attacker, origin = attacker && positionOf(attacker) }) {
     const { crestShield } = passives();
-    return Boolean(crestShield && origin) && isAhead(origin, field.heroTurn(), crestShield.degrees);
+    return Boolean(crestShield && origin) && isAhead(heroSpot(), origin, field.heroTurn(), crestShield.degrees);
   }
 
   // How much of a blow gets past it. A spell breaks, unless it is a boss's.

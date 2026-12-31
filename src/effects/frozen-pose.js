@@ -4,9 +4,7 @@ import { alignVisualToGround } from '../models.js';
 
 // A character as they stand at one moment of a clip, as plain corners, so that a whole
 // crowd of them can be one instanced mesh.
-export function freezePose({
-  scene, clip, time, height, isLeftOut = () => false,
-}) {
+export function freezePose({ scene, clip, time, height }) {
   const body = SkeletonUtils.clone(scene);
   alignVisualToGround(body, height);
   const mixer = new THREE.AnimationMixer(body);
@@ -16,7 +14,7 @@ export function freezePose({
   const point = new THREE.Vector3();
   const parts = [];
   body.traverse((part) => {
-    if (!part.isMesh || isLeftOut(part.name)) return;
+    if (!part.isMesh) return;
     const { position } = part.geometry.attributes;
     const corners = new Float32Array(position.count * 3);
     for (let index = 0; index < position.count; index += 1) part.getVertexPosition(index, point).applyMatrix4(part.matrixWorld).toArray(corners, index * 3);
@@ -28,6 +26,5 @@ export function freezePose({
     geometry.name = part.material.name;
     parts.push(geometry);
   });
-  const boneAt = (name) => new THREE.Matrix4().copy(body.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name)).matrixWorld);
-  return { parts, boneAt };
+  return { parts };
 }

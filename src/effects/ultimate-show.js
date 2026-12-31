@@ -23,7 +23,7 @@ const LIGHTS = {
   timeStop: { sky: 0x7a5cc8, ground: 0x181030, fill: 0.6, moon: 0xcdb4ff, key: 0.45, fog: 0x0e0720, lamp: 0xa070ff, power: 34 },
   swordStorm: { sky: 0x7c9cf0, ground: 0x141a30, fill: 0.5, moon: 0xcfe0ff, key: 0.55, fog: 0x070b1a, lamp: 0xb8d0ff, power: 36 },
   angel: { sky: 0xe8b860, ground: 0x3a2408, fill: 0.42, moon: 0xffe2a0, key: 0.5, fog: 0x1c1204, lamp: 0xffd884, power: 52 },
-  heavenHammer: { sky: 0xd89a38, ground: 0x34200a, fill: 0.5, moon: 0xffd890, key: 0.6, fog: 0x160d03, lamp: 0xffc860, power: 50 },
+  heavenHammer: { sky: 0x7c8cb0, ground: 0x2a1408, fill: 0.5, moon: 0xd8e2ff, key: 0.6, fog: 0x070a12, lamp: 0xffa060, power: 50 },
   bloodMoon: { sky: 0xff0c18, ground: 0x3c0006, fill: 0.55, moon: 0xff2430, key: 0.66, fog: 0x240004, lamp: 0xff2430, power: 40 },
   giantsAxe: { sky: 0xc0601c, ground: 0x2c1208, fill: 0.45, moon: 0xffa860, key: 0.5, fog: 0x120702, lamp: 0xff8a3a, power: 46 },
   worldBreaker: { sky: 0x8a2c08, ground: 0xff4208, fill: 0.75, moon: 0xff6a2c, key: 0.35, fog: 0x1c0601, lamp: 0xff5a14, power: 50 },
@@ -458,24 +458,24 @@ export function createUltimateShow({
 
     heavenHammer: {
       begin({ center, reach, ability }) {
-        summon(0xffc040, 0xffffff, SIGIL.glory);
-        sigil(center, now.fit * 0.95, SIGIL.glory, 0xffb83a, { appear: ability.first * 0.8, life: ability.first + 0.1, spin: 0.9, grow: 1, core: 0xffffff });
-        pillar(center, 0xffe0a0, { height: 20, width: reach * 0.7, life: ability.first, alpha: 0.5 });
+        summon(0xa8b8d8, 0xffffff, SIGIL.shield);
+        sigil(center, now.fit * 0.95, SIGIL.shield, 0xcad8ff, { appear: ability.first * 0.8, life: ability.first + 0.1, spin: 0.9, grow: 1, core: 0xffffff });
+        pillar(center, 0xcad8ff, { height: 20, width: reach * 0.7, life: ability.first, alpha: 0.4 });
         this.strike(ability.first);
       },
       strike(lands) {
-        drop('hammer', { lands, size: Math.min(now.fit * 0.26, 2.4), stays: 0.95, tilt: 0.5, turn: 0.75, color: 0xe8b850, deep: 0x5a3008, vein: 0xfff0b8, veins: 0.9, grain: 0.17 });
+        drop('hammer', { lands, size: Math.min(now.fit * 0.26, 2.4), stays: 0.95, tilt: 0.5, turn: 0.75, color: 0xb4c0d6, deep: 0x1c2230, vein: 0xff8a34, veins: 0.7, grain: 0.17 });
       },
       tick() {
         if (now.time < now.ability.first) return;
-        motes(at(somewhere(), 0.2), 2, 0xffe8a8, { radius: 1, rise: 3, life: 1.2, tile: TILE.star, size: 0.32, spin: 3 });
+        motes(at(somewhere(), 0.2), 2, 0xffa050, { radius: 1, rise: 3, life: 1.2, tile: TILE.star, size: 0.32, spin: 3 });
       },
       blow({ part }) {
         const { hero, center, reach, ability } = now;
-        blast(center, reach, 0xffe0a0, 0xd07a14);
-        upheaval(center, reach, 0x9d8a70);
-        sigil(center, now.fit, SIGIL.cracks, 0xffb040, { reveal: REVEAL.spread, appear: 0.15, life: 1.2, turn: random(0, TAU), grow: 1, core: 0xfff4d0 });
-        sparks(at(center, 1), 60, 0xffe0a0, { speed: 14, lift: 13, life: 1, size: 0.16 });
+        blast(center, reach, 0xa8b6d4, 0x3a4664);
+        upheaval(center, reach, 0x8a90a0);
+        sigil(center, now.fit, SIGIL.cracks, 0xff8a34, { reveal: REVEAL.spread, appear: 0.15, life: 1.2, turn: random(0, TAU), grow: 1, core: 0xffe8d0 });
+        sparks(at(center, 1), 60, 0xffa050, { speed: 14, lift: 13, life: 1, size: 0.16 });
         // Its light heals whoever it does not hit.
         volume({ follow: true, radius: 1.2, end: 0.9, height: 4.6, top: 0.8, twist: 4, spin: 3, rise: 1.4, coarseness: 3, thickness: 0.45, life: 1.3, color: 0xf4ffd0, deep: 0x8fc040, alpha: 0.7 });
         motes(at(hero, 0.3), 22, 0xe0ffb0, { radius: 1.2, rise: 3, tile: TILE.star, size: 0.3 });

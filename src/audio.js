@@ -395,10 +395,6 @@ export const SFX_RECIPES = {
     { tone: { frequency: 58, endFrequency: 98, duration: 0.8, gain: 0.055, type: 'sawtooth' } },
     { tone: { frequency: 294, endFrequency: 288, duration: 0.7, gain: 0.02, type: 'triangle' } },
   ],
-  tremor: [
-    { noise: { duration: 0.2, gain: 0.05, frequency: 260 } },
-    { tone: { frequency: 74, endFrequency: 36, duration: 0.28, gain: 0.05, type: 'triangle' } },
-  ],
   pillar: [
     { noise: { duration: 0.24, gain: 0.036, frequency: 2200 } },
     { tone: { frequency: 660, endFrequency: 330, duration: 0.4, gain: 0.026, type: 'sine' } },

@@ -6,7 +6,7 @@ export const WOUNDS = Object.freeze(['burn', 'bleed']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer',
+  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer', 'angryTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -42,6 +42,8 @@ export function clearStatuses(target) {
   target.flames = 0;
   target.cold = 0;
   target.cracks = 0;
+  // The marks of a Paladin's Judgement.
+  target.guilt = 0;
   // Hits by the electric animals of an Aqua Master, since the last explosion.
   target.shocks = 0;
   // The health it has lost lately, { at, amount }, for whoever can turn back time.

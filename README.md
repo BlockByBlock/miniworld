@@ -131,8 +131,8 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
 | Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump stuns, and spends them all. |
 | Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Great against bosses, slow against crowds. |
-| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. Easy. |
-| Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. You hit harder with it, and are badly exposed without it, until three pillars in a row bring it back. Expert. |
+| Knight | Bastion | Bash, bash, Slam | Every blow against you goes into your shield, and the slam gives all of them back to everyone around you. You are slow, but hardly anything kills you. Easy. |
+| Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
 | Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. Easy. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |

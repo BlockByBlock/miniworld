@@ -22,7 +22,7 @@ import { dungeonLights, dungeonScene, movementDirection, tempColor, tempVector, 
 import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  combatShow, foeShow, ghostPack, hitFlash, knightProps, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
+  combatShow, foeShow, ghostPack, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
   ultimateShow, wardDome,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
@@ -347,7 +347,7 @@ const COMBAT_EFFECTS = {
     playSfx('crest-breaks');
     spawnCombatText(player.root.position, 'BROKEN', '#f4ecd0', player.height + 0.15);
   },
-  'hero-hit'({ amount, absorbed, inLight, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
+  'hero-hit'({ amount, absorbed, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
     runTracker.recordPlayerHit({
       t: runTracker.getDuration(state.elapsed),
       source,
@@ -357,11 +357,6 @@ const COMBAT_EFFECTS = {
       absorbed,
       isBossTelegraph,
     });
-    if (inLight) {
-      knightProps.struck();
-      setToast(`The light takes ${source}'s hit.`, 900);
-      return;
-    }
     if (absorbed) {
       wardDome.hit();
       setToast(`${source}'s hit is absorbed.`, 900);

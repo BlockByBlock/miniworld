@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem', 'soldier']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -416,7 +416,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[2].style.stil = 3; }, /stil.*unknown field/],
     [({ roster }) => { roster.mage.tree[0].challenge = 'hard'; }, /Fire\.challenge.*expected easy/],
     [({ roster }) => { roster.knight.tree[1].challenge = 'normal'; }, /needs an easy way to fight/],
-    [({ roster }) => { roster.knight.tree[2].style.light.relight = 0; }, /style\.light: has an invalid value/],
+    [({ roster }) => { roster.knight.tree[2].style.light.holds = 0; }, /style\.light: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[0].style.rage.fullAt = 2; }, /style\.rage: has an invalid value/],
     [({ roster }) => { roster.beastmaster.tree[1].style.charge = {}; }, /style\.charge: has an invalid value/],
     [({ roster }) => { roster.mage.tree[2].style.moves.rewind.learns = { seconds: 1 }; }, /rewind\.learns: has an invalid value/],
@@ -438,8 +438,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
     [({ roster }) => { roster.druid.tree[1].skills.length = 6; }, /skills, and an ultimate each/],
-    [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
-    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
+    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.judgement.most = 0; }, /judgement/],
+    [({ roster }) => { delete roster.knight.tree[2].skills[5].levels[0].style.moves.pillar.holy.feeds; }, /holy/],
+    [({ roster }) => { roster.knight.tree[1].style.shield.holds = 50; }, /style\.shield: has an invalid value/],
+    [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
+    [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],

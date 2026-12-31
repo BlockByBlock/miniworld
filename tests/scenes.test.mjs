@@ -26,13 +26,13 @@ test('a scene keeps the hero, the crypt, and the difficulty it is asked for', ()
   assert.ok(save.learned.length > 6 && Object.values(save.gear).every(Boolean), 'someone this far has learned and found a lot');
   assert.throws(() => sceneSave('shoreHarbour'), /no scene called shoreHarbour.*shoreHarbor/);
   // Points go into the branch it is asked for first, down to its last skill.
-  assert.ok(sceneSave('shoreWreck', { branch: 'Juggernaut' }).learned.includes('ground_slam'));
-  assert.ok(!sceneSave('shoreWreck', { branch: 'Paladin' }).learned.includes('ground_slam'));
-  assert.throws(() => sceneSave('shoreWreck', { branch: 'Fire' }), /no branch called Fire.*Duelist, Juggernaut, Paladin/);
+  assert.ok(sceneSave('shoreWreck', { branch: 'Bastion' }).learned.includes('will_of_iron'));
+  assert.ok(!sceneSave('shoreWreck', { branch: 'Paladin' }).learned.includes('will_of_iron'));
+  assert.throws(() => sceneSave('shoreWreck', { branch: 'Fire' }), /no branch called Fire.*Duelist, Bastion, Paladin/);
   // Its ultimate comes with them, unless somebody wants to see it unlock.
-  const ultimateAt = (name, options) => sceneSave(name, { branch: 'Juggernaut', ...options }).ultimateId;
+  const ultimateAt = (name, options) => sceneSave(name, { branch: 'Bastion', ...options }).ultimateId;
   assert.deepEqual([ultimateAt('shoreWreck'), ultimateAt('shoreWreck', { hasUltimate: false }), ultimateAt('westCourt')], ['heavenHammer', null, null]);
   // And into one of the two versions of every skill.
-  const versions = [0, 1].map((version) => sceneSave('shoreWreck', { branch: 'Juggernaut', version }).learned.find((entry) => entry.startsWith('charge_again.')));
-  assert.deepEqual(versions, ['charge_again.and_once_more', 'charge_again.harder_back']);
+  const versions = [0, 1].map((version) => sceneSave('shoreWreck', { branch: 'Bastion', version }).learned.find((entry) => entry.startsWith('reinforcement.')));
+  assert.deepEqual(versions, ['reinforcement.two_soldiers', 'reinforcement.stands_longer']);
 });

@@ -318,7 +318,7 @@ test('nothing that a skill started outlives it', () => {
     ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'fast_forward', 'skill3'],
     ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'cracks', 'attack'], ['mage', 'echo.every_other', 'attack'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
-    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
+    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'consecrate', 'attack'], ['knight', 'iron_giant', 'skill2'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
     ['beastmaster', 'the_alpha', 'skill1'], ['beastmaster', 'stampede.and_back', 'attack'],
     ['beastmaster', 'storm_ray', 'skill2'], ['beastmaster', 'stun_ray', 'attack'], ['beastmaster', 'thunder_trident.sea_gods_own', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
   ]) {
@@ -327,8 +327,8 @@ test('nothing that a skill started outlives it', () => {
       combat, count, kit, learn, state, use,
     } = arena(upTo(heroId, entry), [enemy]);
     // The move that this skill is about.
-    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, kind, scorch }) => (
-      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'sharkBite', 'rain'].includes(kind))));
+    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, holy, kind, scorch }) => (
+      flurry || holy || scorch || ['hammer', 'meteor', 'stampede', 'sharkBite', 'rain'].includes(kind))));
     assert.equal(use(slot, enemy), 'used', entry);
     const zones = state.combat.zones.length;
     const over = count('zone-over');

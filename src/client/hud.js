@@ -70,11 +70,13 @@ export function updateHealthUi() {
     ['TIME STOLEN', effect.thieved],
     ['HARDER BITES', kit.passives.neverEnough ? effect.wildKills : 0],
     ['STEADY', kit.passives.steady ? effect.steady : 0],
+    ['HEAVY', effect.weight],
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
-  if (effect.light > 0) {
-    const layers = combat.lightLayers();
-    chips.push(`<span class="status-chip is-light">LIGHT ${Math.ceil(effect.light)}${layers > 1 ? ` ×${layers}` : ''}</span>`);
+  if (kit.style.shield && effect.stored > 0) chips.push(`<span class="status-chip is-light">SHIELD ${Math.round(combat.filledShield() * 100)}%</span>`);
+  if (kit.style.light) {
+    const light = Math.round(effect.light * 100);
+    chips.push(`<span class="status-chip ${light > 0 ? 'is-light">LIGHT' : 'is-danger">NO LIGHT'}${light > 0 ? ` ${light}%` : ''}</span>`);
   }
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
@@ -101,13 +103,14 @@ const STATUS_CHIPS = [
   ['stunTimer', 'STUNNED', ''],
   ['rootTimer', 'HELD', ''],
   ['slowTimer', 'SLOWED', 'is-frozen'],
+  ['angryTimer', 'ANGRY', 'is-danger'],
   ['burnTimer', 'BURN', 'is-burning'],
   ['bleedTimer', 'BLEED', 'is-danger'],
 ];
 
 // What the hero has left on an enemy.
 function statusChips(enemy) {
-  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen']].filter(([, count]) => count > 0)
+  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen'], ['MARKS', enemy.guilt, 'is-light']].filter(([, count]) => count > 0)
     .map(([label, count, className]) => `<span class="status-chip ${className}">${label} ×${count}</span>`);
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);

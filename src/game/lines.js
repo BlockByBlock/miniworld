@@ -7,6 +7,12 @@ export const BODY_RADIUS = 0.45;
 export const distanceBetween = (first, second) => Math.hypot(first.x - second.x, first.z - second.z);
 export const turnToward = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 
+// Whether somebody who looks this way has a point ahead of them, in an arc so many degrees wide.
+export function isAhead(from, point, turn, degrees) {
+  const off = turnToward(from, point) - turn;
+  return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= (degrees / 2) * (Math.PI / 180);
+}
+
 export function pointAlong({ x, z }, turn, distance) {
   return { x: x + Math.sin(turn) * distance, z: z + Math.cos(turn) * distance };
 }

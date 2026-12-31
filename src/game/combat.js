@@ -70,7 +70,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
-  'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'forward', 'ringWait',
+  'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
   'swift', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
@@ -175,6 +175,7 @@ export function createCombat({
       root,
       release,
       healHero,
+      feedLight: (share) => styles.feedLight(share),
       aim: (slot) => (needsTarget(abilityFor(slot)) ? pickTarget(slot, focus) : null),
       ofStyle: (event, cast) => styles.handles(event.type) && (styles.happen(cast, event), true),
     },
@@ -202,6 +203,7 @@ export function createCombat({
       root,
       stun,
       expose,
+      anger,
       healHero,
       trickle,
       breakShield,
@@ -210,6 +212,7 @@ export function createCombat({
       later,
       placeZone: lasting.placeZone,
       killCount: fallenSoFar,
+      callBeast,
       raiseBeasts,
       toTwoFeet: () => {
         setAnimal(null);
@@ -314,7 +317,7 @@ export function createCombat({
     if (ability.kind === 'rampage' && state.combat.rampage) return 'under-way';
     if (needsTarget(ability) && (!target || target.dead || !canReach(target))) return 'invalid-target';
     if (state.actionCooldowns[slot] > 0) return 'cooldown';
-    if (isRooted() && (ability.rush || ['charge', 'rampage'].includes(ability.kind))) return 'rooted';
+    if (isRooted() && (ability.rush || ability.kind === 'rampage')) return 'rooted';
     if (ability.kind === 'heal' && state.playerHp >= state.playerMaxHp) return 'hp-full';
     if (target && reachFor(slot) !== null && distanceTo(target) > reachFor(slot)) return 'out-of-range';
     return null;
@@ -742,6 +745,11 @@ export function createCombat({
     enemy.exposeTimer = Math.max(enemy.exposeTimer, secondsFor(effect, enemy));
   }
 
+  // It attacks faster but more weakly for a while, see style-bastion.js.
+  function anger(enemy, effect) {
+    enemy.angryTimer = Math.max(enemy.angryTimer, secondsFor(effect, enemy));
+  }
+
   // What goes on hurting it, or makes the next blows hurt more.
   function leaveWounds(enemy, blow) {
     if (blow.expose) expose(enemy, blow.expose);
@@ -1128,14 +1136,16 @@ export function createCombat({
   }
 
   // Moments in which nothing can happen to the hero.
-  const isUntouchable = () => ultimate.isSafe() || styles.isSafe() || lasting.isSafe();
+  const isUntouchable = () => ultimate.isSafe() || styles.isSafe();
 
   function hurtHero(raw, info) {
     const state = getState();
     const { combat } = state;
     // Several blows can land in the same moment, and nobody falls twice.
     if (state.playerHp <= 0) return;
+    const whole = incomingDamage(raw, 'hero', info);
     if (isUntouchable()) {
+      styles.fillShield(whole, info);
       emit('shrugged-off', info);
       return;
     }
@@ -1148,10 +1158,9 @@ export function createCombat({
       emit('spell-broken', info);
       return;
     }
-    const whole = incomingDamage(raw, 'hero', info);
+    styles.fillShield(whole, info);
     let amount = Math.max(1, Math.round(Math.min(whole * heroDefence() * past, styles.mostFromOneBlow())));
     if (!absorbed) {
-      amount = styles.absorb(amount);
       state.playerHp = Math.max(0, state.playerHp - amount);
       ultimate.fillFromHurt(amount / state.playerMaxHp);
       // The shape some ultimates give the hero cannot fall.
@@ -1160,27 +1169,28 @@ export function createCombat({
       if (state.playerHp <= 0) styles.growBack();
       styles.hurtBy(amount, { ...info, whole });
     }
-    // A shield of light may take all of it, too.
-    const inLight = !absorbed && amount === 0;
-    emit('hero-hit', { amount, absorbed: absorbed || inLight, inLight, ...info });
+    emit('hero-hit', { amount, absorbed, ...info });
     if (state.playerHp <= 0) {
       emit('hero-down', info);
       return;
     }
-    strikeBack(info.attacker);
+    strikeBack({ ...info, whole });
   }
 
   // Some pay for every blow they land.
-  function strikeBack(attacker) {
+  function strikeBack(info) {
+    const { attacker } = info;
     if (!attacker || attacker.dead) return;
     const { scald } = getKit().passives;
     if (scald) wound(attacker, 'burn', scald);
     if (styles.thorns() > 0) damageEnemy(attacker, styles.thorns(), { source: 'hero', slot: 'attack', ability: abilityFor('attack'), tick: true });
-    styles.answer(attacker);
+    if (!attacker.dead) styles.answer(attacker, info);
   }
 
   function hurtCompanion(companion, raw, info) {
     if (companion.down || getKit().companions[companion.kind].untouchable || styles.isUnhurt(companion)) return;
+    // Whoever comes for a while fights with the hero's own shield.
+    if (getKit().companions[companion.kind].visits) styles.fillShield(raw, info);
     const amount = Math.max(1, Math.round(raw));
     companion.hp = Math.max(0, companion.hp - amount);
     emit('companion-hit', { companion, amount, ...info });
@@ -1216,7 +1226,8 @@ export function createCombat({
 
   function addStartingCompanions() {
     const { companions } = getState();
-    for (const kind of Object.keys(getKit().companions)) {
+    for (const [kind, { visits }] of Object.entries(getKit().companions)) {
+      if (visits) continue;
       if (!companions.some(({ uid }) => uid === kind)) addCompanion(kind);
     }
   }
@@ -1506,9 +1517,8 @@ export function createCombat({
     // Whether an animal is as big as a house right now.
     isAlpha: styles.isAlpha,
     form: ultimate.form,
-    // The guardians behind the hero, and the layers of light around them.
-    guards: styles.guards,
-    lightLayers: styles.layers,
+    // How full the shield of a Bastion is, and how much of a Paladin's light there is.
+    filledShield: styles.filledShield,
     lightLeft: styles.lightLeft,
     leaveBehind,
     hurt,

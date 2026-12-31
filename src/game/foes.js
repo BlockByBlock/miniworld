@@ -176,7 +176,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       if (victim === 'hero' && move.snare) combat.snare(move.snare, { origin });
       if (attack.damage > 0) {
         combat.hurt(victim, attack.damage * might, {
-          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isSpell, origin,
+          source: foe?.name ?? attack.label, label: attack.label, attacker: foe, isBossTelegraph: foe?.boss === true, isMark: true, isSpell, origin,
         });
       }
     }

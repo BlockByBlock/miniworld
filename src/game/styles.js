@@ -1,16 +1,19 @@
 // How a hero fights with key 1 once a branch has given them a style: a chain of
 // different moves, one after the other. What each hero's moves do, and what they leave
-// behind, is in a file for each hero, such as style-knight.js, and the Beastmaster has two. combat.js owns the rules
+// behind, is in a file for each hero, such as style-mage.js. A Knight and a
+// Beastmaster have more than one. combat.js owns the rules
 // of a single blow. No THREE, no DOM.
 //
 // All of it lives in state.combat as plain data, so a run can be saved in the middle.
 
 import { createAquaState, createAquaStyles } from './style-aqua.js';
+import { createBastionState, createBastionStyles } from './style-bastion.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
 import { createDruidState, createDruidStyles } from './style-druid.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
+import { createPaladinState, createPaladinStyles } from './style-paladin.js';
 
 // The chain starts over when the hero does nothing for this long.
 export const CHAIN_SECONDS = 5;
@@ -29,6 +32,8 @@ export function createStyleState() {
     tempoTimer: 0,
     ...createBerserkerState(),
     ...createKnightState(),
+    ...createBastionState(),
+    ...createPaladinState(),
     ...createMageState(),
     ...createBeastmasterState(),
     ...createAquaState(),
@@ -38,7 +43,7 @@ export function createStyleState() {
 
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
-//        placeZone, killCount, raiseBeasts, healBeasts, trickle }
+//        placeZone, killCount, callBeast, anger, raiseBeasts, healBeasts, trickle }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -62,11 +67,13 @@ export function createStyles(host) {
   };
   const berserker = createBerserkerStyles(core);
   const knight = createKnightStyles(core);
+  const bastion = createBastionStyles(core);
+  const paladin = createPaladinStyles(core);
   const mage = createMageStyles(core);
   const beastmaster = createBeastmasterStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, mage, beastmaster, aqua, druid];
+  const all = [berserker, knight, bastion, paladin, mage, beastmaster, aqua, druid];
 
   // --- the chain -------------------------------------------------------------------
 
@@ -88,7 +95,6 @@ export function createStyles(host) {
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
     combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
-    knight.setOut(fight.abilityFor('attack', combat.taken.move));
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -111,14 +117,14 @@ export function createStyles(host) {
     combat.tempoTimer = faster.seconds;
   }
   const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style.hastePct ?? 0)
-    + knight.hastePct() + mage.hastePct() + beastmaster.hastePct() + druid.hastePct();
+    + mage.hastePct() + beastmaster.hastePct() + druid.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES, ...druid.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -126,7 +132,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.chainTimer === 0) combat.step = berserker.openingStep();
     if (combat.tempoTimer === 0 && !(getKit().passives.faster?.holds && fight.living().some(({ awake }) => awake))) combat.tempo = 0;
-    for (const styles of all) styles.tick(delta);
+    for (const styles of all) styles.tick?.(delta);
   }
 
   // Whatever the hero no longer knows goes, and another way to fight starts afresh.
@@ -142,17 +148,23 @@ export function createStyles(host) {
 
   return {
     ...berserker,
-    ...knight,
     ...mage,
     ...beastmaster,
     ...aqua,
     bit: druid.bit,
     bonusAgainst: druid.bonusAgainst,
-    armorPct: () => 1 - all.reduce((left, styles) => left * (1 - styles.armorPct()), 1),
+    // Whoever is hit pays for it.
+    answer(attacker, info) {
+      mage.answer(attacker);
+      bastion.answer(attacker, info);
+    },
+    armorPct: () => 1 - all.reduce((left, styles) => left * (1 - (styles.armorPct?.() ?? 0)), 1),
     comingMove,
-    exposedPct: () => knight.exposedPct() + aqua.exposedPct(),
+    exposedPct: () => paladin.exposedPct() + aqua.exposedPct(),
+    feedLight: paladin.feed,
+    fillShield: bastion.fill,
+    filledShield: bastion.filled,
     followUp(cast, target) {
-      knight.followUp(cast, target);
       mage.followUp(cast, target);
       beastmaster.followUp(cast);
       aqua.followUp(cast, target);
@@ -165,6 +177,8 @@ export function createStyles(host) {
     isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
     hurtBy(amount, info) {
       mage.hurtBy(amount);
+      bastion.hurtBy();
+      paladin.hurtBy();
       druid.hurtBy(info);
     },
     isMove,
@@ -175,7 +189,8 @@ export function createStyles(host) {
     meantFor: druid.meantFor,
     stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
-    takeCrit: druid.takeCrit,
+    // How many times as hard the next hit with key 1 is.
+    takeCrit: (target) => druid.takeCrit(target) * bastion.takeWeight(),
     prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
@@ -183,8 +198,15 @@ export function createStyles(host) {
     changedInto: druid.changedInto,
     growBack: druid.growBack,
     mostFromOneBlow: druid.mostFromOneBlow,
-    pastCrest: druid.pastCrest,
-    isSafe: () => berserker.isSafe() || knight.isSafe() || druid.isSprout(),
+    // Too bright to aim, or turned aside.
+    meetBlow(info) {
+      now().blows += 1;
+      return paladin.meetBlow(info) || knight.meetBlow(info);
+    },
+    lightLeft: paladin.lightLeft,
+    // How much of a blow gets past what the hero holds in front of them.
+    pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info),
+    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }, victim) {
       if (source !== 'companion') berserker.killed(victim);
@@ -197,20 +219,24 @@ export function createStyles(host) {
     },
     moveTaken,
     nextMove,
-    power: () => berserker.power() + knight.power() + mage.power() + aqua.power() + druid.power(),
+    power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
-    restPaceOf: druid.restPaceOf,
+    restPaceOf: (enemy) => druid.restPaceOf(enemy) * bastion.restPaceOf(enemy),
     rest() {
       berserker.rest();
       mage.rest();
     },
     fastest: druid.fastest,
     setOut,
-    size: () => berserker.size() * knight.size(),
+    size: () => berserker.size() * bastion.size(),
+    struck(enemy, lost, info) {
+      mage.struck(enemy, lost, info);
+      paladin.struck(enemy, lost, info);
+    },
     tick,
     use,
     // How much weaker this enemy hits.
-    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)),
+    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)),
   };
 }

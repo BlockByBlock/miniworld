@@ -250,7 +250,7 @@ export function hasClearedRoom(enemies) {
 
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
-  'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
+  'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
   'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
 ]);
 

@@ -150,10 +150,13 @@ const ABILITY_FIELDS = {
   speed: isPositive,
   // How much harder every blow is while it lasts, or against someone just stunned.
   harderPct: isPositive,
-  vsDazed: isPositive,
   // The share of its damage that comes back as light.
   mendPct: isShare,
-  tremor: blow({ radius: isPositive, stun: statusEffect }),
+  // What a giant of iron does when its time is up.
+  crash: blow({ radius: isPositive, stun: statusEffect }),
+  // How much of a Paladin's light every enemy it hits gives, and the ground it leaves holy.
+  feeds: isShare,
+  holy: zonePart({ radius: isPositive, feeds: isShare }),
   // Flames and shards of ice it leaves on whoever it hits, and how often.
   flames: isCount,
   flamesEvery: isCount,
@@ -201,7 +204,6 @@ const KIND_NEEDS = {
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
-  charge: ['damage', 'wardenDamage', 'length', 'width'],
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
   cry: ['radius'],
   rampage: ['damage', 'wardenDamage', 'seconds', 'speed', 'turnDegrees', 'radius', 'every'],
@@ -212,7 +214,7 @@ const KIND_NEEDS = {
   shred: ['damage', 'wardenDamage', 'harderPct', 'hastePct', 'most', 'fastest', 'grip'],
   devour: ['wardenDamage', 'seconds'],
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
-  giant: ['seconds', 'tremor'],
+  giant: ['seconds', 'crash'],
   pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
   hammer: ['damage', 'wardenDamage', 'length', 'width'],
   fireball: ['damage', 'wardenDamage', 'projectile', 'radius'],
@@ -242,21 +244,27 @@ const STYLE_FIELDS = {
   keepsStones: isCount,
   wider: isPositive,
   full: shape({ times: isPositive, holds: optional(statusEffect) }),
-  unstoppable: shape({ seconds: isPositive, damagePct: optional(isPositive) }),
-  pileUp: shape({ pct: isPositive, healPct: optional(isShare) }),
-  plow: blow({ stun: optional(statusEffect) }),
+  // The shield of a Bastion: how much of the hero's health it can hold, how much of every
+  // blow goes into it, how many times over a slam gives it back, and how much stays in it.
+  shield: shape({ holds: isShare, pct: isPositive, back: isPositive, keeps: optional(isShare) }),
+  heavy: shape({ pct: isPositive, most: isCount }),
+  taunt: shape({ seconds: isPositive, warden: isPositive, hastePct: isPositive, weakPct: isShare }),
+  reflection: shape({ pct: isPositive, radius: optional(isPositive) }),
+  willOfIron: shape({ pct: isPositive, champions: optional(isFlag) }),
   // How much harder the hero hits with next to no health, and how much of it has to be gone.
   rage: shape({ pct: isPositive, fullAt: isShare }),
   // How much more every blow hurts for each Charge.
   charge: shape({ exposedPct: isPositive }),
-  // How much each layer holds, and what it is worth: harder blows with it, worse wounds
-  // without it, and so many pillars in a row to have one back.
-  light: shape({ pct: isShare, layers: isCount, harderPct: optional(isPositive), exposedPct: optional(isPositive), relight: optional(isCount) }),
-  bursting: blow({ radius: isPositive, stun: optional(statusEffect) }),
-  wrath: shape({ pct: isPositive, hastePct: optional(isPositive) }),
-  bright: shape({ radius: isPositive, chance: isShare, stun: optional(statusEffect) }),
-  guards: blow({ count: isCount, radius: optional(isPositive), harderPct: optional(isPositive) }),
-  halo: blow({ radius: isPositive, every: isPositive, healPct: optional(isShare) }),
+  // How much of a Paladin's light each enemy they hit gives, and a blow takes. How many
+  // seconds it stays, how much harder all of it hits, and how much worse it is without any.
+  light: shape({ feeds: isShare, loses: isShare, holds: isPositive, harderPct: isPositive, exposedPct: isPositive }),
+  firstLight: shape({ start: isShare, lowTimes: optional(isPositive) }),
+  // From how much of the light on enemies this close miss.
+  bright: shape({ radius: isPositive, chance: isShare, from: isShare, feeds: optional(isShare) }),
+  judgement: blow({
+    most: isCount, splash: optional(shape({ radius: isPositive, pct: isShare })), bossPct: optional(isPositive), bossMarks: optional(isCount),
+  }),
+  radiance: shape({ most: isPositive }),
   flame: blow({ seconds: isPositive, max: isCount, burn: wound(), healPct: optional(isShare) }),
   wildfire: shape({ every: isPositive, radius: isPositive, count: isCount }),
   whiteHot: shape({ at: isCount, times: isPositive, radius: isPositive, pct: isPositive, flames: optional(isCount) }),
@@ -268,8 +276,11 @@ const STYLE_FIELDS = {
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
   regenPct: isPositive,
-  fortress: shape({ pct: isShare }),
-  ringing: shape({ chance: isShare, stun: statusEffect, radius: optional(isPositive) }),
+  thickPlates: shape({ pct: isShare }),
+  // Only from this many degrees in front of the hero.
+  shieldUp: shape({ pct: isShare, degrees: isPositive }),
+  // Who comes when the hero has less health than this, how many, for how long, and how often.
+  reinforcement: shape({ kind: isText, below: isShare, count: isCount, seconds: isPositive, wait: isPositive }),
   parry: shape({ chance: isShare, damage: isPositive, stun: optional(statusEffect) }),
   answer: shape({ harderPct: isPositive, healPct: optional(isShare) }),
   duel: shape({ pct: isPositive, max: isCount, keeps: optional(isShare) }),
@@ -401,6 +412,8 @@ const COMPANION_FIELDS = {
   freeze: statusEffect,
   taunts: isPositive,
   untouchable: isFlag,
+  // Comes only for a while, when a skill calls it.
+  visits: isFlag,
   shelter: shape({ pct: isShare, radius: isPositive }),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
@@ -449,7 +462,7 @@ const HERO_FIELDS = {
 const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -730,6 +743,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       // An animal may do it with key 1.
       if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
+      const { reinforcement } = kit.passives;
+      if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
     }
     for (const slot of NEW_SLOTS) {
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);

@@ -1,24 +1,25 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, random, turnOf,
+  TAU, ahead, at, random,
 } from './spell-strokes.js';
 
 // What the moves of a Knight look like, keyed like the other effects by an ability's
-// `icon`, and what they leave behind. knight-props.js moves the shields of light, the
-// guardians, and the hammer themselves; this is the light and the dust around them.
+// `icon`, and what they leave behind. knight-props.js moves the plates, the blades of light,
+// and the hammer themselves; this is the light and the dust around them.
 
 const STEEL = 0xdfe9ff;
 const GOLD = 0xffc64a;
 const PALE_GOLD = 0xfff0c0;
 const DEEP_GOLD = 0xd08a20;
 const IRON = 0xb9c4d8;
+const HOT_IRON = 0xff9a4a;
 const DUST = 0x9d96b4;
 const CHEST = 1.1;
 
 export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, pillar, sigil, underfoot, fissure, shockwave, burst, gather, streak, slash,
+    ring, floorGlow, flare, sparks, motes, smoke, rocks, pillar, sigil, underfoot, fissure, shockwave, burst, gather, streak, slash,
   } = strokes;
 
   // The point goes in, and light comes out the other side.
@@ -30,19 +31,15 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     flare({ x: line.x1, y: from.y + CHEST, z: line.z1 }, 1.1, STEEL, { life: 0.14, delay });
   }
 
-  // A shield as big as a door, made of light.
-  function shieldOfLight(spot, yaw, { size = 1.6, end = 2.6, life = 0.34, delay = 0, color = GOLD } = {}) {
-    decal({ design: SIGIL.shield, ...spot, upright: true, turn: yaw, reveal: REVEAL.whole, delay, life, size, end, color, core: 0xfff6d0 });
+  // A shield as big as a door.
+  function greatShield(spot, yaw, { size = 1.6, end = 2.6, life = 0.34, delay = 0, color = IRON } = {}) {
+    decal({ design: SIGIL.shield, ...spot, upright: true, turn: yaw, reveal: REVEAL.whole, delay, life, size, end, color, core: 0xffffff });
   }
 
   const CHARGES = {
     perfect: (hero, hand, windup) => gather(hand, windup, PALE_GOLD, { count: 10, reach: 1.3, tile: TILE.star }),
     perfectMoment: (hero, hand, windup) => gather(at(hero, 1), windup, PALE_GOLD, { count: 14, reach: 1.9, tile: TILE.star }),
-    charge: (hero, hand, windup) => {
-      gather(hand, windup, 0xffb35a, { count: 8, reach: 1.4 });
-      smoke(at(hero, 0.1), 3, DUST, { size: 0.9, push: 1.4, alpha: 0.3 });
-    },
-    groundSlam: (hero, hand, windup) => gather(at(hero, 2.2), windup, 0xffd08a, { count: 14, reach: 1.6 }),
+    groundSlam: (hero, hand, windup) => gather(at(hero, 2.2), windup, HOT_IRON, { count: 12, reach: 1.6 }),
     ironGiant: (hero, hand, windup) => gather(at(hero, 1), windup, IRON, { count: 14, reach: 1.9 }),
     pillar: (hero, hand, windup, target) => {
       gather(hand, windup, PALE_GOLD, { count: 9, reach: 1.3, tile: TILE.star });
@@ -52,7 +49,6 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     sanctuary: (hero, hand, windup) => gather(at(hero, 1.6), windup, PALE_GOLD, { count: 14, reach: 2, tile: TILE.star }),
   };
   CHARGES.twicePerfect = CHARGES.perfect;
-  CHARGES.chargeAgain = CHARGES.charge;
 
   const RELEASES = {
     stab({ hero, yaw }) {
@@ -75,17 +71,13 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       const front = ahead(hero, yaw, 1.2, CHEST);
       const isWide = ability.arcDegrees > 0;
       const isAround = ability.arcDegrees >= 360;
-      shieldOfLight(front, yaw, { size: isWide ? 1.7 : 1.2, end: isWide ? 3 : 2 });
-      shockwave(isAround ? hero : ahead(hero, yaw, isWide ? 1 : 1.5, 0), isAround ? ability.range : isWide ? 2.9 : 1.6, 0xffe09a, 0xb07018, { height: 0.7, life: 0.32, alpha: 0.65 });
-      sparks(front, isWide ? 14 : 8, 0xffd070, { speed: 6.5, lift: 3, yaw, spread: isAround ? TAU : isWide ? 2.6 : 1.2 });
+      greatShield(front, yaw, { size: isWide ? 1.7 : 1.2, end: isWide ? 3 : 2 });
+      shockwave(isAround ? hero : ahead(hero, yaw, isWide ? 1 : 1.5, 0), isAround ? ability.range : isWide ? 2.9 : 1.6, 0xdfe6f4, 0x4a5878, { height: 0.7, life: 0.32, alpha: 0.65 });
+      sparks(front, isWide ? 14 : 8, HOT_IRON, { speed: 6.5, lift: 3, yaw, spread: isAround ? TAU : isWide ? 2.6 : 1.2 });
       smoke({ ...front, y: 0.1 }, 2, DUST, { size: 1, alpha: 0.26, push: 2 });
     },
-    charge({ hero }) {
-      ring(hero, 1.4, 0xffb35a, { life: 0.3 });
-      smoke(at(hero, 0.1), 4, DUST, { size: 1.2, push: 2.2, alpha: 0.34 });
-    },
     groundSlam({ hero }) {
-      flare(at(hero, 0.6), 3, 0xffe0a0, { tile: TILE.burst });
+      flare(at(hero, 0.6), 3, HOT_IRON, { tile: TILE.burst });
     },
     // Heavy all of a sudden: the floor cracks under every step.
     ironGiant({ hero, ability }) {
@@ -113,7 +105,6 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     perfect() {},
   };
   RELEASES.twicePerfect = RELEASES.perfect;
-  RELEASES.chargeAgain = RELEASES.charge;
   RELEASES.parry = RELEASES.stab;
 
   const ZONES = {
@@ -130,6 +121,17 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       linger(zone, { radius }) {
         motes(at({ x: zone.x, y: 0, z: zone.z }, 0.2), 1, PALE_GOLD, { radius, rise: 1.8, life: 1.2, tile: TILE.star, size: 0.24, spin: 3 });
       },
+    },
+  };
+
+  // Holy ground: what a pillar leaves behind.
+  ZONES.holy = {
+    begin(zone, { radius, seconds }) {
+      sigil(zone, radius, SIGIL.glory, GOLD, { appear: 0.25, life: seconds, spin: 0.25, core: 0xffffff, alpha: 0.6 });
+      floorGlow(zone, radius * 0.85, 0xffb84a, { life: seconds, alpha: 0.24 });
+    },
+    linger(zone, { radius }) {
+      if (Math.random() < radius / 5) motes(at({ x: zone.x, y: 0, z: zone.z }, 0.1), 1, PALE_GOLD, { radius: radius * 0.8, rise: 1.8, life: 1, tile: TILE.star, size: 0.22, spin: 3 });
     },
   };
 
@@ -177,46 +179,32 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       if (Math.random() < 0.4) motes(at(position, 0.3), 1, PALE_GOLD, { radius: 0.6, rise: 2.2, life: 0.7, tile: TILE.star, size: 0.18, spin: 3 });
     },
 
-    // --- Juggernaut ------------------------------------------------------------------
+    // --- Bastion ---------------------------------------------------------------------
 
-    ranThrough(line, width, count) {
-      const turn = turnOf(line);
-      const end = { x: line.x1, y: 0, z: line.z1 };
-      streak(line, 0xffd89a, { life: 0.34, width });
-      streak(line, 0xffffff, { life: 0.24, width: width * 0.4, y: 1.2 });
-      alongLine(line, 6, (spot, share) => {
-        smoke(at(spot, 0.1), 1, DUST, { size: 1.3, push: 1.4, alpha: 0.36, delay: share * 0.1 });
-        sparks(at(spot, 0.3), 2, 0xffc070, { speed: 5, lift: 3, yaw: turn, spread: 2.4, delay: share * 0.1 });
-      });
-      shieldOfLight(at(end, 1.15), turn, { size: 1.5, end: 2.8 });
-      shockwave(end, 1.8 + Math.min(5, count) * 0.25, 0xffd89a, 0xb06018, { height: 0.9, life: 0.34, alpha: 0.7 });
-      flash(at(end, 1), 0xffc070, 0.9 + Math.min(5, count) * 0.15);
+    // The shield goes into the floor, and everything on it jumps. `share` is how full it was.
+    groundShook(position, radius, share, isLast) {
+      const force = 0.45 + share * 0.55;
+      for (const [reach, delay] of [[0.55, 0], [1, 0.08]]) shockwave(position, radius * reach, 0xffe0c0, isLast ? 0x46567a : 0xa8480c, { height: 0.8 + force * 0.8, life: 0.45, delay });
+      fissure(position, Math.min(radius, 6) * 0.75 * force, { hot: 0xffe8d0, color: 0xff8a30, life: 0.8 + force });
+      ring(position, radius, share > 0.95 ? 0xffc080 : IRON, { life: 0.45 });
+      rocks(position, Math.round(6 + force * 12), { speed: radius * 1.5, lift: 4 + force * 3, size: 0.2 });
+      smoke(at(position, 0.1), Math.round(2 + force * 4), DUST, { size: 1.5, push: radius * 1.2, alpha: 0.3 });
+      flash(at(position, 1), 0xffb070, 0.7 + force);
     },
-    slammedDown(position) {
-      shockwave(position, 2.2, 0xffd89a, 0x9a4c14, { height: 0.8, life: 0.4 });
-      fissure(position, 1.4, { hot: 0xffe8c0, color: 0xffa040, life: 1.2 });
-      smoke(at(position, 0.1), 4, DUST, { size: 1.3, push: 2.6, alpha: 0.36 });
+    // A blow goes into the shield, and the last one that fits makes it glow.
+    dented(hero, yaw, isFull) {
+      sparks(ahead(hero, yaw, 0.8, 1.1), isFull ? 14 : 4, HOT_IRON, { speed: 5, lift: 3, yaw, spread: 1.6, life: 0.3 });
+      if (isFull) ring(hero, 1.7, HOT_IRON, { life: 0.4 });
     },
-    // The shield goes into the floor, and everything on it jumps.
-    groundShook(position, radius) {
-      for (const [share, delay] of [[0.55, 0], [1, 0.08]]) shockwave(position, radius * share, 0xffe0a0, 0xa8580c, { height: 1.5, life: 0.5, delay });
-      fissure(position, Math.min(radius, 6) * 0.8, { hot: 0xfff0c0, color: 0xffa030, life: 2.2 });
-      ring(position, radius, 0xffc860, { life: 0.5 });
-      rocks(position, 22, { speed: radius * 1.5, lift: 7.5, size: 0.2 });
-      smoke(at(position, 0.1), 8, DUST, { size: 1.7, push: radius * 1.2, alpha: 0.34 });
-      flash(at(position, 1), 0xffd080, 1.8);
+    // The blow goes back the way it came.
+    reflected(hero, position, radius) {
+      streak({ x0: hero.x, z0: hero.z, x1: position.x, z1: position.z }, STEEL, { y: CHEST, life: 0.16, width: 0.3 });
+      flare(at(position, CHEST), 1.4, 0xffffff, { life: 0.16 });
+      if (radius > 0) ring(hero, radius, IRON, { life: 0.4 });
     },
-    // What a giant does to the floor with every blow.
-    trembled(position, radius) {
-      shockwave(position, radius, 0xd8e4ff, 0x46567a, { height: 1, life: 0.42, alpha: 0.75 });
-      ring(position, radius, IRON, { life: 0.4 });
-      rocks(position, 10, { speed: radius * 1.3, lift: 5.5, size: 0.18 });
-      sigil(position, radius * 0.55, SIGIL.cracks, 0xcad8ff, { reveal: REVEAL.spread, appear: 0.1, life: 0.9, turn: random(0, TAU), grow: 1, core: 0xffffff, alpha: 0.7 });
-    },
-    rang(position, radius) {
-      sprite({ tile: TILE.arcs, ...at(position, 1.3), life: 0.35, size: 0.8, end: 2.4, color: 0xffe8b0 });
-      ring(position, Math.max(1.4, radius), 0xffe08a, { life: 0.5 });
-      if (radius > 0) ring(position, radius * 0.7, 0xffe08a, { life: 0.5, delay: 0.12 });
+    // Something red over somebody's head.
+    angry(position, height) {
+      if (Math.random() < 0.35) motes({ x: position.x, y: height + 0.1, z: position.z }, 1, 0xff4a30, { radius: 0.3, rise: 1.6, life: 0.5, size: 0.22 });
     },
 
     // --- Paladin ---------------------------------------------------------------------
@@ -235,20 +223,17 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       ring(position, 1.5, 0xffe08a, { life: 0.4 });
       motes(at(position, 0.3), 10, PALE_GOLD, { radius: 0.9, rise: 2.4, tile: TILE.star, size: 0.22, spin: 3 });
     },
-    // One layer less. It may go off like a bomb.
-    lightBroke(position, radius) {
-      strokes.shards(at(position, 1), radius > 0 ? 18 : 9, { out: 6.5, up: [1, 5], life: [0.4, 0.8], width: 0.16, height: 0.34, gravity: 9, spin: [6, 14], color: 0xffe08a });
-      ring(position, 1.6, GOLD, { life: 0.35 });
-      if (radius === 0) return;
-      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 0.6, end: radius, height: 0.7, life: 0.5, coarseness: 3, thickness: 0.75, rim: 1, color: 0xfff6d8, deep: 0xe0901c, alpha: 0.8 });
-      shockwave(position, radius * 1.05, 0xffe8b0, 0xe08a1c, { height: 1.3 });
-      pillar(position, 0xffe0a0, { height: 8, width: 2.6, life: 0.7, alpha: 0.6 });
-      flash(at(position, 1.2), 0xffe0a0, 1.7);
+    lightWentOut(position) {
+      strokes.shards(at(position, 1.6), 7, { out: 3, up: [1, 3], life: [0.4, 0.7], width: 0.12, height: 0.3, gravity: 9, spin: [6, 14], color: 0xc8a860 });
+      smoke(at(position, 1), 2, DUST, { size: 1, alpha: 0.24 });
     },
-    // A guardian's sword comes down.
-    guardStruck(position, index) {
-      sprite({ tile: TILE.crescent, ...at(position, 1.3), life: 0.24, size: 1.4, end: 3, turn: Math.PI / 2 + [0.6, -0.6, 0][index % 3], color: 0xffffff, fade: 0xffd070 });
-      sparks(at(position, CHEST), 6, 0xffe8b0, { speed: 5, lift: 2.6, life: 0.35 });
+    // Every mark on somebody goes off at once.
+    judged(position, count, radius) {
+      const size = 1.1 + Math.min(6, count) * 0.16;
+      burst(at(position, 1), size, 0xffffff, 0xe0a030, { life: 0.28, rim: 1, thickness: 0.6, alpha: 0.7 });
+      sigil(position, size, SIGIL.glory, GOLD, { appear: 0.06, life: 0.45, core: 0xffffff });
+      sparks(at(position, CHEST), 5 + count * 2, 0xffe08a, { speed: 7, lift: 4, life: 0.4 });
+      if (radius > 0) ring(position, radius, 0xffe08a, { life: 0.35 });
     },
     hammerPassed(position) {
       burst(at(position, 1), 1.2, 0xfff6d8, 0xe0a030, { life: 0.26, rim: 1, thickness: 0.6, alpha: 0.6 });
@@ -256,14 +241,6 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     },
     hammerFlies(line, width, seconds) {
       for (const delay of [0, seconds]) streak(line, 0xffe0a0, { y: 1, life: seconds + 0.1, width: width * 0.5, alpha: 0.55, delay });
-    },
-    haloBurned(position, radius) {
-      ring(position, radius, 0xffb84a, { life: 0.5, from: 0.8, alpha: 0.7 });
-      floorGlow(position, radius * 0.7, 0xffa030, { life: 0.55, alpha: 0.22 });
-      times(6, (index, total) => {
-        const angle = (index / total) * TAU + random(0, 0.8);
-        flames({ x: position.x + Math.sin(angle) * radius * 0.9, y: 0.15, z: position.z + Math.cos(angle) * radius * 0.9 }, 1, { radius: 0.2, rise: 2, size: 0.8, color: 0xffd070, fade: 0xe07a18 });
-      });
     },
     blinded(position, height) {
       sprite({ tile: TILE.flare, facing: FACING.camera, x: position.x, y: height * 0.9, z: position.z, life: 0.4, size: 1, end: 2.4, color: 0xffffff, fade: 0xffe08a });

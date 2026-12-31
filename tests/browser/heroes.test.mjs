@@ -368,24 +368,45 @@ test('a branch in rows opens step by step, and key 1 shows the next move of its 
   });
 });
 
-test('bash, bash, charge: the third press carries the Knight through whoever stands there', { timeout: 60_000 }, async () => {
+test('bash, bash, slam: blows fill the shield, and the slam gives them back to everyone around', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'knight', 'big_shield');
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=knight&branch=Bastion&ultimate=none`);
+    await game.frames(2);
+    const move = () => page.locator('[data-ability="attack"] small').textContent();
+    const chips = async () => (await page.locator('.status-chip').allTextContents()).join(' ');
+    for (let press = 0; press < 20 && await move() !== 'Slam'; press += 1) {
+      await page.keyboard.press('1');
+      await game.frames(6);
+    }
+    for (let wait = 0; wait < 40 && !/SHIELD \d+%/.test(await chips()); wait += 1) await game.frames(6);
+    assert.match(await chips(), /SHIELD \d+%/);
+    for (let press = 0; press < 20 && await move() === 'Slam'; press += 1) {
+      await page.keyboard.press('1');
+      await game.frames(6);
+    }
+    assert.equal(await move(), 'Bash');
+    // Only the slam makes them angry.
+    assert.match(await page.locator('#target-status').textContent(), /ANGRY/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('a Paladin is exposed until their hits bring the light', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'knight', 'blinding');
     await page.evaluate(() => {
       window.__cryptTest.openGateById('west-return');
       window.__cryptTest.placeAt(-26, -7);
     });
     await game.frames(2);
-    const move = () => page.locator('[data-ability="attack"] small').textContent();
-    for (let press = 0; press < 20 && await move() !== 'Charge'; press += 1) {
+    const chips = async () => (await page.locator('.status-chip').allTextContents()).join(' ');
+    assert.match(await chips(), /NO LIGHT/);
+    for (let press = 0; press < 12 && !/LIGHT \d+%/.test(await chips()); press += 1) {
       await page.keyboard.press('1');
-      await game.frames(6);
+      await game.frames(8);
     }
-    const { position: from, enemies: before } = await game.view();
-    await game.pressUntil('1', ({ position }) => Math.hypot(position.x - from.x, position.z - from.z) > 3, 'charge');
-    const { enemies: after, windowRuntimeErrors } = await game.view();
-    assert.ok(after.some(({ hp }, index) => hp < before[index].hp), 'the charge hit nobody');
-    assert.deepEqual(windowRuntimeErrors, []);
+    assert.match(await chips(), /LIGHT \d+%/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });
 
@@ -436,7 +457,7 @@ test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 
 
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await enterWith(page, origin, 'knight', 'big_shield', 'big_shield', 'walking_fortress', 'iron_giant');
+    const game = await enterWith(page, origin, 'knight', 'deep_dents', 'deep_dents', 'thick_plates', 'iron_giant');
     const prompt = page.locator('#interaction');
     // The blade of the Bell Keeper lies in front of the bell.
     await page.keyboard.press('e');
