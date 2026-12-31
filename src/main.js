@@ -25,9 +25,11 @@ import {
   createFloorSigils,
 } from './crypt-atmosphere.js';
 import { createClickMarkers } from './click-marker.js';
+import { createCompanionBodies, growToward } from './companion-bodies.js';
 import { createWorldBuilder } from './crypt-builder.js';
 import { createMoodLighting, moodFor } from './crypt-moods.js';
 import { installDiagnostics } from './diagnostics.js';
+import { createDialogue } from './dialogue.js';
 import { DUNGEON_LIGHT_POOL_SIZE, createDungeonLights } from './dungeon-lights.js';
 import { createForest } from './forest.js';
 import { createSeaMaterial, createShore } from './shore.js';
@@ -55,6 +57,7 @@ import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
 import {
   showDeeds, showEarnedDeeds, showJournal, showRecap, showSummary,
 } from './run-panels.js';
+import { createSpellFlight } from './spell-flight.js';
 import { createSpellFx, createWardDome } from './spell-fx.js';
 import { createSpellShow } from './spell-show.js';
 import { createTales } from './tales.js';
@@ -167,7 +170,6 @@ import {
   journeyComplete,
   journeyOf,
   passageBlock,
-  projectileFlightSeconds,
   resolveRoomEntry,
   storyRole,
   storyStep,
@@ -251,12 +253,6 @@ const draftSlot = $('#draft-slot');
 const abilityStrip = $('#ability-strip');
 const gearCardRoot = $('#gear-card');
 const findCardRoot = $('#find-card');
-const dialogueCard = $('#dialogue-card');
-const dialogueName = $('#dialogue-name');
-const dialogueCopy = $('#dialogue-copy');
-const dialogueActions = $('#dialogue-actions');
-const dialoguePortrait = $('#dialogue-portrait');
-const dialogueChart = $('#dialogue-chart');
 const loadingArt = $('#loading-art');
 const endArt = $('#end-art');
 
@@ -417,7 +413,6 @@ const enemies = [];
 const behind = { foes: [], openedChests: [] };
 const staticColliders = [];
 const townStaticColliders = [];
-const spellProjectiles = [];
 const combatTextPool = createCombatTextPool(document.body);
 const lootDrops = [];
 const zoneRenderGroups = new Map();
@@ -582,11 +577,9 @@ function resumeRendering() {
 
 const clock = new THREE.Clock();
 const tempVector = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
 const tempColor = new THREE.Color();
 const raycaster = new THREE.Raycaster();
 const pointerNdc = new THREE.Vector2();
-const spellOrigin = new THREE.Vector3();
 const movementDirection = new THREE.Vector3();
 const cameraForward = new THREE.Vector3();
 const cameraRight = new THREE.Vector3();
@@ -667,7 +660,6 @@ let combatShow = null;
 let projectilePool = null;
 let hitFlash = null;
 let hostileReticle = null;
-let dialogueTimeout;
 
 const storyPicture = createStoryPicture({ image: loadingArt, input: window });
 
@@ -1700,57 +1692,16 @@ function updateZoneVisibility(roomId, force = false) {
   if (profile?.active) profile.zones.push({ t: performance.now(), visible: [...visibleZoneIds] });
 }
 
-const NPC_PORTRAITS = {
-  Wren: '/assets/npcs/wren.webp',
-  'Ranger Rowan': '/assets/npcs/rowan.webp',
-  'Guard Elin': '/assets/npcs/elin.webp',
-  'Tinker Vale': '/assets/npcs/vale.webp',
-};
-
-function showDialogue(npcName, copy, duration = 2400, actions = [], { chart = false, note = false } = {}) {
-  // Nobody is there to talk any more.
-  if (isAwaitingJourney) return;
-  const portrait = NPC_PORTRAITS[npcName];
-  if (portrait) {
-    showPicture(dialoguePortrait, portrait);
-    dialoguePortrait.classList.remove('is-hidden');
-  } else {
-    dialoguePortrait.classList.add('is-hidden');
-  }
-  const picture = chart ? '/assets/scenes/chart.webp' : note ? '/assets/scenes/torn-note.webp' : null;
-  if (picture) {
-    showPicture(dialogueChart, picture);
-    dialogueChart.alt = chart
-      ? "Wren's chart marking the Old Harbor and a split crown"
-      : "Wren's torn parchment note with a wax seal and a ripped sketch of a crown";
-    dialogueChart.classList.remove('is-hidden');
-  } else {
-    dialogueChart.classList.add('is-hidden');
-  }
-  dialogueCard.classList.toggle('has-chart', Boolean(picture));
-  dialogueName.textContent = npcName;
-  dialogueCopy.textContent = copy;
-  if (dialogueActions) {
-    dialogueActions.replaceChildren();
-    if (actions.length > 0) {
-      for (const action of actions) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = `dialogue-action-btn${action.className ? ` ${action.className}` : ''}`;
-        if (action.id) button.dataset.dialogueAction = action.id;
-        button.textContent = action.label;
-        button.addEventListener('click', () => action.onClick?.(button));
-        dialogueActions.append(button);
-      }
-      dialogueActions.classList.remove('is-hidden');
-    } else {
-      dialogueActions.classList.add('is-hidden');
-    }
-  }
-  dialogueCard.classList.remove('is-hidden');
-  window.clearTimeout(dialogueTimeout);
-  dialogueTimeout = window.setTimeout(() => dialogueCard.classList.add('is-hidden'), duration);
-}
+const { show: showDialogue, hide: hideDialogue } = createDialogue({
+  card: $('#dialogue-card'),
+  name: $('#dialogue-name'),
+  copy: $('#dialogue-copy'),
+  actions: $('#dialogue-actions'),
+  portrait: $('#dialogue-portrait'),
+  chart: $('#dialogue-chart'),
+  showPicture,
+  canTalk: () => !isAwaitingJourney,
+});
 
 function updateModeUi() {
   const inTown = state.mode === 'town';
@@ -1829,8 +1780,7 @@ function uncoverGame() {
 async function waitForJourney(departure, then) {
   if (isAwaitingJourney) return;
   isAwaitingJourney = true;
-  window.clearTimeout(dialogueTimeout);
-  dialogueCard.classList.add('is-hidden');
+  hideDialogue();
   clearInputState();
   showDeparture(0.05, departure, departure.label);
   loadingScreen.classList.remove('is-hidden');
@@ -1883,8 +1833,7 @@ function arriveInDungeon(checkpoint = null) {
   combatFxRoot.position.y = 0;
   state.teleporting = false;
   for (const actor of [...townNpcs, townDummy]) nameplates.hide(actor);
-  window.clearTimeout(dialogueTimeout);
-  dialogueCard.classList.add('is-hidden');
+  hideDialogue();
   // A resumed run is already underway, so the HUD shows its real objective;
   // enemies still wait for movement through combatStarted.
   state.started = Boolean(checkpoint);
@@ -2229,7 +2178,7 @@ function talkToTownNpc(npc) {
         id: 'open-heroes',
         label: 'Choose a hero [K]',
         onClick: () => {
-          dialogueCard.classList.add('is-hidden');
+          hideDialogue();
           setHeroScreenOpen(true);
         },
       }],
@@ -2327,7 +2276,7 @@ function updateProgression() {
     }
   }
   // The gate has closed behind the hero, so bring any straggling beast through.
-  leftBehind(state.companions, ZONE_BY_ID.get(transition.roomId), positionOf).forEach(placeCompanionBesideHero);
+  leftBehind(state.companions, ZONE_BY_ID.get(transition.roomId), positionOf).forEach(companionBodies.placeBesideHero);
   checkpointPosition = { x: player.root.position.x, z: player.root.position.z };
   saveCheckpoint();
 }
@@ -3274,64 +3223,14 @@ function spawnBurst(position, color = 0xf0c071, count = 12) {
   spellShow.sparkle(position, color, count);
 }
 
-function spellTargetPosition(target, position) {
-  return position.copy(target.root.position).setY(target.root.position.y + target.height * 0.56);
-}
-
-const TRAIL_SECONDS = 0.022;
-const LAUNCH_SOUNDS = { silence: 'arrow-launch' };
-
-// Flies a bolt from the hands of the hero, and calls `arrive` when it gets there.
-function spawnSpellProjectile(slot, ability, target, arrive) {
-  spellOrigin.set(0, 1.14, 0.66);
-  player.root.localToWorld(spellOrigin);
-  const destination = spellTargetPosition(target, new THREE.Vector3());
-  const visual = projectilePool?.acquire(ability.projectile, spellOrigin) ?? null;
-  if (visual) {
-    visual.root.position.y -= combatFxRoot.position.y;
-    visual.root.lookAt(destination);
-  }
-  spellProjectiles.push({
-    projectile: ability.projectile,
-    visual,
-    target,
-    arrive,
-    start: spellOrigin.clone(),
-    destination,
-    duration: projectileFlightSeconds(ability.projectile, spellOrigin.distanceTo(destination)),
-    life: 0,
-    trailTimer: 0,
-  });
-  playSfx(LAUNCH_SOUNDS[ability.projectile] ?? `${ability.projectile}-launch`);
-}
-
-function updateSpellProjectiles(delta) {
-  for (let index = spellProjectiles.length - 1; index >= 0; index -= 1) {
-    const projectile = spellProjectiles[index];
-    projectile.life += delta;
-    const progress = THREE.MathUtils.clamp(projectile.life / projectile.duration, 0, 1);
-    const { destination } = projectile;
-    if (!projectile.target.dead) spellTargetPosition(projectile.target, destination);
-    if (projectile.visual) {
-      const { root, core } = projectile.visual;
-      root.position.lerpVectors(projectile.start, destination, progress);
-      // Effects stand lower in the village than the world they are measured in.
-      root.position.y -= combatFxRoot.position.y;
-      root.lookAt(destination);
-      core.rotation.z += delta * 9;
-      projectile.trailTimer -= delta;
-      if (projectile.trailTimer <= 0) {
-        projectile.trailTimer = settings.reducedMotion ? TRAIL_SECONDS * 3 : TRAIL_SECONDS;
-        spellShow.trail(projectile.projectile, root.position);
-      }
-    }
-    if (progress < 1) continue;
-    projectilePool?.release(projectile.visual);
-    spellProjectiles.splice(index, 1);
-    projectile.arrive();
-    if (!isRunActive()) return;
-  }
-}
+const { launch: spawnSpellProjectile, update: updateSpellProjectiles, clear: clearSpellProjectiles } = createSpellFlight({
+  hero: () => player,
+  pool: () => projectilePool,
+  show: () => spellShow,
+  effects: combatFxRoot,
+  isCalm: () => settings.reducedMotion,
+  isGoing: isRunActive,
+});
 
 // The numbers behind a zone, which can be one part of an ability. See lasting.js.
 const rulesOfZone = ({ part }, ability) => (part ? { radius: ability.radius, ...ability[part] } : ability);
@@ -3469,7 +3368,7 @@ function stopHeroAction() {
   player.attackTimer = 0;
   player.attackLock = 0;
   player.attackCooldown = 0;
-  for (const projectile of spellProjectiles.splice(0)) projectilePool.release(projectile.visual);
+  clearSpellProjectiles();
   bladeTrail.clear();
   ghostPack.clear();
   berserkerProps.clear();
@@ -3619,6 +3518,16 @@ const ACTOR_OF = (entity) => (entity === 'hero' ? player : entity.actor ?? entit
 // A plain { x, z } is a place already.
 const positionOf = (entity) => ACTOR_OF(entity).root?.position ?? entity;
 
+const companionBodies = createCompanionBodies({
+  bodies: companionActors,
+  hero: () => player,
+  sceneNow: () => (state.mode === 'town' ? townScene : dungeonScene),
+  moveWithinMap: moveActorWithinMap,
+  definitionOf: (kind) => kit.companions[kind],
+  growthOf: (companion) => (combat.isAlpha(companion) ? kit.abilities.skill1.size : 1),
+  positionOf,
+});
+
 const combat = createCombat({
   getState: () => state,
   getKit: () => kit,
@@ -3641,12 +3550,12 @@ const combat = createCombat({
       return Math.hypot(actor.root.position.x - x, actor.root.position.z - z);
     },
     warp(companion) {
-      leapFrom(companion.actor, LEAP_SECONDS, 1.3);
-      placeCompanionBesideHero(companion);
+      companionBodies.leap(companion.actor);
+      companionBodies.placeBesideHero(companion);
     },
-    act: animateCompanion,
+    act: companionBodies.act,
   },
-  placeCompanion,
+  placeCompanion: companionBodies.place,
   field: {
     moveHero,
     pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
@@ -3747,7 +3656,7 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-changed'({ companion }) {
-    fitCompanionActor(companion);
+    companionBodies.fit(companion);
   },
 
   warded({ seconds }) {
@@ -3926,12 +3835,12 @@ const COMBAT_EFFECTS = {
   },
 
   leapt({ companion: { actor }, target }) {
-    leapFrom(actor, LEAP_SECONDS, 1.3);
+    companionBodies.leap(actor);
     spellShow.leapt(actor.root.position, positionOf(target));
   },
 
   'beast-charges'({ companion: { actor, definition }, line }) {
-    leapFrom(actor, CHARGE_SECONDS, 0);
+    companionBodies.charge(actor);
     actor.play([definition.clips.run], { force: true, speed: 1.8 });
     spellShow.charged({ x: line.x0, z: line.z0 }, { x: line.x1, z: line.z1 }, 0xd9a27c);
     playSfx('charge');
@@ -3945,7 +3854,7 @@ const COMBAT_EFFECTS = {
 
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
-    releaseCompanionActor(companion);
+    companionBodies.release(companion);
   },
 };
 
@@ -3990,105 +3899,12 @@ function* buildCompanionActors({ early }) {
   }
 }
 
-function placeCompanionBesideHero(companion) {
-  const { position } = companion.actor.root;
-  position.copy(player.root.position);
-  // Step out from under the hero, towards whichever side has room.
-  const side = companion.uid === 'bull' ? -1 : 1;
-  moveActorWithinMap(companion.actor, side * 1.1, 0.7, COMPANION_PADDING);
-}
-
-// Follows what the hero has learned: a wolf may have grown.
-function fitCompanionActor(companion) {
-  companion.definition = kit.companions[companion.kind];
-  const { actor, definition } = companion;
-  actor.height = definition.height;
-  actor.nameplate?.element.querySelector('.enemy-nameplate-name').replaceChildren(definition.name);
-}
-
-function placeCompanion(companion) {
-  companion.actor ??= companionActors.find((actor) => actor.kind === companion.kind && !actor.companion);
-  const { actor } = companion;
-  actor.companion = companion;
-  fitCompanionActor(companion);
-  actor.root.scale.setScalar(sizeOfCompanion(actor));
-  actor.attackLock = 0;
-  actor.deathTimer = 0;
-  actor.root.position.y = 0;
-  (state.mode === 'town' ? townScene : dungeonScene).add(actor.root);
-  actor.root.visible = true;
-  placeCompanionBesideHero(companion);
-  actor.leap = null;
-  actor.play([companion.definition.clips.idle], { force: true });
-}
-
-// Grown for a while, or for good.
-function sizeOfCompanion({ companion, builtHeight }) {
-  return (companion.definition.height / builtHeight) * (combat.isAlpha(companion) ? kit.abilities.skill1.size : 1);
-}
-
-const GROW_PACE = 6;
-// Whoever has fallen sinks into the floor.
-const SINK_SECONDS = 0.4;
-const SINK_METERS = 2.2;
-const LEAP_SECONDS = 0.28;
-const CHARGE_SECONDS = 0.34;
-const growToward = (root, size, delta) => root.scale.setScalar(THREE.MathUtils.damp(root.scale.x, size, GROW_PACE, delta));
-
-function releaseCompanionActor({ actor }) {
-  actor.companion = null;
-  // One that fell finishes its fall first.
-  if (actor.deathTimer <= 0) actor.root.visible = false;
-}
-
-// The rules have it somewhere else at once, and the eye follows: in a leap, or running.
-function leapFrom(actor, seconds, height) {
-  const { x, z } = actor.root.position;
-  actor.leap = { x, z, seconds, height, age: 0 };
-  actor.attackLock = seconds;
-}
-
-function moveLeap(actor, delta) {
-  const { leap, root: { position, rotation, scale }, visual } = actor;
-  leap.age += delta;
-  const share = Math.min(1, leap.age / leap.seconds);
-  // Into its own directions, because it has turned to its prey.
-  tempVector.set((leap.x - position.x) * (1 - share), 0, (leap.z - position.z) * (1 - share)).applyAxisAngle(UP, -rotation.y).divideScalar(scale.x);
-  visual.position.set(tempVector.x, actor.ground + (Math.sin(share * Math.PI) * leap.height) / scale.x, tempVector.z);
-  if (share >= 1) actor.leap = null;
-}
-
-function animateCompanion({ actor, definition }, action, target) {
-  if (action === 'attack') {
-    actor.attackLock = definition.windup + 0.3;
-    actor.play([definition.clips.attack], { once: true, force: true, speed: 1.4 });
-  }
-  if (target && action !== 'run') actor.face(positionOf(target));
-  if (actor.attackLock <= 0 || action === 'run') actor.play([definition.clips[action]]);
-}
-
-function updateCompanionActors(delta) {
-  for (const actor of companionActors) {
-    if (!actor.root.visible) continue;
-    actor.update(delta);
-    if (actor.companion) growToward(actor.root, sizeOfCompanion(actor), delta);
-    if (actor.leap) moveLeap(actor, delta);
-    if (actor.deathTimer <= 0) continue;
-    actor.deathTimer -= delta;
-    if (actor.deathTimer < SINK_SECONDS) actor.root.position.y = -SINK_METERS * (1 - Math.max(0, actor.deathTimer) / SINK_SECONDS);
-    if (actor.deathTimer <= 0) {
-      actor.root.visible = false;
-      actor.root.position.y = 0;
-    }
-  }
-}
-
 function updateCompanions(delta) {
   const foes = state.mode === 'town'
     ? (townDummy && selectedTarget === townDummy && state.weaponReadyTimer > 0 ? [townDummy] : [])
     : enemies.filter((enemy) => !enemy.dead && enemy.awake && isEnemyAccessible(enemy));
   combat.updateCompanions(delta, foes);
-  updateCompanionActors(delta);
+  companionBodies.update(delta);
 }
 
 // --- Hero abilities ------------------------------------------------------
@@ -4674,7 +4490,7 @@ function takePassage(passage) {
   foeShow.clear();
   syncRimMood();
   moodLighting.settle();
-  state.companions.filter(({ down }) => !down).forEach(placeCompanionBesideHero);
+  state.companions.filter(({ down }) => !down).forEach(companionBodies.placeBesideHero);
   checkpointPosition = { x, z };
   saveCheckpoint();
   updateModeUi();
