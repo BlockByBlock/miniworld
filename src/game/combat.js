@@ -1517,9 +1517,8 @@ export function createCombat({
     // Whether an animal is as big as a house right now.
     isAlpha: styles.isAlpha,
     form: ultimate.form,
-    // How full the shield of a Bastion is, and how much of a Paladin's light there is.
+    // How full the shield of a Bastion is.
     filledShield: styles.filledShield,
-    lightLeft: styles.lightLeft,
     leaveBehind,
     hurt,
     hurtFoe,

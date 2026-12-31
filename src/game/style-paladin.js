@@ -161,7 +161,6 @@ export function createPaladinStyles({
     feed,
     forget,
     hurtBy,
-    lightLeft: () => now().light,
     meetBlow,
     power: () => now().light * (styleNow().light?.harderPct ?? 0),
     struck,

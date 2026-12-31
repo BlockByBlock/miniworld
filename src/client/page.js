@@ -53,6 +53,7 @@ export const targetCard = $('#target-card');
 export const targetName = $('#target-name');
 export const targetFill = $('#target-fill');
 export const targetStatus = $('#target-status');
+export const powerMeterRoot = $('#power-meter');
 export const playerStatus = $('#player-status');
 export const interaction = $('#interaction');
 export const toast = $('#toast');

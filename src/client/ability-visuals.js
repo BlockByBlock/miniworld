@@ -62,7 +62,6 @@ function updateLastingEffects(delta) {
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.mad) spellShow.mad(position);
-  if (effect.charges > 0) spellShow.electrified(position, effect.charges);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (effect.plates) spellShow.regrowing(position);
@@ -203,9 +202,8 @@ export function updateAbilityVisuals(delta) {
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta, state.combat.ultimate?.middle);
   growToward(player.root, sizeOfHero(), delta);
-  berserkerProps.setStones(state.combat.stones);
   berserkerProps.update(delta, player.root.position);
-  knightProps.update(delta, player.root, { filled: combat.filledShield(), light: combat.lightLeft() });
+  knightProps.update(delta, player.root, { filled: combat.filledShield() });
   mageProps.update(delta, player.root, foesShown(), {
     spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
   });

@@ -55,16 +55,6 @@ test('no two effects share a name, or one of them would never be seen', () => {
   assert.deepEqual(names.filter((name, index) => names.indexOf(name) !== index), []);
 });
 
-test('light runs over a hero with Charges, more of it with every one', () => {
-  const glow = (charges) => {
-    const { drawn, show } = stage();
-    for (let time = 0; time < 400; time += 1) show.electrified(origin, charges);
-    return drawn.sprites;
-  };
-  assert.ok(glow(5) > glow(1) * 1.3 && glow(1) > 300);
-  assert.ok(glow(10) <= 800, 'and never so much that it takes the room of other effects');
-});
-
 // Every way to learn every skill, and nothing at all.
 const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
   { name: heroId, choice: { heroId, learned: [] } },

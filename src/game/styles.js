@@ -203,7 +203,6 @@ export function createStyles(host) {
       now().blows += 1;
       return paladin.meetBlow(info) || knight.meetBlow(info);
     },
-    lightLeft: paladin.lightLeft,
     // How much of a blow gets past what the hero holds in front of them.
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info),
     isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout(),

@@ -1,0 +1,210 @@
+/* The bar for what a hero builds up in a fight: a blade of light, a cracking floor, bolts, or a clock. */
+
+.power-meter {
+  --lit: #ffe08a;
+  --deep: #c98a24;
+  top: 502px;
+  right: 28px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 8px;
+  width: 240px;
+  padding: 8px 12px 11px;
+  border-radius: 13px;
+}
+
+.power-name {
+  color: var(--lit);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.power-note {
+  color: #f1a08c;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.power-value {
+  color: #fff8e6;
+  font-size: 25px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 14px var(--deep);
+  transform-origin: 100% 60%;
+}
+
+.power-value.is-up {
+  animation: power-up 0.26s ease-out;
+}
+
+.power-value.is-up-again {
+  animation: power-up-again 0.26s ease-out;
+}
+
+@keyframes power-up {
+  from { transform: scale(1.55); }
+}
+
+@keyframes power-up-again {
+  from { transform: scale(1.55); }
+}
+
+.power-track {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 4px;
+  height: 26px;
+}
+
+.power-cell {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.power-cell b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fff, var(--lit) 35%, var(--deep));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.14s ease-out;
+}
+
+/* What is full breathes. */
+.power-meter.is-full .power-track {
+  animation: power-full 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes power-full {
+  from { opacity: 0.72; }
+}
+
+.power-meter.is-empty .power-value {
+  color: #8f8c9a;
+  text-shadow: none;
+}
+
+/* The Paladin: a sword that fills with light from the hilt to the tip. */
+.power-meter[data-meter='light'] .power-cell {
+  clip-path: polygon(0 40%, 9% 40%, 9% 0, 13% 0, 13% 26%, 92% 26%, 100% 50%, 92% 74%, 13% 74%, 13% 100%, 9% 100%, 9% 60%, 0 60%);
+}
+
+.power-meter[data-meter='light'].is-empty {
+  border-color: rgba(241, 120, 96, 0.55);
+}
+
+/* The Earthshaker: slabs of the floor that crack open, hotter from one to the next. */
+.power-meter[data-meter='tremor'] {
+  --lit: #ffb04a;
+  --deep: #d8380c;
+}
+
+.power-meter[data-meter='tremor'] .power-track {
+  gap: 1px;
+}
+
+.power-meter[data-meter='tremor'] .power-cell {
+  background: linear-gradient(180deg, #5b5561, #35313c);
+  clip-path: polygon(0 22%, 28% 6%, 62% 18%, 96% 0, 84% 38%, 100% 62%, 88% 100%, 56% 84%, 24% 97%, 4% 78%, 14% 50%);
+}
+
+.power-meter[data-meter='tremor'] .power-cell:nth-child(even) {
+  clip-path: polygon(4% 4%, 38% 20%, 70% 2%, 100% 24%, 90% 56%, 98% 88%, 64% 100%, 34% 82%, 0 96%, 14% 64%, 2% 36%);
+}
+
+.power-meter[data-meter='tremor'] .power-cell b {
+  background: radial-gradient(circle at 50% 55%, #fff0c0, var(--lit) 38%, var(--deep) 80%);
+}
+
+.power-meter[data-meter='tremor'].is-full .power-track {
+  animation: power-shake 0.16s linear infinite;
+}
+
+@keyframes power-shake {
+  25% { transform: translate(1px, -1px); }
+  50% { transform: translate(-1px, 1px); }
+  75% { transform: translate(1px, 1px); }
+}
+
+/* The Aqua Master: one bolt for each Charge. */
+.power-meter[data-meter='charge'] {
+  --lit: #7fe6ff;
+  --deep: #1c7fd0;
+}
+
+.power-meter[data-meter='charge'] .power-cell {
+  clip-path: polygon(46% 0, 82% 0, 62% 36%, 92% 36%, 28% 100%, 44% 56%, 12% 56%);
+}
+
+/* Time: a clock that fills around, and the seconds the next Rewind brings back. */
+.power-meter[data-meter='memory'] {
+  --lit: #d9b8ff;
+  --deep: #7a48d8;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.power-meter[data-meter='memory'] .power-track {
+  grid-area: 1 / 1 / span 2 / 2;
+  width: 58px;
+  height: 58px;
+}
+
+.power-meter[data-meter='memory'] .power-name {
+  grid-area: 1 / 2;
+}
+
+.power-meter[data-meter='memory'] .power-note {
+  display: none;
+}
+
+.power-meter[data-meter='memory'] .power-value {
+  grid-area: 2 / 2;
+  transform-origin: 0 60%;
+}
+
+.power-meter[data-meter='memory'] .power-cell {
+  border: 2px solid var(--lit);
+  border-radius: 50%;
+  background: conic-gradient(var(--lit), var(--deep) calc(var(--share) * 360deg), rgba(255, 255, 255, 0.08) 0);
+}
+
+/* The face, and the hand that points at the end of it. */
+.power-meter[data-meter='memory'] .power-cell::before {
+  position: absolute;
+  z-index: 1;
+  border-radius: 50%;
+  background: #14121f;
+  content: '';
+  inset: 9px;
+}
+
+.power-meter[data-meter='memory'] .power-cell::after {
+  position: absolute;
+  z-index: 2;
+  bottom: 50%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 22px;
+  border-radius: 2px;
+  background: #fff;
+  content: '';
+  transform: rotate(calc(var(--share) * 360deg));
+  transform-origin: 50% 100%;
+  transition: transform 0.3s ease-out;
+}
+
+.power-meter[data-meter='memory'] .power-cell b {
+  display: none;
+}

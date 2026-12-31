@@ -175,7 +175,7 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       sparks(at(position, 1.25), Math.min(16, 3 + count), 0xffc880, { speed: 5, lift: 3 });
     },
 
-    // Another stone is on, and then all of them are.
+    // The Tremor grows, and then it cannot grow any more.
     stoneCaught(position, isFull) {
       smoke(at(position, 0.5), 2, 0x9d96b4, { size: 0.7, push: 1, alpha: 0.25 });
       if (!isFull) return;

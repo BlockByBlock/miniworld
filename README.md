@@ -129,7 +129,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | --- | --- | --- | --- |
 | Berserker | Blood | Cut, cut, Devour | Cuts cost health, and the less you have left, the harder you hit. Devour is the way back. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
-| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump stuns, and spends them all. |
+| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. The jump stuns, and lets all of it loose. |
 | Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Great against bosses, slow against crowds. |
 | Knight | Bastion | Bash, bash, Slam | Every blow against you goes into your shield, and the slam gives all of them back to everyone around you. You are slow, but hardly anything kills you. Easy. |
 | Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |

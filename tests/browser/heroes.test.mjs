@@ -399,13 +399,13 @@ test('a Paladin is exposed until their hits bring the light', { timeout: 60_000 
       window.__cryptTest.placeAt(-26, -7);
     });
     await game.frames(2);
-    const chips = async () => (await page.locator('.status-chip').allTextContents()).join(' ');
-    assert.match(await chips(), /NO LIGHT/);
-    for (let press = 0; press < 12 && !/LIGHT \d+%/.test(await chips()); press += 1) {
+    const meter = page.locator('#power-meter');
+    assert.match(await meter.textContent(), /Exposed0%/);
+    for (let press = 0; press < 12 && await meter.getAttribute('aria-valuenow') === '0'; press += 1) {
       await page.keyboard.press('1');
       await game.frames(8);
     }
-    assert.match(await chips(), /LIGHT \d+%/);
+    assert.match(await meter.getAttribute('aria-valuetext'), /^Light: [1-9]\d*%$/);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });

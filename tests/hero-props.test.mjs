@@ -83,9 +83,9 @@ test('axes that were cleared away are out of sight at once, and remember nobody'
   const target = { root: new THREE.Group(), dead: false };
   target.root.position.set(0, 0, 6);
   props.axeThrown({ id: 1, target, delay: 0, seconds: 1, isLucky: false }, hero);
-  props.setStones(3);
+  props.boulder({ line: { x0: 0, z0: 0, x1: 0, z1: 9 }, seconds: 1, width: 2 });
   props.update(0.1, hero);
-  assert.deepEqual(props.count(), { axes: 1, rocks: 3 });
+  assert.deepEqual(props.count(), { axes: 1, rocks: 1 });
   props.clear();
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
   assert.ok(parent.children.every(({ visible }) => !visible));

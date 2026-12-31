@@ -81,6 +81,17 @@
     display: none;
   }
 
+  .power-meter {
+    top: 446px;
+    right: 13px;
+    width: 170px;
+    padding: 6px 9px 8px;
+  }
+
+  .power-meter[data-meter='charge'] .power-note {
+    display: none;
+  }
+
   .help-card {
     right: 13px;
     bottom: 107px;
@@ -326,6 +337,15 @@
 
   .is-run .hero-level > span:last-child {
     display: none;
+  }
+}
+
+/* Too low for everything on the right: the bar goes beside the map. */
+@media (min-width: 981px) and (max-height: 700px) {
+  .power-meter {
+    top: 258px;
+    right: 278px;
+    width: 200px;
   }
 }
 

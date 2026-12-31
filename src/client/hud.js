@@ -4,10 +4,12 @@ import { setHtml, setLabel, setShare, setText, setVariable } from '../ui/dom.js'
 import { SLOT_KEYS } from '../game/heroes.js';
 import { exposureOf } from '../game/statuses.js';
 import { isInterruptibleAttack, isRunUnderWay } from '../game/world-rules.js';
+import { powerMeter } from '../game/power-meter.js';
 import { ABILITY_ICONS } from '../ui/hud-fx.js';
+import { createPowerMeter } from '../ui/power-meter.js';
 import {
   abilitySlots, castBar, castBarFill, castBarLabel, castBarTime, healthFill, healthName, healthValue, humanFill,
-  humanLine, humanValue, levelFill, levelLine, levelValue, movePips, playerStatus, slotParts, targetCard, targetFill,
+  humanLine, humanValue, levelFill, levelLine, levelValue, movePips, playerStatus, powerMeterRoot, slotParts, targetCard, targetFill,
   targetName, targetStatus,
 } from './page.js';
 import { isSpell, kit, practiceMeter, state } from './session.js';
@@ -19,6 +21,8 @@ import { aimFor } from './actions.js';
 
 // What the human has left, also while they are an animal.
 export const humanHp = () => (state.combat.animal ? Math.max(1, Math.round(combat.vitalityOf(null) * kit.humanMaxHp)) : state.playerHp);
+
+const showPower = createPowerMeter(powerMeterRoot);
 
 export function updateHealthUi() {
   const ratio = Math.max(0, state.playerHp / state.playerMaxHp);
@@ -63,8 +67,6 @@ export function updateHealthUi() {
     ['LONE TARGET', kit.passives.loneTarget && effect.crowd === 1 ? 1 : 0],
     ['MADNESS', effect.mad?.left ?? 0],
     ['FASTER', effect.tempo],
-    ['STONES', effect.stones],
-    ['CHARGES', effect.charges],
     ['AXES OUT', effect.axes.length],
     ['AXES CAUGHT', kit.passives.axes?.grip ? Math.min(kit.passives.axes.grip.max, effect.flown.length) : 0],
     ['TIME STOLEN', effect.thieved],
@@ -74,10 +76,6 @@ export function updateHealthUi() {
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
   if (kit.style.shield && effect.stored > 0) chips.push(`<span class="status-chip is-light">SHIELD ${Math.round(combat.filledShield() * 100)}%</span>`);
-  if (kit.style.light) {
-    const light = Math.round(effect.light * 100);
-    chips.push(`<span class="status-chip ${light > 0 ? 'is-light">LIGHT' : 'is-danger">NO LIGHT'}${light > 0 ? ` ${light}%` : ''}</span>`);
-  }
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
@@ -89,6 +87,7 @@ export function updateHealthUi() {
     chips.push(`<span class="status-chip is-companion${down ? ' is-danger' : ''}">${definition.name.toUpperCase()} ${down ? 'DOWN' : `${Math.ceil((hp / maxHp) * 100)}%`}</span>`);
   }
   setHtml(playerStatus, chips.join(''));
+  showPower(isRunUnderWay(state) ? powerMeter(kit, effect) : null);
 }
 
 export function updateProgressUi() {

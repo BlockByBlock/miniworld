@@ -573,7 +573,7 @@
       "name": "Earthshaker", "challenge": "normal",
       "style": {
         "name": "Earthshaker",
-        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits adds a stone to you, up to 5. The jump lands for {moves.jump.damage}, stuns, and spends them all: each stone makes it {moves.jump.perStone.pct%} harder, and wider.",
+        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits makes the Tremor stronger, up to 5. The jump lands for {moves.jump.damage}, stuns, and lets all of it loose: each step of the Tremor makes it {moves.jump.perStone.pct%} harder, and wider.",
         "moves": {
           "bash1": {
             "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
@@ -623,41 +623,41 @@
         },
         {
           "id": "rock_hard", "name": "Rock Hard", "icon": "rockHard", "row": 0, "onlyWith": [],
-          "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
+          "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker.",
           "levels": [{ "style": { "rock": { "pct": 0.09 } } }, { "style": { "rock": { "pct": 0.12 } } }],
           "versions": [
             {
               "id": "solid_rock", "name": "Solid Rock",
-              "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
+              "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker.",
               "levels": [{ "style": { "rock": { "pct": 0.15 } } }]
             },
             {
               "id": "sharp_edges", "name": "Sharp Edges",
-              "text": "Every stone on you makes the hits you take {rock.pct%} weaker, and hurts whoever hits you for {rock.thorns.damage} damage.",
+              "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker, and hurts whoever hits you for {rock.thorns.damage} damage.",
               "levels": [{ "style": { "rock": { "pct": 0.12, "thorns": { "damage": 41 } } } }]
             }
           ]
         },
         {
           "id": "head_start", "name": "Head Start", "icon": "headStart", "row": 0, "onlyWith": [],
-          "text": "You walk into every fight with {start.stones} stones already on, and open it with the jump.",
+          "text": "You walk into every fight with the Tremor already at {start.stones}, and open it with the jump.",
           "levels": [{ "style": { "start": { "stones": 3 } } }, { "style": { "start": { "stones": 5 } } }],
           "versions": [
             {
               "id": "first_strike", "name": "Out of Nowhere",
-              "text": "You open every fight with a jump, with all {start.stones} stones on, and that one hits {start.firstTimes} times as hard.",
+              "text": "You open every fight with a jump, with the Tremor at {start.stones}, and that one hits {start.firstTimes} times as hard.",
               "levels": [{ "style": { "start": { "firstTimes": 3 } } }]
             },
             {
               "id": "leftovers", "name": "Never Bare",
-              "text": "You open every fight with a jump, with all {start.stones} stones on, and every jump leaves you {keepsStones} of them.",
+              "text": "You open every fight with a jump, with the Tremor at {start.stones}, and after every jump it is still at {keepsStones}.",
               "levels": [{ "style": { "keepsStones": 3 } }]
             }
           ]
         },
         {
           "id": "third_bash", "name": "Third Bash", "icon": "thirdBash", "row": 1, "onlyWith": [],
-          "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. It adds {moves.bash3.stones|one stone|2 stones|3 stones} for every enemy it hits.",
+          "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits.",
           "levels": [
             {
               "style": {
@@ -676,12 +676,12 @@
           "versions": [
             {
               "id": "both_fists", "name": "With Everything",
-              "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. It adds {moves.bash3.stones} stones for every enemy it hits.",
+              "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits.",
               "levels": [{ "style": { "moves": { "bash3": { "damage": 49, "wardenDamage": 35, "stones": 3 } } } }]
             },
             {
               "id": "lift_off", "name": "Knocked Out",
-              "text": "One more bash before the jump, for {moves.bash3.damage} damage. It adds {moves.bash3.stones} stones for every enemy it hits, and stuns them for {moves.bash3.stun.seconds} seconds.",
+              "text": "One more bash before the jump, for {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.stones} for every enemy it hits, and they are stunned for {moves.bash3.stun.seconds} seconds.",
               "levels": [
                 {
                   "style": {
@@ -789,24 +789,24 @@
         },
         {
           "id": "full_weight", "name": "Full Weight", "icon": "fullWeight", "row": 2, "onlyWith": [],
-          "text": "With all 5 stones on, a landing hits {full.times} times as hard and leaves a crater.",
+          "text": "With the Tremor at 5, a landing hits {full.times} times as hard and leaves a crater.",
           "levels": [{ "style": { "full": { "times": 1.4 } } }, { "style": { "full": { "times": 1.6 } } }],
           "versions": [
             {
               "id": "falling_star", "name": "Falling Star",
-              "text": "With all 5 stones on, a landing hits {full.times} times as hard and leaves a crater.",
+              "text": "With the Tremor at 5, a landing hits {full.times} times as hard and leaves a crater.",
               "levels": [{ "style": { "full": { "times": 2.2 } } }]
             },
             {
               "id": "deep_crater", "name": "Deep Crater",
-              "text": "With all 5 stones on, a landing hits {full.times} times as hard, and nobody gets out of the crater for {full.holds.seconds} seconds.",
+              "text": "With the Tremor at 5, a landing hits {full.times} times as hard, and nobody gets out of the crater for {full.holds.seconds} seconds.",
               "levels": [{ "style": { "full": { "times": 1.8, "holds": { "seconds": 1.6, "warden": 0.52 } } } }]
             }
           ]
         },
         {
           "id": "second_jump", "name": "Second Jump", "icon": "secondJump", "row": 2, "onlyWith": [],
-          "text": "You bounce off the first landing straight into another, higher jump, for {moves.jump2.damage} damage. It lands with as many stones as the first.",
+          "text": "You bounce off the first landing straight into another, higher jump, for {moves.jump2.damage} damage. It lands with as much of the Tremor as the first.",
           "levels": [
             {
               "style": {
