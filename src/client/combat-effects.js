@@ -30,7 +30,7 @@ import { updateActionUi, updateHealthUi, updateProgressUi, updateTargetUi } from
 import { gearBonuses } from './gear.js';
 import { createLootVisual, spawnFind, spawnLootDrop } from './loot.js';
 import { livingIn } from './places.js';
-import { spawnBurst, spawnSpellProjectile, spinHero } from './ability-visuals.js';
+import { spawnBurst, spawnSpellProjectile, spinHero, startHop } from './ability-visuals.js';
 import { spawnCombatText } from './overhead.js';
 import { cancelApproach } from './actions.js';
 import { moveHero, steerByHand, walkInSteps } from './motion.js';
@@ -106,6 +106,8 @@ export const combat = createCombat({
 
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
+// How high a Sniper leaps after the last big bolt.
+const HOP_HEIGHT = 0.8;
 const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a' };
 
 const COMBAT_EFFECTS = {
@@ -419,6 +421,12 @@ const COMBAT_EFFECTS = {
   tossed({ enemy }) {
     tossFoe(enemy);
     spellShow.tossed(enemy.root.position);
+  },
+
+  'hopped-back'({ x, z, seconds }) {
+    startHop(HOP_HEIGHT, seconds);
+    spellShow.hoppedBack({ x, z });
+    playSfx('hop-back');
   },
 
   // A visiting beast's time is up, or the pack is being rebuilt.

@@ -567,24 +567,20 @@
       ]
     },
     {
-      "name": "Sniper", "challenge": "normal",
+      "name": "Sniper", "challenge": "expert",
       "style": {
         "name": "Sniper", "guarded": true,
-        "text": "Shot, shot, big bolt. A quick shot hits for {moves.shot1.damage} damage. The big bolt flies through the whole room and everyone in it, for {moves.pierce.damage} damage and {moves.pierce.perBodyPct%} more with every body it passes. Your wolf stays in front of you.",
+        "text": "Every quick shot hits for {moves.shot1.damage} damage, and opens the weak spot of that enemy a step. After {aim.steps} steps the next press is one big bolt right into it, for {aim.times} times its {moves.pierce.damage} damage. A blow closes the weak spot one step, and shooting at somebody else closes all of it. Your wolf stays in front of you.",
+        "aim": { "steps": 5, "times": 4 },
         "moves": {
           "shot1": {
             "at": 1, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
-            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 16, "wardenDamage": 10
-          },
-          "shot2": {
-            "at": 2, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
-            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 16, "wardenDamage": 10
+            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 9.5, "windup": 0.16, "recovery": 0.45,
+            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 34, "wardenDamage": 12
           },
           "pierce": {
-            "at": 3, "name": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
-            "damage": 44, "wardenDamage": 27, "length": 26, "width": 1.4, "perBodyPct": 0.2, "cooldown": 0.75, "range": 10,
+            "at": 2, "name": "Big Bolt", "short": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
+            "damage": 60, "wardenDamage": 31, "length": 26, "width": 1.4, "cooldown": 0.75, "range": 10,
             "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
           }
         }
@@ -592,9 +588,9 @@
       "ultimate": {
         "id": "perfectShot", "name": "The Perfect Shot", "short": "Perfect Shot", "icon": "perfectShot", "color": "#fff0b8",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "2H_Ranged_Shoot", "clipSpeed": 1,
-        "sound": "ultimate", "share": { "foe": 2.1, "tough": 0.6, "boss": 0.24 }, "first": 1.4, "count": 1, "front": true,
+        "sound": "ultimate", "share": { "foe": 0.7, "tough": 0.6, "boss": 0.32 }, "first": 1.4, "count": 1, "front": true,
         "again": { "after": 1.2, "pct": 0.5 },
-        "description": "Everything goes silent. One arrow of light as wide as the room flies through everyone in front of you, turns around, and comes back through everyone else as well. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+        "description": "Everything goes silent. One arrow of light as wide as the room flies through everyone in front of you, turns around, and comes back through everyone else as well. Ordinary enemies lose {share.foe%} of their health, big ones {share.tough%}, and bosses {share.boss%}."
       },
       "skills": [
         {
@@ -618,22 +614,22 @@
           ]
         },
         {
-          "id": "keep_away", "name": "Keep Away", "icon": "keepAway", "row": 0,
-          "text": "Every quick shot hits {keepAway.harderPct%} harder, and pushes your enemy back by {keepAway.push} metres. Bosses are too heavy.",
+          "id": "hop_back", "name": "Hop Back", "icon": "hopBack", "row": 0, "onlyWith": [],
+          "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
           "levels": [
-            { "passives": { "keepAway": { "push": 1.2, "harderPct": 0.1 } } },
-            { "passives": { "keepAway": { "push": 1.4, "harderPct": 0.21 } } }
+            { "passives": { "hopBack": { "meters": 3, "times": 1.5, "steps": 1 } } },
+            { "passives": { "hopBack": { "meters": 3.5, "times": 2.2 } } }
           ],
           "versions": [
             {
-              "id": "get_out", "name": "Get Out",
-              "text": "Every quick shot hits {keepAway.harderPct%} harder, and throws your enemy back by {keepAway.push} metres. Bosses are too heavy.",
-              "levels": [{ "passives": { "keepAway": { "push": 4, "harderPct": 0.38 } } }]
+              "id": "parting_shot", "name": "Parting Shot",
+              "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
+              "levels": [{ "passives": { "hopBack": { "times": 5 } } }]
             },
             {
-              "id": "in_the_knee", "name": "In the Knee",
-              "text": "Every quick shot hits {keepAway.harderPct%} harder, pushes your enemy back by {keepAway.push} metres, and they limp for {keepAway.slowSeconds} seconds. Bosses are too heavy to push, but they limp, too.",
-              "levels": [{ "passives": { "keepAway": { "slowSeconds": 3, "harderPct": 0.32 } } }]
+              "id": "head_start", "name": "Head Start",
+              "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
+              "levels": [{ "passives": { "hopBack": { "steps": 2 } } }]
             }
           ]
         },
@@ -660,7 +656,7 @@
         {
           "id": "far_away", "name": "Far Away", "icon": "farAway", "row": 1,
           "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
-          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 8 } } }, { "passives": { "farAway": { "pct": 0.29 } } }],
+          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 9 } } }, { "passives": { "farAway": { "pct": 0.29 } } }],
           "versions": [
             {
               "id": "eagle_eye", "name": "Eagle Eye",
@@ -670,13 +666,13 @@
             {
               "id": "hawk", "name": "Out of Sight",
               "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
-              "levels": [{ "passives": { "farAway": { "pct": 0.5, "at": 9 } } }]
+              "levels": [{ "passives": { "farAway": { "pct": 0.5, "at": 10 } } }]
             }
           ]
         },
         {
           "id": "giant_crossbow", "name": "Giant Crossbow", "icon": "giantCrossbow", "row": 1,
-          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt through the whole room, for {moves.pierce.damage} damage. Ready again after {skill3.cooldown} seconds.",
+          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {moves.pierce.damage} damage. A Sniper opens the weak spot a step with each, and nothing closes it. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
@@ -692,94 +688,66 @@
           "versions": [
             {
               "id": "all_day", "name": "All Day Long",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt through the whole room, for {moves.pierce.damage} damage.",
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {moves.pierce.damage} damage. A Sniper opens the weak spot a step with each, and nothing closes it.",
               "levels": [{ "abilities": { "skill3": { "seconds": 9 } } }]
             },
             {
               "id": "three_strings", "name": "Three Strings",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts through the whole room, for {moves.pierce.damage} damage each.",
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts, for {moves.pierce.damage} damage each. A Sniper opens the weak spot a step with each press, and nothing closes it.",
               "levels": [{ "abilities": { "skill3": { "bolts": 3, "spreadDegrees": 9 } } }]
             }
           ]
         },
         {
-          "id": "two_at_once", "name": "Two at Once", "icon": "twoAtOnce", "row": 1, "onlyWith": [],
-          "text": "Every quick shot is {moves.shot1.splits} bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
+          "id": "hold_still", "name": "Hold Still", "icon": "holdStill", "row": 1, "onlyWith": [],
+          "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}.",
           "levels": [
-            {
-              "style": {
-                "moves": {
-                  "shot1": { "splits": 2, "splitRadius": 10, "damage": 8, "wardenDamage": 5 },
-                  "shot2": { "splits": 2, "splitRadius": 10, "damage": 8, "wardenDamage": 5 }
-                }
-              }
-            },
-            {
-              "style": {
-                "moves": { "shot1": { "damage": 9, "wardenDamage": 6 }, "shot2": { "damage": 9, "wardenDamage": 6 } }
-              }
-            }
+            { "passives": { "holdStill": { "stun": { "seconds": 1.2, "warden": 0.4 } } } },
+            { "passives": { "holdStill": { "stun": { "seconds": 1.8, "warden": 0.6 } } } }
           ],
           "versions": [
             {
-              "id": "four_at_once", "name": "Four at Once",
-              "text": "Every quick shot is {moves.shot1.splits} bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "shot1": { "splits": 4, "damage": 7, "wardenDamage": 4 },
-                      "shot2": { "splits": 4, "damage": 7, "wardenDamage": 4 }
-                    }
-                  }
-                }
-              ]
+              "id": "nailed_down", "name": "Nailed Down",
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}.",
+              "levels": [{ "passives": { "holdStill": { "stun": { "seconds": 3, "warden": 1.1 } } } }]
             },
             {
-              "id": "heavy_pair", "name": "A Heavy Pair",
-              "text": "Every quick shot is {moves.shot1.splits} heavy bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "shot1": { "damage": 13, "wardenDamage": 8 }, "shot2": { "damage": 13, "wardenDamage": 8 }
-                    }
-                  }
-                }
-              ]
+              "id": "bad_moment", "name": "Bad Moment",
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. It also stops whatever they were about to do, even a leap or a charge.",
+              "levels": [{ "passives": { "holdStill": { "breaks": true } } }]
             }
           ]
         },
         {
           "id": "reload", "name": "Reload", "icon": "reload", "row": 2, "onlyWith": [],
-          "text": "After the big bolt comes a second one, even harder: {moves.pierce2.damage} damage.",
+          "text": "After the big bolt comes a second one into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage. It closes only after that.",
           "levels": [
             {
               "style": {
                 "moves": {
                   "pierce2": {
-                    "at": 4, "name": "Second Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                    "color": "#fff0b8", "damage": 37, "wardenDamage": 22, "length": 26, "width": 1.4, "perBodyPct": 0.2,
+                    "at": 4, "name": "Second Bolt", "short": "2nd Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
+                    "color": "#fff0b8", "damage": 18, "wardenDamage": 11, "length": 26, "width": 1.4,
                     "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot",
                     "clipSpeed": 1.1, "sound": "big-bolt"
                   }
                 }
               }
             },
-            { "style": { "moves": { "pierce2": { "damage": 59, "wardenDamage": 35 } } } }
+            { "style": { "moves": { "pierce2": { "damage": 26, "wardenDamage": 13 } } } }
           ],
           "versions": [
             {
               "id": "third_bolt", "name": "One More",
-              "text": "After the big bolt come two more, even harder: {moves.pierce2.damage} damage, and then {moves.pierce3.damage}.",
+              "text": "After the big bolt come two more into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage each. It closes only after that.",
               "levels": [
                 {
                   "style": {
                     "moves": {
                       "pierce3": {
-                        "at": 4.5, "name": "Third Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                        "color": "#fff0b8", "damage": 72, "wardenDamage": 43, "length": 26, "width": 1.4,
-                        "perBodyPct": 0.2, "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55,
+                        "at": 4.5, "name": "Third Bolt", "short": "3rd Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
+                        "color": "#fff0b8", "damage": 26, "wardenDamage": 13, "length": 26, "width": 1.4,
+                        "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55,
                         "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
                       }
                     }
@@ -789,69 +757,48 @@
             },
             {
               "id": "tree_sized", "name": "As Big as a Tree",
-              "text": "After the big bolt comes a second one as big as a tree. It hits everyone on a path {moves.pierce2.width} metres wide for {moves.pierce2.damage} damage.",
-              "levels": [{ "style": { "moves": { "pierce2": { "damage": 99, "wardenDamage": 59, "width": 3.6 } } } }]
+              "text": "After the big bolt comes a second one as big as a tree into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage.",
+              "levels": [{ "style": { "moves": { "pierce2": { "damage": 50, "wardenDamage": 25, "width": 2.4 } } } }]
             }
           ]
         },
         {
-          "id": "exploding_tip", "name": "Exploding Tip", "icon": "explodingTip", "row": 2, "onlyWith": ["giant_crossbow"],
-          "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
+          "id": "open_wound", "name": "Open Wound", "icon": "openWound", "row": 2, "onlyWith": [],
+          "text": "After a big bolt into the weak spot, you hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
           "levels": [
-            { "passives": { "tip": { "damage": 24, "wardenDamage": 14, "radius": 3.5 } } },
-            { "passives": { "tip": { "damage": 41, "wardenDamage": 25 } } }
+            { "passives": { "openWound": { "pct": 0.1, "seconds": 6 } } },
+            { "passives": { "openWound": { "pct": 0.14 } } }
           ],
           "versions": [
             {
-              "id": "barrel_tip", "name": "Twice the Powder",
-              "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
-              "levels": [{ "passives": { "tip": { "damage": 51, "wardenDamage": 31, "radius": 5.5 } } }]
+              "id": "deep_wound", "name": "Deep Wound",
+              "text": "After a big bolt into the weak spot, you hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
+              "levels": [{ "passives": { "openWound": { "pct": 0.22 } } }]
             },
             {
-              "id": "short_and_loud", "name": "Short and Loud",
-              "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage and is stunned for {tip.stun.seconds} second.",
-              "levels": [
-                { "passives": { "tip": { "damage": 63, "wardenDamage": 38, "stun": { "seconds": 0.7, "warden": 0.16 } } } }
-              ]
+              "id": "smell_of_blood", "name": "The Smell of Blood",
+              "text": "After a big bolt into the weak spot, you and your animals hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
+              "levels": [{ "passives": { "openWound": { "pct": 0.18, "wolf": true } } }]
             }
           ]
         },
         {
-          "id": "rain_of_bolts", "name": "Rain of Bolts", "icon": "rainOfBolts", "row": 2, "onlyWith": [],
-          "text": "After the big bolts, it rains bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage.",
+          "id": "trophy_hunter", "name": "Trophy Hunter", "icon": "trophyHunter", "row": 2, "onlyWith": ["giant_crossbow"],
+          "text": "Every big bolt hits bosses and champions {trophy.pct%} harder.",
           "levels": [
-            {
-              "style": {
-                "moves": {
-                  "rain": {
-                    "at": 6, "name": "Rain of Bolts", "short": "Rain", "kind": "rain", "family": "shot",
-                    "icon": "rainOfBolts", "color": "#f0e2c4", "damage": 12, "wardenDamage": 7, "count": 3, "every": 0.28,
-                    "cooldown": 0.9, "range": 10, "windup": 0.28, "recovery": 0.55, "clip": "2H_Ranged_Shoot",
-                    "clipSpeed": 1.2, "sound": "rain"
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "rain": { "damage": 19, "wardenDamage": 11 } } } }
+            { "passives": { "trophy": { "pct": 0.1 } } },
+            { "passives": { "trophy": { "pct": 0.18 } } }
           ],
           "versions": [
             {
-              "id": "cloudburst", "name": "Cloudburst",
-              "text": "After the big bolts, it pours bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage.",
-              "levels": [
-                { "style": { "moves": { "rain": { "count": 6, "damage": 16, "wardenDamage": 10, "every": 0.2 } } } }
-              ]
+              "id": "place_on_the_wall", "name": "A Place on the Wall",
+              "text": "Every big bolt hits bosses and champions {trophy.pct%} harder.",
+              "levels": [{ "passives": { "trophy": { "pct": 0.24 } } }]
             },
             {
-              "id": "nailed_down", "name": "Nailed Down",
-              "text": "After the big bolts, it rains bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage and nailed to the floor for {moves.rain.pin.seconds} seconds.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": { "rain": { "damage": 24, "wardenDamage": 14, "pin": { "seconds": 1.1, "warden": 0.2 } } }
-                  }
-                }
-              ]
+              "id": "last_shot", "name": "The Last Shot",
+              "text": "Every big bolt hits bosses and champions {trophy.pct%} harder, and {trophy.lowPct%} harder once they have less than {trophy.below%} of their health.",
+              "levels": [{ "passives": { "trophy": { "pct": 0.2, "below": 0.33, "lowPct": 0.5 } } }]
             }
           ]
         }

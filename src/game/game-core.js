@@ -1107,11 +1107,11 @@ export function createGameCore({
   // What someone in a fight has in view. They look several times a second, and copying
   // everything in describe() each time would take longer than the fight.
   function describeFight(roomId = state.currentRoomId) {
-    const { animal, prey, rampage } = state.combat;
+    const { aimId, animal, prey, rampage } = state.combat;
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { animal, prey, rampage: rampage && { hits: { ...rampage.hits } } },
+      effects: { aimId, animal, prey, rampage: rampage && { hits: { ...rampage.hits } } },
       threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
       standing: state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId)
         .map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })),

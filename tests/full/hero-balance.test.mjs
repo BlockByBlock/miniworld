@@ -32,9 +32,10 @@ test('on standard only an expert way to fight can lose, and each is good at its 
 
   const count = Object.keys(roles).length;
   const isAmong = (name, field, most) => assert.ok(roles[name][field] <= most, `${name} is number ${roles[name][field]} in ${field}, not among the first ${most}`);
-  for (const name of ['Time', 'Duelist']) isAmong(name, 'bossPlace', 4);
+  for (const name of ['Time', 'Duelist', 'Sniper']) isAmong(name, 'bossPlace', 4);
   for (const name of ['Aqua Master', 'Fire', 'Earthshaker']) isAmong(name, 'crowdPlace', 5);
   assert.ok(roles.Duelist.crowdPlace > count - 4, 'the Duelist is slow against a crowd');
+  assert.ok(roles.Sniper.crowdPlace > count / 3, 'the Sniper is no good against a crowd');
   assert.equal(roles.Blood.hurtPlace, count, 'nobody bleeds like Blood');
   for (const name of EASY) {
     isAmong(name, 'hurtPlace', 7);

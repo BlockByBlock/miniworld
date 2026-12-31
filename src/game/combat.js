@@ -62,7 +62,7 @@ const DRAW_STOPS = 2;
 const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
-  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain',
+  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt',
 ]);
 
 // Bosses and champions shrug off part of what stops anyone else.
@@ -204,6 +204,8 @@ export function createCombat({
       stun,
       expose,
       anger,
+      breakAttack,
+      makeReady: (slot) => makeReady(slot),
       healHero,
       trickle,
       breakShield,
@@ -766,6 +768,14 @@ export function createCombat({
     if (!attack || (attack.kind !== 'melee' && !isInterruptibleAttack(attack))) return;
     enemy.pendingEnemyAttack = null;
     if (isInterruptibleAttack(attack)) emit('interrupted', { enemy, attack, slot });
+  }
+
+  // Whatever it was up to, even in the middle of a leap or a charge.
+  function breakAttack(enemy) {
+    const attack = enemy.pendingEnemyAttack;
+    if (!attack) return;
+    enemy.pendingEnemyAttack = null;
+    if (attack.kind === 'cast') emit('interrupted', { enemy, attack, slot: 'attack' });
   }
 
   // A shield takes the blow for whoever holds it. Whatever interrupts breaks it at once.
@@ -1515,6 +1525,7 @@ export function createCombat({
     form: ultimate.form,
     // How full the shield of a Bastion is.
     filledShield: styles.filledShield,
+    aimShare: styles.aimShare,
     leaveBehind,
     hurt,
     hurtFoe,

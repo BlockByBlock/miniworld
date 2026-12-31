@@ -170,8 +170,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
       }
     }
   }
-  // These take an ultimate, many kills, luck, a boss, or somebody who is hurt.
-  const rare = ['awed', 'axes-out', 'blinded', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended'];
+  // These take an ultimate, many kills, luck, a boss, or somebody who is hurt or in the way.
+  const rare = ['awed', 'axes-out', 'blinded', 'bolt-blocked', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended'];
   assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 

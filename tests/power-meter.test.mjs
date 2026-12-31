@@ -14,7 +14,7 @@ test('only those who build something up have a bar, and each has a kind of its o
   const kinds = Object.entries(roster).filter(([, { forms }]) => !forms)
     .flatMap(([heroId, { tree }]) => tree.map(({ name }) => [name, shown(inBranch(heroId, name))?.kind]))
     .filter(([, kind]) => kind);
-  assert.deepEqual(Object.fromEntries(kinds), { Bastion: 'force', Paladin: 'light', Time: 'memory', Earthshaker: 'tremor', 'Aqua Master': 'charge' });
+  assert.deepEqual(Object.fromEntries(kinds), { Bastion: 'force', Paladin: 'light', Time: 'memory', Earthshaker: 'tremor', Sniper: 'aim', 'Aqua Master': 'charge' });
 });
 
 test('it says how much there is, when it is full, and when it costs something', () => {
@@ -31,6 +31,12 @@ test('it says how much there is, when it is full, and when it costs something', 
 
   const tremor = shown(inBranch('berserker', 'Earthshaker'), { tremor: 5 });
   assert.deepEqual([tremor.value, tremor.steps, tremor.isFull], ['×5', 5, true]);
+
+  const sniper = inBranch('beastmaster', 'Sniper');
+  const { steps } = sniper.kit.style.aim;
+  assert.deepEqual([shown(sniper, { aim: 2 }).value, shown(sniper, { aim: 2 }).isFull], [`2 / ${steps}`, false]);
+  assert.ok(shown(sniper, { aim: 0, spent: 1 }).isFull, 'open until the last bolt');
+  Object.assign(sniper.state.combat, { spent: 0 });
 
   const charge = shown(inBranch('beastmaster', 'Aqua Master'), { charges: 3 });
   assert.match(charge.note, /^You take \+\d+%$/);

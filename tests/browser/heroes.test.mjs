@@ -390,8 +390,35 @@ test('a Bastion bashes until the shield is full, and then slams with all of it',
     }
     assert.equal(await move(), 'Bash');
     assert.ok(await full() < 100, 'and all of it is spent');
-    // Only the slam makes them angry.
-    assert.match(await page.locator('#target-status').textContent(), /ANGRY/);
+    // Only the slam makes them angry. It may have been the end of the one it was meant for.
+    const moods = [];
+    for (const { id, dead, awake } of (await game.view()).enemies) {
+      if (dead || !awake) continue;
+      await page.evaluate((wanted) => window.__cryptTest.selectEnemyById(wanted), id);
+      await game.frames(1);
+      moods.push(await page.locator('#target-status').textContent());
+    }
+    assert.match(moods.join(), /ANGRY/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('a Sniper opens a weak spot with five shots, and then comes the big bolt', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=beastmaster&branch=Sniper&ultimate=none`);
+    await game.frames(2);
+    const move = () => page.locator('[data-ability="attack"] small').textContent();
+    const meter = () => page.locator('#power-meter .power-value').textContent();
+    assert.equal(await meter(), '0 / 5');
+    assert.equal(await page.locator('#move-pips i').count(), 0, 'the bar says it all');
+    // Somebody may fall before the last shot, and then it starts over with the next one.
+    let most = 0;
+    for (let press = 0; press < 60 && await move() !== 'Big Bolt'; press += 1) {
+      await page.keyboard.press('1');
+      await game.frames(6);
+      most = Math.max(most, Number.parseInt(await meter(), 10));
+    }
+    assert.deepEqual([await move(), await meter(), most], ['Big Bolt', '5 / 5', 5]);
     assert.deepEqual((await game.view()).windowRuntimeErrors, []);
   });
 });

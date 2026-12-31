@@ -235,7 +235,11 @@ export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
     const { player, standing } = view;
     if (!standing.some(({ calledBy }) => !calledBy)) return true;
     const distanceTo = (enemy) => Math.hypot(enemy.x - player.x, enemy.z - player.z);
-    const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
+    // Whoever is nearest, but a Sniper stays with the enemy whose weak spot is open,
+    // as long as they can reach it.
+    const { aimId } = view.effects;
+    const farness = (enemy) => (enemy.id === aimId && distanceTo(enemy) <= kit.abilities.attack.range ? 0 : distanceTo(enemy));
+    const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => farness(first) - farness(second));
 
     const away = dodge(player, view.threats, { speed: WORLD_DATA.player.speed, canStand: core.canStand });
     if (away) {

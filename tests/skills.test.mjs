@@ -1571,9 +1571,8 @@ test('Beastmaster: three ways to hunt, and the first skill decides', () => {
   assert.equal(chain(), 'Shot, Shot, Heavy Bolt');
   assert.equal(chain('second_wolf'), 'Shot, Shot, Howl');
   assert.equal(chain('stun_ray'), 'Shot, Shot, Shark Bite');
-  assert.equal(chain('headshot'), 'Quick Shot, Quick Shot, Big Bolt');
-  const longest = (...ids) => arena(hunter(...ids), []).kit.chain.length;
-  assert.equal(longest(...upTo('beastmaster', 'reload.third_bolt').learned, 'rain_of_bolts'), 6);
+  assert.equal(chain('headshot'), 'Quick Shot, Big Bolt');
+  assert.equal(arena(upTo('beastmaster', 'reload.third_bolt'), []).kit.chain.length, 4);
 });
 
 test('Beastmaster, Pack Leader: the howl drives the animals wild, and they bite faster', () => {
@@ -2019,17 +2018,75 @@ test('Beastmaster, Aqua Master: after so many attacks a trident falls out of the
   assert.ok(lost(away) > 0 && away.stunTimer > 0);
 });
 
-test('Beastmaster, Sniper: the big bolt goes through everyone, harder with every body', () => {
-  const row = [tank(0, 3), tank(0, 7), tank(0, 15), tank(5, 7)];
-  const fight = alone(hunter('headshot'), row);
-  fight.state.combat.step = 2;
-  swing(fight, row[1], 1);
+// Quick shots at this one until its weak spot is wide open.
+const openUp = (fight, target) => swing(fight, target, fight.kit.style.aim.steps - fight.state.combat.aim);
+const sniperIds = (fight) => movesOf(fight).join(' ');
+
+test('Beastmaster, Sniper: five quick shots open a weak spot, and one big bolt goes into it', () => {
+  const [boss, other] = [tank(0, 6), tank(5, 6)];
+  const fight = alone(hunter('headshot'), [boss, other]);
+  const { steps, times } = fight.kit.style.aim;
+  const { damage } = moveOf(fight, 'pierce');
+  openUp(fight, boss);
+  assert.equal(fight.state.combat.aim, steps);
   fight.pass(1);
-  const { damage, perBodyPct } = moveOf(fight, 'pierce');
-  [1, 1 + perBodyPct, 1 + perBodyPct * 2, 0].forEach((times, index) => near(lost(row[index]), damage * times));
-  const [target] = row;
-  const guarded = arena(hunter('headshot'), row);
-  assert.equal(guarded.combat.victimsFor(target).includes('hero'), false, 'the wolf stands guard');
+  const before = lost(boss);
+  swing(fight, boss, 1);
+  fight.pass(1);
+  near(lost(boss) - before, damage * times);
+  assert.equal(sniperIds(fight), [...Array(steps).fill('shot1'), 'pierce'].join(' '));
+  assert.deepEqual([fight.state.combat.aim, lost(other)], [0, 0], 'it starts over, and nobody else was hit');
+
+  // Only one enemy can have it.
+  swing(fight, boss, 3);
+  swing(fight, other, 1);
+  assert.deepEqual([fight.state.combat.aim, fight.state.combat.aimId], [1, other.id]);
+  // Neither waiting nor walking closes it, but a blow does, by one step.
+  swing(fight, other, 2);
+  fight.hero.x = 3;
+  fight.pass(9);
+  assert.equal(fight.state.combat.aim, 3);
+  fight.combat.hurt('hero', 5);
+  assert.equal(fight.state.combat.aim, 2);
+  // A bolt at somebody else is an ordinary one, and closes it.
+  openUp(fight, other);
+  const had = lost(boss);
+  swing(fight, boss, 1);
+  fight.pass(1);
+  near(lost(boss) - had, damage);
+  assert.equal(fight.state.combat.aim, 0);
+  // It goes with whoever has it.
+  openUp(fight, other);
+  other.dead = true;
+  fight.pass(0.1);
+  assert.deepEqual([fight.state.combat.aimId, fight.kit.chain[0].id], [null, fight.combat.abilityFor('attack').id]);
+  const close = tank(0, 3);
+  const guarded = arena(hunter('headshot'), [close]);
+  assert.equal(guarded.combat.victimsFor(close).includes('hero'), false, 'the wolf stands guard');
+});
+
+test('Beastmaster, Sniper: whoever is in the way stops the big bolt, and the weak spot stays open', () => {
+  const [boss, small] = [tank(0, 9), tank(9, 3)];
+  const fight = alone(hunter('headshot'), [boss, small]);
+  openUp(fight, boss);
+  fight.pass(1);
+  const before = lost(boss);
+  Object.assign(small, { x: 0, z: 3 });
+  assert.equal(fight.use('attack', boss), 'used');
+  assert.equal(fight.use('attack', boss), 'used', 'the next one goes at once');
+  fight.pass(1);
+  near(lost(small), moveOf(fight, 'pierce').damage * 2);
+  assert.deepEqual([lost(boss), fight.state.combat.aim, fight.count('bolt-blocked')], [before, fight.kit.style.aim.steps, 2]);
+  small.x = 9;
+  swing(fight, boss, 1);
+  fight.pass(1);
+  assert.ok(lost(boss) > before && fight.state.combat.aim === 0);
+  // A blow while the hero already draws the big bolt does not take it back.
+  openUp(fight, boss);
+  fight.combat.begin('attack');
+  fight.combat.hurt('hero', 5);
+  fight.combat.release('attack', boss);
+  assert.equal(movesOf(fight).at(-1), 'pierce');
 });
 
 test('Beastmaster, Sniper: heads, distance, and steady hands', () => {
@@ -2037,7 +2094,7 @@ test('Beastmaster, Sniper: heads, distance, and steady hands', () => {
   const head = alone(hunter('headshot'), [enemy]);
   const { chance, times } = head.kit.passives.headshot;
   const shots = Array.from({ length: Math.round(1 / chance) * 2 }, () => {
-    head.state.combat.step = 0;
+    head.state.combat.aim = 0;
     return press(head, enemy);
   });
   const best = Math.max(...shots);
@@ -2045,28 +2102,20 @@ test('Beastmaster, Sniper: heads, distance, and steady hands', () => {
   assert.equal(shots.filter((amount) => amount === best).length, 2);
   assert.ok(enemy.stunTimer > 0);
 
-  const [pushed, boss] = [tank(0, 3), tank(0, 3, { boss: true })];
-  const away = alone(hunter(...three('keep_away', 'in_the_knee')), [pushed, boss]);
-  swing(away, pushed, 1);
-  near(pushed.z * 10, 30 + away.kit.passives.keepAway.push * 10);
-  away.state.combat.step = 0;
-  swing(away, boss, 1);
-  assert.deepEqual([boss.z, boss.slowTimer > 0], [3, true]);
-
   const [far, close] = [tank(0, 8), tank(0, 0.8)];
   const eye = alone(upTo('beastmaster', 'far_away'), [far, close]);
-  const { farAway: { pct, at }, keepAway } = eye.kit.passives;
+  const { farAway: { pct, at } } = eye.kit.passives;
   const { damage } = eye.kit.chain[0];
-  const always = 1 + (keepAway?.harderPct ?? 0);
-  const calmly = (fight, enemy) => {
+  const calmly = (fight, target) => {
     // None of these goes through the head.
-    Object.assign(fight.state.combat, { step: 0, shots: 0 });
-    return press(fight, enemy);
+    Object.assign(fight.state.combat, { aim: 0, shots: 0 });
+    return press(fight, target);
   };
-  near(calmly(eye, far), damage * (always + pct * Math.min(1, 8 / at)));
-  near(calmly(eye, close), damage * (always + pct * (0.8 / at)));
-  const eagle = arena(upTo('beastmaster', 'far_away.eagle_eye'), [tank(0, 11)]);
-  assert.equal(eagle.use('attack', tank(0, 11)), 'used', 'farther than any other');
+  near(calmly(eye, far), damage * (1 + pct * Math.min(1, 8 / at)));
+  near(calmly(eye, close), damage * (1 + pct * (0.8 / at)));
+  const { range } = eye.kit.chain[0];
+  const eagle = arena(upTo('beastmaster', 'far_away.eagle_eye'), [tank(0, range + 3)]);
+  assert.equal(eagle.use('attack', tank(0, range + 3)), 'used', 'farther than any other');
 
   const target = tank(0, 5);
   // Strong enough that no part of a point is rounded away.
@@ -2082,69 +2131,129 @@ test('Beastmaster, Sniper: heads, distance, and steady hands', () => {
   near(calmly(still, target), hits[0], 'a step, and it starts over');
 });
 
-test('Beastmaster, Sniper: two at once, a second bolt, a tip that blows up, and rain', () => {
-  const pair = [tank(0, 5), tank(4, 5)];
-  const two = alone(upTo('beastmaster', 'two_at_once'), pair);
-  swing(two, pair[0], 1);
-  assert.ok(pair.every((enemy) => lost(enemy) > 0));
+test('Beastmaster, Sniper: a leap back after the big bolt, with one more shot', () => {
+  const boss = tank(0, 3, { awake: true });
+  const hop = alone(hunter(...three('hop_back', 'head_start'), 'steady_hands'), [boss]);
+  const { meters, steps } = hop.kit.passives.hopBack;
+  hop.pass(0.1);
+  openUp(hop, boss);
+  swing(hop, boss, 1);
+  const { steady } = hop.state.combat;
+  hop.pass(0.5);
+  about(-hop.hero.z, meters);
+  assert.deepEqual([hop.count('back-shot'), hop.state.combat.aim], [1, steps]);
+  assert.equal(hop.state.combat.steady, steady, 'a leap is not a step');
 
-  const ids = arena(upTo('beastmaster', 'reload.third_bolt'), []).kit.chain.map(({ id }) => id);
-  assert.deepEqual(ids, ['shot1', 'shot2', 'pierce', 'pierce2', 'pierce3']);
+  // Never farther than the next shot reaches.
+  const distant = tank(0, hop.kit.chain[0].range * 0.8);
+  const edge = alone(hunter(...three('hop_back', 'parting_shot')), [distant]);
+  openUp(edge, distant);
+  swing(edge, distant, 1);
+  edge.pass(0.5);
+  assert.ok(edge.hero.z <= 0 && edge.hero.z > -0.7 && edge.hero.z < -0.2);
+  swing(edge, distant, 1);
 
-  const [hit, beside, elsewhere] = [tank(0, 5), tank(2.5, 6), tank(-9, 5)];
-  const tip = alone(upTo('beastmaster', 'exploding_tip'), [hit, beside, elsewhere]);
-  tip.state.combat.step = 2;
-  swing(tip, hit, 1);
-  tip.pass(0.6);
-  near(lost(beside), tip.kit.passives.tip.damage);
-  assert.equal(lost(elsewhere), 0);
-  const sniper = [...upTo('beastmaster', 'exploding_tip').learned.slice(0, -1), 'giant_crossbow', 'exploding_tip'];
-  for (const [index, name] of ['Pack Leader', 'Aqua Master'].entries()) {
-    const [first, next] = [tank(0, 5), tank(2.5, 6)];
-    const { tree } = heroes.roster.beastmaster;
-    const most = tree[index].skills.slice(0, 6).flatMap(({ id }) => [id, id]);
-    const other = alone({ heroId: 'beastmaster', learned: normalizeLearned(heroes.roster.beastmaster, [...most, ...sniper]) }, [first, next]);
-    assert.equal(tree[index].name, name);
-    assert.equal(other.kit.style.name, tree[index].style.name);
-    assert.equal(other.use('skill3', first), 'used');
-    swing(other, first, 1);
-    other.pass(0.6);
-    assert.equal(other.count('tip-bursts'), 1, `whichever branch leads: ${name}`);
-    assert.ok(lost(next) > 0);
+  // When the bolt was the end of them, the shot is for somebody else.
+  const [first, next] = [tank(0, 5, { hp: 1e6 }), tank(4, 5, { awake: true })];
+  const on = alone(hunter(...three('hop_back', 'parting_shot')), [first, next]);
+  openUp(on, first);
+  on.pass(0.5);
+  first.hp = 1;
+  swing(on, first, 1);
+  on.pass(1);
+  assert.deepEqual([first.dead, on.state.combat.aimId], [true, next.id]);
+  assert.ok(lost(next) > 0);
+});
+
+test('Beastmaster, Sniper: what a big bolt leaves in the weak spot', () => {
+  // Shoots a big bolt into it, and says how hard that was.
+  const finish = (fight, target) => {
+    openUp(fight, target);
+    fight.pass(1);
+    const before = lost(target);
+    swing(fight, target, 1);
+    fight.pass(0.2);
+    return lost(target) - before;
+  };
+  const [enemy, boss] = [tank(0, 6), tank(0, 6, { boss: true })];
+  const still = (id, target) => {
+    const fight = alone(upTo('beastmaster', `hold_still.${id}`), [target]);
+    openUp(fight, target);
+    target.pendingEnemyAttack = { kind: 'cast', label: 'LEAP', interruptible: false, move: {}, shapes: [] };
+    swing(fight, target, 1);
+    fight.pass(0.2);
+    return target;
+  };
+  assert.ok(still('nailed_down', enemy).stunTimer > still('nailed_down', boss).stunTimer && boss.stunTimer > 0);
+  assert.ok(boss.pendingEnemyAttack, 'a leap goes on');
+  assert.equal(still('bad_moment', boss).pendingEnemyAttack, null);
+
+  const [hurt, calm] = [tank(0, 6), tank(3, 6)];
+  const wound = alone({ ...upTo('beastmaster', 'open_wound.smell_of_blood'), level: 30 }, [hurt, calm]);
+  finish(wound, hurt);
+  wound.pass(1);
+  const { pct, seconds } = wound.kit.passives.openWound;
+  const claw = (target) => {
+    const before = lost(target);
+    // Neither goes through the head.
+    wound.state.combat.shots = 0;
+    swing(wound, target, 1);
+    wound.pass(0.5);
+    return lost(target) - before;
+  };
+  about(claw(hurt) / claw(calm), 1 + pct);
+  wound.pass(seconds);
+  about(claw(hurt) / claw(calm), 1);
+
+  const ox = tank(0, 6);
+  const plain = alone(upTo('beastmaster', 'trophy_hunter.last_shot'), [ox]);
+  const { trophy: { pct: most, below, lowPct } } = plain.kit.passives;
+  const { damage, wardenDamage } = moveOf(plain, 'pierce');
+  const ordinary = finish(plain, ox) / damage;
+  for (const [share, harder] of [[1, most], [below * 0.9, lowPct]]) {
+    const prey = tank(0, 6, { boss: true });
+    prey.hp = prey.maxHp * share;
+    const hunt = alone(upTo('beastmaster', 'trophy_hunter.last_shot'), [prey]);
+    about(finish(hunt, prey) / wardenDamage, ordinary * (1 + harder), `with ${share} left`);
   }
+});
 
-  const crowd = [tank(0, 5), tank(9, 5), tank(-9, -5)];
-  const firstRow = ['headshot', 'headshot', 'keep_away', 'keep_away', 'steady_hands', 'steady_hands'];
-  const rain = alone(hunter(...firstRow, 'two_at_once', ...three('rain_of_bolts', 'nailed_down')), crowd);
-  rain.state.combat.step = rain.kit.chain.findIndex(({ id }) => id === 'rain');
-  swing(rain, crowd[0], 1);
-  rain.pass(1.4);
-  const { count, damage } = moveOf(rain, 'rain');
-  assert.equal(rain.count('rain-falls'), count);
-  for (const enemy of crowd) {
-    near(lost(enemy) / count, damage);
-    assert.ok(enemy.rootTimer > 0);
-  }
+test('Beastmaster, Sniper: a second bolt goes into the same weak spot', () => {
+  const boss = tank(0, 6, { boss: true });
+  const fight = alone(upTo('beastmaster', 'reload.third_bolt'), [boss]);
+  assert.deepEqual(fight.kit.chain.map(({ id }) => id), ['shot1', 'pierce', 'pierce2', 'pierce3']);
+  openUp(fight, boss);
+  swing(fight, boss, 1);
+  fight.combat.hurt('hero', 5);
+  swing(fight, boss, 2);
+  fight.pass(1);
+  assert.deepEqual(movesOf(fight).slice(-3), ['pierce', 'pierce2', 'pierce3'], 'no blow comes in between');
+  assert.ok(fight.events.filter(({ type }) => type === 'bolt-lands').every(({ isWeak }) => isWeak));
+  assert.equal(movesOf(fight).filter((id) => id === 'pierce').length, 1);
+  swing(fight, boss, 1);
+  assert.equal(movesOf(fight).at(-1), 'shot1');
 });
 
 test('Beastmaster, Sniper: every press is a big bolt while the giant crossbow stands', () => {
   const enemy = tank(0, 6);
   const fight = alone(upTo('beastmaster', 'giant_crossbow'), [enemy]);
   swing(fight, enemy, 1);
-  const { step } = fight.state.combat;
   assert.equal(fight.use('skill3'), 'used');
+  swing(fight, enemy, 2);
+  fight.combat.hurt('hero', 5);
+  assert.equal(fight.state.combat.aim, 3, 'each opens the weak spot, and nothing closes it');
   swing(fight, enemy, 3);
-  assert.deepEqual(movesOf(fight).slice(-3), ['pierce', 'pierce', 'pierce']);
-  assert.equal(fight.state.combat.step, step, 'the chain waits');
+  assert.deepEqual(movesOf(fight).slice(-5), Array(5).fill('pierce'));
+  assert.ok(fight.events.filter(({ type }) => type === 'big-bolt').every(({ isWeak }) => !isWeak));
   fight.pass(fight.kit.abilities.skill3.seconds + 0.1);
   swing(fight, enemy, 1);
-  assert.notEqual(movesOf(fight).at(-1), 'pierce', 'it is gone');
+  assert.equal(fight.events.filter(({ type }) => type === 'big-bolt').at(-1).isWeak, true, 'one last bolt right into it');
 
   // Whoever fights in another way can use it, too.
   const pack = alone(besides('beastmaster', 'second_wolf', 'giant_crossbow'), [enemy]);
   pack.use('skill3');
   swing(pack, enemy, 1);
-  assert.deepEqual([pack.kit.style.name, movesOf(pack).at(-1)], ['Pack Leader', 'pierce']);
+  assert.deepEqual([pack.kit.style.name, movesOf(pack).at(-1), pack.state.combat.aimId], ['Pack Leader', 'pierce', null]);
 
   const strings = alone(upTo('beastmaster', 'giant_crossbow.three_strings'), [tank(0, 6), tank(1.1, 6)]);
   strings.use('skill3');

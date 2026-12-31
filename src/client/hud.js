@@ -114,6 +114,7 @@ function statusChips(enemy) {
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
   if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
+  if (enemy.woundTimer > 0) chips.push(`<span class="status-chip is-danger">WOUND ${enemy.woundTimer.toFixed(1)}s</span>`);
   if (enemy.impaled) chips.push('<span class="status-chip is-danger">IMPALED</span>');
   if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
   return [...counted, ...chips];
@@ -199,8 +200,8 @@ export function buildChain(slot) {
   shownMove = null;
   // These may come in between, whether they are among the others or not.
   chainIcons = [...chain, ...[perfect, pierce, shred, giantSlam].filter((move) => move && !chain.includes(move))];
-  // The moves of a Bastion follow the shield, and its bar already says when the slam comes.
-  movePips.replaceChildren(...(kit.style.shield ? [] : chain).map(() => document.createElement('i')));
+  // A Bastion's moves follow the shield and a Sniper's the weak spot, and the bar says it all.
+  movePips.replaceChildren(...(kit.style.shield || kit.style.aim ? [] : chain).map(() => document.createElement('i')));
   slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
 }
 

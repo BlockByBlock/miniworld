@@ -1,7 +1,7 @@
-import { FACING, TILE } from './spell-fx.js';
+import { TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
-  TAU, ahead, alongLine, at, random, spotIn, turnOf,
+  TAU, ahead, alongLine, at, random, turnOf,
 } from './spell-strokes.js';
 
 // What the skills of a Beastmaster look like, keyed like the other effects by an
@@ -16,10 +16,12 @@ const DUST = 0x9d8f7c;
 const GHOST = 0xb8ffdc;
 const DEEP_GHOST = 0x178a5c;
 const CHEST = 1.1;
+// Where the weak spot of an enemy is, as a share of its height.
+const SPOT_HEIGHT = 0.62;
 
 export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
   const {
-    times, ring, floorGlow, flare, sparks, motes, smoke, flames, rocks, scorch, sigil, underfoot, shockwave, burst, gather, streak, fallingArrow,
+    times, ring, floorGlow, flare, sparks, motes, smoke, rocks, sigil, underfoot, shockwave, burst, gather, streak,
   } = strokes;
 
   const quick = (color, count = 6) => (hero, hand, windup) => gather(hand, windup, color, { count, reach: 0.9, tile: TILE.star });
@@ -30,7 +32,6 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
     alpha: (hero, hand, windup) => gather(at(hero, 1.4), windup, GOLD, { count: 14, reach: 1.8, tile: TILE.star }),
     bigBolt: quick(GOLD, 12),
     giantCrossbow: (hero, hand, windup) => gather(at(hero, 1.4), windup, GOLD, { count: 14, reach: 1.8, tile: TILE.star }),
-    rainOfBolts: (hero, hand, windup) => gather(at(hero, 1.8), windup, GOLD, { count: 14, reach: 1.4, tile: TILE.star }),
   };
 
   const RELEASES = {
@@ -50,15 +51,6 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       smoke(at(front, 0.1), 7, DUST, { size: 1.3, push: 3.2, alpha: 0.32, delay });
       sparks(at(front, 0.3), 14, GOLD, { speed: 6, lift: 5, delay });
       flash(at(front, 1), GOLD, 1.2);
-    },
-    // Straight up, and they come down on everybody.
-    rainOfBolts({ hero, yaw }) {
-      const hand = ahead(hero, yaw, 0.4, 1.7);
-      flare(hand, 2, PALE, { tile: TILE.burst, life: 0.18 });
-      times(9, () => sprite({
-        tile: TILE.streak, facing: FACING.travel, x: hand.x, y: hand.y, z: hand.z, vx: random(-4, 4), vy: random(26, 34), vz: random(-4, 4),
-        delay: random(0, 0.08), life: 0.3, size: 0.24, end: 0.16, stretch: 7, color: PALE, fade: GOLD,
-      }));
     },
   };
 
@@ -140,21 +132,7 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
 
     // --- shots ---
 
-    // Black powder: fire first, and a dark cloud after it.
-    powderBurst(position, radius) {
-      const body = at(position, 0.8);
-      flare(body, radius * 0.9, 0xfff0d0, { tile: TILE.burst, life: 0.16 });
-      burst(body, radius * 0.55, 0xffe0a0, 0xe05a14, { life: 0.34, additive: 0.8, thickness: 1 });
-      burst(body, radius * 0.8, 0xff9a40, 0x4a1a10, { life: 0.55, from: 0.4, additive: 0.3, vy: 0.9 });
-      shockwave(position, radius, 0xffc880, 0xa03c10, { height: 1 });
-      ring(position, radius, 0xffa050, { life: 0.35 });
-      flames(at(position, 0.2), 5, { radius: radius * 0.4, rise: 3 });
-      sparks(body, 16, 0xffd080, { speed: 7.5, lift: 7, fade: 0xe04a10 });
-      smoke(at(position, 0.7), 5, 0x3a3238, { radius: 1.2, size: 1.9, rise: 2, life: 1.3, alpha: 0.42, delay: 0.12, push: 1.8 });
-      scorch(position, radius * 0.45, { life: 3, alpha: 0.6 });
-      flash(body, 0xff9a40, 1.3);
-    },
-    // It leaves a line of light through the whole room.
+    // It leaves a line of light behind.
     boltFlew(line, width, seconds) {
       const turn = turnOf(line);
       const muzzle = at({ x: line.x0 + Math.sin(turn) * 1.1, y: 0, z: line.z0 + Math.cos(turn) * 1.1 }, 1.15);
@@ -169,14 +147,49 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       });
       flash(muzzle, GOLD, 1);
     },
-    // Harder with every body it has been through.
-    boltPassed(position, index) {
-      const body = at(position, CHEST);
-      const size = Math.min(2, 1 + index * 0.16);
-      flare(body, 2.2 * size, 0xffffff, { tile: TILE.burst, life: 0.15 });
-      burst(body, 0.75 * size, PALE, 0xd08020, { life: 0.24 });
-      sparks(body, 8 + index * 2, GOLD, { speed: 6 + index * 0.6, lift: 4, fade: 0xd06a10 });
+    // Stuck. Right in the weak spot, it goes off like a shot of its own.
+    boltStuck(position, height, isWeak) {
+      const body = at(position, isWeak ? height * SPOT_HEIGHT : CHEST);
+      const size = isWeak ? 1.9 : 1;
+      flare(body, 2.2 * size, 0xffffff, { tile: TILE.burst, life: 0.12 + size * 0.05 });
+      burst(body, 0.75 * size, PALE, isWeak ? 0xe0301c : 0xd08020, { life: 0.24 + size * 0.04 });
+      sparks(body, isWeak ? 26 : 8, isWeak ? 0xffc890 : GOLD, { speed: 6 * size, lift: 4 * size, fade: isWeak ? 0xe02814 : 0xd06a10 });
       ring(position, 1.1 * size, GOLD, { life: 0.28 });
+      if (!isWeak) return;
+      sprite({ tile: TILE.arcs, ...body, life: 0.34, size: 0.8, end: 3.4, turn: random(0, TAU), color: 0xffd0a0, fade: 0xe02814 });
+      shockwave(position, 2.8, 0xffe0b0, 0xb02810, { height: 0.9 });
+      flash(body, 0xffa060, 1.5);
+    },
+    // The weak spot of one enemy, drawn again about 20 times a second: a crosshair that
+    // closes in with every step, and burns once it is wide open. It floats in front of the
+    // enemy, on the way to the camera, or the body would hide it.
+    weakSpot(position, height, share, elapsed, camera) {
+      const middle = at(position, height * SPOT_HEIGHT);
+      const [x, y, z] = [camera.x - middle.x, camera.y - middle.y, camera.z - middle.z];
+      const near = (0.5 + height * 0.45) / Math.hypot(x, y, z);
+      const spot = { x: middle.x + x * near, y: middle.y + y * near, z: middle.z + z * near };
+      const isOpen = share >= 1;
+      const reach = isOpen ? 0.46 + Math.sin(elapsed * 11) * 0.05 : 1.25 - share * 0.75;
+      const look = { ...spot, life: 0.1, color: isOpen ? 0xff5a30 : 0xffd890, alpha: 0.45 + share * 0.45 };
+      sprite({ tile: TILE.ring, size: reach * 2.3, ...look });
+      for (const turn of [0, TAU / 4]) sprite({ tile: TILE.streak, turn, size: 0.16, stretch: reach * 18, ...look });
+      if (isOpen) sprite({ tile: TILE.flare, ...spot, life: 0.12, size: 0.9, end: 1.1, spin: 2, color: 0xffb080 });
+    },
+    // One more step.
+    aimed(position, height, isOpen) {
+      const spot = at(position, height * SPOT_HEIGHT);
+      sprite({ tile: TILE.ring, ...spot, life: 0.2, size: 2.4, end: isOpen ? 0.7 : 1.2, color: isOpen ? 0xff7a40 : GOLD });
+      if (!isOpen) return;
+      flare(spot, 3, 0xffb080, { life: 0.3, spin: 2 });
+      sparks(spot, 10, 0xffc890, { speed: 4, lift: 3, fade: 0xe02814 });
+    },
+    // Drops of an open wound, about 20 times a second.
+    wounded(position, height) {
+      if (Math.random() < 0.3) motes(at(position, height * SPOT_HEIGHT), 1, 0xff4a30, { radius: 0.2, rise: -1.6, life: 0.6, size: 0.17, fade: 0x8a1408 });
+    },
+    hoppedBack({ x, z }) {
+      smoke({ x, y: 0.1, z }, 6, DUST, { size: 0.9, push: 2.2, alpha: 0.34 });
+      ring({ x, z }, 1.2, GOLD, { life: 0.26 });
     },
     headshot(position, height) {
       const head = at(position, height * 0.92);
@@ -184,20 +197,6 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       sprite({ tile: TILE.arcs, ...head, life: 0.3, size: 0.8, end: 2, turn: random(0, TAU), color: 0xffe0a0 });
       sparks(head, 14, 0xffd890, { speed: 6.5, lift: 5, fade: 0xe06a20 });
       flash(head, GOLD, 0.8);
-    },
-    boltsFell(position, isMeant) {
-      times(isMeant ? 3 : 1, (index) => {
-        const spot = isMeant ? spotIn(position, 0.6) : position;
-        fallingArrow(spot, { seconds: 0.2, size: isMeant ? 1.35 : 1, delay: index * 0.03 });
-        sparks(at({ ...spot, y: 0 }, 0.3), 2, GOLD, { speed: 3, lift: 3, life: 0.3, size: 0.08, delay: 0.2 });
-      });
-      if (isMeant) flare(at(position, 1), 1.6, PALE, { delay: 0.18 });
-    },
-    // The sky over the whole room turns to iron.
-    skyDrew(position, seconds) {
-      sigil(position, 7.5, SIGIL.arrows, 0xffc860, { appear: 0.3, life: seconds + 0.2, spin: 0.4, grow: 1, alpha: 0.4, core: PALE });
-      ring(position, 7.5, GOLD, { life: 0.5, alpha: 0.6 });
-      flash(at(position, 2), GOLD, 1);
     },
   };
 

@@ -6,7 +6,7 @@ import { growToward } from '../bodies/companion-bodies.js';
 import { createSpellFlight } from '../effects/spell-flight.js';
 import { ITEM_DEFS, ZONE_BY_ID } from './world.js';
 import { companionActors, enemies, kit, lootDrops, settings, state, visibleZoneIds } from './session.js';
-import { combatFxRoot, dungeonLights } from './stage.js';
+import { camera, combatFxRoot, dungeonLights } from './stage.js';
 import { isRunActive } from './playing.js';
 import { player } from './hero.js';
 import {
@@ -90,6 +90,8 @@ function updateLastingEffects(delta) {
     if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
     else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
+    if (enemy.id === effect.aimId && effect.aim > 0) spellShow.weakSpot(enemy.root.position, enemy.height, combat.aimShare(), state.elapsed, camera.position);
+    if (enemy.woundTimer > 0) spellShow.wounded(enemy.root.position, enemy.height);
     if (enemy.angryTimer > 0) spellShow.angry(enemy.root.position, enemy.height);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);

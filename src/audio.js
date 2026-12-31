@@ -292,10 +292,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.1, gain: 0.044, frequency: 420 } },
     { tone: { frequency: 104, endFrequency: 42, duration: 0.14, gain: 0.032, type: 'triangle' } },
   ],
-  powder: [
-    { noise: { duration: 0.32, gain: 0.058, frequency: 480 } },
-    { tone: { frequency: 120, endFrequency: 34, duration: 0.36, gain: 0.044, type: 'triangle' } },
-  ],
   // The sky splits, and it rolls on for a while.
   thunder: [
     { noise: { duration: 0.08, gain: 0.07, frequency: 3600 } },
@@ -358,10 +354,22 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.12, gain: 0.056, frequency: 1500 } },
     { tone: { frequency: 220, endFrequency: 62, duration: 0.22, gain: 0.044, type: 'sawtooth' } },
   ],
-  'bolt-through': [
+  'bolt-lands': [
     { noise: { duration: 0.07, gain: 0.044, frequency: 2100 } },
     { tone: { frequency: 330, endFrequency: 120, duration: 0.1, gain: 0.024, type: 'triangle' } },
   ],
+  // Each step clicks like a wheel that is wound up, and then it catches.
+  aimed: [{ tone: { frequency: 1320, endFrequency: 1540, duration: 0.05, gain: 0.014, type: 'triangle' } }],
+  'wide-open': [
+    { tone: { frequency: 880, endFrequency: 1320, duration: 0.16, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 1760, endFrequency: 1760, duration: 0.24, gain: 0.012, type: 'sine' } },
+  ],
+  'weak-spot': [
+    { noise: { duration: 0.1, gain: 0.07, frequency: 2600 } },
+    { noise: { duration: 0.34, gain: 0.05, frequency: 300 } },
+    { tone: { frequency: 260, endFrequency: 44, duration: 0.36, gain: 0.056, type: 'triangle' } },
+  ],
+  'hop-back': [{ noise: { duration: 0.14, gain: 0.034, frequency: 760 } }],
   headshot: [
     { noise: { duration: 0.06, gain: 0.05, frequency: 2800 } },
     { tone: { frequency: 1180, endFrequency: 590, duration: 0.2, gain: 0.022, type: 'triangle' } },
@@ -370,10 +378,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.22, gain: 0.054, frequency: 360 } },
     { tone: { frequency: 110, endFrequency: 46, duration: 0.3, gain: 0.042, type: 'triangle' } },
     { tone: { frequency: 520, endFrequency: 392, duration: 0.3, gain: 0.014, type: 'square' } },
-  ],
-  rain: [
-    { noise: { duration: 0.34, gain: 0.044, frequency: 2800 } },
-    { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.016, type: 'triangle' } },
   ],
   // A blade that rings, and somebody who will not try again.
   perfect: [

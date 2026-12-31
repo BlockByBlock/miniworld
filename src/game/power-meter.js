@@ -1,6 +1,7 @@
 // What a way to fight builds up, for the bar on the right of the screen: the light of a
-// Paladin, the Counterforce of a Bastion, the Tremor of an Earthshaker, the Charges of an Aqua Master, and how far back
-// the Rewind of a Time mage reaches. Nobody has more than one. No THREE, no DOM.
+// Paladin, the Counterforce of a Bastion, the Tremor of an Earthshaker, the weak spot of a
+// Sniper, the Charges of an Aqua Master, and how far back the Rewind of a Time mage
+// reaches. Nobody has more than one. No THREE, no DOM.
 
 import { MOST_TREMOR } from './style-berserker.js';
 import { MOST_CHARGES } from './style-aqua.js';
@@ -27,6 +28,12 @@ export function powerMeter({ abilities, chain, passives, style }, combat) {
     };
   }
   if (chain.some(({ kind }) => kind === 'jump')) return steps('tremor', 'Tremor', combat.tremor, MOST_TREMOR);
+  if (style.aim) {
+    const { steps: most } = style.aim;
+    // Between the bolts of a Reload it is as open as ever.
+    const aim = combat.spent > 0 ? most : combat.aim;
+    return { kind: 'aim', name: 'Weak Spot', value: `${aim} / ${most}`, share: aim / most, steps: 0, isFull: aim >= most, isEmpty: aim === 0, note: '' };
+  }
   if (style.moves?.bite || passives.charged || abilities.skill2?.kind === 'stormRay') {
     const meter = steps('charge', 'Charges', combat.charges, passives.charged?.most ?? MOST_CHARGES);
     const exposed = Math.round((style.charge?.exposedPct ?? 0) * combat.charges * 100);

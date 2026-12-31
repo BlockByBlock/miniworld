@@ -176,8 +176,7 @@ const ABILITY_FIELDS = {
   // How big a wolf grows, or all of them.
   size: isPositive,
   wholePack: isFlag,
-  // How much harder a bolt hits with every body on its way, and how many fly at once.
-  perBodyPct: isPositive,
+  // How many bolts fly at once, and how far apart.
   bolts: isCount,
   spreadDegrees: isPositive,
   // How much longer the great ray stays for every Charge, and how much harder it hits.
@@ -232,9 +231,8 @@ const KIND_NEEDS = {
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
   sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
   stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
-  bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width', 'perBodyPct'],
+  bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width'],
   bigBow: ['seconds', 'bolts'],
-  rain: ['damage', 'wardenDamage', 'family', 'count', 'every'],
 };
 // What else comes with a way to fight, besides its moves.
 const STYLE_FIELDS = {
@@ -283,6 +281,8 @@ const STYLE_FIELDS = {
   cracks: blow({ splinters: isCount, pct: isPositive, most: isCount }),
   cleanBreak: shape({ below: isShare, times: isPositive }),
   guarded: isFlag,
+  // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
+  aim: shape({ steps: isCount, times: isPositive }),
 };
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
@@ -392,11 +392,13 @@ const PASSIVE_FIELDS = {
   // Bosses take this much longer from one attack to the next.
   staredown: shape({ pct: isShare }),
   headshot: shape({ chance: isShare, times: isPositive, stun: statusEffect }),
-  keepAway: shape({ push: isPositive, harderPct: isPositive, slowSeconds: optional(isPositive) }),
+  // How far back, how hard the shot after it is, and how many steps it opens the weak spot.
+  hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount }),
+  holdStill: shape({ stun: statusEffect, breaks: optional(isFlag) }),
+  openWound: shape({ pct: isPositive, seconds: isPositive, wolf: optional(isFlag) }),
+  trophy: shape({ pct: isPositive, below: optional(isShare), lowPct: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
   steady: shape({ pct: isPositive, most: isCount, armorPct: optional(isShare) }),
-  // What the big bolt does in the end, whichever branch leads.
-  tip: blow({ radius: isPositive, stun: optional(statusEffect) }),
 };
 const COMPANION_FIELDS = {
   name: isText,

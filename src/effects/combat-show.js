@@ -499,22 +499,43 @@ export function createCombatShow({
       shake(0.12, 1.1);
     },
 
-    'big-bolt'({ ability, line, seconds, count }) {
-      hunt.shoot({ line, seconds, width: ability.width });
+    'big-bolt'({ ability, line, seconds, isWeak }) {
+      hunt.shoot({ line, seconds, width: ability.width * (isWeak ? 1.6 : 1) });
       show.boltFlew(line, ability.width, seconds);
-      if (count > 2 && saysAgain('through')) shout(`THROUGH ${count}!`, '#ffe0a0', 0.8);
-      shake(0.12 + (ability.width > 2 ? 0.1 : 0), 1.2);
+      shake(0.12 + (isWeak ? 0.08 : 0), 1.2);
     },
 
-    'bolt-through'({ target, index }) {
-      show.boltPassed(target.root.position, index);
-      if (index < 5) playSfx('bolt-through');
+    'bolt-lands'({ target, isWeak }) {
+      show.boltStuck(target.root.position, target.height, isWeak);
+      playSfx(isWeak ? 'weak-spot' : 'bolt-lands');
+      if (!isWeak) return;
+      text(target.root.position, 'WEAK SPOT!', '#ffb070', target.height + 0.9, 'boss');
+      shake(0.26, 1.9);
     },
 
-    'tip-bursts'({ x, z, radius }) {
-      show.powderBurst({ x, y: 0, z }, radius);
-      playSfx('powder');
-      shake(0.13, 1.2);
+    'bolt-blocked'({ target }) {
+      if (target && saysAgain('blocked')) text(target.root.position, 'IN THE WAY!', '#ffe0a0', target.height + 0.7);
+    },
+
+    // --- the weak spot of a Sniper, see style-sniper.js ---
+
+    aimed({ enemy, aim, most }) {
+      const isOpen = aim >= most;
+      show.aimed(enemy.root.position, enemy.height, isOpen);
+      playSfx(isOpen ? 'wide-open' : 'aimed');
+      if (isOpen && saysAgain('wide open')) text(enemy.root.position, 'WIDE OPEN!', '#ff9a60', enemy.height + 0.9);
+    },
+
+    'aim-shaken'() {
+      if (saysAgain('shaken')) shout('AIM SHAKEN', '#f1a08c', 0.7);
+    },
+
+    // The shot at the end of a leap back.
+    'back-shot'({ ability, target }) {
+      const { position } = hero().root;
+      hero().face(target.root.position);
+      hero().play([ability.clip], { once: true, force: true, speed: ability.clipSpeed });
+      show.release(ability.icon, { hero: position, yaw: Math.atan2(target.root.position.x - position.x, target.root.position.z - position.z), target: target.root.position, ability });
     },
 
     headshot({ target }) {
@@ -527,21 +548,6 @@ export function createCombatShow({
     bow({ ability }) {
       shout(`${ability.name.toUpperCase()}!`, '#ffe0a0', 1.1, 'boss');
       shake(0.2, 1.7);
-    },
-
-    rain({ seconds }) {
-      show.skyDrew(at(), seconds);
-    },
-
-    // On everybody, and on the floor between them.
-    'rain-falls'({ enemies, index }) {
-      for (const { root } of enemies) show.boltsFell(root.position, true);
-      for (let bolt = 0; bolt < 8; bolt += 1) {
-        const [turn, reach] = [Math.random() * Math.PI * 2, 1.5 + Math.random() * 6];
-        show.boltsFell({ x: at().x + Math.sin(turn) * reach, y: 0, z: at().z + Math.cos(turn) * reach }, false);
-      }
-      if (index > 0) playSfx('rain');
-      shake(0.09, 1);
     },
 
     // --- the animals of an Aqua Master, see style-aqua.js ---

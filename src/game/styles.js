@@ -14,6 +14,7 @@ import { createDruidState, createDruidStyles } from './style-druid.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
 import { createPaladinState, createPaladinStyles } from './style-paladin.js';
+import { createSniperState, createSniperStyles } from './style-sniper.js';
 
 // The chain starts over when the hero does nothing for this long.
 export const CHAIN_SECONDS = 5;
@@ -36,6 +37,7 @@ export function createStyleState() {
     ...createPaladinState(),
     ...createMageState(),
     ...createBeastmasterState(),
+    ...createSniperState(),
     ...createAquaState(),
     ...createDruidState(),
   };
@@ -43,7 +45,8 @@ export function createStyleState() {
 
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
-//        placeZone, killCount, callBeast, anger, raiseBeasts, healBeasts, trickle }
+//        placeZone, killCount, callBeast, anger, raiseBeasts, healBeasts, trickle, breakAttack,
+//        makeReady }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -71,9 +74,10 @@ export function createStyles(host) {
   const paladin = createPaladinStyles(core);
   const mage = createMageStyles(core);
   const beastmaster = createBeastmasterStyles(core);
+  const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, bastion, paladin, mage, beastmaster, aqua, druid];
+  const all = [berserker, knight, bastion, paladin, mage, beastmaster, sniper, aqua, druid];
 
   // --- the chain -------------------------------------------------------------------
 
@@ -82,9 +86,9 @@ export function createStyles(host) {
   function comingMove() {
     const { chain } = getKit();
     if (knight.isExtra()) return 'perfect';
-    if (beastmaster.isBowUp()) return 'pierce';
+    if (sniper.isBowUp()) return 'pierce';
     if (druid.prey()) return 'shred';
-    const move = bastion.comingMove(now().step);
+    const move = bastion.comingMove(now().step) ?? sniper.comingMove();
     if (move) return move;
     const { id } = chain[now().step % chain.length];
     return mage.isPutOff(id) || druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
@@ -96,7 +100,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || bastion.isSafe() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -121,14 +125,14 @@ export function createStyles(host) {
     combat.tempoTimer = faster.seconds;
   }
   const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style.hastePct ?? 0)
-    + mage.hastePct() + beastmaster.hastePct() + druid.hastePct();
+    + mage.hastePct() + sniper.hastePct() + druid.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES, ...druid.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -154,9 +158,12 @@ export function createStyles(host) {
     ...berserker,
     ...mage,
     ...beastmaster,
+    ...sniper,
     ...aqua,
     bit: druid.bit,
-    bonusAgainst: druid.bonusAgainst,
+    // How many times as hard an animal bites this one.
+    biteTimes: (enemy) => beastmaster.biteTimes(enemy) * sniper.biteTimes(enemy),
+    bonusAgainst: (enemy, slot) => druid.bonusAgainst(enemy, slot) + sniper.woundPct(enemy),
     // Whoever is hit pays for it.
     answer(attacker, info) {
       mage.answer(attacker);
@@ -169,7 +176,7 @@ export function createStyles(host) {
     filledShield: bastion.filled,
     followUp(cast, target) {
       mage.followUp(cast, target);
-      beastmaster.followUp(cast);
+      sniper.followUp(cast, target);
       aqua.followUp(cast, target);
     },
     forget,
@@ -183,6 +190,7 @@ export function createStyles(host) {
       bastion.hurtBy();
       paladin.hurtBy();
       druid.hurtBy(info);
+      sniper.hurtBy();
     },
     isMove,
     cling: druid.cling,
@@ -216,17 +224,15 @@ export function createStyles(host) {
     killed({ source }, victim) {
       if (source !== 'companion') berserker.killed(victim);
       beastmaster.killed();
+      sniper.killed(victim);
       druid.killed(victim);
     },
-    landed(cast, target) {
-      mage.landed(cast, target);
-      beastmaster.landed(cast, target);
-    },
+    landed: mage.landed,
     moveTaken,
     nextMove,
     power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),
     quicken,
-    reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
+    reachOf: (ability) => berserker.reachOf(ability) + sniper.reachOf(ability),
     restPaceOf: druid.restPaceOf,
     rest() {
       berserker.rest();

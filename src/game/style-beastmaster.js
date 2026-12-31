@@ -1,10 +1,9 @@
-// Two of the Beastmaster's three ways to fight. Pack Leader howls until the animals go wild,
-// and Sniper sends one huge bolt through everyone in the room. The third is in
-// style-aqua.js. styles.js says which move comes next, and combat.js owns the rules of a
-// single blow. No THREE, no DOM.
+// How a Pack Leader fights, the first of the Beastmaster's three ways: they howl until the
+// animals go wild. The others are in style-sniper.js and style-aqua.js. styles.js says which
+// move comes next, and combat.js owns the rules of a single blow. No THREE, no DOM.
 
 import { isActive } from './companions.js';
-import { distanceBetween, lineToward, turnToward } from './lines.js';
+import { turnToward } from './lines.js';
 
 // Animals that have gone wild live this many times as fast.
 const WILD_HASTE = 2;
@@ -12,36 +11,23 @@ const WOLVES = ['wolf', 'secondWolf', 'thirdWolf'];
 const HERD_SPEED = 17;
 const HERD_SECONDS = 0.18;
 const NEXT_HERD_SECONDS = 0.75;
-const BOLT_SPEED = 55;
-const TIP_SECONDS = 0.12;
-const RAIN_SECONDS = 0.35;
-// Whoever has moved this far has not stood still.
-const STILL_METERS = 0.15;
 // Animals that guard the hero are heard by enemies this close to them.
 const GUARD_REACH = 3.5;
 
 export const createBeastmasterState = () => ({
-  // Seconds in which the animals are wild, the wolf is as big as a house, and the great
-  // crossbow stands.
+  // Seconds in which the animals are wild, and the wolf is as big as a house.
   wild: 0,
   alpha: 0,
-  bow: 0,
   // Everyone who fell since the animals went wild.
   wildKills: 0,
-  // Shots in a row without a step, and where the hero stood for them.
-  steady: 0,
-  stood: null,
-  // Quick shots so far.
-  shots: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
 export function createBeastmasterStyles({
-  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, comesUp,
+  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf,
 }) {
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
-  const isShot = ({ family }) => family === 'shot';
 
   // --- Pack Leader -------------------------------------------------------------------
 
@@ -103,82 +89,11 @@ export function createBeastmasterStyles({
     return times;
   }
 
-  // --- Sniper ------------------------------------------------------------------------
-
-  // Straight through the room, and harder with every body on its way.
-  function shootThrough(cast, turn) {
-    const { ability } = cast;
-    const hero = heroSpot();
-    const line = lineToward(hero, turn, ability.length);
-    const struck = fight.enemiesAlong(line, ability.width)
-      .map((enemy) => ({ enemy, distance: distanceBetween(hero, positionOf(enemy)) }))
-      .sort((first, second) => first.distance - second.distance);
-    emit('big-bolt', { ability, line, seconds: ability.length / BOLT_SPEED, count: struck.length });
-    struck.forEach(({ enemy, distance }, index) => {
-      fight.later('bolt-through', cast, distance / BOLT_SPEED, { targetId: enemy.id, index });
-    });
-    const last = struck.at(-1);
-    if (!passives().tip || !last) return;
-    const { x, z } = positionOf(last.enemy);
-    fight.later('tip-bursts', cast, last.distance / BOLT_SPEED + TIP_SECONDS, { x, z });
-  }
-
-  function shootBig(cast, target) {
-    const turn = turnToward(heroSpot(), positionOf(target));
-    const { bolts = 1, spreadDegrees = 0 } = now().bow > 0 ? getKit().abilities.skill3 : {};
-    for (let index = 0; index < bolts; index += 1) {
-      shootThrough(cast, turn + (index - (bolts - 1) / 2) * spreadDegrees * (Math.PI / 180));
-    }
-  }
-
-  function setUpBow({ ability }) {
-    now().bow = ability.seconds;
-    getState().actionCooldowns.attack = 0;
-    emit('bow', { ability, ...heroSpot() });
-  }
-  const isBowUp = () => now().bow > 0 && Boolean(getKit().loaned.pierce);
-
-  function callRain(cast) {
-    const { ability } = cast;
-    emit('rain', { ability, seconds: RAIN_SECONDS + ability.count * ability.every });
-    for (let index = 0; index < ability.count; index += 1) fight.later('rain-falls', cast, RAIN_SECONDS + index * ability.every, { index });
-  }
-
-  // One quick shot in a few goes right through the head. Returns what makes it so.
-  function luckyShot(ability) {
-    const { headshot } = passives();
-    if (!headshot || !isShot(ability) || ability.kind !== 'bolt') return null;
-    now().shots += 1;
-    return comesUp(now().shots, headshot.chance) ? headshot : null;
-  }
-
-  // A quick shot has reached somebody.
-  function landed({ slot, ability }, target) {
-    const { keepAway } = passives();
-    if (!keepAway || slot !== 'attack' || !isShot(ability) || target.dead) return;
-    if (!target.boss) fight.pushAway(target, 'hero', keepAway.push);
-    if (keepAway.slowSeconds) target.slowTimer = Math.max(target.slowTimer, keepAway.slowSeconds);
-  }
-
-  // Everything that makes a shot harder: the way it has come, and how still the hero stood.
-  function timesFor(ability, enemy) {
-    if (!isShot(ability)) return 1;
-    const { farAway, keepAway, steady } = passives();
-    let bonus = keepAway && ability.kind === 'bolt' ? keepAway.harderPct : 0;
-    if (farAway) bonus += farAway.pct * Math.min(1, distanceBetween(heroSpot(), positionOf(enemy)) / farAway.at);
-    if (steady) bonus += steady.pct * now().steady;
-    return 1 + bonus;
-  }
-
   // --- time goes by --------------------------------------------------------------------
 
   function tick() {
     const combat = now();
     if (combat.wild === 0) combat.wildKills = 0;
-    if (!passives().steady) return;
-    const { x, z } = heroSpot();
-    if (!combat.stood || Math.hypot(x - combat.stood.x, z - combat.stood.z) > STILL_METERS) Object.assign(combat, { stood: { x, z }, steady: 0 });
-    if (!fight.living().some((enemy) => enemy.awake)) combat.steady = 0;
   }
 
   // --- together ----------------------------------------------------------------------
@@ -187,9 +102,6 @@ export function createBeastmasterStyles({
     howl: ({ ability }) => goWild(ability.seconds),
     stampede,
     alpha: growWolf,
-    bigBolt: shootBig,
-    bigBow: setUpBow,
-    rain: callRain,
   };
 
   const EVENTS = {
@@ -198,23 +110,6 @@ export function createBeastmasterStyles({
       if (!target) return;
       emit('trampled', { target });
       fight.hit(cast, target);
-    },
-    'bolt-through'(cast, { targetId, index }) {
-      const target = byId(targetId);
-      if (!target) return;
-      emit('bolt-through', { target, index });
-      fight.hit(cast, target, { scale: 1 + cast.ability.perBodyPct * index });
-    },
-    'tip-bursts'(cast, { x, z }) {
-      const { tip } = passives();
-      if (!tip) return;
-      emit('tip-bursts', { x, z, radius: tip.radius });
-      for (const enemy of fight.enemiesNear({ x, z }, tip.radius)) fight.hit(castOf({ slot: 'attack' }), enemy, { blow: tip, tick: true });
-    },
-    'rain-falls'(cast, { index }) {
-      const enemies = fight.living();
-      emit('rain-falls', { enemies, index });
-      for (const enemy of enemies) fight.hit(cast, enemy, { tick: index > 0 });
     },
   };
 
@@ -230,8 +125,6 @@ export function createBeastmasterStyles({
     const combat = now();
     const { abilities } = getKit();
     if (abilities.skill1?.kind !== 'alpha') combat.alpha = 0;
-    if (abilities.skill3?.kind !== 'bigBow') combat.bow = 0;
-    if (!passives().steady) combat.steady = 0;
   }
 
   return {
@@ -247,25 +140,13 @@ export function createBeastmasterStyles({
     guardReach: () => passives().wall?.reach ?? (styleNow().guarded ? GUARD_REACH : 0),
     // Together they also keep some harm away.
     armorPct: () => {
-      const { wall, steady } = passives();
-      const isWalled = Boolean(wall?.shelterPct) && getState().companions.some(isActive);
-      return 1 - (1 - (isWalled ? wall.shelterPct : 0)) * (1 - (steady?.armorPct && now().steady > 0 ? steady.armorPct : 0));
+      const { wall } = passives();
+      return wall?.shelterPct && getState().companions.some(isActive) ? wall.shelterPct : 0;
     },
-    hastePct: () => (isBowUp() ? getKit().abilities.skill3.hastePct ?? 0 : 0),
     isAlpha,
-    isBowUp,
     // One that cannot be brought down while it is as big as a house.
     isUnhurt: isAlpha,
     killed,
-    landed,
-    luckyShot,
-    reachOf: (ability) => (isShot(ability) ? passives().farAway?.reach ?? 0 : 0),
-    // After every shot.
-    followUp({ ability }) {
-      const { steady } = passives();
-      if (steady && isShot(ability)) now().steady = Math.min(steady.most, now().steady + 1);
-    },
     tick,
-    timesFor,
   };
 }

@@ -92,11 +92,13 @@
     display: none;
   }
 
-  .power-meter[data-meter='force'] {
+  .power-meter[data-meter='force'],
+  .power-meter[data-meter='aim'] {
     column-gap: 8px;
   }
 
-  .power-meter[data-meter='force'] .power-name {
+  .power-meter[data-meter='force'] .power-name,
+  .power-meter[data-meter='aim'] .power-name {
     font-size: 10px;
     letter-spacing: 0.02em;
   }
