@@ -86,7 +86,7 @@ export function talkToTownNpc(npc) {
   }
   showDialogue(
     npc.name,
-    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+15% foe HP, +15% damage) before Rowan opens the trail.',
+    'The dead below carry relics that sharpen your abilities. If they feel tame, turn on Heroic Crypt (+40% foe HP, +60% damage) before Rowan opens the trail.',
     6000,
     [{
       id: 'toggle-heroic',

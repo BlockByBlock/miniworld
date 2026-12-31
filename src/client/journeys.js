@@ -227,7 +227,7 @@ export function arriveInDungeon(checkpoint = null) {
   } else {
     showDialogue('Ranger Rowan', `Wren went down there and never came back, ${kit.hero.name}, and the dead have walked ever since. End the Warden, and it stops.`, 7000);
     setToast(state.difficulty === 'heroic'
-      ? 'Entered the Heroic Crypt (+15% foe HP, +15% damage).'
+      ? 'Entered the Heroic Crypt (+40% foe HP, +60% damage).'
       : 'Ranger Rowan sent you into the Forgotten Crypt.', 2600);
   }
   saveCheckpoint();

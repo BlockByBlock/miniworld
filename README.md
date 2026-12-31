@@ -67,7 +67,7 @@ npm run dev
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
 Target in Ravenrest Village to test abilities and live DPS first), press `K` to
-choose a hero and optionally turn on **Heroic Crypt** (`+15%` foe HP, `+15%`
+choose a hero and optionally turn on **Heroic Crypt** (`+40%` foe HP, `+60%`
 foe damage, and `+50%` experience), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move around, drag with the mouse to orbit
 the view, and scroll to zoom. Press a number key or click the matching
@@ -119,22 +119,23 @@ with the next level after that, from level 13 on.
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
 opens the tree at any time while the game waits. It has three branches. Each is a way to
-fight, and the one with the most points in it decides what key `1` does. Every press is the
-next move of a chain, which the dots on the key count:
+fight, and the one with the most points in it decides what key `1` does. Each says on the
+hero screen how much it asks of you: Easy, Normal, or Expert. Nature is made to be combined
+with an animal. Every press is the next move of a chain, which the dots on the key count:
 
 | Hero | Branch | Key `1`, press by press | What it is about |
 | --- | --- | --- | --- |
-| Berserker | Blood | Cut, cut, Devour | Cuts cost health. Devour gives all of it back, and a little more. |
+| Berserker | Blood | Cut, cut, Devour | Cuts cost health, and the less you have left, the harder you hit. Devour is the way back. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
-| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump spends them all. |
-| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Nothing is better against bosses. |
-| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. |
-| Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. |
+| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump stuns, and spends them all. |
+| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Great against bosses, slow against crowds. |
+| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. Easy. |
+| Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. You hit harder with it, and are badly exposed without it, until three pillars in a row bring it back. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
-| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
-| Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
-| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
-| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark, a ray, and a dolphin fight for you. Every attack leaves a Charge, and the Storm Ray spends them. |
+| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. Easy. |
+| Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
+| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
+| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark, a ray, and a dolphin fight for you. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |
 | Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of

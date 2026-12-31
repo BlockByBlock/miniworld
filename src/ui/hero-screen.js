@@ -161,7 +161,7 @@ export function createHeroScreen({
     const heroic = context.difficulty === 'heroic';
     const difficulty = button('hero-difficulty', 'difficulty', onToggleDifficulty, `Heroic Crypt: ${heroic ? 'on' : 'off'}`);
     setPressed(difficulty, 'is-heroic', heroic);
-    difficulty.title = 'Foes have 15% more health, hit 15% harder, and give 50% more experience.';
+    difficulty.title = 'Foes have 40% more health, hit 60% harder, and give 50% more experience.';
     actions.append(difficulty, button('hero-close', 'close', onClose, 'Done'));
     node.append(copy, actions);
     return node;
