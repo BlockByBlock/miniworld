@@ -949,6 +949,7 @@ test('a Stampede runs by itself, turns as it is told, and throws everyone it mee
   assert.ok(hero.z > 12 && Math.abs(hero.x) < 0.01, 'straight on when nobody steers');
   assert.ok(lost(caster) > 0 && caster.stunTimer > 0.5 && caster.pendingEnemyAttack === null);
   assert.ok(lost(boss) > 0 && boss.stunTimer < 0.3);
+  assert.ok(lost(boss) > lost(caster) * 2, 'a boss feels it most');
   assert.deepEqual(fight.events.filter(({ type }) => type === 'tossed').map(({ enemy }) => enemy.id), [caster.id], 'a boss is too heavy');
   const once = lost(caster);
   hero.steer = Math.PI / 2;
