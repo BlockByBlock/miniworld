@@ -161,9 +161,7 @@ export function createStyles(host) {
     ...sniper,
     ...aqua,
     bit: druid.bit,
-    // How many times as hard an animal bites this one.
-    biteTimes: (enemy) => beastmaster.biteTimes(enemy) * sniper.biteTimes(enemy),
-    bonusAgainst: (enemy, slot) => druid.bonusAgainst(enemy, slot) + sniper.woundPct(enemy),
+    bonusAgainst: druid.bonusAgainst,
     // Whoever is hit pays for it.
     answer(attacker, info) {
       mage.answer(attacker);

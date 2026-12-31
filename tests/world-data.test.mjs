@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem', 'soldier']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem', 'soldier', 'strawTwin']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -446,6 +446,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[2].style.moves.jump.aftershock.pct = 2; }, /aftershock/],
     [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
     [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
+    [({ companions }) => { companions.strawTwin.role = 'striker'; }, /strawTwin.speed: is required/],
+    [({ companions }) => { delete companions.strawTwin.taunts; }, /strawTwin.taunts: is required/],
+    [({ companions }) => { companions.strawTwin.holds = 'broom'; }, /strawTwin.holds/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[6].levels[0].style.twin.every = 5; }, /twin: has to go before the next one comes/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[7].levels[0].style.companion.kind = 'cat'; }, /companion: unknown companion cat/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],

@@ -30,8 +30,7 @@ export function powerMeter({ abilities, chain, passives, style }, combat) {
   if (chain.some(({ kind }) => kind === 'jump')) return steps('tremor', 'Tremor', combat.tremor, MOST_TREMOR);
   if (style.aim) {
     const { steps: most } = style.aim;
-    // Between the bolts of a Reload it is as open as ever.
-    const aim = combat.spent > 0 ? most : combat.aim;
+    const { aim } = combat;
     return { kind: 'aim', name: 'Weak Spot', value: `${aim} / ${most}`, share: aim / most, steps: 0, isFull: aim >= most, isEmpty: aim === 0, note: '' };
   }
   if (style.moves?.bite || passives.charged || abilities.skill2?.kind === 'stormRay') {

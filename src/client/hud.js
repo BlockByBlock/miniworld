@@ -114,7 +114,6 @@ function statusChips(enemy) {
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
   if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
-  if (enemy.woundTimer > 0) chips.push(`<span class="status-chip is-danger">WOUND ${enemy.woundTimer.toFixed(1)}s</span>`);
   if (enemy.impaled) chips.push('<span class="status-chip is-danger">IMPALED</span>');
   if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
   return [...counted, ...chips];

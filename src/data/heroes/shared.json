@@ -86,6 +86,14 @@
         "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "1H_Melee_Attack_Chop", "hit": "Hit_A",
         "death": "Death_A"
       }
+    },
+    "strawTwin": {
+      "name": "Straw Twin", "role": "decoy", "description": "Looks like you, stands still, and draws the blows.",
+      "assetKey": "ranger", "holds": "crossbow", "height": 1.9, "color": "#e8b64a", "tint": "#d9b466", "maxHp": 90, "taunts": 6, "visits": true,
+      "clips": {
+        "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "2H_Ranged_Shoot", "hit": "Hit_A",
+        "death": "Death_A"
+      }
     }
   }
 }

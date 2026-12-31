@@ -1,5 +1,5 @@
 // How a Sniper fights: quick shots at one enemy open its weak spot, step by step, until one
-// huge bolt goes right into it. style-beastmaster.js has the animals, styles.js says which
+// huge bolt goes right into it, while a wolf and a twin of straw draw the blows. style-beastmaster.js has the animals, styles.js says which
 // move comes next, and combat.js owns the rules of a single blow. No THREE, no DOM.
 
 import { distanceBetween, lineToward, turnToward } from './lines.js';
@@ -10,15 +10,19 @@ const STILL_METERS = 0.15;
 const HOP_SECONDS = 0.28;
 // The leap ends where quick shots still reach, even at somebody who moves a little.
 const HOP_WITHIN = 0.85;
+// How close an enemy has to be for the twin to come, and how far in front of the hero it stands.
+const TWIN_NEAR = 9;
+const TWIN_AHEAD = 2;
 
 export const createSniperState = () => ({
-  // Who has the weak spot, how far open it is, and how many big bolts it has taken.
+  // Who has the weak spot, and how far open it is.
   aimId: null,
   aim: 0,
-  spent: 0,
   // Seconds left of the great crossbow.
   bow: 0,
-  // The leap back after the last big bolt: { left, x, z, targetId }, in metres a second.
+  // Seconds until the next twin of straw.
+  twinWait: 0,
+  // The leap back after the big bolt: { left, x, z, targetId }, in metres a second.
   hop: null,
   // Shots in a row without a step, and where the hero stood for them.
   steady: 0,
@@ -38,8 +42,8 @@ export function createSniperStyles({
   // --- the weak spot -----------------------------------------------------------------
 
   const aimRules = () => getKit().style.aim ?? null;
-  const isWideOpen = () => aimRules() !== null && (now().spent > 0 || now().aim >= aimRules().steps);
-  const close = () => Object.assign(now(), { aimId: null, aim: 0, spent: 0 });
+  const isWideOpen = () => aimRules() !== null && now().aim >= aimRules().steps;
+  const close = () => Object.assign(now(), { aimId: null, aim: 0 });
 
   // Only one enemy can have it, so another one starts from nothing.
   function open(enemy, steps) {
@@ -51,18 +55,16 @@ export function createSniperStyles({
     if (combat.aim > before) emit('aimed', { enemy, aim: combat.aim, most: aimRules().steps });
   }
 
-  // Quick shots until the weak spot is wide open, and then every big bolt there is.
-  const bigBolts = () => getKit().chain.filter(({ kind }) => kind === 'bigBolt');
+  // Quick shots until the weak spot is wide open, and then the big bolt.
   function comingMove() {
     if (!aimRules()) return null;
-    return isWideOpen() ? bigBolts()[now().spent]?.id ?? 'shot1' : 'shot1';
+    return isWideOpen() ? 'pierce' : 'shot1';
   }
 
-  // A blow closes it one step. Nothing does while the great crossbow stands, or once the
-  // first big bolt is in.
+  // A blow closes it one step, but not while the great crossbow stands.
   function hurtBy() {
     const combat = now();
-    if (combat.aim === 0 || combat.spent > 0 || isBowUp()) return;
+    if (combat.aim === 0 || isBowUp()) return;
     combat.aim -= 1;
     emit('aim-shaken', { enemy: byId(combat.aimId), aim: combat.aim });
   }
@@ -111,8 +113,6 @@ export function createSniperStyles({
       fight.makeReady('attack');
       return;
     }
-    combat.spent += 1;
-    if (combat.spent < bigBolts().length) return;
     close();
     if (passives().hopBack) leapBack(target);
   }
@@ -194,16 +194,45 @@ export function createSniperStyles({
     return (1 + bonus) * (1 + trophyPct(ability, enemy));
   }
 
-  // An open wound hurts more, whatever the hero does to it.
-  const woundPct = (enemy) => (enemy.woundTimer > 0 ? passives().openWound?.pct ?? 0 : 0);
-  const biteTimes = (enemy) => 1 + (passives().openWound?.wolf ? woundPct(enemy) : 0);
-
   // What a big bolt does besides, right into the weak spot.
   function leaveMarks(target) {
-    const { holdStill, openWound } = passives();
+    const { holdStill } = passives();
     if (holdStill?.breaks) fight.breakAttack(target);
     if (holdStill) fight.stun(target, holdStill.stun);
-    if (openWound) target.woundTimer = openWound.seconds;
+  }
+
+  // --- the twin of straw -------------------------------------------------------------
+
+  // The closest one that has seen the hero, or null.
+  function nextFoe() {
+    const hero = heroSpot();
+    let closest = null;
+    let reach = TWIN_NEAR;
+    for (const enemy of fight.living()) {
+      const distance = distanceBetween(hero, positionOf(enemy));
+      if (!enemy.awake || distance > reach) continue;
+      closest = enemy;
+      reach = distance;
+    }
+    return closest;
+  }
+
+  // It comes by itself, and stands between the hero and whoever is closest.
+  function callTwin() {
+    const { twin } = getKit().style;
+    if (!twin || now().twinWait > 0 || getState().playerHp <= 0) return;
+    const enemy = nextFoe();
+    if (!enemy) return;
+    now().twinWait = twin.every;
+    const hero = heroSpot();
+    const { x, z } = positionOf(enemy);
+    const distance = Math.hypot(x - hero.x, z - hero.z) || 1;
+    const share = Math.min(TWIN_AHEAD, distance / 2) / distance;
+    const companion = fight.callBeast(twin.kind, twin.seconds);
+    // From where the hero stands, because there may be a wall in between.
+    field.putCompanion(companion, hero.x, hero.z);
+    field.runCompanion(companion, (x - hero.x) * share, (z - hero.z) * share);
+    emit('twin-stands', { companion });
   }
 
   // --- time goes by ------------------------------------------------------------------
@@ -212,6 +241,7 @@ export function createSniperStyles({
     const combat = now();
     if (combat.aimId !== null && !byId(combat.aimId)) close();
     tickLeap(delta);
+    callTwin();
     if (!passives().steady) return;
     const { x, z } = heroSpot();
     if (!combat.stood || Math.hypot(x - combat.stood.x, z - combat.stood.z) > STILL_METERS) Object.assign(combat, { stood: { x, z }, steady: 0 });
@@ -245,7 +275,6 @@ export function createSniperStyles({
     // How far open the weak spot is, from 0 to 1.
     aimShare: () => (isWideOpen() ? 1 : now().aim / (aimRules()?.steps ?? 1)),
     armorPct: () => (now().steady > 0 ? passives().steady?.armorPct ?? 0 : 0),
-    biteTimes,
     comingMove,
     // After every shot.
     followUp({ ability }, target) {
@@ -265,6 +294,5 @@ export function createSniperStyles({
     reachOf,
     tick,
     timesFor,
-    woundPct,
   };
 }

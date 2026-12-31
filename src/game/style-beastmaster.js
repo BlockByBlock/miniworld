@@ -11,7 +11,7 @@ const WOLVES = ['wolf', 'secondWolf', 'thirdWolf'];
 const HERD_SPEED = 17;
 const HERD_SECONDS = 0.18;
 const NEXT_HERD_SECONDS = 0.75;
-// Animals that guard the hero are heard by enemies this close to them.
+// Animals that guard the hero are heard by enemies this close to them, if no skill says more.
 const GUARD_REACH = 3.5;
 
 export const createBeastmasterState = () => ({
@@ -137,7 +137,7 @@ export function createBeastmasterStyles({
     // How fast the animals live.
     beastHaste: () => (now().wild > 0 ? WILD_HASTE : 1),
     // Within this distance of an animal, enemies care for nobody else.
-    guardReach: () => passives().wall?.reach ?? (styleNow().guarded ? GUARD_REACH : 0),
+    guardReach: () => Math.max(passives().wall?.reach ?? 0, styleNow().guarded ? styleNow().companion?.reach ?? GUARD_REACH : 0),
     // Together they also keep some harm away.
     armorPct: () => {
       const { wall } = passives();

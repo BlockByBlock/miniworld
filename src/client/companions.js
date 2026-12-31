@@ -26,12 +26,12 @@ export function* buildCompanionActors({ early }) {
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, color, tint,
+      assetKey, name, height, color, tint, holds,
     } = HEROES.companions[kind];
     const coats = new Map();
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
-        assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
+        assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene, weapons: holds && { main: { assetKey: holds } },
       });
       actor.kind = kind;
       actor.builtHeight = height;

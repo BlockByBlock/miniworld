@@ -104,9 +104,10 @@ export const combat = createCombat({
   emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),
 });
 
+const isDecoy = ({ definition }) => definition.role === 'decoy';
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
-// How high a Sniper leaps after the last big bolt.
+// How high a Sniper leaps after the big bolt.
 const HOP_HEIGHT = 0.8;
 const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a' };
 
@@ -383,7 +384,7 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-up'({ companion }) {
-    if (state.loaded) spellShow.arrived(companion.actor.root.position, 0x63e6a4);
+    if (state.loaded && !isDecoy(companion)) spellShow.arrived(companion.actor.root.position, 0x63e6a4);
   },
 
   'companion-hit'({ companion, amount }) {
@@ -396,7 +397,8 @@ const COMBAT_EFFECTS = {
     const { actor, definition } = companion;
     actor.play([definition.clips.death], { once: true, force: true });
     actor.deathTimer = 1.4;
-    playSfx('beast-down');
+    if (isDecoy(companion)) spellShow.strawFlew(actor.root.position);
+    playSfx(isDecoy(companion) ? 'straw' : 'beast-down');
     spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
     if (companion.remaining === null) {
       setToast(state.signatureUnlocked
@@ -431,6 +433,7 @@ const COMBAT_EFFECTS = {
 
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
+    if (isDecoy(companion) && companion.hp > 0) spellShow.strawFlew(companion.actor.root.position);
     companionBodies.release(companion);
   },
 };

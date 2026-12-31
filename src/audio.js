@@ -369,6 +369,10 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.34, gain: 0.05, frequency: 300 } },
     { tone: { frequency: 260, endFrequency: 44, duration: 0.36, gain: 0.056, type: 'triangle' } },
   ],
+  straw: [
+    { noise: { duration: 0.2, gain: 0.04, frequency: 3600 } },
+    { noise: { duration: 0.12, gain: 0.03, frequency: 900 } },
+  ],
   'hop-back': [{ noise: { duration: 0.14, gain: 0.034, frequency: 760 } }],
   headshot: [
     { noise: { duration: 0.06, gain: 0.05, frequency: 2800 } },

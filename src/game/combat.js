@@ -71,7 +71,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
-  'wild', 'alpha', 'bow', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
+  'wild', 'alpha', 'bow', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'seaPause',
   'swift', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
 
@@ -1217,6 +1217,7 @@ export function createCombat({
     getState().companions.push(companion);
     placeCompanion(companion);
     emit('companion-up', { companion });
+    return companion;
   }
 
   // The companions a hero has at the start of a run.
@@ -1295,7 +1296,7 @@ export function createCombat({
   function callBeast(kind, seconds) {
     const { combat } = getState();
     combat.summonCount += 1;
-    addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds });
+    return addCompanion(kind, { uid: `${kind}-visitor-${combat.summonCount}`, seconds });
   }
 
   // Those who have fallen get up again with a share of their health.

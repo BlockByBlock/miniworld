@@ -576,11 +576,11 @@
           "shot1": {
             "at": 1, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
             "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 9.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 34, "wardenDamage": 12
+            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 30, "wardenDamage": 12
           },
           "pierce": {
             "at": 2, "name": "Big Bolt", "short": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
-            "damage": 60, "wardenDamage": 31, "length": 26, "width": 1.4, "cooldown": 0.75, "range": 10,
+            "damage": 54, "wardenDamage": 31, "length": 26, "width": 1.4, "cooldown": 0.75, "range": 10,
             "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
           }
         }
@@ -615,7 +615,7 @@
         },
         {
           "id": "hop_back", "name": "Hop Back", "icon": "hopBack", "row": 0, "onlyWith": [],
-          "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
+          "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
           "levels": [
             { "passives": { "hopBack": { "meters": 3, "times": 1.5, "steps": 1 } } },
             { "passives": { "hopBack": { "meters": 3.5, "times": 2.2 } } }
@@ -623,12 +623,12 @@
           "versions": [
             {
               "id": "parting_shot", "name": "Parting Shot",
-              "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
               "levels": [{ "passives": { "hopBack": { "times": 5 } } }]
             },
             {
               "id": "head_start", "name": "Head Start",
-              "text": "After the last big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. You never leap farther than you can shoot.",
               "levels": [{ "passives": { "hopBack": { "steps": 2 } } }]
             }
           ]
@@ -719,66 +719,42 @@
           ]
         },
         {
-          "id": "reload", "name": "Reload", "icon": "reload", "row": 2, "onlyWith": [],
-          "text": "After the big bolt comes a second one into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage. It closes only after that.",
+          "id": "straw_twin", "name": "Straw Twin", "icon": "strawTwin", "row": 2, "onlyWith": [],
+          "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds.",
           "levels": [
-            {
-              "style": {
-                "moves": {
-                  "pierce2": {
-                    "at": 4, "name": "Second Bolt", "short": "2nd Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                    "color": "#fff0b8", "damage": 18, "wardenDamage": 11, "length": 26, "width": 1.4,
-                    "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot",
-                    "clipSpeed": 1.1, "sound": "big-bolt"
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "pierce2": { "damage": 26, "wardenDamage": 13 } } } }
+            { "companions": ["strawTwin"], "style": { "twin": { "kind": "strawTwin", "seconds": 7, "every": 26 } } },
+            { "style": { "twin": { "seconds": 8, "every": 22 } } }
           ],
           "versions": [
             {
-              "id": "third_bolt", "name": "One More",
-              "text": "After the big bolt come two more into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage each. It closes only after that.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "pierce3": {
-                        "at": 4.5, "name": "Third Bolt", "short": "3rd Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                        "color": "#fff0b8", "damage": 26, "wardenDamage": 13, "length": 26, "width": 1.4,
-                        "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55,
-                        "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
-                      }
-                    }
-                  }
-                }
-              ]
+              "id": "last_straw", "name": "To the Last Straw",
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds.",
+              "levels": [{ "style": { "twin": { "seconds": 12, "every": 20 } } }]
             },
             {
-              "id": "tree_sized", "name": "As Big as a Tree",
-              "text": "After the big bolt comes a second one as big as a tree into the same weak spot, for {aim.times} times {moves.pierce2.damage} damage.",
-              "levels": [{ "style": { "moves": { "pierce2": { "damage": 50, "wardenDamage": 25, "width": 2.4 } } } }]
+              "id": "stuffed", "name": "Well Stuffed",
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds. It has {strawTwin.maxHpPct%} more health.",
+              "levels": [{ "companionStats": { "strawTwin": { "maxHpPct": 0.8 } }, "style": { "twin": { "every": 20 } } }]
             }
           ]
         },
         {
-          "id": "open_wound", "name": "Open Wound", "icon": "openWound", "row": 2, "onlyWith": [],
-          "text": "After a big bolt into the weak spot, you hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
+          "id": "companion", "name": "Companion", "icon": "companion", "row": 2, "onlyWith": [],
+          "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
           "levels": [
-            { "passives": { "openWound": { "pct": 0.1, "seconds": 6 } } },
-            { "passives": { "openWound": { "pct": 0.14 } } }
+            { "style": { "companion": { "kind": "wolf", "hpPct": 0.6, "reach": 4.5 } } },
+            { "style": { "companion": { "hpPct": 1.1, "reach": 5 } } }
           ],
           "versions": [
             {
-              "id": "deep_wound", "name": "Deep Wound",
-              "text": "After a big bolt into the weak spot, you hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
-              "levels": [{ "passives": { "openWound": { "pct": 0.22 } } }]
+              "id": "old_friend", "name": "Old Friend",
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
+              "levels": [{ "style": { "companion": { "hpPct": 2 } } }]
             },
             {
-              "id": "smell_of_blood", "name": "The Smell of Blood",
-              "text": "After a big bolt into the weak spot, you and your animals hit that enemy {openWound.pct%} harder for {openWound.seconds} seconds.",
-              "levels": [{ "passives": { "openWound": { "pct": 0.18, "wolf": true } } }]
+              "id": "loud_bark", "name": "Loud Bark",
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
+              "levels": [{ "style": { "companion": { "hpPct": 1.5, "reach": 7 } } }]
             }
           ]
         },

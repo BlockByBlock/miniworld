@@ -530,6 +530,12 @@ export function createCombatShow({
       if (saysAgain('shaken')) shout('AIM SHAKEN', '#f1a08c', 0.7);
     },
 
+    'twin-stands'({ companion: { actor } }) {
+      show.strawFlew(actor.root.position);
+      text(actor.root.position, 'STRAW TWIN!', '#ffe08a', actor.height + 1.2);
+      playSfx('straw');
+    },
+
     // The shot at the end of a leap back.
     'back-shot'({ ability, target }) {
       const { position } = hero().root;

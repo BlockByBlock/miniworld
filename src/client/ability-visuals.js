@@ -71,7 +71,7 @@ function updateLastingEffects(delta) {
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
     else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
-    if (companion.definition.tint) spellShow.iceCold(root.position);
+    if (companion.definition.freeze) spellShow.iceCold(root.position);
   }
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
@@ -91,7 +91,6 @@ function updateLastingEffects(delta) {
     else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
     if (enemy.id === effect.aimId && effect.aim > 0) spellShow.weakSpot(enemy.root.position, enemy.height, combat.aimShare(), state.elapsed, camera.position);
-    if (enemy.woundTimer > 0) spellShow.wounded(enemy.root.position, enemy.height);
     if (enemy.angryTimer > 0) spellShow.angry(enemy.root.position, enemy.height);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);

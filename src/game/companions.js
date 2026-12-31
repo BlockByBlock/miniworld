@@ -8,8 +8,8 @@
 import { distanceBetween } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer fights only with a blow of its own.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer']);
+// A healer fights only with a blow of its own, and a decoy only stands there.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
 
 const FOLLOW_DISTANCE = 1.5;
 const CATCH_UP_DISTANCE = 3.4;
@@ -45,8 +45,10 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
 }
 
 // The same on every difficulty, so where enemies hit harder a beast falls sooner, too.
-export function companionMaxHp({ companions, passives }, kind) {
-  return Math.round(companions[kind].maxHp * (1 + (passives.wall?.hpPct ?? 0)));
+export function companionMaxHp({ companions, passives, style }, kind) {
+  const { companion } = style;
+  const own = companion?.kind === kind ? companion.hpPct : 0;
+  return Math.round(companions[kind].maxHp * (1 + (passives.wall?.hpPct ?? 0) + own));
 }
 
 export const isActive = (companion) => !companion.down;
@@ -139,6 +141,10 @@ export function stepCompanions({
     const engaged = near.some((foe) => foe.dead) ? near.filter((foe) => !foe.dead) : near;
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
+    if (definition.role === 'decoy') {
+      host.act(companion, 'idle', nearestTo(self, engaged, host.positionOf));
+      continue;
+    }
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
     const heals = definition.role === 'healer';
     companion.mendWait = Math.max(0, companion.mendWait - delta * haste);

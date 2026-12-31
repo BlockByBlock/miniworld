@@ -35,8 +35,7 @@ test('it says how much there is, when it is full, and when it costs something', 
   const sniper = inBranch('beastmaster', 'Sniper');
   const { steps } = sniper.kit.style.aim;
   assert.deepEqual([shown(sniper, { aim: 2 }).value, shown(sniper, { aim: 2 }).isFull], [`2 / ${steps}`, false]);
-  assert.ok(shown(sniper, { aim: 0, spent: 1 }).isFull, 'open until the last bolt');
-  Object.assign(sniper.state.combat, { spent: 0 });
+  assert.ok(shown(sniper, { aim: steps }).isFull);
 
   const charge = shown(inBranch('beastmaster', 'Aqua Master'), { charges: 3 });
   assert.match(charge.note, /^You take \+\d+%$/);

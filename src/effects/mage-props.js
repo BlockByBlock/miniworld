@@ -181,7 +181,7 @@ export function createMageProps({ parent, noise }) {
   function drawCrystals(companions) {
     let count = 0;
     for (const { actor, definition, hp } of companions) {
-      if (!definition.tint || hp <= 0 || !actor?.root.visible || count === MOST_GOLEMS) continue;
+      if (!definition.freeze || hp <= 0 || !actor?.root.visible || count === MOST_GOLEMS) continue;
       place.position.copy(actor.root.position);
       place.rotation.set(0, actor.root.rotation.y, 0);
       place.scale.setScalar(actor.height);

@@ -283,6 +283,10 @@ const STYLE_FIELDS = {
   guarded: isFlag,
   // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
   aim: shape({ steps: isCount, times: isPositive }),
+  // Who comes by itself to draw the blows, for how long, and how often.
+  twin: shape({ kind: isText, seconds: isPositive, every: isPositive }),
+  // Which animal is this much sturdier, and from how far away enemies go for it.
+  companion: shape({ kind: isText, hpPct: isPositive, reach: isPositive }),
 };
 const PASSIVE_FIELDS = {
   maxHpPct: isPositive,
@@ -395,7 +399,6 @@ const PASSIVE_FIELDS = {
   // How far back, how hard the shot after it is, and how many steps it opens the weak spot.
   hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount }),
   holdStill: shape({ stun: statusEffect, breaks: optional(isFlag) }),
-  openWound: shape({ pct: isPositive, seconds: isPositive, wolf: optional(isFlag) }),
   trophy: shape({ pct: isPositive, below: optional(isShare), lowPct: optional(isPositive) }),
   farAway: shape({ pct: isPositive, at: isPositive, reach: optional(isPositive) }),
   steady: shape({ pct: isPositive, most: isCount, armorPct: optional(isShare) }),
@@ -427,6 +430,8 @@ const COMPANION_FIELDS = {
   untouchable: isFlag,
   // Comes only for a while, when a skill calls it.
   visits: isFlag,
+  // The weapon in its hand.
+  holds: isText,
   shelter: shape({ pct: isShare, radius: isPositive }),
   clips: shape({ idle: isText, walk: isText, run: isText, attack: isText, hit: isText, death: isText }),
 };
@@ -472,10 +477,11 @@ const HERO_FIELDS = {
   maxHp: isPositive,
 };
 // What a companion needs beyond the common fields, by what it does.
-const FIGHTER_NEEDS = ['damage', 'wardenDamage', 'attackRange'];
-const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: ['healPct'] };
+const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
+const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
+const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'holds', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -622,6 +628,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     const path = `heroes.companions.${kind}`;
     checkCompanion(path, companion, errors);
     checkAsset(`${path}.assetKey`, companion?.assetKey);
+    if (companion?.holds) checkAsset(`${path}.holds`, companion.holds);
   }
   checkAbility('heroes.heal', heal, errors);
 
@@ -759,6 +766,10 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
       const { reinforcement } = kit.passives;
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
+      const { twin, companion } = kit.style;
+      if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
+      if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');
+      if (companion && !Object.hasOwn(kit.companions, companion.kind)) errors.add(`${kitPath}.style.companion`, `unknown companion ${companion.kind}`);
     }
     for (const slot of NEW_SLOTS) {
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);

@@ -183,9 +183,12 @@ export function createHuntShow({ sprite, decal, volume }, strokes, { flash }) {
       flare(spot, 3, 0xffb080, { life: 0.3, spin: 2 });
       sparks(spot, 10, 0xffc890, { speed: 4, lift: 3, fade: 0xe02814 });
     },
-    // Drops of an open wound, about 20 times a second.
-    wounded(position, height) {
-      if (Math.random() < 0.3) motes(at(position, height * SPOT_HEIGHT), 1, 0xff4a30, { radius: 0.2, rise: -1.6, life: 0.6, size: 0.17, fade: 0x8a1408 });
+    // A twin of straw comes, or falls to pieces.
+    strawFlew(position) {
+      const middle = at(position, 1);
+      smoke({ ...middle }, 7, DUST, { size: 1.1, push: 1.8, alpha: 0.36 });
+      sparks(middle, 18, 0xffe08a, { speed: 3.8, lift: 3.4, fade: 0xb07820 });
+      ring(position, 1.4, GOLD, { life: 0.35 });
     },
     hoppedBack({ x, z }) {
       smoke({ x, y: 0.1, z }, 6, DUST, { size: 0.9, push: 2.2, alpha: 0.34 });
