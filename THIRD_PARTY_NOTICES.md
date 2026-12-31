@@ -19,7 +19,7 @@ are distributed under the Apache License 2.0 by Binomial LLC as part of the
 ## 3D models and particle sprites
 
 The bundled models by Kay Lousberg (KayKit) and Quaternius, including the hero,
-skeleton, weapon, wolf, bull, stag, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
+skeleton, weapon, wolf, bull, stag, dinosaur, ray, shark, dolphin, monster, crab, rock, mushroom, palm, harbor, and
 ship models, and the camp, beach rock, and
 rowboat models and particle sprites by
 [Kenney](https://kenney.nl) are dedicated
@@ -32,8 +32,8 @@ other heroes.
 ## Pictures made for this game
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
-`public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`, and
-`public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
+`public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`,
+`public/assets/items/`, and `public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
 (`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
 key art also started from pictures of the hero and animal models above, so
 their characters resemble those that Kay Lousberg and Quaternius designed and

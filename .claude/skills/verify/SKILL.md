@@ -54,6 +54,7 @@ await withBrowserPage(async ({ page, origin }) => {
   const game = await openGame(page, `${origin}/?e2e&scene=hub`);
   await game.frames(20);
 
+  await game.fight();
   await game.openGate('west-corridor');
   await game.walkTo({ x: -26, z: 9 });
   await game.fight();

@@ -198,7 +198,7 @@ test('persists delve deeds safely, deduplicates IDs, and tracks Heroic and hero 
 
 test('builds Encounter Journal directly from WORLD_DATA including the heroes', () => {
   const journal = buildEncounterJournal(WORLD_DATA);
-  assert.deepEqual(journal.heroes.map(({ name }) => name), ['Knight', 'Mage', 'Berserker', 'Beastmaster']);
+  assert.deepEqual(journal.heroes.map(({ name }) => name), ['Knight', 'Mage', 'Berserker', 'Beastmaster', 'Druid']);
   assert.equal(journal.heroes[1].signature, 'Gravity Well');
   assert.deepEqual(journal.guardians.map(({ id }) => id).sort(), Object.keys(WORLD_DATA.enemyProfiles).sort(), 'every enemy is in the journal');
   assert.equal(journal.gear.length, Object.keys(WORLD_DATA.items).length);

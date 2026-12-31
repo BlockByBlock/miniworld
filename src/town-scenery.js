@@ -78,8 +78,13 @@ const RAVENS = 9;
 const RAVEN_CORNERS = [[0, 0, 0.42], [0.09, 0, -0.1], [-0.09, 0, -0.1], [0, 0.03, -0.42], [0.72, 0, -0.12], [-0.72, 0, -0.12], [0.1, 0, 0.16], [-0.1, 0, 0.16]];
 const RAVEN_FACES = [[0, 1, 2], [2, 1, 3], [6, 4, 1], [7, 2, 5]].flatMap(([a, b, c]) => [[a, b, c], [a, c, b]]);
 
+// Their wings are black, and right in front of the camera one would fill the window. So
+// they shrink as they come near, and are gone at the first of these distances.
+const RAVEN_GONE = 4;
+const RAVEN_WHOLE = 9;
+
 // Ravens circle the crypt road and the church.
-function createRavens() {
+export function createRavens() {
   const random = createRandom(13);
   const birds = Array.from({ length: RAVENS }, (_, index) => ({
     centerX: index < 5 ? -15 : -5, centerZ: index < 5 ? -3 : -17, radius: 4 + random() * 8,
@@ -96,7 +101,7 @@ function createRavens() {
   mesh.name = 'town-ravens';
   mesh.userData.castsNoShade = true;
 
-  function update(elapsed) {
+  function update(elapsed, eye = null) {
     let cursor = 0;
     for (const { centerX, centerZ, radius, height, speed, phase, beat } of birds) {
       const angle = phase + elapsed * speed;
@@ -105,15 +110,17 @@ function createRavens() {
       const flap = Math.sin(elapsed * beat + phase) * 0.42 * effort + 0.1;
       const [x, z] = [centerX + Math.cos(angle) * radius, centerZ + Math.sin(angle) * radius];
       const y = height + Math.sin(elapsed * 0.5 + phase) * 0.8;
+      const distance = eye ? Math.hypot(x - eye.x, y - eye.y, z - eye.z) : RAVEN_WHOLE;
+      const size = THREE.MathUtils.clamp((distance - RAVEN_GONE) / (RAVEN_WHOLE - RAVEN_GONE), 0, 1);
       // Along the circle, leaning into the turn.
       const [forwardX, forwardZ] = [-Math.sin(angle), Math.cos(angle)];
       for (const face of RAVEN_FACES) {
         for (const corner of face) {
           const [across, up, along] = RAVEN_CORNERS[corner];
           const lift = Math.abs(across) > 0.5 ? flap + across * 0.28 : 0;
-          positions[cursor] = x + forwardX * along + forwardZ * across;
-          positions[cursor + 1] = y + up + lift;
-          positions[cursor + 2] = z + forwardZ * along - forwardX * across;
+          positions[cursor] = x + (forwardX * along + forwardZ * across) * size;
+          positions[cursor + 1] = y + (up + lift) * size;
+          positions[cursor + 2] = z + (forwardZ * along - forwardX * across) * size;
           cursor += 3;
         }
       }
@@ -172,9 +179,9 @@ export function createTownScenery({ group, lamps, smokes, blockers, sails, shade
       meadow.grass.visible = false;
     },
     // Wind, clouds, sails, and birds.
-    sway(elapsed) {
+    sway(elapsed, eye) {
       meadow.sway(elapsed);
-      ravens.update(elapsed);
+      ravens.update(elapsed, eye);
       if (sails) sails.rotation.z = elapsed * 0.45;
     },
     // Emits a few sprites at a time around the hero.

@@ -44,7 +44,7 @@ export function showDeeds({ unlocked, clears, bestJourneySeconds, clearedHeroes 
     : `No clears recorded yet · ${count}`;
   deedsList.replaceChildren(...deeds.map(({ id, name, description }) => {
     const isEarned = unlocked.includes(id);
-    const badge = isEarned ? 'Earned' : id === 'all_heroes' ? `${clearedHeroes.length}/${DEED_HERO_IDS.length}` : 'Locked';
+    const badge = isEarned ? 'Earned' : id === 'all_heroes' ? `${clearedHeroes.filter((heroId) => DEED_HERO_IDS.includes(heroId)).length}/${DEED_HERO_IDS.length}` : 'Locked';
     return element(
       'li', `deed-item${isEarned ? ' is-unlocked' : ''}`, null,
       element('div', '', null, element('strong', '', name), element('span', '', description)),

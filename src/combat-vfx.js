@@ -170,86 +170,6 @@ export function createTelegraphPool(scene, sigils, capacity = 22) {
   };
 }
 
-// Lightweight 16-spark GPU particle strip attached to the drawn sword blade
-// of a hero who has found a better one.
-export function createRelicBladeSparks() {
-  const count = 16;
-  const seeds = new Float32Array(count * 3);
-  for (let i = 0; i < count; i += 1) {
-    seeds[i * 3] = i / count;
-    seeds[i * 3 + 1] = ((i * 73) % 100) / 100;
-    seeds[i * 3 + 2] = ((i * 41) % 100) / 100;
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3));
-  geometry.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 3));
-
-  const uniforms = {
-    uTime: { value: 0 },
-    uColor: { value: new THREE.Color(0xf4ddb0) },
-  };
-  const material = new THREE.ShaderMaterial({
-    name: 'relic-blade-sparks',
-    uniforms,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    vertexShader: /* glsl */ `
-      attribute vec3 aSeed;
-      uniform float uTime;
-      varying float vAlpha;
-      void main() {
-        float life = fract(uTime * 1.15 + aSeed.x);
-        float angle = aSeed.y * 6.2831853 + uTime * 3.4;
-        float radius = 0.05 + life * 0.14;
-        // Climbs local +Y. The actor turns that to point along its weapon.
-        vec3 p = vec3(
-          cos(angle) * radius,
-          0.2 + aSeed.z * 0.95 + life * 0.18,
-          sin(angle) * radius
-        );
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(44.0 / max(1.0, -mv.z), 2.0, 9.0);
-        vAlpha = sin(3.14159265 * life) * 0.9;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      uniform vec3 uColor;
-      varying float vAlpha;
-      void main() {
-        float d = length(gl_PointCoord - 0.5) * 2.0;
-        if (d > 1.0) discard;
-        float core = pow(1.0 - d, 2.0);
-        vec3 col = mix(uColor, vec3(1.0), core * 0.55);
-        gl_FragColor = vec4(col * 1.3, core * vAlpha);
-      }
-    `,
-  });
-
-  const points = new THREE.Points(geometry, material);
-  points.name = 'relic-blade-sparks';
-  points.visible = false;
-  points.frustumCulled = false;
-  points.renderOrder = 4;
-
-  return {
-    object: points,
-    setColor(color) {
-      if (!color) {
-        points.visible = false;
-        return;
-      }
-      uniforms.uColor.value.set(color);
-      points.visible = true;
-    },
-    update(elapsed) {
-      if (points.visible) uniforms.uTime.value = elapsed;
-    },
-  };
-}
-
 // Crossed tapered ribbon wake for pooled Fire & Frostbolt projectiles (1 draw).
 function buildProjectileTrailGeometry(length = 1.6, width = 0.34) {
   const positions = [];
@@ -318,6 +238,7 @@ const PROJECTILE_PALETTES = {
   spear: { core: 0xd8f4ff, trail: 0x4ab4ff, trailCore: 0xffffff },
   pulse: { core: 0xb890ff, trail: 0x9a60ff, trailCore: 0xf4ecff },
   arrow: { core: 0xfff1cf, trail: 0xcaa873, trailCore: 0xfff6df },
+  thorn: { core: 0xeaffb8, trail: 0x7cc038, trailCore: 0xf4ffd8 },
   silence: { core: 0xe4fff4, trail: 0x58c9a5, trailCore: 0xe9fff7 },
 };
 
@@ -332,6 +253,7 @@ export function createProjectilePool(scene, capacity = 12) {
     pulse: new THREE.TetrahedronGeometry(0.26, 1),
     // A crossbow bolt, pointing along its flight.
     arrow: new THREE.ConeGeometry(0.045, 0.75, 5).rotateX(Math.PI / 2),
+    thorn: new THREE.ConeGeometry(0.11, 0.7, 4).rotateX(Math.PI / 2),
   };
   shapes.silence = shapes.arrow;
   const trailGeometry = buildProjectileTrailGeometry();

@@ -33,9 +33,9 @@ function play(fight, seconds) {
   }
 }
 
-test('there are twelve ultimates, no two alike, and a hero starts without one', () => {
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 12);
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 12);
+test('there are fifteen ultimates, no two alike, and a hero starts without one', () => {
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 15);
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 15);
   for (const { heroId, ultimate } of EVERY) {
     assert.equal(arena({ heroId, learned: [] }, []).kit.abilities.ultimate, undefined);
     assert.equal(arena(having(heroId, ultimate.id), []).kit.abilities.ultimate.name, ultimate.name);
@@ -98,7 +98,7 @@ test('for show it hits nobody, costs nothing, and stops when somebody comes', ()
   }
 });
 
-test('fighting fills the bar, about once per room, and nothing else does', () => {
+test('fighting fills the bar, about once in three rooms, and nothing else does', () => {
   const pack = Array.from({ length: 6 }, (_, index) => foe(index - 3, 2, { hp: 1 }));
   const { combat, count, state, use } = arena(having('mage', 'skyFalls'), [...pack, foe(0, 9)]);
   assert.deepEqual([state.combat.charge, use('ultimate')], [0, 'not-charged']);
@@ -148,13 +148,21 @@ for (const { heroId, ultimate } of EVERY) {
     assert.deepEqual([lost(enemies.front), lost(enemies.tough)], [0, 0], 'first the pose');
     const { x } = fight.hero;
     play(fight, secondsOf(ability) + 0.1);
+    // Some last longer for whoever is swallowed.
+    play(fight, state.combat.ultimate?.extra ?? 0);
     assert.equal(state.combat.ultimate, null, 'over');
     assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
-    assert.deepEqual([enemies.front.dead, enemies.back.dead], [true, true], 'the ordinary ones');
+    // One that goes for a single enemy at a time reaches the others only with its last act.
+    const all = ability.form?.single ? ability.again.pct : 1;
+    assert.deepEqual([enemies.front.dead, enemies.back.dead], all < 1 ? [false, false] : [true, true], 'the ordinary ones');
     // Wounds, and a hero who keeps swinging, take a little more.
+    const { great } = heroes.roster[heroId].tree.find((branch) => branch.ultimate === ultimate);
+    const kings = great?.traits?.find(({ passives }) => passives.apexPredator)?.passives.apexPredator.pct ?? 0;
     for (const kind of ['tough', 'boss']) {
-      const share = lost(enemies[kind]) / enemies[kind].maxHp;
-      assert.ok(share >= ability.share[kind] * 0.9 && share <= ability.share[kind] * 1.25, `a ${kind} one lost ${share} instead of ${ability.share[kind]}`);
+      // Some bite bosses harder with every swing.
+      const share = lost(enemies[kind]) / enemies[kind].maxHp / (kind === 'boss' && all === 1 ? 1 + kings * (1 - (ability.again?.pct ?? 0)) : 1);
+      const said = ability.share[kind] * all;
+      assert.ok(share >= said * 0.9 && share <= said * 1.25, `a ${kind} one lost ${share} instead of ${said}`);
     }
   });
 

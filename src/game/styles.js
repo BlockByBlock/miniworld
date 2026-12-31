@@ -8,6 +8,7 @@
 import { createAquaState, createAquaStyles } from './style-aqua.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
+import { createDruidState, createDruidStyles } from './style-druid.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
 
@@ -31,12 +32,13 @@ export function createStyleState() {
     ...createMageState(),
     ...createBeastmasterState(),
     ...createAquaState(),
+    ...createDruidState(),
   };
 }
 
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
-//        placeZone, killCount, raiseBeasts, healBeasts }
+//        placeZone, killCount, raiseBeasts, healBeasts, trickle }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -63,17 +65,20 @@ export function createStyles(host) {
   const mage = createMageStyles(core);
   const beastmaster = createBeastmasterStyles(core);
   const aqua = createAquaStyles(core);
-  const all = [berserker, knight, mage, beastmaster, aqua];
+  const druid = createDruidStyles(core);
+  const all = [berserker, knight, mage, beastmaster, aqua, druid];
 
   // --- the chain -------------------------------------------------------------------
 
-  // The move that comes next, unless a perfect blow or the great crossbow takes its place.
+  // The move that comes next, unless a perfect blow or the great crossbow takes its place,
+  // or somebody lies under the hero.
   function comingMove() {
     const { chain } = getKit();
     if (knight.isExtra()) return 'perfect';
     if (beastmaster.isBowUp()) return 'pierce';
+    if (druid.prey()) return 'shred';
     const { id } = chain[now().step % chain.length];
-    return mage.isPutOff(id) ? chain[0].id : id;
+    return mage.isPutOff(id) || druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
   }
 
   // The hero sets out on a move, and may take their time for it. Whatever happens on
@@ -82,7 +87,7 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp(), harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || beastmaster.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
     knight.setOut(fight.abilityFor('attack', combat.taken.move));
   }
   const moveTaken = () => now().taken?.move ?? null;
@@ -106,11 +111,11 @@ export function createStyles(host) {
     combat.tempoTimer = faster.seconds;
   }
   const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style.hastePct ?? 0)
-    + knight.hastePct() + mage.hastePct() + beastmaster.hastePct();
+    + knight.hastePct() + mage.hastePct() + beastmaster.hastePct() + druid.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
   const EVENTS = { ...berserker.EVENTS, ...knight.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...aqua.EVENTS };
@@ -141,6 +146,8 @@ export function createStyles(host) {
     ...mage,
     ...beastmaster,
     ...aqua,
+    bit: druid.bit,
+    bonusAgainst: druid.bonusAgainst,
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - styles.armorPct()), 1),
     comingMove,
     followUp(cast, target) {
@@ -154,13 +161,34 @@ export function createStyles(host) {
     handles,
     happen,
     hastePct,
-    isBusy: () => berserker.isBusy() || mage.isBusy(),
+    isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
+    hurtBy(amount, info) {
+      mage.hurtBy(amount);
+      druid.hurtBy(info);
+    },
     isMove,
-    isSafe: () => berserker.isSafe() || knight.isSafe(),
+    cling: druid.cling,
+    letGo: druid.letGo,
+    isUnseen: druid.isUnseen,
+    isCowed: druid.isCowed,
+    meantFor: druid.meantFor,
+    stopRunning: druid.stopRunning,
+    promiseCrit: druid.promiseCrit,
+    takeCrit: druid.takeCrit,
+    prey: druid.prey,
+    isInFront: druid.isInFront,
+    isPlanted: druid.isPlanted,
+    isSprout: druid.isSprout,
+    changedInto: druid.changedInto,
+    growBack: druid.growBack,
+    mostFromOneBlow: druid.mostFromOneBlow,
+    pastCrest: druid.pastCrest,
+    isSafe: () => berserker.isSafe() || knight.isSafe() || druid.isSprout(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }, victim) {
       if (source !== 'companion') berserker.killed(victim);
       beastmaster.killed();
+      druid.killed(victim);
     },
     landed(cast, target) {
       mage.landed(cast, target);
@@ -168,16 +196,20 @@ export function createStyles(host) {
     },
     moveTaken,
     nextMove,
-    power: () => berserker.power() + knight.power() + mage.power() + aqua.power(),
+    power: () => berserker.power() + knight.power() + mage.power() + aqua.power() + druid.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + beastmaster.reachOf(ability),
+    restPaceOf: druid.restPaceOf,
     rest() {
       berserker.rest();
       mage.rest();
     },
+    fastest: druid.fastest,
     setOut,
     size: () => berserker.size() * knight.size(),
     tick,
     use,
+    // How much weaker this enemy hits.
+    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)),
   };
 }

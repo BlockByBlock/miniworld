@@ -1,6 +1,7 @@
 import { FACING, TILE } from './spell-fx.js';
 import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import { createBerserkerShow } from './berserker-show.js';
+import { createDruidShow } from './druid-show.js';
 import { createFoeEffects } from './foe-effects.js';
 import { createHuntShow } from './hunt-show.js';
 import { createKnightShow } from './knight-show.js';
@@ -29,7 +30,8 @@ export function createSpellShow(fx, { flash }) {
   const mage = createMageShow(fx, strokes, { flash });
   const hunt = createHuntShow(fx, strokes, { flash });
   const sea = createSeaShow(fx, strokes, { flash });
-  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...mage.ZONES } });
+  const druid = createDruidShow(fx, strokes, { flash });
+  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...mage.ZONES, ...druid.ZONES } });
 
   // --- Wind-ups: energy gathering before the ability goes off --------------
 
@@ -254,6 +256,10 @@ export function createSpellShow(fx, { flash }) {
       flare(position, 1.4, 0xffe9bd, { life: 0.16 });
       sparks(position, 9, 0xffdfa0, { speed: 4.8, life: 0.35 });
     },
+    thorn(position) {
+      flare(position, 1.6, 0xeaffc0, { life: 0.16 });
+      sparks(position, 7, 0xb8e868, { speed: 4.4, life: 0.36, fade: 0x3a7a20 });
+    },
     silence(position) {
       // The voice is caught and pulled into nothing.
       volume({ x: position.x, z: position.z, y: 0.15, radius: 1.7, end: 0.5, height: 2.4, top: 0.5, twist: 4, spin: -12, rise: 0.4, coarseness: 3, thickness: 0.48, life: 0.65, color: 0xc0fff0, deep: 0x107a68, alpha: 0.8, additive: 0.7 });
@@ -264,8 +270,8 @@ export function createSpellShow(fx, { flash }) {
     },
   };
 
-  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...hunt.CHARGES, ...sea.CHARGES, ...SKILL_CHARGES, ...CHARGES };
-  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...hunt.RELEASES, ...sea.RELEASES, ...RELEASES };
+  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...hunt.CHARGES, ...sea.CHARGES, ...druid.CHARGES, ...SKILL_CHARGES, ...CHARGES };
+  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...hunt.RELEASES, ...sea.RELEASES, ...druid.RELEASES, ...RELEASES };
 
   // --- Things that happen to enemies and the hero ----------------------------
 
@@ -276,6 +282,7 @@ export function createSpellShow(fx, { flash }) {
     ...mage.effects,
     ...hunt.effects,
     ...sea.effects,
+    ...druid.effects,
     ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {
@@ -301,6 +308,8 @@ export function createSpellShow(fx, { flash }) {
         sprite({ tile: TILE.star, x: x + random(-0.15, 0.15) * size, y: y + random(-0.15, 0.15) * size, z: z + random(-0.15, 0.15) * size, vy: -0.5, life: 0.5, size: 0.24, end: 0.05, spin: 6, color: 0xd8f5ff });
       } else if (projectile === 'pulse') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.24, size: 0.6, end: 0.2, turn: random(0, TAU), spin: 14, color: 0xb48cff });
+      } else if (projectile === 'thorn') {
+        sprite({ tile: TILE.flame, x, y, z, vy: -0.4, life: 0.4, size: 0.2, end: 0.06, turn: random(0, TAU), spin: 6, color: 0xb8e868, fade: 0x2f7a24 });
       } else if (projectile === 'silence') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.3, size: 0.55, end: 0.15, turn: random(0, TAU), spin: -18, color: 0x62e8c0 });
       } else if (Math.random() < 0.5) {

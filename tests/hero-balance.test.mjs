@@ -17,7 +17,9 @@ for (const difficulty of ['standard', 'heroic']) {
     const times = (await playAll(runs)).map(({ problem, learned, seconds }, index) => {
       const { label, seed } = runs[index];
       assert.equal(problem, undefined, `${label} in crypt ${seed}: ${problem}`);
-      assert.ok(learned >= 9, `${label} in crypt ${seed} learned only ${learned} skills`);
+      // Animals take the place of skills.
+      const { forms } = roster[runs[index].heroId];
+      assert.ok(learned >= (forms ? 5 : 9), `${label} in crypt ${seed} learned only ${learned} skills`);
       return { label, seconds };
     });
     times.sort((first, second) => first.seconds - second.seconds);
@@ -36,7 +38,7 @@ test('each champion falls to every hero, and the first seal comes with a few ski
     const { heroId } = runs[index];
     assert.equal(problem, undefined, `${heroId}: ${problem}`);
     assert.equal(standing, 0, 'nobody was left standing');
-    assert.ok(learnedAt['west-seal'] >= 4 && learnedAt['east-seal'] > learnedAt['west-seal'], `${heroId}: ${JSON.stringify(learnedAt)}`);
+    assert.ok(learnedAt['west-seal'] >= (roster[heroId].forms ? 1 : 4) && learnedAt['east-seal'] > learnedAt['west-seal'], `${heroId}: ${JSON.stringify(learnedAt)}`);
   });
   assert.ok(DELVE_STEPS.filter(({ champion }) => champion).length > 0);
 });

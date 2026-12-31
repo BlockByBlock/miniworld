@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // The giant things an ultimate calls up, made of light: swords, an axe, a hammer,
-// an arrow, feathers, and a rock or a moon. Each is one instanced mesh that
+// an arrow, feathers, roots, and a rock or a moon. Each is one instanced mesh that
 // is built once, all share one shader, and nothing is drawn while none is there.
 
 const VERT = /* glsl */ `
@@ -136,6 +136,29 @@ const featherShape = () => join([
   new THREE.ConeGeometry(0.17, 0.38, 4).scale(1, 1, 0.2).translate(0, 0.81, 0),
 ]);
 
+// A root that comes out of the floor, bends over, and curls, with thorns on it.
+function rootShape() {
+  const spine = new THREE.CatmullRomCurve3([
+    [0, -0.4, 0], [0.12, 0.9, 0], [0, 1.9, 0.15], [0.5, 2.7, 0.2], [1.25, 2.85, 0], [1.6, 2.3, -0.15], [1.25, 1.95, -0.1],
+  ].map((point) => new THREE.Vector3(...point)));
+  const [LONG, AROUND] = [16, 6];
+  const tube = new THREE.TubeGeometry(spine, LONG, 0.34, AROUND);
+  const { position } = tube.attributes;
+  const point = new THREE.Vector3();
+  const middle = new THREE.Vector3();
+  for (let index = 0; index < position.count; index += 1) {
+    const along = Math.floor(index / (AROUND + 1)) / LONG;
+    spine.getPointAt(along, middle);
+    point.fromBufferAttribute(position, index).sub(middle).multiplyScalar(1 - along * 0.9).add(middle);
+    position.setXYZ(index, point.x, point.y, point.z);
+  }
+  const thorns = [0.25, 0.4, 0.52, 0.64, 0.76].map((along, index) => {
+    spine.getPointAt(along, middle);
+    return new THREE.ConeGeometry(0.08, 0.42, 4).translate(0, 0.32, 0).rotateZ(-0.9 + along).rotateY(index * 2.1).translate(middle.x, middle.y, middle.z);
+  });
+  return join([tube, ...thorns]);
+}
+
 // A rock or a moon, with dents in it.
 function orbShape() {
   const ball = new THREE.IcosahedronGeometry(1, 3);
@@ -166,6 +189,7 @@ const SHAPES = {
   hammer: [hammerShape, 1],
   arrow: [arrowShape, 2],
   feather: [featherShape, 22],
+  root: [rootShape, 16],
   orb: [orbShape, 1],
   hand: [handShape, 2],
 };

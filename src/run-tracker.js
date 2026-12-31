@@ -12,7 +12,7 @@ const CHAMPION_DEED_TARGET = 6;
 // Winning once with each of these earns the All Heroes deed. Heroes added later
 // do not raise the bar for players who already have it.
 export const DEED_HERO_IDS = Object.freeze(['knight', 'mage', 'berserker', 'beastmaster']);
-const VALID_HERO_IDS = new Set(DEED_HERO_IDS);
+const VALID_HERO_IDS = new Set([...DEED_HERO_IDS, 'druid']);
 const HERO_BY_OATH = { vanguard: 'knight', pyromancy: 'mage', rimeguard: 'mage' };
 
 export const DEED_DEFS = Object.freeze([
@@ -327,6 +327,7 @@ export function recordDeedProgress(storage, {
 const ENEMY_NOTES = {
   husk: ['Everywhere · Swarm', 'Weak alone, and never alone. Hit many at once.'],
   guard: ['Everywhere · Fighter', 'Slow and steady. Leave it for last.'],
+  bellKeeper: ['Bell Hub · Fighter', 'Slow, and all alone. Beating it is worth your first skill point, a poor weapon, and a draft.'],
   bulwark: ['Everywhere · Shield', 'Its shield takes every blow until key 2 breaks it at once.'],
   rusher: ['Everywhere · Fighter', 'Fast, and hits harder than a guard.'],
   pulser: ['Everywhere · Caster', 'Marks the floor under you. Step away, or break the cast with key 2.'],
@@ -387,7 +388,7 @@ export function buildEncounterJournal(worldData) {
     })),
     tips: [
       'Choose a hero in Ravenrest Village with K, or by talking to Guard Elin. You keep that hero until the run ends.',
-      'You start with your main attack and interrupt. Clear a room to earn key 5, and spend the skill points you gain for kills with K.',
+      'You start with your main attack and interrupt. The Bell Keeper is worth your first skill point: spend it with K. Clear a room in a wing to earn key 5.',
       'Marks on the floor fill up before the blow lands. Step out, or break a glowing cast with key 2.',
       'The wing you leave for last grows stronger, so start with the one your hero likes less.',
       'A sign over a gate means a champion. You may walk past, but each one is worth a skill point.',
@@ -399,7 +400,7 @@ export function buildEncounterJournal(worldData) {
       'Enemies attack whoever is closest, but leapers and shooters pick whoever is farthest away.',
       'The road home from the forest is not the end. Show Tinker Vale what you took, and Guard Elin keeps the coast road.',
       'Right-click (or Shift+click) ground to walk; WASD cancels click-to-move immediately.',
-      'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+75% HP, +50% dmg) before entering.',
+      'Click the Archery Target in Ravenrest Village to test a hero and see live DPS, or toggle Heroic Crypt (+15% HP, +15% dmg) before entering.',
       'Use 30 FPS (Low power) or Reduced Motion in Pause settings on older laptops for quiet, steady pacing.',
     ],
   };

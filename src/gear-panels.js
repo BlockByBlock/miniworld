@@ -1,6 +1,6 @@
 import { element, setLabel, setText } from './dom.js';
 import { GEAR_KINDS, MOST_DRAFTS, itemText, pieceNumber, pieceText } from './game/gear.js';
-import { ITEM_ICONS, KIND_ICONS } from './hud-fx.js';
+import { showItem } from './item-pictures.js';
 
 // Three ways to look at what the hero wears and drinks: the row of slots in the
 // corner, the card that weighs a relic on the floor against the one they wear, and
@@ -15,7 +15,7 @@ const NOTHING = { weapon: 'Bare steel', armour: 'Plain clothes', relic: 'No reli
 function itemIcon(itemId, kind) {
   const node = element('span', 'item-icon');
   node.setAttribute('aria-hidden', 'true');
-  node.innerHTML = itemId ? ITEM_ICONS[itemId] : KIND_ICONS[kind];
+  showItem(node, itemId, kind);
   return node;
 }
 
@@ -40,7 +40,7 @@ export function createGearCard({
     const isNew = view.piece !== undefined && piece !== null;
     view.piece = piece;
     const item = piece && items[piece.itemId];
-    view.icon.innerHTML = item ? ITEM_ICONS[piece.itemId] : KIND_ICONS[kind];
+    showItem(view.icon, piece?.itemId, kind);
     view.number.textContent = item ? pieceNumber(item, piece.value) : '–';
     view.slot.classList.toggle('is-empty', !item);
     view.slot.style.setProperty('--item-color', item?.color ?? '#857f8c');

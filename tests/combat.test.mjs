@@ -4,8 +4,10 @@ import test from 'node:test';
 import {
   chooseVictim, createCompanion, isActive, leftBehind, stepCompanions,
 } from '../src/game/companions.js';
+import { DRAFT_HEAL_PCT } from '../src/game/gear.js';
 import { ABILITY_SLOTS, normalizeHeroChoice } from '../src/game/heroes.js';
 import { VERSION_LEVEL, levelsUpTo, normalizeLearned } from '../src/game/skill-tree.js';
+import { mostFromOneBlow } from '../src/game/world-rules.js';
 import {
   arena, damageOf, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -177,7 +179,39 @@ test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
     for (; isActive(state.companions[0]); hits += 1) combat.hurt(state.companions[0], 4);
     return hits;
   };
-  assert.equal(hitsToFall('heroic'), hitsToFall('standard'));
+  // Give or take one, because nobody has half a point of health.
+  assert.ok(Math.abs(hitsToFall('heroic') - hitsToFall('standard')) <= 1);
+});
+
+test('a draft gives the hero and every beast that stands the same share of their health', () => {
+  const { combat, state } = arena({ heroId: 'beastmaster' }, [], { drafts: 3 });
+  assert.equal(combat.drinkDraft('Draft'), 'hp-full');
+  const beast = state.companions[0];
+  beast.hp = 1;
+  assert.equal(combat.isSomeoneHurt(), true);
+  assert.equal(combat.drinkDraft('Draft'), null, 'worth it for a beast alone');
+  assert.ok(Math.abs(beast.hp - 1 - beast.maxHp * DRAFT_HEAL_PCT) <= 1);
+  state.playerHp = 1;
+  state.playerMaxHp = 400;
+  combat.drinkDraft('Draft');
+  assert.equal(state.playerHp, 1 + 400 * DRAFT_HEAL_PCT);
+});
+
+test('an enemy grown with the hero hits the hero harder, but not a beast', () => {
+  const lostTo = (fury, victimOf, boss = false) => {
+    const attacker = foe(1, 0, { fury, boss });
+    const { combat, state } = arena({ heroId: 'beastmaster' }, [attacker]);
+    const victim = victimOf(state);
+    const health = () => (victim === 'hero' ? state.playerHp : victim.hp);
+    const before = health();
+    combat.hurt(victim, 10, { attacker });
+    return before - health();
+  };
+  assert.deepEqual([1, 1.5].map((fury) => lostTo(fury, () => 'hero')), [10, 15]);
+  // Not even the strongest takes everything at once.
+  const { playerMaxHp } = arena({ heroId: 'beastmaster' }, []).state;
+  for (const boss of [false, true]) assert.equal(lostTo(50, () => 'hero', boss), Math.round(playerMaxHp * mostFromOneBlow({ boss })));
+  assert.deepEqual([1, 2.5].map((fury) => lostTo(fury, ({ companions }) => companions[0])), [10, 10]);
 });
 
 test('enemies attack whoever is closest, without flickering between two at the same distance', () => {
@@ -320,7 +354,10 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
       test(`everything the ${hero.name} can learn works together: ${branch.name}, version ${version + 1}`, () => {
         const wanted = [branch, ...hero.tree.filter((other) => other !== branch)]
           .flatMap(({ skills }) => skills.flatMap((skill) => levelsUpTo(skill, VERSION_LEVEL, skill.versions[version])));
-        const learned = normalizeLearned(hero, wanted);
+        // An animal comes along with everything that the human knows.
+        const animal = branch.forms?.[version].body;
+        const forms = animal ? branch.forms.slice(0, version + 1).flatMap(({ body, cost }) => Array(cost).fill(body)) : [];
+        const learned = normalizeLearned(hero, [...forms, ...wanted]);
         const enemies = [
           foe(0, 2), foe(1, 3), foe(-2, 3, { hp: 5000, maxHp: 5000 }), foe(2, 4, { hp: 5000, maxHp: 5000 }),
           foe(0, 5, { hp: 1e5, maxHp: 1e5, boss: true }),
@@ -328,7 +365,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
         const {
           combat, events, kit, pass, state, use,
         } = arena({
-          heroId, learned, ultimateId: branch.ultimate.id, level: 30,
+          heroId, learned, animal, ultimateId: branch.ultimate.id, level: 30,
         }, enemies, { playerHp: 60 });
         const used = new Set();
         for (let step = 0; step < 900; step += 1) {
@@ -343,7 +380,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
           for (const { hp } of [...enemies, ...state.companions]) assert.ok(Number.isFinite(hp), `after ${slot} someone has ${hp} health`);
           assert.ok(Number.isFinite(state.playerHp));
         }
-        assert.ok(learned.includes(branch.skills.at(-1).id));
+        assert.ok(learned.includes(animal ?? branch.skills.at(-1).id));
         assert.deepEqual([...used].sort(), Object.keys(kit.abilities).sort());
         for (const { type, amount } of events) assert.ok(amount === undefined || Number.isFinite(amount), `${type} of ${amount}`);
       });

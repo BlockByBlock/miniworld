@@ -22,8 +22,9 @@
           <h1>Forgotten Crypt</h1>
         </div>
         <div class="health-block" aria-label="Player health">
-          <div class="health-label"><span>VITALITY</span><strong id="health-value">100 / 100</strong></div>
+          <div class="health-label"><span id="health-name">VITALITY</span><strong id="health-value">100 / 100</strong></div>
           <div class="health-track"><span id="health-fill"></span></div>
+          <div id="human-line" class="human-line is-hidden"><div class="health-label"><span>HUMAN</span><strong id="human-value">100 / 100</strong></div><div class="health-track"><span id="human-fill"></span></div></div>
           <div id="level-line" class="level-line is-hidden"><strong id="level-value">LEVEL 1</strong><div class="level-track"><span id="level-fill"></span></div></div>
           <div id="player-status" class="status-row" aria-live="polite"></div>
         </div>
@@ -69,12 +70,18 @@
       </aside>
 
       <div id="boss-bar" class="boss-bar is-hidden" aria-live="polite">
-        <img id="boss-portrait" class="boss-portrait is-hidden" alt="" width="256" height="256" />
+        <img id="boss-portrait" class="boss-portrait" alt="" width="256" height="256" />
         <div class="boss-bar-body">
           <strong id="boss-name"></strong>
           <div class="boss-track"><span id="boss-fill"></span><b id="boss-shield"></b><i class="is-hidden"></i><i class="is-hidden"></i><i class="is-hidden"></i></div>
           <small id="boss-note"></small>
         </div>
+      </div>
+
+      <div id="boss-card" class="boss-card is-hidden" aria-hidden="true">
+        <div class="boss-card-band"></div>
+        <div class="boss-card-frame"><img id="boss-card-picture" alt="" width="512" height="512" /></div>
+        <div class="boss-card-words"><strong id="boss-card-name"></strong><span id="boss-card-title"></span></div>
       </div>
 
       <div id="gate-sign" class="gate-sign is-hidden">
@@ -135,6 +142,15 @@
         </button>
         <button class="ability-slot is-hidden" data-ability="skill3" data-key="8" type="button" aria-label="Press 8.">
           <kbd>8</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
+        <button class="ability-slot is-hidden" data-form="" type="button" aria-label="Turn into an animal.">
+          <kbd></kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>CHANGE</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em><i class="charge-track" aria-hidden="true"><b></b></i>
+        </button>
+        <button class="ability-slot is-hidden" data-form="" type="button" aria-label="Turn into an animal.">
+          <kbd></kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>CHANGE</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em><i class="charge-track" aria-hidden="true"><b></b></i>
+        </button>
+        <button class="ability-slot is-hidden" data-form="" type="button" aria-label="Turn into an animal.">
+          <kbd></kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>CHANGE</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em><i class="charge-track" aria-hidden="true"><b></b></i>
         </button>
         <button class="ability-slot is-hidden" data-ability="ultimate" data-key="R" type="button" aria-label="Press R.">
           <kbd>R</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>0%</strong><i class="charge-track" aria-hidden="true"><b></b></i>
@@ -208,7 +224,7 @@
           <p class="pause-copy">Progress saves when you enter a chamber or open a reliquary. Press <kbd>K</kbd> for your hero, <kbd>I</kbd> for your gear, <kbd>P</kbd> or <kbd>Esc</kbd> to resume, and <kbd>M</kbd> to toggle sound.</p>
           <div class="settings-grid">
             <div class="setting-row">
-              <span>Heroic Crypt <small class="setting-hint">(+75% foe HP, +50% dmg)</small></span>
+              <span>Heroic Crypt <small class="setting-hint">(+15% foe HP, +15% dmg)</small></span>
               <button id="difficulty-button" class="secondary setting-toggle" type="button" aria-pressed="false">Standard</button>
             </div>
             <div class="setting-row">

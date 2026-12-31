@@ -107,7 +107,7 @@ export function createKnightStyles({
     const crowd = 1 + (pileUp?.pct ?? 0) * Math.max(0, struck.length - 1);
     emit('charge', { ability, line, count: struck.length });
     for (const enemy of struck) {
-      fight.hit(cast, enemy, { scale: crowd * (isDazed(enemy) ? ability.vsDazed : 1), bonus: unstoppable?.damagePct ?? 0 });
+      fight.hit(cast, enemy, { scale: crowd * (isDazed(enemy) ? ability.vsDazed ?? 1 : 1), bonus: unstoppable?.damagePct ?? 0 });
     }
     healShare((pileUp?.healPct ?? 0) * struck.length, 'Pile-Up');
     field.moveHero(line.x1, line.z1);
