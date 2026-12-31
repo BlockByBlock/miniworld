@@ -226,7 +226,7 @@ export function arriveInDungeon(checkpoint = null) {
     setToast('Ravenrest is burning, and the dead are in its streets. Wren is on the road ahead.', 4200);
   } else {
     // Rowan has come along, and does the talking.
-    if (state.difficulty === 'heroic') setToast('Entered the Heroic Crypt (+40% foe HP, +60% damage).', 2600);
+    if (state.difficulty === 'heroic') setToast('Entered the Heroic Crypt (+40% foe HP, +70% damage).', 2600);
   }
   guide.arrive({ drafts: state.drafts });
   saveCheckpoint();
