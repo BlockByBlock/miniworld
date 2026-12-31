@@ -1,4 +1,6 @@
-import worldJson from './data/world.json' with { type: 'json' };
+// Checks all of src/data and hands it out as WORLD_DATA. A mistake in a level stops the
+// game here, with the name of the field, and not somewhere in the middle of a run.
+import worldJson from './data/index.js';
 import { MOVE_TYPES } from './game/foes.js';
 import {
   GEAR_EFFECTS, GEAR_KINDS, NAMES_SLOTS, STAGES, TAKES_AWAY,
@@ -79,6 +81,7 @@ function createFailureCollector() {
     add(path, reason) {
       failures.push(`${path}: ${reason}`);
     },
+    isEmpty: () => failures.length === 0,
     throwIfAny() {
       if (failures.length > 0) throw new Error(failures.join('\n'));
     },
@@ -769,7 +772,7 @@ function validateWorldDataInternal(raw, options, errors) {
   const isWorthPoint = ([key] = []) => profiles[key]?.champion === true || profiles[key]?.teaches === true;
   const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
     sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isWorthPoint).length : 0)))), 0);
-  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions });
+  validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions, passed: options?.passedHeroes });
 }
 
 export function validateWorldData(raw, options = {}) {

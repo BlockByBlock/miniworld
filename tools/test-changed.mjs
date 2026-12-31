@@ -56,7 +56,7 @@ function fingerprint(testFile) {
   return hash.digest('hex');
 }
 
-const testFiles = ['tests', 'tests/browser'].flatMap((folder) => readdirSync(join(ROOT, folder))
+const testFiles = ['tests', 'tests/full', 'tests/browser'].flatMap((folder) => readdirSync(join(ROOT, folder))
   .filter((name) => name.endsWith('.test.mjs')).map((name) => join(ROOT, folder, name)))
   .filter((file) => asked.length === 0 || asked.some((path) => file === path || file.startsWith(`${path}/`)));
 const passed = existsSync(RECORD) ? JSON.parse(readFileSync(RECORD, 'utf8')) : {};

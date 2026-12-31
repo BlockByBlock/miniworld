@@ -1,0 +1,170 @@
+import * as THREE from 'three';
+import { SKILL_ICONS } from './skill-icons.js';
+
+// Vector icons named by the level data, so the action bar needs no image requests and
+// looks the same on every system.
+export const ABILITY_ICONS = {
+  ...SKILL_ICONS,
+  sword: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M19.5 3.5L13.2 5.4L6.4 12.2L11.8 17.6L18.6 10.8L20.5 4.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M18.2 5.8L9.6 14.4" stroke="#fff7e2" stroke-width="1.3" stroke-linecap="round"/>
+    <path d="M5.2 11.4L12.6 18.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M7.6 16.4L4.2 19.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="3.8" cy="20.2" r="1.3" fill="currentColor"/>
+  </svg>`,
+  fire: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12.6 2.8C13.6 6.2 17.8 8.3 17.8 13.3C17.8 17.2 15.1 20.5 11.8 20.5C8.3 20.5 5.8 17.7 5.8 14C5.8 11.2 7.2 9.2 8.7 7.8C8.5 9.6 9.3 10.7 10.3 11.1C9.5 7.9 10.7 4.7 12.6 2.8Z" fill="currentColor" fill-opacity="0.3" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12.1 11.4C13.5 13 14.4 14.4 14.4 16.1C14.4 17.9 13.3 19.1 11.9 19.1C10.4 19.1 9.5 17.9 9.5 16.3C9.5 14.8 10.4 13.3 12.1 11.4Z" fill="#fff0be"/>
+  </svg>`,
+  freeze: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2.6L15 8.5L21 12L15 15.5L12 21.4L9 15.5L3 12L9 8.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M12 4.5V19.5M4.8 12H19.2M7.2 7.2L16.8 16.8M16.8 7.2L7.2 16.8" stroke="#e4f7ff" stroke-width="1.25" stroke-linecap="round"/>
+    <circle cx="12" cy="12" r="2.2" fill="#e4f7ff"/>
+  </svg>`,
+  heal: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9.5 3.8H14.5V9.5H20.2V14.5H14.5V20.2H9.5V14.5H3.8V9.5H9.5Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 7.2V16.8M7.2 12H16.8" stroke="#ecfff3" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>`,
+  ward: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2.8L19.4 5.8V11.8C19.4 16.5 16.1 19.8 12 21.3C7.9 19.8 4.6 16.5 4.6 11.8V5.8L12 2.8Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 7.2L13.7 10.6L17.2 12L13.7 13.4L12 16.8L10.3 13.4L6.8 12L10.3 10.6Z" fill="#f5ebff"/>
+  </svg>`,
+  whirlwind: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4.5 13.5C5.2 17.5 8.5 20 12.6 20C16.8 20 19.8 17.1 19.8 13.2C19.8 9.7 17.3 7.2 13.8 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`,
+  execute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M18 18L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.3" stroke="#ffe4c4" stroke-width="1.4"/></svg>`,
+  splash: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><path d="M12 3V6.2M12 17.8V21M3 12H6.2M17.8 12H21M5.6 5.6L7.9 7.9M16.1 16.1L18.4 18.4M18.4 5.6L16.1 7.9M7.9 16.1L5.6 18.4" stroke="#ffe7bd" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  shatter: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 17,9 14,20 7,15 8,8" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3L11 11L17 9M11 11L7 15" stroke="#e9faff" stroke-width="1.3"/></svg>`,
+  bash: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-2 7 2v6c0 5-3 8-7 10-4-2-7-5-7-10z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 8l2-1M20.5 12H23M20 16l2 1" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  axe: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4c4-1.5 7 0 8 3.5-2.500.2-4 1.300-5 3.500l-5-5z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M15 6l3 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  skullcrack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c4.500 0 7 3 7 6.500 0 2.500-1.200 4-2.500 5V19h-9v-3.500C6.200 14.500 5 13 5 10.500 5 7 7.500 4 12 4z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 4l-1 4 2.500 2-1.500 4" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  bloodthirst: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3.500 4.500 6 7.500 6 11a6 6 0 0 1-12 0c0-3.500 2.500-6.500 6-11z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v6M9 14h6" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  frenzy: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13h6l-1.500 9L19 10h-6z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 6l2.500 1.500M3 18l2.500-1.500" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  leap: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C6 9 13 6 19 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 5l5 4-5.500 3z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 21h7" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  crossbow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6c5-3 11 3 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 6l9 9M4 20L19 5" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/><path d="M15.500 4.500H20V9z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  silence: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 17L17 7M9 10h.01M15 10h.01" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  pack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L4 4l4 2.500h8L20 4l-1 5c.500 5-3 10-7 11-4-1-7.500-6-7-11z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 11.500h.01M15 11.500h.01M10.500 15.500h3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+  bite: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c5 3 11 3 16 0-1 4-1.500 5-1.500 5l-2.500-2-2 3.500-2-3-2 3-2-3.500-2.500 2S5 10 4 6z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 19l2-3 3 2.500 3-2.500 2 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+};
+
+// What a slot looks like that holds nothing yet: the outline of a sword, a
+// breastplate, and a rune stone.
+export const KIND_ICONS = {
+  weapon: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 1.8L14 4.8V14.4H10V4.8ZM12 5.4V12M7.4 16.2V14.4H16.6V16.2M11 14.4V19H13V14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="12" cy="20.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/>
+  </svg>`,
+  armour: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 3.4L4 5.4L5.2 10.2L6.8 11.2V17.8C8.2 19.6 10 20.6 12 20.6C14 20.6 15.8 19.6 17.2 17.8V11.2L18.8 10.2L20 5.4L16 3.4C15 6 9 6 8 3.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 8.4V17.4M8.8 11.4C10 12.6 11.2 12.6 12 11.6C12.8 12.6 14 12.6 15.2 11.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`,
+  relic: `<svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M9.2 2.8L15.6 3.6L19 8.6L18.4 16.8L14.6 21.2H8.6L5 16.2L5.4 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12 7L14.8 10.2L12 13.4L9.2 10.2ZM12 13.4V17.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`,
+};
+
+// Fixed DOM node pool for floating combat text using GPU-composited translate3d
+// (zero layout thrash and zero per-hit DOM allocations).
+export function createCombatTextPool(container = document.body, capacity = 20) {
+  const projected = new THREE.Vector3();
+  const slots = [];
+  let scatterCounter = 0;
+
+  for (let i = 0; i < capacity; i += 1) {
+    const element = document.createElement('div');
+    element.className = 'combat-text is-hidden';
+    container.append(element);
+    slots.push({
+      element,
+      position: new THREE.Vector3(),
+      active: false,
+      life: 0,
+      maxLife: 1,
+      driftX: 0,
+      riseSpeed: 0.72,
+      baseScale: 1,
+    });
+  }
+
+  function acquireSlot() {
+    const free = slots.find((slot) => !slot.active);
+    if (free) return free;
+    // Evict oldest active floater if pool saturates during dense AoE bursts.
+    let oldest = slots[0];
+    for (const slot of slots) {
+      if (slot.life < oldest.life) oldest = slot;
+    }
+    return oldest;
+  }
+
+  function spawn(position, text, color = '#f3d093', height = 1.55, kind = 'callout') {
+    const slot = acquireSlot();
+    scatterCounter = (scatterCounter + 1) % 6;
+    const side = scatterCounter % 2 === 0 ? 1 : -1;
+    const spread = (14 + (scatterCounter % 3) * 11) * side;
+
+    slot.active = true;
+    slot.position.set(position.x, position.y + height, position.z);
+    slot.maxLife = kind === 'ultimate' ? 1.9 : kind === 'boss' ? 1.4 : kind === 'damage' ? 0.98 : 1.1;
+    slot.life = slot.maxLife;
+    slot.driftX = spread;
+    slot.riseSpeed = kind === 'damage' ? 0.92 : kind === 'boss' ? 0.55 : 0.72;
+    slot.baseScale = kind === 'boss' || kind === 'ultimate' ? 1.24 : kind === 'damage' ? 1.08 : 0.96;
+
+    const el = slot.element;
+    el.textContent = text;
+    el.style.color = color;
+    el.className = `combat-text is-${kind}`;
+  }
+
+  function update(delta, camera, { width, height }) {
+    for (const slot of slots) {
+      if (!slot.active) continue;
+      slot.life -= delta;
+      if (slot.life <= 0) {
+        slot.active = false;
+        slot.element.classList.add('is-hidden');
+        continue;
+      }
+      const progress = 1 - slot.life / slot.maxLife;
+      // Fast initial upward burst that decelerates gracefully.
+      slot.position.y += delta * slot.riseSpeed * (1.28 - progress * 0.72);
+      projected.copy(slot.position).project(camera);
+      const x = (projected.x * 0.5 + 0.5) * width + slot.driftX * (0.4 + progress * 0.6);
+      const y = (-projected.y * 0.5 + 0.5) * height;
+      const visible = projected.z >= -1 && projected.z <= 1
+        && x > -120 && x < width + 120
+        && y > -60 && y < height + 60;
+      if (!visible) {
+        slot.element.classList.add('is-hidden');
+        continue;
+      }
+      slot.element.classList.remove('is-hidden');
+      // Punchy pop-in over first 14%, then settle cleanly.
+      const pop = progress < 0.14
+        ? 0.68 + (progress / 0.14) * 0.54
+        : progress < 0.28
+          ? 1.22 - ((progress - 0.14) / 0.14) * 0.22
+          : 1;
+      const alpha = progress > 0.68 ? Math.max(0, 1 - (progress - 0.68) / 0.32) : 1;
+      slot.element.style.opacity = `${alpha.toFixed(3)}`;
+      slot.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${(slot.baseScale * pop).toFixed(3)})`;
+    }
+  }
+
+  function clear() {
+    for (const slot of slots) {
+      slot.active = false;
+      slot.element.classList.add('is-hidden');
+    }
+  }
+
+  return {
+    spawn,
+    update,
+    clear,
+  };
+}

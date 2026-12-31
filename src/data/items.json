@@ -1,0 +1,136 @@
+{
+  "healingDraft": {
+    "name": "Gravebloom Draft", "kind": "draft", "rarity": "common", "color": "#91cfa7",
+    "description": "Restore 35% of your vitality, and of your beasts'."
+  },
+  "rustedBlade": {
+    "name": "Rusted Blade", "kind": "weapon", "rarity": "common", "color": "#b98a6e",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.03, "max": 0.05
+  },
+  "ossuaryEdge": {
+    "name": "Ossuary Edge", "kind": "weapon", "rarity": "uncommon", "color": "#8fc8bd",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.08, "max": 0.2, "found": ["wings", "north"]
+  },
+  "thornGlaive": {
+    "name": "Thorn Glaive", "kind": "weapon", "rarity": "rare", "color": "#b6cf6a",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.16, "max": 0.3, "found": ["north", "forest", "shore"]
+  },
+  "wreckersHook": {
+    "name": "Wrecker's Hook", "kind": "weapon", "rarity": "rare", "color": "#e0a06a",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.24, "max": 0.42, "found": ["shore", "ravenrest"]
+  },
+  "greedTooth": {
+    "name": "Greedmaw Tooth", "kind": "weapon", "rarity": "epic", "color": "#ffc23c",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.16, "max": 0.24
+  },
+  "tidecutter": {
+    "name": "Tidecutter", "kind": "weapon", "rarity": "legendary", "color": "#5fe0d0",
+    "description": "Main attack damage +{value%}.",
+    "effect": "damage", "slots": ["attack"], "min": 0.28, "max": 0.4
+  },
+  "burialShroud": {
+    "name": "Burial Shroud", "kind": "armour", "rarity": "uncommon", "color": "#c3bfae",
+    "description": "Every blow against you hurts {value%} less.",
+    "effect": "shelter", "min": 0.04, "max": 0.1, "found": ["wings", "north"]
+  },
+  "barkhideVest": {
+    "name": "Barkhide Vest", "kind": "armour", "rarity": "rare", "color": "#9ab06c",
+    "description": "Every blow against you hurts {value%} less.",
+    "effect": "shelter", "min": 0.07, "max": 0.14, "found": ["north", "forest", "shore"]
+  },
+  "drownedMail": {
+    "name": "Drowned Mail", "kind": "armour", "rarity": "rare", "color": "#79a7b8",
+    "description": "Every blow against you hurts {value%} less.",
+    "effect": "shelter", "min": 0.11, "max": 0.18, "found": ["shore", "ravenrest"]
+  },
+  "tyrantPlate": {
+    "name": "Cinder Tyrant Plate", "kind": "armour", "rarity": "epic", "color": "#f0704a",
+    "description": "Every blow against you hurts {value%} less.",
+    "effect": "shelter", "min": 0.07, "max": 0.1
+  },
+  "captainsCoat": {
+    "name": "Captain Pell's Coat", "kind": "armour", "rarity": "legendary", "color": "#d9b04f",
+    "description": "Every blow against you hurts {value%} less.",
+    "effect": "shelter", "min": 0.13, "max": 0.18
+  },
+  "emberCharm": {
+    "name": "Ember Charm", "kind": "relic", "rarity": "rare", "color": "#d68b65",
+    "description": "Key 5 hits {value%} harder.",
+    "effect": "damage", "slots": ["signature"], "min": 0.15, "max": 0.35, "found": ["wings", "north", "forest"]
+  },
+  "frostRune": {
+    "name": "Rimebound Rune", "kind": "relic", "rarity": "rare", "color": "#87c8e8",
+    "description": "Key 2 is ready {value%} sooner.",
+    "effect": "cooldown", "slots": ["interrupt"], "min": 0.18, "max": 0.35, "found": ["wings", "north", "forest"]
+  },
+  "twinClapper": {
+    "name": "Twin Bell Clapper", "kind": "relic", "rarity": "rare", "color": "#e3c56f",
+    "description": "Key 2 also strikes a second enemy near the first, for {value%} of its damage.",
+    "effect": "fork", "min": 0.6, "max": 1, "radius": 4, "found": ["wings", "north", "shore"]
+  },
+  "runnersFlask": {
+    "name": "Runner's Flask", "kind": "relic", "rarity": "uncommon", "color": "#7fe0a0",
+    "description": "Drinking a draft makes you {value%} faster for {seconds} seconds.",
+    "effect": "swiftDraft", "min": 0.25, "max": 0.5, "seconds": 6, "found": ["wings", "forest", "ravenrest"]
+  },
+  "winterPhial": {
+    "name": "Winter Phial", "kind": "relic", "rarity": "rare", "color": "#b9e6ff",
+    "description": "Heal also freezes every enemy within {radius} metres for {value} seconds.",
+    "effect": "frostHeal", "min": 1.5, "max": 3, "radius": 4.5, "found": ["north", "forest", "shore"]
+  },
+  "fourthKnell": {
+    "name": "The Fourth Knell", "kind": "relic", "rarity": "rare", "color": "#d7a6ff",
+    "description": "{every|Every|Every second|Every third|Every fourth|Every fifth} main attack strikes twice, the second time for {value%} damage.",
+    "effect": "knell", "min": 0.6, "max": 1.4, "every": 4, "found": ["north", "forest", "shore", "ravenrest"]
+  },
+  "galePlume": {
+    "name": "Gale Plume", "kind": "relic", "rarity": "rare", "color": "#a9f0dc",
+    "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
+    "effect": "gust", "min": 2.5, "max": 4.5, "radius": 4.5, "found": ["forest", "shore", "ravenrest"]
+  },
+  "slagHeart": {
+    "name": "Slagheart", "kind": "relic", "rarity": "epic", "color": "#ff8a3c",
+    "description": "Keys 6, 7 and 8 are ready {value%} sooner.",
+    "effect": "cooldown", "slots": ["skill1", "skill2", "skill3"], "min": 0.18, "max": 0.28
+  },
+  "broodFang": {
+    "name": "Brood Fang", "kind": "relic", "rarity": "epic", "color": "#a8e08a",
+    "description": "Heal is ready {value%} sooner.",
+    "effect": "cooldown", "slots": ["heal"], "min": 0.25, "max": 0.35
+  },
+  "gulperGullet": {
+    "name": "Gulper's Gullet", "kind": "relic", "rarity": "epic", "color": "#3cc6d8",
+    "description": "Key 4 also throws every enemy within {radius} metres back by {value} metres.",
+    "effect": "gust", "min": 2, "max": 3.5, "radius": 6
+  },
+  "wardenRelic": {
+    "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
+    "description": "All damage +{value%}.",
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.08, "max": 0.13
+  },
+  "barnacleShell": {
+    "name": "Old Barnacle's Shell", "kind": "relic", "rarity": "legendary", "color": "#ff9a7a",
+    "description": "Key 4 is ready {value%} sooner.",
+    "effect": "cooldown", "slots": ["guard"], "min": 0.3, "max": 0.42
+  },
+  "powderHorn": {
+    "name": "Bram's Powder Horn", "kind": "relic", "rarity": "legendary", "color": "#ffb03c",
+    "description": "Key 5 is ready {value%} sooner.",
+    "effect": "cooldown", "slots": ["signature"], "min": 0.25, "max": 0.35
+  },
+  "widowLamp": {
+    "name": "The Widow's Lamp", "kind": "relic", "rarity": "legendary", "color": "#a8d0ff",
+    "description": "Keys 6, 7 and 8 hit {value%} harder.",
+    "effect": "damage", "slots": ["skill1", "skill2", "skill3"], "min": 0.2, "max": 0.32
+  },
+  "fathomPearl": {
+    "name": "Fathom's Pearl", "kind": "relic", "rarity": "legendary", "color": "#7ab4ff",
+    "description": "All damage +{value%}.",
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.13, "max": 0.19
+  }
+}

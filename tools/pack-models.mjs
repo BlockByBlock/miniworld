@@ -264,9 +264,9 @@ function pack({ from, to, clips, clipsOnly = false, clipsFrom }, sourceRoot) {
 
 // Leaves each picture in the first bundled model that uses it.
 function shareTextures() {
-  const world = JSON.parse(readFileSync(join(OUTPUT_ROOT, '../../../src/data/world.json'), 'utf8'));
+  const models = JSON.parse(readFileSync(join(OUTPUT_ROOT, '../../../src/data/assets.json'), 'utf8'));
   const owners = new Map();
-  for (const url of [...new Set(Object.values(world.assets))].sort()) {
+  for (const url of [...new Set(Object.values(models))].sort()) {
     const path = join(OUTPUT_ROOT, '../..', url);
     const { gltf, binary } = readGlb(path);
     const drop = new Set();
@@ -294,7 +294,7 @@ function shareTextures() {
     }
     writeGlb(path, gltf, compact(gltf, binary));
   }
-  console.log(`${owners.size} pictures shared by ${Object.keys(world.assets).length} models`);
+  console.log(`${owners.size} pictures shared by ${Object.keys(models).length} models`);
 }
 
 const [sourceRoot, ...only] = process.argv.slice(2);

@@ -2,10 +2,13 @@
 // the keyboard. A test that pressed them from outside would spend most of its
 // time on messages, several for every frame. player.mjs loads this file through
 // the test server, so it shares its modules with the game it plays.
-import { createDodger, worthUsing } from '../../src/game/delve-route.js';
+import { createDodger, nextSkill, nextUltimate, worthUsing } from '../../src/game/delve-route.js';
 import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
+import { formOf } from '../../src/game/skill-tree.js';
 import { findWalkPath } from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
+
+const { roster } = WORLD_DATA.heroes;
 
 // The game caps one frame at 50 ms of game time, so this is its largest step.
 const FRAME_MS = 50;
@@ -47,7 +50,7 @@ export async function until(isTrue, { frames: limit, every = 1 }) {
   return isTrue();
 }
 
-const codeOf = (key) => (/\d/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
+const codeOf = (key) => (key.length > 1 ? key : /\d/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
 const send = (type, key) => (document.activeElement ?? document.body)
   .dispatchEvent(new KeyboardEvent(type, { key, code: codeOf(key), bubbles: true, cancelable: true }));
 
@@ -117,6 +120,13 @@ export async function follow(path) {
   return { ...state, problem };
 }
 
+// The animals a hero can turn into, by the buttons that show them: which one the hero is
+// now, and which are ready.
+const animalsNow = () => [...document.querySelectorAll('[data-form]:not(.is-hidden)')].map((button) => {
+  const word = button.querySelector('strong').textContent;
+  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: word === 'CHANGE' && !button.classList.contains('is-cooling') };
+});
+
 // Fights everyone in the current room, stepping out of most marks on the floor.
 // Says what went wrong, or null.
 export async function fight(dodges) {
@@ -129,7 +139,10 @@ export async function fight(dodges) {
     return known.get(key);
   };
   const { hero } = view({ onlyHere: true });
-  const { abilities } = resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id });
+  const kitAs = (animal) => resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id, animal });
+  let { abilities } = kitAs(null);
+  let animal = null;
+  let changedAt = -Infinity;
   for (let turns = 0; turns < 6000; turns += 1) {
     const state = view({ onlyHere: true });
     if (state.failed) return `the ${hero.id} died in ${state.roomId}`;
@@ -156,6 +169,22 @@ export async function fight(dodges) {
       await frames(2);
       continue;
     }
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    const animals = animalsNow();
+    const body = animals.find(({ isNow }) => isNow)?.body ?? null;
+    if (body !== animal) {
+      animal = body;
+      ({ abilities } = kitAs(animal));
+    }
+    const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
+    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => isNow || (isReady && (isWorthIt || !formOf(roster[hero.id], other).lasts)));
+    // It may have to wait for the end of a blow.
+    if (best && !best.isNow && turns - changedAt > 15) {
+      changedAt = turns;
+      press(best.key);
+      await frames(2);
+      continue;
+    }
     const distance = distanceTo(foe);
     if (distance > Math.min(abilities.attack.range - 0.4, 6.5)) {
       steer(state.position, findWalkPath(walkable, state.position, foe)[3] ?? foe);
@@ -172,4 +201,82 @@ export async function fight(dodges) {
     await frames(2);
   }
   return 'the fight did not end';
+}
+
+// The browser neither lays out nor paints a page like this, and still runs all of it.
+let areEyesClosed = false;
+const showPage = (isShown) => { document.body.style.contentVisibility = isShown ? '' : 'hidden'; };
+
+export function closeEyes() {
+  areEyesClosed = true;
+  game.closeEyes();
+  showPage(false);
+}
+
+// Clicks what a person would: a button that is on, in sight, and under nothing else.
+function click(selector) {
+  const button = document.querySelector(selector);
+  if (!button) throw new Error(`there is no ${selector}`);
+  if (button.disabled || button.getAttribute('aria-disabled') === 'true') throw new Error(`${selector} is off`);
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const { left, top, width, height } = button.getBoundingClientRect();
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+  if (!button.contains(hit)) throw new Error(`${selector} is under ${hit?.outerHTML.slice(0, 80) ?? 'nothing in the window'}`);
+  button.click();
+}
+
+// Says what went wrong, or null.
+async function onScreen(act) {
+  if (areEyesClosed) showPage(true);
+  try {
+    await act();
+    return null;
+  } catch ({ message }) {
+    return message;
+  } finally {
+    if (areEyesClosed) showPage(false);
+  }
+}
+
+const heroNow = () => view({ onlyHere: true }).hero;
+
+async function unlock(plan) {
+  const hero = heroNow();
+  const wanted = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+  if (!hero.screenOpen) {
+    if (!wanted) return;
+    press('r');
+  }
+  const choice = `[data-unlock="${wanted}"]`;
+  if (document.querySelector(choice)) click(choice);
+  click('.is-mine .ultimate-go');
+  if (!heroNow().ultimateId) throw new Error('no ultimate was unlocked');
+  // It goes off once, for show.
+  await frames(40);
+}
+
+export const unlockUltimate = (plan) => onScreen(() => unlock(plan));
+
+export async function spendPoints(plan) {
+  const heroOf = () => WORLD_DATA.heroes.roster[heroNow().id];
+  const next = () => nextSkill(heroOf(), heroNow(), plan);
+  // Most rooms leave nothing to spend.
+  if (!heroNow().screenOpen && next() === null && !nextUltimate(WORLD_DATA.heroes.roster[heroNow().id], heroNow(), plan)) return null;
+  return onScreen(async () => {
+    if (heroNow().screenOpen) await unlock(plan);
+    if (next() !== null) {
+      press('k');
+      for (let entry = next(); entry; entry = next()) {
+        const { length } = heroNow().learned;
+        // A skill has to be opened first. Either of its two versions has a button of its own.
+        const [skillId, version] = entry.split('.');
+        click(heroOf().forms?.[skillId] ? `[data-focus-id="form-${skillId}"]` : `[data-tile="${skillId}"]`);
+        click(`[data-${version ? 'version' : 'learn'}="${entry}"]`);
+        if (heroNow().learned.slice(length).join() !== entry) throw new Error(`could not learn ${entry}`);
+      }
+      press('Escape');
+      await frames(1);
+    }
+    await unlock(plan);
+  });
 }

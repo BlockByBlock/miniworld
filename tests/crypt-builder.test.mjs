@@ -6,7 +6,7 @@ import {
 } from '../src/game/world-rules.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { createWalker, stepActorWithinMap } from '../src/movement-contracts.js';
-import { buildRooms, createWalkable, findPath } from './support/dungeon-map.mjs';
+import { buildRooms, createWalkable, findPath, walkEverywhere } from './support/dungeon-map.mjs';
 
 // Every enemy of every group a room can draw, once per spot.
 const spawns = WORLD_DATA.map.rooms.flatMap((room) => {
@@ -70,6 +70,7 @@ test('a hero who walks on their own gets around the furniture to anyone in the r
   const walkable = createWalkable();
   const { rooms } = WORLD_DATA.map;
   let trips = 0;
+  let detours = 0;
   for (const room of rooms) {
     const corners = [[room.minX, room.minZ], [room.maxX, room.minZ], [room.minX, room.maxZ], [room.maxX, room.maxZ]]
       .map(([x, z]) => ({ x: x + Math.sign((room.minX + room.maxX) / 2 - x) * 2.4, z: z + Math.sign((room.minZ + room.maxZ) / 2 - z) * 2.4 }))
@@ -82,6 +83,10 @@ test('a hero who walks on their own gets around the furniture to anyone in the r
     for (const [start, goal] of trails) {
       const point = { x: start.x, z: start.z };
       const walker = createWalker(walkable);
+      trips += 1;
+      // Nothing is in the way.
+      if (walker.next(point, goal) === goal) continue;
+      detours += 1;
       const straight = Math.hypot(goal.x - point.x, goal.z - point.z);
       let walked = 0;
       while (Math.hypot(goal.x - point.x, goal.z - point.z) > 1.5) {
@@ -92,21 +97,19 @@ test('a hero who walks on their own gets around the furniture to anyone in the r
         walked += 0.21;
         assert.ok(walked < straight * 1.8 + 6, `stuck in ${room.id} on the way from (${start.x}, ${start.z}) to ${goal.id}`);
       }
-      trips += 1;
     }
   }
-  assert.ok(trips > 900, `only ${trips} trips`);
+  assert.ok(trips > 900 && detours > 200, `only ${trips} trips, and ${detours} around something`);
 });
 
 test('furniture leaves every chest, guardian, and landmark reachable', () => {
   const walkable = createWalkable();
   // Nobody walks from one of these places to the next, so each has its own way in.
   const forestStart = WORLD_DATA.passages.find(({ to }) => to.roomId === 'forestEdge').to.position;
-  const reach = (x, z) => {
-    const start = z < -330 ? JOURNEYS.ravenrest.entrance : z < -200 ? JOURNEYS.shore.entrance : z < -100 ? { x: forestStart[0], z: forestStart[1] } : JOURNEYS.crypt.entrance;
-    const end = findPath(walkable, start, { x, z }).at(-1);
-    return Math.hypot(end.x - x, end.z - z);
-  };
+  const [crypt, forest, shore, ravenrest] = [
+    JOURNEYS.crypt.entrance, { x: forestStart[0], z: forestStart[1] }, JOURNEYS.shore.entrance, JOURNEYS.ravenrest.entrance,
+  ].map((start) => walkEverywhere(walkable, start));
+  const reach = (x, z) => (z < -330 ? ravenrest : z < -200 ? shore : z < -100 ? forest : crypt)(x, z);
   for (const { id, position: [x, z] } of WORLD_DATA.chests) {
     assert.ok(reach(x, z) <= INTERACT_RADII.chest, `${id} cannot be reached on foot`);
   }

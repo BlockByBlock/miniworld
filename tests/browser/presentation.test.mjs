@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { JOURNEYS, journeyOf } from '../../src/game/world-rules.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { sampleMetrics, settledMetrics } from './metrics.mjs';
+import test from './side-by-side.mjs';
 
 const roomsOn = (journey) => WORLD_DATA.map.rooms.filter(({ id }) => journeyOf(WORLD_DATA.roomBranch, id) === journey);
 
@@ -176,6 +176,8 @@ test('whoever comes home through the forest finds the way to a shore that render
     // The crypt is taken down, so nothing piles up from one journey to the next.
     const village = await sampleMetrics(page);
     assert.ok(village.geometries < forest.geometries / 2, `${village.geometries} shapes are left of ${forest.geometries}`);
+    // Nobody can speak to anyone before the card of the way home is gone.
+    await page.waitForFunction(() => document.querySelector('#loading').classList.contains('is-hidden'));
     await page.evaluate(() => ['Artificer', 'Town guard'].forEach((role) => window.__cryptTest.talkToNpcByRole(role)));
     await page.waitForFunction(() => window.__cryptTest.whereabouts().mode === 'dungeon');
     const shore = await countColors(page);

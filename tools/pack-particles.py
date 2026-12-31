@@ -2,7 +2,7 @@
 
     python3 tools/pack-particles.py <path to a World of ClaudeCraft public/vfx>
 
-Tiles go row by row, in the order of TILE in src/spell-fx.js. Only brightness is
+Tiles go row by row, in the order of TILE in src/effects/spell-fx.js. Only brightness is
 kept, because the game tints every sprite. The shockwave ring is drawn here.
 """
 import math

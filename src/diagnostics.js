@@ -7,13 +7,12 @@ import { WORLD_DATA } from './world-data.js';
 // Opt-in browser diagnostics for ?e2e pages: published state snapshots, the
 // keyboard smoke, the fast functional checkpoint, the __cryptRun profiling
 // route, and window.__cryptTest. `game` exposes the internals they drive;
-// `player` and `renderingPaused` are getters because the game reassigns them.
+// `player`, `townNpcs`, and `renderingPaused` are getters, because the game sets them later.
 export function installDiagnostics(game) {
   const {
     app,
     state,
     camera,
-    townNpcs,
     zoneRenderGroups,
     enemies,
     lootDrops,
@@ -129,8 +128,9 @@ export function installDiagnostics(game) {
   }
 
   let lastPublishAt = -Infinity;
+  let isWatched = true;
   function publishE2eSnapshot(force = false) {
-    if (!e2eStatus) return;
+    if (!e2eStatus || !isWatched) return;
     // Interface ticks call this every frame; serialize at most every 100 ms
     // unless a caller forces it (results, errors, readiness flips).
     const now = performance.now();
@@ -229,7 +229,7 @@ export function installDiagnostics(game) {
     let roomId = null;
     const play = {
       talkTo: async ({ role }) => {
-        const npc = townNpcs.find((candidate) => candidate.role === role);
+        const npc = game.townNpcs.find((candidate) => candidate.role === role);
         if (!instant) await walkTo(npc.root.position.x, npc.root.position.z);
         window.__cryptMark(`town:at-${npc.id ?? role}`);
         talkToTownNpc(npc);
@@ -411,7 +411,7 @@ export function installDiagnostics(game) {
     if (blocked) throw new Error(blocked);
     e2eState.activeDiagnostic = 'keyboard-smoke';
     clearInputState();
-    const rowan = townNpcs.find((npc) => npc.role === 'Hunter');
+    const rowan = game.townNpcs.find((npc) => npc.role === 'Hunter');
     if (rowan) game.player.root.position.copy(rowan.root.position);
     state.lastInteraction = null;
     camera.getWorldDirection(cameraForward);
@@ -492,8 +492,12 @@ export function installDiagnostics(game) {
     snapshot: e2eSnapshot,
     getBuildSteps: () => buildSteps,
     // Preparing a picture takes longer than the rest of a frame. Tests that only
-    // walk and fight do without, but nothing can be clicked in the scene then.
-    closeEyes: () => { game.getRenderer().render = () => {}; },
+    // walk and fight do without, but nothing can be clicked in the scene then. They
+    // ask for a snapshot when they need one, so none is published either.
+    closeEyes() {
+      game.getRenderer().render = () => {};
+      isWatched = false;
+    },
     whereabouts: () => ({
       mode: state.mode,
       position: { x: game.player.root.position.x, z: game.player.root.position.z },
@@ -535,7 +539,7 @@ export function installDiagnostics(game) {
     unlockUltimate: (ultimateId) => game.unlockUltimate(ultimateId),
     setDifficulty: (difficultyId) => game.setDifficulty?.(difficultyId),
     talkToNpcByRole: (role) => {
-      const npc = townNpcs.find((candidate) => candidate.role === role);
+      const npc = game.townNpcs.find((candidate) => candidate.role === role);
       if (npc) talkToTownNpc(npc);
       return Boolean(npc);
     },

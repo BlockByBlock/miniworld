@@ -1,4 +1,4 @@
-// Pure gameplay rules shared by the rendered game (src/main.js) and the
+// Pure gameplay rules shared by the rendered game (src/client) and the
 // headless simulation (src/game/game-core.js). No THREE, no DOM, no timers:
 // callers pass in plain data and counts, these functions return decisions.
 // Keeping one definition here is what guarantees the headless run exercises
@@ -66,7 +66,7 @@ export const isTaleOpen = (tale, { currentRoomId, living }) => tale.roomId === c
 
 // Three villagers are hiding in Ravenrest, each in a room full of the dead. One is
 // safe as soon as that room is clear, and helps the hero from then on. A tale with
-// a `gift` in world.json is one of them.
+// a `gift` in data/tales.json is one of them.
 export const GIFT_EFFECTS = Object.freeze({
   damagePct: 'more damage dealt', shelterPct: 'less damage taken', cooldownPct: 'less waiting for abilities',
 });
@@ -117,7 +117,7 @@ export function projectileFlightSeconds(projectile, distance) {
 
 // --- Gates ---------------------------------------------------------------
 
-// What a corridor in world.json can ask for before its gate opens.
+// What a corridor in data/map.json can ask for before its gate opens.
 const GATE_NEEDS = {
   'both-seals': {
     met: ({ seals }) => hasBranchSeals(seals),
@@ -142,7 +142,7 @@ export function hasBranchSeals(seals) {
 }
 
 // `livingIn(roomId)` counts the guardians still standing in a room, `isOpened(chestId)`
-// says whether a chest has been opened, and `tales` are those of world.json.
+// says whether a chest has been opened, and `tales` are those of data/tales.json.
 export function evaluateGateOpen({
   gate, corridor, currentRoomId, livingIn, crossing, seals, archiveKey, isOpened, tales,
 }) {

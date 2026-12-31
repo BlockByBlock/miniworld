@@ -1,6 +1,6 @@
 // Headless simulation of Forgotten Crypt.
 //
-// The same rules that drive the rendered game (src/main.js) run here on
+// The same rules that drive the rendered game (src/client) run here on
 // plain JavaScript state: no THREE, no DOM, no audio, no rAF, no setTimeout,
 // and no randomness — every rule is deterministic. Time passes only when the
 // caller calls tick(delta); the world definition is injectable too.
@@ -1096,9 +1096,23 @@ export function createGameCore({
     });
   }
 
-  // A copy, so nobody can change the run through it. Fights read this every turn,
-  // so only what lies deeper than one level is cloned.
+  // What someone in a fight has in view. They look several times a second, and copying
+  // everything in describe() each time would take longer than the fight.
+  function describeFight(roomId = state.currentRoomId) {
+    const { animal, prey, rampage } = state.combat;
+    return {
+      failed: state.failed,
+      player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
+      effects: { animal, prey, rampage: rampage && { hits: { ...rampage.hits } } },
+      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
+      standing: state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId)
+        .map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })),
+    };
+  }
+
+  // A copy, so nobody can change the run through it.
   function describe() {
+    const learnedSoFar = progress();
     return {
       mode: state.mode,
       chapter: state.chapter,
@@ -1125,8 +1139,8 @@ export function createGameCore({
         ultimateId: state.ultimateId,
         hatchedAt: state.hatchedAt,
         signatureUnlocked: state.signatureUnlocked,
-        ...progress(),
-        pointsLeft: pointsLeft(kit.hero, state.learned, progress().points),
+        ...learnedSoFar,
+        pointsLeft: pointsLeft(kit.hero, state.learned, learnedSoFar.points),
       },
       companions: state.companions.map(({ uid, kind, hp, maxHp, down, x, z }) => ({ uid, kind, hp, maxHp, down, x, z })),
       effects: structuredClone(state.combat),
@@ -1223,6 +1237,7 @@ export function createGameCore({
     saveCheckpoint,
     loadCheckpoint,
     describe,
+    describeFight,
     getEvents,
   };
 }

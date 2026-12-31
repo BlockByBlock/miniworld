@@ -1,0 +1,56 @@
+[
+  {
+    "id": "torn-note", "kind": "note", "name": "Torn note", "roomId": "hub", "position": [-3.3, 11.6],
+    "lines": ["The top half is torn away. What is left says: “…kill the Warden.” It is signed: Wren."]
+  },
+  {
+    "id": "torn-strip", "kind": "note", "name": "Torn strip", "roomId": "forestEdge", "position": [-1.9, -109.6],
+    "lines": [
+      "“Whoever comes after me: whatever you do, do not…” The bottom half is torn away.",
+      "On the back: “The crown is what keeps them asleep. I only took half of it.” You are carrying the other half."
+    ]
+  },
+  {
+    "id": "wren-harbor", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.75, "tint": "#a9c4ee",
+    "roomId": "shoreHarbor", "from": [60.1, -263.2], "position": [61.2, -259.6],
+    "lines": [
+      "I am Wren. I went down for glory, and I took half of the Warden's crown. The dead got up behind me, so I ran, and I threw it off this pier.",
+      "Captain Pell found it down there, and now his whole crew is up. Win it back from him. I will be at the gate in Ravenrest, and this time I will not run."
+    ]
+  },
+  {
+    "id": "wren-road", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.75, "tint": "#a9c4ee",
+    "roomId": "ravenRoad", "from": [3.4, -350], "position": [3.2, -346.4],
+    "lines": [
+      "They got here first. Every grave under the hill, and half the sea. They are not after the village, they are after the crown.",
+      "Most people made it out to the mill. Rowan, Elin and Vale did not. Get them to safety, and then we end this in the square."
+    ]
+  },
+  {
+    "id": "rowan-yard", "kind": "person", "name": "Ranger Rowan", "role": "Hunter", "assetKey": "ranger", "height": 1.85,
+    "roomId": "ravenYard", "from": [27.4, -377.2], "position": [28.4, -371.4],
+    "gift": { "name": "Rowan's arrows", "effect": "damagePct", "amount": 0.12, "text": "Rowan covers you from the roofs. You deal 12% more damage." },
+    "lines": [
+      "I counted sixty before I ran out of arrows. I have pulled forty back out. Go on, I will be up on the roofs.",
+      "They keep asking for it. If they want it that badly, let them have it."
+    ]
+  },
+  {
+    "id": "elin-market", "kind": "person", "name": "Guard Elin", "role": "Town guard", "assetKey": "knight", "height": 1.8,
+    "roomId": "ravenMarket", "from": [-36.6, -405], "position": [-34.4, -399.2],
+    "gift": { "name": "Elin's shield", "effect": "shelterPct", "amount": 0.12, "text": "Elin straps her own shield to your back. You take 12% less damage." },
+    "lines": [
+      "I held the market until nobody was left in it. Take my shield. I can hold a door without it.",
+      "Whatever came up into the square, it is bigger than the rest. It has not moved. It is waiting for you."
+    ]
+  },
+  {
+    "id": "vale-forge", "kind": "person", "name": "Tinker Vale", "role": "Artificer", "assetKey": "rogue", "height": 1.75,
+    "roomId": "ravenForge", "from": [24.6, -405], "position": [26.4, -399.4],
+    "gift": { "name": "Vale's oil", "effect": "cooldownPct", "amount": 0.12, "text": "Vale oils every buckle and hinge. Your abilities are ready 12% sooner." },
+    "lines": [
+      "Mind the anvil, I was under it. Hold still a moment. There. Everything you carry was sticking.",
+      "I had a look at your two halves. They want to be one again. Whatever you do down there, it will hold."
+    ]
+  }
+]

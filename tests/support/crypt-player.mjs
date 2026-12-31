@@ -1,9 +1,14 @@
-// Plays whole runs for tests/hero-balance.test.mjs, a few at a time on their own
-// threads. Runs do not depend on each other, so the order makes no difference.
+// Plays whole runs for the two hero-balance.test.mjs and tools/balance.mjs, a few at a time
+// on their own threads. Runs do not depend on each other, so the order makes no difference.
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { runDelve } from '../../src/game/delve-route.js';
 import { createGameCore } from '../../src/game/game-core.js';
+import { WORLD_DATA } from '../../src/world-data.js';
+
+// Everyone with each branch first, and with either version of every skill.
+export const BUILDS = Object.entries(WORLD_DATA.heroes.roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => (
+  [0, 1].map((version) => ({ heroId, plan: { branches, version }, label: `${heroId}/${hero.tree[branches[0]].name}/${version + 1}` })))));
 
 // Fights every room with real abilities, noticing two of every three marks on
 // the floor. Nobody dodges while an ability winds up and furniture is missing,
@@ -15,15 +20,19 @@ function play({ heroId, plan, difficulty, seed }) {
   core.setDifficulty(difficulty);
   // How much was learned by the time each chest was opened.
   const learnedAt = {};
+  const fights = [];
   runDelve(core, {
     everyRoom: true,
     champions: true,
     plan,
-    onStep: (step) => { if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length; },
+    onStep(step, fought) {
+      if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length;
+      if (fought) fights.push({ roomId: step.roomId, ...fought });
+    },
   });
   const { elapsed, hero, enemies } = core.describe();
   return {
-    seconds: elapsed, learned: hero.learned.length, learnedAt, standing: enemies.filter(({ dead, calledBy }) => !dead && !calledBy).length,
+    seconds: elapsed, learned: hero.learned.length, learnedAt, fights, standing: enemies.filter(({ dead, calledBy }) => !dead && !calledBy).length,
   };
 }
 

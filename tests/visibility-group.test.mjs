@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { Group, Scene, Vector3 } from 'three';
-import { VisibilityGroup } from '../src/visibility-group.js';
+import { VisibilityGroup } from '../src/scenery/visibility-group.js';
 
 test('skips hidden subtrees and refreshes their transforms when revealed', () => {
   const scene = new Scene();

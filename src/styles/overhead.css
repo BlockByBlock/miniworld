@@ -1,0 +1,524 @@
+/* Names and health over everybody, bosses, and what lies on the floor. */
+
+.enemy-nameplate {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 112px;
+  padding: 5px 6px 6px;
+  border: 1px solid rgba(230, 215, 184, 0.15);
+  border-radius: 7px;
+  background: rgba(8, 10, 17, 0.78);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0.82;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  will-change: transform;
+}
+
+.enemy-nameplate.is-alerted {
+  border-color: rgba(225, 143, 117, 0.38);
+  opacity: 1;
+}
+
+.enemy-nameplate.is-selected {
+  border-color: rgba(216, 181, 240, 0.82);
+  box-shadow: 0 0 0 1px rgba(216, 181, 240, 0.28), 0 8px 20px rgba(0, 0, 0, 0.34);
+  opacity: 1;
+}
+
+.enemy-nameplate.is-companion {
+  width: 74px;
+  padding: 4px 5px 5px;
+}
+
+.enemy-nameplate.is-companion .enemy-nameplate-track span {
+  background: linear-gradient(90deg, #4f9a78, #8ed9a8);
+}
+
+.enemy-nameplate.is-champion,
+.enemy-nameplate.is-boss {
+  width: 150px;
+  border-color: rgba(226, 170, 62, 0.6);
+}
+
+.enemy-nameplate.is-champion .enemy-nameplate-name,
+.enemy-nameplate.is-boss .enemy-nameplate-name {
+  color: #ffdf9a;
+  font-size: 10px;
+}
+
+.enemy-nameplate-shield {
+  height: 3px;
+  margin-bottom: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(140, 190, 255, 0.16);
+}
+
+.enemy-nameplate-shield span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #5b9ce8, #c4e2ff);
+}
+
+.boss-bar {
+  position: fixed;
+  top: 132px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Between the cards on both sides. */
+  width: min(520px, calc(100vw - 740px));
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.25s;
+}
+
+/* Something huge rises behind it. */
+.boss-bar.is-faint {
+  opacity: 0.12;
+}
+
+.boss-portrait {
+  display: block;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border: 1px solid rgba(240, 206, 146, 0.62);
+  border-radius: 9px;
+  background: #141019;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.58);
+  object-fit: cover;
+}
+
+.boss-bar-body {
+  min-width: 0;
+  flex: 1;
+}
+
+#app:has(> .gpu-notice:not(.is-hidden)) .boss-bar {
+  top: 204px;
+}
+
+.boss-bar strong {
+  display: block;
+  color: #ffe6b8;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(200, 60, 40, 0.5);
+  text-transform: uppercase;
+}
+
+.boss-track {
+  position: relative;
+  height: 11px;
+  margin-top: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(240, 206, 146, 0.55);
+  border-radius: 3px;
+  background: rgba(12, 8, 12, 0.82);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.boss-track span,
+.boss-track b {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ef7f5c, #a8302c);
+  transform-origin: left;
+}
+
+.boss-track b {
+  bottom: 55%;
+  background: linear-gradient(180deg, #e2f2ff, #5b9ce8);
+}
+
+.boss-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 236, 200, 0.75);
+}
+
+.boss-bar small {
+  display: block;
+  min-height: 16px;
+  margin-top: 4px;
+  color: #d8c4a0;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.boss-bar.is-casting small {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+/* Who is coming, for a moment. Everything moves with transforms, so nothing is laid out
+   or painted again. */
+.boss-card {
+  --boss-color: #e2b45a;
+  --tall: min(62vh, 44vw, 520px);
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  background: rgba(6, 6, 12, 0.5);
+  pointer-events: none;
+}
+
+.boss-card-band {
+  position: absolute;
+  top: 50%;
+  right: -4%;
+  left: -4%;
+  height: calc(var(--tall) * 0.74);
+  border-block: 4px solid var(--boss-color);
+  background: rgba(11, 9, 16, 0.94);
+  transform: translateY(-50%) skewY(-3deg);
+  animation: boss-band-in 200ms ease-out;
+}
+
+.boss-card-frame {
+  position: absolute;
+  top: 50%;
+  left: 9%;
+  width: calc(var(--tall) * 0.88);
+  height: var(--tall);
+  overflow: hidden;
+  border: 4px solid #f0ce92;
+  background: #141019;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+  transform: translateY(-50%) skewX(-7deg);
+  animation: boss-frame-in 200ms ease-out;
+}
+
+/* Upright again, and wide enough for the slanted corners. */
+.boss-card-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: skewX(7deg) scale(1.16);
+}
+
+.boss-card-words {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  left: calc(9% + var(--tall) * 1.06);
+  transform: translateY(-50%);
+  animation: boss-words-in 200ms ease-out;
+}
+
+.boss-card-words strong {
+  display: block;
+  color: #fbf0dc;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(28px, 4.6vw, 64px);
+  line-height: 1.1;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8);
+}
+
+.boss-card-words strong::after {
+  display: block;
+  width: min(300px, 70%);
+  height: 4px;
+  margin: 14px 0 12px;
+  background: var(--boss-color);
+  content: '';
+}
+
+.boss-card-words span {
+  color: #d8c4a0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(15px, 2vw, 27px);
+}
+
+.boss-card.is-leaving {
+  animation: boss-card-out 200ms ease-in forwards;
+}
+
+body.is-calm .boss-card,
+body.is-calm .boss-card * {
+  animation: none;
+}
+
+@keyframes boss-band-in {
+  from {
+    transform: translate(-100%, -50%) skewY(-3deg);
+  }
+}
+
+@keyframes boss-frame-in {
+  from {
+    transform: translate(-160%, -50%) skewX(-7deg);
+  }
+}
+
+@keyframes boss-words-in {
+  from {
+    opacity: 0;
+    transform: translate(40%, -50%);
+  }
+}
+
+@keyframes boss-card-out {
+  to {
+    opacity: 0;
+    transform: translateX(12%);
+  }
+}
+
+.gate-sign {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  padding: 6px 12px 7px;
+  border: 1px solid rgba(226, 170, 62, 0.7);
+  border-radius: 6px;
+  background: rgba(24, 12, 10, 0.86);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color: #ffd98a;
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gate-sign strong,
+.gate-sign small {
+  display: block;
+  white-space: nowrap;
+}
+
+.gate-sign strong {
+  font-size: 13px;
+}
+
+.gate-sign small {
+  margin-top: 2px;
+  color: #f0a878;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.enemy-nameplate-name {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: #eee4d6;
+  font-size: 9px;
+  font-weight: 650;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enemy-nameplate-track,
+.enemy-cast-track {
+  height: 4px;
+}
+
+.enemy-nameplate-track span,
+.enemy-cast-track span {
+  transform-origin: left;
+}
+
+.enemy-nameplate-track span {
+  background: linear-gradient(90deg, #a95259, #d8876c);
+}
+
+.enemy-cast {
+  margin-top: 5px;
+}
+
+.enemy-cast-label {
+  display: block;
+  overflow: hidden;
+  margin-bottom: 2px;
+  color: #e2b690;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.enemy-cast-track {
+  height: 3px;
+}
+
+.enemy-cast-track span {
+  background: linear-gradient(90deg, #ac6bce, #e09d7f);
+  transition: width 50ms linear;
+}
+
+.combat-text {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  color: #f4d394;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.96), 0 0 10px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.combat-text.is-damage {
+  font-size: 18px;
+}
+
+.combat-text.is-player-hit,
+.combat-text.is-heal {
+  font-size: 17px;
+}
+
+.combat-text.is-callout {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.combat-text.is-ultimate {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-shadow: 0 3px 12px #000, 0 0 26px currentcolor;
+}
+
+.combat-text.is-boss {
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  text-shadow: 0 2px 8px #000, 0 0 16px rgba(235, 110, 150, 0.65);
+}
+
+.town-nameplate {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  min-width: 86px;
+  padding: 5px 7px 6px;
+  border: 1px solid rgba(214, 200, 168, 0.22);
+  border-radius: 7px;
+  background: rgba(15, 25, 21, 0.78);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  will-change: transform;
+}
+
+.town-nameplate.is-hunter {
+  border-color: rgba(232, 201, 142, 0.72);
+  box-shadow: 0 0 0 1px rgba(232, 201, 142, 0.16), 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+
+.town-nameplate-name,
+.town-nameplate-role {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.town-nameplate-name {
+  color: #f1e6d2;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.town-nameplate-role {
+  margin-top: 2px;
+  color: #b4cda9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.drop-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--item-color, #d3b777) 55%, transparent);
+  border-radius: 8px;
+  background: rgba(8, 10, 17, 0.92);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+  text-align: center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.drop-label > * {
+  display: block;
+}
+
+.drop-label-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.drop-label-title {
+  display: grid;
+  text-align: left;
+}
+
+.drop-label-icon {
+  display: grid;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--item-color, #d3b777) 48%, transparent);
+  border-radius: 7px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--item-color, #d3b777) 42%, #0f1220), #0f1220 78%);
+  color: var(--item-color, #f1e6d2);
+}
+
+.drop-label-icon img {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
+.drop-label-name {
+  color: var(--item-color, #f1e6d2);
+  font-size: 13px;
+}
+
+.drop-label-rarity {
+  margin: 1px 0 0;
+  color: #a7a0b0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.drop-label-text {
+  color: #e2dacb;
+  font-size: 12px;
+  line-height: 1.35;
+}

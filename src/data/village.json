@@ -1,0 +1,117 @@
+{
+  "bounds": {
+    "minX": -18,
+    "maxX": 18,
+    "minZ": -15,
+    "maxZ": 16
+  },
+  "placements": [
+    { "id": "town-home-a", "assetKey": "townHomeA", "position": [-10.5, -7.2], "height": 4.3, "colliderWidth": 5.7, "colliderDepth": 4.8 },
+    { "id": "town-home-b", "assetKey": "townHomeB", "position": [10.5, -7.2], "height": 4.3, "colliderWidth": 5.7, "colliderDepth": 4.8 },
+    { "id": "town-tavern", "assetKey": "townTavern", "position": [0, -8.5], "height": 4.8, "colliderWidth": 6.3, "colliderDepth": 5.4 },
+    { "id": "town-market", "assetKey": "townMarket", "position": [-10.1, 8], "height": 3.8, "rotationY": 3.141592653589793, "colliderWidth": 5.1, "colliderDepth": 3.4 },
+    { "id": "town-blacksmith", "assetKey": "townBlacksmith", "position": [10.1, 3.8], "height": 3.8, "colliderWidth": 5.1, "colliderDepth": 3.4 },
+    { "id": "town-well", "assetKey": "townWell", "position": [0, 3.4], "height": 2.9, "colliderWidth": 2.8, "colliderDepth": 2.8 },
+    { "id": "town-archery-range", "assetKey": "townArcheryRange", "position": [5.4, 10.2], "height": 5, "rotationY": 1.5707963267948966 },
+    { "id": "town-target", "assetKey": "townTarget", "position": [8.1, 10.2], "height": 1.7, "rotationY": 1.5707963267948966 },
+    { "id": "town-arch-gate", "assetKey": "archGate", "position": [0, 15.4], "width": 4.8, "height": 4.4 },
+    { "id": "town-market-stand-a", "assetKey": "townMarketStandA", "position": [-12.2, 0.8], "height": 2.1, "rotationY": 1.5707963267948966 },
+    { "id": "town-market-stand-b", "assetKey": "townMarketStandB", "position": [-9.4, 0.8], "height": 1.9, "rotationY": 1.5707963267948966 },
+    { "id": "town-cart", "assetKey": "townCart", "position": [-6.7, -0.8], "height": 2.9, "rotationY": 0, "colliderWidth": 1.8, "colliderDepth": 3.4 },
+    { "id": "town-barrel-west", "assetKey": "townBarrel", "position": [7.1, 1.1], "height": 0.9, "colliderWidth": 0.8, "colliderDepth": 0.8 },
+    { "id": "town-barrel-east", "assetKey": "townBarrel", "position": [8.1, 1.1], "height": 0.9, "colliderWidth": 0.8, "colliderDepth": 0.8 },
+    { "id": "town-bench", "assetKey": "townBench", "position": [-4.5, 8.1], "height": 0.8, "rotationY": 1.5707963267948966 },
+    { "id": "town-fence-south-west", "assetKey": "townFence", "position": [-15, -13.3], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-south-inner", "assetKey": "townFence", "position": [-11, -13.3], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-south-inner-east", "assetKey": "townFence", "position": [11, -13.3], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-south-east", "assetKey": "townFence", "position": [15, -13.3], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-north-west", "assetKey": "townFence", "position": [-15, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-north-inner", "assetKey": "townFence", "position": [-11, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-north-inner-east", "assetKey": "townFence", "position": [11, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    { "id": "town-fence-north-east", "assetKey": "townFence", "position": [15, 15.2], "height": 1.35, "rotationY": 0, "colliderWidth": 2.4, "colliderDepth": 0.35 },
+    {"id": "town-lamp-north-west", "assetKey": "postLantern", "position": [-3.2, -1.6], "height": 3.3, "rotationY": 1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+    {"id": "town-lamp-north-east", "assetKey": "postLantern", "position": [3.2, -1.6], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+    {"id": "town-lamp-square", "assetKey": "postLantern", "position": [-3.4, 6.9], "height": 3.3, "rotationY": 1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+    {"id": "town-lamp-gate", "assetKey": "postLantern", "position": [3.5, 13.2], "height": 3.3, "rotationY": -1.5708, "colliderWidth": 0.5, "colliderDepth": 0.5},
+    {"id": "town-lantern-gate", "assetKey": "jackOLantern", "position": [-3.1, 15.1], "height": 0.95, "rotationY": 0.5, "colliderWidth": 0.8, "colliderDepth": 0.8},
+    {"id": "town-lantern-gate-east", "assetKey": "jackOLantern", "position": [3.1, 15.7], "height": 0.75, "rotationY": -0.4},
+    {"id": "town-pumpkin-tavern", "assetKey": "pumpkin", "position": [-3.7, -5.1], "height": 0.7, "rotationY": 0.4, "colliderWidth": 0.8, "colliderDepth": 0.8},
+    {"id": "town-pumpkin-tavern-small", "assetKey": "pumpkin", "position": [-4.4, -4.7], "height": 0.45, "rotationY": 1.1},
+    {"id": "town-lantern-home-a", "assetKey": "jackOLantern", "position": [-7.5, -4.4], "height": 0.75, "rotationY": 0.6, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-lantern-home-b", "assetKey": "jackOLantern", "position": [7.5, -4.4], "height": 0.75, "rotationY": -0.3, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-keg", "assetKey": "keg", "position": [4, -5.1], "height": 1.1, "rotationY": -0.5, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-hay-c", "assetKey": "haybale", "position": [14.6, -1.4], "height": 0.95, "rotationY": 1.4, "colliderWidth": 1.2, "colliderDepth": 1.7},
+    {"id": "town-hay-d", "assetKey": "haybale", "position": [15.6, 0.2], "height": 0.95, "rotationY": 0.3, "colliderWidth": 1.7, "colliderDepth": 1.0},
+    {"id": "town-hay-a", "assetKey": "haybale", "position": [14.4, 7.2], "height": 0.95, "rotationY": 0.2, "colliderWidth": 1.7, "colliderDepth": 1},
+    {"id": "town-hay-b", "assetKey": "haybale", "position": [16, 8], "height": 0.95, "rotationY": 1.2, "colliderWidth": 1.2, "colliderDepth": 1.2},
+    {"id": "town-scarecrow", "assetKey": "scarecrow", "position": [14.6, 12.4], "height": 2.3, "rotationY": -0.5, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-patch-a", "assetKey": "pumpkin", "position": [13.1, 11.5], "height": 0.6, "rotationY": 0.2, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-patch-b", "assetKey": "pumpkin", "position": [15.9, 11], "height": 0.72, "rotationY": 1.4, "colliderWidth": 0.8, "colliderDepth": 0.8},
+    {"id": "town-patch-c", "assetKey": "pumpkin", "position": [13, 13.3], "height": 0.5, "rotationY": 2.2},
+    {"id": "town-patch-d", "assetKey": "pumpkin", "position": [16, 13.4], "height": 0.62, "rotationY": 0.9, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-patch-e", "assetKey": "jackOLantern", "position": [14.4, 10.3], "height": 0.7, "rotationY": -0.2, "colliderWidth": 0.7, "colliderDepth": 0.7},
+    {"id": "town-shrine", "assetKey": "shrine", "position": [-14.8, 10.6], "height": 1.9, "rotationY": 0.6, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-grave-a", "assetKey": "gravestone", "position": [-16.4, 12.2], "height": 1.15, "rotationY": 0.25, "colliderWidth": 1, "colliderDepth": 0.5},
+    {"id": "town-grave-b", "assetKey": "graveCross", "position": [-14.4, 13.2], "height": 1.5, "rotationY": 0.1, "colliderWidth": 1, "colliderDepth": 0.5},
+    {"id": "town-grave-c", "assetKey": "gravestone", "position": [-12.6, 13], "height": 1, "rotationY": -0.2, "colliderWidth": 0.9, "colliderDepth": 0.5},
+    {"id": "town-grave-d", "assetKey": "graveCross", "position": [-16.8, 9.2], "height": 1.3, "rotationY": 0.5, "colliderWidth": 0.9, "colliderDepth": 0.6},
+    {"id": "town-plaque", "assetKey": "plaque", "position": [-13, 10.6], "height": 0.55, "rotationY": 0.3},
+    {"id": "town-forge-arms", "assetKey": "swordShield", "position": [12.9, 5.9], "height": 1.3, "rotationY": 0.2},
+    {"id": "town-pine-yard-a", "assetKey": "pineYellowMedium", "position": [-16.2, -9.6], "height": 5.2, "rotationY": 0.4, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-pine-yard-b", "assetKey": "pineOrange", "position": [16.2, -9.8], "height": 5.6, "rotationY": 1.3, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-pine-yard-c", "assetKey": "pineYellowMedium", "position": [5.2, -12.4], "height": 5, "rotationY": 2, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-pine-yard-d", "assetKey": "pineOrange", "position": [-5.3, -12.6], "height": 5.6, "rotationY": 0.9, "colliderWidth": 1, "colliderDepth": 1},
+    {"id": "town-pine-yard-e", "assetKey": "pineOrange", "position": [-16.4, 6.7], "height": 5, "rotationY": 2.2, "colliderWidth": 1, "colliderDepth": 1}
+  ],
+  "npcs": [
+    {
+      "id": "rowan",
+      "assetKey": "ranger",
+      "name": "Ranger Rowan",
+      "role": "Hunter",
+      "position": [0, 10.15],
+      "height": 1.85,
+      "patrol": {
+        "waypoints": [[0, 13.1], [0, 10.2], [3.7, 10.2], [0, 10.2]],
+        "speed": 1.1,
+        "pause": 0.7
+      }
+    },
+    {
+      "id": "elin",
+      "assetKey": "knight",
+      "name": "Guard Elin",
+      "role": "Town guard",
+      "position": [-7.1, 3.8],
+      "height": 1.8,
+      "patrol": {
+        "waypoints": [[-6.6, 3.8], [-2.2, 3.8], [-2.2, 5.8], [0, 5.8], [0, 12.8], [2.2, 12.8], [2.2, 5.8], [2.2, 3.8], [6.6, 3.8], [2.2, 3.8], [2.2, 5.8], [0, 5.8], [-2.2, 5.8], [-2.2, 3.8]],
+        "speed": 1.25,
+        "pause": 0.45
+      }
+    },
+    {
+      "id": "vale",
+      "assetKey": "rogue",
+      "name": "Tinker Vale",
+      "role": "Artificer",
+      "position": [6.6, 3.8],
+      "height": 1.75,
+      "patrol": {
+        "waypoints": [[2.8, 3.8], [6.6, 3.8]],
+        "speed": 0.9,
+        "pause": 0.8
+      }
+    },
+    {
+      "id": "wren",
+      "assetKey": "wren",
+      "name": "Wren",
+      "role": "Lost hero",
+      "chapter": "home",
+      "position": [-2.6, 11.4],
+      "height": 1.75,
+      "tint": "#a9c4ee"
+    }
+  ]
+}

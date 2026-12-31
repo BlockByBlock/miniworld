@@ -1,0 +1,736 @@
+/* The hero screen: choosing a hero, and the branches of skills. */
+
+.hero-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(5, 7, 13, 0.78);
+  pointer-events: auto;
+}
+
+.hero-shell {
+  /* What the last run had. No branch has a green, so nobody takes it for this run. */
+  --last-run: #3ecf6a;
+  width: min(1400px, 100%);
+  max-height: calc(100vh - 24px);
+  padding: 0 24px 24px;
+  border: 1px solid rgba(235, 217, 179, 0.24);
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgb(18, 20, 34), rgb(10, 12, 21));
+  overflow-y: auto;
+}
+
+.hero-shell p {
+  margin: 2px 0 0;
+  color: #b9b5c4;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.hero-shell h2 {
+  color: #fff6e6;
+  font-size: 24px;
+  font-weight: 650;
+}
+
+.hero-shell h3 {
+  margin: 0 0 8px;
+  color: #e1bb83;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.hero-shell ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-shell button:focus-visible {
+  outline: 2px solid #ffe2a8;
+  outline-offset: 2px;
+}
+
+.hero-header,
+.hero-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Stays in view, because it says why a click further down was refused. */
+.hero-header {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  margin: 0 -24px 6px;
+  padding: 16px 24px 10px;
+  background: rgb(17, 19, 32);
+}
+
+.hero-header.is-run {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 14px;
+  margin: 0;
+  padding: 10px 18px;
+  background: #131724;
+}
+
+.hero-shell .is-run h2 {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.hero-face {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 2px solid var(--hero-color);
+  border-radius: 50%;
+  background-position: 50% 35%;
+  background-size: 170%;
+}
+
+.hero-keys {
+  display: flex;
+  gap: 7px;
+  margin: 0 auto;
+}
+
+.hero-key {
+  position: relative;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hero-key:hover,
+.hero-key.is-open {
+  border-color: var(--ability-color);
+}
+
+.hero-key kbd {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 15px;
+  min-height: 15px;
+  padding: 0 3px;
+  background: #2a2f42;
+  color: #f3e4c7;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.is-run .hero-close {
+  flex: none;
+}
+
+.hero-difficulty,
+.hero-close {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(235, 217, 179, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #f3e4c7;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hero-difficulty:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-difficulty.is-heroic {
+  border-color: rgba(240, 118, 104, 0.68);
+  background: rgba(186, 66, 56, 0.28);
+  color: #ffd4c9;
+}
+
+.hero-close {
+  border-color: transparent;
+  background: #d99b6f;
+  color: #1c1412;
+}
+
+.hero-close:hover {
+  background: #efbd85;
+}
+
+.hero-roster {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.hero-card {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  padding: 0;
+  border: 2px solid rgba(235, 217, 179, 0.16);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--hero-color) 13%, #12141f);
+  color: #f5f1e9;
+  text-align: left;
+}
+
+.hero-card:hover {
+  border-color: rgba(235, 217, 179, 0.5);
+}
+
+.hero-card.is-chosen {
+  border-color: var(--hero-color);
+  background: color-mix(in srgb, var(--hero-color) 26%, #12141f);
+}
+
+.hero-card img {
+  display: block;
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+.hero-card-copy {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 12px;
+}
+
+.hero-card strong {
+  font-size: 17px;
+}
+
+.hero-card-copy span {
+  color: #cbc6d3;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.hero-card-copy .hero-vitality {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.hero-vitality b {
+  color: #fff6e6;
+  font-size: 15px;
+}
+
+.hero-card-copy .hero-vitality-track {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-vitality-track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #d8453f, #ff8a6a);
+}
+
+.hero-details.has-beasts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 28px;
+}
+
+.hero-ability {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.hero-abilities,
+.hero-beasts {
+  display: grid;
+  gap: 12px 24px;
+}
+
+.hero-abilities {
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+}
+
+.hero-shell .hero-note {
+  color: #d9b98a;
+}
+
+.hero-ability strong,
+.hero-beasts strong {
+  color: #f8eedd;
+  font-size: 14px;
+}
+
+.hero-ability kbd {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid rgba(235, 217, 179, 0.28);
+  border-radius: 4px;
+  color: #d8cdb8;
+  font-size: 12px;
+}
+
+.hero-ability.is-locked .hero-icon {
+  opacity: 0.4;
+}
+
+.hero-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--ability-color, var(--hero-color));
+}
+
+.hero-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.hero-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin-top: 3px;
+  color: #cbc6d3;
+  font-size: 13px;
+}
+
+.hero-level > span:first-child {
+  color: #fff6e6;
+  font-weight: 650;
+}
+
+.hero-level-track {
+  width: 170px;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.hero-level-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9973f, #ffe08a);
+}
+
+.hero-points {
+  max-width: 300px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #ffe08a;
+  color: #221709;
+  font-size: 14px;
+}
+
+.hero-points.is-empty {
+  background: rgba(255, 255, 255, 0.08);
+  color: #b9b5c4;
+}
+
+.hero-points.is-refusal {
+  background: rgba(186, 66, 56, 0.32);
+  color: #ffd4c9;
+}
+
+/* The three ways to fight, and beside them whatever was clicked last. */
+.hero-tree {
+  --ring: 62px;
+  --top: 78px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(312px, 0.95fr);
+  overflow: clip;
+  border-radius: 14px;
+  background: #0c0f19;
+}
+
+.hero-details + .hero-tree-section {
+  margin-top: 22px;
+}
+
+.hero-note + .hero-tree {
+  margin-top: 12px;
+}
+
+/* During a run the skills fill the window, and nothing has to scroll. */
+.hero-shell.is-spending {
+  display: flex;
+  width: min(1440px, 100%);
+  height: min(860px, 100vh - 24px);
+  flex-direction: column;
+  padding: 0;
+}
+
+.is-spending .hero-tree-section {
+  display: grid;
+  flex: 1 0 auto;
+}
+
+.is-spending .hero-tree {
+  --top: 68px;
+  border-radius: 0 0 15px 15px;
+}
+
+.hero-branch {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  isolation: isolate;
+}
+
+.hero-branch::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 250px;
+  background: linear-gradient(180deg, transparent, rgba(12, 15, 25, 0.4) 45%, #0c0f19), var(--branch-art) 50% 30% / cover;
+  content: '';
+  opacity: 0.62;
+}
+
+.hero-branch.is-leading {
+  background: linear-gradient(180deg, transparent 180px, color-mix(in srgb, var(--branch-color) 9%, transparent));
+}
+
+.hero-branch.is-leading::before {
+  opacity: 1;
+}
+
+.hero-branch h4 {
+  display: grid;
+  margin: 0;
+}
+
+.hero-branch-name {
+  display: grid;
+  min-height: 176px;
+  align-content: end;
+  justify-items: start;
+  gap: 5px;
+  padding: 16px 20px 12px;
+  background: transparent;
+  color: #dcd6e3;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-shadow: 0 1px 7px #000;
+}
+
+.hero-branch-name strong {
+  color: #fffaf0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hero-branch-name:hover strong,
+.hero-branch-name.is-open strong {
+  color: #ffe08a;
+}
+
+.style-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 17px;
+}
+
+.style-move {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.style-move + .style-move::before {
+  position: absolute;
+  top: 12px;
+  left: -12px;
+  width: 7px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.4);
+  content: '';
+}
+
+.style-move .hero-icon {
+  width: 25px;
+  height: 25px;
+  color: #fff3da;
+}
+
+.style-move .hero-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.hero-branch ol {
+  display: grid;
+  align-content: space-evenly;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px;
+  list-style: none;
+}
+
+.skill-row {
+  display: grid;
+  gap: 14px;
+}
+
+.row-label {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  gap: 12px;
+  color: #a29cae;
+  font-size: 12px;
+}
+
+.row-label:empty {
+  gap: 0;
+}
+
+.row-label::before,
+.row-label::after {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--branch-color) 50%, transparent);
+  content: '';
+}
+
+.is-shut .row-label {
+  color: #e8c98e;
+}
+
+.is-shut .row-label::before,
+.is-shut .row-label::after {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.is-shut .skill-tiles {
+  opacity: 0.55;
+}
+
+.skill-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.skill-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 7px;
+  padding: 3px 0 0;
+  background: transparent;
+  color: #cfc9d8;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.skill-tile strong {
+  min-height: 2.4em;
+  font-weight: 560;
+}
+
+.skill-tile:hover strong {
+  color: #fff6e6;
+}
+
+.skill-tile.is-learned {
+  color: #fff6e6;
+}
+
+.skill-tile.is-waiting .skill-ring {
+  color: #8d889b;
+}
+
+.skill-tile.is-asleep .skill-ring {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.hero-tree .skill-tile.is-open strong {
+  color: #ffe08a;
+}
+
+.skill-tile kbd {
+  position: absolute;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: #ffd76a;
+  color: #241805;
+  font-size: 11px;
+  font-weight: 700;
+  top: -3px;
+  left: calc(50% + var(--ring) / 2 - 11px);
+}
+
+.skill-ring {
+  --rim: 5px;
+  position: relative;
+  display: grid;
+  width: var(--ring);
+  height: var(--ring);
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  color: #e6dfee;
+}
+
+.skill-ring.has-key {
+  border-radius: 26%;
+}
+
+.skill-ring::before {
+  position: absolute;
+  border-radius: inherit;
+  background: #1a1f30;
+  content: '';
+  inset: calc(var(--rim) - 1px);
+}
+
+.skill-ring:has(.is-filled)::before {
+  background: color-mix(in srgb, var(--branch-color) 34%, #151a2a);
+}
+
+.skill-ring i {
+  --at: 0;
+  --mark: rgba(255, 255, 255, 0.16);
+  position: absolute;
+  padding: var(--rim);
+  border-radius: inherit;
+  background: conic-gradient(from calc(var(--at) * 120deg + 4deg), var(--mark) 112deg, transparent 0);
+  inset: 0;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.skill-ring i:nth-child(2) {
+  --at: 1;
+}
+
+.skill-ring i:nth-child(3) {
+  --at: 2;
+}
+
+.skill-ring .is-last {
+  --mark: var(--last-run);
+}
+
+.skill-ring .is-filled {
+  --mark: var(--branch-color);
+}
+
+.skill-ring .hero-icon {
+  position: relative;
+  width: 60%;
+  height: 60%;
+  color: inherit;
+}
+
+.skill-ring .hero-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.is-mastered .skill-ring {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--branch-color) 55%, transparent);
+}
+
+.skill-tile.is-open .skill-ring::after {
+  position: absolute;
+  border: 2px solid #fff1cf;
+  border-radius: inherit;
+  content: '';
+  inset: -6px;
+}
+
+.hero-shell .skill-tile:focus-visible,
+.hero-shell .hero-branch-name:focus-visible {
+  border-radius: 10px;
+  outline-offset: -1px;
+}
+
+/* The ultimate at the end of a branch. */
+.skill-ultimate {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 6px 16px 16px;
+  padding: 13px 16px 13px 18px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--branch-color) 22%, #10141f), #10141f) border-box;
+  color: #bbb5c5;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.skill-ultimate:hover,
+.skill-ultimate.is-open {
+  border-color: color-mix(in srgb, var(--branch-color) 60%, transparent);
+}
+
+.skill-ultimate .hero-icon {
+  width: 44px;
+  height: 44px;
+  border: 2px solid color-mix(in srgb, var(--branch-color) 60%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--branch-color) 20%, #131827);
+  color: var(--branch-color);
+  rotate: 45deg;
+  scale: 0.86;
+}
+
+.skill-ultimate .hero-icon svg {
+  rotate: -45deg;
+}
+
+.skill-ultimate.is-ready {
+  border-color: var(--branch-color);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--branch-color) 45%, transparent);
+}
+
+.skill-ultimate.is-learned .hero-icon {
+  background: color-mix(in srgb, var(--branch-color) 48%, #131827);
+  color: #fffaf0;
+}
+
+.skill-ultimate.is-closed {
+  opacity: 0.5;
+}
+
+.skill-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.skill-ultimate strong {
+  color: #fff6e6;
+  font-size: 14px;
+  font-weight: 640;
+}

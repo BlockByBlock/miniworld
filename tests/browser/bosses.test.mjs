@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import { PERFORMANCE_BUDGET, evaluateFrameBudget } from '../../src/optimization-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
+import { PAGES_AT_ONCE } from './side-by-side.mjs';
 import { openGame } from './player.mjs';
 
 // Where each boss and champion waits.
@@ -24,7 +25,7 @@ const PROFILES = Object.entries(WORLD_DATA.encounters).flatMap(([roomId, [{ foes
   .map(([key]) => ({ roomId, ...WORLD_DATA.enemyProfiles[key] })).filter(({ boss, champion }) => boss || champion));
 
 // Pages that skip drawing still count programs, so this can watch for longer.
-describe('no attack of any boss needs something the loading did not prepare', { concurrency: 2 }, () => {
+describe('no attack of any boss needs something the loading did not prepare', { concurrency: PAGES_AT_ONCE }, () => {
   for (const [place, fights] of Object.entries(BIG_FIGHTS)) test(place, { timeout: 120_000 }, () => watchBosses(place, fights));
 });
 

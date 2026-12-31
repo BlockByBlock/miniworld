@@ -28,6 +28,19 @@ npm run scene -- shoreCamp --fight --seed=3
 `tools/scene.mjs` lists the other options. In a normal browser, the address is
 `?e2e&scene=shoreHarbor&hero=mage`.
 
+To try several things in one place, keep the game open. Opening takes seconds, and each
+command after it a moment:
+
+```sh
+npm run play -- open shoreHarbor --hero=mage
+npm run play -- run "game.fight()"
+npm run play -- picture after-the-fight
+npm run play -- close
+```
+
+`run` knows the same `game` and `page` as the script below. Open the game again after
+every change to its files.
+
 To do more than look, run this from the repo root. It starts its own server on a
 free port, needs no screen, and saves nothing. Replace the middle with a route to
 what you changed, and start from the scene before it.
@@ -58,7 +71,7 @@ JS
   second of game time. Only `screenshot` draws the scene, so use it for pictures,
   and it needs `peek: true`. Without that a page skips all work on graphics.
 - `DELVE_STEPS` in `src/game/delve-route.js` has the route to every room, and
-  `src/data/world.json` has the ids and positions.
+  `src/data/map.json` has the ids and positions.
 - `page.evaluate(() => window.__cryptTest.clearRoom())` clears a room at once.
   Fight for real when the change touches combat.
 - Every call to the page takes longer than a frame of the game. To watch for

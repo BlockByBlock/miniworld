@@ -1,6 +1,6 @@
 // How enemies fight, shared by the rendered game and the headless core.
 //
-// Every enemy is data in world.json: a way of standing (`close` or `far`), an
+// Every enemy is data in data/enemies.json: a way of standing (`close` or `far`), an
 // ordinary blow, and a list of moves. A move marks shapes on the floor, waits,
 // and then strikes whoever is still inside. This module changes plain state and
 // reports what happened through `emit`; the callers move bodies and draw things.
@@ -82,7 +82,7 @@ export function createFoeState(spawn, profile) {
 }
 
 // getState()       { currentRoomId, companions, playerHp }
-// profiles         world.json enemyProfiles
+// profiles         data/enemies.json
 // boundsOf(roomId) { minX, maxX, minZ, maxZ }
 // trapsIn(roomId)  what lies in wait in a room's floor
 // listFoes()       every enemy, dead and dormant ones included

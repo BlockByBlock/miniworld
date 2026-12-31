@@ -340,7 +340,7 @@ export const SFX_RECIPES = {
     { tone: { frequency: 1700, endFrequency: 2600, duration: 0.09, gain: 0.01, type: 'sine' } },
     { tone: { frequency: 2300, endFrequency: 1500, duration: 0.16, gain: 0.01, type: 'sine' } },
   ],
-  splash: [
+  'small-splash': [
     { noise: { duration: 0.18, gain: 0.032, frequency: 1500 } },
     { tone: { frequency: 300, endFrequency: 120, duration: 0.1, gain: 0.014, type: 'sine' } },
   ],

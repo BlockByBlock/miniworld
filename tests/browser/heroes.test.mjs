@@ -1,11 +1,11 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { resolveKit } from '../../src/game/heroes.js';
 import { HERO_PREFS_KEY } from '../../src/hero-prefs.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
+import test from './side-by-side.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
@@ -140,11 +140,12 @@ test('the Bell Keeper teaches skills, gear, and drafts, one glowing button after
     assert.equal((await game.view()).objectives.title, 'Defeat the Bell Keeper');
     assert.deepEqual(await glowing(), [false, false, false], 'there is nothing to spend yet');
     await game.fight();
-    await game.frames(4);
+    await game.frames(24);
     const { hero, objectives, loot, toast } = await game.view();
     assert.deepEqual([hero.points, hero.pointsLeft, hero.learned], [1, 1, []]);
     assert.deepEqual(loot.map(({ itemId }) => itemId).sort(), ['healingDraft', 'rustedBlade']);
     assert.equal(objectives.title, 'Learn a skill');
+    // It waits until the last blow has been read.
     assert.match(toast, /first skill point\. press k/i);
     assert.deepEqual(await glowing(), [true, false, false]);
     assert.equal(await page.locator('#hero-badge').textContent(), '1');
@@ -436,8 +437,14 @@ test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await enterWith(page, origin, 'knight', 'big_shield', 'big_shield', 'walking_fortress', 'iron_giant');
+    const prompt = page.locator('#interaction');
+    // The blade of the Bell Keeper lies in front of the bell.
     await page.keyboard.press('e');
-    await game.frames(1);
+    await game.frames(4);
+    assert.match(await prompt.textContent(), /ring the bell/i);
+    await page.keyboard.press('e');
+    await game.frames(4);
+    assert.match(await prompt.textContent(), /again to take back/i);
     await page.keyboard.press('7');
     await game.frames(1);
     await page.keyboard.press('e');

@@ -62,6 +62,9 @@ export function wound(target, kind, { damage, seconds, adds = false }) {
   target[dps] = (damage + left) / seconds;
 }
 
+// Most are not, and everyone is asked every frame.
+export const isWounded = (target) => !target.dead && (target.burnTimer > 0 || target.bleedTimer > 0);
+
 // Advances a wound and returns the whole damage due this step (0 between ticks).
 // Fractions carry over to the next tick, so a full wound deals exactly the
 // damage its description promises.

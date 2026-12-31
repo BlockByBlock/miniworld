@@ -6,7 +6,7 @@
 Everything here is drawn by this script, so the output needs no credit.
 
 public/assets/vfx/sigils.webp  sixteen ground designs, in the order of SIGIL in
-                               src/spell-shapes.js
+                               src/effects/spell-shapes.js
 public/assets/vfx/noise.webp   seamless noise: clouds in red, distance to the
                                nearest crack in green, fine grain in blue
 """

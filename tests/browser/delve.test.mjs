@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { availableParallelism } from 'node:os';
 import { describe, test } from 'node:test';
 import { DELVE_STEPS } from '../../src/game/delve-route.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -18,15 +19,17 @@ const heroIds = FIGHT_EVERY_ROOM ? Object.keys(roster) : [defaultHero];
 const ordinaryRooms = DELVE_STEPS.filter(({ type }) => type === 'clearRoom').map(({ roomId }) => roomId);
 const fightsIn = (roomId, heroIndex) => FIGHT_EVERY_ROOM && ordinaryRooms.indexOf(roomId) % 2 === heroIndex % 2;
 
-// Two at a time, so four heroes take twice as long as one, not four times.
-describe('the whole delve', { concurrency: 2 }, () => {
+// Each hero keeps about one processor busy.
+const atOnce = Math.max(2, Math.min(heroIds.length, availableParallelism()));
+
+describe('the whole delve', { concurrency: atOnce }, () => {
   heroIds.forEach((heroId, heroIndex) => {
     const hero = roster[heroId];
     test(`the ${hero.name} can walk from the village through crypt, forest, and shore, and take the crown home`, { timeout: FIGHT_EVERY_ROOM ? 900_000 : 300_000 }, async () => {
       await withBrowserPage(async ({ page, origin }) => {
         const game = await openGame(page, `${origin}/?e2e&seed=${heroIndex + 1}`);
-        await page.evaluate(() => window.__cryptTest.closeEyes());
         await game.chooseHero(heroId);
+        await game.closeEyes();
         const clear = () => page.evaluate(() => window.__cryptTest.clearRoom());
         const play = {
           // They may be at the far end of their round when the hero arrives.
@@ -49,10 +52,12 @@ describe('the whole delve', { concurrency: 2 }, () => {
         // At the end of a road the next place is built behind a card, and nobody can go on
         // before it is gone. The last step of the forest leads home, for one.
         const untilOpen = async () => {
-          const card = page.locator('#loading');
+          const isOpen = () => page.evaluate(() => document.querySelector('#loading').classList.contains('is-hidden'));
           const giveUp = Date.now() + 60_000;
-          while (await card.isVisible() && Date.now() < giveUp) await game.frames(4);
-          assert.equal(await card.isVisible(), false, 'the card never went away');
+          while (!await isOpen()) {
+            assert.ok(Date.now() < giveUp, 'the card never went away');
+            await game.frames(4);
+          }
         };
         for (const step of DELVE_STEPS) {
           await untilOpen();

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { PICTURE_SECONDS, createStoryPicture } from '../src/story-picture.js';
+import { PICTURE_SECONDS, createStoryPicture } from '../src/ui/story-picture.js';
 
 // A picture, a clock that only moves when it is told to, and a game that listens behind it.
 function hang({ isThere = true } = {}) {

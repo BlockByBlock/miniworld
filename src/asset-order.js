@@ -1,3 +1,4 @@
+// Which models are needed first, and which each journey adds.
 import { ROOM_DECORATIONS } from './game/room-decorations.js';
 
 // The village is built first, and then the crypt, both behind the first loading card.

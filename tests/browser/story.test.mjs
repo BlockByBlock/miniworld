@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
-import test from 'node:test';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
 import { openGame } from './player.mjs';
+import test from './side-by-side.mjs';
 
 // What nobody needs to finish the game, so no other test would miss it.
 const tale = (id) => WORLD_DATA.tales.find((candidate) => candidate.id === id);
@@ -13,6 +13,8 @@ test('Wren\'s notes can be read on foot, and turned over', { timeout: 60_000 }, 
   await Promise.all(['torn-note', 'torn-strip'].map((id) => withBrowserPage(async ({ page, origin }) => {
     const { roomId, name, position: [x, z], lines } = tale(id);
     const game = await openGame(page, `${origin}/?e2e&scene=${roomId}`);
+    // Nobody reads while someone in the room still wants to fight.
+    await page.evaluate(() => window.__cryptTest.clearRoom());
     await game.walkTo({ x: x + 0.8, z });
     for (const line of [...lines, lines[0]]) {
       const { interactionCount } = await game.view();

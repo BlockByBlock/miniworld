@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createWorldBuilder } from '../../src/crypt-builder.js';
-import { createLandmarks } from '../../src/landmarks.js';
+import { createWorldBuilder } from '../../src/scenery/crypt-builder.js';
+import { createLandmarks } from '../../src/scenery/landmarks.js';
 import { gateOpeningWidth, gateTravelsAlongZ, zoneContains } from '../../src/game/world-rules.js';
 import { assets } from '../../src/models.js';
 import {
@@ -83,3 +83,20 @@ export function createWalkable(padding = DUNGEON_ACTOR_PADDING) {
 }
 
 export const findPath = findWalkPath;
+
+// Every spot someone can walk to from `start`. Answers how close to a place that gets them.
+export function walkEverywhere(walkable, start, cellSize = 0.25) {
+  const first = findWalkPath(walkable, start, start, { cellSize })[0];
+  const reached = [first];
+  const known = new Set([`${first.x},${first.z}`]);
+  // Grows while it is being walked through.
+  for (const { x, z } of reached) {
+    for (const next of [{ x: x + cellSize, z }, { x: x - cellSize, z }, { x, z: z + cellSize }, { x, z: z - cellSize }]) {
+      const key = `${next.x},${next.z}`;
+      if (known.has(key) || !walkable(next.x, next.z)) continue;
+      known.add(key);
+      reached.push(next);
+    }
+  }
+  return (x, z) => reached.reduce((least, spot) => Math.min(least, Math.hypot(spot.x - x, spot.z - z)), Infinity);
+}
