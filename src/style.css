@@ -909,9 +909,12 @@ kbd {
   place-items: center;
 }
 
-.item-icon svg {
+.item-icon svg,
+.item-icon img {
+  display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .gear-slot {
@@ -924,9 +927,15 @@ kbd {
   justify-items: center;
   border: 1px solid color-mix(in srgb, var(--item-color, #857f8c) 55%, transparent);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--item-color, #857f8c) 9%, rgba(3, 5, 10, 0.5));
+  background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--item-color, #857f8c) 42%, transparent), transparent 72%) rgba(3, 5, 10, 0.5);
   color: var(--item-color, #857f8c);
   transition: border-color 140ms ease, background 140ms ease;
+}
+
+/* A painted picture needs a little more room than an outline. */
+.gear-slot .item-icon {
+  width: 28px;
+  height: 28px;
 }
 
 .gear-slot b {
@@ -937,6 +946,7 @@ kbd {
 }
 
 .gear-slot.is-empty {
+  background: rgba(3, 5, 10, 0.5);
   border-style: dashed;
   border-color: rgba(235, 217, 179, 0.2);
   background: rgba(3, 5, 10, 0.38);
@@ -1006,6 +1016,20 @@ kbd {
   gap: 9px;
   margin-top: 6px;
   color: var(--item-color);
+}
+
+.gear-piece-head .item-icon {
+  width: 42px;
+  height: 42px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--item-color) 55%, transparent);
+  border-radius: 8px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--item-color) 42%, #0f1220), #0f1220 78%);
+}
+
+.gear-piece.is-empty .item-icon {
+  padding: 8px;
+  background: none;
 }
 
 .gear-piece-title {
@@ -1170,8 +1194,8 @@ kbd {
 }
 
 .gear-drafts .item-icon {
-  width: 34px;
-  height: 34px;
+  width: 46px;
+  height: 46px;
 }
 
 .gear-drafts strong {
@@ -1702,18 +1726,19 @@ body.is-calm .boss-card * {
 .drop-label-icon {
   display: grid;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--item-color, #d3b777) 48%, transparent);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--item-color, #d3b777) 14%, #0f1220);
+  background: radial-gradient(circle, color-mix(in srgb, var(--item-color, #d3b777) 42%, #0f1220), #0f1220 78%);
   color: var(--item-color, #f1e6d2);
 }
 
-.drop-label-icon svg {
-  width: 19px;
-  height: 19px;
+.drop-label-icon img {
+  display: block;
+  width: 26px;
+  height: 26px;
 }
 
 .drop-label-name {
@@ -3871,8 +3896,8 @@ button.skill-version[aria-disabled='true'] {
   }
 
   .gear-slot .item-icon {
-    width: 21px;
-    height: 21px;
+    width: 23px;
+    height: 23px;
   }
 
   .find-card {

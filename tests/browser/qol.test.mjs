@@ -372,7 +372,7 @@ test('pointing at an item on the floor says what it is', { timeout: 60_000 }, as
       assert.equal(await label.locator('.drop-label-name').textContent(), name);
       assert.equal(await label.locator('.drop-label-rarity').textContent(), `${rarity} ${kind}`);
       assert.equal(await label.locator('.drop-label-text').textContent(), text);
-      assert.equal(await label.locator('.drop-label-icon svg').count(), 1, `${itemId} icon`);
+      assert.equal(await label.locator('.drop-label-icon img').count(), 1, `${itemId} picture`);
     }
     assert.equal(await page.locator('#scene').getAttribute('data-hover'), 'interact');
 

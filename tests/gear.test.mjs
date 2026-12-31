@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { readdirSync } from 'node:fs';
 import test from 'node:test';
 
 import { planRun } from '../src/game/crypt-plan.js';
@@ -6,7 +7,7 @@ import {
   DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
-import { ITEM_ICONS } from '../src/hud-fx.js';
+import { itemPicture, showItem } from '../src/item-pictures.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import {
   arena, foe, heroes, lost, upTo,
@@ -241,6 +242,33 @@ test("Runner's Flask: a draft makes the hero faster for a while", () => {
   assert.equal(fight.combat.drinkDraft('Draft'), 'no-drafts');
 });
 
-test('every item has a picture', () => {
-  for (const itemId of Object.keys(WORLD_DATA.items)) assert.match(ITEM_ICONS[itemId] ?? '', /^<svg/, itemId);
+test('every item has a picture, and those that share one differ in color', () => {
+  const folder = new URL('../public/assets/items/', import.meta.url);
+  const ids = Object.keys(items);
+  assert.deepEqual([...new Set(ids.map((itemId) => itemPicture(itemId).split('/').at(-1)))].sort(), readdirSync(folder).sort());
+  const looks = ids.map((itemId) => itemPicture(itemId) + items[itemId].color);
+  assert.equal(new Set(looks).size, ids.length);
+});
+
+test('a slot keeps its outline until the picture is there, and never shows an old one', (t) => {
+  const made = [];
+  t.after(() => { delete globalThis.Image; });
+  globalThis.Image = class extends EventTarget {
+    complete = false;
+
+    constructor() {
+      super();
+      made.push(this);
+    }
+  };
+  const node = { dataset: {}, innerHTML: '', shown: null, replaceChildren(picture) { this.shown = picture; } };
+  showItem(node, 'tidecutter', 'weapon');
+  assert.match(node.innerHTML, /^<svg/);
+  showItem(node, 'thornGlaive', 'weapon');
+  made[0].dispatchEvent(new Event('load'));
+  assert.equal(node.shown, null, 'that one is gone again');
+  made[1].dispatchEvent(new Event('load'));
+  assert.equal(node.shown.src, '/assets/items/glaive.webp');
+  showItem(node, null, 'weapon');
+  assert.ok(node.innerHTML.startsWith('<svg') && !node.dataset.item);
 });

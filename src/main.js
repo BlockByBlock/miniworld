@@ -52,7 +52,8 @@ import { createNameplates } from './nameplates.js';
 import { createHuntProps } from './hunt-props.js';
 import { createHeroScreen } from './hero-screen.js';
 import { readHeroPrefs, writeHeroPrefs } from './hero-prefs.js';
-import { ABILITY_ICONS, ITEM_ICONS, createCombatTextPool } from './hud-fx.js';
+import { ABILITY_ICONS, createCombatTextPool } from './hud-fx.js';
+import { loadItemPictures, showItem } from './item-pictures.js';
 import {
   showDeeds, showEarnedDeeds, showJournal, showRecap, showSummary,
 } from './run-panels.js';
@@ -2830,7 +2831,7 @@ function updateCastBar() {
 const gearCard = createGearCard({
   slots: gearSlots, draftSlot, draftCount: $('#draft-count'), items: ITEM_DEFS, isCalm: () => settings.reducedMotion,
 });
-$('#draft-icon').innerHTML = ITEM_ICONS.healingDraft;
+showItem($('#draft-icon'), 'healingDraft');
 draftSlot.style.setProperty('--item-color', ITEM_DEFS.healingDraft.color);
 const findCard = createFindCard({ root: findCardRoot, items: ITEM_DEFS });
 
@@ -5911,6 +5912,7 @@ async function start() {
     if (building) await hurryJourney(BUILD_FROM, isOnTheWay ? DEPARTURES[state.chapter].back : 'Finding the way below');
     await seePicture();
     state.loaded = true;
+    loadItemPictures(Object.keys(ITEM_DEFS));
     applySettingsEffects();
     updateModeUi();
     updateInterface(0, true);
