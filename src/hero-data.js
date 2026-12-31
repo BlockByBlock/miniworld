@@ -161,6 +161,8 @@ const ABILITY_FIELDS = {
   // How much harder it hits ice, and what the pieces do.
   vsIce: isPositive,
   pieces: blow({ radius: isPositive }),
+  // How many seconds more a Rewind remembers after each one in a fight, and at most.
+  learns: shape({ seconds: isPositive, most: isPositive }),
   // Casting faster for a while, and how many times all of it happens again.
   hastePct: isPositive,
   repeats: isCount,
@@ -243,7 +245,13 @@ const STYLE_FIELDS = {
   unstoppable: shape({ seconds: isPositive, damagePct: optional(isPositive) }),
   pileUp: shape({ pct: isPositive, healPct: optional(isShare) }),
   plow: blow({ stun: optional(statusEffect) }),
-  light: shape({ pct: isShare, layers: isCount }),
+  // How much harder the hero hits with next to no health, and how much of it has to be gone.
+  rage: shape({ pct: isPositive, fullAt: isShare }),
+  // How much more every blow hurts for each Charge.
+  charge: shape({ exposedPct: isPositive }),
+  // How much each layer holds, and what it is worth: harder blows with it, worse wounds
+  // without it, and so many pillars in a row to have one back.
+  light: shape({ pct: isShare, layers: isCount, harderPct: optional(isPositive), exposedPct: optional(isPositive), relight: optional(isCount) }),
   bursting: blow({ radius: isPositive, stun: optional(statusEffect) }),
   wrath: shape({ pct: isPositive, hastePct: optional(isPositive) }),
   bright: shape({ radius: isPositive, chance: isShare, stun: optional(statusEffect) }),

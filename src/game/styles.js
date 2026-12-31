@@ -150,6 +150,7 @@ export function createStyles(host) {
     bonusAgainst: druid.bonusAgainst,
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - styles.armorPct()), 1),
     comingMove,
+    exposedPct: () => aqua.exposedPct(),
     followUp(cast, target) {
       knight.followUp(cast, target);
       mage.followUp(cast, target);

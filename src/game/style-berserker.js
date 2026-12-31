@@ -71,7 +71,13 @@ export function createBerserkerStyles({
     return fed ? Math.min(fed.most ?? Infinity, Math.floor(fight.killCount() / fed.every)) : 0;
   }
   const size = () => 1 + Math.min(getKit().passives.fed?.biggest ?? 0, fedTimes() * (getKit().passives.fed?.size ?? 0));
-  const power = () => fedTimes() * (getKit().passives.fed?.pct ?? 0);
+  // Whoever fights with their own blood hits harder the less of it is left.
+  function rage() {
+    const { rage: anger } = getKit().style;
+    const { playerHp, playerMaxHp } = getState();
+    return anger ? anger.pct * Math.min(1, (1 - playerHp / playerMaxHp) / anger.fullAt) : 0;
+  }
+  const power = () => fedTimes() * (getKit().passives.fed?.pct ?? 0) + rage();
 
   // --- Blood -----------------------------------------------------------------------
 

@@ -1102,7 +1102,7 @@ export function createCombat({
   // The same, for what only protects the hero.
   function heroDefence() {
     const frenzied = getState().combat.frenzy > 0 ? getKit().abilities.signature.damageTakenMult ?? 1 : 1;
-    return frenzied * (1 - styles.armorPct()) * (1 - (getKit().form?.armorPct ?? 0)) * (1 - (getKit().egg?.armorPct ?? 0)) * (1 - getGear().shelterPct);
+    return frenzied * (1 + styles.exposedPct()) * (1 - styles.armorPct()) * (1 - (getKit().form?.armorPct ?? 0)) * (1 - (getKit().egg?.armorPct ?? 0)) * (1 - getGear().shelterPct);
   }
 
   // Everyone an enemy may attack. Next to one that calls for attention, only that one,

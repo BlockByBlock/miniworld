@@ -324,6 +324,8 @@ export function createAquaStyles({
     EVENTS,
     MOVES,
     armorPct: () => passives().rayGuard?.armorPct ?? 0,
+    // Whoever is full of lightning feels every blow more.
+    exposedPct: () => (getKit().style.charge?.exposedPct ?? 0) * now().charges,
     followUp,
     forget,
     isTorpedo,

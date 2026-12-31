@@ -16,7 +16,7 @@ const METEOR_SECONDS = 0.55;
 const NEXT_METEOR_SECONDS = 0.22;
 // Blows are remembered in slices of time this long, and none for longer than this.
 const SLICE_SECONDS = 0.25;
-const LONGEST_MEMORY = 16;
+const LONGEST_MEMORY = 24;
 // How far back time jumps for somebody who would have died.
 const JUMP_BACK_SECONDS = 5;
 const NEXT_SAMPLE_SECONDS = 0.5;
@@ -43,6 +43,8 @@ export const createMageState = () => ({
   // What helps only once in a fight, and how often it has.
   iceUsed: false,
   jumpsBack: 0,
+  // How often time was turned back in this fight.
+  rewinds: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -251,7 +253,10 @@ export function createMageStyles({
       moreSeconds = 0, harderPct = 0, undoPct = 0, healPct = 0, paybackPct = 0, still, expose,
     } = passives().rewind ?? {};
     const combat = now();
-    const from = since ?? combat.clock - ability.seconds - moreSeconds;
+    // It remembers more each time, as long as the fight goes on.
+    const { seconds: gained = 0, most = 0 } = ability.learns ?? {};
+    const from = since ?? combat.clock - ability.seconds - moreSeconds - Math.min(most, gained * combat.rewinds);
+    combat.rewinds += 1;
     const lost = sumSince(combat.losses, from);
     const enemies = fight.living();
     // Worked out before anybody falls.
@@ -466,7 +471,7 @@ export function createMageStyles({
     landed: (cast, target) => { if (cast.ability.cold && styleNow().cracks && !target.dead) shootSplinters(cast, target); },
     paceOf,
     power: () => now().thieved * (passives().stolen?.powerPct ?? 0),
-    rest: () => { Object.assign(now(), { fightTime: 0, iceUsed: false, jumpsBack: 0 }); },
+    rest: () => { Object.assign(now(), { fightTime: 0, iceUsed: false, jumpsBack: 0, rewinds: 0 }); },
     setAlight,
     struck,
     tick,

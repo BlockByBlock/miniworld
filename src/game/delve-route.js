@@ -14,6 +14,8 @@ import { pointAlong } from './lines.js';
 import { formsOpen, giantAhead, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
+// How soon somebody notices that they need a draft.
+const SIP_SECONDS = 0.25;
 const FIGHT_LOOP_GUARD = 6000;
 const gate = (corridorId) => ({ type: 'openGate', corridorId });
 const move = (x, z) => ({ type: 'moveTo', x, z });
@@ -277,7 +279,11 @@ export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
       return outcome.ok;
     });
     if (isUsed) {
-      core.tick(Math.max(0.1, recovery));
+      // Drinking works in the middle of a swing, too.
+      for (let left = Math.max(0.1, recovery); left > 1e-6; left -= SIP_SECONDS) {
+        core.tick(Math.min(left, SIP_SECONDS));
+        drinkBelow(core, thirst);
+      }
       continue;
     }
     // Between two of those blows it stays where it is.
