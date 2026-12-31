@@ -336,16 +336,16 @@
       "style": {
         "name": "Frost",
         "text": "Shard, shard, ice spear. A shard hits for {moves.shard1.damage} damage, and {frost.after|one|two|three} of them freeze an enemy solid. The spear hits for {moves.spear.damage}. It shatters ice for {moves.spear.vsIce} times that, and the pieces hit everyone near for {moves.spear.pieces.damage}.",
-        "frost": { "after": 2, "freeze": { "seconds": 1.4, "warden": 0.3 } },
+        "frost": { "after": 2, "freeze": { "seconds": 0.7, "warden": 0.15 } },
         "moves": {
           "shard1": {
             "at": 1, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
-            "slowSeconds": 1.5, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+            "slowSeconds": 0.8, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
             "clipSpeed": 2.9, "damage": 13, "wardenDamage": 8
           },
           "shard2": {
             "at": 2, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
-            "slowSeconds": 1.5, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
+            "slowSeconds": 0.8, "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot",
             "clipSpeed": 2.9, "damage": 13, "wardenDamage": 8
           },
           "spear": {
@@ -360,7 +360,7 @@
         "id": "endlessWinter", "name": "Endless Winter", "short": "Winter", "icon": "blizzard", "color": "#9fe3ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
         "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.9, "count": 8, "every": 1,
-        "again": { "after": 0.8, "pct": 0.3 }, "slowSeconds": 1.4, "freeze": { "seconds": 1.5, "warden": 0.5 },
+        "again": { "after": 0.8, "pct": 0.3 }, "slowSeconds": 0.7, "freeze": { "seconds": 0.8, "warden": 0.25 },
         "freezeEvery": 3,
         "description": "A snowstorm fills the room for {count} seconds, slows everyone, and freezes them again and again. At the end all the ice breaks at once. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
       },
@@ -373,7 +373,7 @@
               "passives": {
                 "iceRing": {
                   "damage": 20, "wardenDamage": 12, "reach": 3, "radius": 4.5, "wait": 9,
-                  "freeze": { "seconds": 1.2, "warden": 0.24 }
+                  "freeze": { "seconds": 0.6, "warden": 0.12 }
                 }
               }
             },
@@ -391,7 +391,7 @@
               "levels": [
                 {
                   "passives": {
-                    "iceRing": { "damage": 110, "wardenDamage": 66, "radius": 6.5, "freeze": { "seconds": 1.8 } }
+                    "iceRing": { "damage": 110, "wardenDamage": 66, "radius": 6.5, "freeze": { "seconds": 0.9 } }
                   }
                 }
               ]
@@ -402,36 +402,36 @@
           "id": "ice_armor", "name": "Ice Armor", "icon": "iceArmor", "row": 0,
           "text": "Every enemy who hits you freezes solid on the spot, for {iceArmor.freeze.seconds} seconds.",
           "levels": [
-            { "passives": { "iceArmor": { "freeze": { "seconds": 0.9, "warden": 0.18 } } } },
-            { "passives": { "iceArmor": { "freeze": { "seconds": 1.4, "warden": 0.24 } } } }
+            { "passives": { "iceArmor": { "freeze": { "seconds": 0.5, "warden": 0.09 } } } },
+            { "passives": { "iceArmor": { "freeze": { "seconds": 0.7, "warden": 0.12 } } } }
           ],
           "versions": [
             {
               "id": "thick_ice", "name": "Thick Ice",
               "text": "Every enemy who hits you freezes solid on the spot, for {iceArmor.freeze.seconds} seconds, and every hit against you is {iceArmor.pct%} weaker.",
-              "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 1.8 }, "pct": 0.18 } } }]
+              "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 0.9 }, "pct": 0.18 } } }]
             },
             {
               "id": "cold_shock", "name": "Cold Shock",
               "text": "Every enemy who hits you freezes solid on the spot, together with everyone within {iceArmor.radius} metres of it, for {iceArmor.freeze.seconds} seconds.",
-              "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 1.8, "warden": 0.36 }, "radius": 4 } } }]
+              "levels": [{ "passives": { "iceArmor": { "freeze": { "seconds": 0.9, "warden": 0.18 }, "radius": 4 } } }]
             }
           ]
         },
         {
           "id": "frostbite", "name": "Frostbite", "icon": "frostbite", "row": 0,
           "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker.",
-          "levels": [{ "passives": { "frostbite": { "pct": 0.18 } } }, { "passives": { "frostbite": { "pct": 0.25 } } }],
+          "levels": [{ "passives": { "frostbite": { "pct": 0.09 } } }, { "passives": { "frostbite": { "pct": 0.13 } } }],
           "versions": [
             {
               "id": "numb_hands", "name": "Numb Hands",
               "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker.",
-              "levels": [{ "passives": { "frostbite": { "pct": 0.39 } } }]
+              "levels": [{ "passives": { "frostbite": { "pct": 0.2 } } }]
             },
             {
               "id": "stiff_joints", "name": "Stiff Joints",
               "text": "Whoever has been frozen stays half frozen for the rest of the fight: they hit {frostbite.pct%} weaker, and move and strike {frostbite.slowerPct%} slower.",
-              "levels": [{ "passives": { "frostbite": { "pct": 0.27, "slowerPct": 0.24 } } }]
+              "levels": [{ "passives": { "frostbite": { "pct": 0.14, "slowerPct": 0.24 } } }]
             }
           ]
         },
@@ -464,7 +464,7 @@
                 "skill2": {
                   "name": "Blizzard", "kind": "zone", "icon": "blizzard", "color": "#a8dcff", "at": "hero",
                   "follow": "hero", "damage": 6, "wardenDamage": 3, "radius": 4.5, "seconds": 5.1, "every": 0.5, "push": 4.5,
-                  "chill": { "after": 1, "seconds": 0.8, "warden": 0.15 }, "cooldown": 26, "range": 0, "windup": 0.24,
+                  "chill": { "after": 1, "seconds": 0.4, "warden": 0.08 }, "cooldown": 26, "range": 0, "windup": 0.24,
                   "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "blizzard"
                 }
               }
@@ -490,22 +490,22 @@
           "levels": [
             {
               "passives": {
-                "colder": { "pct": 0.18, "seconds": 12, "every": 9, "freeze": { "seconds": 0.7, "warden": 0.18 } }
+                "colder": { "pct": 0.09, "seconds": 12, "every": 9, "freeze": { "seconds": 0.4, "warden": 0.09 } }
               }
             },
-            { "passives": { "colder": { "pct": 0.24, "seconds": 9, "every": 7 } } }
+            { "passives": { "colder": { "pct": 0.12, "seconds": 9, "every": 7 } } }
           ],
           "versions": [
             {
               "id": "ice_age", "name": "Ice Age",
               "text": "The longer a fight lasts, the slower everyone gets: up to {colder.pct%} after {colder.seconds} seconds. From then on, all of them freeze every {colder.every} seconds.",
-              "levels": [{ "passives": { "colder": { "pct": 0.37, "seconds": 6 } } }]
+              "levels": [{ "passives": { "colder": { "pct": 0.19, "seconds": 6 } } }]
             },
             {
               "id": "heartbeat", "name": "Cold Snap",
               "text": "The longer a fight lasts, the slower everyone gets: up to {colder.pct%} after {colder.seconds} seconds. From then on, all of them freeze every {colder.every} seconds, for {colder.freeze.seconds} seconds.",
               "levels": [
-                { "passives": { "colder": { "every": 4, "seconds": 6, "freeze": { "seconds": 1.2, "warden": 0.3 } } } }
+                { "passives": { "colder": { "every": 4, "seconds": 6, "freeze": { "seconds": 0.6, "warden": 0.15 } } } }
               ]
             }
           ]
@@ -537,20 +537,20 @@
             {
               "companions": ["iceGolem"],
               "companionStats": {
-                "iceGolem": { "damage": 12, "wardenDamage": 8, "freeze": { "seconds": 0.8, "warden": 0.18 } }
+                "iceGolem": { "damage": 12, "wardenDamage": 8, "freeze": { "seconds": 0.4, "warden": 0.09 } }
               }
             },
-            { "companionStats": { "iceGolem": { "damage": 18, "wardenDamage": 12, "maxHpPct": 0.3 } } }
+            { "companionStats": { "iceGolem": { "damage": 18, "wardenDamage": 12, "maxHpPct": 0.15 } } }
           ],
           "versions": [
             {
               "id": "ice_giant", "name": "Ice Giant",
-              "text": "A giant of ice walks in front of you and takes the blows meant for you. It has twice the health, hits for {iceGolem.damage} damage, and freezes whoever it hits for {iceGolem.freeze.seconds} seconds.",
+              "text": "A giant of ice walks in front of you and takes the blows meant for you. It has half as much health again, hits for {iceGolem.damage} damage, and freezes whoever it hits for {iceGolem.freeze.seconds} seconds.",
               "levels": [
                 {
                   "companionStats": {
                     "iceGolem": {
-                      "damage": 36, "wardenDamage": 24, "maxHpPct": 1.1, "height": 2.9, "freeze": { "seconds": 1.2 }
+                      "damage": 36, "wardenDamage": 24, "maxHpPct": 0.55, "height": 2.9, "freeze": { "seconds": 0.6 }
                     }
                   }
                 }
@@ -565,7 +565,7 @@
                   "companionStats": {
                     "iceGolem": { "damage": 20, "wardenDamage": 13 },
                     "secondGolem": {
-                      "damage": 20, "wardenDamage": 13, "maxHpPct": 0.3, "freeze": { "seconds": 0.8, "warden": 0.18 }
+                      "damage": 20, "wardenDamage": 13, "maxHpPct": 0.15, "freeze": { "seconds": 0.4, "warden": 0.09 }
                     }
                   }
                 }
@@ -589,7 +589,7 @@
             {
               "id": "burst_of_cold", "name": "All of You, Too",
               "text": "When you have less than {block.below%} of your health left, ice closes around you for {block.seconds} seconds, and you get {block.healPct%} of your health back. Everyone in the room freezes for {block.freeze.seconds} seconds. It comes even if the blow would kill you, once in every fight.",
-              "levels": [{ "passives": { "block": { "healPct": 0.5, "freeze": { "seconds": 3, "warden": 0.9 } } } }]
+              "levels": [{ "passives": { "block": { "healPct": 0.5, "freeze": { "seconds": 1.5, "warden": 0.45 } } } }]
             }
           ]
         }
@@ -599,22 +599,22 @@
       "name": "Time",
       "style": {
         "name": "Time",
-        "text": "Pulse, pulse, Rewind. A pulse hits for {moves.pulse1.damage} damage. Rewind hits everyone in the room for {moves.rewind.damage}, and all the damage you did to them in the last {moves.rewind.seconds} seconds happens again, in one moment.",
+        "text": "Pulse, pulse, Rewind. A pulse hits for {moves.pulse1.damage} damage. Rewind hits everyone in the room for {moves.rewind.damage}, and all the damage you did to them in the last {moves.rewind.seconds} seconds happens again, in one moment. It starts slowly: each Rewind in a fight remembers {moves.rewind.learns.seconds} seconds more than the one before, up to {moves.rewind.learns.most} more.",
         "moves": {
           "pulse1": {
             "at": 1, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 16, "wardenDamage": 10
+            "damage": 13, "wardenDamage": 8
           },
           "pulse2": {
             "at": 2, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 16, "wardenDamage": 10
+            "damage": 13, "wardenDamage": 8
           },
           "rewind": {
-            "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 24,
-            "wardenDamage": 14, "seconds": 4, "cooldown": 0.75, "range": 9, "windup": 0.28, "recovery": 0.55,
-            "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
+            "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 19,
+            "wardenDamage": 11, "seconds": 1.5, "learns": { "seconds": 0.5, "most": 4 }, "cooldown": 0.75, "range": 9,
+            "windup": 0.28, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
           }
         }
       },
@@ -646,17 +646,17 @@
         {
           "id": "undo", "name": "Undo", "icon": "undo", "row": 0, "onlyWith": ["fast_forward"],
           "text": "Rewind also gives you back {rewind.undoPct%} of the health you lost in the last few seconds.",
-          "levels": [{ "passives": { "rewind": { "undoPct": 0.3 } } }, { "passives": { "rewind": { "undoPct": 0.48 } } }],
+          "levels": [{ "passives": { "rewind": { "undoPct": 0.1 } } }, { "passives": { "rewind": { "undoPct": 0.15 } } }],
           "versions": [
             {
               "id": "good_as_new", "name": "Good as New",
-              "text": "Rewind gives you back all of the health you lost in the last few seconds, and {rewind.healPct%} of your health on top.",
-              "levels": [{ "passives": { "rewind": { "undoPct": 1, "healPct": 0.03 } } }]
+              "text": "Rewind gives you back {rewind.undoPct%} of the health you lost in the last few seconds, and {rewind.healPct%} of your health on top.",
+              "levels": [{ "passives": { "rewind": { "undoPct": 0.35, "healPct": 0.03 } } }]
             },
             {
               "id": "give_it_back", "name": "Have It Back",
-              "text": "Rewind gives you back all of the health you lost in the last few seconds, and hits everyone in the room for {rewind.paybackPct} times as much.",
-              "levels": [{ "passives": { "rewind": { "undoPct": 1, "paybackPct": 2 } } }]
+              "text": "Rewind gives you back {rewind.undoPct%} of the health you lost in the last few seconds, and hits everyone in the room for {rewind.paybackPct} times as much.",
+              "levels": [{ "passives": { "rewind": { "undoPct": 0.35, "paybackPct": 2 } } }]
             }
           ]
         },
@@ -664,19 +664,19 @@
           "id": "slow_world", "name": "Slow World", "icon": "slowWorld", "row": 0,
           "text": "Everyone within {slowWorld.radius} metres of you moves and strikes {slowWorld.pct%} slower, always.",
           "levels": [
-            { "passives": { "slowWorld": { "pct": 0.15, "radius": 6 } } },
-            { "passives": { "slowWorld": { "pct": 0.21 } } }
+            { "passives": { "slowWorld": { "pct": 0.06, "radius": 6 } } },
+            { "passives": { "slowWorld": { "pct": 0.08 } } }
           ],
           "versions": [
             {
               "id": "like_honey", "name": "Like Honey",
               "text": "Everyone within {slowWorld.radius} metres of you moves and strikes {slowWorld.pct%} slower, always.",
-              "levels": [{ "passives": { "slowWorld": { "pct": 0.33 } } }]
+              "levels": [{ "passives": { "slowWorld": { "pct": 0.13 } } }]
             },
             {
               "id": "all_of_them", "name": "The Whole World",
               "text": "Everyone in the room moves and strikes {slowWorld.pct%} slower, always.",
-              "levels": [{ "passives": { "slowWorld": { "pct": 0.25, "radius": 40 } } }]
+              "levels": [{ "passives": { "slowWorld": { "pct": 0.1, "radius": 40 } } }]
             }
           ]
         },
@@ -684,14 +684,14 @@
           "id": "stand_still", "name": "Stand Still", "icon": "standStill", "row": 1, "onlyWith": ["fast_forward"],
           "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds.",
           "levels": [
-            { "passives": { "rewind": { "still": { "seconds": 0.5, "warden": 0.16 } } } },
-            { "passives": { "rewind": { "still": { "seconds": 0.8, "warden": 0.23 } } } }
+            { "passives": { "rewind": { "still": { "seconds": 0.3, "warden": 0.1 } } } },
+            { "passives": { "rewind": { "still": { "seconds": 0.4, "warden": 0.13 } } } }
           ],
           "versions": [
             {
               "id": "long_moment", "name": "A Long Moment",
               "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds.",
-              "levels": [{ "passives": { "rewind": { "still": { "seconds": 1.6, "warden": 0.39 } } } }]
+              "levels": [{ "passives": { "rewind": { "still": { "seconds": 0.8, "warden": 0.2 } } } }]
             },
             {
               "id": "easy_target", "name": "Easy Targets",
@@ -699,7 +699,7 @@
               "levels": [
                 {
                   "passives": {
-                    "rewind": { "still": { "seconds": 0.9 }, "expose": { "pct": 0.23, "seconds": 2, "warden": 2 } }
+                    "rewind": { "still": { "seconds": 0.5 }, "expose": { "pct": 0.23, "seconds": 2, "warden": 2 } }
                   }
                 }
               ]
@@ -737,29 +737,29 @@
         {
           "id": "borrowed_time", "name": "Borrowed Time", "icon": "borrowedTime", "row": 1,
           "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
-          "levels": [{ "passives": { "borrowed": { "seconds": 1.2 } } }, { "passives": { "borrowed": { "seconds": 1.8 } } }],
+          "levels": [{ "passives": { "borrowed": { "seconds": 0.6 } } }, { "passives": { "borrowed": { "seconds": 0.9 } } }],
           "versions": [
             {
               "id": "never_wait", "name": "Never Wait",
               "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
-              "levels": [{ "passives": { "borrowed": { "seconds": 4 } } }]
+              "levels": [{ "passives": { "borrowed": { "seconds": 2 } } }]
             },
             {
               "id": "stolen_years", "name": "Their Best Years",
               "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
-              "levels": [{ "passives": { "borrowed": { "seconds": 2, "healPct": 0.03 } } }]
+              "levels": [{ "passives": { "borrowed": { "seconds": 1, "healPct": 0.03 } } }]
             }
           ]
         },
         {
           "id": "long_memory", "name": "Long Memory", "icon": "longMemory", "row": 2, "onlyWith": ["fast_forward"],
           "text": "Rewind remembers {rewind.moreSeconds} seconds more, so it repeats that much more.",
-          "levels": [{ "passives": { "rewind": { "moreSeconds": 4 } } }, { "passives": { "rewind": { "moreSeconds": 7 } } }],
+          "levels": [{ "passives": { "rewind": { "moreSeconds": 2 } } }, { "passives": { "rewind": { "moreSeconds": 3.5 } } }],
           "versions": [
             {
               "id": "never_forgets", "name": "Never Forgets",
               "text": "Rewind remembers {rewind.moreSeconds} seconds more, so it repeats that much more.",
-              "levels": [{ "passives": { "rewind": { "moreSeconds": 12 } } }]
+              "levels": [{ "passives": { "rewind": { "moreSeconds": 6 } } }]
             },
             {
               "id": "better_and_better", "name": "Better in Memory",
@@ -792,19 +792,19 @@
           "id": "try_again", "name": "Try Again", "icon": "tryAgain", "row": 2,
           "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. Once in every fight.",
           "levels": [
-            { "passives": { "tryAgain": { "times": 1, "least": 0.25 } } },
-            { "passives": { "tryAgain": { "least": 0.4 } } }
+            { "passives": { "tryAgain": { "times": 1, "least": 0.13 } } },
+            { "passives": { "tryAgain": { "least": 0.2 } } }
           ],
           "versions": [
             {
               "id": "and_again", "name": "And Again",
               "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. {tryAgain.times|Once|Twice|Three times} in every fight.",
-              "levels": [{ "passives": { "tryAgain": { "times": 3, "least": 0.5 } } }]
+              "levels": [{ "passives": { "tryAgain": { "times": 2, "least": 0.25 } } }]
             },
             {
               "id": "from_the_start", "name": "From the Start",
-              "text": "When a blow would kill you, time jumps back, and you have all of your health again. Everyone else in the room stands still for {tryAgain.still.seconds} seconds. Once in every fight.",
-              "levels": [{ "passives": { "tryAgain": { "least": 1, "still": { "seconds": 2.6, "warden": 1 } } } }]
+              "text": "When a blow would kill you, time jumps back, and you have at least {tryAgain.least%} of your health again. Everyone else in the room stands still for {tryAgain.still.seconds} seconds. Once in every fight.",
+              "levels": [{ "passives": { "tryAgain": { "least": 0.5, "still": { "seconds": 1, "warden": 0.4 } } } }]
             }
           ]
         }

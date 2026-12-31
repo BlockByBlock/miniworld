@@ -257,7 +257,7 @@ test('Mage, Frost: nobody walks through a blizzard', () => {
   const fight = arena(upTo('mage', 'blizzard'), [close, far, boss]);
   const { radius, seconds, chill } = fight.kit.abilities.skill2;
   assert.equal(fight.use('skill2'), 'used');
-  fight.pass(chill.after + 0.1);
+  fight.pass(chill.after);
   assert.ok(close.z > radius - 1 && close.z < radius, 'pushed to its edge');
   assert.ok(close.frozenTimer > 0 && lost(close) > 0);
   assert.deepEqual([lost(far), boss.x], [0, 1]);
@@ -357,15 +357,31 @@ test('Mage, Time: Rewind does it all again, but never what it did itself', () =>
   const fight = arena(mage('echo'), [target, other]);
   fight.kit.passives.echo.every = 1000;
   const pulse = moveOf(fight, 'pulse1').damage;
-  const { damage, seconds } = moveOf(fight, 'rewind');
+  const { damage, seconds, learns } = moveOf(fight, 'rewind');
   swing(fight, target, 2);
   about(press(fight, target), damage + 2 * pulse);
   assert.equal(lost(other), damage, 'everyone in the room');
   swing(fight, target, 2);
   about(press(fight, target), damage + 4 * pulse, 'the first two are not forgotten yet');
-  fight.pass(seconds + 0.5);
+  fight.pass(seconds + learns.most + 0.5);
   fight.state.combat.step = 2;
   about(press(fight, target), damage, 'but now they are');
+
+  // It remembers more with every Rewind of a fight, and forgets that when the fight is over.
+  const back = (rewinds) => {
+    const slow = arena(mage('echo'), [target]);
+    slow.state.combat.rewinds = rewinds;
+    swing(slow, target, 2);
+    slow.pass(seconds + learns.seconds);
+    slow.state.combat.step = 2;
+    return press(slow, target);
+  };
+  about(back(0), damage, 'the first one is a slow start');
+  assert.ok(back(3) > damage + pulse, 'the fourth remembers it all');
+  const over = arena(mage('echo'), [target]);
+  over.state.combat.step = 2;
+  press(over, target);
+  assert.equal(over.state.combat.rewinds, 1);
 
   const long = arena(upTo('mage', 'long_memory'), [target]);
   swing(long, target, 2);
@@ -387,11 +403,11 @@ test('Mage, Time: spells that go off again, and health that comes back', () => {
 
   const fresh = tank(0, 5);
   const undo = arena(mage(...three('undo', 'give_it_back')), [fresh]);
-  undo.combat.hurt('hero', 30, {});
+  undo.combat.hurt('hero', 40, {});
   const wound = undo.state.playerMaxHp - undo.state.playerHp;
   undo.state.combat.step = 2;
   const hit = press(undo, fresh);
-  assert.equal(undo.state.playerHp, undo.state.playerMaxHp);
+  near(undo.state.playerMaxHp - undo.state.playerHp, wound * (1 - undo.kit.passives.rewind.undoPct));
   about(hit, moveOf(undo, 'rewind').damage + wound * undo.kit.passives.rewind.paybackPct);
   undo.state.combat.step = 2;
   about(press(undo, fresh), moveOf(undo, 'rewind').damage, 'only once');
@@ -469,8 +485,10 @@ test('Mage, Time: somebody who would have died gets another try', () => {
   fight.combat.hurt('hero', 1e6, { attacker });
   assert.equal(fight.count('hero-down'), 1);
   const more = arena(upTo('mage', 'try_again.and_again'), [attacker]);
-  for (let blow = 0; blow < 4; blow += 1) more.combat.hurt('hero', 1e6, { attacker });
-  assert.deepEqual([more.count('time-jumped'), more.count('hero-down')], [3, 1]);
+  const { times } = more.kit.passives.tryAgain;
+  assert.equal(times, 2);
+  for (let blow = 0; blow <= times; blow += 1) more.combat.hurt('hero', 1e6, { attacker });
+  assert.deepEqual([more.count('time-jumped'), more.count('hero-down')], [times, 1]);
 });
 
 // --- Knight ------------------------------------------------------------------
