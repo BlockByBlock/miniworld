@@ -54,21 +54,22 @@
       "name": "Blood",
       "style": {
         "name": "Blood",
-        "text": "Cut, cut, Devour. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Devour hits for {moves.devour.damage}, and gives back all the health you spent and a little more.",
+        "text": "Cut, cut, Devour. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Devour hits for {moves.devour.damage}, and gives back {moves.devour.devourPct} times the health you spent. The more hurt you are, the harder you hit: up to {rage.pct%} with next to nothing left.",
+        "rage": { "pct": 0.8, "fullAt": 0.85 },
         "moves": {
           "cut1": {
-            "at": 1, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 19,
-            "wardenDamage": 14, "costPct": 0.03, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+            "at": 1, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 32,
+            "wardenDamage": 24, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
             "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.5
           },
           "cut2": {
-            "at": 2, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 19,
-            "wardenDamage": 14, "costPct": 0.03, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+            "at": 2, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 32,
+            "wardenDamage": 24, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
             "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.5
           },
           "devour": {
-            "at": 3, "name": "Devour", "kind": "melee", "family": "cut", "icon": "devour", "color": "#ff2f3f", "damage": 31,
-            "wardenDamage": 22, "devourPct": 1.3, "cooldown": 0.75, "range": 4.2, "arcDegrees": 200, "windup": 0.24,
+            "at": 3, "name": "Devour", "kind": "melee", "family": "cut", "icon": "devour", "color": "#ff2f3f", "damage": 53,
+            "wardenDamage": 37, "devourPct": 1.8, "cooldown": 0.75, "range": 4.2, "arcDegrees": 200, "windup": 0.24,
             "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "bash"
           }
         }
@@ -202,21 +203,21 @@
         },
         {
           "id": "boiling_blood", "name": "Boiling Blood", "icon": "boilingBlood", "row": 2,
-          "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. Half of your health gone is enough for all of it.",
+          "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. It goes on growing until almost nothing of your health is left.",
           "levels": [
-            { "passives": { "lowHealthPowerPct": 0.52, "lowHealthFullAt": 0.5 } },
-            { "passives": { "lowHealthPowerPct": 0.8 } }
+            { "passives": { "lowHealthPowerPct": 0.75, "lowHealthFullAt": 0.85 } },
+            { "passives": { "lowHealthPowerPct": 1.15 } }
           ],
           "versions": [
             {
               "id": "boiling_over", "name": "Boiling Over",
-              "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. Half of your health gone is enough for all of it.",
-              "levels": [{ "passives": { "lowHealthPowerPct": 1.3 } }]
+              "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. It goes on growing until almost nothing of your health is left.",
+              "levels": [{ "passives": { "lowHealthPowerPct": 1.9 } }]
             },
             {
               "id": "scalding", "name": "Scalding",
-              "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%} at half health. Whoever hits you is scalded for {scald.damage} damage.",
-              "levels": [{ "passives": { "lowHealthPowerPct": 0.9, "scald": { "damage": 39, "seconds": 3 } } }]
+              "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%} with next to nothing left. Whoever hits you is scalded for {scald.damage} damage.",
+              "levels": [{ "passives": { "lowHealthPowerPct": 1.3, "scald": { "damage": 39, "seconds": 3 } } }]
             }
           ]
         },
@@ -572,23 +573,23 @@
       "name": "Earthshaker",
       "style": {
         "name": "Earthshaker",
-        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits adds a stone to you, up to 5. The jump lands for {moves.jump.damage} and spends them all: each stone makes it {moves.jump.perStone.pct%} harder, and wider.",
+        "text": "Bash, bash, Jump. A bash hits for {moves.bash1.damage} damage, and every enemy it hits adds a stone to you, up to 5. The jump lands for {moves.jump.damage}, stuns, and spends them all: each stone makes it {moves.jump.perStone.pct%} harder, and wider.",
         "moves": {
           "bash1": {
-            "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 19,
-            "wardenDamage": 10, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
+            "wardenDamage": 16, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "bash2": {
-            "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 19,
-            "wardenDamage": 10, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
+            "wardenDamage": 16, "stones": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "jump": {
             "at": 4, "name": "Jump", "kind": "jump", "family": "jump", "icon": "jump", "color": "#ff8f4a", "radius": 3.2,
             "perStone": { "pct": 0.13, "radius": 0.3 }, "rush": true, "cooldown": 0.8, "range": 7, "windup": 0.32,
             "recovery": 0.65, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "earthsplitter",
-            "damage": 21, "wardenDamage": 15
+            "damage": 34, "wardenDamage": 24, "stun": { "seconds": 0.6, "warden": 0.2 }
           }
         }
       },
@@ -623,17 +624,17 @@
         {
           "id": "rock_hard", "name": "Rock Hard", "icon": "rockHard", "row": 0, "onlyWith": [],
           "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
-          "levels": [{ "style": { "rock": { "pct": 0.05 } } }, { "style": { "rock": { "pct": 0.07 } } }],
+          "levels": [{ "style": { "rock": { "pct": 0.09 } } }, { "style": { "rock": { "pct": 0.12 } } }],
           "versions": [
             {
               "id": "solid_rock", "name": "Solid Rock",
               "text": "Every stone on you makes the hits you take {rock.pct%} weaker.",
-              "levels": [{ "style": { "rock": { "pct": 0.11 } } }]
+              "levels": [{ "style": { "rock": { "pct": 0.15 } } }]
             },
             {
               "id": "sharp_edges", "name": "Sharp Edges",
               "text": "Every stone on you makes the hits you take {rock.pct%} weaker, and hurts whoever hits you for {rock.thorns.damage} damage.",
-              "levels": [{ "style": { "rock": { "pct": 0.07, "thorns": { "damage": 41 } } } }]
+              "levels": [{ "style": { "rock": { "pct": 0.12, "thorns": { "damage": 41 } } } }]
             }
           ]
         },

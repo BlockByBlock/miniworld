@@ -958,9 +958,12 @@ test('Berserker, Blood: heavier cuts, a hard first one, and more with every kill
   // Three fives open the second row.
   const row = ['fed', 'fed', 'thick_blood'];
   const first = cut([...row, 'first_blood']);
-  near(first.amount, plain * first.fight.kit.passives.firstCut.times);
+  about(first.amount, plain * first.fight.kit.passives.firstCut.times);
   swing(first.fight, first.enemy, 1);
-  near(lost(first.enemy) - first.amount, plain, 'only the first time');
+  // Each cut costs health, and so the next one is a little harder.
+  const { rage } = first.fight.kit.style;
+  const next = plain + moveOf(first.fight, 'cut1').damage * rage.pct * (moveOf(first.fight, 'cut1').costPct / rage.fullAt);
+  near(lost(first.enemy) - first.amount, next, 'only the first time');
   const target = tank(0, 2);
   const beside = tank(0, -0.5);
   const spray = arena(berserker(...row, ...three('first_blood', 'blood_spray')), [target, beside]);
@@ -1006,9 +1009,24 @@ test('Berserker, Blood: faster and faster, and harder when hurt', () => {
     swing(fight, enemy, 1);
     return { amount: lost(enemy), fight };
   };
-  const { amount: whole, fight } = hit(1);
-  about(hit(0.5).amount, whole * (1 + fight.kit.passives.lowHealthPowerPct), 'half gone is enough for all of it');
-  about(hit(0.2).amount, whole * (1 + fight.kit.passives.lowHealthPowerPct));
+  // The cut itself costs a little health before it lands.
+  const { fight: calmFight } = hit(1);
+  const { passives, style: { rage } } = calmFight.kit;
+  assert.equal(passives.lowHealthFullAt, rage.fullAt, 'the skill and the way to fight grow together');
+  const { damage, costPct } = moveOf(calmFight, 'cut1');
+  const most = rage.pct + passives.lowHealthPowerPct;
+  const { times } = passives.firstCut;
+  const wanted = (share) => damage * times * (1 + most * Math.min(1, (1 - share + costPct) / rage.fullAt));
+  for (const share of [1, 0.75, 0.5, 0.3, 0.1]) about(hit(share).amount, wanted(share), `with ${share} of their health`);
+  assert.ok(hit(0.2).amount > hit(0.5).amount * 1.2, 'it goes on after half');
+  const plain = (share) => {
+    const enemy = tank(0, 2);
+    const own = arena(berserker('fed'), [enemy]);
+    own.state.playerHp = Math.round(own.state.playerMaxHp * share);
+    swing(own, enemy, 1);
+    return lost(enemy);
+  };
+  assert.ok(plain(0.2) > plain(1) * 1.4, 'without any skill, too');
 
   const attacker = tank(0, 2);
   const hot = arena(berserker(...deep, ...three('boiling_blood', 'scalding')), [attacker]);
