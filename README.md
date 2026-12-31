@@ -140,7 +140,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Knight | Bastion | Bash, bash, Slam | Your shield fills with Counterforce by itself, faster in a crowd. The fuller it is, the weaker blows are, the slower everyone near you is, and the harder each bash echoes. Once it is full, your next hit is one huge slam. Hardly anything kills you. Easy. |
 | Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
-| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. Easy. |
+| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
 | Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |

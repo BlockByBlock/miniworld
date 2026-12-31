@@ -526,7 +526,7 @@ test('Knight, Duelist: a perfect blow is worth several others, and three stabs c
   const boss = tank(0, 2, { boss: true });
   const slayer = arena(knight('parry'), [boss]);
   swing(slayer, boss, 2);
-  assert.equal(press(slayer, boss), moveOf(slayer, 'perfect').damage, 'bosses have a weak spot, too');
+  assert.equal(press(slayer, boss), moveOf(slayer, 'perfect').wardenDamage, 'bosses have a weak spot, too');
 
   const row = [tank(0, 2), tank(1, 2)];
   const stabs = arena(knight(...three('three_stabs', 'three_slashes')), row);
@@ -541,13 +541,15 @@ test('Knight, Duelist: a perfect blow is worth several others, and three stabs c
 test('Knight, Duelist: some hits do nothing, and the answer is perfect', () => {
   const attacker = tank(0, 2);
   const guard = arena(knight('parry'), [attacker]);
+  const { chance, damage } = guard.kit.passives.parry;
+  const turned = 20 * chance;
   for (let blow = 0; blow < 20; blow += 1) {
     guard.state.playerHp = guard.state.playerMaxHp;
     guard.combat.hurt('hero', 10, { attacker });
   }
-  assert.equal(guard.count('parried'), 7, 'one in three');
-  assert.equal(guard.count('hero-hit'), 13);
-  assert.equal(lost(attacker), 7 * guard.kit.passives.parry.damage);
+  assert.equal(guard.count('parried'), turned, 'as many as the skill says');
+  assert.equal(guard.count('hero-hit'), 20 - turned);
+  assert.equal(lost(attacker), turned * damage);
 
   const stunned = arena(knight(...three('parry', 'not_even_close')), [attacker]);
   while (stunned.count('parried') === 0) stunned.combat.hurt('hero', 1, { attacker });
@@ -611,7 +613,7 @@ test('Knight, Duelist: a second perfect blow, one that ends it, and one more for
     const fight = arena(upTo('knight', 'finisher'), [enemy]);
     fight.state.combat.step = 2;
     swing(fight, enemy, 1);
-    near(1e5 - enemy.hp, moveOf(fight, 'perfect').damage * times, who);
+    near(1e5 - enemy.hp, moveOf(fight, 'perfect')[who === 'boss' ? 'wardenDamage' : 'damage'] * times, who);
   }
 
   const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.5)];

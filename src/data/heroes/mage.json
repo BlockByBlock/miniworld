@@ -202,18 +202,18 @@
                 }
               }
             },
-            { "abilities": { "skill1": { "damage": 12, "wardenDamage": 7, "cooldown": 20 } } }
+            { "abilities": { "skill1": { "damage": 24, "wardenDamage": 24, "cooldown": 20 } } }
           ],
           "versions": [
             {
               "id": "dragon_lungs", "name": "Lungs of a Dragon",
               "text": "For {skill1.seconds} seconds you breathe fire across the room. It deals {skill1.damage/s} damage a second to everyone in front of you and covers them in flames.",
-              "levels": [{ "abilities": { "skill1": { "seconds": 6, "damage": 15, "wardenDamage": 9 } } }]
+              "levels": [{ "abilities": { "skill1": { "seconds": 6, "damage": 46, "wardenDamage": 46 } } }]
             },
             {
               "id": "three_heads", "name": "Three Heads",
               "text": "For {skill1.seconds} seconds you breathe fire to all sides at once. It deals {skill1.damage/s} damage a second to everyone around you and covers them in flames.",
-              "levels": [{ "abilities": { "skill1": { "arcDegrees": 360, "damage": 18, "wardenDamage": 11 } } }]
+              "levels": [{ "abilities": { "skill1": { "arcDegrees": 360, "damage": 40, "wardenDamage": 40 } } }]
             }
           ]
         },
@@ -332,7 +332,7 @@
       ]
     },
     {
-      "name": "Frost", "challenge": "easy",
+      "name": "Frost", "challenge": "normal",
       "style": {
         "name": "Frost",
         "text": "Shard, shard, ice spear. A shard hits for {moves.shard1.damage} damage, and {frost.after|one|two|three} of them freeze an enemy solid. The spear hits for {moves.spear.damage}. It shatters ice for {moves.spear.vsIce} times that, and the pieces hit everyone near for {moves.spear.pieces.damage}.",

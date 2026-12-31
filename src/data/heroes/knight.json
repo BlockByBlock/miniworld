@@ -52,7 +52,7 @@
       "name": "Duelist", "challenge": "normal",
       "style": {
         "name": "Duelist",
-        "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}. Nothing is better against bosses.",
+        "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}, or {moves.perfect.wardenDamage} against a boss. Nothing is better against bosses.",
         "moves": {
           "stab": {
             "at": 1, "name": "Stab", "kind": "melee", "icon": "stab", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,
@@ -66,7 +66,7 @@
           },
           "perfect": {
             "at": 3, "name": "Perfect Blow", "kind": "perfect", "icon": "perfect", "color": "#fff0b8", "cooldown": 0.65,
-            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 80, "wardenDamage": 80,
+            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 74, "wardenDamage": 80,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.2
           }
         }
@@ -132,22 +132,22 @@
         },
         {
           "id": "parry", "name": "Parry", "icon": "parry", "row": 0,
-          "text": "One hit in three against you does nothing at all, and you strike back for {parry.damage} damage.",
+          "text": "{parry.chance%} of the hits against you do nothing at all, and you strike back for {parry.damage} damage.",
           "levels": [
-            { "passives": { "parry": { "chance": 0.34, "damage": 20 } } },
-            { "passives": { "parry": { "damage": 36 } } }
+            { "passives": { "parry": { "chance": 0.45, "damage": 20 } } },
+            { "passives": { "parry": { "chance": 0.5, "damage": 36 } } }
           ],
           "versions": [
             {
-              "id": "every_other_hit", "name": "Every Other Hit",
-              "text": "Every other hit against you does nothing at all, and you strike back for {parry.damage} damage.",
-              "levels": [{ "passives": { "parry": { "chance": 0.5, "damage": 42 } } }]
+              "id": "every_other_hit", "name": "Most of Them",
+              "text": "{parry.chance%} of the hits against you do nothing at all, and you strike back for {parry.damage} damage.",
+              "levels": [{ "passives": { "parry": { "chance": 0.6, "damage": 42 } } }]
             },
             {
               "id": "not_even_close", "name": "Not Even Close",
-              "text": "One hit in three against you does nothing at all. You strike back for {parry.damage} damage and stun whoever tried for {parry.stun.seconds} seconds.",
+              "text": "{parry.chance%} of the hits against you do nothing at all. You strike back for {parry.damage} damage and stun whoever tried for {parry.stun.seconds} seconds.",
               "levels": [
-                { "passives": { "parry": { "chance": 0.34, "damage": 84, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
+                { "passives": { "parry": { "damage": 84, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
               ]
             }
           ]
@@ -226,12 +226,12 @@
             {
               "id": "untouchable", "name": "Untouchable",
               "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you.",
-              "levels": [{ "passives": { "perfectDefense": { "seconds": 2 } } }]
+              "levels": [{ "passives": { "perfectDefense": { "seconds": 1.5 } } }]
             },
             {
               "id": "perfect_health", "name": "Perfect Health",
               "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you, and it heals {perfectDefense.healPct%} of your health.",
-              "levels": [{ "passives": { "perfectDefense": { "seconds": 1.4, "healPct": 0.035 } } }]
+              "levels": [{ "passives": { "perfectDefense": { "healPct": 0.035 } } }]
             }
           ]
         },
