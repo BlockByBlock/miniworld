@@ -154,17 +154,17 @@
         {
           "id": "warm_heart", "name": "Warm Heart", "icon": "warmHeart", "row": 0, "onlyWith": [],
           "text": "Every flame that blows up gives you {flame.healPct%} of your health back.",
-          "levels": [{ "style": { "flame": { "healPct": 0.004 } } }, { "style": { "flame": { "healPct": 0.006 } } }],
+          "levels": [{ "style": { "flame": { "healPct": 0.003 } } }, { "style": { "flame": { "healPct": 0.004 } } }],
           "versions": [
             {
               "id": "fireplace", "name": "Fireplace",
               "text": "Every flame that blows up gives you {flame.healPct%} of your health back.",
-              "levels": [{ "style": { "flame": { "healPct": 0.015 } } }]
+              "levels": [{ "style": { "flame": { "healPct": 0.008 } } }]
             },
             {
               "id": "hot_blooded", "name": "Hot-Blooded",
               "text": "Every flame that blows up gives you {flame.healPct%} of your health back, and hits for {flame.damage} damage.",
-              "levels": [{ "style": { "flame": { "healPct": 0.007, "damage": 8, "wardenDamage": 5 } } }]
+              "levels": [{ "style": { "flame": { "healPct": 0.005, "damage": 8, "wardenDamage": 5 } } }]
             }
           ]
         },

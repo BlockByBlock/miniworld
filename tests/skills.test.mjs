@@ -1191,6 +1191,17 @@ test('Berserker, Blood: faster and faster, and harder when hurt', () => {
   const wanted = (share) => damage * times * (1 + most * Math.min(1, (1 - share + costPct) / rage.fullAt));
   for (const share of [1, 0.75, 0.5, 0.3, 0.1]) about(hit(share).amount, wanted(share), `with ${share} of their health`);
   assert.ok(hit(0.2).amount > hit(0.5).amount * 1.2, 'it goes on after half');
+  const nearlyDead = (version) => {
+    const enemy = tank(0, 2);
+    const own = arena(berserker('fed', 'fed', ...three('thick_blood', version)), [enemy]);
+    own.state.playerHp = 1;
+    swing(own, enemy, 1);
+    return { cut: lost(enemy), kit: own.kit };
+  };
+  const wild = nearlyDead('ox');
+  const mild = nearlyDead('young_blood');
+  assert.ok(wild.kit.passives.wilderPct > 0 && !mild.kit.passives.wilderPct);
+  assert.ok(wild.cut > mild.cut, 'an ox hits harder still with next to nothing left');
   const plain = (share) => {
     const enemy = tank(0, 2);
     const own = arena(berserker('fed'), [enemy]);
@@ -1251,6 +1262,17 @@ test('Berserker, Blood: madness cuts by itself, looks for the next one, and feed
   both.pass(both.kit.chain[3].count * both.kit.abilities.skill1.every + 0.1);
   both.combat.hurt('hero', 50);
   assert.ok(both.state.combat.mad && both.state.playerHp < both.state.playerMaxHp, 'and gives nothing either');
+
+  const wild = arena(berserker(...open, 'go_mad.twenty'), [target]);
+  wild.use('skill1', target);
+  wild.pass(0.2);
+  wild.combat.hurt('hero', 50);
+  const { armorPct } = wild.kit.abilities.skill1;
+  assert.equal(wild.state.playerMaxHp - wild.state.playerHp, Math.round(50 * (1 - armorPct)), 'whoever is out of control takes less');
+  wild.pass(6);
+  const calm = wild.state.playerHp;
+  wild.combat.hurt('hero', 50);
+  assert.ok(!wild.state.combat.mad && calm - wild.state.playerHp > 50 * (1 - armorPct), 'and everything again once it is over');
 
   const called = foe(0, 2, { hp: 1, calledBy: 'warden' });
   const hungry = arena(berserker('fed'), [called, tank(0, 9)]);

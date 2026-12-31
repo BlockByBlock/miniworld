@@ -327,6 +327,8 @@ const PASSIVE_FIELDS = {
     paybackPct: optional(isPositive), still: optional(statusEffect), expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })),
   }),
   lowHealthPowerPct: isPositive,
+  // The same on top of all the others, whatever else makes a hero angry.
+  wilderPct: isPositive,
   // Missing this much health already gives all of that.
   lowHealthFullAt: isShare,
   scald: wound(),

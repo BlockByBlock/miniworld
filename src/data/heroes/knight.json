@@ -52,7 +52,7 @@
       "name": "Duelist", "challenge": "normal",
       "style": {
         "name": "Duelist",
-        "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}, or {moves.perfect.wardenDamage} against a boss. Nothing is better against bosses.",
+        "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}, or {moves.perfect.wardenDamage} against a boss. Good against bosses, and hard to hit.",
         "moves": {
           "stab": {
             "at": 1, "name": "Stab", "kind": "melee", "icon": "stab", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,

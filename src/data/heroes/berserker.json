@@ -90,7 +90,7 @@
             {
               "id": "butcher", "name": "Butcher",
               "text": "Every cut hits {cuts.damagePct%} harder.",
-              "levels": [{ "passives": { "cuts": { "damagePct": 0.52 } } }]
+              "levels": [{ "passives": { "cuts": { "damagePct": 0.6 } } }]
             },
             {
               "id": "deep_cuts", "name": "Deep Cuts",
@@ -110,7 +110,7 @@
             {
               "id": "never_full", "name": "Never Full",
               "text": "Every {fed.every} kills make you {fed.pct%} stronger and a little bigger, for the rest of the run. It never stops.",
-              "levels": [{ "passives": { "fed": { "every": 6, "pct": 0.03, "most": null, "biggest": 0.45 } } }]
+              "levels": [{ "passives": { "fed": { "every": 6, "pct": 0.04, "most": null, "biggest": 0.45 } } }]
             },
             {
               "id": "big_and_fat", "name": "Big and Fat",
@@ -126,8 +126,8 @@
           "versions": [
             {
               "id": "ox", "name": "Heart of an Ox",
-              "text": "You have {maxHpPct%} more health.",
-              "levels": [{ "passives": { "maxHpPct": 0.6 } }]
+              "text": "You have {maxHpPct%} more health, and the more of it you have lost, the more damage you do: up to {wilderPct%} more.",
+              "levels": [{ "passives": { "maxHpPct": 0.35, "wilderPct": 0.15 } }]
             },
             {
               "id": "young_blood", "name": "Young Blood",
@@ -144,7 +144,7 @@
             {
               "id": "ambush", "name": "Cut Down",
               "text": "The first time you hit an enemy with key 1, it hits {firstCut.times} times as hard.",
-              "levels": [{ "passives": { "firstCut": { "times": 7 } } }]
+              "levels": [{ "passives": { "firstCut": { "times": 5 } } }]
             },
             {
               "id": "blood_spray", "name": "Blood Spray",
@@ -171,8 +171,8 @@
           "versions": [
             {
               "id": "twenty", "name": "Out of Control",
-              "text": "{skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each. When nobody is near, you jump at the next one by yourself.",
-              "levels": [{ "abilities": { "skill1": { "count": 22, "damage": 32, "wardenDamage": 8 } } }]
+              "text": "{skill1.count} free, lightning-fast cuts at everyone around you, for {skill1.damage} damage each. When nobody is near, you jump at the next one by yourself. Until it is over, you take {skill1.armorPct%} less damage.",
+              "levels": [{ "abilities": { "skill1": { "count": 22, "damage": 26, "wardenDamage": 20, "armorPct": 0.25 } } }]
             },
             {
               "id": "blood_drunk", "name": "Blood Drunk",
@@ -212,7 +212,7 @@
             {
               "id": "boiling_over", "name": "Boiling Over",
               "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. It goes on growing until almost nothing of your health is left.",
-              "levels": [{ "passives": { "lowHealthPowerPct": 1.9 } }]
+              "levels": [{ "passives": { "lowHealthPowerPct": 2.1 } }]
             },
             {
               "id": "scalding", "name": "Scalding",
@@ -242,7 +242,7 @@
             {
               "id": "raving", "name": "Raving Mad",
               "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
-              "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 16, "wardenDamage": 5 } } } }]
+              "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 14, "wardenDamage": 11 } } } }]
             },
             {
               "id": "blind_fury", "name": "Blind Fury",
@@ -391,7 +391,7 @@
               "abilities": {
                 "skill2": {
                   "name": "Axe Frenzy", "kind": "axeStorm", "family": "axe", "icon": "axeFrenzy", "color": "#ff9a3d",
-                  "damage": 14, "wardenDamage": 1.6, "home": { "damage": 7, "wardenDamage": 0.8, "width": 1.5 },
+                  "damage": 13, "wardenDamage": 7, "home": { "damage": 6, "wardenDamage": 3, "width": 1.5 },
                   "seconds": 3.4, "every": 0.18, "range": 11, "cooldown": 23, "windup": 0.1, "recovery": 0.3, "clip": "Cheer",
                   "clipSpeed": 3, "sound": "frenzy"
                 }
@@ -400,7 +400,7 @@
             {
               "abilities": {
                 "skill2": {
-                  "damage": 20, "wardenDamage": 2, "home": { "damage": 10, "wardenDamage": 1 }, "cooldown": 20
+                  "damage": 16, "wardenDamage": 9, "home": { "damage": 8, "wardenDamage": 3.8 }, "cooldown": 20
                 }
               }
             }
@@ -413,7 +413,7 @@
                 {
                   "abilities": {
                     "skill2": {
-                      "seconds": 6, "damage": 30, "wardenDamage": 2, "home": { "damage": 15, "wardenDamage": 1 }
+                      "seconds": 6, "damage": 18, "wardenDamage": 10, "home": { "damage": 9, "wardenDamage": 4.4 }
                     }
                   }
                 }
@@ -426,7 +426,7 @@
                 {
                   "abilities": {
                     "skill2": {
-                      "damage": 26, "wardenDamage": 2, "home": { "damage": 13, "wardenDamage": 1 }, "jumpsPct": 1,
+                      "damage": 16, "wardenDamage": 9, "home": { "damage": 8, "wardenDamage": 3.8 }, "jumpsPct": 1,
                       "jumpRadius": 6
                     }
                   }

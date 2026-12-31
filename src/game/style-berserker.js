@@ -75,9 +75,9 @@ export function createBerserkerStyles({
   const size = () => 1 + Math.min(getKit().passives.fed?.biggest ?? 0, fedTimes() * (getKit().passives.fed?.size ?? 0));
   // Whoever fights with their own blood hits harder the less of it is left.
   function rage() {
-    const { rage: anger } = getKit().style;
+    const { pct, fullAt } = getKit().style.rage ?? { pct: 0, fullAt: 1 };
     const { playerHp, playerMaxHp } = getState();
-    return anger ? anger.pct * Math.min(1, (1 - playerHp / playerMaxHp) / anger.fullAt) : 0;
+    return (pct + (getKit().passives.wilderPct ?? 0)) * Math.min(1, (1 - playerHp / playerMaxHp) / fullAt);
   }
   const power = () => fedTimes() * (getKit().passives.fed?.pct ?? 0) + rage();
 
@@ -104,10 +104,10 @@ export function createBerserkerStyles({
   // Two kinds of madness at once only last longer.
   function goMad(cast) {
     const combat = now();
-    const { left = 0, safeLeft = 0, done = 0 } = combat.mad ?? {};
+    const { left = 0, safeLeft = 0, armorPct = 0, done = 0 } = combat.mad ?? {};
     const { count, untouchable } = cast.ability;
     combat.mad = {
-      left: left + count, safeLeft: safeLeft + (untouchable ? count : 0), done, next: 0, waited: 0, slot: cast.slot, move: cast.move, power: cast.power,
+      left: left + count, safeLeft: safeLeft + (untouchable ? count : 0), armorPct: Math.max(armorPct, cast.ability.armorPct ?? 0), done, next: 0, waited: 0, slot: cast.slot, move: cast.move, power: cast.power,
     };
     emit('madness', { ability: cast.ability });
   }
@@ -343,7 +343,8 @@ export function createBerserkerStyles({
     if (combat.tremor > before) emit('tremor', { count: combat.tremor, isFull: combat.tremor === MOST_TREMOR });
   }
 
-  const armorPct = () => (getKit().style.rock?.pct ?? 0) * now().tremor;
+  // A stomping rock takes less of every blow, and so do some who are out of their mind.
+  const armorPct = () => Math.max((getKit().style.rock?.pct ?? 0) * now().tremor, now().mad?.armorPct ?? 0);
 
   // Whoever hits a hero while the ground shakes hurts themselves.
   const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().tremor;
