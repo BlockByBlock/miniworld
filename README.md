@@ -188,6 +188,7 @@ The game rules are split from the 3D presentation:
 - `src/game/companions.js` — how a companion follows, picks targets, and returns after falling, and which victim an enemy goes for. New companions are data plus, if needed, a role here.
 - `src/game/delve-route.js` and `src/game/scenes.js` — the one route through a whole run, which the tests and the headless runner follow, and the scenes that open the game part of the way along it.
 - `src/game/room-decorations.js` — which furniture stands in which room.
+- `src/dialogue.js`, `src/spell-flight.js`, and `src/companion-bodies.js` — parts of the rendered client that came out of `src/main.js`: the card for what people say, bolts on their way to a target, and how companions stand, grow, leap, and fall.
 - `src/movement-contracts.js` and `src/optimization-contracts.js` — walking and path finding, and the performance budget with the frame pacing and resolution rules. Neither draws anything.
 - `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
 - `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for what lies on the floor or on an enemy, `berserker-show.js`, `berserker-props.js`, `knight-show.js`, `knight-props.js`, `mage-show.js`, `mage-props.js`, `hunt-show.js`, `hunt-props.js`, `sea-show.js`, and `sea-props.js` for the chains of key 1 and what comes with them, `ultimate-show.js` and `ultimate-props.js` for the ultimates, and `foe-effects.js` for enemies. `frozen-pose.js` turns a moving character into one still shape for a crowd. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
@@ -210,6 +211,8 @@ or open `?e2e&scene=shoreHarbor` in the browser and play on from there. Every ro
 scene, and so are the stops in the village: `village-chart`, `village-road`, and
 `village-end`. `tools/scene.mjs` lists the options, such as another hero, the branch of
 skills to put points into first, which of the two things each skill becomes, or a fight.
+`npm run play -- open shoreHarbor` keeps that game open, so the commands after it, which
+`tools/play.mjs` lists, go on where the last one stopped instead of loading it again.
 
 `npm run test:browser` plays the rendered game with real keys and clicks: it
 walks the whole run, fights the Warden, and checks gates, checkpoints, and

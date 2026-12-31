@@ -24,6 +24,9 @@ simulation. `README.md` covers play, setup, and which file owns what.
 - Bundled assets need matching entries in `ASSET_CREDITS.md` and
   `THIRD_PARTY_NOTICES.md`, because their licenses follow them into this public
   repo.
+- `src/main.js` is long. When a change is about one part of it that can stand alone, move
+  that part into a file of its own first, as `src/dialogue.js` and
+  `src/companion-bodies.js` do: a function that is given what it needs.
 
 ## Performance budget (10-year-old PC target)
 
@@ -81,8 +84,10 @@ the single source of truth and is enforced by
   - `checkpoint`: saves and reloads
   - `qol`: controls, settings, loot, and chests
   - `presentation`: graphics, layout, and the performance budget
+  - `play`: the tools `npm run play` and `npm run scene`
 - To look at one part of the game, open its scene: `npm run scene -- shoreHarbor`.
-  `src/game/scenes.js` says how scenes work.
+  `src/game/scenes.js` says how scenes work. To try several things there, keep it open
+  with `npm run play -- open shoreHarbor`, and open it again after a change to the game.
 - Start a full run (`bash scripts/check.sh` or `npm run test:playthrough`) only when
   the owner asks for one. Say when one is due, such as before a merge or after a
   change that reaches many areas.

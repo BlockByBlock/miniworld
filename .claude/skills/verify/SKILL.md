@@ -28,6 +28,19 @@ npm run scene -- shoreCamp --fight --seed=3
 `tools/scene.mjs` lists the other options. In a normal browser, the address is
 `?e2e&scene=shoreHarbor&hero=mage`.
 
+To try several things in one place, keep the game open. Opening takes seconds, and each
+command after it a moment:
+
+```sh
+npm run play -- open shoreHarbor --hero=mage
+npm run play -- run "game.fight()"
+npm run play -- picture after-the-fight
+npm run play -- close
+```
+
+`run` knows the same `game` and `page` as the script below. Open the game again after
+every change to its files.
+
 To do more than look, run this from the repo root. It starts its own server on a
 free port, needs no screen, and saves nothing. Replace the middle with a route to
 what you changed, and start from the scene before it.
