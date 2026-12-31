@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
-import { CARD_SECONDS, UNSKIPPED_SECONDS, colorOf, createBossCard } from '../src/boss-card.js';
+import { CARD_SECONDS, UNSKIPPED_SECONDS, colorOf, createBossCard } from '../src/ui/boss-card.js';
 import { WORLD_DATA } from '../src/world-data.js';
 
 const ALL = CARD_SECONDS.in + CARD_SECONDS.hold + CARD_SECONDS.out;

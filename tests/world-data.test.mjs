@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
 
-import { clipsFor } from '../src/foe-bodies.js';
+import { clipsFor } from '../src/bodies/foe-bodies.js';
 import { ultimatePicture } from '../src/game/heroes.js';
-import { ABILITY_ICONS } from '../src/hud-fx.js';
+import { ABILITY_ICONS } from '../src/ui/hud-fx.js';
 import { loadWorldData, validateWorldData, WORLD_DATA } from '../src/world-data.js';
 import { clientSource } from './support/client-source.mjs';
 
@@ -351,7 +351,7 @@ test('all canonical asset files exist under public', () => {
   unseen.delete('/assets/ultimates/timeStop.webp');
   assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
   // Pictures that the page and the code name themselves.
-  const named = [clientSource(), ...['../index.html', '../src/dialogue.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))].flatMap((text) => text.match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
+  const named = [clientSource(), ...['../index.html', '../src/ui/dialogue.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))].flatMap((text) => text.match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
   assert.ok(named.length >= 10, `found ${named}`);
   for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 

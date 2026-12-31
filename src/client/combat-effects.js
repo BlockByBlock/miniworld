@@ -2,10 +2,10 @@
 // that does to the run, the panels, and whoever is in the room.
 import * as THREE from 'three';
 import { playSfx } from '../audio.js';
-import { WHIRL_SECONDS } from '../combat-show.js';
-import { createCompanionBodies } from '../companion-bodies.js';
-import { moodFor } from '../crypt-moods.js';
-import { actFoe, tossFoe } from '../foe-bodies.js';
+import { WHIRL_SECONDS } from '../effects/combat-show.js';
+import { createCompanionBodies } from '../bodies/companion-bodies.js';
+import { moodFor } from '../scenery/crypt-moods.js';
+import { actFoe, tossFoe } from '../bodies/foe-bodies.js';
 import { createCombat } from '../game/combat.js';
 import { COMPANION_PADDING, stoodIn } from '../game/companions.js';
 import { createFoes } from '../game/foes.js';

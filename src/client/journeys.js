@@ -1,11 +1,11 @@
 // Setting out, arriving, and coming home, and the cards that cover the game meanwhile.
 import { playSfx } from '../audio.js';
-import { setShare, setText } from '../dom.js';
+import { setShare, setText } from '../ui/dom.js';
 import { clearStatuses } from '../game/statuses.js';
 import { HOMECOMING, isInVillage, isJourneyOver, JOURNEYS, storyRole, whoAnswers } from '../game/world-rules.js';
 import { hasLostSkills } from '../save-game.js';
-import { createStoryPicture } from '../story-picture.js';
-import { EFFECT_DROP } from '../town-scenery.js';
+import { createStoryPicture } from '../ui/story-picture.js';
+import { EFFECT_DROP } from '../scenery/town-scenery.js';
 import { WORLD_DATA } from '../world-data.js';
 import {
   abilityStrip, app, areaName, bossBar, canvas, castBar, gateSign, gearCardRoot, loadingArt, loadingFill, loadingLabel,

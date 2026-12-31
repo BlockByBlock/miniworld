@@ -16,8 +16,15 @@ let walkable = null;
 export async function openGame(page, url) {
   walkable ??= createWalkable(PLAYER_CLEARANCE);
   await page.clock.install();
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__gameReady === true);
+  // A game that breaks while it starts is never ready, so say what broke and do not wait.
+  let breaks;
+  const broken = new Promise((_, reject) => { breaks = (error) => reject(new Error(`The game did not start: ${error.message}`)); });
+  page.on('pageerror', breaks);
+  await Promise.race([broken, (async () => {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__gameReady === true);
+  })()]);
+  page.off('pageerror', breaks);
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.evaluate(async (path) => { window.__play = await import(path); }, '/tests/browser/autoplay.js');
 

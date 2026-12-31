@@ -7,7 +7,7 @@ import {
   DRAFT_HEAL_PCT, GEAR_KINDS, RARITIES, STAGES, emptyGear, findIn, isOfUse, itemText, itemsIn, pieceNumber, pieceText, pullOf, resolveGear, takeUp, verdictOn,
 } from '../src/game/gear.js';
 import { resolveKit } from '../src/game/heroes.js';
-import { itemPicture, showItem } from '../src/item-pictures.js';
+import { itemPicture, showItem } from '../src/ui/item-pictures.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import {
   arena, foe, heroes, lost, upTo,

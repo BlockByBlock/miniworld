@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { villageAssets } from '../src/asset-order.js';
-import { SEA_MODELS } from '../src/sea-props.js';
+import { SEA_MODELS } from '../src/effects/sea-props.js';
 import { WORLD_DATA } from '../src/world-data.js';
 import { clientSource } from './support/client-source.mjs';
 

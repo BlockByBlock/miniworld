@@ -1,9 +1,9 @@
 // What an ability leaves on the hero and in the room while it lasts.
 import * as THREE from 'three';
-import { wearIron } from '../character-fx.js';
-import { WHIRL_SECONDS } from '../combat-show.js';
-import { growToward } from '../companion-bodies.js';
-import { createSpellFlight } from '../spell-flight.js';
+import { wearIron } from '../bodies/character-fx.js';
+import { WHIRL_SECONDS } from '../effects/combat-show.js';
+import { growToward } from '../bodies/companion-bodies.js';
+import { createSpellFlight } from '../effects/spell-flight.js';
 import { ITEM_DEFS, ZONE_BY_ID } from './world.js';
 import { companionActors, enemies, kit, lootDrops, settings, state, visibleZoneIds } from './session.js';
 import { combatFxRoot, dungeonLights } from './stage.js';

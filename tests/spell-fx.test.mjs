@@ -4,22 +4,22 @@ import * as THREE from 'three';
 
 import { bodiesOf } from '../src/game/heroes.js';
 import { SFX_RECIPES } from '../src/audio.js';
-import { createCombatShow } from '../src/combat-show.js';
-import { createSpellFx } from '../src/spell-fx.js';
-import { FORM, SIGIL } from '../src/spell-shapes.js';
-import { createSpellShow } from '../src/spell-show.js';
-import { createStrokes } from '../src/spell-strokes.js';
-import { createBerserkerShow } from '../src/berserker-show.js';
-import { createDruidShow } from '../src/druid-show.js';
-import { createFoeEffects } from '../src/foe-effects.js';
-import { createHuntShow } from '../src/hunt-show.js';
-import { createKnightShow } from '../src/knight-show.js';
-import { createMageShow } from '../src/mage-show.js';
-import { createSeaShow } from '../src/sea-show.js';
-import { createSkillShow } from '../src/skill-show.js';
-import { mergeCharacter } from '../src/character-merge.js';
-import { mergeStatics } from '../src/static-merge.js';
-import { createUltimateShow } from '../src/ultimate-show.js';
+import { createCombatShow } from '../src/effects/combat-show.js';
+import { createSpellFx } from '../src/effects/spell-fx.js';
+import { FORM, SIGIL } from '../src/effects/spell-shapes.js';
+import { createSpellShow } from '../src/effects/spell-show.js';
+import { createStrokes } from '../src/effects/spell-strokes.js';
+import { createBerserkerShow } from '../src/effects/berserker-show.js';
+import { createDruidShow } from '../src/effects/druid-show.js';
+import { createFoeEffects } from '../src/effects/foe-effects.js';
+import { createHuntShow } from '../src/effects/hunt-show.js';
+import { createKnightShow } from '../src/effects/knight-show.js';
+import { createMageShow } from '../src/effects/mage-show.js';
+import { createSeaShow } from '../src/effects/sea-show.js';
+import { createSkillShow } from '../src/effects/skill-show.js';
+import { mergeCharacter } from '../src/bodies/character-merge.js';
+import { mergeStatics } from '../src/scenery/static-merge.js';
+import { createUltimateShow } from '../src/effects/ultimate-show.js';
 import {
   arena, foe, heroes, upTo,
 } from './support/arena.mjs';
@@ -138,7 +138,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         // Whoever can become an animal does so in the end.
         const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
         if (animal) learned.push(animal);
-        const { combat, events, hero, kit, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
+        const { combat, events, hero, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
         const { drawn, show } = stage();
         const body = { height: 1.8, face() {}, play() {} };
         embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));

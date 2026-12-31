@@ -4,7 +4,7 @@ import {
   AUTO_LOOT_DELAY, findIn, lootFor, MOST_DRAFTS, pieceNumber, pieceText, pullOf, takeUp, verdictOn,
 } from '../game/gear.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
-import { createLootModels } from '../loot-models.js';
+import { createLootModels } from '../scenery/loot-models.js';
 import { WORLD_DATA } from '../world-data.js';
 import { ENEMY_PROFILES, ITEM_DEFS } from './world.js';
 import {

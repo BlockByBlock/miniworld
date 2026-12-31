@@ -6,13 +6,13 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-import { createBerserkerProps } from '../src/berserker-props.js';
+import { createBerserkerProps } from '../src/effects/berserker-props.js';
 import {
   createHitFlashController, installCharacterRimGlow, prepareIron, wearIron, wearOwnCoat,
-} from '../src/character-fx.js';
-import { createDungeonLights } from '../src/dungeon-lights.js';
-import { createSeaProps } from '../src/sea-props.js';
-import { createTorchFx } from '../src/torch-fx.js';
+} from '../src/bodies/character-fx.js';
+import { createDungeonLights } from '../src/scenery/dungeon-lights.js';
+import { createSeaProps } from '../src/effects/sea-props.js';
+import { createTorchFx } from '../src/effects/torch-fx.js';
 
 const clothes = () => new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
 

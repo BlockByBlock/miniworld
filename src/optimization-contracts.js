@@ -1,6 +1,6 @@
 // Single source of truth for the ~2016 integrated-GPU PC budget (e.g., Intel HD
 // 520/530/620, dual-core CPU, 4-8 GB shared RAM, ANGLE/D3D11 WebGL2). Both the
-// runtime renderer (src/main.js) and the automated unit/browser checks read
+// runtime renderer (src/client) and the automated unit/browser checks read
 // these limits so code and tests cannot drift apart.
 export const PERFORMANCE_BUDGET = Object.freeze({
   // Resolution & adaptive quality controller.

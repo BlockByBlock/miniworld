@@ -1,6 +1,6 @@
 // The end of a run, and starting a new one.
 import { difficultyMultipliers } from '../game/world-rules.js';
-import { showDeeds, showEarnedDeeds, showRecap, showSummary } from '../run-panels.js';
+import { showDeeds, showEarnedDeeds, showRecap, showSummary } from '../ui/run-panels.js';
 import { formatDuration, recordDeedProgress } from '../run-tracker.js';
 import { clearCheckpoint, readCheckpoint, writeCheckpoint } from '../save-game.js';
 import { WORLD_DATA } from '../world-data.js';

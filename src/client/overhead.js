@@ -1,7 +1,7 @@
 // Names, health, and numbers over everybody, and the bar of a boss.
 import { playSfx } from '../audio.js';
-import { colorOf, createBossCard } from '../boss-card.js';
-import { setShare, setText } from '../dom.js';
+import { colorOf, createBossCard } from '../ui/boss-card.js';
+import { setShare, setText } from '../ui/dom.js';
 import { isInterruptibleAttack, storyRole } from '../game/world-rules.js';
 import {
   $, bossBar, bossFill, bossName, bossNote, bossPortrait, bossShield, gateSign, gateSignName,

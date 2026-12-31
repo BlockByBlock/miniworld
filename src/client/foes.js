@@ -1,6 +1,6 @@
 // How an enemy moves its body, steps, and falls. What it decides is in game/foes.js.
 import * as THREE from 'three';
-import { actFoe, moveFoeBody } from '../foe-bodies.js';
+import { actFoe, moveFoeBody } from '../bodies/foe-bodies.js';
 import { pointAlong } from '../game/lines.js';
 import { zoneContains } from '../game/world-rules.js';
 import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';

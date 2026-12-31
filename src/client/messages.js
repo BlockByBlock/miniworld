@@ -1,5 +1,5 @@
 // The line of news at the bottom, and the card for what people say.
-import { createDialogue } from '../dialogue.js';
+import { createDialogue } from '../ui/dialogue.js';
 import { $, toast } from './page.js';
 import { isAwaitingJourney, showPicture } from './journeys.js';
 

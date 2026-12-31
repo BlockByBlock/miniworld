@@ -5,7 +5,7 @@ import { createCombatState } from '../game/combat.js';
 import { emptyGear } from '../game/gear.js';
 import { ABILITY_SLOTS, normalizeHeroChoice, resolveKit } from '../game/heroes.js';
 import { readHeroPrefs } from '../hero-prefs.js';
-import { createCombatTextPool } from '../hud-fx.js';
+import { createCombatTextPool } from '../ui/hud-fx.js';
 import { createNavigationContext } from '../movement-contracts.js';
 import { createFrameCadence, createFrameSampler, createSceneryWatch } from '../optimization-contracts.js';
 import { createPracticeMeter, createRunTracker, readDeeds } from '../run-tracker.js';

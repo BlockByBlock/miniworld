@@ -1,8 +1,8 @@
 // Draws everything once before anyone sees it, so nothing has to be prepared in a fight.
 import * as THREE from 'three';
-import { prepareIron } from '../character-fx.js';
+import { prepareIron } from '../bodies/character-fx.js';
 import { JOURNEYS } from '../game/world-rules.js';
-import { EFFECT_DROP } from '../town-scenery.js';
+import { EFFECT_DROP } from '../scenery/town-scenery.js';
 import { canvas } from './page.js';
 import { ITEM_DEFS } from './world.js';
 import { companionActors, enemies, heroActors, state } from './session.js';

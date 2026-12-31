@@ -1,4 +1,4 @@
-// Pure gameplay rules shared by the rendered game (src/main.js) and the
+// Pure gameplay rules shared by the rendered game (src/client) and the
 // headless simulation (src/game/game-core.js). No THREE, no DOM, no timers:
 // callers pass in plain data and counts, these functions return decisions.
 // Keeping one definition here is what guarantees the headless run exercises

@@ -2,7 +2,7 @@
 import { initAudio, isMuted, setMuted } from '../audio.js';
 import { foeStrength, setStrength } from '../game/crypt-plan.js';
 import { isRunUnderWay } from '../game/world-rules.js';
-import { showDeeds } from '../run-panels.js';
+import { showDeeds } from '../ui/run-panels.js';
 import { readDeeds } from '../run-tracker.js';
 import { browserStorage } from '../save-game.js';
 import { fpsCapLabel, nextFpsCap, writeSettings } from '../settings.js';

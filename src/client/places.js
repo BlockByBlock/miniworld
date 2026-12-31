@@ -1,6 +1,6 @@
 // Chests and gates: the closest one, whether it opens, and why not.
 import { playSfx } from '../audio.js';
-import { moodFor } from '../crypt-moods.js';
+import { moodFor } from '../scenery/crypt-moods.js';
 import { applyGateOpen, evaluateChestBlock, evaluateGateOpen, gateCrossing } from '../game/world-rules.js';
 import { WORLD_DATA } from '../world-data.js';
 import { ROOM_BRANCH, ZONE_BY_ID } from './world.js';

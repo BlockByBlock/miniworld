@@ -1,7 +1,7 @@
 // Starts the game, and says what happens in each frame. Everything else is in client/.
 import { initAudio } from './audio.js';
 import { runAll } from './in-steps.js';
-import { loadItemPictures } from './item-pictures.js';
+import { loadItemPictures } from './ui/item-pictures.js';
 import { clearCheckpoint, hasOutdatedCheckpoint, storyFromCheckpoint } from './save-game.js';
 import {
   abilitySlots, canvas, draftSlot, endNewGameButton, formSlots, gearSlots, heroButton, loadingFill, loadingLabel,

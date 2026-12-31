@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createWorldBuilder } from '../../src/crypt-builder.js';
-import { createLandmarks } from '../../src/landmarks.js';
+import { createWorldBuilder } from '../../src/scenery/crypt-builder.js';
+import { createLandmarks } from '../../src/scenery/landmarks.js';
 import { gateOpeningWidth, gateTravelsAlongZ, zoneContains } from '../../src/game/world-rules.js';
 import { assets } from '../../src/models.js';
 import {

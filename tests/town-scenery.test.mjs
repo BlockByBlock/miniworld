@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createRavens } from '../src/town-scenery.js';
+import { createRavens } from '../src/scenery/town-scenery.js';
 
 // Black wings right in front of the camera look like the picture going black.
 test('no raven ever fills the view', () => {

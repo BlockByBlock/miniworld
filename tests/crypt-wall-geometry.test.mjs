@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
-import { brickWallCornerRotation, brickWallDimensions } from '../src/crypt-wall-geometry.js';
+import { brickWallCornerRotation, brickWallDimensions } from '../src/scenery/crypt-wall-geometry.js';
 
 test('keeps vertical brick wall length on the local width axis', () => {
   assert.deepEqual(brickWallDimensions({ horizontal: false, length: 12, thickness: 0.5 }), {

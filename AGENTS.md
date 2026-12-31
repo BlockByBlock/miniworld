@@ -1,7 +1,8 @@
 # Forgotten Crypt
 
 Three.js/Vite game with a rendered browser client and a deterministic headless
-simulation. `README.md` covers play, setup, and which file owns what.
+simulation. `README.md` covers play, setup, and what each folder is for. To find a
+file, run `npm run map`, or `npm run map -- gate` for whatever has to do with gates.
 
 ## What the code does not show
 
@@ -15,7 +16,7 @@ simulation. `README.md` covers play, setup, and which file owns what.
   `npm run test:playthrough`, when combat itself is what changed.
 - A gate closes only after the actor is fully inside the destination room, not
   when it crosses the center. Movement and progression depend on that order.
-- New sections or fields in `src/data/world.json` need a matching check in
+- New sections or fields in `src/data/` need a matching check in
   `src/world-data.js` and a test, because nothing else catches bad level data.
 - Progression changes go through `DELVE_STEPS` in `src/game/delve-route.js`,
   which the headless and browser delves share.
@@ -24,9 +25,23 @@ simulation. `README.md` covers play, setup, and which file owns what.
 - Bundled assets need matching entries in `ASSET_CREDITS.md` and
   `THIRD_PARTY_NOTICES.md`, because their licenses follow them into this public
   repo.
-- `src/main.js` is long. When a change is about one part of it that can stand alone, move
-  that part into a file of its own first, as `src/dialogue.js` and
-  `src/companion-bodies.js` do: a function that is given what it needs.
+
+## Where things go
+
+`tests/structure.test.mjs` checks most of this.
+
+- One file for one thing, and its first comment says in one sentence what that is.
+  `npm run map` shows those sentences. No file may grow past 1,600 lines, and most stay
+  under 500: when one gets long, move out the part that can stand alone.
+- `src/client/page.js`, `world.js`, `session.js`, and `stage.js` are the ground of the
+  client: they import only each other. The other files there may import any file,
+  but must not use what they import while they are still being read, only later in a
+  function. So no order of imports can break the game.
+- A name that is misspelled, missing, or left over fails `npm run lint`.
+- A `let` that is exported is changed only in its own file. When another file has to
+  change it, export a small function for that.
+- What is not part of `src/client` gets what it needs as arguments, and imports nothing
+  from there. That is why it can be tested without a browser.
 
 ## Performance budget (10-year-old PC target)
 
@@ -45,18 +60,18 @@ the single source of truth and is enforced by
   geometries/materials, scratch vectors/colors, and floating HUD nodes upfront.
   Never call `new THREE.*Geometry`, `new THREE.*Material`, or `.dispose()` on
   every swing, cast, hit, or enemy drop.
-- **Effects go through `src/spell-fx.js` and `src/spell-shapes.js`.** They draw every
-  spark, sigil, and volume in four calls, so a new effect is a few lines in
-  `src/spell-show.js`, never a new mesh. Mind overdraw: many large, overlapping
+- **Effects go through `src/effects/spell-fx.js` and `spell-shapes.js`.** They draw
+  every spark, sigil, and volume in four calls, so a new effect is a few lines in
+  `src/effects/spell-show.js`, never a new mesh. Mind overdraw: many large, overlapping
   shapes are what slows an integrated GPU.
-- **Still things use the finish from `src/stone-finish.js`,** not the standard
+- **Still things use the finish from `src/scenery/stone-finish.js`,** not the standard
   material their models come with. It costs less per pixel and shares one shader.
 - **No mid-run shader compilation.** Keep the dungeon point-light pool fixed at
   `DUNGEON_LIGHT_POOL_SIZE = 5` (zero unused intensities instead of removing
   lights) and prewarm every custom `ShaderMaterial` before anyone can enter the
   crypt, so `renderer.info.programs` never grows during a run.
-- **The village opens first.** `buildCrypt()` in `src/main.js` builds everything
-  below the hill while the player is still in the village. It is a generator run by
+- **The village opens first.** `buildJourney()` in `src/client/building.js` builds
+  whatever lies beyond the village, one journey at a time. It is a generator run by
   `src/in-steps.js`, a few milliseconds per frame, so `yield` between pieces of
   work, and add what a run needs there instead of to `buildVillage()`. A model that
   the village shows has to be listed in `src/asset-order.js`.

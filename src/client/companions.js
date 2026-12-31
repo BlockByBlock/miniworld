@@ -1,5 +1,5 @@
 // The hero's beasts: building their bodies, and moving them along.
-import { carveOutOf, wearOwnCoat } from '../character-fx.js';
+import { carveOutOf, wearOwnCoat } from '../bodies/character-fx.js';
 import { bodiesOf } from '../game/heroes.js';
 import { HEROES } from './world.js';
 import { companionActors, enemies, state } from './session.js';

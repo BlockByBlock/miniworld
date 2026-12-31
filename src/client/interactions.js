@@ -1,7 +1,7 @@
 // Key E: what it would do here, and doing it.
 import { playSfx } from '../audio.js';
-import { createChestLid } from '../chest-lid.js';
-import { setHtml } from '../dom.js';
+import { createChestLid } from '../scenery/chest-lid.js';
+import { setHtml } from '../ui/dom.js';
 import { MOST_DRAFTS, pieceNumber, verdictOn } from '../game/gear.js';
 import {
   applyChestRewards, bellBlock, closeOpenGates, hasBranchSeals, INTERACT_RADII, passageBlock,

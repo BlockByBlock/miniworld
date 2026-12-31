@@ -1,6 +1,6 @@
 // Headless simulation of Forgotten Crypt.
 //
-// The same rules that drive the rendered game (src/main.js) run here on
+// The same rules that drive the rendered game (src/client) run here on
 // plain JavaScript state: no THREE, no DOM, no audio, no rAF, no setTimeout,
 // and no randomness — every rule is deterministic. Time passes only when the
 // caller calls tick(delta); the world definition is injectable too.

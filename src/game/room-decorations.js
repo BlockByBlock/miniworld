@@ -1,6 +1,6 @@
 // Per-room crypt decoration data. This is level content, not logic: each
 // room maps to a list of operation entries interpreted by decorateRoom() in
-// src/crypt-builder.js. Coordinates may be absolute numbers or ['minX'|'maxX'|'minZ'
+// src/scenery/crypt-builder.js. Coordinates may be absolute numbers or ['minX'|'maxX'|'minZ'
 // |'maxZ', offset] pairs resolved against the room bounds. Any op can take
 // `spots: [[x, z], ...]` in place of x and z to repeat a prop, with an optional
 // `rotations` entry per spot.
@@ -324,7 +324,7 @@ export const ROOM_DECORATIONS = {
     { op: 'light', color: 0xffb870, intensity: 1.8 },
   ],
 
-  // --- the shore. What stands around these coves is in src/shore.js.
+  // --- the shore. What stands around these coves is in src/scenery/shore.js.
   shoreLanding: [
     { op: 'decoration', asset: 'postLantern', spots: [[21.2, -213.8], [35.4, -225.6]], rotations: [0.9, -2.2], height: 2.8, colliderWidth: 0.6, colliderDepth: 0.6 },
     { op: 'decoration', asset: 'signpost', x: 22.4, z: -213.6, height: 1.8, rotationY: 0.3, colliderWidth: 0.6, colliderDepth: 0.6 },
@@ -435,7 +435,7 @@ export const ROOM_DECORATIONS = {
     { op: 'decoration', asset: 'ribcage', x: 0, z: -304.6, height: 1.2, rotationY: 0.4 },
     { op: 'light', color: 0x70e8d8, intensity: 1.7 },
   ],
-  // The bell itself hangs in src/shore.js, between these two posts.
+  // The bell itself hangs in src/scenery/shore.js, between these two posts.
   shoreWreck: [
     { op: 'decoration', asset: 'pillar', spots: [[-30.2, -307.6], [-25.8, -307.6]], height: 3.5, colliderWidth: 1, colliderDepth: 1 },
     { op: 'decoration', asset: 'goldRocks', x: -28, z: -307.8, height: 0.9, colliderWidth: 3, colliderDepth: 1.2 },
@@ -515,7 +515,7 @@ export const ROOM_DECORATIONS = {
     { op: 'decoration', asset: 'postLantern', spots: [[21, -401.4], [35.4, -385.6]], rotations: [1.2, 0.3], height: 3.1, colliderWidth: 0.6, colliderDepth: 0.6 },
     { op: 'light', color: 0xff9048, intensity: 2.5 },
   ],
-  // The graves, and the dead who stand around the square, are in src/overrun.js.
+  // The graves, and the dead who stand around the square, are in src/scenery/overrun.js.
   ravenSquare: [
     { op: 'decoration', asset: 'townHomeB', x: -14.4, z: -438.8, height: 4.3, colliderWidth: 5.7, colliderDepth: 4.8 },
     { op: 'decoration', asset: 'townHomeA', x: 14.4, z: -438.8, height: 4.3, colliderWidth: 5.7, colliderDepth: 4.8 },

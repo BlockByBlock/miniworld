@@ -1,7 +1,7 @@
 // The keyboard and the mouse.
 import * as THREE from 'three';
 import { initAudio } from '../audio.js';
-import { createDropLabel } from '../drop-label.js';
+import { createDropLabel } from '../ui/drop-label.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
 import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';
 import { canvas } from './page.js';

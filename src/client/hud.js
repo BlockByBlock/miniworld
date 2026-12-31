@@ -1,10 +1,10 @@
 // Health, level, the target, the abilities, and the cast bar.
 import * as THREE from 'three';
-import { setHtml, setLabel, setShare, setText, setVariable } from '../dom.js';
+import { setHtml, setLabel, setShare, setText, setVariable } from '../ui/dom.js';
 import { SLOT_KEYS } from '../game/heroes.js';
 import { exposureOf } from '../game/statuses.js';
 import { isInterruptibleAttack, isRunUnderWay } from '../game/world-rules.js';
-import { ABILITY_ICONS } from '../hud-fx.js';
+import { ABILITY_ICONS } from '../ui/hud-fx.js';
 import {
   abilitySlots, castBar, castBarFill, castBarLabel, castBarTime, healthFill, healthName, healthValue, humanFill,
   humanLine, humanValue, levelFill, levelLine, levelValue, movePips, playerStatus, slotParts, targetCard, targetFill,

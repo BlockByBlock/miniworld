@@ -1,8 +1,8 @@
 // What the hero wears, the drafts, the gear screen, and the first lessons at the bell.
 import { resolveGear } from '../game/gear.js';
 import { isRunUnderWay, nextLesson } from '../game/world-rules.js';
-import { createFindCard, createGearCard, createGearScreen } from '../gear-panels.js';
-import { showItem } from '../item-pictures.js';
+import { createFindCard, createGearCard, createGearScreen } from '../ui/gear-panels.js';
+import { showItem } from '../ui/item-pictures.js';
 import { WORLD_DATA } from '../world-data.js';
 import { $, draftSlot, findCardRoot, gearScreenRoot, gearSlots, heroButton, toast } from './page.js';
 import { ENEMY_PROFILES, ITEM_DEFS } from './world.js';

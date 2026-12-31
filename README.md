@@ -205,27 +205,32 @@ Pages opened with `?e2e` never read or write checkpoints, heroes, or preferences
 npm run build
 ```
 
-Stable world content lives in [src/data/world.json](./src/data/world.json) and is validated by `npm test`; its asset keys point to files under `public/assets`.
+## Where things are
 
-The game rules are split from the 3D presentation:
+`npm run map` lists every file with its length and what it is for, and
+`npm run map -- gate` only the files that have to do with gates. The folders:
 
-- `src/game/world-rules.js` — pure, shared gameplay decisions (gate, chest, and stairs gating, chest rewards, difficulty, the bell, the story and its journeys, win condition). Both the rendered game and the headless core import these, so there is one definition of each rule.
-- `src/game/heroes.js` — turns a hero from `world.json`, with their level, learned skills, and ultimate, into one flat set of abilities.
-- `src/game/skill-tree.js` — experience, levels, which skill can be learned next, and when an ultimate unlocks. Experience is worked out from the fallen enemies, never stored.
-- `src/game/combat.js` — the shared combat engine: what each ability does, damage, healing, status effects, and companions being hurt or called. It changes plain state and reports events; the client turns those into effects and sound, and the headless core records them.
-- `src/game/lasting.js`, `src/game/styles.js`, `src/game/ultimate.js`, and `src/game/statuses.js` — parts of that engine: what an ability leaves behind or does a moment later, the chains of moves on key 1 (`style-berserker.js` with axes, stones, and madness, `style-knight.js` with perfect blows, charges, and light, `style-mage.js` with flames, ice, and time, `style-beastmaster.js` with the pack and big bolts, `style-aqua.js` with the electric animals of the sea), the ultimate with its bar, and what can be wrong with an enemy, from burning to frozen.
-- `src/game/foes.js` — how enemies fight. Each one is data in `world.json`: how it stands, its ordinary blow, and a list of moves that mark the floor, wait, and strike whoever is still there. Waves, called creatures, shields, boss phases, and traps live here too.
-- `src/game/crypt-plan.js` — who waits where in one run. The run's seed picks one group for every room, so the same seed always gives the same crypt.
-- `src/game/gear.js` — what each piece of gear does, which one a cleared room gives, what goes on by itself, and how many drafts fit. The items are data in `world.json`.
-- `src/game/companions.js` — how a companion follows, picks targets, and returns after falling, and which victim an enemy goes for. New companions are data plus, if needed, a role here.
-- `src/game/delve-route.js` and `src/game/scenes.js` — the one route through a whole run, which the tests and the headless runner follow, and the scenes that open the game part of the way along it.
-- `src/game/room-decorations.js` — which furniture stands in which room.
-- `src/dialogue.js`, `src/spell-flight.js`, and `src/companion-bodies.js` — parts of the rendered client that came out of `src/main.js`: the card for what people say, bolts on their way to a target, and how companions stand, grow, leap, and fall.
-- `src/movement-contracts.js` and `src/optimization-contracts.js` — walking and path finding, and the performance budget with the frame pacing and resolution rules. Neither draws anything.
-- `src/game/game-core.js` — a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it through semantic actions (`talkTo`, `moveTo`, `interact`, `openGate`, `useAction`, `drink`, `setDifficulty`, `setHero`, `learnSkill`, `unlockUltimate`, `changeForm`) instead of keyboard or mouse input, advance time explicitly with `tick(delta)`, save/restore checkpoints mid-run for controlled start states, and read structured state via `describe()` and an event log. Room-clearing during agent routes may use the explicit `clearRoom()` test affordance (an accelerated stand-in for combat); every boss is fought through semantic `useAction` calls.
-- `src/spell-fx.js`, `src/spell-shapes.js`, and `src/spell-show.js` — how abilities look. The first draws every spark and crystal, and the second every ground sigil and volume of fire, ice, or wind, each kind in one draw call. The third scripts each ability's effect with them, using the strokes in `spell-strokes.js`; `skill-show.js` does the same for what lies on the floor or on an enemy, `berserker-show.js`, `berserker-props.js`, `knight-show.js`, `knight-props.js`, `mage-show.js`, `mage-props.js`, `hunt-show.js`, `hunt-props.js`, `sea-show.js`, and `sea-props.js` for the chains of key 1 and what comes with them, `ultimate-show.js` and `ultimate-props.js` for the ultimates, and `foe-effects.js` for enemies. `frozen-pose.js` turns a moving character into one still shape for a crowd. `blade-trail.js` follows the real weapon through a swing, and `ghost-pack.js` runs the spectral wolves.
-- `src/baked-shade.js` and `src/stone-finish.js` — light on everything that stands still. While the game loads, the first projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup; the second is the cheap material that reads them. A new prop is shaded without further work.
-- `src/main.js` — the rendered client's frame loop, input, and UI, and what combat does to the run and its panels; it delegates gameplay decisions to the shared rules. Supporting client modules: `actor.js` (animated characters and nameplates), `foe-bodies.js` (what each enemy looks like and how it moves), `foe-show.js` (marks on the floor and everything `foes.js` reports), `combat-show.js` (how what `combat.js` reports looks and sounds), `nameplates.js` (the names and health over everybody), `blob-shadows.js`, `dungeon-lights.js` (the five lamps that follow the hero from room to room), `gates.js` (gates and the walls around them), `village-folk.js` (villagers, animals, and the practice target), `loot-models.js`, `click-marker.js`, `tales.js` (Wren and their notes), `drop-label.js` (what an item on the floor is, under the mouse), `item-pictures.js` (the painted picture of every item), `gear-panels.js` (what the hero wears, the card that compares relics, and the gear screen), `crypt-builder.js` (static models, walls, floors, and room dressing), `landmarks.js` (the bell and the stairs), `forest.js` (the Gloamwood), `shore.js` (Saltgrave Shore, with its sea, harbor, and wreck), `overrun.js` (Ravenrest full of the dead), `standing-dead.js` (the crowd behind its fences, in one draw call), `barricade.js` (the gates of both), `chest-lid.js` (what an opened chest looks like), `meadow.js` (ground and grass, for the forest, the shore, and both villages), `crypt-moods.js` (the light in each place), `crypt-scenery.js` (moonlight, glowing cracks, and the cavern around the rooms), `town-scenery.js` (what surrounds the village), `static-merge.js` and `character-merge.js` (join props, and the parts of a character, into few draw calls), `minimap.js`, `models.js` (the loaded glTF registry), `asset-order.js` (which models the village needs first, and which each journey adds), `in-steps.js` (builds the next journey in short steps, so its loading card can say how far it is), `story-picture.js` (keeps the picture on that card until it has been seen), `boss-card.js` (who a boss is, for a second before the fight), `save-game.js` (checkpoint validation and storage), `hero-screen.js` (choosing a hero, spending skill points, and unlocking an ultimate), `hero-prefs.js` (the remembered hero and skills), `hero-data.js` (hero data checks), `run-tracker.js` (run stats, Death Recap, deeds, and the journal), `run-panels.js` (the panels that show those), `dom.js` (helpers that change a panel only when it has something new to say), `settings.js` (remembered preferences), `audio.js`, and `diagnostics.js` (the `?e2e` browser checks and `__cryptRun` profiler).
+| Folder | What is in it |
+| --- | --- |
+| `src/data/` | Everything that is data and not code: the map, enemies, items, the village, what can be read, and one file for each hero. `index.js` puts them together, `src/world-data.js` checks them, and asset keys point to files under `public/assets`. |
+| `src/game/` | The rules. Nothing here draws or reads the keyboard, so the rendered game and the headless one share all of it. |
+| `src/client/` | The rendered game: one file for each thing the player sees or does. `src/main.js` starts it and says what happens in each frame. |
+| `src/effects/` | What abilities, blows, and ultimates look like. |
+| `src/bodies/` | Characters: heroes, enemies, companions, and villagers. |
+| `src/scenery/` | Places, and what stands in them. |
+| `src/ui/` | Panels, cards, and icons over the game. |
+| `src/styles/` | The styles, in the order that `src/style.css` lists them. |
+| `tests/`, `tests/browser/` | Quick tests of the rules, and tests that play the rendered game. |
+| `tools/` | The commands below. |
+
+What a listing does not tell:
+
+- `src/game/world-rules.js` holds decisions such as whether a gate opens, and `src/game/combat.js` what an ability does. They change plain state and report events. The client turns those events into effects and sound, and the headless core records them.
+- An enemy, an item, or a companion is mostly data. `src/game/foes.js`, `gear.js`, and `companions.js` say what the data can ask for.
+- Experience is worked out from the fallen enemies, never stored. The seed of a run picks one group of enemies for every room, so the same seed always gives the same crypt.
+- `src/game/game-core.js` is a fully deterministic headless simulation (`createGameCore({ worldData, seed })`). Agents drive it with actions such as `talkTo`, `moveTo`, `openGate`, `useAction`, and `learnSkill`, move time with `tick(delta)`, and read it with `describe()` and an event log. `clearRoom()` clears a room at once, to keep tests fast.
+- `src/effects/spell-fx.js` draws every spark and `spell-shapes.js` every large shape, each kind in one draw call. The `*-show.js` files script effects with them, and the `*-props.js` files draw the things that come along, such as axes or a shark.
+- While the game loads, `src/scenery/baked-shade.js` projects every wall and prop onto the floor from many directions, which gives soft shadows for the price of one picture lookup. `stone-finish.js` is the cheap material that reads them, so a new prop is shaded without further work.
 
 Run a full New Game-to-victory delve headlessly (no browser) with `npm run test:headless`; `node tools/crypt-headless.mjs --seed 7` plays another crypt.
 The headless model omits furniture collisions and wind-ups; enemies follow the same
@@ -249,6 +254,9 @@ skills to put points into first, which of the two things each skill becomes, or 
 `npm run balance` plays whole games with every hero, without a browser, and prints how
 long each way to play them takes, what they drink, and which rooms hurt. With `-- --save`
 it remembers the numbers, and later runs show what a change did to them.
+
+`npm run lint` finds misspelled, missing, and unused names in under a second. The quick
+tests run it too.
 
 `npm run test:browser` plays the rendered game with real keys and clicks: it
 walks the whole run, fights the Warden, and checks gates, checkpoints, and

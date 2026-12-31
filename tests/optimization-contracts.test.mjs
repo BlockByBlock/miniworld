@@ -334,11 +334,11 @@ test('every hero has time to react to a cast and interrupt it', () => {
 
 // With the edges the wrong way round, some graphics cards answer with nothing.
 test('every smoothstep in a shader has its edges in order', () => {
-  const folder = new URL('../src/', import.meta.url);
-  const backwards = readdirSync(folder).filter((name) => name.endsWith('.js')).flatMap((name) => (
-    [...readFileSync(new URL(name, folder), 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
-      .filter(([, low, high]) => Number(low) >= Number(high)).map(([text]) => `${name}: ${text}`)));
-  assert.deepEqual(backwards, []);
+  const edges = collectFiles(fileURLToPath(new URL('../src', import.meta.url)), '.js').flatMap((path) => (
+    [...readFileSync(path, 'utf8').matchAll(/smoothstep\((-?[\d.]+), (-?[\d.]+)/g)]
+      .map(([text, low, high]) => ({ text: `${path}: ${text}`, isInOrder: Number(low) < Number(high) }))));
+  assert.ok(edges.length > 50, `found only ${edges.length}`);
+  assert.deepEqual(edges.filter(({ isInOrder }) => !isInOrder).map(({ text }) => text), []);
 });
 
 test('marks only announced casts as interruptible', () => {

@@ -1,5 +1,5 @@
 // What the panel in the corner says to do next.
-import { setText } from '../dom.js';
+import { setText } from '../ui/dom.js';
 import { hasBranchSeals, isSafe } from '../game/world-rules.js';
 import { WORLD_DATA } from '../world-data.js';
 import { objective, objectiveDetail, threatValue } from './page.js';

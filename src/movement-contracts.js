@@ -1,3 +1,4 @@
+// Where a body may stand, and the way around the furniture for whoever walks on their own.
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const DUNGEON_ACTOR_PADDING = 0.65;
 

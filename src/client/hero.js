@@ -1,6 +1,6 @@
 // The hero: who they are, what they have learned, how they look, and the hero screen.
 import { playSfx } from '../audio.js';
-import { setLabel } from '../dom.js';
+import { setLabel } from '../ui/dom.js';
 import { newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
 import {
   canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, leastForUltimate,
@@ -10,8 +10,8 @@ import {
 import { clearStatuses } from '../game/statuses.js';
 import { canThinkAgain, isRunUnderWay } from '../game/world-rules.js';
 import { writeHeroPrefs } from '../hero-prefs.js';
-import { createHeroScreen } from '../hero-screen.js';
-import { ABILITY_ICONS } from '../hud-fx.js';
+import { createHeroScreen } from '../ui/hero-screen.js';
+import { ABILITY_ICONS } from '../ui/hud-fx.js';
 import { WORLD_DATA } from '../world-data.js';
 import {
   abilitySlots, formSlots, heroBadge, heroButton, heroButtonLabel, heroScreenRoot, slotParts, toast,

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import * as THREE from 'three';
-import { copyNormals, copyPairs, copyPositions } from '../src/copy-corners.js';
+import { copyNormals, copyPairs, copyPositions } from '../src/scenery/copy-corners.js';
 
 const CORNERS = [[-0.8, 0.25, 0.5], [0.1, -0.9, 0.3], [0.6, 0.7, -0.2], [0, 1, 0]];
 const packed = (Type, range) => new THREE.BufferAttribute(new Type(CORNERS.flat().map((value) => Math.round((Type.name.startsWith('U') ? Math.abs(value) : value) * range))), 3, true);

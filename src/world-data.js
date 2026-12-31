@@ -1,3 +1,5 @@
+// Checks all of src/data and hands it out as WORLD_DATA. A mistake in a level stops the
+// game here, with the name of the field, and not somewhere in the middle of a run.
 import worldJson from './data/index.js';
 import { MOVE_TYPES } from './game/foes.js';
 import {

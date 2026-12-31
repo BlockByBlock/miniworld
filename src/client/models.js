@@ -1,10 +1,10 @@
 // Loads models and textures, a few at a time.
 import * as THREE from 'three';
-import { attachEquipment } from '../actor.js';
+import { attachEquipment } from '../bodies/actor.js';
 import { HELD, villageAssets } from '../asset-order.js';
-import { mergeCharacter } from '../character-merge.js';
+import { mergeCharacter } from '../bodies/character-merge.js';
 import { assets, linkSharedParts } from '../models.js';
-import { SEA_MODELS } from '../sea-props.js';
+import { SEA_MODELS } from '../effects/sea-props.js';
 import { WORLD_DATA } from '../world-data.js';
 import { ASSETS } from './world.js';
 import { loader } from './stage.js';

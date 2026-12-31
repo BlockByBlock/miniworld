@@ -1,7 +1,7 @@
 // Using an ability: walking up to the target first, and doing it as soon as possible.
 import { playSfx } from '../audio.js';
-import { WHIRL_SECONDS } from '../combat-show.js';
-import { setText, setVariable } from '../dom.js';
+import { WHIRL_SECONDS } from '../effects/combat-show.js';
+import { setText, setVariable } from '../ui/dom.js';
 import { needsTarget, SLOT_KEYS } from '../game/heroes.js';
 import { formOf, leastForUltimate, ULTIMATE_LEVEL } from '../game/skill-tree.js';
 import { formSlots, slotParts } from './page.js';
