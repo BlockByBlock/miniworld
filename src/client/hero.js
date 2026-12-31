@@ -1,7 +1,7 @@
 // The hero: who they are, what they have learned, how they look, and the hero screen.
 import { playSfx } from '../audio.js';
 import { setLabel } from '../ui/dom.js';
-import { newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
+import { learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
 import {
   canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, leastForUltimate,
   openUltimates, pointsLeft as pointsLeftFor, progressFrom, progressOf, skillLevel, ULTIMATE_LEVEL, ultimateBlock,
@@ -99,6 +99,7 @@ export function syncHeroPresentation() {
     if (skill) slot.dataset.level = skillLevel(state.learned, skill.id);
     else delete slot.dataset.level;
   }
+  syncLearnedKeys();
   syncFormSlots();
   // One point may be left over that is not enough for anything.
   const left = canLearnMore(kit.hero, { learned: state.learned, points: progress.points }) ? pointsLeft() : 0;
@@ -111,6 +112,20 @@ export function syncHeroPresentation() {
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
   syncDifficultyUi();
+}
+
+// Whatever was learned first stands first, on the first free key.
+function syncLearnedKeys() {
+  let before = abilitySlots.find(({ dataset }) => dataset.ability === 'signature');
+  for (const name of learnedInTurn(kit.keys)) {
+    const slot = abilitySlots.find(({ dataset }) => dataset.ability === name);
+    const key = kit.keys[name];
+    if (before.nextElementSibling !== slot) before.after(slot);
+    before = slot;
+    if (slot.dataset.key === key) continue;
+    slot.dataset.key = key;
+    slot.querySelector('kbd').textContent = key;
+  }
 }
 
 // The keys for the animals a hero can turn into. The one they are now leads back to two feet.
@@ -275,6 +290,8 @@ export function learnSkill(entry, count = 1) {
     playSfx('earned');
     spellShow.earned(player.root.position, kit.hero.color);
   }
+  const taught = form ? null : newSlotOf(findSkill(kit.hero, entry));
+  if (taught && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
   if (isMine) queueToast(`${form.egg ? 'The egg hatches! ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, form.egg ? 5200 : 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }

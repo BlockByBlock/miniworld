@@ -3,7 +3,7 @@
 // time on messages, several for every frame. player.mjs loads this file through
 // the test server, so it shares its modules with the game it plays.
 import { createDodger, nextSkill, nextUltimate, worthUsing } from '../../src/game/delve-route.js';
-import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
+import { resolveKit } from '../../src/game/heroes.js';
 import { formOf } from '../../src/game/skill-tree.js';
 import { findWalkPath } from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -140,7 +140,7 @@ export async function fight(dodges) {
   };
   const { hero } = view({ onlyHere: true });
   const kitAs = (animal) => resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id, animal });
-  let { abilities } = kitAs(null);
+  let { abilities, keys } = kitAs(null);
   let animal = null;
   let changedAt = -Infinity;
   for (let turns = 0; turns < 6000; turns += 1) {
@@ -175,7 +175,7 @@ export async function fight(dodges) {
     const body = animals.find(({ isNow }) => isNow)?.body ?? null;
     if (body !== animal) {
       animal = body;
-      ({ abilities } = kitAs(animal));
+      ({ abilities, keys } = kitAs(animal));
     }
     const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
     const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => (isNow || isReady) && (isWorthIt || !formOf(roster[hero.id], other).lasts));
@@ -198,7 +198,7 @@ export async function fight(dodges) {
       reaches('guard') && health < 0.85 && 'guard',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
     ].find(Boolean);
-    if (next) press(String(SLOT_KEYS[next]).toLowerCase());
+    if (next) press(keys[next].toLowerCase());
     await frames(2);
   }
   return 'the fight did not end';

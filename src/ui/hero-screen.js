@@ -2,7 +2,7 @@ import { element } from './dom.js';
 import { eggPicture } from './egg-picture.js';
 import { ABILITY_ICONS } from './hud-fx.js';
 import {
-  ABILITY_SLOTS, SLOT_KEYS, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
+  ABILITY_SLOTS, SLOT_KEYS, keysOf, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from '../game/heroes.js';
 import {
   ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, giantAhead, hasForm, isAsleep, isMastered,
@@ -184,8 +184,8 @@ export function createHeroScreen({
       if (!ability) continue;
       const key = opener('hero-key', `key-${slot}`);
       key.style.setProperty('--ability-color', ability.color);
-      key.setAttribute('aria-label', `${ability.name}, key ${SLOT_KEYS[slot]}`);
-      key.append(icon(ability.icon), element('kbd', '', SLOT_KEYS[slot]));
+      key.setAttribute('aria-label', `${ability.name}, key ${kit.keys[slot]}`);
+      key.append(icon(ability.icon), element('kbd', '', kit.keys[slot]));
       keys.append(key);
     }
     node.append(face, copy, keys, pointsNote(context), button('hero-close', 'close', onClose, inTown ? 'Done' : 'Back to the fight'));
@@ -261,13 +261,13 @@ export function createHeroScreen({
     return [];
   }
 
-  function abilityRow(slot, ability, locked) {
+  function abilityRow(key, slot, ability, locked) {
     const row = element('li', 'hero-ability');
     row.style.setProperty('--ability-color', ability.color);
     row.classList.toggle('is-locked', locked);
     const copy = element('div');
     const name = element('strong', '', ability.name);
-    name.append(' ', element('kbd', '', SLOT_KEYS[slot]));
+    name.append(' ', element('kbd', '', key));
     copy.append(name, element('p', '', ability.description), ...abilityNotes(slot, locked));
     row.append(icon(ability.icon), copy);
     return row;
@@ -293,7 +293,7 @@ export function createHeroScreen({
     abilities.append(element('h3', '', 'Abilities'));
     const list = element('ul', 'hero-abilities');
     for (const slot of ABILITY_SLOTS) {
-      if (kit.abilities[slot]) list.append(abilityRow(slot, kit.abilities[slot], slot === 'signature' && !signatureUnlocked));
+      if (kit.abilities[slot]) list.append(abilityRow(kit.keys[slot], slot, kit.abilities[slot], slot === 'signature' && !signatureUnlocked));
     }
     abilities.append(list);
     node.append(abilities);
@@ -506,7 +506,8 @@ export function createHeroScreen({
     tile.dataset.tile = skill.id;
     tile.append(skillRing(skill, level, levelBefore(context, skill)), element('strong', '', skill.name));
     const slot = newSlotOf(skill);
-    if (slot) tile.append(element('kbd', '', SLOT_KEYS[slot]));
+    // Which key it gets is settled when it is learned.
+    if (slot) tile.append(element('kbd', '', level > 0 ? kit.keys[slot] : 'key'));
     if (canChooseHero) return tile;
     tile.classList.toggle('is-learned', level > 0);
     tile.classList.toggle('is-mastered', isMastered(kit.learned, skill));
@@ -541,6 +542,13 @@ export function createHeroScreen({
     return node;
   }
 
+  // The key a skill is on, or would get if it were learned now.
+  function keyNote({ kit, canChooseHero }, skill, slot) {
+    if (canChooseHero) return ', the next free key';
+    if (skillLevel(kit.learned, skill.id) > 0) return `, key ${kit.keys[slot]}`;
+    return `, goes on key ${keysOf(kit.hero, [...kit.learned, skill.id])[slot]}`;
+  }
+
   // Everything a skill does, and the button that learns it.
   function skillPanel(context, branch, skill) {
     const { kit, canChooseHero, undecided } = context;
@@ -548,7 +556,7 @@ export function createHeroScreen({
     const before = levelBefore(context, skill);
     const slot = newSlotOf(skill);
     const version = versionOf(kit.learned, skill);
-    const node = openPanel(branch.ultimate.color, skill.name, skillRing(skill, level, before), `${branch.name}${slot ? `, key ${SLOT_KEYS[slot]}` : ''}`);
+    const node = openPanel(branch.ultimate.color, skill.name, skillRing(skill, level, before), `${branch.name}${slot ? keyNote(context, skill, slot) : ''}`);
     if (version) node.querySelector('.skill-copy').append(element('b', '', version.name));
     const levels = levelMarks(element('span', 'skill-levels'), level, before, ['1', '2', '3']);
     levels.setAttribute('aria-hidden', 'true');
@@ -768,7 +776,7 @@ export function createHeroScreen({
 
   function keyPanel({ kit, signatureUnlocked }, slot) {
     const ability = kit.abilities[slot];
-    const node = openPanel(ability.color, ability.name, icon(ability.icon), `Key ${SLOT_KEYS[slot]}`);
+    const node = openPanel(ability.color, ability.name, icon(ability.icon), `Key ${kit.keys[slot]}`);
     node.append(element('span', 'skill-text', ability.description), ...abilityNotes(slot, slot === 'signature' && !signatureUnlocked));
     return node;
   }

@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, eggOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, eggOf, findSkill, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, then what a run
@@ -13,8 +13,11 @@ import {
 export const ABILITY_SLOTS = Object.freeze([
   'attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate',
 ]);
+// What a hero learns for a key of its own. These have no key until then, see keysOf().
+export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3']);
+const FIRST_FREE_KEY = ABILITY_SLOTS.indexOf(LEARNED_SLOTS[0]) + 1;
 export const SLOT_KEYS = Object.freeze({
-  ...Object.fromEntries(ABILITY_SLOTS.map((slot, index) => [slot, String(index + 1)])), ultimate: 'R',
+  ...Object.fromEntries(ABILITY_SLOTS.slice(0, FIRST_FREE_KEY - 1).map((slot, index) => [slot, String(index + 1)])), ultimate: 'R',
 });
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -44,6 +47,17 @@ export function normalizeHeroChoice(heroes, { heroId, learned, ultimateId } = {}
 
 // The key a skill puts a new ability on, or null for one that changes others.
 export const newSlotOf = ({ levels }) => ABILITY_SLOTS.find((slot) => levels[0].abilities?.[slot]?.kind) ?? null;
+
+// The key of every slot. Whatever was learned first is on the first free key, and what
+// nobody has learned yet comes after that.
+export function keysOf(hero, learned) {
+  const taught = learned.map((entry) => findSkill(hero, entry)).map((skill) => skill && newSlotOf(skill));
+  const inTurn = [...new Set([...taught.filter((slot) => LEARNED_SLOTS.includes(slot)), ...LEARNED_SLOTS])];
+  return { ...SLOT_KEYS, ...Object.fromEntries(inTurn.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
+}
+
+// The learned slots from the first free key to the last.
+export const learnedInTurn = (keys) => [...LEARNED_SLOTS].sort((first, second) => keys[first] - keys[second]);
 
 // How much stronger a hero of this level is than one who has just set out.
 export function growthAt({ growth }, level) {
@@ -233,6 +247,7 @@ export function resolveKit(heroes, choice) {
     level,
     egg,
     abilities: sheet.abilities,
+    keys: keysOf(hero, learned),
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,

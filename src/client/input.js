@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { initAudio } from '../audio.js';
 import { createDropLabel } from '../ui/drop-label.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
+import { LEARNED_SLOTS, learnedInTurn } from '../game/heroes.js';
 import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';
 import { canvas } from './page.js';
 import { ACTION_BY_KEY, ITEM_DEFS, MOVE_KEYS } from './world.js';
-import { enemies, keys, lootDrops, navigation, state, visibleZoneIds } from './session.js';
+import { enemies, keys, kit, lootDrops, navigation, state, visibleZoneIds } from './session.js';
 import { camera, clickMarkers } from './stage.js';
 import { canPlay } from './playing.js';
 import { setPaused, toggleMuted } from './options.js';
@@ -62,6 +63,12 @@ export function clickChest(chest) {
   if (!chest.opened) return;
   state.interactionCount += 1;
   state.lastInteraction = { kind: 'chest', id: chest.id };
+}
+
+// What this key does now. What was learned moves up to the first free one.
+function slotOn(code) {
+  const slot = ACTION_BY_KEY.get(code);
+  return LEARNED_SLOTS.includes(slot) ? learnedInTurn(kit.keys)[LEARNED_SLOTS.indexOf(slot)] : slot;
 }
 
 function onKeyDown(event) {
@@ -120,7 +127,7 @@ function onKeyDown(event) {
     event.preventDefault();
     return;
   }
-  const action = ACTION_BY_KEY.get(event.code);
+  const action = slotOn(event.code);
   if (action && (state.mode === 'dungeon' || practiceTarget())) {
     if (action === 'attack') heldAttackKey = event.code;
     if (!event.repeat) useAction(action);

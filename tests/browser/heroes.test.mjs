@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { resolveKit } from '../../src/game/heroes.js';
 import { HERO_PREFS_KEY } from '../../src/hero-prefs.js';
+import { pathTo } from '../../src/game/skill-tree.js';
 import { CHECKPOINT_KEY, CHECKPOINT_VERSION } from '../../src/save-game.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { withBrowserPage } from './harness.mjs';
@@ -8,6 +9,8 @@ import { openGame } from './player.mjs';
 import test from './side-by-side.mjs';
 
 const { roster } = WORLD_DATA.heroes;
+const BOW_PATH = pathTo(roster.beastmaster, 'giant_crossbow');
+const ALPHA_PATH = pathTo(roster.beastmaster, 'the_alpha');
 
 test('a hero is chosen in town, earns key 5, and spends skill points', { timeout: 120_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
@@ -487,6 +490,40 @@ test('Rewind reaches everyone in the room, however far away', { timeout: 60_000 
   });
 });
 
+test('what is learned first is on key 6, and the next one on key 7', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await enterWith(page, origin, 'beastmaster');
+    const learn = (skills) => page.evaluate((ids) => ids.map((id) => window.__cryptTest.learnSkill(id).ok), skills);
+    const learnedKeys = () => page.locator('[data-ability^="skill"]:not(.is-hidden)').evaluateAll((slots) => slots.map((slot) => [slot.querySelector('kbd').textContent, slot.dataset.ability]));
+    assert.deepEqual(await learnedKeys(), []);
+    // The Sniper's own key used to be the last one.
+    assert.ok((await learn(BOW_PATH)).every(Boolean));
+    await game.frames(2);
+    assert.deepEqual(await learnedKeys(), [['6', 'skill3']]);
+    await page.keyboard.press('7');
+    await game.frames(2);
+    assert.match((await game.view()).toast, /nothing on key 7 yet/i);
+    await page.keyboard.press('k');
+    await page.locator('[data-tile="giant_crossbow"]').click();
+    assert.match(await page.locator('.skill-panel .skill-copy > span').first().textContent(), /key 6$/);
+    await page.locator('[data-tile="the_alpha"]').click();
+    assert.match(await page.locator('.skill-panel .skill-copy > span').first().textContent(), /goes on key 7$/);
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      for (const [x, z] of [[-47, -29], [26, 9], [50, 9], [53, -9], [53, -29]]) {
+        window.__cryptTest.placeAt(x, z);
+        window.__cryptTest.clearRoom();
+      }
+    });
+    assert.ok((await learn(ALPHA_PATH)).every(Boolean));
+    await page.keyboard.press('7');
+    await game.frames(4);
+    assert.deepEqual(await learnedKeys(), [['6', 'skill3'], ['7', 'skill1']], 'side by side, in this order');
+    assert.ok(await page.locator('[data-ability="skill1"]').evaluate((slot) => slot.classList.contains('is-cooling')), 'key 7 was the second one');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
 test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await enterWith(page, origin, 'knight', 'coiled_spring', 'coiled_spring', 'thick_plates', 'iron_giant');
@@ -498,7 +535,7 @@ test('the bell ends whatever a skill was about to do', { timeout: 60_000 }, asyn
     await page.keyboard.press('e');
     await game.frames(4);
     assert.match(await prompt.textContent(), /again to take back/i);
-    await page.keyboard.press('7');
+    await page.keyboard.press('6');
     await game.frames(1);
     await page.keyboard.press('e');
     await game.frames(30);

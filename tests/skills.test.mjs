@@ -4,6 +4,7 @@ import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
 import { isActive } from '../src/game/companions.js';
+import { learnedInTurn } from '../src/game/heroes.js';
 import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
 import { MOST_AXES, MOST_TREMOR } from '../src/game/style-berserker.js';
 import { CHAIN_SECONDS } from '../src/game/styles.js';
@@ -1698,6 +1699,25 @@ test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite hard
   };
   const { below, times } = bite(1).scent.kit.passives.bloodScent;
   near(bite(below - 0.1).amount, bite(1).amount * times);
+});
+
+test('what a hero learns first is on key 6, whatever it is, and the next one on key 7', () => {
+  const keysWith = (...learned) => arena({ heroId: 'beastmaster', learned }, []).kit.keys;
+  const none = keysWith();
+  assert.deepEqual([none.attack, none.signature, none.ultimate], ['1', '5', 'R']);
+  const pathOf = (id) => upTo('beastmaster', id).learned;
+  const storm = keysWith(...pathOf('storm_ray'));
+  assert.deepEqual([storm.skill2, storm.skill1, storm.skill3], ['6', '7', '8'], 'whoever has none yet waits behind it');
+  const bowFirst = [...pathOf('giant_crossbow'), ...pathOf('storm_ray'), ...pathOf('the_alpha')];
+  const all = keysWith(...bowFirst);
+  assert.deepEqual([all.skill3, all.skill2, all.skill1], ['6', '7', '8']);
+  // Without the first one, the others move up.
+  const left = keysWith(...bowFirst.filter((id) => id !== 'giant_crossbow'));
+  assert.deepEqual([left.skill2, left.skill1, left.skill3], ['6', '7', '8']);
+  assert.deepEqual(learnedInTurn(left), ['skill2', 'skill1', 'skill3']);
+  // One that only makes another better needs no key.
+  const rocks = arena(upTo('berserker', 'two_boulders'), []).kit;
+  assert.deepEqual([rocks.keys.skill3, rocks.keys.skill1, rocks.keys.skill2], ['6', '7', '8']);
 });
 
 test('Beastmaster, Aqua Master: a shark swims where the wolf ran, and is as strong', () => {

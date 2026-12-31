@@ -741,7 +741,7 @@
         },
         {
           "id": "two_boulders", "name": "Two Boulders", "icon": "twoBoulders", "row": 1, "improves": "boulder",
-          "text": "Key 8 throws two boulders, one after the other, and each hits {skill3.damagePct%} harder.",
+          "text": "You throw two boulders, one after the other, and each hits {skill3.damagePct%} harder.",
           "levels": [
             { "abilities": { "skill3": { "count": 2, "damagePct": 0.07 } } },
             { "abilities": { "skill3": { "damagePct": 0.23 } } }
@@ -749,12 +749,12 @@
           "versions": [
             {
               "id": "three_boulders", "name": "Three Boulders",
-              "text": "Key 8 throws three boulders, one after the other, and each hits {skill3.damagePct%} harder.",
+              "text": "You throw three boulders, one after the other, and each hits {skill3.damagePct%} harder.",
               "levels": [{ "abilities": { "skill3": { "count": 3, "damagePct": 0.26 } } }]
             },
             {
               "id": "quarry", "name": "Rock After Rock",
-              "text": "Key 8 throws two boulders, each hits {skill3.damagePct%} harder, and it is ready again after only {skill3.cooldown} seconds.",
+              "text": "You throw two boulders, each hits {skill3.damagePct%} harder, and Boulder is ready again after only {skill3.cooldown} seconds.",
               "levels": [{ "abilities": { "skill3": { "damagePct": 0.26, "cooldown": 6.6 } } }]
             }
           ]

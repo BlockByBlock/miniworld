@@ -69,7 +69,7 @@ export function useAction(slot, target = aimFor(slot)) {
     // An ultimate is unlocked in any body.
     else if (kit.form && slot !== 'ultimate') setToast('An animal has everything on keys 1 and 2.', 1600);
     else if (slot === 'guard' && kit.hero.forms) setToast('A Druid needs no key 4. The rest is on 1, 2, 3, and 5.', 1800);
-    else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
+    else if (slot !== 'ultimate') setToast(`Nothing on key ${kit.keys[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (giantToCome()) {
       const { name } = giantToCome().ultimate;
