@@ -6,14 +6,23 @@ import { runDelve } from '../../src/game/delve-route.js';
 import { createGameCore } from '../../src/game/game-core.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 
+// Nature is made for somebody with an animal, and Blood hits hardest when it is badly hurt,
+// so whoever plays it drinks late.
+const FIRST_ANIMALS = { Nature: ['wolf', 'bull'] };
+const THIRST = { Blood: 0.3 };
+
 // Everyone with each branch first, and with either version of every skill.
-export const BUILDS = Object.entries(WORLD_DATA.heroes.roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => (
-  [0, 1].map((version) => ({ heroId, plan: { branches, version }, label: `${heroId}/${hero.tree[branches[0]].name}/${version + 1}` })))));
+export const BUILDS = Object.entries(WORLD_DATA.heroes.roster).flatMap(([heroId, hero]) => [[0, 1, 2], [1, 2, 0], [2, 0, 1]].flatMap((branches) => {
+  const { name } = hero.tree[branches[0]];
+  return [0, 1].map((version) => ({
+    heroId, name, thirst: THIRST[name], plan: { branches, version, first: [FIRST_ANIMALS[name]?.[version]].filter(Boolean) }, label: `${heroId}/${name}/${version + 1}`,
+  }));
+}));
 
 // Fights every room with real abilities, noticing two of every three marks on
 // the floor. Nobody dodges while an ability winds up and furniture is missing,
 // so this compares heroes with each other; it does not say how hard the game is.
-function play({ heroId, plan, difficulty, seed }) {
+function play({ heroId, plan, thirst, difficulty, seed }) {
   const core = createGameCore({ seed });
   core.startNewGame();
   core.setHero(heroId);
@@ -25,6 +34,7 @@ function play({ heroId, plan, difficulty, seed }) {
     everyRoom: true,
     champions: true,
     plan,
+    thirst,
     onStep(step, fought) {
       if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length;
       if (fought) fights.push({ roomId: step.roomId, ...fought });
@@ -41,7 +51,7 @@ if (!isMainThread) {
     try {
       parentPort.postMessage(play(run));
     } catch (error) {
-      parentPort.postMessage({ problem: error.message });
+      parentPort.postMessage({ problem: error.message, fights: [] });
     }
   });
 }

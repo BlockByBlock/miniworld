@@ -126,8 +126,10 @@ export function worthUsing(ability, distance) {
 // The next skill to learn or to raise, filling the branches in the given order, or
 // null when everything is learned or the points have to be saved up for it. Within
 // a branch, whatever is open rises together. `version` says which of the two each
-// skill becomes.
-export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
+// skill becomes, and `first` what has to come before everything else.
+export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0, first = [] } = {}) {
+  const wanted = first.find((entry) => learnBlock(hero, { learned, points: Infinity }, entry) === null);
+  if (wanted) return learnBlock(hero, { learned, points }, wanted) === null ? wanted : null;
   for (const index of branches) {
     const { forms } = hero.tree[index];
     if (forms) {
@@ -213,8 +215,9 @@ function drinkBelow(core, share) {
 
 // Fights through real useAction() calls until the room is clear: step out of
 // marks, heal when low, guard when pressed, then whatever hits. Returns false on
-// defeat. `onTurn` receives what the hero sees before each decision.
-export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
+// defeat. `onTurn` receives what the hero sees before each decision, and `thirst` is
+// the share of their health below which they drink.
+export function fight(core, roomId, { dodges = 2, thirst = 0.5, onTurn } = {}) {
   const dodge = createDodger(dodges);
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
@@ -223,7 +226,7 @@ export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     // Two quick blows can take half of somebody's health, also on the way out of a mark.
-    drinkBelow(core, 0.5);
+    drinkBelow(core, thirst);
     const view = core.describeFight(roomId);
     onTurn?.(view);
     if (view.failed) return false;
@@ -244,7 +247,7 @@ export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
     }
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
-    if (health < 0.4 && player.drafts > 0) core.drink();
+    if (health < thirst - 0.1 && player.drafts > 0) core.drink();
     // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
     const isWorthIt = foes.length > 2 || foes.some(({ boss, champion }) => boss || champion);
     for (const { body, lasts } of [...forms].reverse()) {
@@ -323,21 +326,31 @@ function gather(core, roomId) {
   }
 }
 
-// The same, and what it cost: how long it took, how many drafts, and the smallest share of
-// their health the hero had left.
-function timedFight(core, roomId) {
+// The same, and what it cost: how long it took, how many drafts, the smallest share of
+// their health the hero had left, and how many times all of it was lost in between.
+function timedFight(core, roomId, { thirst }) {
   const { elapsed: from, player: { drafts } } = core.describe();
   let lowest = 1;
-  const isWon = fight(core, roomId, { onTurn: ({ player }) => { lowest = Math.min(lowest, player.hp / player.maxHp); } });
+  let hurt = 0;
+  let before = null;
+  const isWon = fight(core, roomId, {
+    thirst,
+    onTurn({ player }) {
+      const share = player.hp / player.maxHp;
+      lowest = Math.min(lowest, share);
+      if (before !== null) hurt += Math.max(0, before - share);
+      before = share;
+    },
+  });
   const { elapsed, player } = core.describe();
-  return { isWon, seconds: elapsed - from, drafts: drafts - player.drafts, lowest };
+  return { isWon, seconds: elapsed - from, drafts: drafts - player.drafts, lowest, hurt };
 }
 
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
 // step for logging, and how the fight went if there was one; failures throw with the step description. `until(view)` ends
 // the delve early, and then no boss is fought either, because someone only wants to
 // be there (see scenes.js).
-export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null } = {}) {
+export function runDelve(core, { onStep, champions = false, plan, thirst, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -364,7 +377,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
       case 'fight':
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else {
-          fought = timedFight(core, step.roomId);
+          fought = timedFight(core, step.roomId, { thirst });
           if (!fought.isWon) throw new Error(`the hero fell in ${step.roomId}`);
         }
         if (everyRoom || until) gather(core, step.roomId);
