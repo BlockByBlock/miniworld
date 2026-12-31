@@ -129,8 +129,9 @@ export function installDiagnostics(game) {
   }
 
   let lastPublishAt = -Infinity;
+  let isWatched = true;
   function publishE2eSnapshot(force = false) {
-    if (!e2eStatus) return;
+    if (!e2eStatus || !isWatched) return;
     // Interface ticks call this every frame; serialize at most every 100 ms
     // unless a caller forces it (results, errors, readiness flips).
     const now = performance.now();
@@ -492,8 +493,12 @@ export function installDiagnostics(game) {
     snapshot: e2eSnapshot,
     getBuildSteps: () => buildSteps,
     // Preparing a picture takes longer than the rest of a frame. Tests that only
-    // walk and fight do without, but nothing can be clicked in the scene then.
-    closeEyes: () => { game.getRenderer().render = () => {}; },
+    // walk and fight do without, but nothing can be clicked in the scene then. They
+    // ask for a snapshot when they need one, so none is published either.
+    closeEyes() {
+      game.getRenderer().render = () => {};
+      isWatched = false;
+    },
     whereabouts: () => ({
       mode: state.mode,
       position: { x: game.player.root.position.x, z: game.player.root.position.z },

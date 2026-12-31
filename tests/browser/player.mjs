@@ -1,18 +1,20 @@
 import { strict as assert } from 'node:assert';
 import { INTERACT_RADII, gateTravelsAlongZ, gateWallPosition } from '../../src/game/world-rules.js';
-import { nextSkill, nextUltimate } from '../../src/game/delve-route.js';
 import { WORLD_DATA } from '../../src/world-data.js';
 import { createWalkable, findPath } from '../support/dungeon-map.mjs';
 
 const PLAYER_CLEARANCE = 0.8;
 const { rooms, corridors } = WORLD_DATA.map;
 
+// It remembers every spot it was asked about, so all pages share it.
+let walkable = null;
+
 // Plays the rendered client the way a person does: WASD, clicks, number keys,
 // and E. Game time only moves through frames(), so results do not depend on
 // how fast the machine renders. What takes many frames, such as walking and
 // fighting, happens inside the page, in autoplay.js.
 export async function openGame(page, url) {
-  const walkable = createWalkable(PLAYER_CLEARANCE);
+  walkable ??= createWalkable(PLAYER_CLEARANCE);
   await page.clock.install();
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__gameReady === true);
@@ -56,8 +58,11 @@ export async function openGame(page, url) {
   async function pressUntil(key, done, goal) {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       await page.keyboard.press(key);
-      await frames(4);
-      if (done(await view())) return;
+      const now = await page.evaluate(async () => {
+        await window.__play.frames(4);
+        return window.__play.view({ onlyHere: true });
+      });
+      if (done(now)) return;
     }
     assert.fail(`pressing ${key} did not ${goal}; the game said "${(await view()).toast}"`);
   }
@@ -99,42 +104,16 @@ export async function openGame(page, url) {
   // to the game, and unlocks an ultimate when it is time. A `plan` is what
   // nextSkill() takes: which branches come first, and which version of each skill.
   async function spendPoints(plan) {
-    const next = async () => {
-      const { hero } = await view();
-      return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
-    };
-    if ((await view()).hero.screenOpen) await unlockUltimate(plan);
-    if (await next() !== null) {
-      await page.keyboard.press('k');
-      for (let entry = await next(); entry; entry = await next()) {
-        const { length } = (await view()).hero.learned;
-        // A skill has to be opened first. Either of its two versions has a button of its own.
-        const [skillId, version] = entry.split('.');
-        await page.locator(`[data-tile="${skillId}"]`).click();
-        await page.locator(`[data-${version ? 'version' : 'learn'}="${entry}"]`).click();
-        assert.equal((await view()).hero.learned.slice(length).join(), entry, `could not learn ${entry}`);
-      }
-      await page.keyboard.press('Escape');
-      await frames(1);
-    }
-    await unlockUltimate(plan);
+    assert.equal(await page.evaluate((wanted) => window.__play.spendPoints(wanted), plan), null);
   }
 
   // The screen comes by itself, or with key R. It asks when more than one is open.
   async function unlockUltimate(plan) {
-    const { hero } = await view();
-    const wanted = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
-    if (!hero.screenOpen) {
-      if (!wanted) return;
-      await page.keyboard.press('r');
-    }
-    const unlock = page.locator(`[data-unlock="${wanted}"]`);
-    if (await unlock.count() > 0) await unlock.click();
-    await page.locator('.is-mine .ultimate-go').click();
-    assert.ok((await view()).hero.ultimateId, 'no ultimate was unlocked');
-    // It goes off once, for show.
-    await frames(40);
+    assert.equal(await page.evaluate((wanted) => window.__play.unlockUltimate(wanted), plan), null);
   }
+
+  // For whoever only walks and fights: nothing is drawn any more, the panels included.
+  const closeEyes = () => page.evaluate(() => window.__play.closeEyes());
 
   async function chooseHero(heroId) {
     await page.keyboard.press('k');
@@ -157,6 +136,6 @@ export async function openGame(page, url) {
   }
 
   return {
-    frames, view, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, unlockUltimate, fight, select, takePassage,
+    frames, view, closeEyes, screenshot, walkTo, pressUntil, openGate, openChest, chooseHero, spendPoints, unlockUltimate, fight, select, takePassage,
   };
 }

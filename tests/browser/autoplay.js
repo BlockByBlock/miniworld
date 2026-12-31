@@ -2,7 +2,7 @@
 // the keyboard. A test that pressed them from outside would spend most of its
 // time on messages, several for every frame. player.mjs loads this file through
 // the test server, so it shares its modules with the game it plays.
-import { createDodger, worthUsing } from '../../src/game/delve-route.js';
+import { createDodger, nextSkill, nextUltimate, worthUsing } from '../../src/game/delve-route.js';
 import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
 import { findWalkPath } from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -47,7 +47,7 @@ export async function until(isTrue, { frames: limit, every = 1 }) {
   return isTrue();
 }
 
-const codeOf = (key) => (/\d/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
+const codeOf = (key) => (key.length > 1 ? key : /\d/.test(key) ? `Digit${key}` : `Key${key.toUpperCase()}`);
 const send = (type, key) => (document.activeElement ?? document.body)
   .dispatchEvent(new KeyboardEvent(type, { key, code: codeOf(key), bubbles: true, cancelable: true }));
 
@@ -172,4 +172,84 @@ export async function fight(dodges) {
     await frames(2);
   }
   return 'the fight did not end';
+}
+
+// The browser neither lays out nor paints a page like this, and still runs all of it.
+let areEyesClosed = false;
+const showPage = (isShown) => { document.body.style.contentVisibility = isShown ? '' : 'hidden'; };
+
+export function closeEyes() {
+  areEyesClosed = true;
+  game.closeEyes();
+  showPage(false);
+}
+
+// Clicks what a person would: a button that is on, in sight, and under nothing else.
+function click(selector) {
+  const button = document.querySelector(selector);
+  if (!button) throw new Error(`there is no ${selector}`);
+  if (button.disabled || button.getAttribute('aria-disabled') === 'true') throw new Error(`${selector} is off`);
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const { left, top, width, height } = button.getBoundingClientRect();
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+  if (!button.contains(hit)) throw new Error(`${selector} is under ${hit?.outerHTML.slice(0, 80) ?? 'nothing in the window'}`);
+  button.click();
+}
+
+// Says what went wrong, or null.
+async function onScreen(act) {
+  if (areEyesClosed) showPage(true);
+  try {
+    await act();
+    return null;
+  } catch ({ message }) {
+    return message;
+  } finally {
+    if (areEyesClosed) showPage(false);
+  }
+}
+
+const heroNow = () => view({ onlyHere: true }).hero;
+
+async function unlock(plan) {
+  const hero = heroNow();
+  const wanted = nextUltimate(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+  if (!hero.screenOpen) {
+    if (!wanted) return;
+    press('r');
+  }
+  const choice = `[data-unlock="${wanted}"]`;
+  if (document.querySelector(choice)) click(choice);
+  click('.is-mine .ultimate-go');
+  if (!heroNow().ultimateId) throw new Error('no ultimate was unlocked');
+  // It goes off once, for show.
+  await frames(40);
+}
+
+export const unlockUltimate = (plan) => onScreen(() => unlock(plan));
+
+export async function spendPoints(plan) {
+  const next = () => {
+    const hero = heroNow();
+    return nextSkill(WORLD_DATA.heroes.roster[hero.id], hero, plan);
+  };
+  // Most rooms leave nothing to spend.
+  if (!heroNow().screenOpen && next() === null && !nextUltimate(WORLD_DATA.heroes.roster[heroNow().id], heroNow(), plan)) return null;
+  return onScreen(async () => {
+    if (heroNow().screenOpen) await unlock(plan);
+    if (next() !== null) {
+      press('k');
+      for (let entry = next(); entry; entry = next()) {
+        const { length } = heroNow().learned;
+        // A skill has to be opened first. Either of its two versions has a button of its own.
+        const [skillId, version] = entry.split('.');
+        click(`[data-tile="${skillId}"]`);
+        click(`[data-${version ? 'version' : 'learn'}="${entry}"]`);
+        if (heroNow().learned.slice(length).join() !== entry) throw new Error(`could not learn ${entry}`);
+      }
+      press('Escape');
+      await frames(1);
+    }
+    await unlock(plan);
+  });
 }

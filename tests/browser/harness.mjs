@@ -40,6 +40,17 @@ function skipGraphics(isPeeking) {
   for (const name of ['clear', 'compileShader', 'linkProgram', 'bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'texStorage2D', 'generateMipmap']) {
     prototype[name] = () => {};
   }
+  // Nobody listens either, and mixing the sounds keeps a processor busy.
+  window.AudioContext = class extends AudioContext {
+    constructor() {
+      super();
+      super.suspend();
+    }
+
+    get state() { return 'suspended'; }
+
+    resume() { return Promise.resolve(); }
+  };
   // Every program worked, and has nothing in it.
   const { LINK_STATUS } = WebGL2RenderingContext;
   const isCompiled = 0x91b1; // KHR_parallel_shader_compile
