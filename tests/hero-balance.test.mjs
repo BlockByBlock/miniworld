@@ -7,9 +7,11 @@ import { BUILDS, playAll } from './support/crypt-player.mjs';
 
 const { roster } = WORLD_DATA.heroes;
 
-for (const difficulty of ['standard', 'heroic']) {
+// Every hero with each branch first plays one run on each difficulty, and the second
+// versions of the skills go with the harder one. `npm run balance` compares many more.
+for (const [version, difficulty] of ['standard', 'heroic'].entries()) {
   test(`every hero can win on ${difficulty} with any branch first, and none is far faster`, async () => {
-    const runs = BUILDS.flatMap((build) => [1, 2].map((seed) => ({ ...build, difficulty, seed })));
+    const runs = BUILDS.filter(({ plan }) => plan.version === version).map((build) => ({ ...build, difficulty, seed: version + 1 }));
     const times = (await playAll(runs)).map(({ problem, learned, seconds }, index) => {
       const { label, seed } = runs[index];
       assert.equal(problem, undefined, `${label} in crypt ${seed}: ${problem}`);
