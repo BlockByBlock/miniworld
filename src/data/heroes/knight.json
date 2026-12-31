@@ -71,7 +71,7 @@
           },
           "perfect": {
             "at": 3, "name": "Perfect Blow", "kind": "perfect", "icon": "perfect", "color": "#fff0b8", "cooldown": 0.65,
-            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 64, "wardenDamage": 64,
+            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 80, "wardenDamage": 80,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.2
           }
         }
@@ -249,13 +249,13 @@
                 "moves": {
                   "perfect2": {
                     "at": 4, "name": "Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                    "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 36,
-                    "wardenDamage": 36, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
+                    "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 45,
+                    "wardenDamage": 45, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
                   }
                 }
               }
             },
-            { "style": { "moves": { "perfect2": { "damage": 54, "wardenDamage": 54 } } } }
+            { "style": { "moves": { "perfect2": { "damage": 68, "wardenDamage": 68 } } } }
           ],
           "versions": [
             {
@@ -265,11 +265,11 @@
                 {
                   "style": {
                     "moves": {
-                      "perfect2": { "damage": 63, "wardenDamage": 63 },
+                      "perfect2": { "damage": 79, "wardenDamage": 79 },
                       "perfect3": {
                         "at": 5, "name": "And Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                        "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 63,
-                        "wardenDamage": 63, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
+                        "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 79,
+                        "wardenDamage": 79, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
                       }
                     }
                   }
@@ -279,7 +279,7 @@
             {
               "id": "the_perfect_one", "name": "The Perfect One",
               "text": "A second perfect blow follows the first, and it is worth waiting for: {moves.perfect2.damage} damage.",
-              "levels": [{ "style": { "moves": { "perfect2": { "damage": 114, "wardenDamage": 114 } } } }]
+              "levels": [{ "style": { "moves": { "perfect2": { "damage": 143, "wardenDamage": 143 } } } }]
             }
           ]
         },
@@ -330,12 +330,12 @@
         "moves": {
           "bash1": {
             "at": 1, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#f2c65a",
-            "stun": { "seconds": 0.9, "warden": 0.3 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
+            "stun": { "seconds": 0.4, "warden": 0.12 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
             "sound": "bash", "damage": 23, "wardenDamage": 16, "clip": "Shield_Bash", "clipSpeed": 1.4
           },
           "bash2": {
             "at": 2, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#f2c65a",
-            "stun": { "seconds": 0.9, "warden": 0.3 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
+            "stun": { "seconds": 0.4, "warden": 0.12 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
             "sound": "bash", "damage": 23, "wardenDamage": 16, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
           },
           "charge": {
@@ -349,7 +349,7 @@
         "id": "heavenHammer", "name": "Hammer from Heaven", "short": "Hammer", "icon": "heavenHammer", "color": "#ffd76a",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
         "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1.4, "count": 1,
-        "again": { "after": 1.5, "pct": 0.3 }, "stun": { "seconds": 3, "warden": 1.2 }, "healPct": 0.4,
+        "again": { "after": 1.5, "pct": 0.3 }, "stun": { "seconds": 1.2, "warden": 0.48 }, "healPct": 0.4,
         "description": "A hammer of light as big as the room strikes twice. Each time it throws everyone down and heals you and your companions by {healPct%}. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
       },
       "skills": [
@@ -390,8 +390,8 @@
                 {
                   "style": {
                     "moves": {
-                      "bash1": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 1.5, "warden": 0.42 } },
-                      "bash2": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 1.5, "warden": 0.42 } }
+                      "bash1": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 0.6, "warden": 0.17 } },
+                      "bash2": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 0.6, "warden": 0.17 } }
                     }
                   }
                 }
@@ -420,36 +420,36 @@
           "id": "ringing_armor", "name": "Ringing Armor", "icon": "ringingArmor", "row": 0,
           "text": "One in four enemies who hit you is stunned for {ringing.stun.seconds} seconds.",
           "levels": [
-            { "passives": { "ringing": { "chance": 0.25, "stun": { "seconds": 0.9, "warden": 0.3 } } } },
-            { "passives": { "ringing": { "stun": { "seconds": 1.3, "warden": 0.42 } } } }
+            { "passives": { "ringing": { "chance": 0.25, "stun": { "seconds": 0.4, "warden": 0.12 } } } },
+            { "passives": { "ringing": { "stun": { "seconds": 0.5, "warden": 0.17 } } } }
           ],
           "versions": [
             {
               "id": "every_second_one", "name": "Every Second One",
               "text": "Every second enemy who hits you is stunned for {ringing.stun.seconds} seconds.",
-              "levels": [{ "passives": { "ringing": { "chance": 0.5, "stun": { "seconds": 1.8 } } } }]
+              "levels": [{ "passives": { "ringing": { "chance": 0.5, "stun": { "seconds": 0.7 } } } }]
             },
             {
               "id": "church_bell", "name": "Church Bell",
               "text": "One hit in four against you rings so loud that everyone within {ringing.radius} metres is stunned for {ringing.stun.seconds} seconds.",
-              "levels": [{ "passives": { "ringing": { "radius": 6, "stun": { "seconds": 1.8 } } } }]
+              "levels": [{ "passives": { "ringing": { "radius": 6, "stun": { "seconds": 0.7 } } } }]
             }
           ]
         },
         {
           "id": "unstoppable", "name": "Unstoppable", "icon": "unstoppable", "row": 1, "onlyWith": [],
           "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after.",
-          "levels": [{ "style": { "unstoppable": { "seconds": 0.3 } } }, { "style": { "unstoppable": { "seconds": 0.6 } } }],
+          "levels": [{ "style": { "unstoppable": { "seconds": 0.2 } } }, { "style": { "unstoppable": { "seconds": 0.3 } } }],
           "versions": [
             {
               "id": "cannot_be_stopped", "name": "Still Going",
               "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after.",
-              "levels": [{ "style": { "unstoppable": { "seconds": 1.2 } } }]
+              "levels": [{ "style": { "unstoppable": { "seconds": 0.6 } } }]
             },
             {
               "id": "through_the_wall", "name": "Head First",
               "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after. A charge hits {unstoppable.damagePct%} harder.",
-              "levels": [{ "style": { "unstoppable": { "seconds": 0.7, "damagePct": 0.3 } } }]
+              "levels": [{ "style": { "unstoppable": { "seconds": 0.4, "damagePct": 0.3 } } }]
             }
           ]
         },
@@ -463,7 +463,7 @@
                   "name": "Iron Giant", "kind": "giant", "icon": "ironGiant", "color": "#b9c4d8", "seconds": 5.1,
                   "cooldown": 29, "range": 0, "windup": 0.14, "recovery": 0.3, "clip": "Cheer", "clipSpeed": 2.4,
                   "sound": "giant",
-                  "tremor": { "damage": 13, "wardenDamage": 10, "radius": 4.5, "stun": { "seconds": 0.6, "warden": 0.21 } }
+                  "tremor": { "damage": 13, "wardenDamage": 10, "radius": 4.5, "stun": { "seconds": 0.2, "warden": 0.08 } }
                 }
               }
             },
@@ -561,7 +561,7 @@
               "id": "stay_down", "name": "Stay Down",
               "text": "A charge pushes everyone along and slams them down together, for {plow.damage} more damage. They stay down for {plow.stun.seconds} seconds.",
               "levels": [
-                { "style": { "plow": { "damage": 41, "wardenDamage": 30, "stun": { "seconds": 1.2, "warden": 0.3 } } } }
+                { "style": { "plow": { "damage": 41, "wardenDamage": 30, "stun": { "seconds": 0.5, "warden": 0.12 } } } }
               ]
             }
           ]
@@ -575,13 +575,13 @@
                 "moves": {
                   "slam": {
                     "at": 6, "name": "Ground Slam", "kind": "slam", "icon": "groundSlam", "color": "#ffd08a", "damage": 39,
-                    "wardenDamage": 28, "radius": 6, "stun": { "seconds": 0.7, "warden": 0.3 }, "cooldown": 0.8, "range": 6,
+                    "wardenDamage": 28, "radius": 6, "stun": { "seconds": 0.3, "warden": 0.12 }, "cooldown": 0.8, "range": 6,
                     "windup": 0.3, "recovery": 0.65, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.2, "sound": "crash"
                   }
                 }
               }
             },
-            { "style": { "moves": { "slam": { "damage": 59, "wardenDamage": 43, "stun": { "seconds": 0.9 } } } } }
+            { "style": { "moves": { "slam": { "damage": 59, "wardenDamage": 43, "stun": { "seconds": 0.4 } } } } }
           ],
           "versions": [
             {
@@ -591,7 +591,7 @@
                 {
                   "style": {
                     "moves": {
-                      "slam": { "damage": 78, "wardenDamage": 56, "radius": 10, "range": 10, "stun": { "seconds": 1.2 } }
+                      "slam": { "damage": 78, "wardenDamage": 56, "radius": 10, "range": 10, "stun": { "seconds": 0.5 } }
                     }
                   }
                 }
@@ -610,22 +610,22 @@
       "name": "Paladin",
       "style": {
         "name": "Paladin",
-        "text": "Swing, swing, and a pillar of light. A swing hits everyone in front of you for {moves.swing1.damage} damage, and the pillar everyone around your enemy for {moves.pillar.damage}. {moves.pillar.mendPct%} of that heals you. What you do not need becomes a shield of light, up to {light.pct%} of your health.",
-        "light": { "pct": 0.11, "layers": 1 },
+        "text": "Swing, swing, and a pillar of light. A swing hits everyone in front of you for {moves.swing1.damage} damage, and the pillar everyone around your enemy for {moves.pillar.damage}. {moves.pillar.mendPct%} of that heals you, and what you do not need becomes a shield of light, up to {light.pct%} of your health. With it you hit {light.harderPct%} harder. Without it every blow hurts you {light.exposedPct%} more, until {light.relight|one pillar lights|two pillars in a row light|three pillars in a row light} it again.",
+        "light": { "pct": 0.11, "layers": 1, "harderPct": 0.35, "exposedPct": 0.4, "relight": 3 },
         "moves": {
           "swing1": {
-            "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
-            "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+            "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 17,
+            "wardenDamage": 13, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
             "sound": "sword", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
           },
           "swing2": {
-            "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
-            "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+            "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 17,
+            "wardenDamage": 13, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
             "sound": "sword", "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
           },
           "pillar": {
             "at": 3, "name": "Pillar of Light", "short": "Pillar", "kind": "pillar", "icon": "pillar", "color": "#fff0a8",
-            "damage": 40, "wardenDamage": 29, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
+            "damage": 36, "wardenDamage": 26, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
             "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
           }
         }

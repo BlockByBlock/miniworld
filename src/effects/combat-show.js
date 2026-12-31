@@ -304,6 +304,10 @@ export function createCombatShow({
       playSfx('light');
     },
 
+    'light-gathers'({ count, needed }) {
+      shout(`LIGHT ${count}/${needed}`, '#ffe08a', 0.5);
+    },
+
     'light-broken'({ radius }) {
       show.lightBroke(at(), radius);
       playSfx(radius > 0 ? 'ward-burst' : 'shatter');

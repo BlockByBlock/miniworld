@@ -35,6 +35,8 @@ export const createKnightState = () => ({
   // What the shield of light still holds, and when the halo burns again.
   light: 0,
   haloIn: 0,
+  // Pillars in a row since a layer of it was missing.
+  pillars: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -177,7 +179,9 @@ export function createKnightStyles({
     return amount - held;
   }
   const isLit = () => now().light > 0;
-  const power = () => (isLit() ? styleNow().wrath?.pct ?? 0 : 0);
+  const power = () => (isLit() ? (styleNow().light?.harderPct ?? 0) + (styleNow().wrath?.pct ?? 0) : 0);
+  // How much more every blow hurts while there is no shield.
+  const exposedPct = () => (isLit() ? 0 : styleNow().light?.exposedPct ?? 0);
   const hastePct = () => (isLit() ? styleNow().wrath?.hastePct ?? 0 : 0);
 
   function pillar(cast, target) {
@@ -186,6 +190,25 @@ export function createKnightStyles({
     emit('pillar', { ability, x, z, radius: ability.radius });
     const dealt = fight.enemiesNear(target, ability.radius).reduce((sum, enemy) => sum + fight.hit(cast, enemy), 0);
     mend(dealt * ability.mendPct, ability.name);
+    relight(dealt > 0);
+  }
+
+  // So many pillars in a row bring a layer back, however hurt the hero is.
+  function relight(hasHit) {
+    const combat = now();
+    const { layers, relight: needed } = styleNow().light;
+    if (!hasHit || layersOf(combat.light) >= layers) {
+      combat.pillars = 0;
+      return;
+    }
+    combat.pillars += 1;
+    if (combat.pillars < needed) {
+      emit('light-gathers', { count: combat.pillars, needed });
+      return;
+    }
+    combat.pillars = 0;
+    combat.light = Math.min(layerSize() * layers, combat.light + layerSize());
+    emit('light', { layers: layersOf(combat.light) });
   }
 
   // Out through everyone, and home again through whoever is there by then.
@@ -212,9 +235,11 @@ export function createKnightStyles({
     }
   }
 
-  function burnHalo(delta) {
+  function tick(delta) {
     const { halo } = styleNow();
     const combat = now();
+    // Whoever stops for that long has to begin again.
+    if (combat.chainTimer === 0) combat.pillars = 0;
     if (!halo || !isLit()) return;
     combat.haloIn -= delta;
     if (combat.haloIn > EPSILON) return;
@@ -314,6 +339,7 @@ export function createKnightStyles({
     MOVES,
     absorb,
     armorPct,
+    exposedPct,
     followUp,
     forget,
     // How many guardians stand behind the hero right now.
@@ -329,6 +355,6 @@ export function createKnightStyles({
     power,
     setOut,
     size: () => (now().giant > 0 ? GIANT_SIZE : 1),
-    tick: burnHalo,
+    tick,
   };
 }

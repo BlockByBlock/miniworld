@@ -777,7 +777,40 @@ test('Knight, Paladin: a shield that bursts, one layer after the other, and wrat
 
   const angry = paladin(knight(...three('holy_wrath', 'swift_wrath')), [target]);
   const slow = angry.combat.cooldownFor('attack');
-  about(press(angry, target), moveOf(angry, 'swing1').damage * (1 + angry.kit.style.wrath.pct));
+  about(press(angry, target), moveOf(angry, 'swing1').damage * (1 + angry.kit.style.wrath.pct + angry.kit.style.light.harderPct));
+test('Knight, Paladin: strong in the light, badly exposed without it, and three pillars light it again', () => {
+  const target = tank(0, 3);
+  const fight = paladin(knight('bursting_shield'), [target]);
+  const { harderPct, exposedPct, relight } = fight.kit.style.light;
+  const swung = moveOf(fight, 'swing1').damage;
+  about(press(fight, target), swung * (1 + harderPct));
+  fight.state.combat.light = 0;
+  fight.state.playerHp = 60;
+  fight.state.combat.step = 0;
+  about(press(fight, target), swung);
+  const hurt = (light) => {
+    const struck = paladin(knight('bursting_shield'), []);
+    if (!light) struck.state.combat.light = 0;
+    struck.combat.hurt('hero', 40);
+    return struck.count('light-broken') > 0 || light ? null : struck.state.playerMaxHp - struck.state.playerHp;
+  };
+  near(hurt(false), 40 * (1 + exposedPct));
+
+  // Hurt as they are, only pillars in a row can bring it back.
+  const pillar = (into) => {
+    fight.state.playerHp = 60;
+    fight.state.combat.step = 2;
+    swing(fight, into, 1);
+  };
+  for (let hit = 1; hit < relight; hit += 1) pillar(target);
+  assert.deepEqual([fight.combat.lightLayers(), fight.count('light-gathers')], [0, relight - 1]);
+  fight.pass(6);
+  pillar(target);
+  assert.equal(fight.combat.lightLayers(), 0, 'a long break starts it all over');
+  for (let hit = 1; hit < relight; hit += 1) pillar(target);
+  assert.equal(fight.combat.lightLayers(), 1);
+});
+
   angry.state.combat.light = 0;
   assert.equal(press(angry, target), moveOf(angry, 'swing1').damage);
   assert.ok(angry.combat.cooldownFor('attack') > slow);
@@ -792,7 +825,7 @@ test('Knight, Paladin: guardians strike along, and the light burns and blinds', 
   const before = lost(target);
   guarded.pass(0.5);
   assert.equal(count, 2);
-  about(lost(target) - before, 2 * damage * (1 + harderPct) * (1 + (guarded.kit.style.wrath?.pct ?? 0)));
+  about(lost(target) - before, 2 * damage * (1 + harderPct) * (1 + guarded.kit.style.light.harderPct + (guarded.kit.style.wrath?.pct ?? 0)));
   guarded.state.combat.light = 0;
   guarded.events.length = 0;
   swing(guarded, target, 1);
@@ -802,7 +835,7 @@ test('Knight, Paladin: guardians strike along, and the light burns and blinds', 
   const [inside, outside] = [tank(0, 3), tank(0, 9)];
   const halo = paladin(upTo('knight', 'burning_halo.warm_light'), [inside, outside], { playerHp: 50 });
   halo.pass(2);
-  about(lost(inside), 4 * halo.kit.style.halo.damage * (1 + (halo.kit.style.wrath?.pct ?? 0)));
+  about(lost(inside), 4 * halo.kit.style.halo.damage * (1 + halo.kit.style.light.harderPct + (halo.kit.style.wrath?.pct ?? 0)));
   assert.equal(lost(outside), 0);
   assert.ok(halo.state.playerHp > 50);
 
