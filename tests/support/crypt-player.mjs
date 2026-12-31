@@ -5,6 +5,7 @@ import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { runDelve } from '../../src/game/delve-route.js';
 import { createGameCore } from '../../src/game/game-core.js';
 import { WORLD_DATA } from '../../src/world-data.js';
+import { playDruid } from './druid-player.mjs';
 
 // Nature is made for somebody with an animal, and Blood hits hardest when it is badly hurt,
 // so whoever plays it drinks late, but with twenty drafts in the bag not at the last moment.
@@ -30,14 +31,18 @@ function play({ heroId, plan, thirst, difficulty, seed }) {
   // How much was learned by the time each chest was opened.
   const learnedAt = {};
   const fights = [];
-  runDelve(core, {
+  // A hero with several bodies takes more than keys to press.
+  const druid = heroId === 'druid' ? playDruid(core, plan) : null;
+  runDelve(druid?.core ?? core, {
     everyRoom: true,
     champions: true,
     plan,
     thirst,
     onStep(step, fought) {
       if (step.kind === 'chest') learnedAt[step.id] = core.describe().hero.learned.length;
-      if (fought) fights.push({ roomId: step.roomId, ...fought });
+      if (!fought) return;
+      fights.push({ roomId: step.roomId, ...fought });
+      druid?.rest();
     },
   });
   const { elapsed, hero, enemies } = core.describe();
