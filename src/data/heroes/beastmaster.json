@@ -173,16 +173,16 @@
             {
               "companions": ["bull"],
               "companionStats": {
-                "bull": { "damage": 11, "wardenDamage": 9, "maxHp": 28, "charge": { "stun": { "seconds": 0.5, "warden": 0.15 } } }
+                "bull": { "damage": 8, "wardenDamage": 6, "maxHp": 28, "charge": { "stun": { "seconds": 0.5, "warden": 0.15 } } }
               }
             },
-            { "companionStats": { "bull": { "damage": 14, "wardenDamage": 11, "maxHpPct": 0.08 } } }
+            { "companionStats": { "bull": { "damage": 11, "wardenDamage": 8, "maxHpPct": 0.08 } } }
           ],
           "versions": [
             {
               "id": "raging_bull", "name": "Raging Bull",
               "text": "A bull joins you. It charges much more often, through everyone in its way, for {bull.damage} damage, and throws them into the air.",
-              "levels": [{ "companionStats": { "bull": { "damage": 14, "wardenDamage": 11, "attackCooldown": 1.4 } } }]
+              "levels": [{ "companionStats": { "bull": { "damage": 11, "wardenDamage": 8, "attackCooldown": 1.5 } } }]
             },
             {
               "id": "mountain", "name": "A Mountain of a Bull",
@@ -191,7 +191,7 @@
                 {
                   "companionStats": {
                     "bull": {
-                      "damage": 21, "wardenDamage": 16, "height": 2.3, "maxHpPct": 0.2,
+                      "damage": 17, "wardenDamage": 12, "height": 2.3, "maxHpPct": 0.2,
                       "charge": { "width": 2.6, "stun": { "seconds": 1.1, "warden": 0.25 } }
                     }
                   }
@@ -230,26 +230,26 @@
         },
         {
           "id": "the_stag", "name": "The Stag", "icon": "stag", "row": 1,
-          "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+          "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
           "levels": [
             {
               "companions": ["stag"],
               "companionStats": {
-                "stag": { "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.15, "radius": 5 } }
+                "stag": { "maxHp": 40, "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.5, "radius": 12 } }
               }
             },
-            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.22 } } } }
+            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.6 } } } }
           ],
           "versions": [
             {
               "id": "king_of_the_forest", "name": "King of the Forest",
-              "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
               "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "height": 2.5, "mendsAll": true } } }]
             },
             {
               "id": "quiet_place", "name": "A Quiet Place",
-              "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.35 } } } }]
+              "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.7 } } } }]
             }
           ]
         },
