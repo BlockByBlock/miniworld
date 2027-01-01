@@ -42,7 +42,7 @@ function freeze(fight, target) {
 // A Mage who knows this skill, and nothing of what had to be learned before it.
 function alone(entry, enemies, passive = null) {
   const fight = arena(upTo('mage', entry), enemies);
-  for (const key of ['iceRing', 'iceArmor', 'frostbite', 'spreadingFrost', 'snowQueen']) if (key !== passive) delete fight.kit.passives[key];
+  for (const key of ['iceRing', 'iceArmor', 'frostbite', 'flashFreeze', 'snowQueen']) if (key !== passive) delete fight.kit.passives[key];
   return fight;
 }
 const thaw = (fight, target) => { while (isIced(target)) fight.pass(0.1); };
@@ -130,6 +130,11 @@ test('Ring of Ice rises around the hero and is cold', () => {
   assert.equal(fight.count('ice-ring'), 1);
   fight.pass(0.6);
   assert.equal(fight.count('ice-ring'), 2);
+  // Everybody who freezes brings the next one closer.
+  const before = fight.state.combat.ringWait;
+  fight.pass(0.1);
+  freeze(fight, close);
+  assert.ok(fight.state.combat.ringWait <= before - iceRing.sooner && fight.state.combat.ringWait > 0);
   const [again, garden] = ['never_alone', 'garden_of_ice'].map((version) => arena(mage(...three('ring_of_ice', version)), []).kit.passives.iceRing);
   assert.ok(again.wait < garden.wait && garden.radius > again.radius && garden.cold > again.cold);
 });
@@ -161,23 +166,39 @@ test('Frostbite: whoever was frozen once never gets warm again', () => {
   assert.ok(freeze(fight, target) < barOf(fight).needs.foe, 'and freezes sooner');
 });
 
-test('Spreading Frost: ice makes everyone near cold, but cold from ice does not spread again at once', () => {
-  const crowd = [tank(0, 5), tank(3, 5), tank(6, 5), tank(9, 5)];
-  const fight = alone('spreading_frost', crowd, 'spreadingFrost');
-  const { share, radius } = fight.kit.passives.spreadingFrost;
-  assert.ok(radius >= 3 && radius < 6);
-  freeze(fight, crowd[0]);
-  assert.deepEqual(crowd.slice(1).map(({ cold }) => cold), [share, 0, 0]);
-  // The second one was nearly frozen as well: it freezes, and there it ends.
-  thaw(fight, crowd[0]);
-  crowd[1].cold = 0.9;
-  freeze(fight, crowd[0]);
-  assert.deepEqual([isIced(crowd[1]), crowd[2].cold], [true, 0]);
-  const ofBurst = [tank(0, 5), tank(3, 5)];
-  const burst = alone('spreading_frost.flying_ice', ofBurst, 'spreadingFrost');
-  freeze(burst, ofBurst[0]);
-  about(lost(ofBurst[1]), burst.kit.passives.spreadingFrost.damage);
-  assert.ok(alone('spreading_frost.far_and_wide', [], 'spreadingFrost').kit.passives.spreadingFrost.radius > radius);
+test('Flash Freeze: now and then cold freezes somebody at once, and a boss more often', () => {
+  const rate = (fields, entry = 'flash_freeze') => {
+    const target = tank(0, 5, fields);
+    const fight = alone(entry, [target], 'flashFreeze');
+    for (let count = 0; count < 300; count += 1) {
+      Object.assign(target, { cold: 0, frozenTimer: 0 });
+      cast(fight, target);
+    }
+    assert.equal(target.freezes, 0, 'so the next ones need no more cold than before');
+    return { share: fight.count('flash-freeze') / 300, ...fight.kit.passives.flashFreeze };
+  };
+  const [one, boss] = [rate({}), rate({ boss: true })];
+  assert.ok(Math.abs(one.share - one.chance) < 0.02 && Math.abs(boss.share - boss.big) < 0.02, `${one.share} and ${boss.share}`);
+  assert.ok(boss.big > one.chance);
+
+  // Until it happens, and then how long it holds and who else is cold.
+  const until = (entry) => {
+    const crowd = [tank(0, 5, { boss: true }), tank(3, 5), tank(9, 5)];
+    const fight = alone(entry, crowd, 'flashFreeze');
+    for (let count = 0; fight.count('flash-freeze') === 0; count += 1) {
+      assert.ok(count < 60);
+      for (const enemy of crowd) enemy.cold = 0;
+      cast(fight, crowd[0]);
+    }
+    const result = { held: crowd[0].frozenTimer, colds: crowd.slice(1).map(({ cold }) => cold), ...fight.kit.passives.flashFreeze };
+    crowd[0].frozenTimer = 1e3;
+    for (let count = 0; count < 20; count += 1) cast(fight, crowd[0]);
+    assert.equal(fight.count('flash-freeze'), 1, 'nobody freezes who is frozen');
+    return result;
+  };
+  const [deep, snap] = [until('flash_freeze.deep_freeze'), until('flash_freeze.cold_snap')];
+  assert.ok(deep.held > snap.held + 0.5, `${deep.held} against ${snap.held}`);
+  assert.deepEqual([deep.colds, snap.colds], [[0, 0], [snap.share, 0]]);
 });
 
 test('Blizzard: nobody walks through it, and it gets colder and colder', () => {

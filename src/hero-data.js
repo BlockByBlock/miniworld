@@ -347,7 +347,8 @@ const PASSIVE_FIELDS = {
   perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
   tooHot: blow({ radius: isPositive, push: isPositive, throwPct: isShare, wait: isPositive, flames: isCount, expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })) }),
   spirit: blow({ count: isCount, flames: isCount }),
-  iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, cold: isPositive }),
+  // `sooner` is how many seconds of `wait` go by with everybody who freezes.
+  iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, cold: isPositive, sooner: isPositive }),
   iceArmor: shape({ cold: isPositive, radius: optional(isPositive), pct: optional(isShare) }),
   // How much of the cold bar stays for good, and what that costs in a second.
   frostbite: shape({ stays: isShare, bite: optional(blow({})) }),
@@ -359,7 +360,9 @@ const PASSIVE_FIELDS = {
     saves: optional(shape({ below: isShare, healPct: isShare })),
   }),
   // How much of the bar of everyone near fills when somebody freezes.
-  spreadingFrost: shape({ share: isShare, radius: isPositive, damage: optional(isPositive), wardenDamage: optional(isPositive) }),
+  // The chance that a shard's cold freezes somebody at once, and a champion or boss. For how
+  // long, if not as long as always, and how much colder everyone around them gets.
+  flashFreeze: shape({ chance: isShare, big: isShare, freeze: optional(statusEffect), radius: optional(isPositive), share: optional(isShare) }),
   // How much of a spell comes back, and how much of a Rewind.
   echo: shape({ every: isCount, pct: isPositive, rewindPct: isShare }),
   slowWorld: shape({ pct: isShare, radius: isPositive }),

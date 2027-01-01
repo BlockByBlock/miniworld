@@ -717,14 +717,14 @@ export function createCombat({
     if (isNew && getKit().hero.forms) emit('gripped', { enemy, grip, seconds: enemy.rootTimer });
   }
 
-  // All ice is alike, whether a cold bar was full or not. `spreads` is for a Mage of Frost.
-  function freeze(enemy, effect, { spreads = true } = {}) {
+  // All ice is alike, whether a cold bar was full or not.
+  function freeze(enemy, effect) {
     if (enemy.dead) return;
     const isNew = enemy.frozenTimer <= 0;
     enemy.frozenTimer = Math.max(enemy.frozenTimer, secondsFor(effect, enemy));
     enemy.frozenFor = enemy.frozenTimer;
     emit('enemy-status', { enemy, status: 'frozen' });
-    if (isNew) styles.froze(enemy, { spreads });
+    if (isNew) styles.froze(enemy);
   }
 
   function stun(enemy, effect) {

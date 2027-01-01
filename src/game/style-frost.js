@@ -12,6 +12,8 @@ export const createFrostState = () => ({
   // When the hero looks around again, and when frostbite hurts again.
   frostIn: 0,
   biteIn: BITE_SECONDS,
+  // How many times cold had a chance to freeze somebody at once.
+  flashTries: 0,
   // For how long the dome of ice stands, how long until it may close again, how many blows
   // it had a chance at, and how much it has kept from the hero.
   dome: 0,
@@ -49,34 +51,45 @@ export function createFrostStyles({
   // Whoever has been frozen once never gets quite warm again, for those who know how.
   const warmest = (enemy) => (enemy.wasFrozen ? passives().frostbite?.stays ?? 0 : 0);
 
-  // `share` is how much of the bar it fills. Cold that somebody's ice has spread does not
-  // spread again at once.
-  function fillCold(enemy, share, { spreads = true } = {}) {
+  // `share` is how much of the bar it fills.
+  function fillCold(enemy, share) {
     if (!bar() || enemy.dead || isIced(enemy)) return;
     enemy.coldTimer = bar().holds;
     enemy.cold = Math.min(1, enemy.cold + share);
     if (enemy.cold < 1 - EPSILON) return;
     enemy.freezes += 1;
-    fight.freeze(enemy, bar().freeze, { spreads });
+    fight.freeze(enemy, bar().freeze);
   }
 
-  // As much cold as this many shards.
-  const addCold = (enemy, count) => { if (bar()) fillCold(enemy, count / needOf(enemy)); };
+  // As much cold as this many shards, and now and then as much as it takes.
+  function addCold(enemy, count) {
+    if (!bar() || enemy.dead || isIced(enemy)) return;
+    if (!flashes(enemy, count)) fillCold(enemy, count / needOf(enemy));
+  }
+
+  // The more cold at once, the likelier. It is a gift: the next time takes no more hits than
+  // it would have.
+  function flashes(enemy, count) {
+    const { flashFreeze } = passives();
+    if (!flashFreeze) return false;
+    now().flashTries += 1;
+    if (!comesUp(now().flashTries, (isBig(enemy) ? flashFreeze.big : flashFreeze.chance) * Math.min(1, count))) return false;
+    const { radius = 0, share, freeze = bar().freeze } = flashFreeze;
+    emit('flash-freeze', { enemy, radius });
+    Object.assign(enemy, { cold: 1, coldTimer: bar().holds });
+    fight.freeze(enemy, freeze);
+    if (radius) for (const other of fight.enemiesNear(enemy, radius, enemy)) fillCold(other, share);
+    return true;
+  }
 
   // Somebody has just frozen solid, whoever did it. Ice that comes from elsewhere leaves the
   // bar as it is.
-  function froze(enemy, { spreads }) {
+  function froze(enemy) {
     enemy.wasFrozen = true;
     enemy.brittle = 0;
     enemy.cold = Math.max(warmest(enemy), enemy.cold < 1 - EPSILON ? enemy.cold : 0);
-    const { spreadingFrost } = passives();
-    if (!spreadingFrost || !spreads) return;
-    const near = fight.enemiesNear(enemy, spreadingFrost.radius, enemy);
-    emit('frost-spreads', { enemy, near, radius: spreadingFrost.radius });
-    for (const other of near) {
-      if (spreadingFrost.damage) fight.hit(castOf({ slot: 'attack' }), other, { blow: spreadingFrost, tick: true });
-      fillCold(other, spreadingFrost.share, { spreads: false });
-    }
+    const { iceRing } = passives();
+    if (iceRing) now().ringWait = Math.max(0, now().ringWait - iceRing.sooner);
   }
 
   const coldPart = (enemy) => (enemy.cold > 0 && !isIced(enemy) && bar() ? bar().most * enemy.cold : 0);

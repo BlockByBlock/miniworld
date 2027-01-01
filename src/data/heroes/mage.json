@@ -368,11 +368,11 @@
       "skills": [
         {
           "id": "ring_of_ice", "name": "Ring of Ice", "icon": "ringOfIce", "row": 0,
-          "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after {iceRing.wait} seconds.",
+          "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after {iceRing.wait} seconds, and {iceRing.sooner} seconds sooner with everybody who freezes.",
           "levels": [
             {
               "passives": {
-                "iceRing": { "damage": 20, "wardenDamage": 12, "reach": 3, "radius": 4.5, "wait": 9, "cold": 1 }
+                "iceRing": { "damage": 20, "wardenDamage": 12, "reach": 3, "radius": 4.5, "wait": 9, "cold": 1, "sooner": 2 }
               }
             },
             { "passives": { "iceRing": { "damage": 39, "wardenDamage": 30, "wait": 7, "cold": 2 } } }
@@ -380,12 +380,12 @@
           "versions": [
             {
               "id": "never_alone", "name": "Again and Again",
-              "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after only {iceRing.wait} seconds.",
+              "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after only {iceRing.wait} seconds, and {iceRing.sooner} seconds sooner with everybody who freezes.",
               "levels": [{ "passives": { "iceRing": { "wait": 3.5, "damage": 42, "wardenDamage": 36 } } }]
             },
             {
               "id": "garden_of_ice", "name": "Garden of Ice",
-              "text": "When somebody comes close, huge spikes of ice shoot up around you. They hit everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after {iceRing.wait} seconds.",
+              "text": "When somebody comes close, huge spikes of ice shoot up around you. They hit everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after {iceRing.wait} seconds, and {iceRing.sooner} seconds sooner with everybody who freezes.",
               "levels": [
                 { "passives": { "iceRing": { "damage": 90, "wardenDamage": 54, "radius": 6.5, "cold": 3 } } }
               ]
@@ -433,22 +433,22 @@
           ]
         },
         {
-          "id": "spreading_frost", "name": "Spreading Frost", "icon": "spreadingFrost", "row": 1,
-          "text": "Whoever freezes solid also fills the cold bars of everyone within {spreadingFrost.radius} metres by {spreadingFrost.share%}.",
+          "id": "flash_freeze", "name": "Flash Freeze", "icon": "flashFreeze", "row": 1,
+          "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For champions and bosses it is {flashFreeze.big%}.",
           "levels": [
-            { "passives": { "spreadingFrost": { "share": 0.4, "radius": 4 } } },
-            { "passives": { "spreadingFrost": { "share": 0.5 } } }
+            { "passives": { "flashFreeze": { "chance": 0.05, "big": 0.12 } } },
+            { "passives": { "flashFreeze": { "chance": 0.08, "big": 0.2 } } }
           ],
           "versions": [
             {
-              "id": "far_and_wide", "name": "Far and Wide",
-              "text": "Whoever freezes solid also fills the cold bars of everyone within {spreadingFrost.radius} metres by {spreadingFrost.share%}.",
-              "levels": [{ "passives": { "spreadingFrost": { "radius": 7 } } }]
+              "id": "deep_freeze", "name": "Deep Freeze",
+              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once, for {flashFreeze.freeze.seconds} seconds. For champions and bosses it is {flashFreeze.big%}.",
+              "levels": [{ "passives": { "flashFreeze": { "freeze": { "seconds": 2, "warden": 2 } } } }]
             },
             {
-              "id": "flying_ice", "name": "Flying Ice",
-              "text": "Whoever freezes solid also fills the cold bars of everyone within {spreadingFrost.radius} metres by {spreadingFrost.share%}, and flying ice hits them for {spreadingFrost.damage} damage.",
-              "levels": [{ "passives": { "spreadingFrost": { "damage": 40, "wardenDamage": 24 } } }]
+              "id": "cold_snap", "name": "Cold Snap",
+              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For champions and bosses it is {flashFreeze.big%}. It also fills the cold bars of everyone within {flashFreeze.radius} metres by {flashFreeze.share%}.",
+              "levels": [{ "passives": { "flashFreeze": { "radius": 4, "share": 0.5 } } }]
             }
           ]
         },

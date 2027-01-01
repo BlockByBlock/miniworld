@@ -436,10 +436,11 @@ export function createCombatShow({
       shake(isClean ? 0.2 : 0.14, 1.4);
     },
 
-    'frost-spreads'({ enemy, near, radius }) {
-      if (near.length === 0) return;
-      show.frostSpread(enemy.root.position, near.map(({ root }) => root.position), radius);
+    'flash-freeze'({ enemy, radius }) {
+      show.flashFroze(enemy.root.position, radius);
+      text(enemy.root.position, 'FLASH FREEZE!', '#ffffff', enemy.height + 0.9, 'boss');
       playSfx('glacial-nova');
+      shake(0.14, 1.4);
     },
 
     'ball-lands'({ target, index }) {

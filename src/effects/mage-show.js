@@ -310,14 +310,16 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       if (isClean) shockwave(position, 2.6, 0xd8f4ff, DEEP_ICE, { height: 1.3 });
       flash(body, 0x9be4ff, isClean ? 1.8 : 1);
     },
-    // Ice reaches from whoever froze to everyone near.
-    frostSpread(position, near, radius) {
-      sigil(position, radius, SIGIL.rime, ICE, { reveal: REVEAL.spread, appear: 0.3, life: 1.6, turn: random(0, TAU), grow: 1, additive: 0.4, core: 0xc8ecff, alpha: 0.6 });
-      ring(position, radius, 0x8fdcff, { life: 0.45 });
-      for (const other of near) {
-        streak({ x0: position.x, z0: position.z, x1: other.x, z1: other.z }, 0xaee6ff, { y: 0.3, life: 0.35, width: 0.5 });
-        spikes(other, 4, 0.6, { height: 0.7, width: 0.2, life: 0.6, delay: 0.1 });
-      }
+    // All white for a moment, and then there is ice. `radius` is how far its cold reaches.
+    flashFroze(position, radius) {
+      const body = at(position, 1);
+      flare(body, 6.5, 0xffffff, { tile: TILE.burst, life: 0.26 });
+      burst(body, 1.7, 0xffffff, 0xaee6ff, { life: 0.3, rim: 1, thickness: 0.9, alpha: 0.95 });
+      spikes(position, 7, 1, { height: 2, width: 0.4, life: 0.7, turn: random(0, TAU) });
+      shards(body, 12, { out: 5, up: [3, 7], life: [0.4, 0.8], width: 0.12, height: 0.4, gravity: 12, spin: [6, 16], color: 0xe8f8ff });
+      ring(position, radius || 2.2, 0xe8f8ff, { life: 0.4 });
+      if (radius) sigil(position, radius, SIGIL.rime, ICE, { reveal: REVEAL.spread, appear: 0.3, life: 1.6, turn: random(0, TAU), grow: 1, additive: 0.4, core: 0xc8ecff, alpha: 0.6 });
+      flash(body, 0xffffff, 2.2);
     },
 
     // The ball of ice on its way from one to the next. It gets bigger with every jump.
