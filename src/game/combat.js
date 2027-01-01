@@ -630,7 +630,7 @@ export function createCombat({
     else for (const enemy of [target, ...inArc]) hit(cast, enemy, { scale: lucky?.times ?? 1 });
     for (const enemy of dazed) if (!enemy.dead) stun(enemy, lucky.stun);
     if (ability.tremor) styles.shakeGround(ability.tremor * (1 + inArc.length));
-    if (ability.devourPct) styles.winBack(ability.devourPct, ability.name);
+    if (ability.feastPct) styles.feast(cast);
   }
 
   // How much of their health the hero is missing, from 0 to 1.

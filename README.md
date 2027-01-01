@@ -143,7 +143,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 
 | Hero | Branch | Key `1`, press by press | What it is about |
 | --- | --- | --- | --- |
-| Berserker | Blood | Cut, cut, Devour | Cuts cost health, and the less you have left, the harder you hit. Devour is the way back. Expert. |
+| Berserker | Blood | Cut, cut, Bloodfeast | Cuts cost health, and the less you have left, the harder you hit. Bloodfeast wins back most of it, and every enemy it kills a little more. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
 | Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. It fades when you stop hitting. The jump stuns, lets all of it loose, and leaves cracks that shake twice more. |
 | Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy, and a Parry on key `2`: the sword is up for 0.7 seconds, and whatever lands meanwhile does nothing. Only about a third of what a boss marks on the floor gets through. Until you have parried, key `1` waits. Each good parry heals a little and earns one special blow, which hits harder for every good parry in a row. Good against bosses, slow against crowds. |

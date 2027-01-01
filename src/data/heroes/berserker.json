@@ -54,23 +54,23 @@
       "name": "Blood", "challenge": "expert",
       "style": {
         "name": "Blood",
-        "text": "Cut, cut, Devour. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Devour hits for {moves.devour.damage}, and gives back {moves.devour.devourPct} times the health you spent. The more hurt you are, the harder you hit: up to {rage.pct%} with next to nothing left.",
+        "text": "Cut, cut, Bloodfeast. A cut costs {moves.cut1.costPct%} of your health and hits everyone in front of you for {moves.cut1.damage} damage. Bloodfeast hits for {moves.bloodfeast.damage}, gives back {moves.bloodfeast.feastPct%} of the health you spent, and heals {moves.bloodfeast.mealPct%} for each enemy it kills. The more hurt you are, the harder you hit: up to {rage.pct%} with next to nothing left.",
         "rage": { "pct": 0.8, "fullAt": 0.85 },
         "moves": {
           "cut1": {
-            "at": 1, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 37,
-            "wardenDamage": 28, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+            "at": 1, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 24,
+            "wardenDamage": 15, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
             "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.5
           },
           "cut2": {
-            "at": 2, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 37,
-            "wardenDamage": 28, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
+            "at": 2, "name": "Cut", "kind": "melee", "family": "cut", "icon": "cut", "color": "#ff5a4a", "damage": 24,
+            "wardenDamage": 15, "costPct": 0.035, "cooldown": 0.5, "range": 3.6, "arcDegrees": 150, "windup": 0.17,
             "recovery": 0.45, "sound": "axe", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.5
           },
-          "devour": {
-            "at": 3, "name": "Devour", "kind": "melee", "family": "cut", "icon": "devour", "color": "#ff2f3f", "damage": 61,
-            "wardenDamage": 43, "devourPct": 1.8, "cooldown": 0.75, "range": 4.2, "arcDegrees": 200, "windup": 0.24,
-            "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "bash"
+          "bloodfeast": {
+            "at": 3, "name": "Bloodfeast", "kind": "melee", "family": "cut", "icon": "bloodfeast", "color": "#ff2f3f", "damage": 40,
+            "wardenDamage": 23, "feastPct": 0.8, "mealPct": 0.03, "cooldown": 0.75, "range": 4.2, "arcDegrees": 200,
+            "windup": 0.24, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "bash"
           }
         }
       },
@@ -212,63 +212,60 @@
             {
               "id": "boiling_over", "name": "Boiling Over",
               "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%}. It goes on growing until almost nothing of your health is left.",
-              "levels": [{ "passives": { "lowHealthPowerPct": 2.1 } }]
+              "levels": [{ "passives": { "lowHealthPowerPct": 2.6 } }]
             },
             {
               "id": "scalding", "name": "Scalding",
               "text": "The more hurt you are, the harder you hit, up to {lowHealthPowerPct%} with next to nothing left. Whoever hits you is scalded for {scald.damage} damage.",
-              "levels": [{ "passives": { "lowHealthPowerPct": 1.3, "scald": { "damage": 39, "seconds": 3 } } }]
+              "levels": [{ "passives": { "lowHealthPowerPct": 1.8, "scald": { "damage": 39, "seconds": 3 } } }]
             }
           ]
         },
         {
           "id": "madness", "name": "Madness", "icon": "madness", "row": 2, "onlyWith": [],
-          "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
+          "text": "Every {madness.feasts} Bloodfeasts you go mad: {madness.count} free, lightning-fast cuts that throw you from enemy to enemy and hit everyone around you for {madness.damage} damage each. Meanwhile you take {madness.armorPct%} less damage. Key 1 glows before it.",
           "levels": [
             {
               "style": {
-                "moves": {
-                  "madness": {
-                    "at": 4, "name": "Madness", "kind": "madness", "family": "cut", "icon": "madness", "color": "#ff3b2f",
-                    "radius": 3.6, "lunge": 7, "range": 8, "windup": 0.08, "recovery": 0.2, "clip": "Cheer", "clipSpeed": 3,
-                    "sound": "frenzy", "damage": 5, "wardenDamage": 4, "count": 5, "every": 0.11, "cooldown": 0.5
-                  }
+                "madness": {
+                  "name": "Madness", "kind": "madness", "family": "cut", "icon": "madness", "color": "#ff3b2f", "feasts": 3,
+                  "damage": 10, "wardenDamage": 6, "count": 12, "every": 0.11, "radius": 3.6, "hops": 3, "lunge": 7, "armorPct": 0.4,
+                  "range": 8, "cooldown": 0.5, "windup": 0.08, "recovery": 0.2, "clip": "Cheer", "clipSpeed": 3, "sound": "frenzy"
                 }
               }
             },
-            { "style": { "moves": { "madness": { "damage": 8, "wardenDamage": 5 } } } }
+            { "style": { "madness": { "damage": 12, "wardenDamage": 8 } } }
           ],
           "versions": [
             {
               "id": "raving", "name": "Raving Mad",
-              "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts at everyone around you, for {moves.madness.damage} damage each.",
-              "levels": [{ "style": { "moves": { "madness": { "count": 10, "damage": 14, "wardenDamage": 11 } } } }]
+              "text": "Every {madness.feasts} Bloodfeasts you go mad: {madness.count} free, lightning-fast cuts that throw you from enemy to enemy and hit everyone around you for {madness.damage} damage each. Meanwhile you take {madness.armorPct%} less damage. Key 1 glows before it.",
+              "levels": [{ "style": { "madness": { "count": 14, "damage": 23, "wardenDamage": 12 } } }]
             },
             {
               "id": "blind_fury", "name": "Blind Fury",
-              "text": "After every Devour you lose control: {moves.madness.count} free, lightning-fast cuts for {moves.madness.damage} damage each, and nothing can hurt you until it is over.",
-              "levels": [
-                {
-                  "style": { "moves": { "madness": { "count": 6, "damage": 10, "wardenDamage": 7, "untouchable": true } } }
-                }
-              ]
+              "text": "Every {madness.feasts} Bloodfeasts you go mad: {madness.count} free, lightning-fast cuts that throw you from enemy to enemy and hit everyone around you for {madness.damage} damage each. Nothing can hurt you until it is over. Key 1 glows before it.",
+              "levels": [{ "style": { "madness": { "untouchable": true } } }]
             }
           ]
         },
         {
           "id": "bloodlust", "name": "Bloodlust", "icon": "bloodlust", "row": 2, "improves": ["go_mad", "madness"],
-          "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts. In a crowd, it may never stop.",
-          "levels": [{ "passives": { "bloodlust": { "cuts": 2 } } }, { "passives": { "bloodlust": { "cuts": 3 } } }],
+          "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts and heals {bloodlust.healPct%} of your health. In a crowd, it may never stop.",
+          "levels": [
+            { "passives": { "bloodlust": { "cuts": 3, "healPct": 0.02 } } },
+            { "passives": { "bloodlust": { "healPct": 0.03 } } }
+          ],
           "versions": [
             {
               "id": "insatiable", "name": "Insatiable",
-              "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts. In a crowd, it may never stop.",
-              "levels": [{ "passives": { "bloodlust": { "cuts": 5 } } }]
+              "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts and heals {bloodlust.healPct%} of your health. With Madness, the next Bloodfeast after it drives you mad again.",
+              "levels": [{ "passives": { "bloodlust": { "cuts": 5, "healPct": 0.06, "again": true } } }]
             },
             {
               "id": "hotter", "name": "Hotter and Hotter",
-              "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts, and each cut hits {bloodlust.hotterPct%} harder than the one before.",
-              "levels": [{ "passives": { "bloodlust": { "cuts": 3, "hotterPct": 0.07 } } }]
+              "text": "Every kill while you are mad adds {bloodlust.cuts} more cuts and heals {bloodlust.healPct%} of your health. Each cut hits {bloodlust.hotterPct%} harder than the one before.",
+              "levels": [{ "passives": { "bloodlust": { "healPct": 0.05, "hotterPct": 0.3 } } }]
             }
           ]
         }

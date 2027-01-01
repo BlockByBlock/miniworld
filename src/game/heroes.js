@@ -218,6 +218,8 @@ export function resolveKit(heroes, choice) {
   // On top of somebody, key 1 is another one for a while.
   const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
   if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
+  // Nobody presses a key to go mad.
+  if (style.madness) loaned.madness = { ...plain, ...style.madness, id: 'madness' };
   // A giant does nothing but slam.
   const { slams } = sheet.abilities.skill2 ?? {};
   if (slams) loaned.giantSlam = { ...plain, ...slams, id: 'giantSlam' };

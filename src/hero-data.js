@@ -139,7 +139,12 @@ const ABILITY_FIELDS = {
   // The moves of a style, see styles.js. A family is what other skills call them.
   family: (value) => ['cut', 'axe', 'bash', 'jump', 'shot'].includes(value),
   costPct: isShare,
-  devourPct: isPositive,
+  // How much of the health spent on cuts a blow gives back, and how much each kill with it.
+  feastPct: isShare,
+  mealPct: isShare,
+  // How many of those blows it takes to go mad, and after how many cuts the hero jumps on.
+  feasts: isCount,
+  hops: isCount,
   lunge: isPositive,
   untouchable: isFlag,
   splits: isCount,
@@ -276,6 +281,8 @@ const STYLE_FIELDS = {
   willOfIron: shape({ pct: isPositive, champions: optional(isFlag) }),
   // How much harder the hero hits with next to no health, and how much of it has to be gone.
   rage: shape({ pct: isPositive, fullAt: isShare }),
+  // The free cuts that follow a Bloodfeast now and then. Checked as an ability, with key 1.
+  madness: isRecord,
   // How much more every blow hurts for each Charge.
   charge: shape({ exposedPct: isPositive }),
   // How much of a Paladin's light each enemy they hit gives, and a blow takes. How many
@@ -351,7 +358,8 @@ const PASSIVE_FIELDS = {
   fed: shape({
     every: isCount, pct: isPositive, most: optional(isCount), size: isPositive, biggest: isPositive, hpPct: optional(isPositive),
   }),
-  bloodlust: shape({ cuts: isCount, hotterPct: optional(isPositive) }),
+  // With `again`, the next Bloodfeast after a kill ends in madness.
+  bloodlust: shape({ cuts: isCount, healPct: isShare, hotterPct: optional(isPositive), again: optional(isFlag) }),
   axes: shape({
     damagePct: optional(isPositive),
     reach: optional(isPositive),
@@ -786,6 +794,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkFields(`${kitPath}.style`, kit.style, STYLE_FIELDS, ['name', 'text', 'moves'], errors);
       for (const move of kit.chain) checkAbility(`${kitPath}.style.moves.${move.id}`, move, errors);
       if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
+      if (kit.loaned.madness) checkAbility(`${kitPath}.style.madness`, kit.loaned.madness, errors);
+      if (kit.style.madness && !isCount(kit.style.madness.feasts)) errors.add(`${kitPath}.style.madness.feasts`, 'expected a whole number of Bloodfeasts');
       if (kit.loaned.giantSlam) checkAbility(`${kitPath}.giantSlam`, kit.loaned.giantSlam, errors);
       if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);

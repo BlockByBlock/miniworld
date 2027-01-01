@@ -24,7 +24,7 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
   const bleed = (position, count, yaw, { speed = 5, spread = 1.3 } = {}) => sparks(at(position, 1.05), count, 0xff4a4a, { speed, lift: 3, life: 0.5, size: 0.12, yaw, spread, fade: DARK_BLOOD });
 
   const CHARGES = {
-    devour: (hero, hand, windup) => gather(hand, windup, BLOOD, { count: 10, reach: 1.7 }),
+    bloodfeast: (hero, hand, windup) => gather(hand, windup, BLOOD, { count: 10, reach: 1.7 }),
     goMad: (hero, hand, windup) => gather(at(hero, 1), windup, 0xff4a24, { count: 14, reach: 1.8, tile: TILE.flame }),
     lastThrow: (hero, hand, windup) => gather(hand, windup, 0xffa04a, { count: 14, reach: 1.7, tile: TILE.star }),
     recall: (hero, hand, windup) => gather(hand, windup, EMBER, { count: 8, reach: 1.5, tile: TILE.star }),
@@ -43,7 +43,7 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       bleed(ahead(hero, yaw, 1.4, 0), 10, yaw + side * 0.9);
     },
     // Two rows of teeth snap shut, and everything red comes to the hero.
-    devour({ hero, yaw, ability }) {
+    bloodfeast({ hero, yaw, ability }) {
       const front = ahead(hero, yaw, 1.6, 0);
       for (const [y, turn, vy] of [[2.25, Math.PI, -4.2], [0.25, 0, 4.2]]) {
         sprite({ tile: TILE.crescent, x: front.x, y, z: front.z, vy, drag: 3.4, life: 0.3, size: 3, end: 3.4, turn: turn + Math.PI / 2, color: 0xffd8d0, fade: BLOOD });

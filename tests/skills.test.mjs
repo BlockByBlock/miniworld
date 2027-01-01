@@ -1296,22 +1296,22 @@ test('Berserker: the branch with the most points decides what key 1 does, move b
     return fight.kit.chain.map(({ name }) => name).join(', ');
   };
   assert.equal(chain(), 'Chop, Chop, Heavy Swing');
-  assert.equal(chain('heavy_cuts'), 'Cut, Cut, Devour');
+  assert.equal(chain('heavy_cuts'), 'Cut, Cut, Bloodfeast');
   assert.equal(chain('iron_arm'), 'Throw, Throw, Recall');
   assert.equal(chain('rock_hard'), 'Bash, Bash, Jump');
-  assert.equal(chain('heavy_cuts', 'iron_arm'), 'Cut, Cut, Devour', 'whoever was first, when they are even');
+  assert.equal(chain('heavy_cuts', 'iron_arm'), 'Cut, Cut, Bloodfeast', 'whoever was first, when they are even');
   assert.equal(chain('heavy_cuts', 'iron_arm', 'skull_splitter'), 'Throw, Throw, Recall');
 
   const fight = arena(berserker('heavy_cuts'), [target]);
   const next = () => fight.combat.abilityFor('attack').id;
   swing(fight, target, 2);
-  assert.equal(next(), 'devour');
+  assert.equal(next(), 'bloodfeast');
   fight.pass(CHAIN_SECONDS - 0.5);
-  assert.equal(next(), 'devour', 'it waits for a while');
+  assert.equal(next(), 'bloodfeast', 'it waits for a while');
   fight.pass(1);
   assert.equal(next(), 'cut1', 'and then starts over');
   swing(fight, target, 4);
-  assert.deepEqual(movesOf(fight), ['cut1', 'cut2', 'cut1', 'cut2', 'devour', 'cut1']);
+  assert.deepEqual(movesOf(fight), ['cut1', 'cut2', 'cut1', 'cut2', 'bloodfeast', 'cut1']);
   // Points that go elsewhere do not leave the hero in the middle of nothing.
   swing(fight, target, 1);
   fight.learn('rock_hard');
@@ -1327,15 +1327,27 @@ test('Berserker: a skill of another style sleeps, unless it helps a button of it
   assert.equal(awake.style.name, 'Blood');
 });
 
-test('Berserker, Blood: cuts cost health, and Devour wins back more than that', () => {
+test('Berserker, Blood: cuts cost health, and Bloodfeast wins back most of it, and more for each kill', () => {
   const pack = [tank(0, 2), tank(1, 2), tank(0, -2)];
   const fight = arena(berserker('fed'), pack, { playerHp: 100 });
   swing(fight, pack[0], 2);
   const price = Math.round(fight.state.playerMaxHp * fight.kit.chain[0].costPct);
   assert.equal(fight.state.playerHp, 100 - price * 2);
   assert.deepEqual(pack.map((enemy) => lost(enemy) > 0), [true, true, false], 'everybody in front');
+  const { feastPct, mealPct } = moveOf(fight, 'bloodfeast');
   swing(fight, pack[0], 1);
-  near(fight.state.playerHp, 100 - price * 2 + price * 2 * fight.kit.chain[2].devourPct);
+  near(fight.state.playerHp, 100 - price * 2 + price * 2 * feastPct);
+  assert.ok(feastPct < 1, 'a little is lost each time');
+  // Whoever it kills is worth some more. A cut that kills is not.
+  const meal = (step) => {
+    const weak = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 })];
+    const hungry = arena(berserker('fed'), [...weak, tank(0, 9)], { playerHp: 60 });
+    hungry.state.combat.step = step;
+    swing(hungry, weak[0], 1);
+    return hungry.events.filter(({ type, source }) => type === 'hero-healed' && source === 'Bloodfeast').map(({ amount }) => amount);
+  };
+  assert.deepEqual(meal(2), [1, 1].map(() => Math.round(fight.state.playerMaxHp * mealPct)));
+  assert.deepEqual(meal(0), []);
   // It never takes the last of it.
   const brave = arena(berserker('fed'), pack, { playerHp: 1 });
   swing(brave, pack[0], 2);
@@ -1465,37 +1477,64 @@ test('Berserker, Blood: madness cuts by itself, looks for the next one, and feed
   const open = ['fed', 'fed', 'heavy_cuts', 'heavy_cuts', 'thick_blood', 'go_mad', 'go_mad'];
   const target = tank(0, 2);
   const free = arena(berserker(...open, 'madness'), [target]);
-  assert.deepEqual(free.kit.chain.map(({ kind }) => kind), ['melee', 'melee', 'melee', 'madness']);
-  swing(free, target, 4);
+  const { madness } = free.kit.loaned;
+  assert.deepEqual(free.kit.chain.map(({ id }) => id), ['cut1', 'cut2', 'bloodfeast'], 'nobody presses a key for it');
+  swing(free, target, 3 * (madness.feasts - 1));
   free.pass(2);
-  assert.equal(free.count('mad-cut'), free.kit.chain[3].count);
+  assert.equal(free.count('mad-cut'), 0, 'not every time');
+  swing(free, target, 3);
+  const calmHp = free.state.playerHp;
+  free.combat.hurt('hero', 50);
+  assert.equal(calmHp - free.state.playerHp, Math.round(50 * (1 - madness.armorPct)), 'it takes less meanwhile');
+  free.pass(3);
+  assert.equal(free.count('mad-cut'), madness.count);
+  assert.equal(free.count('lunge'), 0, 'nobody else to jump at');
+  swing(free, target, 3);
+  free.pass(2);
+  assert.equal(free.count('mad-cut'), madness.count, 'and then it takes as many again');
 
+  // From one to the next, and nobody who sleeps is woken up.
+  const around = [tank(0, 2, { awake: true }), tank(4, 0, { awake: true }), tank(-4, 0, { awake: true }), tank(0, -5)];
+  const wild = arena(berserker(...open, 'madness'), around);
+  for (let round = 0; round < madness.feasts; round += 1) swing(wild, around[0], 3);
+  wild.pass(3);
+  assert.deepEqual(new Set(wild.events.filter(({ type }) => type === 'lunge').map(({ target: { id } }) => id)), new Set(around.slice(1, 3).map(({ id }) => id)));
+  // The one it takes is not lost when nobody is left to go mad at.
+  const end = foe(0, 2, { hp: 1 });
+  const over = arena(berserker(...open, 'madness'), [end]);
+  Object.assign(over.state.combat, { step: 2, feasts: madness.feasts - 1 });
+  swing(over, end, 1);
+  assert.deepEqual([over.state.combat.mad, over.state.combat.feasts], [null, madness.feasts]);
+
+  const nextIsMad = { step: 2, feasts: madness.feasts - 1 };
   const safe = arena(berserker(...open, ...three('madness', 'blind_fury')), [target]);
-  swing(safe, target, 4);
+  Object.assign(safe.state.combat, nextIsMad);
+  swing(safe, target, 1);
   safe.pass(0.2);
   const before = safe.state.playerHp;
   safe.combat.hurt('hero', 50);
   assert.equal(safe.state.playerHp, before);
 
   const both = arena(berserker(...open, ...three('madness', 'blind_fury')), [target]);
-  swing(both, target, 4);
+  Object.assign(both.state.combat, nextIsMad);
+  swing(both, target, 1);
   both.use('skill1', target);
   both.combat.hurt('hero', 50);
   assert.equal(both.state.playerHp, both.state.playerMaxHp, 'going mad as well takes nothing away');
-  both.pass(both.kit.chain[3].count * both.kit.abilities.skill1.every + 0.1);
+  both.pass(both.kit.loaned.madness.count * both.kit.abilities.skill1.every + 0.1);
   both.combat.hurt('hero', 50);
   assert.ok(both.state.combat.mad && both.state.playerHp < both.state.playerMaxHp, 'and gives nothing either');
 
-  const wild = arena(berserker(...open, 'go_mad.twenty'), [target]);
-  wild.use('skill1', target);
-  wild.pass(0.2);
-  wild.combat.hurt('hero', 50);
-  const { armorPct } = wild.kit.abilities.skill1;
-  assert.equal(wild.state.playerMaxHp - wild.state.playerHp, Math.round(50 * (1 - armorPct)), 'whoever is out of control takes less');
-  wild.pass(6);
-  const calm = wild.state.playerHp;
-  wild.combat.hurt('hero', 50);
-  assert.ok(!wild.state.combat.mad && calm - wild.state.playerHp > 50 * (1 - armorPct), 'and everything again once it is over');
+  const fury = arena(berserker(...open, 'go_mad.twenty'), [target]);
+  fury.use('skill1', target);
+  fury.pass(0.2);
+  fury.combat.hurt('hero', 50);
+  const { armorPct } = fury.kit.abilities.skill1;
+  assert.equal(fury.state.playerMaxHp - fury.state.playerHp, Math.round(50 * (1 - armorPct)), 'whoever is out of control takes less');
+  fury.pass(6);
+  const calm = fury.state.playerHp;
+  fury.combat.hurt('hero', 50);
+  assert.ok(!fury.state.combat.mad && calm - fury.state.playerHp > 50 * (1 - armorPct), 'and everything again once it is over');
 
   const called = foe(0, 2, { hp: 1, calledBy: 'warden' });
   const hungry = arena(berserker('fed'), [called, tank(0, 9)]);
@@ -1504,9 +1543,21 @@ test('Berserker, Blood: madness cuts by itself, looks for the next one, and feed
 
   const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.2)];
   const lust = arena(berserker(...open, 'bloodlust'), crowd);
+  lust.state.playerHp = 50;
   lust.use('skill1', crowd[0]);
   lust.pass(5);
   assert.equal(lust.count('mad-cut'), lust.kit.abilities.skill1.count + lust.kit.passives.bloodlust.cuts * 2);
+  const fed = lust.events.filter(({ source }) => source === 'Bloodlust').map(({ amount }) => amount);
+  assert.deepEqual(fed, [1, 1].map(() => Math.round(lust.state.playerMaxHp * lust.kit.passives.bloodlust.healPct)));
+  const again = arena(berserker(...open, 'madness', ...three('bloodlust', 'insatiable')), [foe(0, 2, { hp: 1 }), target]);
+  again.use('skill1', target);
+  again.pass(0.2);
+  assert.equal(again.state.combat.feasts, madness.feasts - 1, 'the next Bloodfeast goes to the head again');
+  const fast = arena(berserker(...open, 'faster'), [target]);
+  Object.assign(fast.state.combat, { tempo: 4, tempoTimer: 0.3 });
+  fast.use('skill1', target);
+  fast.pass(1);
+  assert.equal(fast.state.combat.tempo, 4, 'whoever is mad does not slow down');
   assert.equal(block('bloodlust', 'fed', 'fed', 'heavy_cuts', 'heavy_cuts', 'thick_blood', 'thick_blood', 'first_blood'), 'needs-skill');
 });
 

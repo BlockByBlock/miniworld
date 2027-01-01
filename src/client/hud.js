@@ -229,6 +229,9 @@ function showMove(slot, ability) {
   setText(slot.querySelector('small'), ability.short ?? ability.name);
 }
 
+// The next Bloodfeast is the one that ends in madness.
+const isMadNext = () => Boolean(kit.loaned.madness) && !state.combat.mad && state.combat.feasts >= kit.loaned.madness.feasts - 1;
+
 export function updateActionUi() {
   updateParryPicks();
   const inTown = state.mode === 'town';
@@ -252,14 +255,14 @@ export function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0 || state.combat.reward > 0))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0 || state.combat.reward > 0 || isMadNext()))
       || (action === 'interrupt' && state.combat.swordUp > 0)
       || (action === 'extra' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
     // How often the claws have gone in, because every time makes them faster.
-    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'interrupt' && state.combat.swordUp > 0 ? 'UP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'interrupt' && state.combat.swordUp > 0 ? 'UP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : action === 'attack' && isMadNext() ? 'MAD NEXT' : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }

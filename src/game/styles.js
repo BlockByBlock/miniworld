@@ -229,8 +229,8 @@ export function createStyles(host) {
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
     isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
-    killed({ source }, victim) {
-      if (source !== 'companion') berserker.killed(victim);
+    killed({ source, ability }, victim) {
+      if (source !== 'companion') berserker.killed(victim, { ability });
       beastmaster.killed();
       sniper.killed(victim);
       druid.killed(victim);

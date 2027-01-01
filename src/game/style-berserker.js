@@ -1,5 +1,5 @@
-// The Berserker's three ways to fight. Blood owes health until it is won back, and
-// goes mad. Thrower leaves axes where they fell until they are called home. Earthshaker
+// The Berserker's three ways to fight. Blood owes health until most of it is won back, and
+// goes mad now and then. Thrower leaves axes where they fell until they are called home. Earthshaker
 // shakes the ground harder and harder until a jump spends it. styles.js says which move comes next, and
 // combat.js owns the rules of a single blow. No THREE, no DOM.
 
@@ -27,9 +27,12 @@ const GOLDEN_ANGLE = 2.39996;
 export const createBerserkerState = () => ({
   // Health that was spent and not won back yet.
   owed: 0,
-  // Free cuts that follow by themselves: { left, safeLeft, done, next, waited, slot, move, power }.
-  // Nothing hurts the hero during those in `safeLeft`.
+  // Free cuts that follow by themselves: { left, safeLeft, done, next, waited, seen, hopped,
+  // slot, move, power }. Nothing hurts the hero during those in `safeLeft`, and `seen` are
+  // the enemies they have jumped at.
   mad: null,
+  // Bloodfeasts since the last one that ended in madness.
+  feasts: 0,
   // Axes on the floor, those that came home last, and all that were ever thrown.
   axes: [],
   flown: [],
@@ -103,13 +106,26 @@ export function createBerserkerStyles({
     fight.healHero(owed * pct, source);
   }
 
+  // Wins back some of what the cuts have cost. Once in a few times it goes to the head,
+  // and if nobody is there to see it, the next time.
+  function feast({ ability, echo }) {
+    winBack(ability.feastPct, ability.name);
+    const { madness } = getKit().loaned;
+    const combat = now();
+    if (!madness || echo) return;
+    combat.feasts = Math.min(madness.feasts, combat.feasts + 1);
+    if (combat.feasts < madness.feasts || fight.enemiesNear('hero', madness.lunge).length === 0) return;
+    combat.feasts = 0;
+    goMad({ slot: 'attack', move: madness.id, ability: madness, power: 1 });
+  }
+
   // Two kinds of madness at once only last longer.
   function goMad(cast) {
     const combat = now();
-    const { left = 0, safeLeft = 0, armorPct = 0, done = 0 } = combat.mad ?? {};
+    const { left = 0, safeLeft = 0, armorPct = 0, done = 0, seen = [], hopped = 0 } = combat.mad ?? {};
     const { count, untouchable } = cast.ability;
     combat.mad = {
-      left: left + count, safeLeft: safeLeft + (untouchable ? count : 0), armorPct: Math.max(armorPct, cast.ability.armorPct ?? 0), done, next: 0, waited: 0, slot: cast.slot, move: cast.move, power: cast.power,
+      left: left + count, safeLeft: safeLeft + (untouchable ? count : 0), armorPct: Math.max(armorPct, cast.ability.armorPct ?? 0), done, next: 0, waited: 0, seen, hopped, slot: cast.slot, move: cast.move, power: cast.power,
     };
     emit('madness', { ability: cast.ability });
   }
@@ -125,11 +141,31 @@ export function createBerserkerStyles({
     mad.next += LUNGE_SECONDS;
     const [closest] = fight.enemiesNear('hero', ability.lunge);
     if (mad.waited > CALM_SECONDS) calmDown();
-    if (!closest || !now().mad) return;
+    if (closest && now().mad) jumpAt(closest);
+  }
+
+  function jumpAt(target) {
     const from = heroSpot();
-    const { x1, z1 } = lineToward(from, turnToward(from, positionOf(closest)), distanceBetween(from, positionOf(closest)) - LUNGE_STOPS);
-    emit('lunge', { target: closest });
+    const { x1, z1 } = lineToward(from, turnToward(from, positionOf(target)), Math.max(0, distanceBetween(from, positionOf(target)) - LUNGE_STOPS));
+    emit('lunge', { target });
     field.moveHero(x1, z1);
+  }
+
+  // After every few cuts the hero is somewhere else, with whoever they have not been to yet.
+  // Returns whether they have jumped.
+  function hop({ hops, lunge: reach }) {
+    const { mad } = now();
+    if (!hops || mad.done === mad.hopped || mad.done % hops !== 0) return false;
+    mad.hopped = mad.done;
+    // Nobody is woken up for this.
+    const [here, ...others] = fight.enemiesNear('hero', reach).filter(({ awake }) => awake);
+    if (others.length === 0) return false;
+    if (!mad.seen.includes(here.id)) mad.seen.push(here.id);
+    const next = others.find(({ id }) => !mad.seen.includes(id)) ?? others.at(-1);
+    mad.seen.push(next.id);
+    mad.next += LUNGE_SECONDS;
+    jumpAt(next);
+    return true;
   }
 
   function cutAround(cast) {
@@ -140,12 +176,16 @@ export function createBerserkerStyles({
       lunge(ability);
       return;
     }
+    if (hop(ability)) return;
     mad.next += ability.every;
     mad.waited = 0;
     mad.left -= 1;
     mad.safeLeft = Math.max(0, mad.safeLeft - 1);
     mad.done += 1;
     const bonus = (getKit().passives.bloodlust?.hotterPct ?? 0) * (mad.done - 1);
+    // Whoever is mad has not stopped.
+    const { faster } = getKit().passives;
+    if (faster && now().tempo > 0) now().tempoTimer = faster.seconds;
     emit('mad-cut', { ability, target: near[0], index: mad.done });
     for (const enemy of near) fight.hit(cast, enemy, { tick: true, bonus });
     if (ability.healPct) fight.healHero(getState().playerMaxHp * ability.healPct, ability.name, { quiet: true });
@@ -160,14 +200,18 @@ export function createBerserkerStyles({
   }
 
   // A kill, by whatever the hero does.
-  function killed({ calledBy }) {
+  function killed({ calledBy }, { ability } = {}) {
     const { mad } = now();
     const { bloodlust, fed } = getKit().passives;
     if (mad && bloodlust) {
       mad.left += bloodlust.cuts;
       if (isSafe()) mad.safeLeft += bloodlust.cuts;
       emit('bloodlust', { cuts: bloodlust.cuts });
+      fight.healHero(getState().playerMaxHp * bloodlust.healPct, 'Bloodlust');
+      const { madness } = getKit().loaned;
+      if (madness && bloodlust.again) now().feasts = madness.feasts - 1;
     }
+    if (ability?.mealPct) fight.healHero(getState().playerMaxHp * ability.mealPct, ability.name);
     // Whoever was called into the fight does not count.
     if (fed && !calledBy && fight.killCount() > 0 && fight.killCount() % fed.every === 0 && fight.killCount() / fed.every <= (fed.most ?? Infinity)) emit('fed', { times: fedTimes() });
   }
@@ -464,7 +508,7 @@ export function createBerserkerStyles({
 
   // The room is clear: all debts are paid, and the next fight may come.
   function rest() {
-    winBack(1, 'Devour');
+    winBack(1, 'Bloodfeast');
     getReady();
   }
 
@@ -476,12 +520,13 @@ export function createBerserkerStyles({
     if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
     if (!chain.some(({ kind }) => kind === 'jump')) combat.tremor = 0;
     if (!style.landed) combat.landedTimer = 0;
-    if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
+    if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Bloodfeast');
+    if (!getKit().loaned.madness) combat.feasts = 0;
     // In the middle of a fight nobody gets a second head start.
     if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
   }
 
   return {
-    EVENTS, MOVES, armorPct, bonusFor, forget, shakeGround, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick, winBack,
+    EVENTS, MOVES, armorPct, bonusFor, feast, forget, shakeGround, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick,
   };
 }

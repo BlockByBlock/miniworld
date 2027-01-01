@@ -261,6 +261,13 @@ export function createDuelist(notices) {
   };
 }
 
+// How little health somebody has left before they press key 4. A heal must not go to waste,
+// whoever hits harder the more hurt they are keeps it for later, and the others press it soon.
+function extraBelow({ abilities: { extra }, style }) {
+  if (extra?.kind === 'heal') return 0.65;
+  return style.rage ? 0.5 : 0.8;
+}
+
 // Drinks one draft if the hero has less than this share of their health.
 function drinkBelow(core, share) {
   const { player } = core.describeFight();
@@ -348,8 +355,7 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
     if (pick) core.pickUse(pick.use);
     const isUsed = (prey ? ['attack'] : [
       pick?.caster && 'attack',
-      // A heal must not go to waste, and everything else works from the start.
-      health < (kit.abilities.extra?.kind === 'heal' ? 0.65 : 0.8) && 'extra',
+      health < extraBelow(kit) && 'extra',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
       !isDuelist && 'interrupt', 'attack',
     ]).some((slot, index) => {
