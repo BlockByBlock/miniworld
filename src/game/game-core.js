@@ -1115,7 +1115,7 @@ export function createGameCore({
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { aimId, animal, prey, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
+      effects: { aimId, animal, prey, comingKind: combat.abilityFor('attack').kind, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
       parryWait: state.actionCooldowns.interrupt,
       swings: foes.swings(),
       threats: foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss })),

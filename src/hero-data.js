@@ -176,9 +176,7 @@ const ABILITY_FIELDS = {
   alone: blow({ cold: isPositive }),
   // How many seconds more a Rewind remembers after each one in a fight, and at most.
   learns: shape({ seconds: isPositive, most: isPositive }),
-  // Casting faster for a while, and how many times all of it happens again.
   hastePct: isPositive,
-  repeats: isCount,
   // How big a wolf grows, or all of them.
   size: isPositive,
   wholePack: isFlag,
@@ -232,7 +230,7 @@ const KIND_NEEDS = {
   spear: ['damage', 'wardenDamage', 'projectile', 'vsIce'],
   chainFrost: ['damage', 'wardenDamage', 'projectile', 'jumps', 'jumpRadius', 'harderPct', 'every', 'cold', 'alone'],
   rewind: ['damage', 'wardenDamage', 'seconds'],
-  forward: ['seconds', 'hastePct', 'repeats'],
+  tomorrow: ['seconds', 'radius'],
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
@@ -346,9 +344,11 @@ const PASSIVE_FIELDS = {
   // How much of a spell comes back, and how much of a Rewind.
   echo: shape({ every: isCount, pct: isPositive, rewindPct: isShare }),
   slowWorld: shape({ pct: isShare, radius: isPositive }),
+  // What every Rewind brings besides: waits that are over sooner, and a past self that throws
+  // along, so much weaker.
   borrowed: shape({ seconds: isPositive, healPct: optional(isShare) }),
   stolen: shape({ pct: isPositive, most: isCount, radius: isPositive, boss: optional(isCount), powerPct: optional(isPositive) }),
-  tryAgain: shape({ times: isCount, least: isShare, still: optional(statusEffect) }),
+  secondSelf: shape({ kind: isText, seconds: isPositive, pct: isShare }),
   // What turning back time does besides.
   rewind: shape({
     moreSeconds: optional(isPositive), harderPct: optional(isPositive), undoPct: optional(isShare), healPct: optional(isShare),
@@ -806,8 +806,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const id of ['shieldSlam', 'spellBreaker']) if (kit.loaned[id]) checkAbility(`${kitPath}.${id}`, kit.loaned[id], errors);
       if (![...kit.form ? kit.chain : [], kit.loaned.spellBreaker ?? kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
-      const { reinforcement } = kit.passives;
+      const { reinforcement, secondSelf } = kit.passives;
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
+      if (secondSelf && kit.companions[secondSelf.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.secondSelf`, 'has to call a decoy');
       const { twin, companion } = kit.style;
       if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
       if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');

@@ -18,10 +18,10 @@ function lessonsOf(hero) {
   if (animals.length > 0) {
     return { entries: animals.map(({ body }) => body), uses: animals.flatMap(({ body, key }) => [key, '1', '2'].map((pressed) => ({ key: pressed, body }))) };
   }
-  return {
-    entries: hero.tree.flatMap(({ skills }) => pathTo(hero, skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))).id)),
-    uses: NEW_SLOTS.map((slot) => ({ slot })),
-  };
+  // The first branch leads, so the one with a key that sleeps in any other way to fight is first.
+  const taught = hero.tree.map(({ skills }) => skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))))
+    .sort((first, second) => (second.onlyWith ? 1 : 0) - (first.onlyWith ? 1 : 0));
+  return { entries: taught.flatMap(({ id }) => pathTo(hero, id)), uses: taught.map((skill) => ({ slot: newSlotOf(skill) })) };
 }
 
 describe('new skills', { concurrency: PAGES_AT_ONCE }, () => {

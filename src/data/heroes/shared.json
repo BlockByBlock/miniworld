@@ -67,6 +67,14 @@
         "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "2H_Ranged_Shoot", "hit": "Hit_A",
         "death": "Death_A"
       }
+    },
+    "pastSelf": {
+      "name": "Past Self", "role": "decoy", "description": "You, a moment ago. Throws what you throw, and draws the blows.",
+      "assetKey": "mage", "holds": "staff", "height": 1.95, "color": "#b48cff", "tint": "#b9a2e6", "maxHp": 18, "taunts": 3, "visits": true,
+      "clips": {
+        "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "Spellcast_Shoot", "hit": "Hit_A",
+        "death": "Death_A"
+      }
     }
   }
 }

@@ -475,16 +475,30 @@ export function createCombatShow({
       shake(0.14, 1.3);
     },
 
-    forward({ ability }) {
-      shout(`${ability.name.toUpperCase()}!`, '#e4d2ff', 0.7, 'boss');
+    'jumps-ahead'({ ability, target, seconds }) {
+      show.jumpedAhead(at(), target.root.position, ability.radius, seconds);
+      shake(0.1, 1);
     },
 
-    'time-jumped'() {
-      magic.turnBack(at(), REWIND_CLOCK * 1.3);
-      show.timeJumped(at());
-      shout('THAT DID NOT HAPPEN', '#e4d2ff', 0.9, 'boss');
-      playSfx('time-jump');
+    'from-ahead'({ enemies, index }) {
+      show.fromAhead(enemies.map(({ root }) => root.position), index);
+      if (index % 2 === 0) playSfx('pulse-impact');
+    },
+
+    'is-ahead'({ ability }) {
+      show.arrivedAhead(at());
+      shout(`${ability.seconds} SECONDS LATER`, '#e4d2ff', 0.9, 'boss');
+      playSfx('seconds-later');
       shake(0.24, 2);
+    },
+
+    'self-stands'({ companion: { actor } }) {
+      show.selfStood(actor.root.position);
+    },
+
+    'self-throws'({ companion: { actor, definition }, target }) {
+      actor.play([definition.clips.attack], { once: true, force: true, speed: 2.9 });
+      show.selfThrew(actor.root.position, target.root.position);
     },
 
     // --- the hunt of a Beastmaster, see style-beastmaster.js ---

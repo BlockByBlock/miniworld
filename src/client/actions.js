@@ -54,7 +54,7 @@ export function aimFor(slot) {
 
 // What a spell sounds like while it gathers strength.
 const CAST_SOUNDS = {
-  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', chainFrost: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', chainFrost: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', tomorrow: 'pulse',
 };
 const EARLY_PRESS_SECONDS = 0.45;
 
@@ -117,6 +117,9 @@ export function useAction(slot, aimed = aimFor(slot)) {
       return;
     case 'nobody-here':
       setToast(`Save ${ability.name} until there is somebody to use it on.`, 1400);
+      return;
+    case 'no-tomorrow':
+      setToast(`There is no ${ability.name} while time stands still.`, 1400);
       return;
     case 'under-way':
       return;

@@ -63,7 +63,6 @@ function updateLastingEffects(delta) {
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.swordUp > 0) spellShow.swordIsUp(position, player.root.rotation.y, effect.turned);
   if (effect.mad) spellShow.mad(position);
-  if (effect.forward > 0) spellShow.racing(position);
   if (effect.plates) spellShow.regrowing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
@@ -209,7 +208,7 @@ export function updateAbilityVisuals(delta) {
   knightProps.update(delta, player.root);
   chargeShield(player, combat.filledShield(), state.elapsed);
   mageProps.update(delta, player.root, foesShown(), {
-    spirits: kit.passives.spirit?.count ?? 0, isRacing: state.combat.forward > 0,
+    spirits: kit.passives.spirit?.count ?? 0, isAhead: state.combat.ahead !== null,
   });
   snowDome.update(delta, state.combat.dome, player.root.position);
   huntProps.update(delta, player.root, {

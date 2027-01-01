@@ -595,16 +595,16 @@
           "pulse1": {
             "at": 1, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 13, "wardenDamage": 8
+            "damage": 8, "wardenDamage": 6
           },
           "pulse2": {
             "at": 2, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 13, "wardenDamage": 8
+            "damage": 8, "wardenDamage": 6
           },
           "rewind": {
-            "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 19,
-            "wardenDamage": 11, "seconds": 1.5, "learns": { "seconds": 0.5, "most": 4 }, "cooldown": 0.75, "range": 9,
+            "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 9,
+            "wardenDamage": 7, "seconds": 1.5, "learns": { "seconds": 0.5, "most": 2 }, "cooldown": 0.75, "range": 9,
             "windup": 0.28, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
           }
         }
@@ -635,7 +635,7 @@
           ]
         },
         {
-          "id": "undo", "name": "Undo", "icon": "undo", "row": 0, "onlyWith": ["fast_forward"],
+          "id": "undo", "name": "Undo", "icon": "undo", "row": 0, "onlyWith": [],
           "text": "Rewind also gives you back {rewind.undoPct%} of the health you lost in the last few seconds.",
           "levels": [{ "passives": { "rewind": { "undoPct": 0.1 } } }, { "passives": { "rewind": { "undoPct": 0.15 } } }],
           "versions": [
@@ -672,7 +672,7 @@
           ]
         },
         {
-          "id": "stand_still", "name": "Stand Still", "icon": "standStill", "row": 1, "onlyWith": ["fast_forward"],
+          "id": "stand_still", "name": "Stand Still", "icon": "standStill", "row": 1, "onlyWith": [],
           "text": "After every Rewind, everyone in the room stands still for {rewind.still.seconds} seconds.",
           "levels": [
             { "passives": { "rewind": { "still": { "seconds": 0.3, "warden": 0.1 } } } },
@@ -698,52 +698,52 @@
           ]
         },
         {
-          "id": "fast_forward", "name": "Fast Forward", "icon": "fastForward", "row": 1,
-          "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once. Ready again after {skill3.cooldown} seconds.",
+          "id": "tomorrow", "name": "Tomorrow", "icon": "tomorrow", "row": 1, "onlyWith": [],
+          "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on your enemy and everyone within {skill3.radius} metres of it, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, such as burns, are {skill3.seconds} seconds further, too. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
-                  "name": "Fast Forward", "short": "Forward", "kind": "forward", "icon": "fastForward", "color": "#d9b8ff",
-                  "seconds": 4.2, "hastePct": 2, "repeats": 1, "cooldown": 29, "range": 0, "windup": 0.14, "recovery": 0.25,
-                  "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "fast-forward"
+                  "name": "Tomorrow", "kind": "tomorrow", "icon": "tomorrow", "color": "#d9b8ff",
+                  "seconds": 4, "radius": 3, "cooldown": 50, "range": 9, "windup": 0.2, "recovery": 0.6,
+                  "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "tomorrow"
                 }
               }
             },
-            { "abilities": { "skill3": { "seconds": 5.1, "cooldown": 23 } } }
+            { "abilities": { "skill3": { "cooldown": 45 } } }
           ],
           "versions": [
             {
-              "id": "longer_day", "name": "Longer Day",
-              "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once.",
-              "levels": [{ "abilities": { "skill3": { "seconds": 8 } } }]
+              "id": "day_after", "name": "The Day After",
+              "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on your enemy and everyone within {skill3.radius} metres of it, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, such as burns, are {skill3.seconds} seconds further, too.",
+              "levels": [{ "abilities": { "skill3": { "seconds": 6 } } }]
             },
             {
-              "id": "double_time", "name": "Double Time",
-              "text": "For {skill3.seconds} seconds you cast three times as fast. At the end, a Rewind repeats all of it at once, {skill3.repeats|once|twice} over.",
-              "levels": [{ "abilities": { "skill3": { "repeats": 2, "cooldown": 20 } } }]
+              "id": "everyones_tomorrow", "name": "Everyone's Tomorrow",
+              "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on everyone in the room, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, such as burns, are {skill3.seconds} seconds further, too.",
+              "levels": [{ "abilities": { "skill3": { "radius": 40 } } }]
             }
           ]
         },
         {
-          "id": "borrowed_time", "name": "Borrowed Time", "icon": "borrowedTime", "row": 1,
-          "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
-          "levels": [{ "passives": { "borrowed": { "seconds": 0.6 } } }, { "passives": { "borrowed": { "seconds": 0.9 } } }],
+          "id": "borrowed_time", "name": "Borrowed Time", "icon": "borrowedTime", "row": 1, "onlyWith": [],
+          "text": "Every Rewind makes all your other keys ready {borrowed.seconds} seconds sooner.",
+          "levels": [{ "passives": { "borrowed": { "seconds": 1.5 } } }, { "passives": { "borrowed": { "seconds": 2 } } }],
           "versions": [
             {
               "id": "never_wait", "name": "Never Wait",
-              "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner.",
-              "levels": [{ "passives": { "borrowed": { "seconds": 2 } } }]
+              "text": "Every Rewind makes all your other keys ready {borrowed.seconds} seconds sooner.",
+              "levels": [{ "passives": { "borrowed": { "seconds": 3 } } }]
             },
             {
               "id": "stolen_years", "name": "Their Best Years",
-              "text": "Every enemy that falls makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
-              "levels": [{ "passives": { "borrowed": { "seconds": 1, "healPct": 0.03 } } }]
+              "text": "Every Rewind makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
+              "levels": [{ "passives": { "borrowed": { "seconds": 2.3, "healPct": 0.02 } } }]
             }
           ]
         },
         {
-          "id": "long_memory", "name": "Long Memory", "icon": "longMemory", "row": 2, "onlyWith": ["fast_forward"],
+          "id": "long_memory", "name": "Long Memory", "icon": "longMemory", "row": 2, "onlyWith": [],
           "text": "Rewind remembers {rewind.moreSeconds} seconds more, so it repeats that much more.",
           "levels": [{ "passives": { "rewind": { "moreSeconds": 2 } } }, { "passives": { "rewind": { "moreSeconds": 3.5 } } }],
           "versions": [
@@ -780,22 +780,27 @@
           ]
         },
         {
-          "id": "try_again", "name": "Try Again", "icon": "tryAgain", "row": 2,
-          "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. Once in every fight.",
+          "id": "second_self", "name": "Second Self", "icon": "secondSelf", "row": 2, "onlyWith": [],
+          "text": "Every Rewind leaves your past self beside you for {secondSelf.seconds} seconds. It repeats your bolts of key 1 at {secondSelf.pct%} of their strength, and enemies within {pastSelf.taunts} metres of it, even bosses, attack it instead of you.",
           "levels": [
-            { "passives": { "tryAgain": { "times": 1, "least": 0.13 } } },
-            { "passives": { "tryAgain": { "least": 0.2 } } }
+            {
+              "companions": ["pastSelf"], "companionStats": { "pastSelf": { "taunts": 3 } },
+              "passives": { "secondSelf": { "kind": "pastSelf", "seconds": 5, "pct": 0.3 } }
+            },
+            { "passives": { "secondSelf": { "pct": 0.4 } } }
           ],
           "versions": [
             {
-              "id": "and_again", "name": "And Again",
-              "text": "When a blow would kill you, time jumps back, and you have the health you had five seconds ago, but at least {tryAgain.least%}. {tryAgain.times|Once|Twice|Three times} in every fight.",
-              "levels": [{ "passives": { "tryAgain": { "times": 2, "least": 0.25 } } }]
+              "id": "like_new", "name": "As Good as Now",
+              "text": "Every Rewind leaves your past self beside you for {secondSelf.seconds} seconds. It repeats your bolts of key 1 at {secondSelf.pct%} of their strength, and enemies within {pastSelf.taunts} metres of it, even bosses, attack it instead of you.",
+              "levels": [{ "passives": { "secondSelf": { "pct": 0.75 } } }]
             },
             {
-              "id": "from_the_start", "name": "From the Start",
-              "text": "When a blow would kill you, time jumps back, and you have at least {tryAgain.least%} of your health again. Everyone else in the room stands still for {tryAgain.still.seconds} seconds. Once in every fight.",
-              "levels": [{ "passives": { "tryAgain": { "least": 0.5, "still": { "seconds": 1, "warden": 0.4 } } } }]
+              "id": "look_there", "name": "Look Over There",
+              "text": "Every Rewind leaves your past self beside you for {secondSelf.seconds} seconds. It repeats your bolts of key 1 at {secondSelf.pct%} of their strength. Enemies within {pastSelf.taunts} metres of it, even bosses, attack it instead of you, and it has {pastSelf.maxHpPct%} more health.",
+              "levels": [
+                { "passives": { "secondSelf": { "seconds": 7 } }, "companionStats": { "pastSelf": { "maxHpPct": 1, "taunts": 6 } } }
+              ]
             }
           ]
         }
