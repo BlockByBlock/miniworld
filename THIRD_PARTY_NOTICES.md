@@ -34,7 +34,7 @@ other heroes. Two recolored copies of the rogue's picture,
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
 `public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`,
-`public/assets/items/`, and `public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
+`public/assets/items/`, `public/assets/mercenary/`, and `public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
 (`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
 key art also started from pictures of the hero and animal models above, so
 their characters resemble those that Kay Lousberg and Quaternius designed and
