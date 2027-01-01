@@ -193,6 +193,16 @@ test('a run remembers at which level an egg hatched', () => {
   assert.equal(heroChoiceFromCheckpoint({ ...save, hatchedAt: undefined, ultimateId: 'trex' }, WORLD_DATA).ultimateId, 'trex');
 });
 
+test('a Druid who had grown a thick skin, or was evergreen, has the points back', () => {
+  const save = { ...sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' }), learned: ['quick_change', 'thick_skinned', 'thick_skinned', 'thick_skinned.second_hide', 'parting_roots'] };
+  assert.equal(hasLostSkills(save, WORLD_DATA), true);
+  assert.deepEqual(heroChoiceFromCheckpoint(save, WORLD_DATA).learned, ['quick_change', 'parting_roots']);
+  const deep = ['quick_change', 'quick_change', 'parting_roots', 'parting_roots', 'held_tight', 'held_tight', 'in_bloom'];
+  const evergreen = { ...save, learned: [...deep, 'evergreen', 'evergreen', 'evergreen.old_growth'] };
+  assert.equal(hasLostSkills(evergreen, WORLD_DATA), true);
+  assert.deepEqual(heroChoiceFromCheckpoint(evergreen, WORLD_DATA).learned, deep);
+});
+
 test('a run with skills of the Stormhawk goes on, and has their points back', () => {
   const storage = memoryStorage();
   const flock = ['hungry_hawk', 'hungry_hawk', 'hungry_hawk.shared_catch', 'marked_prey', 'thunder', 'thunder', 'great_tornado'];

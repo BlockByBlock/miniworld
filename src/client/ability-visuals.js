@@ -45,11 +45,6 @@ function foesShown() {
 const LASTING_EFFECT_SECONDS = 0.05;
 let lastingEffectTimer = 0;
 
-// An ultimate can make a giant of anybody, and some grow with every kill.
-// Small for a moment, whenever a Druid is only a sprout.
-const SPROUT_SIZE = 0.3;
-const sizeOfHero = () => combat.size() * (state.combat.sprout ? SPROUT_SIZE : 1);
-
 // Effects that last as long as a buff or a status, topped up 20 times a second.
 
 function updateLastingEffects(delta) {
@@ -66,6 +61,7 @@ function updateLastingEffects(delta) {
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (effect.plates) spellShow.regrowing(position);
+  if (effect.wildTimer > 0) spellShow.stillWild(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
@@ -73,6 +69,7 @@ function updateLastingEffects(delta) {
     else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
     if (companion.definition.freeze) spellShow.iceCold(root.position);
+    if (companion.definition.grows) spellShow.treeStands(root.position);
   }
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
@@ -205,7 +202,8 @@ export function updateAbilityVisuals(delta) {
   updateHop(delta);
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta, state.combat.ultimate?.middle);
-  growToward(player.root, sizeOfHero(), delta);
+  // An ultimate can make a giant of anybody, and some grow with every kill.
+  growToward(player.root, combat.size(), delta);
   berserkerProps.update(delta, player.root.position);
   knightProps.update(delta, player.root);
   chargeShield(player, combat.filledShield(), state.elapsed);

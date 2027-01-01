@@ -6,9 +6,10 @@
 //   back to two feet to plant it, unless that is dangerous right now, and fights in it.
 // - Every body has a health of its own. So a worn one is left for a better one, and a draft
 //   is for when there is none, or for the last moment.
-// - Nature is made for changing: roots for whoever leaves two feet, a thick skin for whoever
-//   comes back. So it is human while there is a grove to stand in or to plant, and an animal
-//   while the next one grows. The other two paths are animals, and human only for the grove.
+// - Nature is made for changing: roots for whoever leaves two feet, an animal that strikes
+//   along for whoever comes back. So it is human while there is a grove to stand in or to
+//   plant, and an animal while the next one grows. The other two paths are animals, and human
+//   only for the grove, and for as long as they are still wild.
 import { isInside } from '../../src/game/foes.js';
 import { formsOpen } from '../../src/game/skill-tree.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -45,7 +46,9 @@ export function playDruid(core, { branches = [0] } = {}) {
     const isGroveReady = (animal === null ? player.cooldowns.extra : resting.human?.extra ?? 0) <= 0;
     // The ancient animal for a crowd or somebody big, and else the first one, as fight() does it.
     const animals = formsOpen(druid, hero.learned).filter(({ lasts }) => !lasts || (isWorthIt && ancientWait <= 0)).map(({ body }) => body).reverse();
-    const isHumansTurn = isHumanAtHeart && (isInGrove || isGroveReady);
+    // Whoever can be wild again does not wait in the grove, unless the human still needs it.
+    const staysHuman = isInGrove && (shareOf(null) < HURT || !hero.learned.includes('still_wild'));
+    const isHumansTurn = effects.wildTimer > 0 || (isHumanAtHeart && (staysHuman || isGroveReady));
     return {
       animal, shareOf, isInGrove, isGroveReady,
       canChange: changeWait <= 0 && !effects.ultimate && !effects.prey && !effects.rampage && !effects.ram,

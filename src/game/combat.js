@@ -70,7 +70,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
-  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
+  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'treeWait', 'challengeWait',
 ];
 
 export function createCombatState() {
@@ -214,10 +214,6 @@ export function createCombat({
       killCount: fallenSoFar,
       callBeast,
       raiseBeasts,
-      toTwoFeet: () => {
-        setAnimal(null);
-        emit('changed-form', { form: null, isOver: true });
-      },
       healBeasts,
     },
   });
@@ -316,7 +312,6 @@ export function createCombat({
     const state = getState();
     const ability = abilityFor(slot);
     if (!ability) return 'not-learned';
-    if (styles.isSprout()) return 'under-way';
     if (slot === 'signature' && !state.signatureUnlocked && !getKit().form) return 'locked';
     if (ability.kind === 'ultimate') return ultimate.blockReason();
     if (slot === 'attack' && styles.isBusy()) return 'under-way';
@@ -876,7 +871,6 @@ export function createCombat({
     styles.rest();
     revive();
     restAnimals();
-    state.combat.regrown = false;
     state.combat.shellWait = 0;
     emit('room-cleared', { signatureEarned: earned, last });
     syncLevel();
@@ -1181,7 +1175,6 @@ export function createCombat({
       // The shape some ultimates give the hero cannot fall.
       if (state.playerHp <= 0 && ultimate.form()) state.playerHp = 1;
       if (state.playerHp <= 0 && combat.animal) animalFalls();
-      if (state.playerHp <= 0) styles.growBack();
       styles.hurtBy(amount, { ...info, whole });
       if (state.playerHp > 0) blowAway(amount / state.playerMaxHp);
     }
@@ -1484,7 +1477,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, tree: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }
