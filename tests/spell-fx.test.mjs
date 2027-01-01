@@ -67,7 +67,7 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
 
 test('every ability has an effect of its own when it goes off, whatever version it is', () => {
   for (const { name, choice } of WAYS) {
-    for (const slot of ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3']) {
+    for (const slot of ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4']) {
       const enemies = [foe(0, 3, { hp: 9e4, maxHp: 9e4 }), foe(1.5, 4, { hp: 9e4, maxHp: 9e4 })];
       const fight = arena(choice, enemies);
       const ability = fight.kit.abilities[slot];
@@ -128,14 +128,15 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         // Whoever can become an animal does so in the end.
         const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
         if (animal) learned.push(animal);
-        const { combat, events, hero, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
+        const fight = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
+        const { combat, events, hero, pass, state, use } = fight;
         const { drawn, show } = stage();
         const body = { height: 1.8, face() {}, play() {} };
         embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
         const drawing = createCombatShow({
-          show, arms: props, light: props, magic: props, hunt: props, sea: props,
+          show, arms: props, light: props, magic: props, dome: props, hunt: props, sea: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
           playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
           grown: () => state.companions.filter(combat.isAlpha),
@@ -145,7 +146,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         let read = 0;
         for (let step = 0; step < 90; step += 1) {
           const target = enemies.find(({ dead }) => !dead);
-          if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
+          if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'skill4', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) use('extra', target);
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });
@@ -158,7 +159,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           }
           if (step === 60 && animal) assert.equal(combat.changeForm(animal), null);
           pass(0.25);
-          for (const companion of state.companions) embody(companion);
+          for (const companion of state.companions) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
           for (; read < events.length; read += 1) {
             const { type, ...details } = events[read];
             if (!drawing[type]) continue;

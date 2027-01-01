@@ -127,6 +127,13 @@ export function worthUsing(ability, distance) {
   return distance <= (range || (damage && radius) || 9);
 }
 
+// A Rewind repeats all of a jump ahead that came right before it, so that is when to jump.
+const isTooEarly = ({ abilities }, slot, { comingKind }) => abilities[slot].kind === 'tomorrow' && comingKind !== 'rewind';
+
+// Who borrows time has a Frostbolt ready again while the last one still holds.
+const isStillHeld = ({ passives }, { frozenTimer, stunTimer }) => (
+  passives.borrowed !== undefined && Math.max(frozenTimer, stunTimer) > 0.5);
+
 // The next skill to learn or to raise, filling the branches in the given order, or
 // null when everything is learned or the points have to be saved up for it. Within
 // a branch, whatever is open rises together. `version` says which of the two each
@@ -356,8 +363,8 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
     const isUsed = (prey ? ['attack'] : [
       pick?.caster && 'attack',
       health < extraBelow(kit) && 'extra',
-      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
-      !isDuelist && 'interrupt', 'attack',
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'skill4'].filter((name) => worthUsing(kit.abilities[name], distance) && !isTooEarly(kit, name, view.effects)),
+      !isDuelist && !isStillHeld(kit, foes[0]) && 'interrupt', 'attack',
     ]).some((slot, index) => {
       if (!slot) return false;
       const outcome = core.useAction(slot, (index === 0 && pick?.caster ? pick.caster : foes[0]).id);

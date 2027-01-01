@@ -9,13 +9,13 @@ import {
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, the one thing more that
-// some do, and what a run gives them. The last four are empty until the hero learns a
-// skill for them.
+// some do, and what a run gives them. What is learned is empty until then, and only the
+// Mage has more than three of those.
 export const ABILITY_SLOTS = Object.freeze([
-  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'ultimate',
+  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate',
 ]);
 // What a hero learns for a key of its own. These have no key until then, see keysOf().
-export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3']);
+export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3', 'skill4']);
 // The keys that are the same for every hero.
 export const SLOT_KEYS = Object.freeze({ attack: '1', interrupt: '2', signature: '3', ultimate: 'R' });
 const FIRST_FREE_KEY = 4;
@@ -52,7 +52,7 @@ export const newSlotOf = ({ levels }) => ABILITY_SLOTS.find((slot) => levels[0].
 // what everybody has. Whatever was learned first is on the first key after that, and what
 // nobody has learned yet follows.
 export function keysOf(hero, learned) {
-  const taught = learned.map((entry) => findSkill(hero, entry)).map((skill) => skill && newSlotOf(skill));
+  const taught = learned.map((entry) => findSkill(hero, entry)).map((skill) => skill && !isAsleep(hero, learned, skill) && newSlotOf(skill));
   const inTurn = [...new Set([...taught.filter((slot) => LEARNED_SLOTS.includes(slot)), ...LEARNED_SLOTS])];
   const free = [...hero.abilities.extra ? ['extra'] : [], ...inTurn];
   return { ...SLOT_KEYS, ...Object.fromEntries(free.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
@@ -85,8 +85,8 @@ export function fillText(text, source) {
     const holder = keys.slice(0, -1).reduce((part, key) => part?.[key], source);
     let value = holder?.[keys.at(-1)];
     if (typeof value !== 'number') return blank;
-    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (perSecond) value /= holder.every;
+    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (percent) value = (percent === '-%' ? 1 - value : value) * 100;
     else if (['damage', 'wardenDamage'].includes(keys.at(-1))) return String(Math.round(value));
     const places = value < 1 ? 100 : 10;
@@ -123,8 +123,8 @@ export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, 
 // What an animal can do without a key, in words.
 export const traitText = ({ text, passives }) => fillText(text, passives);
 
-// The perfect blow, turning back time, and the big bolt.
-const LOANED = ['perfect', 'rewind', 'pierce'];
+// The perfect blow and the big bolt.
+const LOANED = ['perfect', 'pierce'];
 
 // Key 1 as a chain of different moves, each a whole ability of its own. They come in
 // the order of `at`, so a skill can put a new one between two others.
@@ -158,9 +158,9 @@ export function resolveKit(heroes, choice) {
       return { skill, slot: newSlotOf(skill), effects: effectsOf(skill, reached, version), text: textOf(skill, reached, version) };
     });
   // A new ability takes the place of whatever was on its key, before any other
-  // skill changes it.
+  // skill changes it. One that sleeps leaves the key empty.
   const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : { ...hero.abilities };
-  for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
+  for (const { skill, slot, effects: [first] } of known) if (slot && !form && !isAsleep(hero, learned, skill)) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
   if (great) abilities.ultimate = great;
@@ -182,8 +182,10 @@ export function resolveKit(heroes, choice) {
     }
   }
   sheet = grow(sheet, growth.damage);
-  const words = flatten(sheet);
   const { style } = sheet;
+  // How cold works is the same for every Mage, whatever way they fight in.
+  const coldBar = style.coldBar ?? hero.tree.find((entry) => entry.style.coldBar)?.style.coldBar ?? null;
+  const words = { ...flatten(sheet), coldBar };
   // A way to fight can have something else on key 2. What was there is lent to key 1, see below.
   const { interrupt: bash } = sheet.abilities;
   const instead = form ? null : style.instead;
@@ -263,6 +265,7 @@ export function resolveKit(heroes, choice) {
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,
+    coldBar,
     loaned,
     passives: sheet.passives,
     maxHp: vitalityWith(form?.maxHpPct ?? 0),
@@ -283,8 +286,8 @@ export function hasClearedRoom(enemies) {
 
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
-  'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
-  'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
+  'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow',
+  'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
 ]);
 
 export function needsTarget(ability) {

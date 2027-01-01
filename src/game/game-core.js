@@ -553,7 +553,7 @@ export function createGameCore({
         return { ok: true, steps: stepIndex, position: point };
       }
       const pace = combat.moveSpeedMult();
-      // Nobody walks inside a block of ice. It melts.
+      // Nobody walks while they stand for something else, such as a pose.
       if (pace === 0) {
         tick(SIM_STEP_SECONDS);
         if (state.failed) return { ok: false, reason: 'run-over', position: position() };
@@ -1115,7 +1115,7 @@ export function createGameCore({
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { aimId, animal, prey, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
+      effects: { aimId, animal, prey, comingKind: combat.abilityFor('attack').kind, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
       parryWait: state.actionCooldowns.interrupt,
       swings: foes.swings(),
       threats: foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss })),
@@ -1193,6 +1193,7 @@ export function createGameCore({
         shield: enemy.shield,
         phase: enemy.phase,
         frozenTimer: enemy.frozenTimer,
+        cold: enemy.cold,
         stunTimer: enemy.stunTimer,
         burnTimer: enemy.burnTimer,
         x: enemy.x,

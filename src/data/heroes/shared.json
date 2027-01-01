@@ -51,20 +51,6 @@
         "death": "Death"
       }
     },
-    "iceGolem": {
-      "name": "Ice Golem", "role": "protector",
-      "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
-      "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 50, "damage": 16, "wardenDamage": 10, "speed": 4.4,
-      "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
-      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
-    },
-    "secondGolem": {
-      "name": "Second Golem", "role": "protector",
-      "description": "Walks in front of you, takes the blows meant for you, and freezes whoever it hits.", "assetKey": "golem",
-      "height": 1.9, "color": "#4ab4ff", "tint": "#8fd0f4", "maxHp": 50, "damage": 16, "wardenDamage": 10, "speed": 4.4,
-      "attackRange": 2, "attackCooldown": 1.6, "windup": 0.4, "taunts": 5, "freeze": { "seconds": 1.4, "warden": 0.3 },
-      "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
-    },
     "soldier": {
       "name": "Soldier", "role": "protector", "description": "Comes when you are badly hurt, and draws every enemy in the room away from you.",
       "assetKey": "knight", "height": 1.8, "color": "#b9c4d8", "tint": "#8f9bb2", "maxHp": 400, "damage": 9, "wardenDamage": 7,
@@ -79,6 +65,14 @@
       "assetKey": "ranger", "holds": "crossbow", "height": 1.9, "color": "#e8b64a", "tint": "#d9b466", "maxHp": 90, "taunts": 6, "visits": true,
       "clips": {
         "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "2H_Ranged_Shoot", "hit": "Hit_A",
+        "death": "Death_A"
+      }
+    },
+    "pastSelf": {
+      "name": "Past Self", "role": "decoy", "description": "You, a moment ago. Throws what you throw, and draws the blows.",
+      "assetKey": "mage", "holds": "staff", "height": 1.95, "color": "#b48cff", "tint": "#b9a2e6", "maxHp": 18, "taunts": 3, "visits": true,
+      "clips": {
+        "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "Spellcast_Shoot", "hit": "Hit_A",
         "death": "Death_A"
       }
     }

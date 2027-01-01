@@ -236,6 +236,7 @@ const PROJECTILE_PALETTES = {
   fireball: { core: 0xff9a2c, trail: 0xff5a14, trailCore: 0xffe8a0 },
   frost: { core: 0xe8f9ff, trail: 0x5cc4ff, trailCore: 0xecfbff },
   spear: { core: 0xd8f4ff, trail: 0x4ab4ff, trailCore: 0xffffff },
+  iceBall: { core: 0xbfeaff, trail: 0x4ab4ff, trailCore: 0xffffff },
   pulse: { core: 0xb890ff, trail: 0x9a60ff, trailCore: 0xf4ecff },
   arrow: { core: 0xfff1cf, trail: 0xcaa873, trailCore: 0xfff6df },
   thorn: { core: 0xeaffb8, trail: 0x7cc038, trailCore: 0xf4ffd8 },
@@ -256,6 +257,7 @@ export function createProjectilePool(scene, capacity = 12) {
     thorn: new THREE.ConeGeometry(0.11, 0.7, 4).rotateX(Math.PI / 2),
   };
   shapes.silence = shapes.arrow;
+  shapes.iceBall = shapes.fireball;
   const trailGeometry = buildProjectileTrailGeometry();
   const sharedTime = { value: 0 };
   const slots = [];

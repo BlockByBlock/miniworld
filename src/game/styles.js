@@ -11,10 +11,12 @@ import { createBastionState, createBastionStyles } from './style-bastion.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
 import { createDruidState, createDruidStyles } from './style-druid.js';
+import { createFrostState, createFrostStyles } from './style-frost.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
 import { createPaladinState, createPaladinStyles } from './style-paladin.js';
 import { createSniperState, createSniperStyles } from './style-sniper.js';
+import { createTimeState, createTimeStyles } from './style-time.js';
 
 // The chain starts over when the hero does nothing for this long.
 export const CHAIN_SECONDS = 5;
@@ -36,6 +38,8 @@ export function createStyleState() {
     ...createBastionState(),
     ...createPaladinState(),
     ...createMageState(),
+    ...createFrostState(),
+    ...createTimeState(),
     ...createBeastmasterState(),
     ...createSniperState(),
     ...createAquaState(),
@@ -46,7 +50,7 @@ export function createStyleState() {
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
 //        placeZone, killCount, callBeast, anger, raiseBeasts, healBeasts, trickle, breakAttack,
-//        makeReady }
+//        makeReady, sooner, skipAhead, cooldownFor, standUp }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -73,11 +77,13 @@ export function createStyles(host) {
   const bastion = createBastionStyles(core);
   const paladin = createPaladinStyles(core);
   const mage = createMageStyles(core);
+  const frost = createFrostStyles(core);
+  const time = createTimeStyles(core);
   const beastmaster = createBeastmasterStyles(core);
   const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, bastion, paladin, mage, beastmaster, sniper, aqua, druid];
+  const all = [berserker, knight, bastion, paladin, mage, frost, time, beastmaster, sniper, aqua, druid];
 
   // --- the chain -------------------------------------------------------------------
 
@@ -92,7 +98,7 @@ export function createStyles(host) {
     const move = bastion.comingMove(now().step) ?? sniper.comingMove();
     if (move) return move;
     const { id } = chain[now().step % chain.length];
-    return mage.isPutOff(id) || druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
+    return druid.isPutOff(chain[now().step % chain.length]) ? chain[0].id : id;
   }
 
   // The hero sets out on a move, and may take their time for it. Whatever happens on
@@ -128,14 +134,14 @@ export function createStyles(host) {
     combat.tempoTimer = faster.seconds;
   }
   const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style.hastePct ?? 0)
-    + mage.hastePct() + sniper.hastePct() + druid.hastePct();
+    + time.hastePct() + sniper.hastePct() + druid.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...frost.MOVES, ...time.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...time.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -160,6 +166,7 @@ export function createStyles(host) {
   return {
     ...berserker,
     ...mage,
+    ...frost,
     ...beastmaster,
     ...sniper,
     ...aqua,
@@ -167,7 +174,7 @@ export function createStyles(host) {
     bonusAgainst: druid.bonusAgainst,
     // Whoever is hit pays for it.
     answer(attacker, info) {
-      mage.answer(attacker);
+      frost.answer(attacker);
       bastion.answer(attacker, info);
     },
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - (styles.armorPct?.() ?? 0)), 1),
@@ -177,6 +184,7 @@ export function createStyles(host) {
     filledShield: bastion.filled,
     followUp(cast, target) {
       mage.followUp(cast, target);
+      time.followUp(cast, target);
       sniper.followUp(cast, target);
       aqua.followUp(cast, target);
     },
@@ -185,15 +193,17 @@ export function createStyles(host) {
     handles,
     happen,
     hastePct,
-    isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
+    isBusy: () => berserker.isBusy() || mage.isBusy() || time.isAhead() || druid.isBusy(),
     hurtBy(amount, info) {
-      mage.hurtBy(amount);
+      frost.hurtBy(amount);
+      time.hurtBy(amount);
       bastion.hurtBy();
       knight.hurtBy();
       paladin.hurtBy();
       druid.hurtBy(info);
       sniper.hurtBy(info);
     },
+    isAhead: time.isAhead,
     isMove,
     cling: druid.cling,
     letGo: druid.letGo,
@@ -206,10 +216,10 @@ export function createStyles(host) {
     takeCrit: druid.takeCrit,
     bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability),
     // How fast time passes for an enemy.
-    paceOf: (enemy) => mage.paceOf(enemy) * bastion.paceOf(enemy),
+    paceOf: (enemy) => time.paceOf(enemy) * frost.paceOf(enemy) * bastion.paceOf(enemy),
     prey: druid.prey,
     isInFront: druid.isInFront,
-    isPlanted: druid.isPlanted,
+    isPlanted: () => druid.isPlanted() || time.isAhead(),
     isSprout: druid.isSprout,
     changedInto: druid.changedInto,
     growBack: druid.growBack,
@@ -227,7 +237,7 @@ export function createStyles(host) {
     },
     // How much of a blow gets past what the hero holds in front of them.
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
-    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout(),
+    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout() || time.isAhead(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source, ability }, victim) {
       if (source !== 'companion') berserker.killed(victim, { ability });
@@ -235,25 +245,23 @@ export function createStyles(host) {
       sniper.killed(victim);
       druid.killed(victim);
     },
-    landed(cast, target) {
-      mage.landed(cast, target);
-      sniper.landed(cast, target);
-    },
+    landed: sniper.landed,
     moveTaken,
     nextMove,
-    power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),
+    power: () => berserker.power() + paladin.power() + time.power() + aqua.power() + druid.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + sniper.reachOf(ability),
     restPaceOf: druid.restPaceOf,
     rest() {
       berserker.rest();
-      mage.rest();
+      time.rest();
     },
     fastest: druid.fastest,
     setOut,
     size: () => berserker.size() * bastion.size(),
     struck(enemy, lost, info) {
-      mage.struck(enemy, lost, info);
+      time.struck(enemy, lost, info);
+      frost.struck(enemy, lost, info);
       paladin.struck(enemy, lost, info);
       bastion.struck(enemy, lost, info);
     },
@@ -261,6 +269,6 @@ export function createStyles(host) {
     timesFor: (ability, enemy) => sniper.timesFor(ability, enemy) * knight.timesFor(ability),
     use,
     // How much weaker this enemy hits.
-    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),
+    weaknessOf: (attacker) => 1 - (1 - frost.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),
   };
 }

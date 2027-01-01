@@ -88,7 +88,7 @@ one instead:
 | `4` | | Heal | Bloodthirst | |
 | learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
 | learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
-| learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
+| learned | Sanctuary | Tomorrow | Boulder | Giant Crossbow |
 | `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
 
 A Duelist parries with `2`, picks with `F`, and strikes with `1`. After a good parry, the next

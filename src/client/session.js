@@ -99,7 +99,7 @@ export function renewKit() {
 }
 
 // Abilities that build up before they go off, and show the cast bar.
-const SPELL_KINDS = new Set(['heal', 'blast', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'forward']);
+const SPELL_KINDS = new Set(['heal', 'blast', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow']);
 
 export function isSpell(ability) {
   return SPELL_KINDS.has(ability.kind) || ability.projectile === 'frost' || ['gravityWell', 'blizzard'].includes(ability.icon);

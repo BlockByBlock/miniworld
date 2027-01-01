@@ -18,7 +18,7 @@ import {
 import { needsTarget } from './heroes.js';
 import { formOf, formsOpen } from './skill-tree.js';
 import {
-  WOUNDS, advanceWound, clearStatuses, exposureOf, isWounded, wound,
+  WOUNDS, advanceWound, clearStatuses, exposureOf, isWounded, tickStatuses, wound,
 } from './statuses.js';
 import { comesUp, createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
@@ -27,8 +27,6 @@ import { difficultyMultipliers, isInterruptibleAttack, mostFromOneBlow } from '.
 const MIN_COOLDOWN = 0.3;
 // Between one change of shape and the next.
 export const CHANGE_SECONDS = 3;
-// Only for a hero who races ahead of time.
-const RACING_COOLDOWN = 0.1;
 // A rush has to end next to its target; a wall in the way makes it miss.
 const RUSH_REACH = 3.4;
 export const RUSH_STOP_DISTANCE = 1.7;
@@ -57,7 +55,7 @@ const ACROSS_THE_ROOM = 40;
 // Whoever is dragged somewhere ends up this close to it.
 const DRAW_STOPS = 2;
 // What an echo can repeat.
-const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
+const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'chainFrost', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
   'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt',
@@ -68,7 +66,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
-  'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
+  'frenzy', 'lifesteal', 'snared', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'ringWait', 'dome', 'domeWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
   'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
@@ -169,7 +167,6 @@ export function createCombat({
       enemiesAlong,
       hit,
       strikeAgain: strikeAll,
-      freeze,
       root,
       release,
       healHero,
@@ -204,6 +201,10 @@ export function createCombat({
       anger,
       breakAttack,
       makeReady: (slot) => makeReady(slot),
+      sooner,
+      skipAhead,
+      cooldownFor,
+      standUp,
       healHero,
       trickle,
       breakShield,
@@ -251,13 +252,14 @@ export function createCombat({
     return frenzied / (1 + styles.hastePct());
   }
 
-  function cooldownFor(slot) {
+  // `ability` can also be a move of key 1 that is not the next one.
+  function cooldownFor(slot, { kind, cooldown } = abilityFor(slot)) {
     // Nothing makes somebody parry more often.
-    if (abilityFor(slot).kind === 'parry') return abilityFor(slot).cooldown;
+    if (kind === 'parry') return cooldown;
     const gearMult = getGear().cooldown[slot] ?? 1;
     return Math.max(
-      Math.min(styles.isRacing() ? RACING_COOLDOWN : styles.fastest() ?? MIN_COOLDOWN, abilityFor(slot).cooldown),
-      abilityFor(slot).cooldown * gearMult * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
+      Math.min(styles.fastest() ?? MIN_COOLDOWN, cooldown),
+      cooldown * gearMult * (1 - giftOf('cooldownPct')) * attackTimeMult(slot),
     );
   }
 
@@ -265,8 +267,7 @@ export function createCombat({
   const windupFor = (slot) => abilityFor(slot).windup * swingMult(slot);
   const recoveryFor = (slot) => abilityFor(slot).recovery * swingMult(slot);
 
-  // Inside the ice nothing gets through, and nobody walks.
-  const isRooted = () => getState().combat.shell > 0 || styles.isPlanted() || ultimate.isPosing();
+  const isRooted = () => styles.isPlanted() || ultimate.isPosing();
 
   // The relic that changes an ability in this way, if the hero wears one.
   const twistOf = (effect) => (getGear().twist?.effect === effect ? getGear().twist : null);
@@ -316,9 +317,10 @@ export function createCombat({
     const state = getState();
     const ability = abilityFor(slot);
     if (!ability) return 'not-learned';
-    if (styles.isSprout()) return 'under-way';
+    if (styles.isSprout() || styles.isAhead()) return 'under-way';
     if (slot === 'signature' && !state.signatureUnlocked && !getKit().form) return 'locked';
     if (ability.kind === 'ultimate') return ultimate.blockReason();
+    if (ability.kind === 'tomorrow' && ultimate.isStopped()) return 'no-tomorrow';
     if (slot === 'attack' && styles.isBusy()) return 'under-way';
     if (slot === 'attack' && styles.isParrying()) return 'parrying';
     if (ability.kind === 'rampage' && state.combat.rampage) return 'under-way';
@@ -718,13 +720,14 @@ export function createCombat({
     if (isNew && getKit().hero.forms) emit('gripped', { enemy, grip, seconds: enemy.rootTimer });
   }
 
-  // A boss breaks free sooner, but the ice stays on it for as long as on anyone.
-  function freeze(enemy, effect) {
+  // All ice is alike, whether a cold bar was full or not. `spreads` is for a Mage of Frost.
+  function freeze(enemy, effect, { spreads = true } = {}) {
     if (enemy.dead) return;
+    const isNew = enemy.frozenTimer <= 0;
     enemy.frozenTimer = Math.max(enemy.frozenTimer, secondsFor(effect, enemy));
-    enemy.iceTimer = Math.max(enemy.iceTimer, effect.seconds);
-    enemy.frostbitten = true;
+    enemy.frozenFor = enemy.frozenTimer;
     emit('enemy-status', { enemy, status: 'frozen' });
+    if (isNew) styles.froze(enemy, { spreads });
   }
 
   function stun(enemy, effect) {
@@ -799,7 +802,7 @@ export function createCombat({
 
   function snare(seconds, info = {}) {
     const { combat } = getState();
-    if (combat.shell > 0 || isUntouchable() || styles.isSwordUp() || getKit().passives.tooBig || styles.isInFront(info)) return;
+    if (isUntouchable() || styles.isSwordUp() || getKit().passives.tooBig || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     styles.letGo({ isThrown: true });
     emit('snared', { seconds });
@@ -809,7 +812,7 @@ export function createCombat({
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
     // What time held back was counted when it was struck, and is not made stronger again.
-    let amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
+    let amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy) + styles.moreOn(enemy)) + (info.held ?? 0)));
     enemy.awake = true;
     if (ultimate.holdsBack(enemy, amount, info)) return;
     const { combat } = getState();
@@ -856,12 +859,7 @@ export function createCombat({
   // What the hero gets out of a kill. Whatever they set on fire or made bleed
   // counts as theirs.
   function rewardKill(info, victim) {
-    const { borrowed } = getKit().passives;
     getState().combat.killCount += 1;
-    if (borrowed) {
-      for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== 'attack') sooner(slot, borrowed.seconds);
-      if (borrowed.healPct) healHero(getState().playerMaxHp * borrowed.healPct, 'Borrowed Time');
-    }
     if (info.source === 'foe' || info.source === 'trap') return;
     styles.killed(info, victim);
     if (twistOf('feed')) healHero(getState().playerMaxHp * twistOf('feed').value, getGear().twist.name);
@@ -1166,14 +1164,15 @@ export function createCombat({
       emit('shrugged-off', info);
       return;
     }
-    if (combat.shell === 0 && (styles.meetBlow(info) || isUnhurt)) return;
-    const absorbed = combat.shell > 0 || shellHolds();
+    if (styles.meetBlow(info) || isUnhurt) return;
+    const absorbed = shellHolds();
     // How much of it gets past a crest of bone.
     const past = absorbed ? 1 : styles.pastCrest(info);
     if (past === 0) {
       emit('spell-broken', info);
       return;
     }
+    if (!absorbed) styles.brace(info);
     let amount = Math.max(1, Math.round(Math.min(whole * heroDefence() * past, styles.mostFromOneBlow())));
     if (!absorbed) {
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -1362,7 +1361,6 @@ export function createCombat({
     styles.bitten(companion, target);
     if (target.dead) return;
     if (definition.push && !target.boss) pushAway(target, companion, definition.push);
-    if (definition.freeze) freeze(target, definition.freeze);
   }
 
   function pushAway(enemy, from, distance) {
@@ -1480,11 +1478,19 @@ export function createCombat({
     }
   }
 
+  // So many seconds are over at once, for all that lasts on the enemies and for every ability
+  // that has to wait, except for the one that did this.
+  function skipAhead(seconds, except) {
+    tickWounds(seconds);
+    for (const enemy of living()) tickStatuses(enemy, seconds);
+    for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== except) sooner(slot, seconds);
+  }
+
   // Whatever is on the floor or in the air stays behind when the hero leaves by
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], ahead: null });
     ultimate.end();
     focus = null;
   }
@@ -1525,7 +1531,8 @@ export function createCombat({
     cooldownFor,
     drinkDraft,
     fillCharge,
-    foePace: ultimate.foePace,
+    // How fast time passes for all of the enemies.
+    foePace: () => (styles.isAhead() ? 0 : ultimate.foePace()),
     // Some enemies are slower than the others.
     paceOf: styles.paceOf,
     // How fast an enemy gets ready for its next attack.

@@ -22,7 +22,7 @@ const PUSH_STOPS = 0.8;
 const EVENT_NEEDS = { flurry: 'flurry' };
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, enemiesAlong,
-//        hit, strikeAgain, freeze, release, healHero, feedLight, aim, and
+//        hit, strikeAgain, release, healHero, feedLight, aim, and
 //        ofStyle(event, cast), which says whether styles.js has seen to it }
 export function createLasting({ getState, getKit, positionOf, field, emit, fight }) {
   const zonesNow = () => getState().combat.zones;
@@ -134,8 +134,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   function stepZone(zone, rules) {
     const cast = castOf(zone);
-    const near = fight.living();
-    const inside = near.filter((enemy) => isInside(enemy, zone, rules));
+    const inside = fight.living().filter((enemy) => isInside(enemy, zone, rules));
     if (rules.damage) {
       const blow = { ...rules, freeze: undefined, interrupts: false };
       for (const enemy of inside) fight.hit(cast, enemy, { blow, tick: true });
@@ -143,17 +142,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     if (rules.feeds && inside.length > 0) fight.feedLight(rules.feeds);
     if (rules.mends && inside.length > 0) fight.healHero(getState().playerMaxHp * rules.mends, cast.ability.name, { quiet: true });
     if (rules.snags) snag(zone, rules, inside);
-    if (rules.chill) {
-      for (const enemy of near) {
-        if (enemy.frozenTimer > 0) enemy.chill = 0;
-        else if (inside.includes(enemy)) enemy.chill += zone.every;
-        // Another storm may still have them.
-        else if (!zonesNow().some((other) => rulesOf(other)?.chill && isInside(enemy, other, rulesOf(other)))) enemy.chill = 0;
-        if (enemy.chill < rules.chill.after - EPSILON) continue;
-        enemy.chill = 0;
-        fight.freeze(enemy, rules.chill);
-      }
-    }
     // Whatever body the hero is in, it is as much as a human gets.
     if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getKit().humanMaxHp * rules.healPct, cast.ability.name);
   }

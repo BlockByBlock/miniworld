@@ -93,7 +93,6 @@ const ABILITY_FIELDS = {
   pull: isPositive,
   push: isPositive,
   finale: (value) => (value.after ? shape({ after: isPositive, pct: isShare }) : blow({ radius: isPositive, perEnemyPct: optional(isPositive) }))(value),
-  chill: shape({ after: isPositive, seconds: isPositive, warden: optional(isPositive) }),
   healPct: isPositive,
   scorch: zonePart({ radius: isPositive, flames: isCount, slowSeconds: optional(isPositive) }),
   quake: zonePart({ radius: isPositive, slowSeconds: isPositive }),
@@ -103,7 +102,6 @@ const ABILITY_FIELDS = {
   count: isCount,
   grows: isFlag,
   front: isFlag,
-  freezeEvery: isCount,
   // How fast it drags everyone into the middle.
   drag: isPositive,
   // Whether everyone lives to see its last blow.
@@ -171,18 +169,19 @@ const ABILITY_FIELDS = {
   // How much of a Paladin's light every enemy it hits gives, and the ground it leaves holy.
   feeds: isShare,
   holy: zonePart({ radius: isPositive, feeds: isShare, mends: optional(isShare) }),
-  // Flames and shards of ice it leaves on whoever it hits, and how often.
+  // Flames it leaves on whoever it hits, and how often.
   flames: isCount,
   flamesEvery: isCount,
-  cold: isCount,
-  // How much harder it hits ice, and what the pieces do.
+  // As much cold as this many shards of ice, and how many times as hard it hits ice.
+  cold: isPositive,
   vsIce: isPositive,
-  pieces: blow({ radius: isPositive }),
+  // A ball of ice: how often it jumps, how much harder each time, and what it does to
+  // somebody alone.
+  jumps: isCount,
+  alone: blow({ cold: isPositive }),
   // How many seconds more a Rewind remembers after each one in a fight, and at most.
   learns: shape({ seconds: isPositive, most: isPositive }),
-  // Casting faster for a while, and how many times all of it happens again.
   hastePct: isPositive,
-  repeats: isCount,
   // How big a wolf grows, or all of them.
   size: isPositive,
   wholePack: isFlag,
@@ -233,9 +232,10 @@ const KIND_NEEDS = {
   fireball: ['damage', 'wardenDamage', 'projectile', 'radius'],
   meteor: ['damage', 'wardenDamage', 'radius', 'count', 'flames'],
   breath: ['damage', 'wardenDamage', 'seconds', 'every', 'length', 'arcDegrees', 'flames', 'flamesEvery'],
-  spear: ['damage', 'wardenDamage', 'projectile', 'vsIce', 'pieces'],
+  spear: ['damage', 'wardenDamage', 'projectile', 'vsIce'],
+  chainFrost: ['damage', 'wardenDamage', 'projectile', 'jumps', 'jumpRadius', 'harderPct', 'every', 'cold', 'alone'],
   rewind: ['damage', 'wardenDamage', 'seconds'],
-  forward: ['seconds', 'hastePct', 'repeats'],
+  tomorrow: ['seconds', 'radius'],
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
@@ -298,8 +298,16 @@ const STYLE_FIELDS = {
   flame: blow({ seconds: isPositive, max: isCount, burn: wound(), healPct: optional(isShare) }),
   wildfire: shape({ every: isPositive, radius: isPositive, count: isCount }),
   whiteHot: shape({ at: isCount, times: isPositive, radius: isPositive, pct: isPositive, flames: optional(isCount) }),
-  frost: shape({ after: isCount, freeze: statusEffect }),
-  cracks: blow({ splinters: isCount, pct: isPositive, most: isCount }),
+  // How many shards fill the cold bar of an enemy, and how many more each time it was full.
+  // How many seconds the cold holds, and how much of the bar melts in a second after that.
+  // How much slower and weaker somebody is who is all but frozen. Then the ice, and how much
+  // more everyone takes in it.
+  coldBar: shape({
+    needs: shape({ foe: isPositive, champion: isPositive, boss: isPositive }), more: shape({ champion: isPositive, boss: isPositive }),
+    holds: isPositive, melts: isPositive, most: isShare, freeze: shape({ seconds: isPositive, warden: isPositive }), morePct: isPositive,
+  }),
+  // Every hit on somebody frozen can send a splinter at somebody else.
+  brittle: shape({ pct: isPositive, most: isCount, splinter: optional(blow({ radius: isPositive, cold: isPositive })) }),
   cleanBreak: shape({ below: isShare, times: isPositive }),
   guarded: isFlag,
   // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
@@ -330,19 +338,29 @@ const PASSIVE_FIELDS = {
   encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
   finisher: shape({ below: isShare, times: isPositive }),
   perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
-  tooHot: blow({ radius: isPositive, push: isPositive, wait: isPositive, flames: isCount }),
+  tooHot: blow({ radius: isPositive, push: isPositive, throwPct: isShare, wait: isPositive, flames: isCount, expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })) }),
   spirit: blow({ count: isCount, flames: isCount }),
-  iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, freeze: statusEffect }),
-  iceArmor: shape({ freeze: statusEffect, radius: optional(isPositive), pct: optional(isShare) }),
-  frostbite: shape({ pct: isShare, slowerPct: optional(isShare) }),
-  colder: shape({ pct: isShare, seconds: isPositive, every: isPositive, freeze: statusEffect }),
-  block: shape({ below: isShare, seconds: isPositive, healPct: isShare, freeze: optional(statusEffect) }),
+  iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, cold: isPositive }),
+  iceArmor: shape({ cold: isPositive, radius: optional(isPositive), pct: optional(isShare) }),
+  // How much of the cold bar stays for good, and what that costs in a second.
+  frostbite: shape({ stays: isShare, bite: optional(blow({})) }),
+  // The dome that closes when the hero is hit: how likely at full health and nearly dead,
+  // how long it lasts, how long until the next, how much weaker every hit gets, and how much
+  // of what it kept away comes back. Then below how much health that is more, and at once.
+  snowQueen: shape({
+    chance: isShare, most: isShare, seconds: isPositive, wait: isPositive, armorPct: isShare, healPct: isPositive,
+    saves: optional(shape({ below: isShare, healPct: isShare })),
+  }),
+  // How much of the bar of everyone near fills when somebody freezes.
+  spreadingFrost: shape({ share: isShare, radius: isPositive, damage: optional(isPositive), wardenDamage: optional(isPositive) }),
   // How much of a spell comes back, and how much of a Rewind.
   echo: shape({ every: isCount, pct: isPositive, rewindPct: isShare }),
   slowWorld: shape({ pct: isShare, radius: isPositive }),
+  // What every Rewind brings besides: waits that are over sooner, and a past self that throws
+  // along, so much weaker.
   borrowed: shape({ seconds: isPositive, healPct: optional(isShare) }),
   stolen: shape({ pct: isPositive, most: isCount, radius: isPositive, boss: optional(isCount), powerPct: optional(isPositive) }),
-  tryAgain: shape({ times: isCount, least: isShare, still: optional(statusEffect) }),
+  secondSelf: shape({ kind: isText, seconds: isPositive, pct: isShare }),
   // What turning back time does besides.
   rewind: shape({
     moreSeconds: optional(isPositive), harderPct: optional(isPositive), undoPct: optional(isShare), healPct: optional(isShare),
@@ -456,12 +474,11 @@ const COMPANION_FIELDS = {
   attackCooldown: isPositive,
   windup: isPositive,
   healPct: isPositive,
-  // Some charge, throw enemies aside, freeze them, call them over from this far, cannot
+  // Some charge, throw enemies aside, call them over from this far, cannot
   // be hurt, keep harm from whoever is near, or heal everyone at once.
   charge: shape({ length: isPositive, width: isPositive, stun: statusEffect }),
   mendsAll: isFlag,
   push: isPositive,
-  freeze: statusEffect,
   taunts: isPositive,
   // Fights from the far side of an enemy, so that it turns its back on the hero.
   behind: isFlag,
@@ -521,7 +538,7 @@ const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
 const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'behind', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'taunts', 'behind', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -531,6 +548,8 @@ const BRANCHES = 3;
 const ROW_SKILLS = 3;
 const VERSIONS = 2;
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
+// One more for heroes who learn more than that for a key of its own.
+const MORE_SLOTS = ['skill4'];
 // Whatever a skill may bring or change. The ultimates are no skills.
 // What a way to fight asks of whoever plays it.
 const CHALLENGES = ['easy', 'normal', 'expert'];
@@ -805,8 +824,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const id of ['shieldSlam', 'spellBreaker']) if (kit.loaned[id]) checkAbility(`${kitPath}.${id}`, kit.loaned[id], errors);
       if (![...kit.form ? kit.chain : [], kit.loaned.spellBreaker ?? kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
-      const { reinforcement } = kit.passives;
+      const { reinforcement, secondSelf } = kit.passives;
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
+      if (secondSelf && kit.companions[secondSelf.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.secondSelf`, 'has to call a decoy');
       const { twin, companion } = kit.style;
       if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
       if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');
@@ -817,6 +837,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       const bringing = skills.filter((skill) => newSlotOf(skill) === slot);
       if (bringing.length !== (hasBodies ? 0 : 1)) errors.add(`${path}.tree`, hasBodies ? `needs ${slot} for an animal` : `needs exactly one new skill for ${slot}`);
     }
+    for (const slot of MORE_SLOTS) if (skills.filter((skill) => newSlotOf(skill) === slot).length > 1) errors.add(`${path}.tree`, `needs no more than one new skill for ${slot}`);
   }
   if (passed && errors.isEmpty()) for (const heroId of Object.keys(roster)) passed.add(keyOf(heroId));
 }

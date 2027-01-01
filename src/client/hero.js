@@ -14,7 +14,7 @@ import { createHeroScreen } from '../ui/hero-screen.js';
 import { ABILITY_ICONS } from '../ui/hud-fx.js';
 import { WORLD_DATA } from '../world-data.js';
 import {
-  abilitySlots, formSlots, heroBadge, heroButton, heroButtonLabel, heroScreenRoot, slotParts, toast,
+  abilitySlots, castKeys, formSlots, heroBadge, heroButton, heroButtonLabel, heroScreenRoot, slotParts, toast,
 } from './page.js';
 import { HEROES, ZONE_BY_ID } from './world.js';
 import {
@@ -128,6 +128,9 @@ function syncLearnedKeys() {
     slot.dataset.key = key;
     slot.querySelector('kbd').textContent = key;
   }
+  // Only a Mage with key skills from all three branches ever has an eighth key.
+  const last = learnedInTurn(kit.keys).some((name) => kit.keys[name] === '8' && kit.abilities[name]) ? 8 : 7;
+  castKeys.textContent = `1–${last}, R`;
 }
 
 // The keys for the animals a hero can turn into. The one they are now leads back to two feet.
@@ -293,7 +296,7 @@ export function learnSkill(entry, count = 1) {
     spellShow.earned(player.root.position, kit.hero.color);
   }
   const taught = form ? null : newSlotOf(findSkill(kit.hero, entry));
-  if (taught && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
+  if (kit.abilities[taught] && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
   if (isMine) queueToast(`${form.egg ? 'The egg hatches! ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, form.egg ? 5200 : 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }

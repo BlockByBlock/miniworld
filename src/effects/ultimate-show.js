@@ -224,7 +224,7 @@ export function createUltimateShow({
         }
       },
       blow({ part, index, enemies }) {
-        const { center: hero, reach, ability } = now;
+        const { center: hero, reach } = now;
         if (part === 'again') {
           // Every bit of ice in the room breaks at once.
           blast(hero, reach, 0xd8f4ff, 0x2f86e0);
@@ -235,12 +235,12 @@ export function createUltimateShow({
           quake();
           return;
         }
-        const isFreezing = index % (ability.freezeEvery ?? 1) === 0;
         ring(hero, reach, 0xbfeaff, { life: 0.7 });
-        for (const enemy of enemies) spikes(enemy, isFreezing ? 8 : 4, 0.9, { height: isFreezing ? 1.8 : 1, width: 0.3, life: 0.8 });
-        shake(isFreezing ? 0.22 : 0.08, isFreezing ? 1.6 : 0.5);
-        playSfx(isFreezing ? 'glacial-nova' : 'frost-impact');
-        if (!isFreezing) return;
+        const isLoud = index % 3 === 0;
+        for (const enemy of enemies) spikes(enemy, 6, 0.9, { height: 1.3, width: 0.3, life: 0.8 });
+        shake(isLoud ? 0.22 : 0.08, isLoud ? 1.6 : 0.5);
+        playSfx(isLoud ? 'glacial-nova' : 'frost-impact');
+        if (!isLoud) return;
         shockwave(hero, reach, 0xd8f4ff, 0x2f86e0, { height: 2, life: 0.6 });
         flash(at(hero, 2), 0xaee4ff, 2);
       },

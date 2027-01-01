@@ -22,7 +22,7 @@ import { dungeonLights, dungeonScene, movementDirection, tempColor, tempVector, 
 import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
+  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, snowDome, spellShow, syncRimMood, townDummy,
   ultimateShow,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
@@ -105,6 +105,13 @@ export const combat = createCombat({
 });
 
 const isDecoy = ({ definition }) => definition.role === 'decoy';
+// Straw flies, and somebody from the past fades away.
+function decoyGoes({ kind, actor: { root } }, { quiet = false } = {}) {
+  const isSelf = kind === kit.passives.secondSelf?.kind;
+  if (isSelf) spellShow.selfFaded(root.position);
+  else spellShow.strawFlew(root.position);
+  if (!quiet) playSfx(isSelf ? 'self-fades' : 'straw');
+}
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
 // How high a Sniper leaps after the big bolt.
@@ -364,6 +371,7 @@ const COMBAT_EFFECTS = {
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
     updateHealthUi();
+    if (state.combat.dome > 0) snowDome.hit();
     spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
     playSfx('hurt');
@@ -392,8 +400,8 @@ const COMBAT_EFFECTS = {
     const { actor, definition } = companion;
     actor.play([definition.clips.death], { once: true, force: true });
     actor.deathTimer = 1.4;
-    if (isDecoy(companion)) spellShow.strawFlew(actor.root.position);
-    playSfx(isDecoy(companion) ? 'straw' : 'beast-down');
+    if (isDecoy(companion)) decoyGoes(companion);
+    else playSfx('beast-down');
     spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
     if (companion.remaining === null) {
       setToast(state.signatureUnlocked
@@ -434,7 +442,7 @@ const COMBAT_EFFECTS = {
 
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
-    if (isDecoy(companion) && companion.hp > 0) spellShow.strawFlew(companion.actor.root.position);
+    if (isDecoy(companion) && companion.hp > 0) decoyGoes(companion, { quiet: true });
     if (companion.definition.swims && companion.hp > 0) spellShow.surfaced(companion.actor.root.position);
     companionBodies.release(companion);
   },

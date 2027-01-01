@@ -76,6 +76,7 @@
         <div class="boss-bar-body">
           <strong id="boss-name"></strong>
           <div class="boss-track"><span id="boss-fill"></span><b id="boss-shield"></b><i class="is-hidden"></i><i class="is-hidden"></i><i class="is-hidden"></i></div>
+          <div class="boss-cold"><span id="boss-cold"></span></div>
           <small id="boss-note"></small>
         </div>
       </div>
@@ -151,6 +152,9 @@
         <button class="ability-slot is-hidden" data-ability="skill3" data-key="7" type="button" aria-label="Press 7.">
           <kbd>7</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
         </button>
+        <button class="ability-slot is-hidden" data-ability="skill4" data-key="8" type="button" aria-label="Press 8.">
+          <kbd>8</kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>READY</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em>
+        </button>
         <button class="ability-slot is-hidden" data-form="" type="button" aria-label="Turn into an animal.">
           <kbd></kbd><span class="ability-icon" aria-hidden="true"></span><small></small><strong>CHANGE</strong><i class="cd-sweep" aria-hidden="true"></i><em class="cd-count" aria-hidden="true"></em><i class="charge-track" aria-hidden="true"><b></b></i>
         </button>
@@ -180,7 +184,7 @@
         <div class="help-line"><kbd>WASD</kbd><span>Move</span></div>
         <div class="help-line"><kbd>R-CLICK</kbd><span>Walk</span></div>
         <div class="help-line"><kbd>CLICK</kbd><span>Select</span></div>
-        <div class="help-line"><kbd>1–7, R</kbd><span>Cast</span></div>
+        <div class="help-line"><kbd id="cast-keys">1–7, R</kbd><span>Cast</span></div>
         <div class="help-line"><kbd>E</kbd><span>Interact</span></div>
         <div class="help-line"><kbd>Q</kbd><span>Drink</span></div>
         <div class="help-line"><kbd>I</kbd><span>Gear</span></div>

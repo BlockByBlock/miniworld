@@ -155,10 +155,8 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     emit('ultimate-blow', { ability, part, index, enemies });
     if (now().isRehearsal) return;
     if (ability.healPct) fight.healEveryone(ability.healPct, ability.name);
-    const { freezeEvery = 1 } = ability;
-    const touch = part !== 'blow' || index % freezeEvery === 0 ? ability : { ...ability, freeze: undefined };
     let lost = 0;
-    for (const enemy of enemies) lost += strike(enemy, touch, pct, { tick: part === 'blow' && (ability.count ?? 1) > 1 });
+    for (const enemy of enemies) lost += strike(enemy, ability, pct, { tick: part === 'blow' && (ability.count ?? 1) > 1 });
     if (ability.lifestealPct) fight.healEveryone((lost * ability.lifestealPct) / getState().playerMaxHp, ability.name);
   }
 

@@ -40,6 +40,7 @@ import { createOverrun } from '../scenery/overrun.js';
 import { showDeeds } from '../ui/run-panels.js';
 import { createSeaProps, SEA_MODELS } from '../effects/sea-props.js';
 import { createSeaMaterial, createShore } from '../scenery/shore.js';
+import { createSnowDome } from '../effects/snow-dome.js';
 import { createSpellFx } from '../effects/spell-fx.js';
 import { createSpellShow } from '../effects/spell-show.js';
 import { mergeInSteps, mergeStatics } from '../scenery/static-merge.js';
@@ -176,6 +177,7 @@ export let ghostPack = null;
 export let berserkerProps = null;
 export let knightProps = null;
 export let mageProps = null;
+export let snowDome = null;
 export let huntProps = null;
 export let seaProps = null;
 export let ultimateProps = null;
@@ -532,6 +534,7 @@ export function buildVillage() {
   frostCages = createFrostCages({ parent: combatFxRoot, noise: noiseTexture });
   knightProps = createKnightProps({ parent: combatFxRoot, noise: noiseTexture });
   mageProps = createMageProps({ parent: combatFxRoot, noise: noiseTexture });
+  snowDome = createSnowDome({ parent: combatFxRoot });
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
   seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
   berserkerProps = createBerserkerProps({
@@ -547,6 +550,7 @@ export function buildVillage() {
     arms: berserkerProps,
     light: { ...knightProps, isGiant: () => state.combat.giant > 0 },
     magic: mageProps,
+    dome: snowDome,
     hunt: huntProps,
     sea: seaProps,
     text: spawnCombatText,

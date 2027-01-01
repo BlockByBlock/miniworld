@@ -236,6 +236,11 @@ export function createSpellShow(fx, { flash }) {
       sparks(position, 10, 0xdff6ff, { speed: 6, lift: 3 });
       flash(position, 0x7fd4ff, 0.8);
     },
+    // What it does where it lands is in mage-show.js.
+    iceBall(position) {
+      flare(position, 3, 0xe0f7ff, { tile: TILE.burst, life: 0.18 });
+      sparks(position, 8, 0xdff6ff, { speed: 5, lift: 3 });
+    },
     pulse(position) {
       flare(position, 2, 0xe4d2ff, { tile: TILE.burst, life: 0.18 });
       burst(position, 0.75, 0xf0e6ff, 0x6a34e0, { life: 0.28, additive: 0.85 });
@@ -296,6 +301,10 @@ export function createSpellShow(fx, { flash }) {
         const size = projectile === 'frost' ? 1 : 1.7;
         sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.3 * size, end: 0.7 * size, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
         sprite({ tile: TILE.star, x: x + random(-0.15, 0.15) * size, y: y + random(-0.15, 0.15) * size, z: z + random(-0.15, 0.15) * size, vy: -0.5, life: 0.5, size: 0.24, end: 0.05, spin: 6, color: 0xd8f5ff });
+      } else if (projectile === 'iceBall') {
+        volume({ form: FORM.sphere, x, y, z, radius: 0.6, end: 0.3, life: 0.16, spin: 12, coarseness: 1, thickness: 0.95, rim: 1, color: 0xe4f8ff, deep: 0x2f8ae8, alpha: 0.7 });
+        sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.7, end: 1.3, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
+        sprite({ tile: TILE.star, x: x + random(-0.35, 0.35), y: y + random(-0.35, 0.35), z: z + random(-0.35, 0.35), vy: -0.6, life: 0.6, size: 0.34, end: 0.05, spin: 6, color: 0xd8f5ff });
       } else if (projectile === 'pulse') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.24, size: 0.6, end: 0.2, turn: random(0, TAU), spin: 14, color: 0xb48cff });
       } else if (projectile === 'thorn') {
