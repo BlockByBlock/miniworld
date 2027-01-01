@@ -114,7 +114,7 @@ export const SKILL_ICONS = {
   boulder: icon('<circle cx="14" cy="13" r="7"/>', '<path d="M2 8H5M1.500 13H4.500M2 18H5M11 10L14 12L13 16M17 11L16 9"/>'),
   headStart: icon(shape('M5 21V3L18 7.500L5 12Z'), '<path d="M14 16L18 19.500L14 23M9 19.500H18"/>'),
   thirdBash: icon(shape('M9 3L17 9L12.500 14L4.500 8Z') + open('M8 11.500L3 18'), '<path d="M14 21V17M17.500 21V14.500M21 21V12"/>'),
-  twoBoulders: icon('<circle cx="8" cy="15" r="5.500"/><circle cx="17" cy="8" r="4.500"/>', '<path d="M6 13L8.500 15L7.500 18M16 6.500L18 8"/>'),
+  rubble: icon(shape('M3 21L2 16L5.500 12.500L10 14L11 21Z') + shape('M13 21L14 15L18 12L22 16L21 21Z'), '<path d="M12 11V3M8 10L5.500 4M16 9.500L18.500 4M5.500 12.500L7 17M18 12L17 17"/>'),
   earthquake: icon(open('M2 13H7L9.500 6L13 19L15.500 11L17 13H22'), '<path d="M3 21H9M12 22H15M18 21H21"/>'),
   fullWeight: icon(shape('M7 3H17V9H20L12 17L4 9H7Z'), '<path d="M2 21C6 18.500 18 18.500 22 21"/>'),
   secondJump: icon(open('M2 17C3 9 8 9 10 17C11.500 4 19 4 21.500 14') + shape('M18.500 13L21.500 18L23.500 12.500Z'), '<path d="M2 21H22"/>'),

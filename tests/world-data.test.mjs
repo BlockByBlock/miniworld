@@ -382,6 +382,7 @@ test('rejects invalid geometry and missing progression records', () => {
 });
 
 const sniperSkill = ({ beastmaster }, wanted) => beastmaster.tree[2].skills.find(({ id }) => id === wanted);
+const earthSkill = ({ berserker }, wanted) => berserker.tree[2].skills.find(({ id }) => id === wanted);
 
 test('rejects heroes that would break or quietly do nothing in a fight', () => {
   const mistakes = [
@@ -477,6 +478,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[2].style.tremor = { holds: 4 }; }, /style\.tremor: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[2].skills.find(({ id }) => id === 'second_jump').levels[0].style.landed = { armorPct: 2, seconds: 1 }; }, /style\.landed: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[2].style.moves.jump.aftershock.pct = 2; }, /aftershock/],
+    [({ roster }) => { delete earthSkill(roster, 'boulder').levels[0].abilities.skill3.shatter; }, /shatter.*required/],
+    [({ roster }) => { earthSkill(roster, 'boulder').levels[0].abilities.skill3.shatter.pct = 2; }, /shatter/],
+    [({ roster }) => { delete earthSkill(roster, 'boulder').levels[0].abilities.skill3.bossTremor; }, /bossTremor.*required/],
+    [({ roster }) => { earthSkill(roster, 'rubble').levels[0].style.rubble.most = 13; }, /style\.rubble: has an invalid value/],
+    [({ roster }) => { delete earthSkill(roster, 'rubble').levels[0].style.rubble.seconds; }, /style\.rubble: has an invalid value/],
     [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
     [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
     [({ companions }) => { companions.soldier.behind = 2; }, /soldier\.behind/],

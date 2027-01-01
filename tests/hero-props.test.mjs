@@ -13,6 +13,7 @@ import {
 import { createDungeonLights } from '../src/scenery/dungeon-lights.js';
 import { createSeaProps } from '../src/effects/sea-props.js';
 import { createTorchFx } from '../src/effects/torch-fx.js';
+import { MOST_STONES } from '../src/game/style-berserker.js';
 
 const clothes = () => new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
 
@@ -91,6 +92,20 @@ test('axes that were cleared away are out of sight at once, and remember nobody'
   assert.ok(parent.children.every(({ visible }) => !visible));
   props.update(0.1, hero);
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
+});
+
+test('a boulder is gone where it shatters, and the stones of a jump stand as long as the fight says', () => {
+  const props = createBerserkerProps({ parent: new THREE.Group(), axeModel: actorIn(clothes()).visual, finish: (material) => material });
+  const hero = new THREE.Vector3();
+  const rocksWith = (stones, delta = 0.1) => {
+    props.update(delta, hero, stones);
+    return props.count().rocks;
+  };
+  props.boulder({ line: { x0: 0, z0: 0, x1: 0, z1: 9 }, seconds: 1, width: 2 });
+  const stones = Array.from({ length: MOST_STONES }, (_, id) => ({ id, x: id, z: 0, age: 0.5, left: 5 }));
+  assert.equal(rocksWith(stones), 1 + MOST_STONES, 'room for all of them at once');
+  assert.equal(rocksWith(stones.slice(1), 1), MOST_STONES - 1);
+  assert.equal(rocksWith([]), 0);
 });
 
 test('the animals of an Aqua Master swim where the fight says, and are gone when it is over', async () => {

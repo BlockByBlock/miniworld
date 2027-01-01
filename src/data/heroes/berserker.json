@@ -574,20 +574,20 @@
         "tremor": { "holds": 4, "fades": 1 },
         "moves": {
           "bash1": {
-            "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
-            "wardenDamage": 19, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "at": 1, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 29,
+            "wardenDamage": 18, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "bash2": {
-            "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 30,
-            "wardenDamage": 19, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
+            "at": 2, "name": "Bash", "kind": "melee", "family": "bash", "icon": "axeBash", "color": "#ffb04a", "damage": 29,
+            "wardenDamage": 18, "tremor": 1, "cooldown": 0.55, "range": 3.6, "arcDegrees": 120, "windup": 0.19,
             "recovery": 0.5, "sound": "bash", "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4
           },
           "jump": {
             "at": 4, "name": "Jump", "kind": "jump", "family": "jump", "icon": "jump", "color": "#ff8f4a", "radius": 3.2,
             "perStep": { "pct": 0.13, "radius": 0.3 }, "rush": true, "cooldown": 0.8, "range": 7, "windup": 0.32,
             "recovery": 0.65, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "earthsplitter",
-            "damage": 26, "wardenDamage": 21, "stun": { "seconds": 0.3, "warden": 0.1 },
+            "damage": 22, "wardenDamage": 17, "stun": { "seconds": 0.3, "warden": 0.1 },
             "aftershock": { "count": 2, "every": 1.2, "pct": 0.2 }
           }
         }
@@ -623,17 +623,17 @@
         {
           "id": "rock_hard", "name": "Rock Hard", "icon": "rockHard", "row": 0, "onlyWith": [],
           "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker.",
-          "levels": [{ "style": { "rock": { "pct": 0.09 } } }, { "style": { "rock": { "pct": 0.12 } } }],
+          "levels": [{ "style": { "rock": { "pct": 0.08 } } }, { "style": { "rock": { "pct": 0.11 } } }],
           "versions": [
             {
               "id": "solid_rock", "name": "Solid Rock",
               "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker.",
-              "levels": [{ "style": { "rock": { "pct": 0.15 } } }]
+              "levels": [{ "style": { "rock": { "pct": 0.14 } } }]
             },
             {
               "id": "sharp_edges", "name": "Sharp Edges",
               "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker, and hurts whoever hits you for {rock.thorns.damage} damage.",
-              "levels": [{ "style": { "rock": { "pct": 0.12, "thorns": { "damage": 41 } } } }]
+              "levels": [{ "style": { "rock": { "pct": 0.11, "thorns": { "damage": 41 } } } }]
             }
           ]
         },
@@ -695,41 +695,40 @@
         },
         {
           "id": "boulder", "name": "Boulder", "icon": "boulder", "row": 1,
-          "text": "Tear a rock as big as you out of the floor and throw it. It flattens everyone in its way for {skill3.damage} damage and stuns them for {skill3.stun.seconds} seconds. Ready again after {skill3.cooldown} seconds.",
+          "text": "Throw {skill3.count|a rock|two rocks, the second at somebody else if you can}. Everyone in its way takes {skill3.damage} damage and is stunned for {skill3.stun.seconds} seconds. Each of them makes the Tremor stronger by {skill3.tremor}, a boss by {skill3.bossTremor}, and your next blow is the jump. At the end of its way, or at the first boss, a rock shatters: everyone within {skill3.shatter.radius} metres takes {skill3.shatter.pct%} of that damage, even if it has just rolled over them. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
-                  "name": "Boulder", "kind": "boulder", "icon": "boulder", "color": "#ff9a5a", "damage": 85,
-                  "wardenDamage": 61, "count": 1, "length": 15, "width": 3, "speed": 26, "range": 12,
-                  "stun": { "seconds": 0.8, "warden": 0.33 }, "cooldown": 13, "windup": 0.36, "recovery": 0.6,
-                  "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.1, "sound": "earthsplitter"
+                  "name": "Boulder", "kind": "boulder", "icon": "boulder", "color": "#ff9a5a", "damage": 70,
+                  "wardenDamage": 40, "count": 1, "tremor": 1, "bossTremor": 3, "length": 15, "width": 3, "speed": 26,
+                  "range": 12, "shatter": { "radius": 3, "pct": 0.5 }, "stun": { "seconds": 0.6, "warden": 0.25 },
+                  "cooldown": 13, "windup": 0.36, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.1,
+                  "sound": "earthsplitter"
                 }
               }
             },
-            { "abilities": { "skill3": { "damage": 130, "wardenDamage": 94, "cooldown": 12 } } }
+            { "abilities": { "skill3": { "damage": 100, "wardenDamage": 55, "count": 2, "cooldown": 12 } } }
           ],
           "versions": [
             {
               "id": "landslide", "name": "As Big as a House",
-              "text": "Tear a rock as big as a house out of the floor and throw it. It flattens everyone in its way for {skill3.damage} damage and stuns them for {skill3.stun.seconds} seconds.",
+              "text": "Throw two rocks as big as a house, the second at somebody else if you can. Everyone in its way takes {skill3.damage} damage and is stunned for {skill3.stun.seconds} seconds. Each of them makes the Tremor stronger by {skill3.tremor}, a boss by {skill3.bossTremor}, and your next blow is the jump. At the end of its way, or at the first boss, a rock shatters: everyone within {skill3.shatter.radius} metres takes {skill3.shatter.pct%} of that damage, even if it has just rolled over them. Ready again after {skill3.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
-                    "skill3": { "damage": 200, "wardenDamage": 144, "width": 5, "stun": { "seconds": 1.2, "warden": 0.45 } }
+                    "skill3": { "damage": 220, "wardenDamage": 120, "width": 5, "stun": { "seconds": 0.9, "warden": 0.35 } }
                   }
                 }
               ]
             },
             {
               "id": "fire_rock", "name": "Red-Hot",
-              "text": "Throw a glowing rock as big as you. It flattens everyone in its way for {skill3.damage} damage, stuns them for {skill3.stun.seconds} seconds, and burns them for {skill3.burn.damage} more.",
+              "text": "Throw two glowing rocks, the second at somebody else if you can. Everyone in its way takes {skill3.damage} damage, is stunned for {skill3.stun.seconds} seconds, and burns for {skill3.burn.damage} more. Each of them makes the Tremor stronger by {skill3.tremor}, a boss by {skill3.bossTremor}, and your next blow is the jump. At the end of its way, or at the first boss, a rock shatters: everyone within {skill3.shatter.radius} metres takes {skill3.shatter.pct%} of that damage, even if it has just rolled over them. Ready again after only {skill3.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
-                    "skill3": {
-                      "damage": 180, "wardenDamage": 130, "burn": { "damage": 100, "seconds": 4 }, "stun": { "seconds": 0.9 }
-                    }
+                    "skill3": { "damage": 90, "wardenDamage": 50, "burn": { "damage": 60, "seconds": 4 }, "cooldown": 7 }
                   }
                 }
               ]
@@ -737,22 +736,28 @@
           ]
         },
         {
-          "id": "two_boulders", "name": "Two Boulders", "icon": "twoBoulders", "row": 1, "improves": "boulder",
-          "text": "You throw two boulders, one after the other, and each hits {skill3.damagePct%} harder.",
+          "id": "rubble", "name": "Rubble", "icon": "rubble", "row": 1, "onlyWith": [],
+          "text": "Every jump leaves {rubble.stones} stones standing around you for {rubble.seconds} seconds, {rubble.most} at most. Your next bash smashes all within {rubble.reach} metres of you. The splinters of each deal {rubble.damage} damage to everyone within {rubble.radius} metres of it.",
           "levels": [
-            { "abilities": { "skill3": { "count": 2, "damagePct": 0.05 } } },
-            { "abilities": { "skill3": { "damagePct": 0.1 } } }
+            {
+              "style": {
+                "rubble": {
+                  "stones": 3, "most": 9, "seconds": 6, "reach": 4.5, "radius": 2.5, "damage": 18, "wardenDamage": 6
+                }
+              }
+            },
+            { "style": { "rubble": { "damage": 30, "wardenDamage": 9 } } }
           ],
           "versions": [
             {
-              "id": "three_boulders", "name": "Three Boulders",
-              "text": "You throw three boulders, one after the other, and each hits {skill3.damagePct%} harder.",
-              "levels": [{ "abilities": { "skill3": { "count": 3, "damagePct": 0.1 } } }]
+              "id": "hail", "name": "Hail of Splinters",
+              "text": "Every jump leaves {rubble.stones} stones standing around you for {rubble.seconds} seconds, {rubble.most} at most. Your next bash smashes all within {rubble.reach} metres of you. The splinters of each fly {rubble.radius} metres far and deal {rubble.damage} damage to everyone on the way.",
+              "levels": [{ "style": { "rubble": { "stones": 4, "most": 12, "radius": 4, "damage": 34, "wardenDamage": 9 } } }]
             },
             {
-              "id": "quarry", "name": "Rock After Rock",
-              "text": "You throw two boulders, each hits {skill3.damagePct%} harder, and Boulder is ready again after only {skill3.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill3": { "damagePct": 0.1, "cooldown": 6.6 } } }]
+              "id": "solid_ground", "name": "Solid Ground",
+              "text": "Every jump leaves {rubble.stones} stones standing around you for {rubble.seconds} seconds, {rubble.most} at most. Your next bash smashes all within {rubble.reach} metres of you, and each makes the Tremor stronger by {rubble.tremor}. The splinters of each deal {rubble.damage} damage to everyone within {rubble.radius} metres of it.",
+              "levels": [{ "style": { "rubble": { "damage": 50, "wardenDamage": 18, "tremor": 1 } } }]
             }
           ]
         },

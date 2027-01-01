@@ -9,6 +9,7 @@ import {
 import {
   ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent,
 } from './game/skill-tree.js';
+import { MOST_STONES } from './game/style-berserker.js';
 import { PROJECTILES } from './game/world-rules.js';
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -56,7 +57,6 @@ const ABILITY_FIELDS = {
   sound: isText,
   damage: isPositive,
   wardenDamage: isPositive,
-  damagePct: isPositive,
   radius: isPositive,
   arcDegrees: isPositive,
   rush: isFlag,
@@ -155,10 +155,13 @@ const ABILITY_FIELDS = {
   times: isCount,
   home: blow({ width: isPositive }),
   tremor: isCount,
+  bossTremor: isCount,
   perStep: shape({ pct: isPositive, radius: isPositive }),
   // How often the cracks of a jump go off again, and how hard next to the jump.
   aftershock: shape({ count: isCount, every: isPositive, pct: isShare }),
   follows: isFlag,
+  // What a boulder does to everyone around where it breaks.
+  shatter: shape({ radius: isPositive, pct: isShare }),
   speed: isPositive,
   // How much harder every blow is while it lasts, or against someone just stunned.
   harderPct: isPositive,
@@ -213,7 +216,7 @@ const KIND_NEEDS = {
   rethrow: ['damage', 'wardenDamage', 'family', 'width', 'times'],
   axeStorm: ['damage', 'wardenDamage', 'family', 'seconds', 'every', 'home'],
   jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStep', 'rush'],
-  boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
+  boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count', 'tremor', 'bossTremor', 'shatter'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
   parry: ['seconds', 'bossSpellPct'],
@@ -263,6 +266,10 @@ const STYLE_FIELDS = {
   keepsTremor: isCount,
   // How much less every blow hurts for a moment after a landing.
   landed: shape({ armorPct: isShare, seconds: isPositive }),
+  // Stones that a jump leaves standing, and what a bash does with those within reach.
+  rubble: blow({
+    stones: isCount, most: (value) => isCount(value) && value <= MOST_STONES, seconds: isPositive, reach: isPositive, radius: isPositive, tremor: optional(isCount),
+  }),
   // How long the Tremor stays after the last hit, and how long each step of it then takes.
   tremor: shape({ holds: isPositive, fades: isPositive }),
   wider: isPositive,

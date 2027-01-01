@@ -6,7 +6,7 @@ import test from 'node:test';
 import { isActive } from '../src/game/companions.js';
 import { learnedInTurn } from '../src/game/heroes.js';
 import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
-import { MOST_AXES, MOST_TREMOR } from '../src/game/style-berserker.js';
+import { MOST_AXES, MOST_STONES, MOST_TREMOR } from '../src/game/style-berserker.js';
 import { PARRY_USES } from '../src/game/style-knight.js';
 import { CHAIN_SECONDS } from '../src/game/styles.js';
 import { WORLD_DATA } from '../src/world-data.js';
@@ -1823,26 +1823,165 @@ test('Berserker, Earthshaker: a head start, a third bash, and skulls that ring',
   assert.ok(crowd.every(({ stunTimer }) => stunTimer > 0), 'everybody near it');
 });
 
-test('Berserker, Earthshaker: a boulder flattens everyone in its way, and more of them follow', () => {
+// Throws a boulder at the first of them, and waits until the last one has come to rest.
+function throwAt(learned, enemies, options) {
+  const fight = arena({ heroId: 'berserker', learned }, enemies, {}, options);
+  assert.equal(fight.use('skill3', enemies[0]), 'used');
+  const waiting = enemies.every((enemy) => lost(enemy) === 0);
+  fight.pass(2);
+  return { fight, waiting, shattered: fight.events.filter(({ type }) => type === 'boulder-shattered') };
+}
+
+test('Berserker, Earthshaker: a boulder rolls over everyone in its way, fills the Tremor, and the jump comes next', () => {
   const row = [tank(0, 9), tank(0.5, 4), tank(6, 4)];
-  const one = arena(upTo('berserker', 'boulder'), row);
-  one.use('skill3', row[0]);
-  assert.ok(row.every((enemy) => lost(enemy) === 0), 'it has to get there');
-  one.pass(0.6);
-  assert.deepEqual(row.map((enemy) => lost(enemy) > 0 && enemy.stunTimer > 0), [true, true, false]);
-  const open = ['rock_hard', 'rock_hard', 'skull_bash', 'boulder'];
-  const boulders = (...entries) => {
-    const fight = arena(berserker(...open, ...entries), [tank(0, 5)]);
-    fight.use('skill3', fight.combat.pickTarget('skill3'));
-    fight.pass(2);
-    return fight.count('boulder');
-  };
-  assert.deepEqual([boulders(), boulders('two_boulders'), boulders(...three('two_boulders', 'three_boulders'))], [1, 2, 3]);
+  const { learned } = upTo('berserker', 'boulder');
+  const { fight, waiting } = throwAt(learned, row);
+  const { skill3 } = fight.kit.abilities;
+  assert.ok(waiting, 'it has to get there');
+  assert.deepEqual(row.map((enemy) => lost(enemy)), [skill3.damage, skill3.damage, 0].map(Math.round));
+  assert.equal(fight.count('boulder'), 1, 'one rock at the first level');
+  assert.equal(fight.state.combat.tremor, 2 * skill3.tremor, 'a step for each of them');
+  assert.equal(fight.combat.abilityFor('attack').kind, 'jump');
+
+  const boss = tank(0, 6, { boss: true });
+  const { combat } = throwAt(learned, [boss]).fight.state;
+  assert.equal(combat.tremor, skill3.bossTremor);
+  const crowd = Array.from({ length: 8 }, (_, index) => tank(0, 3 + index));
+  assert.equal(throwAt(learned, crowd).fight.state.combat.tremor, MOST_TREMOR, 'and no more than there can be');
+
   const target = tank(0, 5);
-  const hot = arena(upTo('berserker', 'boulder.fire_rock'), [target]);
-  hot.use('skill3', target);
-  hot.pass(0.6);
+  throwAt(upTo('berserker', 'boulder.fire_rock').learned, [target]);
   assert.ok(target.burnTimer > 0);
+});
+
+test('Berserker, Earthshaker: a boulder shatters at the wall or at the first boss, and hits whoever stands there again', () => {
+  const { learned } = upTo('berserker', 'boulder');
+  const room = {
+    minX: -10, maxX: 10, minZ: -10, maxZ: 8,
+  };
+  const [last, first, beside] = [tank(0, 7), tank(0, 2), tank(2.5, 7.5)];
+  const wall = throwAt(learned, [last, first, beside], { room });
+  const { damage, wardenDamage, shatter, length } = wall.fight.kit.abilities.skill3;
+  assert.equal(wall.shattered.length, 1);
+  assert.ok(wall.shattered[0].z <= room.maxZ && wall.shattered[0].z > 7, 'not behind the wall');
+  near(lost(last), damage * (1 + shatter.pct), 'rolled over, and there when it breaks');
+  near(lost(first), damage);
+  near(lost(beside), damage * shatter.pct, 'only the pieces');
+
+  const [boss, behind, far] = [tank(0, 5, { boss: true }), tank(0, 7), tank(0, 11)];
+  const stopped = throwAt(learned, [boss, behind, far]);
+  near(stopped.shattered[0].z, 5);
+  near(lost(boss), wardenDamage * (1 + shatter.pct));
+  near(lost(behind), damage * shatter.pct, 'nobody behind a boss is rolled over');
+  assert.equal(lost(far), 0);
+  assert.equal(stopped.fight.state.combat.tremor, stopped.fight.kit.abilities.skill3.bossTremor, 'and the pieces fill no Tremor');
+
+  const open = throwAt(learned, [tank(0, 5)]);
+  near(open.shattered[0].z, length, 'without either it goes all the way');
+});
+
+test('Berserker, Earthshaker: a second boulder goes for somebody else, if there is anybody', () => {
+  const second = [...upTo('berserker', 'boulder').learned, 'boulder'];
+  const [one, other] = [tank(0, 6), tank(8, 0)];
+  const both = throwAt(second, [one, other]);
+  assert.equal(both.fight.count('boulder'), 2);
+  const { damage } = both.fight.kit.abilities.skill3;
+  assert.deepEqual([lost(one), lost(other)], [damage, damage].map(Math.round));
+  const alone = tank(0, 6);
+  const twice = throwAt(second, [alone]);
+  assert.equal(twice.fight.count('boulder'), 2);
+  near(lost(alone), damage * 2, 'or for the same one again');
+});
+
+test('Berserker: who has no Tremor can throw a boulder, too', () => {
+  for (const way of ['heavy_cuts', 'iron_arm']) {
+    const choice = besides('berserker', way, 'boulder');
+    const target = tank(0, 5);
+    const { fight } = throwAt(choice.learned, [target]);
+    assert.notEqual(fight.kit.style.name, 'Earthshaker');
+    assert.ok(lost(target) > 0);
+    assert.deepEqual([fight.state.combat.tremor, fight.count('tremor')], [0, 0], way);
+    assert.ok(fight.kit.chain.every(({ kind }) => kind !== 'jump'));
+  }
+});
+
+test('Berserker, Earthshaker: every jump leaves stones, and the next bash smashes those near it', () => {
+  const open = ['rock_hard', 'rock_hard', 'head_start'];
+  const jumped = (entries, enemies, options) => {
+    const fight = arena(berserker(...open, ...entries), enemies, {}, options);
+    jump(fight, enemies[0]);
+    return fight;
+  };
+  const jump = (fight, target) => {
+    fight.state.combat.step = fight.kit.chain.findIndex(({ kind }) => kind === 'jump');
+    swing(fight, target, 1);
+  };
+  const bash = (fight, target) => {
+    fight.state.combat.step = 0;
+    return press(fight, target);
+  };
+  const plain = tank(0, 2);
+  const bare = jumped([], [plain]);
+  assert.equal(bare.state.combat.stones.length, 0);
+  const only = bash(bare, plain);
+
+  // They stand around the landing, and go away by themselves.
+  const gone = jumped(['rubble'], [tank(0, 2)]);
+  const { rubble } = gone.kit.style;
+  assert.equal(gone.state.combat.stones.length, rubble.stones);
+  gone.pass(rubble.seconds - 0.2);
+  assert.equal(gone.state.combat.stones.length, rubble.stones);
+  gone.pass(0.3);
+  assert.equal(gone.state.combat.stones.length, 0);
+
+  // Whoever stands near more than one is hit by all of them, and a bash uses them up.
+  const [target, away] = [tank(0, 2), tank(0, 20)];
+  const fight = jumped(['rubble'], [target, away]);
+  const close = fight.state.combat.stones.filter(({ x, z }) => Math.hypot(x - target.x, z - target.z) <= rubble.radius).length;
+  assert.ok(close > 0);
+  near(bash(fight, target), only + close * rubble.damage);
+  assert.equal(lost(away), 0);
+  assert.deepEqual([fight.state.combat.stones.length, fight.count('stones-smashed')], [0, 1]);
+  near(bash(fight, target), only, 'the next bash finds none');
+  assert.equal(fight.count('stones-smashed'), 1);
+
+  // Out of reach they stay, and nobody takes them along to the next room.
+  jump(fight, target);
+  Object.assign(fight.hero, { x: rubble.reach * 3 });
+  swing(fight, Object.assign(target, { x: rubble.reach * 3 + 1, z: 0 }), 1);
+  assert.equal(fight.state.combat.stones.length, rubble.stones);
+  fight.combat.leaveBehind();
+  assert.equal(fight.state.combat.stones.length, 0);
+
+  // The oldest make room, and no stone stands in a wall.
+  const room = {
+    minX: -1, maxX: 1, minZ: -1, maxZ: 3,
+  };
+  const many = jumped(['rubble'], [tank(0, 2)], { room });
+  for (let count = 0; count < 5; count += 1) jump(many, many.combat.pickTarget('attack'));
+  const { stones } = many.state.combat;
+  assert.equal(stones.length, rubble.most);
+  assert.deepEqual(stones.map(({ id }) => id), stones.map((_, index) => 6 * rubble.stones - rubble.most + 1 + index));
+  assert.ok(stones.every(({ x, z }) => x >= room.minX && x <= room.maxX && z >= room.minZ && z <= room.maxZ));
+});
+
+test('Berserker, Earthshaker: rubble flies farther, or makes the ground shake', () => {
+  const learned = (version) => ['rock_hard', 'rock_hard', 'skull_bash', ...three('rubble', version)];
+  const after = (version) => {
+    const fight = arena(berserker(...learned(version)), [tank(0, 2), tank(0, 5.5)]);
+    fight.state.combat.step = fight.kit.chain.findIndex(({ kind }) => kind === 'jump');
+    const target = fight.combat.pickTarget('attack');
+    swing(fight, target, 1);
+    const stones = fight.state.combat.stones.length;
+    fight.state.combat.step = 0;
+    swing(fight, target, 1);
+    return { stones, tremor: fight.state.combat.tremor, rubble: fight.kit.style.rubble, bash: fight.kit.chain[0].tremor };
+  };
+  const [hail, solid] = [after('hail'), after('solid_ground')];
+  assert.ok(hail.stones > solid.stones && hail.rubble.radius > solid.rubble.radius);
+  assert.ok(hail.rubble.most <= MOST_STONES);
+  assert.equal(hail.tremor, hail.bash);
+  assert.equal(solid.tremor, Math.min(MOST_TREMOR, solid.bash + solid.stones * solid.rubble.tremor));
 });
 
 test('Berserker, Earthshaker: wider, heavier, and straight up again', () => {
@@ -2084,8 +2223,8 @@ test('what a hero learns first is on the first free key, whatever it is, and the
   const left = keysWith(...bowFirst.filter((id) => id !== 'giant_crossbow'));
   assert.deepEqual([left.skill2, left.skill1, left.skill3], ['4', '5', '6']);
   assert.deepEqual(learnedInTurn(left), ['skill2', 'skill1', 'skill3']);
-  // One that only makes another better needs no key.
-  const rocks = arena(upTo('berserker', 'two_boulders'), []).kit;
+  // One that only changes what others do needs no key.
+  const rocks = arena(berserker(...upTo('berserker', 'boulder').learned, 'rubble'), []).kit;
   assert.deepEqual([rocks.keys.extra, rocks.keys.skill3, rocks.keys.skill1, rocks.keys.skill2], ['4', '5', '6', '7'], 'behind Bloodthirst');
 });
 

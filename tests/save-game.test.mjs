@@ -209,6 +209,19 @@ test('a run with skills of the Stormhawk goes on, and has their points back', ()
   assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.beastmaster ?? [], ['headshot']);
 });
 
+test('a run with the boulders of an older Earthshaker goes on, and has their points back', () => {
+  const storage = memoryStorage();
+  const kept = ['rock_hard', 'rock_hard', 'skull_bash', 'boulder', 'boulder', 'boulder.fire_rock'];
+  const save = sceneSave('wardenKeep', { heroId: 'berserker' });
+  writeCheckpoint(storage, { ...save, learned: [...kept, 'two_boulders', 'two_boulders', 'two_boulders.quarry', 'second_jump'] });
+  const read = readCheckpoint(storage, WORLD_DATA);
+  assert.deepEqual([read.roomId, hasLostSkills(read, WORLD_DATA)], [save.roomId, true]);
+  assert.deepEqual(heroChoiceFromCheckpoint(read, WORLD_DATA).learned, [...kept, 'second_jump']);
+  assert.equal(hasLostSkills({ ...read, learned: kept }, WORLD_DATA), false, 'a boulder alone is still there');
+  storage.setItem('forgotten-crypt:hero', JSON.stringify({ heroId: 'berserker', learned: { berserker: [...kept, 'two_boulders'] } }));
+  assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.berserker, kept);
+});
+
 test('remembers the last hero and the skills of each, and clears retired builds', () => {
   const { heroes } = WORLD_DATA;
   const storage = memoryStorage();

@@ -185,11 +185,10 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   function finish(zone, rules) {
     const cast = castOf(zone);
-    const { damagePct } = cast.ability;
     const caught = fight.living().filter((enemy) => isInside(enemy, zone, { ...rules, radius: rules.finale.radius }));
     emit('finale', { zone, ability: cast.ability, radius: rules.finale.radius });
     const crowd = 1 + (rules.finale.perEnemyPct ?? 0) * Math.max(0, caught.length - 1);
-    for (const enemy of caught) fight.hit(cast, enemy, { blow: { damagePct, ...rules.finale }, scale: crowd });
+    for (const enemy of caught) fight.hit(cast, enemy, { blow: rules.finale, scale: crowd });
   }
 
   function dropZones(isOver) {
