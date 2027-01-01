@@ -108,7 +108,8 @@ export function createPaladinStyles({
       const target = byId(targetId);
       if (!target) return;
       emit('hammer-hits', { target });
-      fight.hit(cast, target);
+      const dealt = fight.hit(cast, target);
+      fight.trickle(dealt * cast.ability.mendPct, cast.ability.name);
     },
     'hammer-turns'(cast, { line }) {
       const { length } = cast.ability;

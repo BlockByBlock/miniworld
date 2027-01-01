@@ -1156,6 +1156,7 @@ test('Knight, Paladin: a wide pillar, blind enemies, and light from the start', 
   assert.equal(reaches(knight('wide_pillar'))[0], true);
   const { kit } = arena(knight(...three('wide_pillar', 'hungry_pillar')), []);
   about(reaches(knight(...three('wide_pillar', 'hungry_pillar')))[1], 2 * kit.chain.at(-1).feeds);
+  about(reaches(knight('wide_pillar'))[1], 2 * arena(knight('wide_pillar'), []).kit.chain.at(-1).feeds);
 
   const misses = (light, choice = knight('blinding')) => {
     const fight = paladin(choice, [target]);
@@ -1255,6 +1256,16 @@ test('Knight, Paladin: a hammer there and back, and a dome that burns and heals'
   assert.ok(lost(close) >= 2 * damage && lost(far) >= 2 * damage);
   assert.equal(lost(aside), 0);
   about(lightOf(fight), 4 * feeds);
+
+  // Some of every hit comes back as health, and no fraction of a point is lost.
+  const hurt = arena(upTo('knight', 'hammer_of_light'), [close, far], { playerHp: 50 });
+  hurt.state.combat.step = 3;
+  const before = lost(close) + lost(far);
+  hurt.use('attack', close);
+  hurt.pass(1.4);
+  const dealt = lost(close) + lost(far) - before;
+  const back = hurt.state.playerHp - 50;
+  assert.ok(back > 0 && Math.abs(back - dealt * moveOf(hurt, 'hammer').mendPct) < 1, `${back} of ${dealt}`);
 
   const foes = [tank(0, 3), tank(0, 9)];
   const dome = arena(upTo('knight', 'sanctuary.house_of_healing'), foes, { playerHp: 60 });

@@ -224,7 +224,7 @@ const KIND_NEEDS = {
   slam: ['damage', 'wardenDamage', 'radius', 'stun'],
   giant: ['seconds', 'crash', 'slams'],
   pillar: ['damage', 'wardenDamage', 'radius', 'mendPct'],
-  hammer: ['damage', 'wardenDamage', 'length', 'width'],
+  hammer: ['damage', 'wardenDamage', 'length', 'width', 'mendPct'],
   fireball: ['damage', 'wardenDamage', 'projectile', 'radius'],
   meteor: ['damage', 'wardenDamage', 'radius', 'count', 'flames'],
   breath: ['damage', 'wardenDamage', 'seconds', 'every', 'length', 'arcDegrees', 'flames', 'flamesEvery'],

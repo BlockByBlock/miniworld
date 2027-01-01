@@ -442,6 +442,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
+    [({ roster }) => { delete roster.knight.tree[2].skills[6].levels[0].style.moves.hammer.mendPct; }, /mendPct.*required/],
     // What a Sniper keeps enemies away with.
     [({ roster }) => { delete sniperSkill(roster, 'hop_back').levels[0].passives.hopBack.smoke.slowSeconds; }, /hopBack: has an invalid value/],
     [({ roster }) => { sniperSkill(roster, 'far_away').levels[0].passives.farAway.slowSeconds = 0; }, /farAway: has an invalid value/],
