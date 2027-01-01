@@ -20,6 +20,7 @@ export const endNewGameButton = $('#end-new-game-button');
 export const heroButton = $('#hero-button');
 export const heroButtonLabel = $('#hero-button-label');
 export const heroBadge = $('#hero-badge');
+export const castKeys = $('#cast-keys');
 export const heroScreenRoot = $('#hero-screen');
 export const gearScreenRoot = $('#gear-screen');
 export const pauseButton = $('#pause-button');
