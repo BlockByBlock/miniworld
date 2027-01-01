@@ -3,7 +3,7 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { planRun } from './game/crypt-plan.js';
-import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
+import { GEAR_KINDS, asOfToday, isDraftCount, isFind, isPiece } from './game/gear.js';
 import { heroById, normalizeHeroChoice } from './game/heroes.js';
 import {
   ULTIMATE_LEVEL, findSkill, formOf, hatchLevel, pointsSpent, progressOf, withoutSkill,
@@ -129,9 +129,16 @@ function withLesson(value, world) {
   return { ...value, deadEnemies: [...new Set([...value.deadEnemies, ...teachers.map(({ id }) => id)])] };
 }
 
+// What the hero wears, and what lies on the ground.
+const withGearOfToday = (value, { items }) => ({
+  ...value,
+  gear: Object.fromEntries(Object.entries(value.gear).map(([kind, piece]) => [kind, asOfToday(piece, items)])),
+  loot: value.loot.map((drop) => asOfToday(drop, items)),
+});
+
 export function readCheckpoint(storage, world) {
   const value = parse(storage);
-  return isValidCheckpoint(value, world) ? withLesson(value, world) : null;
+  return isValidCheckpoint(value, world) ? withGearOfToday(withLesson(value, world), world) : null;
 }
 
 // Whether a run was saved by a game that has changed too much since.

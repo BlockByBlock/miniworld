@@ -275,5 +275,16 @@ export const isFind = (find, items) => Object.hasOwn(items, find?.itemId ?? '')
   && Number.isFinite(find.value) && find.value >= 0
   && (!TAKES_AWAY.includes(items[find.itemId].effect) || find.value < 1);
 
+// These do something else than they once did, so a number from an older run means nothing to
+// them, such as seconds where there is a chance now.
+const CHANGED = ['winterPhial', 'broodFang', 'gulperGullet', 'barnacleShell'];
+
+// A find from a saved run, as strong as its kind can be today.
+export function asOfToday(find, items) {
+  if (!CHANGED.includes(find?.itemId)) return find;
+  const { min, max } = items[find.itemId];
+  return { ...find, value: Math.min(max, Math.max(min, find.value)) };
+}
+
 // Whether this is something the hero can wear there, or nothing at all.
 export const isPiece = (piece, kind, items) => piece === null || (isFind(piece, items) && items[piece.itemId].kind === kind);

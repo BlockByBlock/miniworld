@@ -209,6 +209,24 @@ test('Winter Phial: some who hit the hero freeze', () => {
   assert.equal(frozen, 5, 'one in four');
 });
 
+test('Winter Phial freezes as many of those who get past a Parry', () => {
+  for (const entry of [null, 'parry', 'parry.every_other_hit', 'parry.not_even_close']) {
+    const enemy = foe(1.5, 0, { hp: 1e6, maxHp: 1e6 });
+    const choice = entry ? upTo('knight', entry) : { heroId: 'knight' };
+    const fight = arena(choice, [enemy], {}, { gear: { relic: of('winterPhial', 0.28) } });
+    let [landed, frozen] = [0, 0];
+    for (let blow = 0; blow < 600; blow += 1) {
+      enemy.frozenTimer = 0;
+      fight.state.playerHp = fight.state.playerMaxHp;
+      fight.combat.hurt('hero', 5, { attacker: enemy });
+      if (fight.state.playerHp < fight.state.playerMaxHp) landed += 1;
+      if (enemy.frozenTimer > 0) frozen += 1;
+    }
+    assert.ok(entry ? landed < 550 : landed === 600, `${entry}: ${landed} landed`);
+    assert.ok(Math.abs(frozen / landed - 0.28) < 0.02, `${entry}: ${frozen} of ${landed}`);
+  }
+});
+
 test("Brood Fang feeds on whoever falls, and Barnacle's Shell takes the first blow", () => {
   const enemy = foe(1.5, 0, { hp: 1 });
   const fed = arena({ heroId: 'knight' }, [enemy, foe(0, 20)], { playerHp: 50 }, { gear: { relic: of('broodFang', 0.04) } });

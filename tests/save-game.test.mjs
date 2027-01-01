@@ -256,6 +256,26 @@ test('a run with the boulders of an older Earthshaker goes on, and has their poi
   assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.berserker, kept);
 });
 
+test('relics that do something new since a run was saved are as strong as a new one can be', () => {
+  // What they were worth at most before, and a good one of today.
+  const before = { winterPhial: 2.2, broodFang: 0.3, gulperGullet: 2.8, barnacleShell: 0.36 };
+  const today = { winterPhial: 0.28, broodFang: 0.03, gulperGullet: 0.3, barnacleShell: 2.4 };
+  const resume = (itemId, value) => {
+    const storage = memoryStorage();
+    const relic = { itemId, value };
+    writeCheckpoint(storage, { ...checkpoint, gear: { ...checkpoint.gear, relic }, loot: [...checkpoint.loot, { ...relic, x: -25, z: 8 }] });
+    return readCheckpoint(storage, WORLD_DATA);
+  };
+  for (const itemId of Object.keys(before)) {
+    const { min, max } = WORLD_DATA.items[itemId];
+    const old = resume(itemId, before[itemId]);
+    for (const { value } of [old.gear.relic, old.loot[1]]) assert.ok(value >= min && value <= max, `${itemId}: ${value}`);
+    assert.deepEqual([old.gear.weapon, old.loot[0], old.loot[1].x], [checkpoint.gear.weapon, checkpoint.loot[0], -25], 'and nothing else changes');
+    const { gear, loot } = resume(itemId, today[itemId]);
+    assert.deepEqual([gear.relic.value, loot[1].value], [today[itemId], today[itemId]]);
+  }
+});
+
 test('remembers the last hero and the skills of each, and clears retired builds', () => {
   const { heroes } = WORLD_DATA;
   const storage = memoryStorage();

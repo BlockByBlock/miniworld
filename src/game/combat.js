@@ -82,6 +82,8 @@ export function createCombatState() {
     summonCount: 0,
     // Main attacks that have landed since the last one that struck twice.
     knell: 0,
+    // Blows that got through to somebody who wears the Winter Phial.
+    chills: 0,
     // Key 1 on the same enemy without a break.
     streakId: null,
     streak: 0,
@@ -1194,7 +1196,7 @@ export function createCombat({
     const { combat } = getState();
     const { scald } = getKit().passives;
     const chill = twistOf('chill');
-    if (chill && comesUp(combat.blows, chill.value)) freeze(attacker, chill);
+    if (chill && comesUp(combat.chills += 1, chill.value)) freeze(attacker, chill);
     if (scald) wound(attacker, 'burn', scald);
     if (styles.thorns() > 0) damageEnemy(attacker, styles.thorns(), { source: 'hero', slot: 'attack', ability: abilityFor('attack'), tick: true });
     if (!attacker.dead) styles.answer(attacker, info);
