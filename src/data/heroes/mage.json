@@ -537,7 +537,7 @@
                   "name": "Chain Frost", "short": "Chain", "kind": "chainFrost", "icon": "chainFrost", "color": "#8fe0ff",
                   "projectile": "iceBall", "damage": 22, "wardenDamage": 12, "jumps": 6, "jumpRadius": 7, "harderPct": 0.1,
                   "every": 0.22, "cold": 1, "alone": { "damage": 90, "wardenDamage": 60, "cold": 3 }, "cooldown": 15, "range": 9,
-                  "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "cast-frost"
+                  "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6
                 }
               }
             },
