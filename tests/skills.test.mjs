@@ -543,14 +543,14 @@ test('Knight, Duelist: luck turns some hits aside, and earns nothing', () => {
   const attacker = tank(0, 2);
   const guard = arena(knight('parry'), [attacker]);
   const { chance, damage } = guard.kit.passives.parry;
-  const turned = 20 * chance;
-  for (let blow = 0; blow < 20; blow += 1) {
+  const turned = () => guard.count('parried');
+  for (let blow = 0; blow < 100; blow += 1) {
     guard.state.playerHp = guard.state.playerMaxHp;
     guard.combat.hurt('hero', 10, { attacker });
   }
-  assert.equal(guard.count('parried'), turned, 'as many as the skill says');
-  assert.equal(guard.count('hero-hit'), 20 - turned);
-  assert.equal(lost(attacker), turned * damage);
+  near(turned(), 100 * chance, 'as many as the skill says:');
+  assert.equal(guard.count('hero-hit'), 100 - turned());
+  assert.equal(lost(attacker), turned() * damage);
 
   const stunned = arena(knight(...three('parry', 'not_even_close')), [attacker]);
   while (stunned.count('parried') === 0) stunned.combat.hurt('hero', 1, { attacker });
@@ -720,6 +720,16 @@ test('Knight, Duelist: spells can be parried, and only what a boss marks gets ha
   assert.equal(after({ ...spell, attacker: tank(0, 6) }), 0);
   assert.equal(after({ attacker: boss }), 0, 'an ordinary swing of a boss');
   assert.equal(after({ ...spell, attacker: boss, isBossTelegraph: true }), 20 * bossSpellPct);
+
+  // Parried while nothing could hurt the hero anyway, it does not soften the next blow.
+  const safe = arena(knight('three_stabs'), [boss]);
+  safe.use('interrupt');
+  safe.state.combat.safe = 0.1;
+  safe.combat.hurt('hero', 20, { ...spell, attacker: boss, isBossTelegraph: true });
+  assert.equal(safe.state.playerHp, safe.state.playerMaxHp);
+  safe.pass(1);
+  while (safe.count('hero-hit') === 0) safe.combat.hurt('hero', 20, { attacker: boss });
+  assert.equal(safe.state.playerMaxHp - safe.state.playerHp, 20);
 });
 
 test('Knight, Duelist: a Perfect Blow stops neither a spell nor a swing', () => {

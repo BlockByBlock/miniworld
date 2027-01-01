@@ -95,6 +95,7 @@ export function createKnightStyles({
   // True when nothing is left of it: turned aside by the sword that is up, or now and then by
   // luck. What a boss has marked on the floor first is too much for that, and some gets past.
   function meetBlow({ attacker, isBossTelegraph }) {
+    past = 1;
     const combat = now();
     const { abilities, loaned, passives: { parry }, style } = getKit();
     const isTimed = isSwordUp();

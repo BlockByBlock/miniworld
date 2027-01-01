@@ -63,7 +63,7 @@
           }
         },
         "reward": {
-          "seconds": 8, "healPct": 0.055,
+          "seconds": 8, "healPct": 0.07,
           "shieldSlam": {
             "name": "Shield Slam", "short": "Slam", "description": "Rush at an enemy, deal {damage} damage, and stun it.",
             "damage": 28, "wardenDamage": 30, "breaksShields": true,
@@ -79,17 +79,17 @@
         "moves": {
           "stab": {
             "at": 1, "name": "Stab", "kind": "melee", "icon": "stab", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,
-            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 12, "wardenDamage": 13, "clip": "Punch_A",
+            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 11, "wardenDamage": 11, "clip": "Punch_A",
             "clipSpeed": 1.6
           },
           "slash": {
             "at": 2, "name": "Slash", "kind": "melee", "icon": "sword", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,
-            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 13, "wardenDamage": 14, "arcDegrees": 130,
+            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 12, "wardenDamage": 12, "arcDegrees": 130,
             "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
           },
           "perfect": {
             "at": 3, "name": "Perfect Blow", "kind": "perfect", "icon": "perfect", "color": "#fff0b8", "cooldown": 0.65,
-            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 47, "wardenDamage": 79,
+            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 43, "wardenDamage": 68,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.2
           }
         }
@@ -110,13 +110,13 @@
               "style": {
                 "moves": {
                   "stab": {
-                    "name": "Three Stabs", "icon": "threeStabs", "damage": 8, "wardenDamage": 6,
+                    "name": "Three Stabs", "icon": "threeStabs", "damage": 8, "wardenDamage": 9,
                     "flurry": { "count": 3, "every": 0.09 }
                   }
                 }
               }
             },
-            { "style": { "moves": { "stab": { "damage": 11, "wardenDamage": 8 } } } }
+            { "style": { "moves": { "stab": { "damage": 11, "wardenDamage": 12 } } } }
           ],
           "versions": [
             {
@@ -127,7 +127,7 @@
                   "style": {
                     "moves": {
                       "stab": {
-                        "name": "Six Stabs", "damage": 11, "wardenDamage": 8, "flurry": { "count": 6, "every": 0.06 }
+                        "name": "Six Stabs", "damage": 10, "wardenDamage": 12, "flurry": { "count": 6, "every": 0.06 }
                       }
                     }
                   }
@@ -141,10 +141,10 @@
                 {
                   "style": {
                     "moves": {
-                      "stab": { "damage": 13, "wardenDamage": 9 },
+                      "stab": { "damage": 14, "wardenDamage": 15 },
                       "slash": {
-                        "name": "Three Slashes", "short": "Slashes", "icon": "threeSlashes", "damage": 12,
-                        "wardenDamage": 9, "flurry": { "count": 3, "every": 0.1 }
+                        "name": "Three Slashes", "short": "Slashes", "icon": "threeSlashes", "damage": 11,
+                        "wardenDamage": 13, "flurry": { "count": 3, "every": 0.1 }
                       }
                     }
                   }
@@ -157,20 +157,20 @@
           "id": "parry", "name": "Parry", "icon": "parry", "row": 0,
           "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage.",
           "levels": [
-            { "passives": { "parry": { "chance": 0.2, "bashChance": 0.45, "damage": 16 } } },
-            { "passives": { "parry": { "chance": 0.25, "bashChance": 0.5, "damage": 26 } } }
+            { "passives": { "parry": { "chance": 0.18, "bashChance": 0.45, "damage": 9 } } },
+            { "passives": { "parry": { "chance": 0.22, "bashChance": 0.5, "damage": 13 } } }
           ],
           "versions": [
             {
               "id": "every_other_hit", "name": "Most of Them",
               "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage.",
-              "levels": [{ "passives": { "parry": { "chance": 0.3, "bashChance": 0.6, "damage": 38 } } }]
+              "levels": [{ "passives": { "parry": { "chance": 0.3, "bashChance": 0.6, "damage": 18 } } }]
             },
             {
               "id": "not_even_close", "name": "Not Even Close",
               "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage and stuns whoever tried for {parry.stun.seconds} seconds.",
               "levels": [
-                { "passives": { "parry": { "damage": 50, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
+                { "passives": { "parry": { "damage": 25, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
               ]
             }
           ]
@@ -214,29 +214,29 @@
         },
         {
           "id": "perfect_moment", "name": "Perfect Moment", "icon": "perfectMoment", "row": 1,
-          "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow. Ready again after {skill1.cooldown} seconds.",
+          "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill1": {
                   "name": "Perfect Moment", "short": "Moment", "kind": "moment", "icon": "perfectMoment",
-                  "color": "#fff0b8", "seconds": 3.4, "cooldown": 24, "range": 0, "windup": 0.12, "recovery": 0.25,
+                  "color": "#fff0b8", "seconds": 3.4, "harderPct": 0.3, "cooldown": 24, "range": 0, "windup": 0.12, "recovery": 0.25,
                   "clip": "Cheer", "clipSpeed": 3, "sound": "moment"
                 }
               }
             },
-            { "abilities": { "skill1": { "seconds": 4.2, "cooldown": 22 } } }
+            { "abilities": { "skill1": { "seconds": 4.2, "harderPct": 0.4, "cooldown": 22 } } }
           ],
           "versions": [
             {
               "id": "all_day", "name": "All Day Long",
-              "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow.",
+              "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder.",
               "levels": [{ "abilities": { "skill1": { "seconds": 6.8 } } }]
             },
             {
               "id": "more_than_perfect", "name": "Better Than Perfect",
               "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder.",
-              "levels": [{ "abilities": { "skill1": { "seconds": 4.7, "harderPct": 0.39 } } }]
+              "levels": [{ "abilities": { "skill1": { "seconds": 4.7, "harderPct": 0.9 } } }]
             }
           ]
         },
@@ -245,8 +245,8 @@
           "onlyWith": ["perfect_moment"],
           "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you.",
           "levels": [
-            { "passives": { "perfectDefense": { "seconds": 0.15 } } },
-            { "passives": { "perfectDefense": { "seconds": 0.2 } } }
+            { "passives": { "perfectDefense": { "seconds": 0.2 } } },
+            { "passives": { "perfectDefense": { "seconds": 0.25 } } }
           ],
           "versions": [
             {
@@ -257,40 +257,40 @@
             {
               "id": "perfect_health", "name": "Perfect Health",
               "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you, and it heals {perfectDefense.healPct%} of your health.",
-              "levels": [{ "passives": { "perfectDefense": { "healPct": 0.01 } } }]
+              "levels": [{ "passives": { "perfectDefense": { "healPct": 0.006 } } }]
             }
           ]
         },
         {
           "id": "twice_perfect", "name": "Twice Perfect", "icon": "twicePerfect", "row": 2, "onlyWith": [],
-          "text": "A second perfect blow follows the first, for {moves.perfect2.damage} damage.",
+          "text": "A second perfect blow follows the first quickly, for {moves.perfect2.damage} damage.",
           "levels": [
             {
               "style": {
                 "moves": {
                   "perfect2": {
                     "at": 4, "name": "Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                    "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 26,
-                    "wardenDamage": 26, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
+                    "cooldown": 0.45, "range": 3.9, "windup": 0.15, "recovery": 0.4, "sound": "perfect", "damage": 32,
+                    "wardenDamage": 46, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
                   }
                 }
               }
             },
-            { "style": { "moves": { "perfect2": { "damage": 34, "wardenDamage": 34 } } } }
+            { "style": { "moves": { "perfect2": { "damage": 40, "wardenDamage": 56 } } } }
           ],
           "versions": [
             {
               "id": "three_times", "name": "Three Times Perfect",
-              "text": "A second perfect blow follows the first, and then a third, for {moves.perfect3.damage} damage each.",
+              "text": "A second perfect blow follows the first quickly, and then a third, for {moves.perfect3.damage} damage each.",
               "levels": [
                 {
                   "style": {
                     "moves": {
-                      "perfect2": { "damage": 40, "wardenDamage": 40 },
+                      "perfect2": { "damage": 42, "wardenDamage": 60 },
                       "perfect3": {
                         "at": 5, "name": "And Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                        "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 40,
-                        "wardenDamage": 40, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
+                        "cooldown": 0.45, "range": 3.9, "windup": 0.15, "recovery": 0.4, "sound": "perfect", "damage": 42,
+                        "wardenDamage": 60, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
                       }
                     }
                   }
@@ -300,7 +300,7 @@
             {
               "id": "the_perfect_one", "name": "The Perfect One",
               "text": "A second perfect blow follows the first, and it is worth waiting for: {moves.perfect2.damage} damage.",
-              "levels": [{ "style": { "moves": { "perfect2": { "damage": 72, "wardenDamage": 72 } } } }]
+              "levels": [{ "style": { "moves": { "perfect2": { "damage": 76, "wardenDamage": 108 } } } }]
             }
           ]
         },
@@ -328,14 +328,14 @@
           "id": "finisher", "name": "Finisher", "icon": "finisher", "row": 2, "onlyWith": ["perfect_moment"],
           "text": "A perfect blow kills an ordinary enemy at once when it has less than {finisher.below%} of its health left. Against big ones and bosses, it hits {finisher.times} times as hard instead.",
           "levels": [
-            { "passives": { "finisher": { "below": 0.25, "times": 1.4 } } },
-            { "passives": { "finisher": { "below": 0.32, "times": 1.5 } } }
+            { "passives": { "finisher": { "below": 0.2, "times": 1.4 } } },
+            { "passives": { "finisher": { "below": 0.25, "times": 1.5 } } }
           ],
           "versions": [
             {
-              "id": "half_dead", "name": "Half Dead Is Dead",
+              "id": "half_dead", "name": "As Good as Dead",
               "text": "A perfect blow kills an ordinary enemy at once when it has less than {finisher.below%} of its health left. Against big ones and bosses, it hits {finisher.times} times as hard instead.",
-              "levels": [{ "passives": { "finisher": { "below": 0.5, "times": 1.6 } } }]
+              "levels": [{ "passives": { "finisher": { "below": 0.35, "times": 1.6 } } }]
             },
             {
               "id": "giant_killer", "name": "Giant Killer",
