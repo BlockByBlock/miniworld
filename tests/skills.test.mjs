@@ -1832,12 +1832,15 @@ test('Beastmaster, Pack Leader: a second wolf, a third, a bull, and a stag', () 
   healing.pass(attackCooldown + 0.6);
   assert.ok(healing.state.playerHp > 20, 'whoever is hurt most');
   assert.equal(wolf.hp, Math.round(wolf.maxHp * 0.9));
-  // It keeps harm away from whoever stands near it, and nobody can hurt it.
+  // It keeps harm away from whoever is near it, itself too, until it falls.
   const { stag } = healing.kit.companions;
   const { playerHp } = healing.state;
   healing.combat.hurt('hero', 15);
   near(playerHp - healing.state.playerHp, 15 * (1 - stag.shelter.pct));
-  healing.combat.hurt(beast(healing, 'stag'), 9999);
+  const guard = beast(healing, 'stag');
+  healing.combat.hurt(guard, 10);
+  assert.equal(guard.maxHp - guard.hp, Math.round(10 * (1 - stag.shelter.pct)), 'less than others, but it is hurt');
+  healing.combat.hurt(guard, 9999);
   assert.equal(isActive(beast(healing, 'stag')), false, 'a stag can fall like the others');
   const alone = healing.state.playerHp;
   healing.combat.hurt('hero', 10);
