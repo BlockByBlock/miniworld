@@ -27,7 +27,8 @@ to the public domain under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). CC0 asks for no
 notice; [ASSET_CREDITS.md](./ASSET_CREDITS.md) records where each file came from.
 That includes the hooded rogue, `rogue_hooded.glb`, from the same KayKit pack as the
-other heroes.
+other heroes. Two recolored copies of the rogue's picture,
+`rogue-blade-dancer.webp` and `rogue-shadow.webp`, lie beside it.
 
 ## Pictures made for this game
 

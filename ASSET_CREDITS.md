@@ -11,6 +11,7 @@ name and branding are not used by this preview.
 | --- | --- | --- | --- |
 | `public/assets/models/chars/players/knight.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/players/ranger.glb`, `rogue.glb`, `mage.glb`, `barbarian.glb`, `rogue_hooded.glb`, `hero_clips.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
+| `public/assets/models/chars/players/rogue-blade-dancer.webp`, `rogue-shadow.webp` | The picture of `rogue.glb`, recolored for this game. Nothing uses them until the Rogue is built, see `docs/rogue/` | Forgotten Crypt, after Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/players/druid.glb` | KayKit Character Pack Adventurers (Extra) | Kay Lousberg | CC0 1.0 |
 | `public/assets/models/chars/beasts/trex.glb`, `triceratops.glb`, `stegosaurus.glb` | Animated Dinosaur Pack | Quaternius | CC0 1.0 |
 | `public/assets/models/weapons/sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb` | KayKit Character Pack Adventures | Kay Lousberg | CC0 1.0 |
