@@ -133,11 +133,19 @@ export function createSniperStyles({
     emit('bow', { ability, ...heroSpot() });
   }
 
-  // Behind the great crossbow, and with steady hands, blows hurt less.
+  const isStanding = (kind) => getState().companions.some((companion) => companion.kind === kind && !companion.down);
+
+  // Blows hurt less behind the great crossbow, with steady hands, while a weak spot is open,
+  // and as long as the companion or the twin of straw stands.
   function armorPct() {
-    const behindBow = now().bow > 0 ? getKit().abilities.skill3?.armorPct ?? 0 : 0;
-    const steady = now().steady > 0 ? passives().steady?.armorPct ?? 0 : 0;
-    return 1 - (1 - behindBow) * (1 - steady);
+    const { bow, steady, aim } = now();
+    const { passives: { steady: hands, holdStill }, style: { companion, twin }, abilities: { skill3 } } = getKit();
+    let left = 1;
+    if (bow > 0) left *= 1 - (skill3?.armorPct ?? 0);
+    if (steady > 0) left *= 1 - (hands?.armorPct ?? 0);
+    if (aim > 0) left *= 1 - (holdStill?.armorPct ?? 0);
+    for (const friend of [companion, twin]) if (friend && isStanding(friend.kind)) left *= 1 - friend.armorPct;
+    return 1 - left;
   }
 
   // --- the leap back -----------------------------------------------------------------

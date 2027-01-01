@@ -147,6 +147,40 @@ test('Beastmaster, Sniper: steady hands shove whoever is hit, but no boss, and n
   assert.equal(target.z, 3);
 });
 
+test('Beastmaster, Sniper: an open weak spot, a twin of straw, and a companion all soften blows while they last', () => {
+  const attacker = tank(0, 6, { awake: true });
+  const open = (skill) => {
+    const fight = hurtHero(upTo('beastmaster', skill), [attacker]);
+    // Hop Back is on the way to all of them, and would leap out of the next blow.
+    fight.state.combat.hopWait = 99;
+    return fight;
+  };
+  const softened = (armorPct) => Math.round(100 * (1 - armorPct));
+  const hit = (fight) => {
+    fight.state.playerHp = fight.state.playerMaxHp = 1000;
+    return blow(fight, attacker, 100);
+  };
+
+  const still = open('hold_still');
+  assert.equal(hit(still), 100);
+  Object.assign(still.state.combat, { aim: 1, aimId: attacker.id });
+  assert.equal(hit(still), softened(still.kit.passives.holdStill.armorPct));
+  assert.equal(still.state.combat.aim, 0);
+  assert.equal(hit(still), 100, 'that blow has closed it');
+
+  const twin = open('straw_twin');
+  assert.equal(hit(twin), 100);
+  twin.pass(0.1);
+  assert.equal(hit(twin), softened(twin.kit.style.twin.armorPct));
+  twin.pass(twin.kit.style.twin.seconds + 0.1);
+  assert.equal(hit(twin), 100, 'until it goes');
+
+  const loyal = open('companion');
+  assert.equal(hit(loyal), softened(loyal.kit.style.companion.armorPct));
+  loyal.state.companions.find(({ kind }) => kind === 'wolf').down = true;
+  assert.equal(hit(loyal), 100, 'not while the wolf is down');
+});
+
 test('Beastmaster: blows are weaker while the giant crossbow stands, and its bolts hit harder', () => {
   const target = tank(0, 4);
   const fight = arena(upTo('beastmaster', 'giant_crossbow'), [target]);

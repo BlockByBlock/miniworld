@@ -664,14 +664,14 @@
           "id": "steady_hands", "name": "Steady Hands", "icon": "steadyHands", "row": 0,
           "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
           "levels": [
-            { "passives": { "steady": { "pct": 0.03, "most": 5, "push": 1.2, "armorPct": 0.15 } } },
+            { "passives": { "steady": { "pct": 0.03, "most": 5, "push": 1.2, "armorPct": 0.05 } } },
             { "passives": { "steady": { "pct": 0.05, "push": 1.5 } } }
           ],
           "versions": [
             {
               "id": "like_a_rock", "name": "Like a Rock",
               "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
-              "levels": [{ "passives": { "steady": { "pct": 0.06, "armorPct": 0.3 } } }]
+              "levels": [{ "passives": { "steady": { "pct": 0.06, "armorPct": 0.2 } } }]
             },
             {
               "id": "no_limit", "name": "Holding My Breath",
@@ -728,60 +728,60 @@
         },
         {
           "id": "hold_still", "name": "Hold Still", "icon": "holdStill", "row": 1, "onlyWith": [],
-          "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}.",
+          "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
           "levels": [
-            { "passives": { "holdStill": { "stun": { "seconds": 1.2, "warden": 0.8 } } } },
-            { "passives": { "holdStill": { "stun": { "seconds": 1.8, "warden": 1.1 } } } }
+            { "passives": { "holdStill": { "stun": { "seconds": 1.2, "warden": 0.8 }, "armorPct": 0.07 } } },
+            { "passives": { "holdStill": { "stun": { "seconds": 1.8, "warden": 1.1 }, "armorPct": 0.09 } } }
           ],
           "versions": [
             {
               "id": "nailed_down", "name": "Nailed Down",
-              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}.",
-              "levels": [{ "passives": { "holdStill": { "stun": { "seconds": 3, "warden": 1.8 } } } }]
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
+              "levels": [{ "passives": { "holdStill": { "stun": { "seconds": 3, "warden": 1.8 }, "armorPct": 0.2 } } }]
             },
             {
               "id": "bad_moment", "name": "Bad Moment",
-              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. It also stops whatever they were about to do, even a leap or a charge.",
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. It also stops whatever they were about to do, even a leap or a charge. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
               "levels": [{ "passives": { "holdStill": { "breaks": true } } }]
             }
           ]
         },
         {
           "id": "straw_twin", "name": "Straw Twin", "icon": "strawTwin", "row": 2, "onlyWith": [],
-          "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds.",
+          "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds.",
           "levels": [
-            { "companions": ["strawTwin"], "style": { "twin": { "kind": "strawTwin", "seconds": 7, "every": 20 } } },
-            { "style": { "twin": { "seconds": 8, "every": 17 } } }
+            { "companions": ["strawTwin"], "style": { "twin": { "kind": "strawTwin", "seconds": 7, "every": 20, "armorPct": 0.1 } } },
+            { "style": { "twin": { "seconds": 8, "every": 17, "armorPct": 0.15 } } }
           ],
           "versions": [
             {
               "id": "last_straw", "name": "To the Last Straw",
-              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds.",
-              "levels": [{ "style": { "twin": { "seconds": 12, "every": 16 } } }]
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds.",
+              "levels": [{ "style": { "twin": { "seconds": 12, "every": 16, "armorPct": 0.35 } } }]
             },
             {
               "id": "stuffed", "name": "Well Stuffed",
-              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you. A new one comes every {twin.every} seconds. It has {strawTwin.maxHpPct%} more health.",
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds. It has {strawTwin.maxHpPct%} more health.",
               "levels": [{ "companionStats": { "strawTwin": { "maxHpPct": 0.8 } }, "style": { "twin": { "every": 15 } } }]
             }
           ]
         },
         {
           "id": "companion", "name": "Companion", "icon": "companion", "row": 2, "onlyWith": [],
-          "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
+          "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
           "levels": [
-            { "style": { "companion": { "kind": "wolf", "hpPct": 0.6, "reach": 4.5 } } },
-            { "style": { "companion": { "hpPct": 1.1, "reach": 5 } } }
+            { "style": { "companion": { "kind": "wolf", "hpPct": 0.6, "reach": 4.5, "armorPct": 0.07 } } },
+            { "style": { "companion": { "hpPct": 1.1, "reach": 5, "armorPct": 0.09 } } }
           ],
           "versions": [
             {
               "id": "old_friend", "name": "Old Friend",
-              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
-              "levels": [{ "style": { "companion": { "hpPct": 2 } } }]
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
+              "levels": [{ "style": { "companion": { "hpPct": 2, "armorPct": 0.2 } } }]
             },
             {
               "id": "loud_bark", "name": "Loud Bark",
-              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you.",
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
               "levels": [{ "style": { "companion": { "hpPct": 1.5, "reach": 7 } } }]
             }
           ]

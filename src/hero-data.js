@@ -297,10 +297,12 @@ const STYLE_FIELDS = {
   guarded: isFlag,
   // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
   aim: shape({ steps: isCount, times: isPositive }),
-  // Who comes by itself to draw the blows, for how long, and how often.
-  twin: shape({ kind: isText, seconds: isPositive, every: isPositive }),
-  // Which animal is this much sturdier, and from how far away enemies go for it.
-  companion: shape({ kind: isText, hpPct: isPositive, reach: isPositive }),
+  // Who comes by itself to draw the blows, for how long, and how often, and how much less every
+  // blow hurts the hero while it stands.
+  twin: shape({ kind: isText, seconds: isPositive, every: isPositive, armorPct: isShare }),
+  // Which animal is this much sturdier, from how far away enemies go for it, and how much less
+  // every blow hurts the hero while it stands.
+  companion: shape({ kind: isText, hpPct: isPositive, reach: isPositive, armorPct: isShare }),
   // Which animals have another body here, and which keys another name. They do what they
   // always did.
   becomes: (value) => isRecord(value) && Object.values(value).every(shape({ name: isText, description: isText, color: isColor, swims: isSwimmer })),
@@ -420,7 +422,8 @@ const PASSIVE_FIELDS = {
   // for how long after it nothing hurts. `escape` is how often a blow brings it, too, and `smoke`
   // stuns everyone who stood close, and slows them for a while after that.
   hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount, safe: optional(isPositive), escape: optional(isPositive), smoke: optional(shape({ radius: isPositive, stun: statusEffect, slowSeconds: isPositive })) }),
-  holdStill: shape({ stun: statusEffect, breaks: optional(isFlag) }),
+  // `armorPct` is how much less every blow hurts while a weak spot is open.
+  holdStill: shape({ stun: statusEffect, armorPct: isShare, breaks: optional(isFlag) }),
   trophy: shape({ pct: isPositive, below: optional(isShare), lowPct: optional(isPositive) }),
   // Quick shots also slow whoever they hit.
   farAway: shape({ pct: isPositive, at: isPositive, slowSeconds: isPositive, reach: optional(isPositive) }),
