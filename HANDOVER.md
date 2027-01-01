@@ -46,7 +46,7 @@ Simulations: one at a time, `taskset -c 0,1`. 48 games for what is reported, few
 
 - src/data/heroes/druid.json: still holds the numbers of run f, NOT the best set. Put in set i (below).
 - tests/support/druid-player.mjs: `staysHuman` is the newest habit ("does not wait in the grove,
-  unless the human still needs it"). It has no result yet: run j, set i on Nature, was stopped. Its
+  unless the human still needs it"). Run j used it, with set i, and it is the one to keep. Its
   header comment (Nature is human while there is a grove to stand in) has to match what you keep.
 - README.md: not compared with the changes yet.
 - The three commits: handover/still-wild-only.patch (from base, `patch -p1`) is Still Wild alone, with
@@ -65,6 +65,7 @@ Level 1 lasts 4 s, level 2 lasts 5 s. Grove = healPct per half second (was 0.035
 | f, 48 | pct .15 .25, strike 8/5 12/8, 24/16, 7 s | .022 | 45.8/26.9, 4, 8.5 | 40.7/26.1, 1, 5.0 | 51.9/29.8, 0, 3.3 |
 | g, 48 | pct .2 .3 (Tooth .4), strike 6/4 8/5, 16/10, 7 s | .027 | 45.9/26.8, 2, 8.2 | 40.9/26.0, 1, 5.6 | 52.2/29.7, 1, 3.8 |
 | i, 24+24 | pct .15 .25, strike 5/3 7/5, 14/9, 6 s | .027 | 43.9/26.6, 1, 5.0 | 41.35/26.3, 2, 6.2 | 52.9/29.75, 1, 3.75 |
+| j, 48 | as i, with the habit that is in the file now | .027 | 45.5/26.8, 0, 7.3 | not run | not run |
 
 Run i is the mean of crypts 1-12 and 13-24 (the second half was not written to log.txt), and its
 Nature used another habit: with Still Wild it never waits in the grove. a, f, g used the old habit.
@@ -79,9 +80,12 @@ Leave one out, run f, 48 games (boss/crowd, all fight time, health lost, drafts,
 Old Tree comes up 0.23 (Nature), 0.48 (Predator), 0.42 (Guardian) times a game in run f. Old Tree
 was never left out in a simulation, and Standard was never simulated.
 
-**Best so far: set i**, also as an edit in handover/i.py. Predator and Guardian are within 6%, and
-against the run f rows without Still Wild they are about 4% and 5% faster on bosses. Nature is the
-open point: 7.8% faster on bosses with the habit of run i, and only about 2% gained with the old one.
+**Best so far: set i with the habit that is in the file now** (run j), also as an edit in
+handover/i.py. Boss and crowd are within 6% for all three paths: Nature -4.4% and 0%, Predator -4.5%
+and -4%, Guardian -5.5% and -3%. The habit only changes Nature, so the run i rows of the other two
+should hold. Not shown yet: that each path is 3% slower without Still Wild. Against the run f rows
+without it, bosses take Nature 4%, Predator 4%, and Guardian 5% longer, but Nature's crowds are no
+slower, so over all fights Nature may stay below 3%.
 
 ## What saves time
 
