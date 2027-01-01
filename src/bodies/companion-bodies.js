@@ -9,6 +9,8 @@ const GROW_PACE = 6;
 // Whoever has fallen sinks into the floor.
 const SINK_SECONDS = 0.4;
 const SINK_METERS = 2.2;
+// A plant is this small when it comes out of the floor.
+const SEED_SIZE = 0.15;
 const LEAP_SECONDS = 0.28;
 const LEAP_HEIGHT = 1.3;
 const CHARGE_SECONDS = 0.34;
@@ -46,7 +48,7 @@ export function createCompanionBodies({ bodies, hero, sceneNow, moveWithinMap, d
     const { actor } = companion;
     actor.companion = companion;
     fit(companion);
-    actor.root.scale.setScalar(sizeOf(actor));
+    actor.root.scale.setScalar(sizeOf(actor) * (companion.definition.grows ? SEED_SIZE : 1));
     actor.attackLock = 0;
     actor.deathTimer = 0;
     actor.root.position.y = 0;
@@ -54,11 +56,13 @@ export function createCompanionBodies({ bodies, hero, sceneNow, moveWithinMap, d
     actor.root.visible = true;
     placeBesideHero(companion);
     actor.leap = null;
-    actor.play([companion.definition.clips.idle], { force: true });
+    if (!companion.definition.grows) actor.play([companion.definition.clips.idle], { force: true });
   }
 
-  function release({ actor }) {
+  function release({ actor, definition }) {
     actor.companion = null;
+    // A plant goes back to where it came from.
+    if (definition.grows && actor.deathTimer <= 0) actor.deathTimer = SINK_SECONDS;
     // One that fell finishes its fall first.
     if (actor.deathTimer <= 0) actor.root.visible = false;
   }
@@ -81,6 +85,7 @@ export function createCompanionBodies({ bodies, hero, sceneNow, moveWithinMap, d
   }
 
   function act({ actor, definition }, action, target) {
+    if (definition.grows) return;
     if (action === 'attack') {
       actor.attackLock = definition.windup + 0.3;
       actor.play([definition.clips.attack], { once: true, force: true, speed: 1.4 });
@@ -97,7 +102,7 @@ export function createCompanionBodies({ bodies, hero, sceneNow, moveWithinMap, d
       if (actor.leap) moveLeap(actor, delta);
       if (actor.deathTimer <= 0) continue;
       actor.deathTimer -= delta;
-      if (actor.deathTimer < SINK_SECONDS) actor.root.position.y = -SINK_METERS * (1 - Math.max(0, actor.deathTimer) / SINK_SECONDS);
+      if (actor.deathTimer < SINK_SECONDS) actor.root.position.y = -Math.max(SINK_METERS, actor.height) * (1 - Math.max(0, actor.deathTimer) / SINK_SECONDS);
       if (actor.deathTimer <= 0) {
         actor.root.visible = false;
         actor.root.position.y = 0;

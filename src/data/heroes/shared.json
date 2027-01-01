@@ -81,6 +81,10 @@
         "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "2H_Ranged_Shoot", "hit": "Hit_A",
         "death": "Death_A"
       }
+    },
+    "oldTree": {
+      "name": "Old Tree", "role": "decoy", "description": "Grows when you are badly hurt, draws the blows, and holds your enemies with its roots.",
+      "assetKey": "pineYellow", "height": 4, "color": "#8fdc4a", "maxHp": 120, "taunts": 7, "visits": true, "grows": true
     }
   }
 }

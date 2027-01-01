@@ -395,14 +395,19 @@ const PASSIVE_FIELDS = {
   primalChallenge: shape({ times: isPositive, stays: isPositive, name: isText, icon: isText, color: isText, sound: isText }),
   wellPlated: shape({ pct: isShare }),
   // What a hero with several bodies knows in all of them: how soon they can change again, and
-  // hit harder after it, roots left behind, toughness that is left over, a second life in every
-  // fight, and flowers where somebody fell.
+  // hit harder after it, roots left behind, an animal that strikes along, toughness that is
+  // left over, a tree that stands by them, and flowers where somebody fell.
   quickChange: shape({ wait: isPositive, opener: optional(shape({ pct: isPositive, seconds: isPositive })) }),
   partingRoots: shape({ radius: isPositive, wait: isPositive, pin: statusEffect, blow: optional(blow({})) }),
-  thickSkinned: shape({ armorPct: isShare, seconds: isPositive }),
+  // How much harder spells hit, and how hard the animal strikes along, and how far around.
+  stillWild: shape({ pct: isPositive, seconds: isPositive, strike: blow({}), radius: optional(isPositive) }),
   deepReserves: shape({ armorPct: isShare, fills: isPositive, lasts: isPositive }),
   heldTight: shape({ pct: isPositive, after: optional(isPositive) }),
-  evergreen: shape({ seconds: isPositive, healPct: isShare, burst: optional(blow({ radius: isPositive, pin: statusEffect })) }),
+  // Who grows beside a hero with less health than this, for how long, how often, and how far its
+  // roots reach. How soon they close again, and what it does when it comes down.
+  treeHelp: shape({
+    kind: isText, below: isShare, seconds: isPositive, wait: isPositive, radius: isPositive, pin: statusEffect, every: optional(isPositive), crash: optional(blow({ radius: isPositive, stun: statusEffect })),
+  }),
   seedlings: shape({ healPct: isShare, seconds: isPositive, reach: optional(isPositive) }),
   // How much longer a stampede runs for everyone it meets, and for how long at most.
   momentum: shape({ seconds: isPositive, longest: isPositive }),
@@ -453,6 +458,8 @@ const COMPANION_FIELDS = {
   untouchable: isFlag,
   // Comes only for a while, when a skill calls it.
   visits: isFlag,
+  // Comes out of the floor like a plant: it has no clips, and never turns.
+  grows: isFlag,
   // The weapon in its hand.
   holds: isText,
   // The sea animal that is drawn in its place, see sea-props.js.
@@ -506,7 +513,7 @@ const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
 const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'grows', 'holds', 'swims', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -557,7 +564,7 @@ function checkAbility(path, ability, errors) {
 }
 
 function checkCompanion(path, companion, errors) {
-  const common = Object.keys(COMPANION_FIELDS).filter((field) => !OWN_NEEDS.includes(field));
+  const common = Object.keys(COMPANION_FIELDS).filter((field) => !OWN_NEEDS.includes(field) && !(field === 'clips' && companion?.grows));
   checkFields(path, companion, COMPANION_FIELDS, [...common, ...ROLE_NEEDS[companion?.role] ?? []], errors);
 }
 
@@ -788,8 +795,10 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const id of ['shieldSlam', 'spellBreaker']) if (kit.loaned[id]) checkAbility(`${kitPath}.${id}`, kit.loaned[id], errors);
       if (![...kit.form ? kit.chain : [], kit.loaned.spellBreaker ?? kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
-      const { reinforcement } = kit.passives;
+      const { reinforcement, treeHelp } = kit.passives;
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
+      if (treeHelp && kit.companions[treeHelp.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.treeHelp`, 'has to call a decoy');
+      if (treeHelp && treeHelp.seconds >= treeHelp.wait) errors.add(`${kitPath}.passives.treeHelp`, 'has to go before the next one comes');
       const { twin, companion } = kit.style;
       if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
       if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');

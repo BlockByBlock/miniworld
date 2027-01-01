@@ -142,7 +142,7 @@ export function stepCompanions({
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
     if (definition.role === 'decoy') {
-      host.act(companion, 'idle', nearestTo(self, engaged, host.positionOf));
+      host.act(companion, 'idle', definition.grows ? null : nearestTo(self, engaged, host.positionOf));
       continue;
     }
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
