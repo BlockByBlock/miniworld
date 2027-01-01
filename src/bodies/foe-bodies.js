@@ -50,7 +50,7 @@ const LOOKS = {
   spider: { tint: 0xa890c8, glow: 0x34125a, power: 0.45 },
   broodmother: { tint: 0xc890f0, glow: 0x6010a0, power: 0.26, aura: { calm: [0xc070ff, 0x2c0a4c] } },
   slagGolem: { tint: 0x948078, glow: 0xff4008, power: 0.08, aura: { calm: [0xffa048, 0x4a1604] } },
-  caller: { tint: 0xc8ffd8, glow: 0x18a048, power: 0.14 },
+  caller: { tint: 0xffffff, glow: 0x18a048, power: 0.06 },
   raptor: { tint: 0xc8f088, glow: 0x3a6a10, power: 0.3 },
   shaman: { tint: 0xffffff, glow: 0x207818, power: 0.12 },
   ogre: { tint: 0xc4d08c, glow: 0x243808, power: 0.14 },

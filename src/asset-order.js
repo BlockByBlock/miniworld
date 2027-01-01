@@ -25,7 +25,6 @@ export function villageAssets({ town, heroes }) {
 
 // What enemies hold: who, what, and in which hand.
 export const HELD = [
-  ['skeletonMage', 'skeletonStaff', 'handslot.r'],
   ['skeletonMinion', 'skeletonAxe', 'handslot.r'],
   ['skeletonShield', 'shield', 'handslot.l'],
 ];
@@ -42,9 +41,9 @@ const HOMESTEADS = [
   // The dead who only stand and look.
   'skeletonMinion',
 ];
-// Every skeleton is painted with the golem's picture. The drowned, the Wreckers, and the
-// Bell Keeper are painted with Vale's, and the dead among them move like the warrior.
-const FOE_LENDERS = ['skeletonGolem', 'vale', 'skeletonWarrior'];
+// The plain skeletons are painted with the golem's picture. Everyone made for this game is
+// painted with Vale's. The dead move like the warrior or like the mage, whom nobody sees.
+const FOE_LENDERS = ['skeletonGolem', 'vale', 'skeletonWarrior', 'skeletonMage'];
 
 // Who walks where `isThere` says yes to the region.
 function foesIn({ rooms, encounters, enemyProfiles }, isThere) {

@@ -28,7 +28,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 150);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 152);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -291,10 +291,10 @@ test('the people of the village look like themselves everywhere, and like no her
   assert.deepEqual(models.filter((model) => taken.has(model)), []);
 });
 
-test('the Wreckers, the drowned crew, and the Bell Keeper each have a body nobody else has', () => {
+test('the Wreckers, the drowned crew, the casters of the crypt, and the Bell Keeper each have a body nobody else has', () => {
   const { heroes, enemyProfiles, assets } = WORLD_DATA;
   const everyone = [...Object.values(heroes.roster), ...Object.values(enemyProfiles)];
-  for (const key of ['cutthroat', 'brute', 'powderBram', 'motherGall', 'captain', 'deckhand', 'bosun', 'gunner', 'bellKeeper']) {
+  for (const key of ['cutthroat', 'brute', 'powderBram', 'motherGall', 'captain', 'deckhand', 'bosun', 'gunner', 'bellKeeper', 'pulser', 'support', 'caller']) {
     const model = assets[enemyProfiles[key].assetKey];
     assert.equal(everyone.filter(({ assetKey }) => assets[assetKey] === model).length, 1, `someone else looks like ${key}`);
   }
@@ -314,6 +314,7 @@ test('the models that wait for their chapter fit the bones, the colors, and the 
   };
   const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/chars/${folder}/${name}.glb`));
   const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings'].map((name) => `/assets/models/weapons/${name}.glb`);
+  things.push('/assets/models/biome/job_board.glb', '/assets/models/biome/lotus.glb', '/assets/models/chars/beasts/dino_collar.glb');
   for (const url of [...people, ...things]) {
     const header = headerOf(url);
     if (people.includes(url)) assert.deepEqual(bonesOf(header), bones, `${url} has other bones`);

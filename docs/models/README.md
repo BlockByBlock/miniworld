@@ -23,6 +23,9 @@ key there, and gives `src/asset-order.js` the place that shows it.
 | `weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
 | `weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
 | `weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
+| `biome/job_board.glb` | Jobs, issue 27 | For the square. An easy, a fair, and a dangerous job, with a green, a gold, and a red seal |
+| `biome/lotus.glb` | Rogue, issue 21 | The Blade Dancer's Lotus, which draws enemies and poisons them |
+| `chars/beasts/dino_collar.glb` | Canyon, issue 28 | An iron collar with a broken chain, for the gang's dinosaurs |
 | `weapons/pickaxe.glb`, `weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
 
 How they fit in:
@@ -34,3 +37,12 @@ How they fit in:
 - Each is one draw call, or two where something glows.
 - Weapons have their grip at the origin and the blade up, like the others in `weapons/`.
   What a person holds in the model is part of the body.
+
+The collar is a ring as wide as a neck. Hang it on a dinosaur's `Neck` bone with these:
+
+| Dinosaur | `position` | `quaternion` | `scale` |
+| --- | --- | --- | --- |
+| Raptor | `[0, 0, -0.0002]` | `[0, 0.9999, 0, -0.0122]` | `[0.0049, 0.005, 0.0052]` |
+| T. rex | `[-0.0033, -0.0002, -0.0267]` | `[0, 1, 0, 0.0002]` | `[0.6533, 0.693, 0.735]` |
+| Triceratops | `[-0.0117, 0.2802, 0.1054]` | `[0, 0.9999, 0, -0.0156]` | `[1.0325, 1.0613, 1.0908]` |
+| Stegosaurus | `[-0.0057, 0.756, -0.0399]` | `[0, 1, 0, -0.0083]` | `[0.35, 0.4287, 0.525]` |

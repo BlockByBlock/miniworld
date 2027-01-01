@@ -21,20 +21,20 @@
     "stands": "close", "name": "Bone Reaver", "assetKey": "skeletonRogue", "height": 1.75, "maxHp": 150, "speed": 1.18, "chaseMult": 1.55, "xp": 8, "loot": "healingDraft", "damage": 3, "desiredRange": 1.6, "attackRange": 2.2, "attackCooldown": 1.65, "windup": 0.24
   },
   "pulser": {
-    "stands": "far", "name": "Grave Ringer", "assetKey": "skeletonMage", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "desiredRange": 5.4, "attackRange": 7.2,
+    "stands": "far", "name": "Grave Ringer", "assetKey": "graveRinger", "height": 1.8, "maxHp": 190, "speed": 0.9, "xp": 11, "desiredRange": 5.4, "attackRange": 7.2,
     "moves": [
       {"type": "circle", "label": "DEATH PULSE", "color": "#d57a62", "radius": 1.8, "damage": 6, "windup": 1.4, "cooldown": 3.6, "first": 1.2, "range": 7.2}
     ]
   },
   "support": {
-    "stands": "far", "name": "Dust Acolyte", "assetKey": "skeletonMage", "height": 1.75, "maxHp": 170, "speed": 0.92, "xp": 11, "desiredRange": 5.8, "attackRange": 7.5,
+    "stands": "far", "name": "Dust Acolyte", "assetKey": "dustAcolyte", "height": 1.8, "maxHp": 170, "speed": 0.92, "xp": 11, "desiredRange": 5.8, "attackRange": 7.5,
     "moves": [
       {"type": "heal", "heal": 14, "cooldown": 4.4, "first": 3},
       {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 3, "windup": 1.4, "cooldown": 4.2, "first": 1.6, "range": 7.5}
     ]
   },
   "caller": {
-    "stands": "far", "name": "Bone Caller", "assetKey": "skeletonMage", "height": 1.95, "maxHp": 230, "speed": 0.85, "xp": 13, "desiredRange": 6.4, "attackRange": 8,
+    "stands": "far", "name": "Bone Caller", "assetKey": "boneCaller", "height": 2.1, "maxHp": 230, "speed": 0.85, "xp": 13, "desiredRange": 6.4, "attackRange": 8,
     "moves": [
       {"type": "summon", "label": "RAISE THE DEAD", "color": "#7fd05a", "calls": "husk", "count": 2, "windup": 2.1, "cooldown": 10, "first": 2.2},
       {"type": "circle", "label": "GRAVE BOLT", "color": "#9a69cf", "radius": 1.35, "damage": 4, "windup": 1.45, "cooldown": 4, "first": 1, "range": 8}

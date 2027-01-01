@@ -30,7 +30,7 @@ That includes the hooded rogue, `rogue_hooded.glb`, from the same KayKit pack as
 other heroes.
 
 The villagers in `public/assets/models/chars/villagers/`, the Wreckers, the drowned crew, the
-Bell Keeper, and the models in [docs/models](./docs/models/README.md) were made for this
+casters of the crypt, the Bell Keeper, and the models in [docs/models](./docs/models/README.md) were made for this
 game. Only their skeleton is by someone else: it is the one of the KayKit heroes, so that they
 can move alike.
 
