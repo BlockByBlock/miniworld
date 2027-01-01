@@ -57,7 +57,6 @@ export function updateHealthUi() {
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
     ['dome', 'Snow Queen', 'is-frozen'],
-    ['forward', kit.abilities.skill3?.name ?? '', 'is-speed'],
     ['snared', 'Webbed', 'is-danger'],
   ];
   const counted = [

@@ -67,8 +67,8 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
     pulse: quick(0xd9c2ff, TILE.star),
     arcaneBlast: (hero, hand, windup) => gather(hand, windup, 0xd9c2ff, { count: 12, reach: 1.4, tile: TILE.star }),
     rewind: (hero, hand, windup) => gather(at(hero, 1.3), windup, PALE_VIOLET, { count: 14, reach: 1.8, tile: TILE.star }),
-    fastForward: (hero, hand, windup) => {
-      gather(at(hero, 1.2), windup, PALE_VIOLET, { count: 14, reach: 1.6, tile: TILE.star });
+    tomorrow: (hero, hand, windup) => {
+      gather(at(hero, 1.2), windup, PALE_VIOLET, { count: 18, reach: 2.2, tile: TILE.star });
       underfoot(1.4, SIGIL.ward, 0xa07aff, { appear: windup, life: windup + 0.2, spin: 4, core: 0xffffff });
     },
   };
@@ -101,10 +101,9 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       sparks(at(target, 1), 14, 0xd8b8ff, { speed: 6, lift: 4, fade: DEEP_VIOLET });
       flash(at(target, 1), 0xa870ff, 1);
     },
-    fastForward({ hero, ability }) {
-      underfoot(1.7, SIGIL.ward, 0xa07aff, { appear: 0.15, life: ability.seconds, spin: 7, core: 0xffffff, alpha: 0.75 });
-      volume({ follow: true, radius: 0.8, end: 1, height: 2.9, top: 0.8, twist: 5, spin: 15, rise: 1.8, coarseness: 3, thickness: 0.42, life: ability.seconds, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.4, additive: 0.85 });
-      for (const delay of [0, 0.1, 0.2]) ring(hero, 3.2, 0xc8a8ff, { life: 0.4, delay });
+    tomorrow({ hero }) {
+      pillar(hero, 0xd8c0ff, { height: 9, width: 2.2, life: 0.8, alpha: 0.7 });
+      volume({ follow: true, radius: 0.8, end: 1.5, height: 3.6, top: 0.8, twist: 5, spin: 22, rise: 2.6, coarseness: 3, thickness: 0.42, life: 0.7, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.45, additive: 0.85 });
       flash(at(hero, 1.2), 0xb48cff, 1.6);
     },
   };
@@ -426,21 +425,57 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       }
       flash(at(hero, 1.4), 0xa870ff, 1.3);
     },
-    racing(position) {
-      const angle = random(0, TAU);
-      sprite({
-        tile: TILE.streak, facing: FACING.travel, x: position.x + Math.sin(angle) * 1, y: random(0.3, 2.2), z: position.z + Math.cos(angle) * 1, vx: Math.cos(angle) * 9, vy: 0.4, vz: -Math.sin(angle) * 9,
-        life: 0.22, size: 0.12, end: 0.04, stretch: 5, color: PALE_VIOLET, fade: 0x8a4cff,
-      });
+    // Time races on around the hero, and everybody else stands still in it.
+    jumpedAhead(hero, target, radius, seconds) {
+      const reach = Math.min(radius, 9);
+      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.8, end: 11, height: 0.5, life: seconds * 1.1, spin: 9, coarseness: 3, thickness: 0.7, rim: 1, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.5 });
+      sigil(target, reach, SIGIL.ward, 0xa07aff, { appear: seconds * 0.5, life: seconds + 0.35, spin: 9, core: 0xffffff, alpha: 0.85 });
+      floorGlow(target, reach * 0.8, 0x8a4cff, { life: seconds + 0.3, alpha: 0.35 });
     },
-    // Death did not happen.
-    timeJumped(position) {
-      underfoot(2.4, SIGIL.mirror, 0xb890ff, { appear: 0.15, life: 1.4, spin: -3, core: 0xffffff });
-      pillar(position, 0xd8c0ff, { height: 9, width: 2.4, life: 1.1, alpha: 0.8 });
-      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 7, end: 0.5, height: 0.6, life: 0.5, spin: -8, coarseness: 3, thickness: 0.8, rim: 1, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.8 });
-      for (const delay of [0, 0.12, 0.24]) ring(position, 3.4, 0xc8a8ff, { from: 2, delay });
-      shards(at(position, 1.2), 22, { out: 7, up: [1, 6], life: [0.5, 1], width: 0.2, height: 0.5, gravity: 10, spin: [5, 14], color: 0xdcc8ff });
-      flash(at(position, 1.2), 0xc8a0ff, 2);
+    // One of the blows that were still to come.
+    fromAhead(enemies, index) {
+      for (const enemy of enemies) {
+        const body = at(enemy, 0.8 + (index % 3) * 0.3);
+        sprite({ tile: TILE.crescent, ...body, life: 0.22, size: 1.2, end: 2.7, turn: index * 2.4 + random(-0.4, 0.4), color: 0xffffff, fade: 0x9a5cff });
+        sparks(body, 3, 0xe0ccff, { speed: 6, lift: 3, fade: DEEP_VIOLET });
+      }
+      const [first] = enemies;
+      if (!first) return;
+      // Out of the sky, each from another side.
+      const turn = index * 2.4;
+      const seconds = 0.1;
+      const from = { x: Math.sin(turn) * 2.4, y: 4, z: Math.cos(turn) * 2.4 };
+      sprite({
+        tile: TILE.streak, facing: FACING.travel, x: first.x + from.x, y: CHEST + from.y, z: first.z + from.z, vx: -from.x / seconds, vy: -from.y / seconds, vz: -from.z / seconds,
+        life: seconds * 1.6, size: 0.5, end: 0.3, stretch: 5, color: 0xffffff, fade: 0xa070ff,
+      });
+      if (index % 2 === 0) burst(at(first, 1), 1.3, 0xffffff, 0x8a4cff, { life: 0.3, additive: 0.85 });
+    },
+    // Time goes on as if nothing had happened.
+    arrivedAhead(hero) {
+      for (const delay of [0, 0.1, 0.2]) ring(hero, 4, 0xc8a8ff, { life: 0.45, delay });
+      shards(at(hero, 1.2), 18, { out: 7, up: [1, 6], life: [0.5, 1], width: 0.2, height: 0.5, gravity: 10, spin: [5, 14], color: 0xdcc8ff });
+      flash(at(hero, 1.2), 0xc8a0ff, 1.8);
+    },
+
+    // The hero of a moment ago, who stays behind.
+    selfStood(position) {
+      ring(position, 1.1, 0xc8a8ff, { life: 0.4 });
+      volume({ x: position.x, z: position.z, radius: 0.6, end: 0.75, height: 2.3, top: 0.8, twist: 4, spin: -8, rise: 1.2, coarseness: 3, thickness: 0.4, life: 0.5, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.45, additive: 0.85 });
+    },
+    selfThrew(from, to) {
+      const seconds = 0.12;
+      const hand = at(from, 1.35);
+      sprite({
+        tile: TILE.streak, facing: FACING.travel, ...hand, vx: (to.x - from.x) / seconds, vy: (CHEST - hand.y) / seconds, vz: (to.z - from.z) / seconds,
+        life: seconds, size: 0.32, end: 0.28, stretch: 3.4, color: PALE_VIOLET, fade: 0x8a5cf0, alpha: 0.85,
+      });
+      flare(at(to, CHEST), 1, 0xc8a8ff, { tile: TILE.burst, delay: seconds });
+    },
+    // Nobody is both then and now for long.
+    selfFaded(position) {
+      motes(at(position, 0.4), 12, 0xd8c8ff, { radius: 0.5, rise: 1.6, tile: TILE.star, size: 0.2 });
+      burst(at(position, 1), 0.9, PALE_VIOLET, DEEP_VIOLET, { life: 0.35, alpha: 0.6 });
     },
     // Whoever stands near a Mage whose time runs slower.
     slowTime(position) {

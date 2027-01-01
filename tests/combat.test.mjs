@@ -314,7 +314,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
 // while it is at work.
 test('nothing that a skill started outlives it', () => {
   for (const [heroId, entry, slot] of [
-    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'fast_forward', 'skill3'],
+    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'tomorrow', 'skill3'],
     ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'chain_frost', 'skill4'], ['mage', 'brittle.splinters', 'attack'], ['mage', 'echo.every_other', 'attack'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
     ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'consecrate', 'attack'], ['knight', 'iron_giant', 'skill2'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],

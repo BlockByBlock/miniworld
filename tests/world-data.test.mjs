@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -488,6 +488,10 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
     [({ companions }) => { companions.strawTwin.role = 'striker'; }, /strawTwin.speed: is required/],
     [({ companions }) => { delete companions.strawTwin.taunts; }, /strawTwin.taunts: is required/],
+    [({ companions }) => { delete companions.pastSelf.taunts; }, /pastSelf.taunts: is required/],
+    [({ roster }) => { roster.mage.tree[2].skills[8].levels[0].passives.secondSelf.kind = 'wolf'; }, /secondSelf: has to call a decoy/],
+    [({ roster }) => { roster.mage.tree[2].skills[8].levels[1].passives.secondSelf.pct = 0; }, /secondSelf/],
+    [({ roster }) => { delete roster.mage.tree[2].skills[4].levels[0].abilities.skill3.radius; }, /skill3.radius: is required/],
     [({ companions }) => { companions.strawTwin.holds = 'broom'; }, /strawTwin.holds/],
     [({ roster }) => { delete roster.mage.tree.find(({ name }) => name === 'Time').skills.find(({ id }) => id === 'echo').levels[0].passives.echo.rewindPct; }, /echo/],
     [({ roster }) => { roster.beastmaster.tree.find(({ name }) => name === 'Aqua Master').style.becomes.wolf.swims = 'whale'; }, /style.becomes/],
@@ -499,6 +503,8 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.vsIce; }, /spear/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].levels[0].passives.tooHot.throwPct = 10; }, /tooHot/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].versions[0].levels[0].passives.tooHot.expose = { pct: 0.3 }; }, /tooHot/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
     [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.perCharge = 0; }, /perCharge/],
     [({ roster }) => { roster.beastmaster.tree[1].ultimate.drag = -1; }, /drag/],

@@ -296,7 +296,7 @@ export function learnSkill(entry, count = 1) {
     spellShow.earned(player.root.position, kit.hero.color);
   }
   const taught = form ? null : newSlotOf(findSkill(kit.hero, entry));
-  if (taught && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
+  if (kit.abilities[taught] && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
   if (isMine) queueToast(`${form.egg ? 'The egg hatches! ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, form.egg ? 5200 : 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }

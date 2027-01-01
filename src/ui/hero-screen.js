@@ -504,8 +504,8 @@ export function createHeroScreen({
     tile.dataset.tile = skill.id;
     tile.append(skillRing(skill, level, levelBefore(context, skill)), element('strong', '', skill.name));
     const slot = newSlotOf(skill);
-    // Which key it gets is settled when it is learned.
-    if (slot) tile.append(element('kbd', '', level > 0 ? kit.keys[slot] : 'key'));
+    // Which key it gets is settled when it is learned, and one that sleeps has none.
+    if (slot && !(level > 0 && isAsleep(kit.hero, kit.learned, skill))) tile.append(element('kbd', '', level > 0 ? kit.keys[slot] : 'key'));
     if (canChooseHero) return tile;
     tile.classList.toggle('is-learned', level > 0);
     tile.classList.toggle('is-mastered', isMastered(kit.learned, skill));
@@ -543,6 +543,7 @@ export function createHeroScreen({
   // The key a skill is on, or would get if it were learned now.
   function keyNote({ kit, canChooseHero }, skill, slot) {
     if (canChooseHero) return ', the next free key';
+    if (isAsleep(kit.hero, [...kit.learned, skill.id], skill)) return '';
     if (skillLevel(kit.learned, skill.id) > 0) return `, key ${kit.keys[slot]}`;
     return `, goes on key ${keysOf(kit.hero, [...kit.learned, skill.id])[slot]}`;
   }

@@ -128,7 +128,8 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         // Whoever can become an animal does so in the end.
         const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
         if (animal) learned.push(animal);
-        const { combat, events, hero, pass, state, use } = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
+        const fight = arena({ heroId, learned, level: 12, animal: form?.body }, enemies, {}, { gear: { relic } });
+        const { combat, events, hero, pass, state, use } = fight;
         const { drawn, show } = stage();
         const body = { height: 1.8, face() {}, play() {} };
         embody(Object.defineProperties(body, { x: { get: () => hero.x }, z: { get: () => hero.z } }));
@@ -158,7 +159,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           }
           if (step === 60 && animal) assert.equal(combat.changeForm(animal), null);
           pass(0.25);
-          for (const companion of state.companions) embody(companion);
+          for (const companion of state.companions) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
           for (; read < events.length; read += 1) {
             const { type, ...details } = events[read];
             if (!drawing[type]) continue;

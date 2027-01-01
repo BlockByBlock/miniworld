@@ -137,14 +137,15 @@ export const SFX_RECIPES = {
     { tone: { frequency: 220, endFrequency: 1660, duration: 0.3, gain: 0.02, type: 'sine' } },
     { noise: { duration: 0.2, gain: 0.034, frequency: 1800 } },
   ],
-  'fast-forward': [
+  tomorrow: [
     { tone: { frequency: 440, endFrequency: 1760, duration: 0.34, gain: 0.024, type: 'triangle' } },
     { tone: { frequency: 660, endFrequency: 2640, duration: 0.44, gain: 0.016, type: 'sine' } },
   ],
-  'time-jump': [
+  'seconds-later': [
     { tone: { frequency: 60, endFrequency: 980, duration: 0.6, gain: 0.034, type: 'sawtooth' } },
     { tone: { frequency: 1320, endFrequency: 660, duration: 0.7, gain: 0.02, type: 'sine' } },
   ],
+  'self-fades': [{ tone: { frequency: 780, endFrequency: 260, duration: 0.3, gain: 0.018, type: 'sine' } }],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
   'dome-closes': [

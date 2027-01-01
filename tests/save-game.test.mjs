@@ -223,6 +223,16 @@ test('a run with the old skills of Frost goes on, and has their points back', ()
   assert.equal(ultimateId, pointsIn(WORLD_DATA.heroes.roster.mage.tree[1], kept) >= ULTIMATE_POINTS ? 'endlessWinter' : null);
 });
 
+test('a run with the old skills of Time and Fire goes on, and has their points back', () => {
+  const save = sceneSave('wardenKeep', { heroId: 'mage' });
+  const kept = ['echo', 'echo', 'undo', 'borrowed_time', 'borrowed_time', 'borrowed_time.never_wait', 'too_hot', 'too_hot'];
+  const gone = ['fast_forward', 'fast_forward', 'fast_forward.double_time', 'try_again', 'try_again.and_again', 'too_hot.stay_away'];
+  const old = { ...save, learned: [...kept, ...gone] };
+  assert.equal(hasLostSkills(old, WORLD_DATA), true, 'and is told so');
+  assert.equal(hasLostSkills({ ...save, learned: kept }, WORLD_DATA), false);
+  assert.deepEqual(heroChoiceFromCheckpoint(old, WORLD_DATA).learned, kept);
+});
+
 test('remembers the last hero and the skills of each, and clears retired builds', () => {
   const { heroes } = WORLD_DATA;
   const storage = memoryStorage();

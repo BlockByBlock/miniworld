@@ -18,9 +18,12 @@ const STRIKE_SECONDS = 0.26;
 const POSTS = [[0.95, 1.55, -0.25], [-0.95, 1.75, -0.35]];
 const CLOCK_SECONDS = 0.75;
 const HOURS = 12;
-// Turns of the long hand: backward in one sweep, or forward as long as it lasts.
+// Turns of the long hand: backward in one sweep, or forward as long as a jump ahead lasts.
 const REWIND_TURNS = 2.5;
-const FORWARD_PACE = 9;
+const FORWARD_PACE = 34;
+// How far the clock reaches meanwhile, and how fast it grows and shrinks next to the rest.
+const AHEAD_SIZE = 3.4;
+const AHEAD_PACE = 2.5;
 
 const LOOKS = {
   flame: { color: 0xffd070, deep: 0xff5a14, vein: 0xfff0c0, veins: 0.7, solid: 0.9 },
@@ -150,11 +153,11 @@ export function createMageProps({ parent, noise }) {
   }
 
   // Two hands: the long one does all the running.
-  function drawClock(delta, hero, isRacing) {
+  function drawClock(delta, hero, isAhead) {
     clock.age += delta;
     const isBack = clock.age < CLOCK_SECONDS;
-    clock.size = isBack ? clock.size : toward(clock.size, isRacing ? 2 : 0, delta);
-    if (isRacing && !isBack) clock.spot.copy(hero.position);
+    clock.size = isBack ? clock.size : toward(clock.size, isAhead ? AHEAD_SIZE : 0, delta * AHEAD_PACE);
+    if (isAhead && !isBack) clock.spot.copy(hero.position);
     const isThere = isBack || clock.size > 0;
     if (isThere) {
       const share = Math.min(1, clock.age / CLOCK_SECONDS);
@@ -194,11 +197,11 @@ export function createMageProps({ parent, noise }) {
       Object.assign(clock, { age: Infinity, size: 0 });
       for (const mesh of meshes) show(mesh, 0);
     },
-    update(delta, hero, foes, { spirits: wanted, isRacing }) {
+    update(delta, hero, foes, { spirits: wanted, isAhead }) {
       time.value += delta;
       drawFlames(foes);
       drawSpirits(delta, hero, wanted);
-      drawClock(delta, hero, isRacing);
+      drawClock(delta, hero, isAhead);
     },
     // How many there are to see, for tests.
     count: () => ({ flames: flameMesh.count, spirits: spiritMesh.count, clocks: clockMesh.count }),
