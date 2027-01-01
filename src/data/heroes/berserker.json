@@ -229,7 +229,7 @@
               "style": {
                 "madness": {
                   "name": "Madness", "kind": "madness", "family": "cut", "icon": "madness", "color": "#ff3b2f", "feasts": 3,
-                  "damage": 10, "wardenDamage": 6, "count": 12, "every": 0.11, "radius": 3.6, "hops": 3, "lunge": 7, "armorPct": 0.4,
+                  "damage": 10, "wardenDamage": 6, "count": 12, "every": 0.11, "radius": 3.6, "hops": 3, "lunge": 7, "armorPct": 0.2,
                   "range": 8, "cooldown": 0.5, "windup": 0.08, "recovery": 0.2, "clip": "Cheer", "clipSpeed": 3, "sound": "frenzy"
                 }
               }
