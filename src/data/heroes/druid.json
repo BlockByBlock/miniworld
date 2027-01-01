@@ -69,7 +69,7 @@
       "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
       "at": "hero",
       "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
-      "damage": 5, "wardenDamage": 4, "healPct": 0.035, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
+      "damage": 5, "wardenDamage": 4, "healPct": 0.027, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
       "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
       "clipSpeed": 2.4, "sound": "grove"
     },
@@ -186,22 +186,22 @@
           ]
         },
         {
-          "id": "thick_skinned", "name": "Thick-skinned", "icon": "thickSkinned", "row": 0,
-          "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+          "id": "still_wild", "name": "Still Wild", "icon": "stillWild", "row": 0,
+          "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
           "levels": [
-            { "passives": { "thickSkinned": { "armorPct": 0.15, "seconds": 4 } } },
-            { "passives": { "thickSkinned": { "armorPct": 0.25, "seconds": 5 } } }
+            { "passives": { "stillWild": { "pct": 0.15, "seconds": 4, "strike": { "damage": 5, "wardenDamage": 3 } } } },
+            { "passives": { "stillWild": { "pct": 0.25, "seconds": 5, "strike": { "damage": 7, "wardenDamage": 5 } } } }
           ],
           "versions": [
             {
-              "id": "second_hide", "name": "Second Hide",
-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.3, "seconds": 12 } } }]
+              "id": "tooth_and_claw", "name": "Tooth and Claw",
+              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
+              "levels": [{ "passives": { "stillWild": { "strike": { "damage": 14, "wardenDamage": 9 } } } }]
             },
             {
-              "id": "hard_as_horn", "name": "Hard as Horn",
-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.45 } } }]
+              "id": "running_wild", "name": "Running Wild",
+              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage, and hit everyone within {stillWild.radius} metres of your enemy.",
+              "levels": [{ "passives": { "stillWild": { "seconds": 6, "radius": 3 } } }]
             }
           ]
         },
@@ -286,28 +286,38 @@
           ]
         },
         {
-          "id": "evergreen", "name": "Evergreen", "icon": "evergreen", "row": 2,
-          "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+          "id": "old_tree", "name": "Old Tree", "icon": "oldTree", "row": 2,
+          "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds. It can happen once in {treeHelp.wait} seconds.",
           "levels": [
-            { "passives": { "evergreen": { "seconds": 2, "healPct": 0.25 } } },
-            { "passives": { "evergreen": { "healPct": 0.4 } } }
+            {
+              "companions": ["oldTree"],
+              "passives": {
+                "treeHelp": {
+                  "kind": "oldTree", "below": 0.3, "seconds": 8, "wait": 60, "radius": 5,
+                  "pin": { "seconds": 2, "warden": 0.6 }
+                }
+              }
+            },
+            {
+              "companionStats": { "oldTree": { "maxHpPct": 0.5 } },
+              "passives": { "treeHelp": { "seconds": 10, "wait": 45, "radius": 6, "pin": { "seconds": 2.5, "warden": 0.8 } } }
+            }
           ],
           "versions": [
             {
-              "id": "old_growth", "name": "Old Growth",
-              "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
-              "levels": [{ "passives": { "evergreen": { "healPct": 0.8 } } }]
+              "id": "deep_roots", "name": "Deep Roots",
+              "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds, again and again, every {treeHelp.every} seconds. It can happen once in {treeHelp.wait} seconds.",
+              "levels": [{ "passives": { "treeHelp": { "radius": 8, "every": 3.5 } } }]
             },
             {
-              "id": "spring_storm", "name": "Spring Storm",
-              "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality, and brambles burst out around you for {evergreen.burst.damage} damage and hold everyone there.",
+              "id": "timber", "name": "Timber",
+              "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds. When it is felled or its time is up, it crashes down on everyone within {treeHelp.crash.radius} metres for {treeHelp.crash.damage} damage and stuns them for {treeHelp.crash.stun.seconds} seconds. It can happen once in {treeHelp.wait} seconds.",
               "levels": [
                 {
                   "passives": {
-                    "evergreen": {
-                      "healPct": 0.5,
-                      "burst": {
-                        "damage": 117, "wardenDamage": 78, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
+                    "treeHelp": {
+                      "crash": {
+                        "damage": 150, "wardenDamage": 100, "radius": 7, "stun": { "seconds": 2, "warden": 0.5 }
                       }
                     }
                   }
