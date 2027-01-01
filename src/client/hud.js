@@ -50,6 +50,7 @@ export function updateHealthUi() {
     ['sprout', 'Evergreen'],
     ['thickTimer', 'Thick-skinned'],
     ['openerTimer', 'Head Start'],
+    ['landedTimer', 'Safe Landing'],
     ['lifesteal', kit.abilities.extra?.name ?? '', 'is-danger'],
     ['wild', 'Wild', 'is-speed'],
     ['alpha', kit.abilities.skill1?.name ?? '', 'is-speed'],

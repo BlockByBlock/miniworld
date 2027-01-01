@@ -255,6 +255,8 @@ const STYLE_FIELDS = {
   rock: shape({ pct: isShare, thorns: optional(shape({ damage: isPositive })) }),
   start: shape({ tremor: isCount, firstTimes: optional(isPositive) }),
   keepsTremor: isCount,
+  // How much less every blow hurts for a moment after a landing.
+  landed: shape({ armorPct: isShare, seconds: isPositive }),
   // How long the Tremor stays after the last hit, and how long each step of it then takes.
   tremor: shape({ holds: isPositive, fades: isPositive }),
   wider: isPositive,

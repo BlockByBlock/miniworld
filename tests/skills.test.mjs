@@ -1763,6 +1763,38 @@ test('Berserker, Earthshaker: wider, heavier, and straight up again', () => {
   assert.equal(land(three('second_jump', 'third_jump')).fight.kit.chain.at(-1).id, 'jump3');
 });
 
+test('Berserker, Earthshaker: with Second Jump, every landing keeps some of each blow away for a moment', () => {
+  const open = ['rock_hard', 'rock_hard', 'skull_bash', 'skull_bash', 'head_start', 'third_bash', 'third_bash'];
+  const target = tank(0, 2);
+  const lostAfter = ({ state, combat }, tremor = 0) => {
+    state.combat.tremor = tremor;
+    state.playerHp = state.playerMaxHp;
+    combat.hurt('hero', 50);
+    return state.playerMaxHp - state.playerHp;
+  };
+  const jump = (...entries) => {
+    const fight = arena(berserker(...open, ...entries), [target]);
+    fight.state.combat.step = fight.kit.chain.findIndex(({ kind }) => kind === 'jump');
+    fight.combat.begin('attack');
+    fight.combat.release('attack', target);
+    return fight;
+  };
+  const plain = lostAfter(jump());
+  assert.equal(plain, 50, 'a jump alone keeps nothing away');
+
+  const fight = jump('second_jump');
+  const { landed, rock } = fight.kit.style;
+  near(lostAfter(fight), plain * (1 - landed.armorPct));
+  near(lostAfter(fight, 3), plain * (1 - landed.armorPct) * (1 - rock.pct * 3));
+  fight.pass(landed.seconds - 0.2);
+  near(lostAfter(fight), plain * (1 - landed.armorPct));
+  fight.combat.release('attack', target);
+  fight.pass(landed.seconds - 0.2);
+  near(lostAfter(fight), plain * (1 - landed.armorPct), 'the second landing starts it over');
+  fight.pass(0.3);
+  assert.equal(lostAfter(fight), plain, 'and then it is over');
+});
+
 // --- Beastmaster -------------------------------------------------------------
 
 const hunter = knows('beastmaster');
