@@ -595,16 +595,16 @@
           "pulse1": {
             "at": 1, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 8, "wardenDamage": 6
+            "damage": 8, "wardenDamage": 8
           },
           "pulse2": {
             "at": 2, "name": "Pulse", "kind": "bolt", "icon": "pulse", "color": "#c39bff", "projectile": "pulse",
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 8, "wardenDamage": 6
+            "damage": 8, "wardenDamage": 8
           },
           "rewind": {
             "at": 3, "name": "Rewind", "kind": "rewind", "icon": "rewind", "color": "#e2ccff", "damage": 9,
-            "wardenDamage": 7, "seconds": 1.5, "learns": { "seconds": 0.5, "most": 2 }, "cooldown": 0.75, "range": 9,
+            "wardenDamage": 11, "seconds": 1.5, "learns": { "seconds": 0.5, "most": 1 }, "cooldown": 0.75, "range": 9,
             "windup": 0.28, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
           }
         }
@@ -705,12 +705,12 @@
               "abilities": {
                 "skill3": {
                   "name": "Tomorrow", "kind": "tomorrow", "icon": "tomorrow", "color": "#d9b8ff",
-                  "seconds": 4, "radius": 3, "cooldown": 50, "range": 9, "windup": 0.2, "recovery": 0.6,
+                  "seconds": 4, "radius": 3, "cooldown": 55, "range": 9, "windup": 0.2, "recovery": 0.6,
                   "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "tomorrow"
                 }
               }
             },
-            { "abilities": { "skill3": { "cooldown": 45 } } }
+            { "abilities": { "skill3": { "cooldown": 50 } } }
           ],
           "versions": [
             {
