@@ -99,6 +99,7 @@ export const combat = createCombat({
     putCompanion(companion, x, z) {
       companion.actor.root.position.set(x, 0, z);
     },
+    room: () => (state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentRoomId) : null),
     isInRoom: ({ actor }) => Boolean(actor) && state.mode === 'dungeon' && stoodIn(ZONE_BY_ID.get(state.currentRoomId), actor.root.position),
   },
   emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),

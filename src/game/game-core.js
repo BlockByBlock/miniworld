@@ -345,6 +345,7 @@ export function createGameCore({
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
+      room: () => (state.mode === 'dungeon' ? zoneById.get(state.currentRoomId) : null),
       isInRoom: (companion) => state.mode === 'dungeon' && stoodIn(zoneById.get(state.currentRoomId), companion),
     },
     emit(type, payload) {
