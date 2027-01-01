@@ -235,21 +235,21 @@
             {
               "companions": ["stag"],
               "companionStats": {
-                "stag": { "maxHp": 40, "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.5, "radius": 12 } }
+                "stag": { "maxHp": 49, "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.25, "radius": 10 } }
               }
             },
-            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.6 } } } }
+            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.35 } } } }
           ],
           "versions": [
             {
               "id": "king_of_the_forest", "name": "King of the Forest",
               "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "height": 2.5, "mendsAll": true } } }]
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "height": 2.5, "mendsAll": true, "shelter": { "pct": 0.6, "radius": 15 } } } }]
             },
             {
               "id": "quiet_place", "name": "A Quiet Place",
               "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.7 } } } }]
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.7, "radius": 15 } } } }]
             }
           ]
         },
