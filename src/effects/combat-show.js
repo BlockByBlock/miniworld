@@ -11,6 +11,8 @@ const WORDS_MS = 900;
 const MANY_FLAMES = 6;
 // Meters from the middle of the clock on the floor to its edge.
 const REWIND_CLOCK = 3.6;
+// Where an animal would stand to strike an enemy, in meters from it.
+const BEAST_STANDS = 1.8;
 // Two full turns while the whirlwind lasts.
 export const WHIRL_SECONDS = 0.5;
 
@@ -807,15 +809,29 @@ export function createCombatShow({
       show.partedRoots({ x, y: 0, z }, radius);
       playSfx('roots');
     },
-    sprouts({ seconds }) {
-      show.sprouted(at(), seconds);
-      shout('EVERGREEN!', '#b8f090', 0.9, 'boss');
+    // The same as if the animal stood right in front of them.
+    'strikes-along'({ ability, target }) {
+      const { position } = target.root;
+      const yaw = yawTo(position);
+      const beast = { x: position.x - Math.sin(yaw) * BEAST_STANDS, y: position.y, z: position.z - Math.cos(yaw) * BEAST_STANDS };
+      show.release(ability.icon, { hero: beast, yaw, target: position, ability, color: ability.color });
+      playSfx(ability.sound);
+    },
+    'tree-grows'({ companion: { actor } }) {
+      show.treeGrew(actor.root.position);
+      text(actor.root.position, 'OLD TREE!', '#b8f090', actor.height + 1, 'boss');
       playSfx('grove');
     },
-    'grown-back'({ radius }) {
-      show.grownBack(at(), radius);
-      playSfx('change-shape');
-      shake(radius > 0 ? 0.24 : 0.1, 1.4);
+    'tree-grips'({ x, z, radius }) {
+      show.partedRoots({ x, y: 0, z }, radius);
+      playSfx('roots');
+      shake(0.12, 1);
+    },
+    'tree-crashes'({ x, z, radius }) {
+      show.treeCrashed({ x, y: 0, z }, radius);
+      text({ x, y: 0, z }, 'TIMBER!', '#e0b070', 2.4, 'boss');
+      playSfx('collapse');
+      shake(0.34, 2.2);
     },
     'flower-grows'({ x, z }) {
       show.flowerGrew({ x, y: 0, z });

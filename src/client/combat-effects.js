@@ -106,12 +106,15 @@ export const combat = createCombat({
 });
 
 const isDecoy = ({ definition }) => definition.role === 'decoy';
-// Straw flies, and somebody from the past fades away.
-function decoyGoes({ kind, actor: { root } }, { quiet = false } = {}) {
+// What is left of one that only draws the blows: straw flies, a tree withers, and somebody
+// from the past fades away.
+function comesApart({ kind, actor: { root }, definition }, { quiet = false } = {}) {
+  if (definition.role !== 'decoy') return;
   const isSelf = kind === kit.passives.secondSelf?.kind;
-  if (isSelf) spellShow.selfFaded(root.position);
+  if (definition.grows) spellShow.treeWithered(root.position);
+  else if (isSelf) spellShow.selfFaded(root.position);
   else spellShow.strawFlew(root.position);
-  if (!quiet) playSfx(isSelf ? 'self-fades' : 'straw');
+  if (!quiet) playSfx(definition.grows ? 'crash' : isSelf ? 'self-fades' : 'straw');
 }
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
@@ -394,14 +397,15 @@ const COMBAT_EFFECTS = {
   'companion-hit'({ companion, amount }) {
     const { actor, definition } = companion;
     spawnCombatText(actor.root.position, `-${amount}`, '#f0b9a0', actor.height + 0.2, 'damage');
-    if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
+    if (definition.grows) spellShow.treeShook(actor.root.position);
+    else if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
   },
 
   'companion-down'({ companion }) {
     const { actor, definition } = companion;
-    actor.play([definition.clips.death], { once: true, force: true });
-    actor.deathTimer = 1.4;
-    if (isDecoy(companion)) decoyGoes(companion);
+    if (!definition.grows) actor.play([definition.clips.death], { once: true, force: true });
+    actor.deathTimer = definition.grows ? 0.4 : 1.4;
+    if (isDecoy(companion)) comesApart(companion);
     else playSfx('beast-down');
     spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
     if (companion.remaining === null) {
@@ -443,7 +447,7 @@ const COMBAT_EFFECTS = {
 
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
-    if (isDecoy(companion) && companion.hp > 0) decoyGoes(companion, { quiet: true });
+    if (companion.hp > 0) comesApart(companion, { quiet: true });
     if (companion.definition.swims && companion.hp > 0) spellShow.surfaced(companion.actor.root.position);
     companionBodies.release(companion);
   },

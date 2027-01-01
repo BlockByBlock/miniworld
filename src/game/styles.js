@@ -187,6 +187,7 @@ export function createStyles(host) {
       time.followUp(cast, target);
       sniper.followUp(cast, target);
       aqua.followUp(cast, target);
+      druid.followUp(cast, target);
     },
     forget,
     giveUp,
@@ -220,9 +221,7 @@ export function createStyles(host) {
     prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: () => druid.isPlanted() || time.isAhead(),
-    isSprout: druid.isSprout,
     changedInto: druid.changedInto,
-    growBack: druid.growBack,
     mostFromOneBlow: druid.mostFromOneBlow,
     isParrying: knight.isParrying,
     isSwordUp: knight.isSwordUp,
@@ -237,7 +236,7 @@ export function createStyles(host) {
     },
     // How much of a blow gets past what the hero holds in front of them.
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
-    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout() || time.isAhead(),
+    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || time.isAhead(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source, ability }, victim) {
       if (source !== 'companion') berserker.killed(victim, { ability });

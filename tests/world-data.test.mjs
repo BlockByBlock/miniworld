@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf', 'oldTree']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -483,6 +483,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.druid.tree[1].forms[0].speedPct; }, /speedPct.*required/],
     [({ roster }) => { roster.druid.forms.wolf.stride = 0; }, /forms.wolf/],
     [({ roster }) => { roster.druid.tree[1].forms[1].egg.damagePct = 2; }, /egg/],
+    [({ roster }) => { delete roster.druid.tree[0].skills.find(({ id }) => id === 'still_wild').levels[0].passives.stillWild.strike.wardenDamage; }, /stillWild/],
     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
@@ -508,6 +509,11 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.mage.tree[2].skills[8].levels[0].passives.secondSelf.kind = 'wolf'; }, /secondSelf: has to call a decoy/],
     [({ roster }) => { roster.mage.tree[2].skills[8].levels[1].passives.secondSelf.pct = 0; }, /secondSelf/],
     [({ roster }) => { delete roster.mage.tree[2].skills[4].levels[0].abilities.skill3.radius; }, /skill3.radius: is required/],
+    [({ companions }) => { delete companions.oldTree.grows; }, /oldTree.clips: is required/],
+    [({ companions }) => { companions.oldTree.grows = 'fast'; }, /oldTree.grows/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').levels[0].passives.treeHelp.kind = 'wolf'; }, /treeHelp: has to call a decoy/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').levels[0].passives.treeHelp.wait = 5; }, /treeHelp: has to go before the next one comes/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').versions[1].levels[0].passives.treeHelp.crash.radius = 0; }, /treeHelp/],
     [({ companions }) => { companions.strawTwin.holds = 'broom'; }, /strawTwin.holds/],
     [({ roster }) => { delete roster.mage.tree.find(({ name }) => name === 'Time').skills.find(({ id }) => id === 'echo').levels[0].passives.echo.rewindPct; }, /echo/],
     [({ roster }) => { roster.beastmaster.tree.find(({ name }) => name === 'Aqua Master').style.becomes.wolf.swims = 'whale'; }, /style.becomes/],

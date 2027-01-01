@@ -476,18 +476,41 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
       runners(spot, radius);
       shockwave(spot, radius, PALE_LEAF, DEEP_LEAF, { height: 0.9 });
     },
-    sprouted(position, seconds) {
-      underfoot(1.6, SIGIL.life, LEAF, { appear: 0.2, life: seconds, core: PALE_LEAF });
-      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: 1.5, height: 1.4, life: seconds, spin: 0.8, rise: 0.8, coarseness: 3, thickness: 0.4, rim: 1, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.6 });
-      leaves(at(position, 0.4), 16, { radius: 1, rise: 2.2, life: 1.2 });
-      flash(at(position, 1), LEAF, 1.4);
+    // Sparks as warm as an animal's breath, and leaves it has run through.
+    stillWild(position) {
+      if (Math.random() < 0.3) motes(at(position, 0.3), 1, EMBER, { radius: 0.7, rise: 2, life: 0.7, size: 0.22 });
+      if (Math.random() < 0.12) leaves(at(position, 0.3), 1, { radius: 0.8, rise: 1.8, life: 0.9 });
     },
-    grownBack(position, radius) {
-      if (radius > 0) brambles(position, radius, { height: 2.2, life: 1.2, count: 18 });
-      pillar(position, PALE_LEAF, { height: 6, width: 1.6, life: 0.6, alpha: 0.7 });
-      shockwave(position, Math.max(3, radius), PALE_LEAF, DEEP_LEAF, { height: 1.4 });
-      leaves(at(position, 0.3), 22, { radius: 1.2, rise: 3, life: 1.3 });
-      flash(at(position, 1), PALE_LEAF, 1.8);
+    // An old tree breaks through the floor.
+    treeGrew(position) {
+      shockwave(position, 3, PALE_LEAF, DEEP_LEAF, { height: 1.4 });
+      pillar(position, PALE_LEAF, { height: 6, width: 1.8, life: 0.6, alpha: 0.6 });
+      times(9, (index, total) => grow(position, (index / total) * TAU, random(0.6, 1.1), { height: random(0.9, 1.4), width: 0.34, lean: random(0.9, 1.2), glow: 0.1, life: 1.4, color: index % 2 === 0 ? ROOT : 0x6a4a2c }));
+      rocks(position, 12, { speed: 4, lift: 6, size: 0.2, color: 0x6a5a48 });
+      smoke(at(position, 0.1), 6, DUST, { size: 1.5, push: 2.2, alpha: 0.4 });
+      leaves(at(position, 1), 18, { radius: 1.4, rise: 2.6, life: 1.3 });
+      flash(at(position, 1.4), LEAF, 1.4);
+    },
+    // A leaf falls off it, now and then.
+    treeStands(position) {
+      if (Math.random() < 0.3) leaves(at(position, random(1.6, 3)), 1, { radius: 1.3, rise: -0.9, life: 1.3 });
+    },
+    treeShook(position) {
+      leaves(at(position, 2), 5, { radius: 1.1, rise: -0.8, life: 1 });
+      rocks(at(position, 1), 3, { speed: 3, lift: 3, size: 0.12, color: ROOT });
+    },
+    treeWithered(position) {
+      smoke(at(position, 0.2), 7, DUST, { size: 1.5, push: 2, alpha: 0.4 });
+      rocks(at(position, 0.8), 12, { speed: 3.4, lift: 4, size: 0.2, color: ROOT });
+      leaves(at(position, 1.2), 14, { radius: 1.3, rise: 1.2, life: 1.2 });
+    },
+    // All of its wood comes down on whoever is near.
+    treeCrashed(position, radius) {
+      brambles(position, radius, { height: 2.2, life: 1, count: 16 });
+      sigil(position, radius * 0.8, SIGIL.cracks, 0xe0a050, { reveal: REVEAL.spread, appear: 0.08, life: 1, turn: random(0, TAU), grow: 1, core: 0xffe0a0 });
+      rocks(position, 22, { speed: radius, lift: 8, size: 0.28, color: ROOT });
+      shockwave(position, radius, 0xffe0b0, 0x6a4020, { height: 1.6, life: 0.45 });
+      flash(at(position, 1), 0xe0b070, 1.6);
     },
     flowerGrew(spot) {
       ring(spot, 0.8, BLOOM, { life: 0.4 });

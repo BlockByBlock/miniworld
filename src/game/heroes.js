@@ -172,12 +172,13 @@ export function resolveKit(heroes, choice) {
     if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
     for (const { companions = [], style, ...changes } of effects) {
+      beasts.push(...companions);
       // An animal has its own keys, and still remembers everything that needs none.
       if (form) {
-        sheet = merge(sheet, { passives: changes.passives ?? {} });
+        const { passives = {}, companionStats = {} } = changes;
+        sheet = merge(sheet, { passives, companionStats });
         continue;
       }
-      beasts.push(...companions);
       sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
     }
   }
@@ -234,6 +235,12 @@ export function resolveKit(heroes, choice) {
       ...tail, name, icon, color, sound, id: 'challenge', damage: tail.damage * times, wardenDamage: tail.wardenDamage * times,
     };
   }
+  // How every animal strikes, for a human who stays a little wild after being one.
+  const { stillWild } = sheet.passives;
+  const remains = {};
+  for (const side of stillWild && !form ? hero.tree : []) {
+    for (const { body, style: own } of bodiesOf(side)) [remains[body]] = chainOf(plain, (own ?? side.style).moves);
+  }
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};
@@ -267,6 +274,7 @@ export function resolveKit(heroes, choice) {
     style,
     coldBar,
     loaned,
+    remains,
     passives: sheet.passives,
     maxHp: vitalityWith(form?.maxHpPct ?? 0),
     // What is left of the hero under an animal, which has a health of its own.

@@ -1,5 +1,7 @@
 // The hero's beasts: building their bodies, and moving them along.
+import * as THREE from 'three';
 import { carveOutOf, wearOwnCoat } from '../bodies/character-fx.js';
+import { dye } from '../bodies/village-folk.js';
 import { bodiesOf } from '../game/heroes.js';
 import { HEROES } from './world.js';
 import { companionActors, enemies, state } from './session.js';
@@ -29,7 +31,7 @@ export function* buildCompanionActors({ early }) {
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, color, tint, holds,
+      assetKey, name, height, color, tint, holds, grows,
     } = HEROES.companions[kind];
     const coats = new Map();
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
@@ -41,7 +43,9 @@ export function* buildCompanionActors({ early }) {
       actor.ground = actor.visual.position.y;
       actor.leap = null;
       actor.companion = null;
-      if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
+      // Every tree that the game has is an autumn tree.
+      if (grows) dye(actor, new THREE.Color(color));
+      else if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
       // Dark coats vanish against the crypt floor without a little light of their own.
       else wearOwnCoat(actor, coats, { glow: color });
       actor.root.visible = false;
