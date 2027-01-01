@@ -479,6 +479,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[2].style.moves.jump.aftershock.pct = 2; }, /aftershock/],
     [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
     [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
+    [({ companions }) => { companions.soldier.behind = 2; }, /soldier\.behind/],
     [({ companions }) => { companions.strawTwin.role = 'striker'; }, /strawTwin.speed: is required/],
     [({ companions }) => { delete companions.strawTwin.taunts; }, /strawTwin.taunts: is required/],
     [({ companions }) => { companions.strawTwin.holds = 'broom'; }, /strawTwin.holds/],

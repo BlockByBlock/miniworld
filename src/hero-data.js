@@ -463,6 +463,8 @@ const COMPANION_FIELDS = {
   push: isPositive,
   freeze: statusEffect,
   taunts: isPositive,
+  // Fights from the far side of an enemy, so that it turns its back on the hero.
+  behind: isFlag,
   untouchable: isFlag,
   // Comes only for a while, when a skill calls it.
   visits: isFlag,
@@ -519,7 +521,7 @@ const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
 const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'freeze', 'taunts', 'behind', 'untouchable', 'visits', 'holds', 'swims', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of

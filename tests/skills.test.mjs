@@ -9,6 +9,7 @@ import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
 import { MOST_AXES, MOST_TREMOR } from '../src/game/style-berserker.js';
 import { PARRY_USES } from '../src/game/style-knight.js';
 import { CHAIN_SECONDS } from '../src/game/styles.js';
+import { WORLD_DATA } from '../src/world-data.js';
 import {
   arena, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -1080,6 +1081,27 @@ test('Knight, Bastion: soldiers come when it gets bad, once in a while', () => {
   fight.pass(wait - seconds);
   strike(fight, attacker, 10);
   assert.equal(fight.state.companions.length, 2);
+});
+
+test('Knight, Bastion: every enemy in the room turns to the soldiers, and away from the hero', () => {
+  // As far apart as two can stand in any room.
+  const across = Math.max(...WORLD_DATA.map.rooms.map(({ minX, maxX, minZ, maxZ }) => Math.hypot(maxX - minX, maxZ - minZ)));
+  const [close, far, boss] = [tank(0, 2), tank(0, across), tank(-6, 6, { boss: true })];
+  for (const [version, count] of [['two_soldiers', 2], ['stands_longer', 1]]) {
+    const fight = arena(upTo('knight', `reinforcement.${version}`), [close, far, boss]);
+    const { below, seconds } = fight.kit.passives.reinforcement;
+    fight.state.playerHp = Math.ceil(fight.state.playerMaxHp * below) + 1;
+    strike(fight, close, 10);
+    const everyone = () => [close, far, boss].map((enemy) => fight.combat.victimsFor(enemy));
+    for (const victims of everyone()) assert.deepEqual(victims, fight.state.companions);
+    fight.pass(2);
+    const soldiers = fight.state.companions;
+    assert.equal(soldiers.length, count);
+    for (const { x, z } of soldiers) assert.ok(z > close.z, `stands behind the enemy, not at ${x}, ${z}`);
+    if (count === 2) assert.ok(Math.hypot(soldiers[0].x - soldiers[1].x, soldiers[0].z - soldiers[1].z) > 0.5, 'side by side');
+    fight.pass(seconds - 1.9);
+    for (const victims of everyone()) assert.deepEqual(victims, ['hero'], 'until they go');
+  }
 });
 
 test('Knight, Bastion: blows come back, and the slam hits bosses hardest', () => {
