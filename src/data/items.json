@@ -96,7 +96,7 @@
   "slagHeart": {
     "name": "Slagheart", "kind": "relic", "rarity": "epic", "color": "#ff8a3c",
     "description": "Skills you learned for a key are ready {value%} sooner.",
-    "effect": "cooldown", "slots": ["skill1", "skill2", "skill3"], "min": 0.18, "max": 0.28
+    "effect": "cooldown", "slots": ["skill1", "skill2", "skill3", "skill4"], "min": 0.18, "max": 0.28
   },
   "broodFang": {
     "name": "Brood Fang", "kind": "relic", "rarity": "epic", "color": "#a8e08a",
@@ -111,7 +111,7 @@
   "wardenRelic": {
     "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
     "description": "All damage +{value%}.",
-    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.08, "max": 0.13
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3", "skill4"], "min": 0.08, "max": 0.13
   },
   "barnacleShell": {
     "name": "Old Barnacle's Shell", "kind": "relic", "rarity": "legendary", "color": "#ff9a7a",
@@ -126,11 +126,11 @@
   "widowLamp": {
     "name": "The Widow's Lamp", "kind": "relic", "rarity": "legendary", "color": "#a8d0ff",
     "description": "Skills you learned for a key hit {value%} harder.",
-    "effect": "damage", "slots": ["skill1", "skill2", "skill3"], "min": 0.2, "max": 0.32
+    "effect": "damage", "slots": ["skill1", "skill2", "skill3", "skill4"], "min": 0.2, "max": 0.32
   },
   "fathomPearl": {
     "name": "Fathom's Pearl", "kind": "relic", "rarity": "legendary", "color": "#7ab4ff",
     "description": "All damage +{value%}.",
-    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3"], "min": 0.13, "max": 0.19
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3", "skill4"], "min": 0.13, "max": 0.19
   }
 }

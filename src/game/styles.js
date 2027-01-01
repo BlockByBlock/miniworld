@@ -11,6 +11,7 @@ import { createBastionState, createBastionStyles } from './style-bastion.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
 import { createDruidState, createDruidStyles } from './style-druid.js';
+import { createFrostState, createFrostStyles } from './style-frost.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
 import { createPaladinState, createPaladinStyles } from './style-paladin.js';
@@ -36,6 +37,7 @@ export function createStyleState() {
     ...createBastionState(),
     ...createPaladinState(),
     ...createMageState(),
+    ...createFrostState(),
     ...createBeastmasterState(),
     ...createSniperState(),
     ...createAquaState(),
@@ -73,11 +75,12 @@ export function createStyles(host) {
   const bastion = createBastionStyles(core);
   const paladin = createPaladinStyles(core);
   const mage = createMageStyles(core);
+  const frost = createFrostStyles(core);
   const beastmaster = createBeastmasterStyles(core);
   const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, bastion, paladin, mage, beastmaster, sniper, aqua, druid];
+  const all = [berserker, knight, bastion, paladin, mage, frost, beastmaster, sniper, aqua, druid];
 
   // --- the chain -------------------------------------------------------------------
 
@@ -132,10 +135,10 @@ export function createStyles(host) {
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...frost.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -160,6 +163,7 @@ export function createStyles(host) {
   return {
     ...berserker,
     ...mage,
+    ...frost,
     ...beastmaster,
     ...sniper,
     ...aqua,
@@ -167,7 +171,7 @@ export function createStyles(host) {
     bonusAgainst: druid.bonusAgainst,
     // Whoever is hit pays for it.
     answer(attacker, info) {
-      mage.answer(attacker);
+      frost.answer(attacker);
       bastion.answer(attacker, info);
     },
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - (styles.armorPct?.() ?? 0)), 1),
@@ -187,6 +191,7 @@ export function createStyles(host) {
     hastePct,
     isBusy: () => berserker.isBusy() || mage.isBusy() || druid.isBusy(),
     hurtBy(amount, info) {
+      frost.hurtBy(amount);
       mage.hurtBy(amount);
       bastion.hurtBy();
       paladin.hurtBy();
@@ -205,7 +210,7 @@ export function createStyles(host) {
     takeCrit: druid.takeCrit,
     bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability),
     // How fast time passes for an enemy.
-    paceOf: (enemy) => mage.paceOf(enemy) * bastion.paceOf(enemy),
+    paceOf: (enemy) => mage.paceOf(enemy) * frost.paceOf(enemy) * bastion.paceOf(enemy),
     prey: druid.prey,
     isInFront: druid.isInFront,
     isPlanted: druid.isPlanted,
@@ -233,10 +238,7 @@ export function createStyles(host) {
       sniper.killed(victim);
       druid.killed(victim);
     },
-    landed(cast, target) {
-      mage.landed(cast, target);
-      sniper.landed(cast, target);
-    },
+    landed: sniper.landed,
     moveTaken,
     nextMove,
     power: () => berserker.power() + paladin.power() + mage.power() + aqua.power() + druid.power(),
@@ -252,6 +254,7 @@ export function createStyles(host) {
     size: () => berserker.size() * bastion.size(),
     struck(enemy, lost, info) {
       mage.struck(enemy, lost, info);
+      frost.struck(enemy, lost, info);
       paladin.struck(enemy, lost, info);
       bastion.struck(enemy, lost, info);
     },
@@ -259,6 +262,6 @@ export function createStyles(host) {
     timesFor: (ability, enemy) => sniper.timesFor(ability, enemy) * knight.timesFor(ability),
     use,
     // How much weaker this enemy hits.
-    weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),
+    weaknessOf: (attacker) => 1 - (1 - frost.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),
   };
 }

@@ -8,6 +8,7 @@
     "skill1": { "name": "Skill", "keys": ["Digit5", "Numpad5"] },
     "skill2": { "name": "Skill", "keys": ["Digit6", "Numpad6"] },
     "skill3": { "name": "Skill", "keys": ["Digit7", "Numpad7"] },
+    "skill4": { "name": "Skill", "keys": ["Digit8", "Numpad8"] },
     "ultimate": { "name": "Ultimate", "keys": ["KeyR"] }
   },
   "player": {

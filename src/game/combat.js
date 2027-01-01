@@ -57,7 +57,7 @@ const ACROSS_THE_ROOM = 40;
 // Whoever is dragged somewhere ends up this close to it.
 const DRAW_STOPS = 2;
 // What an echo can repeat.
-const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'rewind']);
+const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'chainFrost', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
   'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt',
@@ -68,7 +68,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 
 // Seconds left of what the hero is under, or of what they have to wait for.
 const TIMERS = [
-  'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
+  'frenzy', 'lifesteal', 'snared', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait', 'dome', 'domeWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
   'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
@@ -169,7 +169,6 @@ export function createCombat({
       enemiesAlong,
       hit,
       strikeAgain: strikeAll,
-      freeze,
       root,
       release,
       healHero,
@@ -265,8 +264,7 @@ export function createCombat({
   const windupFor = (slot) => abilityFor(slot).windup * swingMult(slot);
   const recoveryFor = (slot) => abilityFor(slot).recovery * swingMult(slot);
 
-  // Inside the ice nothing gets through, and nobody walks.
-  const isRooted = () => getState().combat.shell > 0 || styles.isPlanted() || ultimate.isPosing();
+  const isRooted = () => styles.isPlanted() || ultimate.isPosing();
 
   // The relic that changes an ability in this way, if the hero wears one.
   const twistOf = (effect) => (getGear().twist?.effect === effect ? getGear().twist : null);
@@ -718,13 +716,14 @@ export function createCombat({
     if (isNew && getKit().hero.forms) emit('gripped', { enemy, grip, seconds: enemy.rootTimer });
   }
 
-  // A boss breaks free sooner, but the ice stays on it for as long as on anyone.
-  function freeze(enemy, effect) {
+  // All ice is alike, whether a cold bar was full or not. `spreads` is for a Mage of Frost.
+  function freeze(enemy, effect, { spreads = true } = {}) {
     if (enemy.dead) return;
+    const isNew = enemy.frozenTimer <= 0;
     enemy.frozenTimer = Math.max(enemy.frozenTimer, secondsFor(effect, enemy));
-    enemy.iceTimer = Math.max(enemy.iceTimer, effect.seconds);
-    enemy.frostbitten = true;
+    enemy.frozenFor = enemy.frozenTimer;
     emit('enemy-status', { enemy, status: 'frozen' });
+    if (isNew) styles.froze(enemy, { spreads });
   }
 
   function stun(enemy, effect) {
@@ -799,7 +798,7 @@ export function createCombat({
 
   function snare(seconds, info = {}) {
     const { combat } = getState();
-    if (combat.shell > 0 || isUntouchable() || styles.isSwordUp() || getKit().passives.tooBig || styles.isInFront(info)) return;
+    if (isUntouchable() || styles.isSwordUp() || getKit().passives.tooBig || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     styles.letGo({ isThrown: true });
     emit('snared', { seconds });
@@ -809,7 +808,7 @@ export function createCombat({
     // Two blows can land in the same moment; only the first one kills.
     if (enemy.dead) return;
     // What time held back was counted when it was struck, and is not made stronger again.
-    let amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy)) + (info.held ?? 0)));
+    let amount = Math.max(1, Math.round(raw * (1 + exposureOf(enemy) + styles.moreOn(enemy)) + (info.held ?? 0)));
     enemy.awake = true;
     if (ultimate.holdsBack(enemy, amount, info)) return;
     const { combat } = getState();
@@ -1166,14 +1165,15 @@ export function createCombat({
       emit('shrugged-off', info);
       return;
     }
-    if (combat.shell === 0 && (styles.meetBlow(info) || isUnhurt)) return;
-    const absorbed = combat.shell > 0 || shellHolds();
+    if (styles.meetBlow(info) || isUnhurt) return;
+    const absorbed = shellHolds();
     // How much of it gets past a crest of bone.
     const past = absorbed ? 1 : styles.pastCrest(info);
     if (past === 0) {
       emit('spell-broken', info);
       return;
     }
+    if (!absorbed) styles.brace(info);
     let amount = Math.max(1, Math.round(Math.min(whole * heroDefence() * past, styles.mostFromOneBlow())));
     if (!absorbed) {
       state.playerHp = Math.max(0, state.playerHp - amount);
@@ -1362,7 +1362,6 @@ export function createCombat({
     styles.bitten(companion, target);
     if (target.dead) return;
     if (definition.push && !target.boss) pushAway(target, companion, definition.push);
-    if (definition.freeze) freeze(target, definition.freeze);
   }
 
   function pushAway(enemy, from, distance) {

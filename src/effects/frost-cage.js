@@ -117,7 +117,7 @@ export function createFrostCages({ parent, noise }) {
   const place = new THREE.Object3D();
 
   function draw(foe, age, elapsed) {
-    const kind = foe.cracks > 0 ? 1 : 0;
+    const kind = foe.brittle > 0 ? 1 : 0;
     if (counts[kind] >= MOST_CAGES) return;
     const { position } = foe.root;
     const size = THREE.MathUtils.clamp((foe.height || REFERENCE_ACTOR_HEIGHT) / REFERENCE_ACTOR_HEIGHT, 0.85, 1.9);

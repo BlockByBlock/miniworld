@@ -78,6 +78,7 @@ export const bossPortrait = $('#boss-portrait');
 export const bossName = $('#boss-name');
 export const bossFill = $('#boss-fill');
 export const bossShield = $('#boss-shield');
+export const bossCold = $('#boss-cold');
 export const bossNote = $('#boss-note');
 export const areaName = $('#area-name');
 export const minimapLabel = $('#minimap-label');

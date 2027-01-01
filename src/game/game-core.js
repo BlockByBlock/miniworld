@@ -553,7 +553,7 @@ export function createGameCore({
         return { ok: true, steps: stepIndex, position: point };
       }
       const pace = combat.moveSpeedMult();
-      // Nobody walks inside a block of ice. It melts.
+      // Nobody walks while they stand for something else, such as a pose.
       if (pace === 0) {
         tick(SIM_STEP_SECONDS);
         if (state.failed) return { ok: false, reason: 'run-over', position: position() };
@@ -1193,6 +1193,7 @@ export function createGameCore({
         shield: enemy.shield,
         phase: enemy.phase,
         frozenTimer: enemy.frozenTimer,
+        cold: enemy.cold,
         stunTimer: enemy.stunTimer,
         burnTimer: enemy.burnTimer,
         x: enemy.x,

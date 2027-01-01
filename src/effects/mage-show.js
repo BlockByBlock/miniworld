@@ -6,7 +6,7 @@ import {
 
 // What the spells of a Mage look like, keyed like the other effects by an ability's
 // `icon`, and what they leave behind. mage-props.js moves the flames on every enemy,
-// the spirits, and the clock; this is the light, the fire, and the frost around them.
+// the spirits, and the clock; frost-cage.js and snow-dome.js stand where there is ice. This is the light, the fire, and the frost around them.
 
 const EMBER = 0xff8a2c;
 const HOT = 0xffd890;
@@ -59,6 +59,11 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       gather(at(hero, 1), windup, 0xbfeaff, { tile: TILE.star, count: 20, reach: 2.6 });
       underfoot(1.5, SIGIL.frost, 0x5fc4ff, { appear: windup * 0.8, life: windup + 0.3, spin: -1, alpha: 0.8, core: PALE_ICE });
     },
+    chainFrost: (hero, hand, windup) => {
+      gather(hand, windup, 0xbfeaff, { tile: TILE.star, count: 24, reach: 2.2 });
+      volume({ form: FORM.sphere, ...hand, radius: 0.08, end: 0.5, life: windup + 0.05, spin: 12, coarseness: 1, thickness: 1, rim: 1, color: 0xffffff, deep: 0x2f8ae8, additive: 0.5 });
+      underfoot(1.5, SIGIL.frost, 0x5fc4ff, { appear: windup * 0.8, life: windup + 0.3, spin: -2.4, alpha: 0.9, core: PALE_ICE });
+    },
     pulse: quick(0xd9c2ff, TILE.star),
     arcaneBlast: (hero, hand, windup) => gather(hand, windup, 0xd9c2ff, { count: 12, reach: 1.4, tile: TILE.star }),
     rewind: (hero, hand, windup) => gather(at(hero, 1.3), windup, PALE_VIOLET, { count: 14, reach: 1.8, tile: TILE.star }),
@@ -81,6 +86,12 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       const front = muzzle(cast, 0xa9e6ff, { size: 2.6, design: SIGIL.frost });
       sparks(front, 8, PALE_ICE, { speed: 5, lift: 2, yaw: cast.yaw, spread: 1.4, life: 0.3 });
       flash(front, 0x7fd8ff, 0.7);
+    },
+    chainFrost(cast) {
+      const front = muzzle(cast, 0xa9e6ff, { size: 3.4, design: SIGIL.frost });
+      burst(front, 1, 0xffffff, 0x3a94e8, { life: 0.28, rim: 1 });
+      sparks(front, 12, PALE_ICE, { speed: 6, lift: 2, yaw: cast.yaw, spread: 1.6, life: 0.35 });
+      flash(front, 0x7fd8ff, 1.2);
     },
     pulse: (cast) => { muzzle(cast, 0xd4b8ff); },
     arcaneBlast({ target, ability }) {
@@ -285,27 +296,72 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
 
     // --- frost ---
 
-    splinterFlew(from, to, index) {
-      const line = { x0: from.x, z0: from.z, x1: to.x, z1: to.z };
-      streak(line, 0xd8f4ff, { y: CHEST + ((index % 3) - 1) * 0.16, life: 0.14, width: 0.16 });
-      shards(at(to, CHEST), 2, { out: 2.6, up: [1, 3.6], life: [0.3, 0.5], width: 0.07, height: 0.24, gravity: 11, spin: [6, 14], color: 0xc4eeff });
+    // A splinter of the ice that somebody has just hit.
+    splinterFlew(from, to) {
+      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xd8f4ff, { y: CHEST, life: 0.16, width: 0.2 });
+      shards(at(to, CHEST), 3, { out: 2.6, up: [1, 3.6], life: [0.3, 0.5], width: 0.08, height: 0.26, gravity: 11, spin: [6, 14], color: 0xc4eeff });
     },
-    // A crack runs through the ice.
-    cracked(position) {
-      sprite({ tile: TILE.arcs, ...at(position, 1), life: 0.22, size: 0.9, end: 1.5, turn: random(0, TAU), color: 0xffffff, fade: 0x8fdcff });
+    // The spear goes deep into ice, which stays.
+    iceStruck(position, isClean) {
+      const body = at(position, 1);
+      flare(body, isClean ? 5 : 3.6, PALE_ICE, { tile: TILE.burst, life: 0.2 });
+      burst(body, isClean ? 1.9 : 1.25, 0xffffff, 0x3a94e8, { life: 0.34, rim: 1, thickness: 0.75, alpha: 0.8 });
+      sprite({ tile: TILE.arcs, ...body, life: 0.3, size: 1.4, end: 2.6, turn: random(0, TAU), color: 0xffffff, fade: 0x8fdcff });
+      shards(body, isClean ? 24 : 12, { out: isClean ? 8 : 5.5, up: [2, 7], life: [0.5, 0.9], width: 0.14, height: 0.44, gravity: 13, spin: [6, 16], color: 0xb8ecff });
+      if (isClean) shockwave(position, 2.6, 0xd8f4ff, DEEP_ICE, { height: 1.3 });
+      flash(body, 0x9be4ff, isClean ? 1.8 : 1);
     },
-    // The ice flies apart. Every crack in it makes that louder.
-    iceBurst(position, radius, cracks = 0) {
-      const body = at(position, 0.9);
-      const more = Math.min(1, cracks / 8);
-      flare(body, 3.4 + more * 2.4, PALE_ICE, { tile: TILE.burst, life: 0.22 });
-      burst(body, radius * (0.55 + more * 0.3), 0xffffff, 0x3a94e8, { life: 0.4, rim: 1, thickness: 0.8, alpha: 0.85 });
-      shockwave(position, radius * 1.1, 0xd8f4ff, DEEP_ICE, { height: 1 + more * 0.6, life: 0.45 });
-      spikes(position, 9, radius * 0.5, { height: 1.1, width: 0.28, life: 0.7 });
-      shards(body, 16 + Math.round(more * 16), { out: 7 + more * 3, up: [2, 8], life: [0.6, 1.1], width: 0.16, height: 0.5, gravity: 13, spin: [6, 16], color: 0xb8ecff });
-      ring(position, radius, 0x9be4ff);
-      flash(body, 0x9be4ff, 1.2 + more);
+    // Ice reaches from whoever froze to everyone near.
+    frostSpread(position, near, radius) {
+      sigil(position, radius, SIGIL.rime, ICE, { reveal: REVEAL.spread, appear: 0.3, life: 1.6, turn: random(0, TAU), grow: 1, additive: 0.4, core: 0xc8ecff, alpha: 0.6 });
+      ring(position, radius, 0x8fdcff, { life: 0.45 });
+      for (const other of near) {
+        streak({ x0: position.x, z0: position.z, x1: other.x, z1: other.z }, 0xaee6ff, { y: 0.3, life: 0.35, width: 0.5 });
+        spikes(other, 4, 0.6, { height: 0.7, width: 0.2, life: 0.6, delay: 0.1 });
+      }
     },
+
+    // The ball of ice on its way from one to the next. It gets bigger with every jump.
+    ballJumped(from, to, seconds, index) {
+      const size = 0.44 + Math.min(10, index) * 0.03;
+      const start = at(from, CHEST);
+      const speed = { vx: (to.x - from.x) / seconds, vz: (to.z - from.z) / seconds };
+      volume({ form: FORM.sphere, ...start, ...speed, radius: size, end: size, life: seconds, spin: 14, coarseness: 1, thickness: 1, rim: 1, color: 0xffffff, deep: 0x2f8ae8, additive: 0.5 });
+      sprite({ tile: TILE.flare, ...start, ...speed, life: seconds, size: size * 4, end: size * 4, color: 0x8fdcff, alpha: 0.7 });
+      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0x8fd8ff, { y: CHEST, life: seconds + 0.25, width: size * 1.5, alpha: 0.75 });
+      times(6, (step, total) => {
+        const share = step / total;
+        sprite({
+          tile: step % 2 === 0 ? TILE.star : TILE.smoke, x: from.x + (to.x - from.x) * share, y: CHEST + random(-0.15, 0.15), z: from.z + (to.z - from.z) * share, vy: -0.4,
+          delay: share * seconds, life: 0.45, size: 0.4, end: 0.1, spin: 4, color: 0xd8f5ff, fade: 0x6fc4ff, alpha: 0.8,
+        });
+      });
+    },
+    ballLanded(position, index) {
+      const more = Math.min(1, index / 10);
+      const body = at(position, 1);
+      flare(body, 2.6 + more * 2, PALE_ICE, { tile: TILE.burst, life: 0.18 });
+      burst(body, 0.95 + more * 0.6, 0xffffff, 0x3a94e8, { life: 0.3, rim: 1, thickness: 0.8, alpha: 0.85 });
+      spikes(position, 5, 0.7, { height: 0.9 + more * 0.7, width: 0.24, life: 0.7 });
+      shards(body, 6 + Math.round(more * 6), { out: 5, up: [2, 6], life: [0.4, 0.7], width: 0.12, height: 0.36, gravity: 12, spin: [6, 14], color: 0xb8ecff });
+      ring(position, 1.5 + more, 0x9be4ff, { life: 0.3 });
+      flash(body, 0x7fd4ff, 0.6 + more * 0.6);
+    },
+    // Nobody else near: all the ice of ten jumps in one place.
+    ballBurst(position) {
+      const body = at(position, 1.1);
+      flare(body, 7, 0xffffff, { tile: TILE.flare, life: 0.2 });
+      burst(body, 2.6, 0xffffff, 0x2f8ae8, { life: 0.45, rim: 1, thickness: 0.85, alpha: 0.9 });
+      burst(body, 3.4, 0x9fe0ff, 0x1f5fc0, { life: 0.7, from: 0.4, additive: 0.5, thickness: 0.6, alpha: 0.7 });
+      shockwave(position, 4.2, 0xd8f4ff, DEEP_ICE, { height: 1.7, life: 0.5 });
+      sigil(position, 3.4, SIGIL.rime, ICE, { reveal: REVEAL.spread, appear: 0.2, life: 2.6, turn: random(0, TAU), grow: 1, additive: 0.35, core: 0xffffff, alpha: 0.85 });
+      spikes(position, 8, 1.1, { height: 2.6, width: 0.55, life: 1.1, color: 0xaee4ff });
+      spikes(position, 12, 2.2, { height: 1.6, width: 0.42, life: 1, delay: 0.07, turn: 0.2, color: 0x7fccff });
+      shards(body, 30, { out: 9, up: [3, 10], life: [0.7, 1.2], width: 0.18, height: 0.56, gravity: 14, spin: [6, 16], color: 0xcdf0ff });
+      ring(position, 4.2, 0x9be4ff, { life: 0.5 });
+      flash(body, 0x9be4ff, 2.2);
+    },
+
     iceRing(position, radius) {
       const isHuge = radius > 6;
       const height = isHuge ? 1.7 : 1;
@@ -328,22 +384,31 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       ring(enemy, radius || 1.2, 0x9be4ff, { life: 0.4 });
       if (radius > 0) shockwave(enemy, radius, 0xd8f4ff, DEEP_ICE, { height: 0.9 });
     },
-    // The cold comes for all of them at once.
-    allFroze(position, enemies) {
-      ring(position, 9, 0xbfeaff, { life: 0.8 });
-      shockwave(position, 9, 0xd8f4ff, DEEP_ICE, { height: 1.6, life: 0.6, alpha: 0.5 });
-      for (const enemy of enemies) spikes(enemy, 6, 0.8, { height: 1.2, width: 0.26, life: 0.7 });
-      flash(at(position, 1.6), 0xaee4ff, 1.6);
+    // Breath and rime around somebody who is cold, more of it the colder they are. Whoever
+    // is frozen stands in crystals instead, see frost-cage.js.
+    chilled(position, share) {
+      if (Math.random() < 0.1 + share * 0.4) motes(at(position, 0.5 + share * 0.6), 1, 0xcfefff, { radius: 0.5, rise: -0.5, life: 0.9, tile: TILE.star, size: 0.16 + share * 0.12, spin: 2 });
+      if (Math.random() < share * 0.28) sprite({ tile: TILE.glow, facing: FACING.floor, x: position.x, y: 0.2, z: position.z, life: 0.7, size: 1 + share * 1.2, end: 1 + share * 1.4, color: 0x5fb8ff, alpha: 0.2 + share * 0.25 });
     },
-    frostbitten(position) {
-      if (Math.random() < 0.06) motes(at(position, 0.9), 1, 0xcfefff, { radius: 0.5, rise: -0.4, life: 1, tile: TILE.star, size: 0.2, spin: 2 });
+    // The Snow Queen closes her dome around the hero, see snow-dome.js. Her circle turns
+    // under it for as long as it holds.
+    domeClosed(position, seconds) {
+      underfoot(1.5, SIGIL.ward, 0x5fc4ff, { appear: 0.3, life: seconds, spin: 0.35, alpha: 0.85, core: 0xffffff });
+      gather(at(position, 1.1), 0.3, 0xcdeeff, { count: 12, reach: 1.9, tile: TILE.star });
+      volume({ form: FORM.dome, x: position.x, z: position.z, radius: 0.4, end: 2.3, height: 0.8, life: 0.45, coarseness: 3, thickness: 0.7, rim: 1, color: 0xdcf4ff, deep: 0x2f7ae0, alpha: 0.6 });
+      spikes(position, 9, 1.3, { height: 1, width: 0.28, life: 0.8, color: 0xaee4ff });
+      ring(position, 2, 0x9be0ff, { life: 0.5 });
+      flash(at(position, 1), 0x7fc8ff, 1.3);
     },
-    // A block of ice around the hero, see mage-props.js.
-    iceShell(position, seconds) {
-      spikes(position, 11, 1.25, { height: 1.1, width: 0.4, life: seconds, spread: 0.1, color: 0xaee4ff });
-      underfoot(1.9, SIGIL.frost, 0x5fc4ff, { appear: 0.2, life: seconds, spin: 0.4, core: 0xffffff });
-      shockwave(position, 3, 0xd8f4ff, DEEP_ICE, { height: 1.2 });
-      flash(at(position, 1), 0x9be4ff, 1.6);
+    // It breaks, and the health it kept comes back.
+    domeMelted(position, amount) {
+      burst(at(position, 1), 1.9, 0xeafaff, 0x3a94e8, { life: 0.4, rim: 1, thickness: 0.7, from: 0.7, alpha: 0.7 });
+      shards(at(position, 1.1), 16, { out: 5, up: [1, 5], life: [0.5, 0.9], width: 0.14, height: 0.36, gravity: 11, spin: [5, 14], color: 0xcdf0ff });
+      ring(position, 2.2, 0x9be0ff, { life: 0.5 });
+      if (amount <= 0) return;
+      volume({ follow: true, radius: 0.95, end: 0.8, height: 3.2, top: 0.7, twist: 5, spin: 3.2, rise: 1.1, coarseness: 2, thickness: 0.4, life: 1, color: 0xd8fff0, deep: 0x2fa0c0, alpha: 0.6, additive: 0.9 });
+      motes(at(position, 0.3), 16, 0xc8ffe8, { radius: 1, rise: 2, tile: TILE.star, size: 0.22 });
+      flash(at(position, 1), 0x9fe8d8, 1);
     },
 
     // --- time ---
@@ -380,11 +445,6 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
     // Whoever stands near a Mage whose time runs slower.
     slowTime(position) {
       if (Math.random() < 0.05) sprite({ tile: TILE.swirl, facing: FACING.floor, x: position.x, y: 0.22, z: position.z, life: 0.9, size: 1.7, end: 1.3, spin: -1.2, color: 0xa884ff, alpha: 0.4 });
-    },
-    // A few of the golem's own splinters.
-    iceCold(position) {
-      if (Math.random() < 0.12) motes(at(position, 1.2), 1, 0xdff4ff, { radius: 0.6, rise: -0.6, life: 1, tile: TILE.star, size: 0.2, spin: 2 });
-      if (Math.random() < 0.05) chunk({ x: position.x + random(-0.4, 0.4), y: 1.2, z: position.z + random(-0.4, 0.4), vy: 0.6, life: 0.7, width: 0.06, height: 0.16, gravity: 6, spin: 6, leanX: 1, leanZ: random(-1, 1), color: 0xc4eeff });
     },
   };
 

@@ -37,7 +37,7 @@ test('loads the canonical registry and derives runtime maps', () => {
       banner: '/assets/models/dungeon/banner_red.glb',
     },
   );
-  assert.equal(Object.keys(WORLD_DATA.actions).length, 8);
+  assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
   assert.equal(Object.keys(WORLD_DATA.items).length, 27);
   assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 41);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 38);
@@ -59,7 +59,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'ultimate']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate']);
   const itemsOf = (kind) => Object.keys(WORLD_DATA.items).filter((id) => WORLD_DATA.items[id].kind === kind);
   assert.deepEqual(itemsOf('draft'), ['healingDraft']);
   assert.deepEqual(itemsOf('weapon'), ['rustedBlade', 'ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem', 'soldier', 'strawTwin']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -381,6 +381,7 @@ test('rejects invalid geometry and missing progression records', () => {
   assert.throws(() => check(copy), /rooms\[0\].*bounds|warden-spoils/i);
 });
 
+const frostSkill = ({ mage }, id) => mage.tree[1].skills.find((skill) => skill.id === id);
 const sniperSkill = ({ beastmaster }, wanted) => beastmaster.tree[2].skills.find(({ id }) => id === wanted);
 
 test('rejects heroes that would break or quietly do nothing in a fight', () => {
@@ -410,7 +411,22 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
     [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
     [({ roster }) => { roster.knight.tree[0].skills[4].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
-    [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
+    // Cold that never fills a bar, or never melts, and two skills for the same key.
+    [({ roster }) => { delete roster.mage.tree[1].style.coldBar.needs.champion; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.coldBar.melts = 0; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.coldBar.most = 1.5; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.moves.shard1.cold = 0; }, /cold/],
+    [({ roster }) => { frostSkill(roster, 'brittle').levels[0].style.brittle.most = 0; }, /brittle/],
+    [({ roster }) => { frostSkill(roster, 'brittle').versions[1].levels[0].style.brittle.splinter.radius = -1; }, /brittle/],
+    [({ roster }) => { frostSkill(roster, 'spreading_frost').levels[0].passives.spreadingFrost.share = 3; }, /spreadingFrost/],
+    [({ roster }) => { frostSkill(roster, 'frostbite').levels[0].passives.frostbite.stays = 2; }, /frostbite/],
+    [({ roster }) => { delete frostSkill(roster, 'ring_of_ice').levels[0].passives.iceRing.cold; }, /iceRing/],
+    [({ roster }) => { delete frostSkill(roster, 'ice_armor').levels[0].passives.iceArmor.cold; }, /iceArmor/],
+    [({ roster }) => { delete frostSkill(roster, 'chain_frost').levels[0].abilities.skill4.jumpRadius; }, /jumpRadius.*required/],
+    [({ roster }) => { delete frostSkill(roster, 'chain_frost').levels[0].abilities.skill4.alone.cold; }, /alone/],
+    [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.chance = 2; }, /snowQueen/],
+    [({ roster }) => { delete frostSkill(roster, 'snow_queen').versions[1].levels[0].passives.snowQueen.saves.below; }, /snowQueen/],
+    [({ roster }) => { roster.mage.tree[0].skills[0].levels[0].abilities = { skill4: structuredClone(frostSkill(roster, 'chain_frost').levels[0].abilities.skill4) }; }, /no more than one new skill for skill4/],
     [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
     // An animal that would never come back, or never run out.
@@ -481,7 +497,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.beastmaster.tree[2].skills[7].levels[0].style.companion.kind = 'cat'; }, /companion: unknown companion cat/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
-    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
+    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.vsIce; }, /spear/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
     [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.perCharge = 0; }, /perCharge/],
@@ -493,7 +509,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { delete roster.mage.style; }, /style/],
     [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],
     [({ companions }) => { companions.bull.charge.width = 0; }, /charge/],
-    [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
+    [({ companions }) => { companions.soldier.freeze = 5; }, /freeze.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],

@@ -107,6 +107,7 @@ export function installDiagnostics(game) {
         phase: enemy.phase,
         awake: enemy.awake,
         frozen: enemy.frozenTimer > 0,
+        cold: enemy.cold,
         stunned: enemy.stunTimer > 0,
         burning: enemy.burnTimer > 0,
         isCasting: isInterruptibleAttack(enemy.pendingEnemyAttack),

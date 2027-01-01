@@ -54,7 +54,7 @@ export function aimFor(slot) {
 
 // What a spell sounds like while it gathers strength.
 const CAST_SOUNDS = {
-  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', chainFrost: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
 };
 const EARLY_PRESS_SECONDS = 0.45;
 

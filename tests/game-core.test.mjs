@@ -849,7 +849,7 @@ test('a hero is chosen in town, earns key 3 from a cleared room, and learns skil
   assert.deepEqual([level, pointsLeft], [3, 7]);
   assert.equal(core.describe().player.maxHp, Math.round(WORLD_DATA.heroes.roster.mage.maxHp * growthAt(WORLD_DATA.heroes, level).vitality));
   assert.equal(core.learnSkill('parry').reason, 'unknown-skill', "another hero's skill");
-  assert.equal(core.learnSkill('cracks').reason, 'needs-row');
+  assert.equal(core.learnSkill('brittle').reason, 'needs-row');
   assert.equal(core.useAction('skill2').reason, 'not-learned');
   assert.equal(core.useAction('ultimate').reason, 'not-learned');
   assert.equal(core.learnSkill('ring_of_ice').ok, true);

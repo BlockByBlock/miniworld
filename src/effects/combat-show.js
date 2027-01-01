@@ -15,11 +15,11 @@ const REWIND_CLOCK = 3.6;
 export const WHIRL_SECONDS = 0.5;
 
 // `arms` are the axes and rocks of a Berserker, `light` the hammer of
-// a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the bolts of a
+// a Knight, `magic` the spirits and the clock of a Mage, `dome` what stands around one, `hunt` the herd and the bolts of a
 // Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the hero for some
 // seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
+  show, arms, light, magic, dome, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -410,20 +410,39 @@ export function createCombatShow({
       if (index === 0) playSfx('fire-launch');
     },
 
-    splinter({ target, index }) {
-      const { x, z } = at();
-      const turn = yawTo(target.root.position) + (index % 2 === 0 ? 0.6 : -0.6);
-      show.splinterFlew({ x: x + Math.sin(turn) * 0.8, z: z + Math.cos(turn) * 0.8 }, target.root.position, index);
-      if (target.iceTimer > 0) show.cracked(target.root.position);
-      if (index === 0) playSfx('splinter');
+    splinter({ from, target }) {
+      show.splinterFlew(from.root.position, target.root.position);
+      playSfx('splinter');
     },
 
-    shattered({ target, cracks, isClean, radius }) {
-      const spot = target.root.position;
-      show.iceBurst(spot, radius, cracks);
-      text(spot, isClean ? 'CLEAN BREAK!' : 'SHATTERED!', '#d8f4ff', target.height + 0.9, isClean ? 'boss' : 'callout');
+    'ice-struck'({ target, isClean }) {
+      show.iceStruck(target.root.position, isClean);
+      if (isClean) text(target.root.position, 'CLEAN BREAK!', '#d8f4ff', target.height + 0.9, 'boss');
       playSfx('shatter');
-      shake(0.16 + Math.min(8, cracks) * 0.015, 1.5);
+      shake(isClean ? 0.2 : 0.14, 1.4);
+    },
+
+    'frost-spreads'({ enemy, near, radius }) {
+      if (near.length === 0) return;
+      show.frostSpread(enemy.root.position, near.map(({ root }) => root.position), radius);
+      playSfx('glacial-nova');
+    },
+
+    'ball-lands'({ target, index }) {
+      show.ballLanded(target.root.position, index);
+      playSfx('iceBall-impact');
+      shake(0.08 + Math.min(10, index) * 0.008, 1);
+    },
+
+    'ball-jumps'({ from, to, index, seconds }) {
+      show.ballJumped(from.root.position, to.root.position, seconds, index);
+    },
+
+    'ball-bursts'({ target }) {
+      show.ballBurst(target.root.position);
+      playSfx('glacial-nova');
+      playSfx('shatter');
+      shake(0.34, 2.4);
     },
 
     'ice-ring'({ radius }) {
@@ -437,17 +456,17 @@ export function createCombatShow({
       playSfx('frost-impact');
     },
 
-    'all-frozen'({ enemies }) {
-      show.allFroze(at(), enemies.map(({ root }) => root.position));
-      if (saysAgain('colder')) shout('EVERYTHING FREEZES', '#cdeeff', 0.7);
-      playSfx('glacial-nova');
+    'dome-closes'({ seconds }) {
+      dome.close();
+      show.domeClosed(at(), seconds);
+      shout('SNOW QUEEN', '#cdeeff', 0.8, 'boss');
+      playSfx('dome-closes');
+      shake(0.14, 1.2);
     },
 
-    shell({ seconds }) {
-      show.iceShell(at(), seconds);
-      shout('BLOCK OF ICE', '#d8f4ff', 0.8, 'boss');
-      playSfx('grasp');
-      shake(0.18, 1.5);
+    'dome-melts'({ amount }) {
+      show.domeMelted(at(), amount);
+      playSfx('ward-burst');
     },
 
     rewind({ enemies }) {

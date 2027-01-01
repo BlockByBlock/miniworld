@@ -5,6 +5,7 @@ import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
 import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
 import { planRun } from '../src/game/crypt-plan.js';
+import { ULTIMATE_POINTS, pointsIn } from '../src/game/skill-tree.js';
 import { MOST_DRAFTS } from '../src/game/gear.js';
 import { sceneSave } from '../src/game/scenes.js';
 import {
@@ -207,6 +208,19 @@ test('a run with skills of the Stormhawk goes on, and has their points back', ()
   // The skills that the last hero had are only a suggestion for the next one.
   storage.setItem('forgotten-crypt:hero', JSON.stringify({ heroId: 'beastmaster', learned: { beastmaster: [...flock, 'headshot'] } }));
   assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.beastmaster ?? [], ['headshot']);
+});
+
+test('a run with the old skills of Frost goes on, and has their points back', () => {
+  const storage = memoryStorage();
+  const kept = ['ring_of_ice', 'ring_of_ice', 'ring_of_ice.never_alone', 'frostbite', 'frostbite'];
+  const gone = ['frostbite.numb_hands', 'cracks', 'cracks', 'cracks.hailstorm', 'colder', 'ice_golem.two_golems', 'block_of_ice'];
+  const save = sceneSave('wardenKeep', { heroId: 'mage' });
+  writeCheckpoint(storage, { ...save, learned: [...kept, ...gone], ultimateId: 'endlessWinter' });
+  const read = readCheckpoint(storage, WORLD_DATA);
+  assert.equal(hasLostSkills(read, WORLD_DATA), true, 'and is told so');
+  const { heroId, learned, ultimateId } = heroChoiceFromCheckpoint(read, WORLD_DATA);
+  assert.deepEqual([heroId, learned], ['mage', kept]);
+  assert.equal(ultimateId, pointsIn(WORLD_DATA.heroes.roster.mage.tree[1], kept) >= ULTIMATE_POINTS ? 'endlessWinter' : null);
 });
 
 test('remembers the last hero and the skills of each, and clears retired builds', () => {

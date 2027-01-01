@@ -9,7 +9,7 @@ import { PAGES_AT_ONCE } from './side-by-side.mjs';
 import { openGame } from './player.mjs';
 
 // The skill of every branch that puts a new ability on the bar.
-const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
+const NEW_SLOTS = ['skill1', 'skill2', 'skill3', 'skill4'];
 
 // What this hero learns here, and every key that is new with it. A Druid learns animals
 // instead, and each of those has keys 1 and 2 to itself.

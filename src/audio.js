@@ -87,6 +87,14 @@ export const SFX_RECIPES = {
     { tone: { frequency: 1240, endFrequency: 480, duration: 0.18, gain: 0.022, type: 'triangle' } },
     { noise: { duration: 0.12, gain: 0.024, frequency: 3000 } },
   ],
+  'iceBall-launch': [
+    { tone: { frequency: 520, endFrequency: 1180, duration: 0.24, gain: 0.022, type: 'triangle' } },
+    { noise: { duration: 0.2, gain: 0.026, frequency: 2200 } },
+  ],
+  'iceBall-impact': [
+    { noise: { duration: 0.08, gain: 0.034, frequency: 3200 } },
+    { tone: { frequency: 1480, endFrequency: 420, duration: 0.16, gain: 0.024, type: 'sine' } },
+  ],
   'spear-impact': [
     { noise: { duration: 0.1, gain: 0.036, frequency: 2800 } },
     { tone: { frequency: 620, endFrequency: 130, duration: 0.2, gain: 0.03, type: 'triangle' } },
@@ -139,6 +147,10 @@ export const SFX_RECIPES = {
   ],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
+  'dome-closes': [
+    { tone: { frequency: 420, endFrequency: 1320, duration: 0.36, gain: 0.024, type: 'triangle' } },
+    { noise: { duration: 0.22, gain: 0.022, frequency: 2800 } },
+  ],
   'ward-impact': [{ tone: { frequency: 360, endFrequency: 180, duration: 0.24, gain: 0.022, type: 'triangle' } }],
   hurt: [
     { noise: { duration: 0.13, gain: 0.045, frequency: 520 } },

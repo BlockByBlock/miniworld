@@ -350,7 +350,7 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
       pick?.caster && 'attack',
       // A heal must not go to waste, and everything else works from the start.
       health < (kit.abilities.extra?.kind === 'heal' ? 0.65 : 0.8) && 'extra',
-      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'skill4'].filter((name) => worthUsing(kit.abilities[name], distance)),
       !isDuelist && 'interrupt', 'attack',
     ]).some((slot, index) => {
       if (!slot) return false;

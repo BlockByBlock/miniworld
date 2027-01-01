@@ -67,7 +67,7 @@ const WAYS = Object.entries(heroes.roster).flatMap(([heroId, { tree }]) => [
 
 test('every ability has an effect of its own when it goes off, whatever version it is', () => {
   for (const { name, choice } of WAYS) {
-    for (const slot of ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3']) {
+    for (const slot of ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4']) {
       const enemies = [foe(0, 3, { hp: 9e4, maxHp: 9e4 }), foe(1.5, 4, { hp: 9e4, maxHp: 9e4 })];
       const fight = arena(choice, enemies);
       const ability = fight.kit.abilities[slot];
@@ -135,7 +135,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
         const drawing = createCombatShow({
-          show, arms: props, light: props, magic: props, hunt: props, sea: props,
+          show, arms: props, light: props, magic: props, dome: props, hunt: props, sea: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
           playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
           grown: () => state.companions.filter(combat.isAlpha),
@@ -145,7 +145,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         let read = 0;
         for (let step = 0; step < 90; step += 1) {
           const target = enemies.find(({ dead }) => !dead);
-          if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'signature', 'interrupt', 'attack']) use(slot, target);
+          if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'skill4', 'signature', 'interrupt', 'attack']) use(slot, target);
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) use('extra', target);
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });

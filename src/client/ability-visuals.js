@@ -11,7 +11,7 @@ import { isRunActive } from './playing.js';
 import { player } from './hero.js';
 import {
   berserkerProps, bladeTrail, frostCages, ghostPack, huntProps, knightProps, mageProps, moodLighting, projectilePool,
-  seaProps, spellShow, townDummy, ultimateShow,
+  seaProps, snowDome, spellShow, townDummy, ultimateShow,
 } from './building.js';
 import { isDisguised } from './overhead.js';
 import { combat } from './combat-effects.js';
@@ -63,7 +63,6 @@ function updateLastingEffects(delta) {
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.swordUp > 0) spellShow.swordIsUp(position, player.root.rotation.y, effect.turned);
   if (effect.mad) spellShow.mad(position);
-  if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);
   if (effect.plates) spellShow.regrowing(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
@@ -72,7 +71,6 @@ function updateLastingEffects(delta) {
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
     else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
-    if (companion.definition.freeze) spellShow.iceCold(root.position);
   }
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
@@ -82,7 +80,7 @@ function updateLastingEffects(delta) {
   for (const enemy of foesShown()) {
     if (enemy.dead || !enemy.root.visible) continue;
     if (whiteHot && enemy.flames >= whiteHot.at) spellShow.glowed(enemy.root.position);
-    if (enemy.frostbitten) spellShow.frostbitten(enemy.root.position);
+    if (enemy.cold > 0 && !(enemy.frozenTimer > 0)) spellShow.chilled(enemy.root.position, enemy.cold);
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.awake && kit.style.shield && combat.paceOf(enemy) < 0.95) spellShow.pressed(enemy.root.position, position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
@@ -179,6 +177,7 @@ export function stopHeroAction() {
   berserkerProps.clear();
   knightProps.clear();
   mageProps.clear();
+  snowDome.clear();
   huntProps.clear();
   seaProps.clear();
   wearIron(player, false);
@@ -210,8 +209,9 @@ export function updateAbilityVisuals(delta) {
   knightProps.update(delta, player.root);
   chargeShield(player, combat.filledShield(), state.elapsed);
   mageProps.update(delta, player.root, foesShown(), {
-    spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
+    spirits: kit.passives.spirit?.count ?? 0, isRacing: state.combat.forward > 0,
   });
+  snowDome.update(delta, state.combat.dome, player.root.position);
   huntProps.update(delta, player.root, {
     isBowUp: state.combat.bow > 0,
   });

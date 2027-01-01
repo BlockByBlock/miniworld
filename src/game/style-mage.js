@@ -1,5 +1,5 @@
-// The Mage's three ways to fight. Fire sets flames on everyone and blows them all up at
-// once, Frost freezes and shatters, and Time makes what has happened happen again.
+// Two of the Mage's ways to fight. Fire sets flames on everyone and blows them all up at
+// once, and Time makes what has happened happen again. Frost is in style-frost.js.
 // styles.js says which move comes next, and combat.js owns the rules of a single blow.
 // No THREE, no DOM.
 
@@ -11,7 +11,6 @@ const LOOK_SECONDS = 0.1;
 const WHITE_HOT_SECONDS = 0.3;
 const SPIRIT_SECONDS = 0.16;
 const NEXT_SPIRIT_SECONDS = 0.12;
-const SPLINTER_SECONDS = 0.07;
 const METEOR_SECONDS = 0.55;
 const NEXT_METEOR_SECONDS = 0.22;
 // Blows are remembered in slices of time this long, and none for longer than this.
@@ -20,17 +19,13 @@ const LONGEST_MEMORY = 24;
 // How far back time jumps for somebody who would have died.
 const JUMP_BACK_SECONDS = 5;
 const NEXT_SAMPLE_SECONDS = 0.5;
-// Whatever slows them down, everyone still moves a little.
-const SLOWEST_PACE = 0.2;
 
 export const createMageState = () => ({
-  // Seconds the run has taken, and those since the fight in this room began.
+  // Seconds the run has taken.
   clock: 0,
-  fightTime: 0,
-  // When the hero looks around again, flames jump, and everyone freezes.
+  // When the hero looks around again, and when flames jump.
   lookIn: 0,
   jumpIn: 0,
-  coldIn: 0,
   // How many enemies are close enough to lose some of their time.
   thieved: 0,
   // The fire that comes out of the hero's mouth: { left, in, count, turn, targetId }.
@@ -40,8 +35,7 @@ export const createMageState = () => ({
   // Health the hero has lost, { at, amount }, and what they had now and then, { at, hp }.
   losses: [],
   samples: [],
-  // What helps only once in a fight, and how often it has.
-  iceUsed: false,
+  // How often somebody who would have died got another try in this fight.
   jumpsBack: 0,
   // How often time was turned back in this fight.
   rewinds: 0,
@@ -54,7 +48,6 @@ export function createMageStyles({
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
   const healShare = (share, source) => { if (share) fight.healHero(getState().playerMaxHp * share, source); };
-  const isBig = ({ boss, tough }) => boss || tough;
   const keyOne = () => castOf({ slot: 'attack' });
 
   // --- Fire --------------------------------------------------------------------------
@@ -182,57 +175,6 @@ export function createMageStyles({
     });
   }
 
-  // --- Frost -------------------------------------------------------------------------
-
-  const isIced = ({ iceTimer }) => iceTimer > 0;
-
-  // One shard after another, until nothing moves any more.
-  function addCold(enemy, count) {
-    const { frost } = styleNow();
-    if (!frost || enemy.dead || isIced(enemy)) return;
-    enemy.cold += count;
-    if (enemy.cold < frost.after) return;
-    enemy.cold = 0;
-    fight.freeze(enemy, frost.freeze);
-  }
-
-  function thaw(enemy) {
-    Object.assign(enemy, { frozenTimer: 0, iceTimer: 0, cracks: 0 });
-  }
-
-  function throwSpear(cast, target) {
-    fight.fly(cast, target, () => {
-      const { vsIce, pieces } = cast.ability;
-      const { cleanBreak, cracks } = styleNow();
-      const wasIced = isIced(target);
-      const isClean = wasIced && Boolean(cleanBreak) && (isBig(target) || target.hp < target.maxHp * cleanBreak.below);
-      const scale = !wasIced ? 1 : vsIce * (1 + (cracks?.pct ?? 0) * target.cracks) * (isClean && isBig(target) ? cleanBreak.times : 1);
-      const atLeast = isClean && !isBig(target) ? target.hp : 0;
-      const near = wasIced ? fight.enemiesNear(target, pieces.radius, target) : [];
-      if (wasIced) emit('shattered', { target, cracks: target.cracks, isClean: atLeast > 0, radius: pieces.radius });
-      thaw(target);
-      fight.hit(cast, target, { scale, atLeast });
-      for (const enemy of near) fight.hit(cast, enemy, { blow: pieces });
-    });
-  }
-
-  function shootSplinters(cast, target) {
-    for (let index = 0; index < styleNow().cracks.splinters; index += 1) {
-      fight.later('splinter', cast, (index + 1) * SPLINTER_SECONDS, { targetId: target.id, index });
-    }
-  }
-
-  function raiseRing() {
-    const { iceRing } = passives();
-    now().ringWait = iceRing.wait;
-    emit('ice-ring', { radius: iceRing.radius });
-    for (const enemy of fight.enemiesNear('hero', iceRing.radius)) fight.hit(keyOne(), enemy, { blow: iceRing, tick: true });
-  }
-
-  function freezeRoom(effect) {
-    for (const enemy of fight.living()) fight.freeze(enemy, effect);
-  }
-
   // --- Time --------------------------------------------------------------------------
 
   const knowsRewind = () => Boolean(getKit().loaned.rewind) && (Boolean(styleNow().moves?.rewind) || getKit().abilities.skill3?.kind === 'forward');
@@ -291,20 +233,12 @@ export function createMageStyles({
 
   // --- saved at the last moment --------------------------------------------------------
 
-  // Called with every blow the hero has just taken. Ice comes first, then time.
+  // Called with every blow the hero has just taken.
   function hurtBy(amount) {
     const state = getState();
     const combat = now();
-    const { block, tryAgain } = passives();
+    const { tryAgain } = passives();
     if (knowsRewind()) note(combat.losses, 'amount', amount);
-    if (block && !combat.iceUsed && state.playerHp < state.playerMaxHp * block.below) {
-      combat.iceUsed = true;
-      combat.shell = block.seconds;
-      state.playerHp = Math.max(1, state.playerHp);
-      emit('shell', { seconds: block.seconds });
-      healShare(block.healPct, 'Block of Ice');
-      if (block.freeze) freezeRoom(block.freeze);
-    }
     if (!tryAgain || state.playerHp > 0 || combat.jumpsBack >= tryAgain.times) return;
     combat.jumpsBack += 1;
     state.playerHp = Math.min(state.playerMaxHp, Math.round(Math.max(combat.samples[0]?.hp ?? 0, state.playerMaxHp * tryAgain.least)));
@@ -313,32 +247,14 @@ export function createMageStyles({
     if (tryAgain.still) for (const enemy of fight.living()) fight.stun(enemy, tryAgain.still);
   }
 
-  // Whoever hit the hero is sorry for it.
-  function answer(attacker) {
-    const { iceArmor } = passives();
-    if (!iceArmor || attacker.dead) return;
-    const near = iceArmor.radius ? fight.enemiesNear(attacker, iceArmor.radius, attacker) : [];
-    emit('ice-armor', { enemy: attacker, radius: iceArmor.radius ?? 0 });
-    for (const enemy of [attacker, ...near]) fight.freeze(enemy, iceArmor.freeze);
-  }
-
-  // What an enemy who has been frozen is still worth.
-  const weaknessOf = (attacker) => (attacker?.frostbitten ? passives().frostbite?.pct ?? 0 : 0);
-
   // How fast time passes for an enemy.
   function paceOf(foe) {
-    const { colder, frostbite, slowWorld } = passives();
-    let pace = 1;
-    if (colder) pace *= 1 - colder.pct * Math.min(1, now().fightTime / colder.seconds);
-    if (slowWorld && distanceBetween(positionOf('hero'), positionOf(foe)) <= slowWorld.radius) pace *= 1 - slowWorld.pct;
-    if (frostbite?.slowerPct && foe.frostbitten) pace *= 1 - frostbite.slowerPct;
-    return Math.max(SLOWEST_PACE, pace);
+    const { slowWorld } = passives();
+    return slowWorld && distanceBetween(positionOf('hero'), positionOf(foe)) <= slowWorld.radius ? 1 - slowWorld.pct : 1;
   }
 
   // An enemy has just lost some of its health.
   function struck(enemy, lost, { ability, source }) {
-    const { cracks } = styleNow();
-    if (cracks && isIced(enemy) && source === 'hero') enemy.cracks = Math.min(cracks.most, enemy.cracks + 1);
     if (ability?.kind !== 'rewind' && !['foe', 'trap'].includes(source) && knowsRewind()) note(enemy.past, 'amount', lost);
   }
 
@@ -347,18 +263,17 @@ export function createMageStyles({
   // Whoever comes too close.
   function lookAround() {
     const combat = now();
-    const { iceRing, stolen, tooHot } = passives();
+    const { stolen, tooHot } = passives();
     combat.thieved = stolen
       ? Math.min(stolen.most, fight.enemiesNear('hero', stolen.radius).reduce((sum, { boss }) => sum + (boss ? stolen.boss ?? 1 : 1), 0)) : 0;
     if (tooHot) {
       for (const enemy of fight.enemiesNear('hero', tooHot.radius)) if (enemy.awake && !(enemy.hotTimer > 0)) throwBack(enemy, tooHot);
     }
-    if (iceRing && combat.ringWait === 0 && fight.enemiesNear('hero', iceRing.reach).some(({ awake }) => awake)) raiseRing();
   }
 
   function tick(delta) {
     const combat = now();
-    const { colder, tryAgain } = passives();
+    const { tryAgain } = passives();
     combat.clock += delta;
     if (combat.breath) stepBreath(delta);
     if (combat.forwardSince !== null && combat.forward === 0) endSpeedUp();
@@ -367,13 +282,8 @@ export function createMageStyles({
       if (samples.length === 0 || clock - samples.at(-1).at >= NEXT_SAMPLE_SECONDS) samples.push({ at: clock, hp: getState().playerHp });
       while (samples[0].at < clock - JUMP_BACK_SECONDS) samples.shift();
     }
-    const isFight = fight.living().some(({ awake }) => awake);
-    combat.fightTime = isFight ? combat.fightTime + delta : 0;
-    if (!isFight) return;
-    for (const enemy of fight.living()) {
-      if (enemy.flameTimer <= 0) enemy.flames = 0;
-      if (enemy.iceTimer <= 0) enemy.cracks = 0;
-    }
+    if (!fight.living().some(({ awake }) => awake)) return;
+    for (const enemy of fight.living()) if (enemy.flameTimer <= 0) enemy.flames = 0;
     combat.lookIn -= delta;
     if (combat.lookIn <= EPSILON) {
       combat.lookIn = LOOK_SECONDS;
@@ -381,25 +291,15 @@ export function createMageStyles({
     }
     const { wildfire } = styleNow();
     combat.jumpIn = wildfire ? combat.jumpIn - delta : 0;
-    if (wildfire && combat.jumpIn <= EPSILON) {
-      combat.jumpIn = wildfire.every;
-      spreadFire();
-    }
-    if (!colder || combat.fightTime < colder.seconds) {
-      combat.coldIn = 0;
-      return;
-    }
-    combat.coldIn -= delta;
-    if (combat.coldIn > EPSILON) return;
-    combat.coldIn = colder.every;
-    emit('all-frozen', { enemies: fight.living() });
-    freezeRoom(colder.freeze);
+    if (!wildfire || combat.jumpIn > EPSILON) return;
+    combat.jumpIn = wildfire.every;
+    spreadFire();
   }
 
   // --- together ----------------------------------------------------------------------
 
   const MOVES = {
-    fireball: throwFireball, meteor: callMeteors, breath: breathe, spear: throwSpear, rewind: (cast) => rewind(cast), forward: speedUp,
+    fireball: throwFireball, meteor: callMeteors, breath: breathe, rewind: (cast) => rewind(cast), forward: speedUp,
   };
 
   const EVENTS = {
@@ -423,13 +323,6 @@ export function createMageStyles({
       emit('spirit-throws', { target, index });
       fight.hit(cast, target, { blow: spirit, tick: true });
     },
-    splinter(cast, { targetId, index }) {
-      const { cracks } = styleNow();
-      const target = byId(targetId);
-      if (!cracks || !target) return;
-      emit('splinter', { target, index });
-      fight.hit(cast, target, { blow: cracks, tick: true });
-    },
     'meteor-lands'(cast, { x, z }) {
       const { ability } = cast;
       emit('meteor-landed', { ability, x, z, radius: ability.radius });
@@ -447,7 +340,6 @@ export function createMageStyles({
     const { abilities } = getKit();
     if (abilities.skill1?.kind !== 'breath') combat.breath = null;
     if (abilities.skill3?.kind !== 'forward') Object.assign(combat, { forward: 0, forwardSince: null });
-    if (!passives().block) combat.shell = 0;
     if (!passives().stolen) combat.thieved = 0;
     if (!styleNow().flame) for (const enemy of fight.living()) enemy.flames = 0;
   }
@@ -455,9 +347,6 @@ export function createMageStyles({
   return {
     EVENTS,
     MOVES,
-    addCold,
-    answer,
-    armorPct: () => passives().iceArmor?.pct ?? 0,
     followUp,
     forget,
     hastePct: () => now().thieved * (passives().stolen?.pct ?? 0) + (now().forward > 0 ? getKit().abilities.skill3?.hastePct ?? 0 : 0),
@@ -467,14 +356,11 @@ export function createMageStyles({
     isRacing: () => now().forward > 0,
     // Breathing fire leaves no breath for anything else on key 1.
     isBusy: () => now().breath !== null,
-    // A bolt of key 1 has reached its target.
-    landed: (cast, target) => { if (cast.ability.cold && styleNow().cracks && !target.dead) shootSplinters(cast, target); },
     paceOf,
     power: () => now().thieved * (passives().stolen?.powerPct ?? 0),
-    rest: () => { Object.assign(now(), { fightTime: 0, iceUsed: false, jumpsBack: 0, rewinds: 0 }); },
+    rest: () => { Object.assign(now(), { jumpsBack: 0, rewinds: 0 }); },
     setAlight,
     struck,
     tick,
-    weaknessOf,
   };
 }

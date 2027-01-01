@@ -9,13 +9,13 @@ import {
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, the one thing more that
-// some do, and what a run gives them. The last four are empty until the hero learns a
-// skill for them.
+// some do, and what a run gives them. What is learned is empty until then, and only the
+// Mage has more than three of those.
 export const ABILITY_SLOTS = Object.freeze([
-  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'ultimate',
+  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate',
 ]);
 // What a hero learns for a key of its own. These have no key until then, see keysOf().
-export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3']);
+export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3', 'skill4']);
 // The keys that are the same for every hero.
 export const SLOT_KEYS = Object.freeze({ attack: '1', interrupt: '2', signature: '3', ultimate: 'R' });
 const FIRST_FREE_KEY = 4;
@@ -85,8 +85,8 @@ export function fillText(text, source) {
     const holder = keys.slice(0, -1).reduce((part, key) => part?.[key], source);
     let value = holder?.[keys.at(-1)];
     if (typeof value !== 'number') return blank;
-    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (perSecond) value /= holder.every;
+    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (percent) value = (percent === '-%' ? 1 - value : value) * 100;
     else if (['damage', 'wardenDamage'].includes(keys.at(-1))) return String(Math.round(value));
     const places = value < 1 ? 100 : 10;
@@ -182,8 +182,10 @@ export function resolveKit(heroes, choice) {
     }
   }
   sheet = grow(sheet, growth.damage);
-  const words = flatten(sheet);
   const { style } = sheet;
+  // How cold works is the same for every Mage, whatever way they fight in.
+  const coldBar = style.coldBar ?? hero.tree.find((entry) => entry.style.coldBar)?.style.coldBar ?? null;
+  const words = { ...flatten(sheet), coldBar };
   // A way to fight can have something else on key 2. What was there is lent to key 1, see below.
   const { interrupt: bash } = sheet.abilities;
   const instead = form ? null : style.instead;
@@ -261,6 +263,7 @@ export function resolveKit(heroes, choice) {
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,
+    coldBar,
     loaned,
     passives: sheet.passives,
     maxHp: vitalityWith(form?.maxHpPct ?? 0),
@@ -282,7 +285,7 @@ export function hasClearedRoom(enemies) {
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
   'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
-  'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
+  'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
 ]);
 
 export function needsTarget(ability) {

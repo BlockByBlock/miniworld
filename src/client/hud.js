@@ -56,7 +56,7 @@ export function updateHealthUi() {
     ['bow', kit.abilities.skill3?.name ?? '', 'is-light'],
     ['moment', 'Perfect Moment', 'is-light'],
     ['giant', 'Iron Giant', 'is-light'],
-    ['shell', 'Block of Ice', 'is-frozen'],
+    ['dome', 'Snow Queen', 'is-frozen'],
     ['forward', kit.abilities.skill3?.name ?? '', 'is-speed'],
     ['snared', 'Webbed', 'is-danger'],
   ];
@@ -106,14 +106,14 @@ const STATUS_CHIPS = [
 
 // What the hero has left on an enemy.
 function statusChips(enemy) {
-  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['CRACKS', enemy.cracks, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen'], ['MARKS', enemy.guilt, 'is-light']].filter(([, count]) => count > 0)
+  const counted = [['FLAMES', enemy.flames, 'is-burning'], ['BRITTLE', enemy.brittle, 'is-frozen'], ['SHOCKS', enemy.shocks, 'is-frozen'], ['MARKS', enemy.guilt, 'is-light']].filter(([, count]) => count > 0)
     .map(([label, count, className]) => `<span class="status-chip ${className}">${label} ×${count}</span>`);
   const chips = STATUS_CHIPS.filter(([timer]) => enemy[timer] > 0)
     .map(([timer, label, className]) => `<span class="status-chip ${className}">${label} ${enemy[timer].toFixed(1)}s</span>`);
   const exposed = exposureOf(enemy);
   if (exposed > 0) chips.push(`<span class="status-chip is-danger">${kit.passives.dive ? 'SOAKED' : 'TAKES'} +${Math.round(exposed * 100)}%</span>`);
   if (enemy.impaled) chips.push('<span class="status-chip is-danger">IMPALED</span>');
-  if (enemy.frostbitten) chips.push('<span class="status-chip is-frozen">HALF FROZEN</span>');
+  if (enemy.cold > 0 && !(enemy.frozenTimer > 0)) chips.push(`<span class="status-chip is-frozen">COLD ${Math.floor(enemy.cold * 100)}%</span>`);
   return [...counted, ...chips];
 }
 

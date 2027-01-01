@@ -22,7 +22,7 @@ import { dungeonLights, dungeonScene, movementDirection, tempColor, tempVector, 
 import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
+  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, snowDome, spellShow, syncRimMood, townDummy,
   ultimateShow,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
@@ -364,6 +364,7 @@ const COMBAT_EFFECTS = {
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
     updateHealthUi();
+    if (state.combat.dome > 0) snowDome.hit();
     spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
     playSfx('hurt');

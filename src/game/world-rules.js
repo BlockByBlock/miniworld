@@ -105,7 +105,7 @@ export function isInterruptibleAttack(attack) {
   return Boolean(attack?.interruptible);
 }
 
-const PROJECTILE_SPEEDS = { fire: 18, fireball: 16, frost: 17, spear: 24, pulse: 20, arrow: 24, silence: 22, thorn: 22 };
+const PROJECTILE_SPEEDS = { fire: 18, fireball: 16, frost: 17, spear: 24, iceBall: 15, pulse: 20, arrow: 24, silence: 22, thorn: 22 };
 // Everything an ability can send through the air.
 export const PROJECTILES = Object.freeze(Object.keys(PROJECTILE_SPEEDS));
 
