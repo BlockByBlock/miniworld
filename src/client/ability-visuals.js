@@ -57,7 +57,9 @@ function updateLastingEffects(delta) {
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
   if (effect.swordUp > 0) spellShow.swordIsUp(position, player.root.rotation.y, effect.turned);
+  if (effect.entrance > 0) spellShow.entering(position);
   if (effect.mad) spellShow.mad(position);
+  if (kit.passives.catching && effect.catchWait === 0) spellShow.fistReady(position, player.root.rotation.y);
   if (effect.plates) spellShow.regrowing(position);
   if (effect.wildTimer > 0) spellShow.stillWild(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
@@ -75,6 +77,7 @@ function updateLastingEffects(delta) {
   const { whiteHot } = kit.style;
   for (const enemy of foesShown()) {
     if (enemy.dead || !enemy.root.visible) continue;
+    if (effect.dazzled[enemy.id]) spellShow.stillDazzled(enemy.root.position, enemy.height);
     if (whiteHot && enemy.flames >= whiteHot.at) spellShow.glowed(enemy.root.position);
     if (enemy.cold > 0 && !(enemy.frozenTimer > 0)) spellShow.chilled(enemy.root.position, enemy.cold);
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);

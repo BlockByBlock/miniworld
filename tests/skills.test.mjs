@@ -1282,10 +1282,10 @@ test('Berserker: the branch with the most points decides what key 1 does, move b
 
 test('Berserker: a skill of another style sleeps, unless it helps a button of its own', () => {
   const blood = [...three('heavy_cuts', 'butcher')];
-  const { kit: asleep } = arena(berserker(...blood, 'iron_arm'), []);
-  assert.equal(asleep.passives.axes, undefined);
+  const { kit: asleep } = arena(berserker(...blood, 'iron_arm', 'iron_arm', 'strong_catch', 'quick_hands'), []);
+  assert.equal(asleep.style.hastePct, undefined);
   const { kit: awake } = arena(besides('berserker', 'heavy_cuts', 'axe_frenzy'), []);
-  assert.ok(awake.passives.axes.damagePct > 0 && awake.abilities.skill2.kind === 'axeStorm');
+  assert.ok(awake.passives.opening.damagePct > 0 && awake.abilities.skill2.kind === 'axeStorm');
   assert.equal(awake.style.name, 'Blood');
 });
 
@@ -1329,11 +1329,19 @@ test('Berserker, Blood: heavier cuts, a hard first one, and more with every kill
     return { fight, enemy, amount: lost(enemy) };
   };
   const plain = cut(['fed']).amount;
-  const heavy = cut(['heavy_cuts']);
-  near(heavy.amount, plain * (1 + heavy.fight.kit.passives.cuts.damagePct));
-  const deep = cut(three('heavy_cuts', 'deep_cuts'));
+  const feast = (entries) => {
+    const enemy = tank(0, 2);
+    const fight = arena(berserker(...entries), [enemy]);
+    fight.state.combat.step = 2;
+    swing(fight, enemy, 1);
+    return { fight, enemy, amount: lost(enemy) };
+  };
+  assert.equal(cut(['heavy_cuts']).amount, plain, 'the cuts before it stay as they were');
+  const heavy = feast(['heavy_cuts']);
+  near(heavy.amount, feast(['fed']).amount * (1 + heavy.fight.kit.passives.finish.damagePct));
+  const deep = feast(three('heavy_cuts', 'deep_cuts'));
   deep.fight.pass(5);
-  near(lost(deep.enemy) - deep.amount, deep.fight.kit.passives.cuts.bleed.damage, 'it bleeds');
+  near(lost(deep.enemy) - deep.amount, deep.fight.kit.passives.finish.bleed.damage, 'it bleeds');
 
   // Three fives open the second row.
   const row = ['fed', 'fed', 'thick_blood'];
@@ -1530,7 +1538,7 @@ test('Berserker, Thrower: axes stay where they land, and all come home through w
   assert.equal(lost(far), 0, 'still in the air');
   fight.pass(0.5);
   const thrown = lost(far);
-  near(thrown, fight.kit.chain[0].damage * (1 + fight.kit.passives.axes.damagePct));
+  near(thrown, fight.kit.chain[0].damage * (1 + fight.kit.passives.opening.damagePct));
   swing(fight, far, 1);
   fight.pass(0.5);
   assert.equal(fight.state.combat.axes.length, 2);
@@ -1538,7 +1546,7 @@ test('Berserker, Thrower: axes stay where they land, and all come home through w
   assert.equal(lost(between), 0);
   swing(fight, far, 1);
   fight.pass(0.5);
-  near(lost(between), 2 * fight.kit.chain[2].damage * (1 + fight.kit.passives.axes.damagePct), 'both of them');
+  near(lost(between), 2 * fight.kit.chain[2].damage, 'both of them, and a Recall is no harder for it');
   assert.deepEqual([lost(beside), fight.state.combat.axes.length], [0, 0]);
 
   // They come by themselves once nobody is left, and never pile up without end.
@@ -1586,8 +1594,8 @@ test('Berserker, Thrower: a split skull, more hands, and a strong catch', () => 
   const first = round();
   round();
   round();
-  const { axes } = grip.kit.passives;
-  near(round(), first * ((1 + axes.damagePct + axes.grip.pct * 2) / (1 + axes.damagePct)), 'two came home');
+  const { axes, opening } = grip.kit.passives;
+  near(round(), first * ((1 + opening.damagePct + axes.grip.pct * 2) / (1 + opening.damagePct)), 'two came home');
 
   const plain = arena(berserker(...row), [enemy]);
   const quick = arena(berserker(...row, 'quick_hands'), [enemy]);

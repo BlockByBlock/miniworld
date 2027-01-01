@@ -206,6 +206,31 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       if (Math.random() < 0.4) motes(at(position, 0.3), 1, PALE_GOLD, { radius: 0.6, rise: 2.2, life: 0.7, tile: TILE.star, size: 0.18, spin: 3 });
     },
 
+    // The answer that reaches everyone in front.
+    answeredWide(hero, yaw, reach) {
+      slash(hero, yaw, { size: reach * 1.4, color: 0xffffff, fade: GOLD, life: 0.26 });
+    },
+    // Too bright to see, and then for as long as it lasts, about twenty times a second.
+    shone(position, height) {
+      flare({ x: position.x, y: height * 0.9, z: position.z }, 1.8, 0xfff6d8, { life: 0.22 });
+    },
+    stillDazzled(position, height) {
+      if (Math.random() < 0.3) motes({ x: position.x, y: height * 0.9, z: position.z }, 1, PALE_GOLD, { radius: 0.35, rise: 0.4, life: 0.5, tile: TILE.star, size: 0.24, spin: 5 });
+    },
+    // A grand entrance, and the glow that stays for as long as it lasts.
+    entered(position) {
+      ring(position, 2, GOLD, { life: 0.5 });
+      flare(at(position, 1.4), 4, 0xffffff, { life: 0.35 });
+      flash(at(position, 1.2), 0xffe8b0, 1.3);
+    },
+    entering(position) {
+      motes(at(position, 0.6), 2, 0xffd060, { radius: 0.55, rise: 2.4, life: 0.5, tile: TILE.star, size: 0.28, spin: 4 });
+    },
+    faithHealed(position) {
+      sigil(position, 1.3, SIGIL.glory, GOLD, { appear: 0.08, life: 0.5, core: 0xffffff, alpha: 0.7 });
+      motes(at(position, 0.3), 6, PALE_GOLD, { radius: 0.6, rise: 2.4, tile: TILE.star, size: 0.2, spin: 3 });
+    },
+
     // --- Bastion ---------------------------------------------------------------------
 
     // The shield goes into the floor, and everything on it jumps. `share` is how hard.

@@ -6,6 +6,7 @@
 //   npm run balance -- --hero=druid --seeds=4     one hero, in four crypts
 //   npm run balance -- --build=Blood              one way to fight
 //   npm run balance -- --difficulty=heroic
+//   npm run balance -- --mixed                    those who learn the first row of every branch early
 //   npm run balance -- --save                     remember these numbers; later runs show the difference
 // Heroes notice two marks on the floor out of three, and furniture is missing. So this
 // compares heroes, skills, and rooms with each other; it does not say how hard the game is.
@@ -16,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { WORLD_DATA } from '../src/world-data.js';
 import { rolesOf } from '../tests/support/build-roles.mjs';
-import { BUILDS, playAll } from '../tests/support/crypt-player.mjs';
+import { BUILDS, MIXED_BUILDS, playAll } from '../tests/support/crypt-player.mjs';
 
 const SAVED = fileURLToPath(new URL('../node_modules/.cache/balance.json', import.meta.url));
 const ROOMS_SHOWN = 8;
@@ -25,7 +26,7 @@ const { difficulties } = WORLD_DATA.raw;
 
 const { values } = parseArgs({
   options: {
-    hero: { type: 'string' }, build: { type: 'string' }, difficulty: { type: 'string', default: 'standard' }, seeds: { type: 'string', default: '2' }, save: { type: 'boolean', default: false },
+    hero: { type: 'string' }, build: { type: 'string' }, difficulty: { type: 'string', default: 'standard' }, seeds: { type: 'string', default: '2' }, save: { type: 'boolean', default: false }, mixed: { type: 'boolean', default: false },
   },
 });
 const seeds = Number(values.seeds);
@@ -70,14 +71,14 @@ function roomsOf(results) {
   }]));
 }
 
-const runs = BUILDS.filter(({ heroId, name }) => (!values.hero || heroId === values.hero) && (!values.build || name === values.build))
+const runs = (values.mixed ? MIXED_BUILDS : BUILDS).filter(({ heroId, name }) => (!values.hero || heroId === values.hero) && (!values.build || name === values.build))
   .flatMap((build) => Array.from({ length: seeds }, (_, index) => ({ ...build, difficulty: values.difficulty, seed: index + 1 })));
 const results = await playAll(runs);
 const now = { builds: summaryOf(runs, results), rooms: roomsOf(results) };
 
 const all = existsSync(SAVED) ? JSON.parse(readFileSync(SAVED, 'utf8')) : {};
 // Only the same number of crypts can be compared.
-const place = `${values.difficulty}/${seeds}`;
+const place = `${values.difficulty}/${seeds}${values.mixed ? '/mixed' : ''}`;
 const before = all[place] ?? { builds: {}, rooms: {} };
 
 const builds = Object.entries(now.builds).sort(([, first], [, second]) => first.seconds - second.seconds);

@@ -77,10 +77,34 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
     }
     borrowTime();
     leaveSelf();
+    const { warmRewind } = passives();
+    if (warmRewind) warmBy(enemies, warmRewind);
     enemies.forEach((enemy, index) => {
       if (still && !enemy.dead) fight.stun(enemy, still);
-      fight.hit(cast, enemy, { plus: again[index], blow: { ...ability, expose } });
+      const burnt = (enemy.boss ? warmRewind?.wardenDamage : warmRewind?.damage) ?? 0;
+      fight.hit(cast, enemy, { plus: again[index] + burnt * cast.power, blow: { ...ability, expose } });
     });
+  }
+
+  // A Warm Heart gets a spark back from everybody a Rewind hits.
+  function warmBy(enemies, { healPct }) {
+    for (const enemy of enemies) emit('warm-spark', { enemy });
+    // Less than a point each, so they are counted together and what is left over is kept.
+    fight.trickle(getState().playerMaxHp * healPct * enemies.length, 'Warm Heart');
+  }
+
+  // Undo without a Rewind: part of a heavy blow comes back at once, now and then.
+  function undoHeavy(amount, attacker) {
+    const { undoBlow } = passives();
+    const { playerHp, playerMaxHp } = getState();
+    if (!undoBlow || now().undoWait > 0 || playerHp <= 0 || amount <= playerMaxHp * undoBlow.above) return;
+    const { share, wait, healPct = 0, paybackPct = 0 } = undoBlow;
+    now().undoWait = wait;
+    emit('undone', {});
+    fight.healHero(amount * share + playerMaxHp * healPct, 'Undo');
+    if (!paybackPct || !attacker || attacker.dead) return;
+    emit('paid-back', { enemy: attacker });
+    fight.damageEnemy(attacker, amount * paybackPct, { source: 'hero', slot: 'attack', ability: fight.abilityFor('attack'), tick: true });
   }
 
   // Everything but key 1 has waited for a while already.
@@ -182,8 +206,9 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
   // --- the hero and the others ---------------------------------------------------------
 
   // Called with every blow the hero has just taken.
-  function hurtBy(amount) {
+  function hurtBy(amount, { attacker } = {}) {
     if (knowsRewind()) note(now().losses, amount);
+    undoHeavy(amount, attacker);
   }
 
   // An enemy has just lost some of its health.
@@ -225,7 +250,8 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
       const target = byId(targetId) ?? fight.enemiesNear('hero', Infinity)[0];
       if (!self || !target) return;
       emit('self-throws', { companion: self, target });
-      fight.hit(cast, target, { scale: secondSelf.pct, tick: true });
+      // All of a pulse that has split, not one piece of it.
+      fight.hit(cast, target, { scale: secondSelf.pct * (cast.ability.splits ?? 1), tick: true });
     },
   };
 
@@ -233,6 +259,7 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
     const combat = now();
     if (combat.ahead && getKit().abilities[combat.ahead.slot]?.kind !== 'tomorrow') combat.ahead = null;
     if (!passives().stolen) combat.thieved = 0;
+    if (!passives().undoBlow) combat.undoWait = 0;
   }
 
   const isAhead = () => now().ahead !== null;

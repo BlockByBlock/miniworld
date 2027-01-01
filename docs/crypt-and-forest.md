@@ -154,6 +154,8 @@ skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the br
 (`ROW_POINTS`). One that brings an ability on a key cannot stand in the first row, because
 it would make the first few rooms too easy. A skill with `onlyWith` sleeps while another branch leads, unless the hero
 has one of the skills it names.
+What a skill does instead while another branch leads stands in its `elsewhere`, for the `paths`
+named there, and then it is awake (`skillAs()`). In the first row no skill may sleep.
 
 `learned` is a list in the order things were learned, such as `['wildfire', 'wildfire',
 'wildfire.everything_burns']`: one entry per level, and the third says which version it is.

@@ -74,7 +74,7 @@ export function createStyles(host) {
   };
   const berserker = createBerserkerStyles(core);
   const knight = createKnightStyles(core);
-  const bastion = createBastionStyles(core);
+  const bastion = createBastionStyles({ ...core, dazzle: knight.dazzle });
   const paladin = createPaladinStyles(core);
   const mage = createMageStyles(core);
   const frost = createFrostStyles(core);
@@ -91,6 +91,7 @@ export function createStyles(host) {
   // crossbow takes its place, or somebody lies under the hero.
   function comingMove() {
     const { chain } = getKit();
+    if (berserker.isLeapReady()) return 'leap';
     if (knight.rewardMove()) return knight.rewardMove();
     if (knight.isExtra()) return 'perfect';
     if (sniper.isBowUp()) return 'pierce';
@@ -109,7 +110,7 @@ export function createStyles(host) {
     combat.chainTimer = CHAIN_SECONDS;
     knight.lowerSword();
     const isReward = knight.rewardMove() !== null;
-    combat.taken = { move: comingMove(), isReward, isExtra: isReward || knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
+    combat.taken = { move: comingMove(), isReward, isExtra: isReward || berserker.isLeapReady() || knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -183,6 +184,7 @@ export function createStyles(host) {
     feedLight: paladin.feed,
     filledShield: bastion.filled,
     followUp(cast, target) {
+      knight.followUp(cast, target);
       mage.followUp(cast, target);
       time.followUp(cast, target);
       sniper.followUp(cast, target);
@@ -197,7 +199,7 @@ export function createStyles(host) {
     isBusy: () => berserker.isBusy() || mage.isBusy() || time.isAhead() || druid.isBusy(),
     hurtBy(amount, info) {
       frost.hurtBy(amount);
-      time.hurtBy(amount);
+      time.hurtBy(amount, info);
       bastion.hurtBy();
       knight.hurtBy();
       paladin.hurtBy();
@@ -215,7 +217,7 @@ export function createStyles(host) {
     promiseCrit: druid.promiseCrit,
     // How many times as hard the next hit with key 1 is.
     takeCrit: druid.takeCrit,
-    bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability),
+    bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability) + paladin.bonusFor(ability),
     // How fast time passes for an enemy.
     paceOf: (enemy) => time.paceOf(enemy) * frost.paceOf(enemy) * bastion.paceOf(enemy),
     prey: druid.prey,
@@ -228,11 +230,16 @@ export function createStyles(host) {
     pickUse: knight.pickUse,
     streakTimes: knight.streakTimes,
     canBreak: knight.canBreak,
-    released: knight.released,
+    released(cast) {
+      knight.released(cast);
+      berserker.released(cast);
+    },
     // Too bright to aim, or turned aside.
     meetBlow(info) {
       now().blows += 1;
-      return paladin.meetBlow(info) || knight.meetBlow(info) || aqua.meetBlow(info);
+      // What meets a raised sword is parried, and never simply misses.
+      if (knight.isSwordUp()) return knight.meetBlow(info) || aqua.meetBlow(info);
+      return paladin.meetBlow(info) || knight.missesDazzled(info) || knight.meetBlow(info) || aqua.meetBlow(info) || berserker.meetBlow(info);
     },
     // How much of a blow gets past what the hero holds in front of them.
     pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
@@ -247,7 +254,7 @@ export function createStyles(host) {
     landed: sniper.landed,
     moveTaken,
     nextMove,
-    power: () => berserker.power() + paladin.power() + time.power() + aqua.power() + druid.power(),
+    power: () => berserker.power() + knight.power() + paladin.power() + time.power() + aqua.power() + druid.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + sniper.reachOf(ability),
     restPaceOf: druid.restPaceOf,

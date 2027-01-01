@@ -7,7 +7,7 @@ import {
   growthAt, resolveKit, skillText, styleText,
 } from '../src/game/heroes.js';
 import {
-  canLearnMore, experienceFrom, isAsleep, learnBlock, levelsUpTo, nextCost, nextEntries, normalizeLearned, pathTo, pointsLeft,
+  canLearnMore, experienceFrom, isAsleep, learnBlock, levelsUpTo, nextCost, nextEntries, normalizeLearned, pathTo, pointsLeft, skillAs,
   pointsSpent, pointsToOpen, progressFrom, progressOf, ROW_POINTS, styleBranch, VERSION_LEVEL, versionOf, withoutSkill,
 } from '../src/game/skill-tree.js';
 import { journeyOf } from '../src/game/world-rules.js';
@@ -120,11 +120,12 @@ test('the branch with the most points is the way to fight, and the skills of the
   assert.equal(styleBranch(berserker, ['fed', 'iron_arm']), blood);
   assert.equal(styleBranch(berserker, ['iron_arm', 'fed']), thrower);
   assert.equal(styleBranch(berserker, ['fed', 'iron_arm', 'iron_arm']), thrower);
-  const learned = ['fed', 'fed', 'iron_arm'];
-  assert.deepEqual([isAsleep(berserker, learned, skill('iron_arm')), isAsleep(berserker, learned, skill('fed'))], [true, false]);
-  assert.equal(isAsleep(berserker, [...learned, 'axe_frenzy'], skill('iron_arm')), false, 'the button needs it');
+  const learned = ['fed', 'fed', 'fed.never_full', 'iron_arm', 'iron_arm', 'strong_catch', 'quick_hands'];
+  assert.deepEqual([isAsleep(berserker, learned, skill('quick_hands')), isAsleep(berserker, learned, skill('fed'))], [true, false]);
+  // Whoever can do something for another way to fight stays awake.
+  assert.equal(isAsleep(berserker, learned, skill('iron_arm')), false);
   // Whatever sleeps changes nothing at all.
-  const kits = [learned.slice(0, 2), learned].map((choice) => {
+  const kits = [learned.slice(0, -1), learned].map((choice) => {
     const { learned: _, ...kit } = resolveKit(heroes, { heroId: 'berserker', learned: choice });
     return kit;
   });
@@ -207,4 +208,42 @@ test('a run pays for a last skill early on, and never for everything', () => {
   assert.equal(canLearnMore(hunter, { learned: [], points: 1 }), true);
   const almost = levelsUpTo(hunter.tree[0].skills[0], 2);
   assert.deepEqual([5, 6].map((points) => canLearnMore(hunter, { learned: almost, points })), [true, true], 'a version is something to learn, too');
+});
+
+test('a skill can do something else for another way to fight, in words and in the kit', () => {
+  const changed = structuredClone(heroes);
+  const hero = changed.roster.berserker;
+  const [blood, thrower] = hero.tree;
+  const level = (pct) => ({ passives: { maxHpPct: pct }, style: { hastePct: pct } });
+  const arm = thrower.skills.find(({ id }) => id === 'iron_arm');
+  arm.elsewhere = [{
+    paths: ['Blood'], text: 'You have {maxHpPct%} more health.', levels: [level(0.1), level(0.2)], versions: [{ text: 'You have {maxHpPct%} more health.', levels: [level(0.4)] }, { text: 'You have {maxHpPct%} more.', levels: [level(0.3)] }],
+  }];
+  const kit = (...learned) => resolveKit(changed, { heroId: 'berserker', learned });
+  assert.equal(isAsleep(hero, ['fed', 'iron_arm'], arm), false);
+  const away = kit('fed', 'iron_arm');
+  assert.deepEqual([away.style.name, away.passives.maxHpPct, away.style.hastePct, away.passives.axes], ['Blood', 0.1, 0.1, undefined]);
+  const home = kit('iron_arm', 'fed');
+  assert.deepEqual([home.style.name, home.passives.maxHpPct, home.passives.opening.damagePct > 0], ['Thrower', undefined, true]);
+  assert.equal(skillText(changed, hero, skillAs(arm, blood), { level: 2 }), 'You have 20% more health.');
+  assert.equal(skillAs(arm, thrower), arm);
+  assert.equal(skillAs(arm, hero.tree[2]), arm);
+});
+
+test('every skill of a first row does something, whichever branch leads', () => {
+  for (const [heroId, hero] of Object.entries(heroes.roster)) {
+    for (const leading of hero.tree.filter(({ skills }) => skills.length > 0)) {
+      const lead = levelsUpTo(leading.skills[0], 2);
+      const without = resolveKit(heroes, { heroId, learned: lead });
+      for (const skill of hero.tree.filter((branch) => branch !== leading).flatMap(({ skills }) => skills).filter(({ row }) => row === 0)) {
+        const learned = [...lead, skill.id];
+        assert.equal(styleBranch(hero, learned), leading);
+        assert.equal(isAsleep(hero, learned, skill), false, `${skill.name} sleeps for ${leading.name}`);
+        const { passives, style, companions, maxHp, chain, abilities } = resolveKit(heroes, { heroId, learned });
+        assert.notDeepEqual({ passives, style, companions, maxHp, chain, abilities }, {
+          passives: without.passives, style: without.style, companions: without.companions, maxHp: without.maxHp, chain: without.chain, abilities: without.abilities,
+        }, `${skill.name} changes nothing for ${leading.name}`);
+      }
+    }
+  }
 });

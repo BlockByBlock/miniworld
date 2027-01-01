@@ -58,7 +58,7 @@ const DRAW_STOPS = 2;
 const SPELLS = new Set(['bolt', 'blast', 'zone', 'fireball', 'meteor', 'spear', 'chainFrost', 'rewind']);
 // These go on without the enemy they were meant for.
 const LANDS_ANYWAY = new Set([
-  'jump', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt',
+  'jump', 'leap', 'recall', 'rethrow', 'axeStorm', 'slam', 'meteor', 'rewind', 'howl', 'stampede', 'sharkBite', 'bigBolt',
 ]);
 
 // Bosses and champions shrug off part of what stops anyone else.
@@ -68,7 +68,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'ringWait', 'dome', 'domeWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
-  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'treeWait', 'challengeWait',
+  'swift', 'shellWait', 'swordUp', 'reward', 'entrance', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'treeWait', 'challengeWait', 'undoWait',
 ];
 
 export function createCombatState() {
@@ -467,10 +467,13 @@ export function createCombat({
     const others = splits > 1 ? enemiesNear(target, splitRadius, target) : [];
     for (let index = 0; index < splits; index += 1) {
       const aim = index === 0 ? target : others[index - 1] ?? target;
-      fly(cast, aim, () => {
-        if (index === 0) strike(cast, aim);
-        else strikeOne(cast, aim);
-        styles.landed(cast, aim);
+      // Of the cold ones, only the one that was aimed is cold. The others are plain sparks.
+      const isPlain = index > 0 && Boolean(cast.ability.cold);
+      const thrown = isPlain ? { ...cast, ability: { ...cast.ability, cold: undefined, projectile: 'pulse' } } : cast;
+      fly(thrown, aim, () => {
+        if (index === 0) strike(thrown, aim);
+        else strikeOne(thrown, aim, isPlain);
+        styles.landed(thrown, aim);
       });
     }
   }
@@ -612,10 +615,11 @@ export function createCombat({
   }
 
   // Now and then a shot goes right through the head.
-  function strikeOne(cast, enemy) {
+  function strikeOne(cast, enemy, tick = false) {
     const lucky = styles.luckyShot(cast.ability);
     if (lucky) emit('headshot', { target: enemy });
-    hit(cast, enemy, { scale: lucky?.times ?? 1 });
+    // A `tick` sends no splinter off somebody frozen, which would be cold again.
+    hit(cast, enemy, { scale: lucky?.times ?? 1, tick });
     if (lucky?.stun && !enemy.dead) stun(enemy, lucky.stun);
   }
 
@@ -624,7 +628,7 @@ export function createCombat({
     const { slot, ability } = cast;
     // Work out who else is hit before anyone dies or moves.
     const inArc = ability.arcDegrees ? enemiesInArc(target, ability, rangeFor(slot, ability)) : [];
-    const lucky = styles.luckyBash(ability);
+    const lucky = styles.luckyBash(cast);
     const dazed = lucky ? [target, ...inArc, ...enemiesNear(target, lucky.radius ?? 0)] : [];
     if (lucky) emit('skull-bash', { target, radius: lucky.radius ?? 0 });
     if (ability.kind === 'bolt') strikeOne(cast, target);
@@ -683,12 +687,13 @@ export function createCombat({
       ability,
       tick,
       isFirst: Boolean(first),
+      isFollowUp: cast.isFollowUp,
     });
     if (near.length > 0) spray(cast, enemy, near, first, amount);
     if (enemy.dead) return amount;
     if (statuses) leaveWounds(enemy, blow);
-    const { cuts } = getKit().passives;
-    if (cuts?.bleed && ability.family === 'cut') wound(enemy, 'bleed', cuts.bleed);
+    const bleed = styles.finishingBleed(ability);
+    if (bleed) wound(enemy, 'bleed', bleed);
     return amount;
   }
 

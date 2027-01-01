@@ -88,8 +88,16 @@ export function createFrostStyles({
     enemy.wasFrozen = true;
     enemy.brittle = 0;
     enemy.cold = Math.max(warmest(enemy), enemy.cold < 1 - EPSILON ? enemy.cold : 0);
-    const { iceRing } = passives();
+    const { iceRing, warmIce } = passives();
     if (iceRing) now().ringWait = Math.max(0, now().ringWait - iceRing.sooner);
+    if (warmIce) warm(enemy, warmIce);
+  }
+
+  // A Warm Heart gets a spark back from everybody who freezes, and some burn for it.
+  function warm(enemy, rules) {
+    emit('warm-spark', { enemy });
+    fight.healHero(getState().playerMaxHp * (enemy.boss ? rules.bossPct : rules.healPct), 'Warm Heart');
+    if (rules.damage) fight.hit(castOf({ slot: 'attack' }), enemy, { blow: rules, tick: true, statuses: false });
   }
 
   const coldPart = (enemy) => (enemy.cold > 0 && !isIced(enemy) && bar() ? bar().most * enemy.cold : 0);

@@ -10,6 +10,8 @@ const HAMMER_SPEED = 24;
 const FADES = 0.4;
 // Less than this is a light that is running low.
 const LOW = 0.5;
+// How many enemies near the hero can feed the light by themselves.
+const CROWD_MOST = 5;
 // Halfway between two blows, so that being blinded and being parried rarely coincide.
 const BLIND_OFFSET = 0.5;
 
@@ -45,14 +47,15 @@ export function createPaladinStyles({
     if (!light) return;
     const combat = now();
     combat.glow = light.holds;
-    setLight(combat.light + share * (combat.light < LOW ? firstLight?.lowTimes ?? 1 : 1));
+    setLight(combat.light + share * (1 + (light.faster ?? 0)) * (combat.light < LOW ? firstLight?.lowTimes ?? 1 : 1));
   }
 
   // Everybody that a move of key 1 hits feeds it, and is marked. The pillar sets marks off
   // instead. Whatever goes on by itself does neither.
-  function struck(enemy, lost, { source, slot, ability, tick }) {
+  // Quick blows in a row, of which only the first one counts, feed and mark nothing more.
+  function struck(enemy, lost, { source, slot, ability, tick, isFollowUp }) {
     const { judgement, light } = styleNow();
-    if (!light || source !== 'hero' || slot !== 'attack' || tick) return;
+    if (!light || source !== 'hero' || slot !== 'attack' || tick || isFollowUp) return;
     feed(ability.feeds ?? light.feeds);
     if (!judgement || ability.kind === 'pillar') return;
     enemy.guilt = Math.min(judgement.most, enemy.guilt + (enemy.boss ? judgement.bossMarks ?? 1 : 1));
@@ -131,7 +134,7 @@ export function createPaladinStyles({
 
   function hurtBy() {
     const { light } = styleNow();
-    if (light && now().light > 0) setLight(now().light - light.loses);
+    if (light && now().light > 0) setLight(now().light - light.loses * (1 - (light.keeps ?? 0)));
   }
 
   // --- time ----------------------------------------------------------------------------
@@ -147,6 +150,11 @@ export function createPaladinStyles({
       setLight(firstLight.start);
       emit('first-light', {});
     }
+    // A crowd keeps feeding a light that still burns.
+    if (light.crowd && combat.glow > 0) {
+      const near = fight.enemiesNear('hero', light.radius).filter(({ awake }) => awake).length;
+      if (near > 0) setLight(combat.light + delta * light.crowd * Math.min(CROWD_MOST, near));
+    }
     if (combat.light > 0 && combat.glow === 0) setLight(combat.light - FADES * delta);
   }
 
@@ -159,6 +167,11 @@ export function createPaladinStyles({
     EVENTS,
     MOVES: { pillar, hammer: throwHammer },
     // All of the light, and it takes some of every blow.
+    // The more light, the harder key 1 hits, on top of what all of the light gives.
+    bonusFor(ability) {
+      const { heavy, light } = styleNow();
+      return heavy && light && getKit().chain.includes(ability) ? heavy.pct * Math.min(1, now().light) : 0;
+    },
     armorPct: () => (now().light >= 1 - EPSILON ? styleNow().radiance?.armorPct ?? 0 : 0),
     exposedPct: () => (now().light > 0 ? 0 : styleNow().light?.exposedPct ?? 0),
     feed,

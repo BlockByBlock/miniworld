@@ -178,11 +178,12 @@ export function createSniperStyles({
     emit('safe', { seconds: HOP_SECONDS + safe });
   }
 
-  // Whoever is hit leaps away from it, too, but not every time.
+  // Whoever is hit leaps away from it, too, but not every time. This is all of Hop Back that
+  // the other ways to fight have, and it needs no weak spot.
   function getAway(attacker) {
     const combat = now();
     const { hopBack } = passives();
-    if (!hopBack?.escape || !aimRules() || combat.hopWait > 0 || combat.hop || !attacker || attacker.dead || getState().playerHp <= 0) return;
+    if (!hopBack?.escape || combat.hopWait > 0 || combat.hop || !attacker || attacker.dead || getState().playerHp <= 0) return;
     combat.hopWait = hopBack.escape;
     leapBack(attacker, byId(combat.aimId) ?? attacker);
   }
@@ -197,14 +198,14 @@ export function createSniperStyles({
       fight.hit(cast, target);
       landed(cast, target);
     });
-    open(target, passives().hopBack.steps);
+    if (aimRules()) open(target, passives().hopBack.steps);
   }
 
   function tickLeap(delta) {
     const combat = now();
     const { hop } = combat;
     if (!hop) return;
-    if (getState().playerHp <= 0 || !aimRules() || !passives().hopBack) {
+    if (getState().playerHp <= 0 || !passives().hopBack) {
       combat.hop = null;
       return;
     }
@@ -340,6 +341,7 @@ export function createSniperStyles({
     if (getKit().abilities.skill3?.kind !== 'bigBow') combat.bow = 0;
     if (!passives().steady) combat.steady = 0;
     if (!aimRules()) close();
+    if (!passives().hopBack) Object.assign(combat, { hop: null, hopWait: 0 });
   }
 
   return {

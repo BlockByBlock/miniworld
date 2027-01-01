@@ -6,7 +6,7 @@ import {
 } from '../game/heroes.js';
 import {
   ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, giantAhead, hasForm, isAsleep, isMastered,
-  learnBlock, nextCost, nextEntries, pointsForUltimate, pointsIn, pointsToOpen, skillLevel, styleBranch, ultimateBlock, versionOf,
+  learnBlock, nextCost, nextEntries, pointsForUltimate, pointsIn, pointsToOpen, skillAs, skillLevel, styleBranch, ultimateBlock, versionOf,
 } from '../game/skill-tree.js';
 
 const countOf = (points) => `${points} ${points === 1 ? 'point' : 'points'}`;
@@ -518,9 +518,11 @@ export function createHeroScreen({
 
   const levelBefore = ({ choice, lastRun }, { id }) => skillLevel(lastRun[choice.heroId] ?? [], id);
 
-  // What a skill does only for its own way to fight, once another one leads.
+  // What a skill does only for its own way to fight, once another one leads, and who it
+  // does something else for.
   function sleepNote({ kit }, branch, skill) {
     const leading = styleBranch(kit.hero, kit.learned);
+    if (skill.leads) return `This is what it does while more of your points are in ${leading.name}. In ${branch.name}, it works differently.`;
     if (!leading || leading === branch || !isAsleep(kit.hero, kit.learned, skill)) return null;
     const others = kit.hero.tree.flatMap(({ skills }) => skills).filter(({ id }) => skill.onlyWith.includes(id)).map(({ name }) => name);
     return `Does nothing while more of your points are in ${leading.name}${others.length > 0 ? `, unless you learn ${others.join(' or ')}` : ''}.`;
@@ -549,8 +551,9 @@ export function createHeroScreen({
   }
 
   // Everything a skill does, and the button that learns it.
-  function skillPanel(context, branch, skill) {
+  function skillPanel(context, branch, learnable) {
     const { kit, canChooseHero, undecided } = context;
+    const skill = canChooseHero ? learnable : skillAs(learnable, styleBranch(kit.hero, kit.learned));
     const level = skillLevel(kit.learned, skill.id);
     const before = levelBefore(context, skill);
     const slot = newSlotOf(skill);

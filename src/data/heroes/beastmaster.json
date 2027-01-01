@@ -643,6 +643,56 @@
         {
           "id": "hop_back", "name": "Hop Back", "icon": "hopBack", "row": 0, "onlyWith": [],
           "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+          "elsewhere": [
+            {
+              "paths": ["Pack Leader", "Aqua Master"],
+              "text": "A blow makes you leap {hopBack.meters} metres away from it and fire a quick shot, for {hopBack.times%} of its damage, once every {hopBack.escape} seconds. The leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+              "levels": [
+                {
+                  "passives": {
+                    "hopBack": {
+                      "meters": 3,
+                      "times": 1,
+                      "safe": 0.2,
+                      "escape": 9,
+                      "smoke": { "radius": 3, "stun": { "seconds": 0.8, "warden": 0.3 }, "slowSeconds": 2 }
+                    }
+                  }
+                },
+                {
+                  "passives": {
+                    "hopBack": {
+                      "meters": 3.5,
+                      "times": 1.5,
+                      "safe": 0.3,
+                      "escape": 8,
+                      "smoke": { "radius": 3, "stun": { "seconds": 1.1, "warden": 0.4 }, "slowSeconds": 2.5 }
+                    }
+                  }
+                }
+              ],
+              "versions": [
+                {
+                  "text": "A blow makes you leap {hopBack.meters} metres away from it and fire a quick shot, for {hopBack.times%} of its damage, once every {hopBack.escape} seconds. The leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+                  "levels": [{ "passives": { "hopBack": { "times": 3.5 } } }]
+                },
+                {
+                  "text": "A blow makes you leap {hopBack.meters} metres away from it and fire a quick shot, for {hopBack.times%} of its damage, once every {hopBack.escape} seconds. The leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+                  "levels": [
+                    {
+                      "passives": {
+                        "hopBack": {
+                          "safe": 0.4,
+                          "escape": 7,
+                          "smoke": { "radius": 4, "stun": { "seconds": 1.4, "warden": 0.5 }, "slowSeconds": 3 }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "levels": [
             { "passives": { "hopBack": { "meters": 3, "times": 1, "steps": 1, "safe": 0.2, "escape": 18, "smoke": { "radius": 3, "stun": { "seconds": 0.8, "warden": 0.3 }, "slowSeconds": 2 } } } },
             { "passives": { "hopBack": { "meters": 3.5, "times": 1.5, "safe": 0.3, "escape": 16, "smoke": { "radius": 3, "stun": { "seconds": 1.1, "warden": 0.4 }, "slowSeconds": 2.5 } } } }

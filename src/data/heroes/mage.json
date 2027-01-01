@@ -90,6 +90,87 @@
         {
           "id": "triple_bolt", "name": "Triple Bolt", "icon": "tripleBolt", "row": 0, "onlyWith": [],
           "text": "Every bolt splits into {moves.bolt1.splits}, for {moves.bolt1.damage} damage each. Each flies at another enemy, if there is one, and sets a flame on it.",
+          "elsewhere": [
+            {
+              "paths": ["Frost"],
+              "text": "Every shard splits into {moves.shard1.splits}, for {moves.shard1.damage} damage each. Each flies at another enemy, if there is one. Only the one you aim is cold.",
+              "levels": [
+                {
+                  "style": {
+                    "moves": {
+                      "shard1": { "splits": 3, "splitRadius": 9, "damage": 7, "wardenDamage": 6 },
+                      "shard2": { "splits": 3, "splitRadius": 9, "damage": 7, "wardenDamage": 6 }
+                    }
+                  }
+                },
+                {
+                  "style": {
+                    "moves": { "shard1": { "damage": 9, "wardenDamage": 8 }, "shard2": { "damage": 9, "wardenDamage": 8 } }
+                  }
+                }
+              ],
+              "versions": [
+                {
+                  "text": "Every shard splits into {moves.shard1.splits}, for {moves.shard1.damage} damage each. Each flies at another enemy, if there is one. Only the one you aim is cold.",
+                  "levels": [{ "style": { "moves": { "shard1": { "splits": 5 }, "shard2": { "splits": 5 } } } }]
+                },
+                {
+                  "text": "Every shard splits into {moves.shard1.splits}, for {moves.shard1.damage} damage each. Each flies at another enemy, if there is one. Only the one you aim is cold.",
+                  "levels": [
+                    {
+                      "style": {
+                        "moves": {
+                          "shard1": { "damage": 12, "wardenDamage": 11 },
+                          "shard2": { "damage": 12, "wardenDamage": 11 }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "paths": ["Time"],
+              "text": "Every pulse splits into {moves.pulse1.splits}, for {moves.pulse1.damage} damage each. Each flies at another enemy, if there is one.",
+              "levels": [
+                {
+                  "style": {
+                    "moves": {
+                      "pulse1": { "splits": 3, "splitRadius": 9, "damage": 2.7, "wardenDamage": 2.7 },
+                      "pulse2": { "splits": 3, "splitRadius": 9, "damage": 2.7, "wardenDamage": 2.7 }
+                    }
+                  }
+                },
+                {
+                  "style": {
+                    "moves": {
+                      "pulse1": { "splits": 5, "damage": 2, "wardenDamage": 2 },
+                      "pulse2": { "splits": 5, "damage": 2, "wardenDamage": 2 }
+                    }
+                  }
+                }
+              ],
+              "versions": [
+                {
+                  "text": "Every pulse splits into {moves.pulse1.splits}, for {moves.pulse1.damage} damage each. Each flies at another enemy, if there is one.",
+                  "levels": [{ "style": { "moves": { "pulse1": { "splits": 7 }, "pulse2": { "splits": 7 } } } }]
+                },
+                {
+                  "text": "Every pulse splits into {moves.pulse1.splits}, for {moves.pulse1.damage} damage each. Each flies at another enemy, if there is one.",
+                  "levels": [
+                    {
+                      "style": {
+                        "moves": {
+                          "pulse1": { "splits": 4, "damage": 3, "wardenDamage": 3 },
+                          "pulse2": { "splits": 4, "damage": 3, "wardenDamage": 3 }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "levels": [
             {
               "style": {
@@ -154,6 +235,48 @@
         {
           "id": "warm_heart", "name": "Warm Heart", "icon": "warmHeart", "row": 0, "onlyWith": [],
           "text": "Every flame that blows up gives you {flame.healPct%} of your health back.",
+          "elsewhere": [
+            {
+              "paths": ["Frost"],
+              "text": "Every enemy that freezes solid gives you {warmIce.healPct%} of your health back, and a boss {warmIce.bossPct%}.",
+              "levels": [
+                { "passives": { "warmIce": { "healPct": 0.02, "bossPct": 0.05 } } },
+                { "passives": { "warmIce": { "healPct": 0.027, "bossPct": 0.067 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every enemy that freezes solid gives you {warmIce.healPct%} of your health back, and a boss {warmIce.bossPct%}.",
+                  "levels": [{ "passives": { "warmIce": { "healPct": 0.053, "bossPct": 0.133 } } }]
+                },
+                {
+                  "text": "Every enemy that freezes solid gives you {warmIce.healPct%} of your health back, and a boss {warmIce.bossPct%}. The spark burns them for {warmIce.damage} damage.",
+                  "levels": [
+                    {
+                      "passives": { "warmIce": { "healPct": 0.033, "bossPct": 0.083, "damage": 8, "wardenDamage": 5 } }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "paths": ["Time"],
+              "text": "Every enemy that Rewind hits gives you {warmRewind.healPct%} of your health back.",
+              "levels": [
+                { "passives": { "warmRewind": { "healPct": 0.005 } } },
+                { "passives": { "warmRewind": { "healPct": 0.0067 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every enemy that Rewind hits gives you {warmRewind.healPct%} of your health back.",
+                  "levels": [{ "passives": { "warmRewind": { "healPct": 0.0133 } } }]
+                },
+                {
+                  "text": "Every enemy that Rewind hits gives you {warmRewind.healPct%} of your health back, and is burnt for {warmRewind.damage} damage more.",
+                  "levels": [{ "passives": { "warmRewind": { "healPct": 0.0083, "damage": 3, "wardenDamage": 2 } } }]
+                }
+              ]
+            }
+          ],
           "levels": [{ "style": { "flame": { "healPct": 0.003 } } }, { "style": { "flame": { "healPct": 0.004 } } }],
           "versions": [
             {
@@ -637,6 +760,26 @@
         {
           "id": "undo", "name": "Undo", "icon": "undo", "row": 0, "onlyWith": [],
           "text": "Rewind also gives you back {rewind.undoPct%} of the health you lost in the last few seconds.",
+          "elsewhere": [
+            {
+              "paths": ["Fire", "Frost"],
+              "text": "A blow that takes more than {undoBlow.above%} of your health gives {undoBlow.share%} of it back at once. This happens once every {undoBlow.wait} seconds.",
+              "levels": [
+                { "passives": { "undoBlow": { "above": 0.15, "share": 0.33, "wait": 15 } } },
+                { "passives": { "undoBlow": { "share": 0.4, "wait": 13 } } }
+              ],
+              "versions": [
+                {
+                  "text": "A blow that takes more than {undoBlow.above%} of your health gives {undoBlow.share%} of it back at once, and {undoBlow.healPct%} of your health on top. This happens once every {undoBlow.wait} seconds.",
+                  "levels": [{ "passives": { "undoBlow": { "share": 0.6, "wait": 12, "healPct": 0.05 } } }]
+                },
+                {
+                  "text": "A blow that takes more than {undoBlow.above%} of your health gives {undoBlow.share%} of it back at once, and hits whoever dealt it for {undoBlow.paybackPct} times what it took. This happens once every {undoBlow.wait} seconds.",
+                  "levels": [{ "passives": { "undoBlow": { "share": 0.6, "wait": 12, "paybackPct": 2 } } }]
+                }
+              ]
+            }
+          ],
           "levels": [{ "passives": { "rewind": { "undoPct": 0.1 } } }, { "passives": { "rewind": { "undoPct": 0.15 } } }],
           "versions": [
             {

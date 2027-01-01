@@ -5,7 +5,7 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, eggOf, findSkill, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, eggOf, findSkill, findUltimate, isAsleep, isAtHome, normalizeLearned, skillAs, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, the one thing more that
@@ -105,7 +105,7 @@ const flatten = ({
 // what every hero of this kind starts with.
 const sheetOf = (heroes, hero, skill, { level, version = null, heroLevel = 1 }) => grow(
   effectsOf(skill, level, version).reduce(merge, {
-    abilities: hero.abilities, style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
+    abilities: hero.abilities, style: (skill.leads ?? hero.tree.find(({ skills }) => skills.some(({ id }) => id === skill.id))).style,
   }), growthAt(heroes, heroLevel).damage,
 );
 
@@ -155,6 +155,9 @@ export function resolveKit(heroes, choice) {
   const branch = form ? side : styleBranch(hero, learned);
   const known = hero.tree.flatMap(({ skills }) => skills)
     .filter(({ id }) => skillLevel(learned, id) > 0)
+    // What it does for its own way to fight, for another that leads, or even both.
+    .flatMap((skill) => [skill, skillAs(skill, form ? null : styleBranch(hero, learned))].filter((one) => one.leads || (one === skill && isAtHome(hero, learned, skill))))
+    .filter((skill, index, all) => all.indexOf(skill) === index)
     .map((skill) => {
       const version = versionOf(learned, skill);
       const reached = skillLevel(learned, skill.id);
@@ -163,7 +166,7 @@ export function resolveKit(heroes, choice) {
   // A new ability takes the place of whatever was on its key, before any other
   // skill changes it. One that sleeps leaves the key empty.
   const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : { ...hero.abilities };
-  for (const { skill, slot, effects: [first] } of known) if (slot && !form && !isAsleep(hero, learned, skill)) abilities[slot] = first.abilities[slot];
+  for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
   if (great) abilities.ultimate = great;
@@ -172,7 +175,6 @@ export function resolveKit(heroes, choice) {
   };
   const beasts = [...hero.companions ?? []];
   for (const { skill, effects } of known) {
-    if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
     for (const { companions = [], style, ...changes } of effects) {
       beasts.push(...companions);
@@ -182,7 +184,7 @@ export function resolveKit(heroes, choice) {
         sheet = merge(sheet, { passives, companionStats });
         continue;
       }
-      sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
+      sheet = merge(sheet, style && (skill.leads || branch.skills.includes(skill)) ? { ...changes, style } : changes);
     }
   }
   sheet = grow(sheet, growth.damage);
@@ -224,6 +226,8 @@ export function resolveKit(heroes, choice) {
   // On top of somebody, key 1 is another one for a while.
   const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
   if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
+  // A leap that opens a fight, whatever the style.
+  if (sheet.passives.leap) loaned.leap = { ...plain, ...sheet.passives.leap, id: 'leap' };
   // Nobody presses a key to go mad.
   if (style.madness) loaned.madness = { ...plain, ...style.madness, id: 'madness' };
   // A giant does nothing but slam.
@@ -296,7 +300,7 @@ export function hasClearedRoom(enemies) {
 }
 
 const AIMED = new Set([
-  'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
+  'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'leap', 'madness', 'axeStorm', 'boulder',
   'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow',
   'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
 ]);

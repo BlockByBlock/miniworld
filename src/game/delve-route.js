@@ -358,6 +358,8 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
     // On top of somebody, only key 1 counts.
     const { prey } = core.describeFight().effects;
     let recovery = 0;
+    // An opening leap reaches less far than a throw.
+    let isShort = false;
     const pick = isDuelist ? duelist.pick(view) : null;
     if (pick) core.pickUse(pick.use);
     const isUsed = (prey ? ['attack'] : [
@@ -369,6 +371,7 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
       if (!slot) return false;
       const outcome = core.useAction(slot, (index === 0 && pick?.caster ? pick.caster : foes[0]).id);
       ({ recovery } = outcome);
+      if (slot === 'attack') isShort = outcome.reason === 'out-of-range' && Boolean(kit.loaned.leap);
       return outcome.ok;
     });
     if (isUsed) {
@@ -385,7 +388,7 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
       core.tick(0.05);
       continue;
     }
-    const reach = kit.abilities.attack.range * 0.85;
+    const reach = (isShort ? Math.min(kit.loaned.leap.range, kit.abilities.attack.range) : kit.abilities.attack.range) * 0.85;
     if (distance <= reach) {
       pass(0.1);
       continue;

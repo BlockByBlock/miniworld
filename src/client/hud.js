@@ -202,10 +202,10 @@ let shownStep = 0;
 let chainIcons = [];
 
 export function buildChain(slot) {
-  const { chain, loaned: { shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam } } = kit;
+  const { chain, loaned: { shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam, leap } } = kit;
   shownMove = null;
   // These may come in between, whether they are among the others or not.
-  chainIcons = [...chain, ...[shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam].filter((move) => move && !chain.includes(move))];
+  chainIcons = [...chain, ...[shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam, leap].filter((move) => move && !chain.includes(move))];
   // A Bastion's moves follow the shield and a Sniper's the weak spot, and the bar says it all.
   movePips.replaceChildren(...(kit.style.shield || kit.style.aim ? [] : chain).map(() => document.createElement('i')));
   slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
@@ -230,6 +230,12 @@ function showMove(slot, ability) {
 // The next Bloodfeast is the one that ends in madness.
 const isMadNext = () => Boolean(kit.loaned.madness) && !state.combat.mad && state.combat.feasts >= kit.loaned.madness.feasts - 1;
 
+// And the next Bloodfeast or Recall the one that cracks skulls.
+const isSkullNext = () => {
+  const { secondSkull } = kit.passives;
+  return Boolean(secondSkull) && state.combat.thirds % secondSkull.every === secondSkull.every - 1;
+};
+
 export function updateActionUi() {
   updateParryPicks();
   const inTown = state.mode === 'town';
@@ -253,14 +259,14 @@ export function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0 || state.combat.reward > 0 || isMadNext()))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0 || state.combat.reward > 0 || isMadNext() || isSkullNext()))
       || (action === 'interrupt' && state.combat.swordUp > 0)
       || (action === 'extra' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
     // How often the claws have gone in, because every time makes them faster.
-    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'interrupt' && state.combat.swordUp > 0 ? 'UP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : action === 'attack' && isMadNext() ? 'MAD NEXT' : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'interrupt' && state.combat.swordUp > 0 ? 'UP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : action === 'attack' && isMadNext() ? 'MAD NEXT' : action === 'attack' && isSkullNext() ? 'SKULL NEXT' : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }

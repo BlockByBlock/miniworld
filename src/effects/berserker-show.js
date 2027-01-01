@@ -118,6 +118,21 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
   RELEASES.madness = RELEASES.goMad;
 
   const effects = {
+    // The skin snaps to stone, and a moment later falls off again.
+    stoneOn(position, seconds) {
+      volume({ follow: true, radius: 1.5, end: 0.8, height: 2.2, top: 0.7, twist: 0.6, spin: 1, coarseness: 5, thickness: 0.62, rim: 1, life: seconds, color: 0xd8d0c8, deep: 0x6a6270, alpha: 0.65, additive: 0.35 });
+      underfoot(1.5, SIGIL.cracks, 0xd8c8b0, { appear: 0.06, life: seconds, core: 0xfff0d8, alpha: 0.75 });
+      ring(position, 1.6, 0xd8d0c8, { life: 0.22 });
+      rocks(position, 10, { speed: 1.6, lift: 3.4, size: 0.14, color: 0xa8a0ac, y: 1 });
+    },
+    stoneOff(position) {
+      rocks(position, 16, { speed: 3, lift: 2, size: 0.17, color: 0x8c8494, y: 1.3 });
+      smoke(at(position, 0.4), 4, 0x9d96b4, { size: 0.9, push: 1.4, alpha: 0.3 });
+    },
+    // About twenty times a second, while a blow can be caught.
+    fistReady({ x, z }, yaw) {
+      sprite({ tile: TILE.glow, x: x + Math.cos(yaw) * 0.55, y: 1.05, z: z - Math.sin(yaw) * 0.55, life: 0.14, size: 0.42, end: 0.28, color: 0xffd060, alpha: 0.7 });
+    },
     // Health spent on a cut.
     bloodPaid(position) {
       sparks(at(position, 1), 3, 0xff4a4a, { speed: 1.6, lift: 2, life: 0.45, size: 0.09, fade: DARK_BLOOD });

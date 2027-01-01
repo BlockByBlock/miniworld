@@ -83,19 +83,23 @@
       },
       "skills": [
         {
-          "id": "heavy_cuts", "name": "Heavy Cuts", "icon": "heavyCuts", "row": 0, "onlyWith": ["go_mad"],
-          "text": "Every cut hits {cuts.damagePct%} harder. That is all it does.",
-          "levels": [{ "passives": { "cuts": { "damagePct": 0.16 } } }, { "passives": { "cuts": { "damagePct": 0.29 } } }],
+          "id": "heavy_cuts", "name": "Heavy Finish", "icon": "heavyCuts", "row": 0, "onlyWith": ["go_mad"],
+          "elsewhere": [
+            { "paths": ["Thrower"], "text": "Recall, and what follows it, hits {finish.damagePct%} harder. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.16 } } }, { "passives": { "finish": { "damagePct": 0.29 } } }], "versions": [{ "text": "Recall, and what follows it, hits {finish.damagePct%} harder. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.6 } } }] }, { "text": "Recall, and what follows it, hits {finish.damagePct%} harder and leaves a wound that bleeds for {finish.bleed.damage} more over {finish.bleed.seconds} seconds. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.33, "bleed": { "damage": 16, "seconds": 4 } } } }] }] },
+            { "paths": ["Earthshaker"], "text": "Every jump hits {finish.damagePct%} harder. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.16 } } }, { "passives": { "finish": { "damagePct": 0.29 } } }], "versions": [{ "text": "Every jump hits {finish.damagePct%} harder. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.6 } } }] }, { "text": "Every jump hits {finish.damagePct%} harder and leaves a wound that bleeds for {finish.bleed.damage} more over {finish.bleed.seconds} seconds. So do the free cuts of Go Mad.", "levels": [{ "passives": { "finish": { "damagePct": 0.33, "bleed": { "damage": 16, "seconds": 4 } } } }] }] }
+          ],
+          "text": "Bloodfeast hits {finish.damagePct%} harder. Your free cuts do, too.",
+          "levels": [{ "passives": { "finish": { "damagePct": 0.16 } } }, { "passives": { "finish": { "damagePct": 0.29 } } }],
           "versions": [
             {
               "id": "butcher", "name": "Butcher",
-              "text": "Every cut hits {cuts.damagePct%} harder.",
-              "levels": [{ "passives": { "cuts": { "damagePct": 0.6 } } }]
+              "text": "Bloodfeast hits {finish.damagePct%} harder. Your free cuts do, too.",
+              "levels": [{ "passives": { "finish": { "damagePct": 0.6 } } }]
             },
             {
               "id": "deep_cuts", "name": "Deep Cuts",
-              "text": "Every cut hits {cuts.damagePct%} harder, and the wound bleeds for {cuts.bleed.damage} more over {cuts.bleed.seconds} seconds.",
-              "levels": [{ "passives": { "cuts": { "damagePct": 0.33, "bleed": { "damage": 16, "seconds": 4 } } } }]
+              "text": "Bloodfeast hits {finish.damagePct%} harder and leaves a wound that bleeds for {finish.bleed.damage} more over {finish.bleed.seconds} seconds. Your free cuts do, too.",
+              "levels": [{ "passives": { "finish": { "damagePct": 0.33, "bleed": { "damage": 16, "seconds": 4 } } } }]
             }
           ]
         },
@@ -304,6 +308,9 @@
       "skills": [
         {
           "id": "skull_splitter", "name": "Skull Splitter", "icon": "skullSplitter", "row": 0, "onlyWith": ["axe_frenzy"],
+          "elsewhere": [
+            { "paths": ["Blood", "Earthshaker"], "text": "Every Bloodfeast or Jump also hurls an axe at the farthest enemy within {hurl.range} metres, for {hurl.damage} damage, and sends it flying.", "levels": [{ "passives": { "hurl": { "axes": 1, "damage": 17, "wardenDamage": 7, "push": 3, "range": 9 } } }, { "passives": { "hurl": { "damage": 20, "wardenDamage": 8, "push": 4 } } }], "versions": [{ "text": "Every Bloodfeast or Jump also hurls an axe at the farthest enemy within {hurl.range} metres, for {hurl.damage} damage, and sends it flying.", "levels": [{ "passives": { "hurl": { "damage": 24, "wardenDamage": 10, "push": 5 } } }] }, { "text": "Every Bloodfeast or Jump also hurls {hurl.axes|an axe|two axes} at the farthest enemies within {hurl.range} metres, for {hurl.damage} damage each, and sends them flying.", "levels": [{ "passives": { "hurl": { "axes": 2, "damage": 14, "wardenDamage": 6 } } }] }] }
+          ],
           "text": "One throw in four hits {axes.splitter.times} times as hard and sends the enemy flying.",
           "levels": [
             { "passives": { "axes": { "splitter": { "chance": 0.25, "times": 2.1, "push": 3 } } } },
@@ -324,23 +331,30 @@
         },
         {
           "id": "iron_arm", "name": "Iron Arm", "icon": "ironArm", "row": 0, "onlyWith": ["axe_frenzy"],
-          "text": "Every axe hits {axes.damagePct%} harder. That is all it does.",
-          "levels": [{ "passives": { "axes": { "damagePct": 0.14 } } }, { "passives": { "axes": { "damagePct": 0.25 } } }],
+          "elsewhere": [
+            { "paths": ["Blood"], "text": "Your cuts before a Bloodfeast hit {opening.damagePct%} harder. That is all it does.", "levels": [{ "passives": { "opening": { "damagePct": 0.14 } } }, { "passives": { "opening": { "damagePct": 0.25 } } }], "versions": [{ "text": "Your cuts before a Bloodfeast hit {opening.damagePct%} harder.", "levels": [{ "passives": { "opening": { "damagePct": 0.44 } } }] }, { "text": "Your cuts before a Bloodfeast hit {opening.damagePct%} harder and reach {opening.meleeReach} metre farther.", "levels": [{ "passives": { "opening": { "damagePct": 0.3, "reach": 5, "meleeReach": 1 } } }] }] },
+            { "paths": ["Earthshaker"], "text": "Your bashes hit {opening.damagePct%} harder. That is all it does.", "levels": [{ "passives": { "opening": { "damagePct": 0.14 } } }, { "passives": { "opening": { "damagePct": 0.25 } } }], "versions": [{ "text": "Your bashes hit {opening.damagePct%} harder.", "levels": [{ "passives": { "opening": { "damagePct": 0.44 } } }] }, { "text": "Your bashes hit {opening.damagePct%} harder and reach {opening.meleeReach} metre farther.", "levels": [{ "passives": { "opening": { "damagePct": 0.3, "reach": 5, "meleeReach": 1 } } }] }] }
+          ],
+          "text": "Your throws before a Recall hit {opening.damagePct%} harder, and so do those of Axe Frenzy.",
+          "levels": [{ "passives": { "opening": { "damagePct": 0.14 } } }, { "passives": { "opening": { "damagePct": 0.25 } } }],
           "versions": [
             {
               "id": "arm_of_steel", "name": "Arm of Steel",
-              "text": "Every axe hits {axes.damagePct%} harder.",
-              "levels": [{ "passives": { "axes": { "damagePct": 0.44 } } }]
+              "text": "Your throws before a Recall hit {opening.damagePct%} harder, and so do those of Axe Frenzy.",
+              "levels": [{ "passives": { "opening": { "damagePct": 0.44 } } }]
             },
             {
               "id": "long_arm", "name": "Long Arm",
-              "text": "Every axe hits {axes.damagePct%} harder and flies {axes.reach} metres farther.",
-              "levels": [{ "passives": { "axes": { "damagePct": 0.3, "reach": 5 } } }]
+              "text": "Your throws before a Recall hit {opening.damagePct%} harder, and so do those of Axe Frenzy. All your axes fly {opening.reach} metres farther.",
+              "levels": [{ "passives": { "opening": { "damagePct": 0.3, "reach": 5, "meleeReach": 1 } } }]
             }
           ]
         },
         {
           "id": "strong_catch", "name": "Strong Catch", "icon": "strongCatch", "row": 0, "onlyWith": ["axe_frenzy"],
+          "elsewhere": [
+            { "paths": ["Blood", "Earthshaker"], "text": "Once every {catching.every} seconds you catch a blow: it does nothing, and you hurl an axe back for {catching.damage} damage. Your fist glows when you are ready.", "levels": [{ "passives": { "catching": { "every": 8, "damage": 36, "wardenDamage": 15 } } }, { "passives": { "catching": { "damage": 54, "wardenDamage": 22 } } }], "versions": [{ "text": "Once every {catching.every} seconds you catch a blow: it does nothing, and you hurl an axe back for {catching.damage} damage. Your fist glows when you are ready.", "levels": [{ "passives": { "catching": { "damage": 88, "wardenDamage": 36 } } }] }, { "text": "Once every {catching.every} seconds you catch a blow: it does nothing, you hurl an axe back for {catching.damage} damage, and you get {catching.healPct%} of your health back. Your fist glows when you are ready.", "levels": [{ "passives": { "catching": { "damage": 63, "wardenDamage": 26, "healPct": 0.05 } } }] }] }
+          ],
           "text": "Every axe that comes home makes your next throws hit {axes.grip.pct%} harder, up to {axes.grip.max} axes.",
           "levels": [
             { "passives": { "axes": { "grip": { "pct": 0.02, "max": 10 } } } },
@@ -602,6 +616,9 @@
       "skills": [
         {
           "id": "skull_bash", "name": "Skull Bash", "icon": "skullBash", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            { "paths": ["Blood", "Thrower"], "text": "Every {secondSkull.every|first|second} Bloodfeast or Recall hits {secondSkull.times} times as hard and stuns everyone it hits for {secondSkull.stun.seconds} seconds. Key 1 glows before it.", "levels": [{ "passives": { "secondSkull": { "every": 2, "times": 2, "stun": { "seconds": 0.7, "warden": 0.26 } } } }, { "passives": { "secondSkull": { "times": 2.5, "stun": { "seconds": 0.9, "warden": 0.33 } } } }], "versions": [{ "text": "Every {secondSkull.every|first|second} Bloodfeast or Recall hits {secondSkull.times} times as hard and stuns everyone it hits for {secondSkull.stun.seconds} seconds. Key 1 glows before it.", "levels": [{ "passives": { "secondSkull": { "times": 4, "stun": { "seconds": 1.1, "warden": 0.39 } } } }] }, { "text": "Every {secondSkull.every|first|second} Bloodfeast or Recall hits {secondSkull.times} times as hard and stuns everyone within {secondSkull.radius} metres for {secondSkull.stun.seconds} seconds. Key 1 glows before it.", "levels": [{ "passives": { "secondSkull": { "times": 2.8, "radius": 5, "stun": { "seconds": 1.4, "warden": 0.52 } } } }] }] }
+          ],
           "text": "One bash in four hits {skull.times} times as hard and stuns for {skull.stun.seconds} seconds.",
           "levels": [
             { "style": { "skull": { "chance": 0.25, "times": 2.4, "stun": { "seconds": 0.7, "warden": 0.26 } } } },
@@ -622,6 +639,9 @@
         },
         {
           "id": "rock_hard", "name": "Rock Hard", "icon": "rockHard", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            { "paths": ["Blood", "Thrower"], "text": "Bloodfeast and Recall turn your skin to stone. For {stoneSkin.seconds} second, the hits you take are {stoneSkin.armorPct%} weaker.", "levels": [{ "passives": { "stoneSkin": { "armorPct": 0.4, "seconds": 1 } } }, { "passives": { "stoneSkin": { "armorPct": 0.55 } } }], "versions": [{ "text": "Bloodfeast and Recall turn your skin to stone. For {stoneSkin.seconds} second, the hits you take are {stoneSkin.armorPct%} weaker.", "levels": [{ "passives": { "stoneSkin": { "armorPct": 0.7 } } }] }, { "text": "Bloodfeast and Recall turn your skin to stone. For {stoneSkin.seconds} second, the hits you take are {stoneSkin.armorPct%} weaker, and whoever hits you takes {stoneSkin.thorns.damage} damage.", "levels": [{ "passives": { "stoneSkin": { "thorns": { "damage": 120 } } } }] }] }
+          ],
           "text": "Every step of the Tremor makes the hits you take {rock.pct%} weaker.",
           "levels": [{ "style": { "rock": { "pct": 0.08 } } }, { "style": { "rock": { "pct": 0.11 } } }],
           "versions": [
@@ -639,6 +659,9 @@
         },
         {
           "id": "head_start", "name": "Head Start", "icon": "headStart", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            { "paths": ["Blood", "Thrower"], "text": "Your first press of key 1 in every fight is a leap of up to {leap.range} metres. It deals {leap.damage} damage to everyone within {leap.radius} metres of where you land, and stuns them for {leap.stun.seconds} seconds.", "levels": [{ "passives": { "leap": { "name": "Head Start", "kind": "leap", "family": "jump", "icon": "jump", "color": "#ff8f4a", "damage": 31, "wardenDamage": 24, "radius": 3, "rush": true, "range": 7, "stun": { "seconds": 0.3, "warden": 0.1 }, "cooldown": 0.8, "windup": 0.32, "recovery": 0.65, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "earthsplitter" } } }, { "passives": { "leap": { "damage": 37, "wardenDamage": 28 } } }], "versions": [{ "text": "You open every fight with a leap of up to {leap.range} metres. It comes out of nowhere, for {leap.damage} damage to everyone within {leap.radius} metres, and stuns them for {leap.stun.seconds} seconds.", "levels": [{ "passives": { "leap": { "damage": 111, "wardenDamage": 84 } } }] }, { "text": "Your first press of key 1 in every fight is a leap of up to {leap.range} metres, for {leap.damage} damage to everyone within {leap.radius} metres and a stun of {leap.stun.seconds} seconds. In a long fight, it is ready again every {leap.readyAgain} seconds.", "levels": [{ "passives": { "leap": { "readyAgain": 12 } } }] }] }
+          ],
           "text": "You walk into every fight with the Tremor already at {start.tremor}, and open it with the jump.",
           "levels": [{ "style": { "start": { "tremor": 3 } } }, { "style": { "start": { "tremor": 5 } } }],
           "versions": [
