@@ -89,6 +89,7 @@ one instead:
 | learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
 | learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
 | learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
+| learned | | Chain Frost | | |
 | `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
 
 A Duelist parries with `2`, picks with `F`, and strikes with `1`. After a good parry, the next
@@ -150,7 +151,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Knight | Bastion | Bash, bash, Slam | Your shield fills with Counterforce by itself, faster in a crowd. The fuller it is, the weaker blows are, the slower everyone near you is, and the harder each bash echoes. Once it is full, your next hit is one huge slam. Hardly anything kills you. Easy. |
 | Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
-| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
+| Mage | Frost | Shard, shard, Ice Spear | Every hit fills a cold bar on the enemy. The fuller it is, the slower and weaker they are, and once it is full they freeze solid for 2 seconds, bosses too. The spear hits ice three times as hard, and the ice stays. Your skills bring the cold to the rest of the room. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
 | Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |

@@ -337,23 +337,23 @@
         "name": "Frost",
         "text": "Shard, shard, ice spear, for {moves.shard1.damage} and {moves.spear.damage} damage. Each fills the cold bar of an enemy a little, which slows and weakens them by up to {coldBar.most%}. {coldBar.needs.foe} hits fill it, or {coldBar.needs.champion} for a champion and {coldBar.needs.boss} for a boss, who need more every time. Then they freeze solid for {coldBar.freeze.seconds} seconds and take {coldBar.morePct%} more damage, and the spear hits them {moves.spear.vsIce} times as hard. After {coldBar.holds} seconds without cold, the bar melts.",
         "coldBar": {
-          "needs": { "foe": 3, "champion": 5, "boss": 10 }, "more": { "champion": 1, "boss": 3 }, "holds": 4, "melts": 0.5,
+          "needs": { "foe": 3, "champion": 5, "boss": 10 }, "more": { "champion": 2, "boss": 5 }, "holds": 4, "melts": 0.5,
           "most": 0.3, "freeze": { "seconds": 2, "warden": 2 }, "morePct": 0.25
         },
         "moves": {
           "shard1": {
             "at": 1, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 13, "wardenDamage": 8
+            "damage": 16, "wardenDamage": 14
           },
           "shard2": {
             "at": 2, "name": "Shard", "kind": "bolt", "icon": "shard", "color": "#9fdcff", "projectile": "frost", "cold": 1,
             "cooldown": 0.5, "range": 8.5, "windup": 0.17, "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 2.9,
-            "damage": 13, "wardenDamage": 8
+            "damage": 16, "wardenDamage": 14
           },
           "spear": {
             "at": 3, "name": "Ice Spear", "short": "Spear", "kind": "spear", "icon": "iceSpear", "color": "#c8f0ff",
-            "projectile": "spear", "damage": 25, "wardenDamage": 15, "cold": 1, "vsIce": 3, "cooldown": 0.75, "range": 9,
+            "projectile": "spear", "damage": 31, "wardenDamage": 25, "cold": 1, "vsIce": 3, "cooldown": 0.75, "range": 9,
             "windup": 0.26, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6
           }
         }
@@ -375,13 +375,13 @@
                 "iceRing": { "damage": 20, "wardenDamage": 12, "reach": 3, "radius": 4.5, "wait": 9, "cold": 1 }
               }
             },
-            { "passives": { "iceRing": { "damage": 39, "wardenDamage": 23, "wait": 7, "cold": 2 } } }
+            { "passives": { "iceRing": { "damage": 39, "wardenDamage": 30, "wait": 7, "cold": 2 } } }
           ],
           "versions": [
             {
               "id": "never_alone", "name": "Again and Again",
               "text": "When somebody comes close, a ring of ice shoots up around you. It hits everyone within {iceRing.radius} metres for {iceRing.damage} damage, as cold as {iceRing.cold|one shard|two shards|three shards}. Ready again after only {iceRing.wait} seconds.",
-              "levels": [{ "passives": { "iceRing": { "wait": 3.5, "damage": 42, "wardenDamage": 25 } } }]
+              "levels": [{ "passives": { "iceRing": { "wait": 3.5, "damage": 42, "wardenDamage": 36 } } }]
             },
             {
               "id": "garden_of_ice", "name": "Garden of Ice",
@@ -416,19 +416,19 @@
           "id": "frostbite", "name": "Frostbite", "icon": "frostbite", "row": 0,
           "text": "Whoever has been frozen once never gets warm again: their cold bar always stays at least {frostbite.stays%} full.",
           "levels": [
-            { "passives": { "frostbite": { "stays": 0.25 } } },
-            { "passives": { "frostbite": { "stays": 0.4 } } }
+            { "passives": { "frostbite": { "stays": 0.2 } } },
+            { "passives": { "frostbite": { "stays": 0.3 } } }
           ],
           "versions": [
             {
               "id": "to_the_bone", "name": "To the Bone",
               "text": "Whoever has been frozen once never gets warm again: their cold bar always stays at least {frostbite.stays%} full.",
-              "levels": [{ "passives": { "frostbite": { "stays": 0.7 } } }]
+              "levels": [{ "passives": { "frostbite": { "stays": 0.5 } } }]
             },
             {
               "id": "biting_cold", "name": "Biting Cold",
               "text": "Whoever has been frozen once never gets warm again: their cold bar always stays at least {frostbite.stays%} full, and the cold bites them for {frostbite.bite.damage} damage every second.",
-              "levels": [{ "passives": { "frostbite": { "stays": 0.5, "bite": { "damage": 7, "wardenDamage": 4 } } } }]
+              "levels": [{ "passives": { "frostbite": { "stays": 0.35, "bite": { "damage": 7, "wardenDamage": 4 } } } }]
             }
           ]
         },
@@ -436,7 +436,7 @@
           "id": "spreading_frost", "name": "Spreading Frost", "icon": "spreadingFrost", "row": 1,
           "text": "Whoever freezes solid also fills the cold bars of everyone within {spreadingFrost.radius} metres by {spreadingFrost.share%}.",
           "levels": [
-            { "passives": { "spreadingFrost": { "share": 0.35, "radius": 4 } } },
+            { "passives": { "spreadingFrost": { "share": 0.4, "radius": 4 } } },
             { "passives": { "spreadingFrost": { "share": 0.5 } } }
           ],
           "versions": [
@@ -448,7 +448,7 @@
             {
               "id": "flying_ice", "name": "Flying Ice",
               "text": "Whoever freezes solid also fills the cold bars of everyone within {spreadingFrost.radius} metres by {spreadingFrost.share%}, and flying ice hits them for {spreadingFrost.damage} damage.",
-              "levels": [{ "passives": { "spreadingFrost": { "damage": 30, "wardenDamage": 18 } } }]
+              "levels": [{ "passives": { "spreadingFrost": { "damage": 40, "wardenDamage": 24 } } }]
             }
           ]
         },
@@ -466,18 +466,18 @@
                 }
               }
             },
-            { "abilities": { "skill2": { "damage": 10, "wardenDamage": 6, "cooldown": 23 } } }
+            { "abilities": { "skill2": { "damage": 10, "wardenDamage": 8, "cooldown": 23 } } }
           ],
           "versions": [
             {
               "id": "polar_night", "name": "Polar Night",
               "text": "A storm of ice circles you for {skill2.seconds} seconds, {skill2.radius} metres to every side. Nobody can walk through it. Every second, whoever is in it takes {skill2.damage/s} damage and gets as cold as from {skill2.cold/s|one shard|two shards|three shards}.",
-              "levels": [{ "abilities": { "skill2": { "seconds": 7.6, "radius": 7, "damage": 13, "wardenDamage": 8 } } }]
+              "levels": [{ "abilities": { "skill2": { "seconds": 7.6, "radius": 7, "damage": 13, "wardenDamage": 14 } } }]
             },
             {
               "id": "razor_ice", "name": "Razor Ice",
               "text": "A storm of ice as sharp as knives circles you for {skill2.seconds} seconds. Nobody can walk through it. Every second, whoever is in it takes {skill2.damage/s} damage and gets as cold as from {skill2.cold/s|one shard|two shards|three shards}.",
-              "levels": [{ "abilities": { "skill2": { "damage": 26, "wardenDamage": 16 } } }]
+              "levels": [{ "abilities": { "skill2": { "damage": 26, "wardenDamage": 26 } } }]
             }
           ]
         },
@@ -512,18 +512,18 @@
           "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
           "levels": [
             { "style": { "cleanBreak": { "below": 0.33, "times": 1.3 } } },
-            { "style": { "cleanBreak": { "below": 0.4, "times": 1.5 } } }
+            { "style": { "cleanBreak": { "below": 0.4, "times": 1.6 } } }
           ],
           "versions": [
             {
               "id": "one_touch", "name": "One Touch",
               "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
-              "levels": [{ "style": { "cleanBreak": { "below": 0.62, "times": 1.6 } } }]
+              "levels": [{ "style": { "cleanBreak": { "below": 0.62, "times": 1.8 } } }]
             },
             {
               "id": "the_bigger", "name": "The Bigger They Are",
               "text": "The spear kills a frozen ordinary enemy at once when it has less than {cleanBreak.below%} of its health left. Against frozen big ones and bosses, it hits {cleanBreak.times} times as hard instead.",
-              "levels": [{ "style": { "cleanBreak": { "times": 2.2 } } }]
+              "levels": [{ "style": { "cleanBreak": { "times": 2.5 } } }]
             }
           ]
         },
@@ -535,7 +535,7 @@
               "abilities": {
                 "skill4": {
                   "name": "Chain Frost", "short": "Chain", "kind": "chainFrost", "icon": "chainFrost", "color": "#8fe0ff",
-                  "projectile": "iceBall", "damage": 18, "wardenDamage": 11, "jumps": 6, "jumpRadius": 7, "harderPct": 0.1,
+                  "projectile": "iceBall", "damage": 22, "wardenDamage": 12, "jumps": 6, "jumpRadius": 7, "harderPct": 0.1,
                   "every": 0.22, "cold": 1, "alone": { "damage": 90, "wardenDamage": 60, "cold": 3 }, "cooldown": 15, "range": 9,
                   "windup": 0.34, "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "cast-frost"
                 }
@@ -543,7 +543,7 @@
             },
             {
               "abilities": {
-                "skill4": { "damage": 24, "wardenDamage": 15, "jumps": 10, "alone": { "damage": 130, "wardenDamage": 85 } }
+                "skill4": { "damage": 32, "wardenDamage": 18, "jumps": 10, "alone": { "damage": 150, "wardenDamage": 110 } }
               }
             }
           ],
@@ -551,12 +551,12 @@
             {
               "id": "no_way_out", "name": "No Way Out",
               "text": "A ball of ice jumps from enemy to enemy, up to {skill4.jumps} times. It hits for {skill4.damage} damage, {skill4.harderPct%} more with every jump, as cold as {skill4.cold|one shard|two shards}. Somebody alone gets all of it at once: {skill4.alone.damage} damage, as cold as {skill4.alone.cold|one shard|two shards|three shards}.",
-              "levels": [{ "abilities": { "skill4": { "jumps": 16, "damage": 30, "wardenDamage": 19, "alone": { "damage": 150, "wardenDamage": 100 } } } }]
+              "levels": [{ "abilities": { "skill4": { "jumps": 16, "damage": 40, "wardenDamage": 22, "alone": { "damage": 190, "wardenDamage": 160 } } } }]
             },
             {
               "id": "heavy_ice", "name": "Heavy Ice",
               "text": "A heavy ball of ice jumps from enemy to enemy, up to {skill4.jumps} times. It hits for {skill4.damage} damage, {skill4.harderPct%} more with every jump, as cold as {skill4.cold|one shard|two shards}. Somebody alone gets all of it at once: {skill4.alone.damage} damage, as cold as {skill4.alone.cold|one shard|two shards|three shards|four shards|five shards}.",
-              "levels": [{ "abilities": { "skill4": { "cold": 2, "alone": { "damage": 250, "wardenDamage": 165, "cold": 5 } } } }]
+              "levels": [{ "abilities": { "skill4": { "cold": 2, "alone": { "damage": 280, "wardenDamage": 210, "cold": 5 } } } }]
             }
           ]
         },
