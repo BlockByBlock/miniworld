@@ -14,7 +14,7 @@ const EASY = namesOf('easy');
 const EXPERT = namesOf('expert');
 
 // Crypts differ a lot: in some nobody falls, in others a quarter of them do. So what counts
-// lost games needs a dozen.
+// lost games, or puts the ways to fight in order, needs a dozen.
 async function playedOn(difficulty, crypts) {
   const runs = Array.from({ length: crypts }, (_, index) => index + 1).flatMap((seed) => BUILDS.map((build) => ({ ...build, difficulty, seed })));
   const results = await playAll(runs);
@@ -22,7 +22,7 @@ async function playedOn(difficulty, crypts) {
 }
 
 test('on standard only an expert way to fight can lose, and each is good at its own thing', async () => {
-  const { runs, results, roles } = await playedOn('standard', 2);
+  const { runs, results, roles } = await playedOn('standard', 12);
   results.forEach(({ problem, learned }, index) => {
     const { name, heroId, label, seed } = runs[index];
     if (problem && EXPERT.includes(name)) return;

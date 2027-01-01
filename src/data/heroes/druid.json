@@ -105,7 +105,7 @@
   },
   "tree": [
     {
-      "name": "Nature", "challenge": "easy",
+      "name": "Nature", "challenge": "normal",
       "style": {
         "name": "Nature",
         "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality. Best together with an animal.",
