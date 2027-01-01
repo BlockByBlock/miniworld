@@ -8,7 +8,7 @@ import { withBrowserPage } from './harness.mjs';
 import { PAGES_AT_ONCE } from './side-by-side.mjs';
 import { openGame } from './player.mjs';
 
-// The skill of every branch that puts a new ability on the bar.
+// The skills that put a new ability on the bar.
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3', 'skill4'];
 
 // What this hero learns here, and every key that is new with it. A Druid learns animals
@@ -19,9 +19,16 @@ function lessonsOf(hero) {
     return { entries: animals.map(({ body }) => body), uses: animals.flatMap(({ body, key }) => [key, '1', '2'].map((pressed) => ({ key: pressed, body }))) };
   }
   // The first branch leads, so the one with a key that sleeps in any other way to fight is first.
-  const taught = hero.tree.map(({ skills }) => skills.find((skill) => NEW_SLOTS.includes(newSlotOf(skill))))
-    .sort((first, second) => (second.onlyWith ? 1 : 0) - (first.onlyWith ? 1 : 0));
-  return { entries: taught.flatMap(({ id }) => pathTo(hero, id)), uses: taught.map((skill) => ({ slot: newSlotOf(skill) })) };
+  // A branch may have two of them. Whoever can learn the later one can learn the other, too.
+  const taught = hero.tree.map(({ skills }) => skills.filter((skill) => NEW_SLOTS.includes(newSlotOf(skill))))
+    .sort(([first], [second]) => (second.onlyWith ? 1 : 0) - (first.onlyWith ? 1 : 0));
+  return {
+    entries: taught.flatMap((skills) => {
+      const path = pathTo(hero, skills.at(-1).id);
+      return [...path, ...skills.map(({ id }) => id).filter((id) => !path.includes(id))];
+    }),
+    uses: taught.flat().map((skill) => ({ slot: newSlotOf(skill) })),
+  };
 }
 
 describe('new skills', { concurrency: PAGES_AT_ONCE }, () => {
@@ -37,8 +44,8 @@ describe('new skills', { concurrency: PAGES_AT_ONCE }, () => {
         const learned = await page.evaluate(([id, skills]) => {
           window.__cryptTest.setHero(id);
           window.__cryptTest.enterDungeon();
-          // Both wings are worth more points than this takes.
-          for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8], [-47, -29], [26, 9], [50, 9], [53, -9], [53, -29]]) {
+          // Both wings and the rooms north of the hub are worth more points than this takes.
+          for (const [x, z] of [[-26, 9], [-47, 5], [-47, -8], [-47, -29], [26, 9], [50, 9], [53, -9], [53, -29], [0, -19], [-27, -30], [0, -39]]) {
             window.__cryptTest.placeAt(x, z);
             window.__cryptTest.clearRoom();
           }
