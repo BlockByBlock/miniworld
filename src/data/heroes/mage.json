@@ -335,10 +335,10 @@
       "name": "Frost", "challenge": "normal",
       "style": {
         "name": "Frost",
-        "text": "Shard, shard, ice spear, for {moves.shard1.damage} and {moves.spear.damage} damage. Each fills the cold bar of an enemy a little, which slows and weakens them by up to {coldBar.most%}. {coldBar.needs.foe} hits fill it, or {coldBar.needs.champion} for a champion and {coldBar.needs.boss} for a boss, who need more every time. Then they freeze solid for {coldBar.freeze.seconds} seconds and take {coldBar.morePct%} more damage, and the spear hits them {moves.spear.vsIce} times as hard. After {coldBar.holds} seconds without cold, the bar melts.",
+        "text": "Shard, shard, ice spear, for {moves.shard1.damage} and {moves.spear.damage} damage. Each fills the cold bar of an enemy a little, which slows and weakens them by up to {coldBar.most%}. {coldBar.needs.foe} hits fill it, or {coldBar.needs.champion} for a champion and {coldBar.needs.boss} for a boss, who need more every time. Then they freeze solid for {coldBar.freeze.seconds|a second|two seconds} and take {coldBar.morePct%} more damage, and the spear hits them {moves.spear.vsIce} times as hard. After {coldBar.holds} seconds without cold, the bar melts.",
         "coldBar": {
-          "needs": { "foe": 3, "champion": 5, "boss": 10 }, "more": { "champion": 2, "boss": 5 }, "holds": 4, "melts": 0.5,
-          "most": 0.3, "freeze": { "seconds": 2, "warden": 2 }, "morePct": 0.25
+          "needs": { "foe": 4, "champion": 7, "boss": 14 }, "more": { "champion": 2, "boss": 5 }, "holds": 4, "melts": 0.5,
+          "most": 0.15, "freeze": { "seconds": 1, "warden": 1 }, "morePct": 0.25
         },
         "moves": {
           "shard1": {
