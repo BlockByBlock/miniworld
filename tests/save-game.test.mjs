@@ -225,8 +225,8 @@ test('a run with the old skills of Frost goes on, and has their points back', ()
 
 test('a run with the old skills of Time and Fire goes on, and has their points back', () => {
   const save = sceneSave('wardenKeep', { heroId: 'mage' });
-  const kept = ['echo', 'echo', 'undo', 'borrowed_time', 'borrowed_time', 'borrowed_time.never_wait'];
-  const gone = ['fast_forward', 'fast_forward', 'fast_forward.double_time', 'try_again', 'try_again.and_again'];
+  const kept = ['echo', 'echo', 'undo', 'borrowed_time', 'borrowed_time', 'borrowed_time.never_wait', 'too_hot', 'too_hot'];
+  const gone = ['fast_forward', 'fast_forward', 'fast_forward.double_time', 'try_again', 'try_again.and_again', 'too_hot.stay_away'];
   const old = { ...save, learned: [...kept, ...gone] };
   assert.equal(hasLostSkills(old, WORLD_DATA), true, 'and is told so');
   assert.equal(hasLostSkills({ ...save, learned: kept }, WORLD_DATA), false);

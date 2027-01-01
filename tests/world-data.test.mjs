@@ -503,6 +503,8 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
     [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.vsIce; }, /spear/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].levels[0].passives.tooHot.throwPct = 10; }, /tooHot/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].versions[0].levels[0].passives.tooHot.expose = { pct: 0.3 }; }, /tooHot/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
     [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.perCharge = 0; }, /perCharge/],
     [({ roster }) => { roster.beastmaster.tree[1].ultimate.drag = -1; }, /drag/],

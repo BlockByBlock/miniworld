@@ -326,7 +326,7 @@ const PASSIVE_FIELDS = {
   encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
   finisher: shape({ below: isShare, times: isPositive }),
   perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
-  tooHot: blow({ radius: isPositive, push: isPositive, wait: isPositive, flames: isCount }),
+  tooHot: blow({ radius: isPositive, push: isPositive, throwPct: isShare, wait: isPositive, flames: isCount, expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })) }),
   spirit: blow({ count: isCount, flames: isCount }),
   iceRing: blow({ reach: isPositive, radius: isPositive, wait: isPositive, cold: isPositive }),
   iceArmor: shape({ cold: isPositive, radius: optional(isPositive), pct: optional(isShare) }),

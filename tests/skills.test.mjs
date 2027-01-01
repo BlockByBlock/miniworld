@@ -105,20 +105,31 @@ test('Mage, Fire: a bolt splits, or hits one enemy with all of it', () => {
   assert.equal(alone.flames, 8);
 });
 
-test('Mage, Fire: whoever comes close is burnt and thrown back, but not all the time', () => {
+test('Mage, Fire: whoever comes close catches fire, and is hardly ever thrown back', () => {
   const [close, far, boss] = [tank(0, 2, { awake: true }), tank(0, 6, { awake: true }), tank(1, 0, { awake: true, boss: true })];
   const fight = arena(mage('too_hot'), [close, far, boss]);
   fight.pass(0.2);
   const { tooHot } = fight.kit.passives;
-  assert.ok(close.z > tooHot.radius && close.flames === tooHot.flames);
-  assert.deepEqual([lost(far), boss.x], [0, 1], 'a boss is too heavy');
+  assert.deepEqual([close.z, close.flames, close.exposeTimer, lost(far)], [2, tooHot.flames, 0, 0], 'they stay, and go on burning');
   assert.ok(lost(boss) >= tooHot.wardenDamage);
-  Object.assign(close, { x: 0, z: 2 });
   const struck = fight.count('too-hot');
   fight.pass(1);
-  assert.equal(fight.count('too-hot'), struck);
-  fight.pass(tooHot.wait);
-  assert.ok(fight.count('too-hot') > struck);
+  assert.equal(fight.count('too-hot'), struck, 'not all the time');
+
+  // The first hundred times.
+  let thrown = 0;
+  for (let time = 1; time < 100; time += 1) {
+    fight.pass(tooHot.wait);
+    if (close.z > 2) thrown += 1;
+    close.z = 2;
+  }
+  assert.ok(Math.abs(thrown - 100 * tooHot.throwPct) <= 3, `${thrown} times`);
+  assert.equal(boss.x, 1, 'a boss is too heavy');
+
+  const wax = tank(0, 2, { awake: true });
+  const melting = arena(mage(...three('too_hot', 'soft_wax')), [wax]);
+  melting.pass(0.2);
+  assert.equal(wax.exposePct, melting.kit.passives.tooHot.expose.pct);
 });
 
 test('Mage, Fire: a breath that covers everyone in flames, and the fireball right after it', () => {
@@ -138,6 +149,12 @@ test('Mage, Fire: a breath that covers everyone in flames, and the fireball righ
   round.use('skill1', ahead);
   round.pass(1);
   assert.ok(lost(behind) > 0);
+  // Whoever turns white hot blows up long before the breath is over.
+  const hot = arena(besides('mage', 'white_hot', 'dragon_breath'), [ahead, beside]);
+  hot.use('skill1', ahead);
+  hot.pass(seconds / 2 + 0.4);
+  assert.ok(hot.count('white-hot') >= 2);
+  assert.equal(hot.count('breath-over'), 0);
   // In another style it still burns, and key 1 goes on as before.
   const cold = arena(besides('mage', 'ice_armor', 'dragon_breath'), [tank(0, 6)]);
   cold.use('skill1', cold.combat.pickTarget('skill1'));

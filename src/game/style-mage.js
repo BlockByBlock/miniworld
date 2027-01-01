@@ -20,11 +20,13 @@ export const createMageState = () => ({
   jumpIn: 0,
   // The fire that comes out of the hero's mouth: { left, in, count, turn, targetId }.
   breath: null,
+  // How many have come too close so far, which settles whether the next one flies.
+  hotCount: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
 export function createMageStyles({
-  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, prime,
+  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, comesUp, prime,
 }) {
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
@@ -77,11 +79,14 @@ export function createMageStyles({
     }
   }
 
-  function throwBack(enemy, blow) {
+  // Most of them stay where they are, and go on burning.
+  function scorch(enemy, blow) {
     enemy.hotTimer = blow.wait;
     emit('too-hot', { enemy });
     fight.hit(keyOne(), enemy, { blow, tick: true });
-    if (!enemy.dead && !enemy.boss) fight.pushAway(enemy, 'hero', blow.push);
+    if (enemy.boss) return;
+    now().hotCount += 1;
+    if (!enemy.dead && comesUp(now().hotCount, blow.throwPct)) fight.pushAway(enemy, 'hero', blow.push);
   }
 
   function spiritsThrow(cast, target) {
@@ -160,7 +165,7 @@ export function createMageStyles({
   function lookAround() {
     const { tooHot } = passives();
     if (!tooHot) return;
-    for (const enemy of fight.enemiesNear('hero', tooHot.radius)) if (enemy.awake && !(enemy.hotTimer > 0)) throwBack(enemy, tooHot);
+    for (const enemy of fight.enemiesNear('hero', tooHot.radius)) if (enemy.awake && !(enemy.hotTimer > 0)) scorch(enemy, tooHot);
   }
 
   function tick(delta) {
