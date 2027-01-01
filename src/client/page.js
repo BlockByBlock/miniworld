@@ -66,6 +66,7 @@ export const slotParts = new Map([...abilitySlots, ...formSlots].map((slot) => [
 export const parryPicksRoot = $('#parry-picks');
 export const parryPicks = [...document.querySelectorAll('[data-pick]')];
 export const parryTime = $('#parry-time');
+export const parryStreak = $('#parry-streak');
 export const castBar = $('#player-cast-bar');
 export const castBarLabel = $('#cast-bar-label');
 export const castBarTime = $('#cast-bar-time');

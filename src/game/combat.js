@@ -1548,6 +1548,7 @@ export function createCombat({
     moveSpeedMult,
     meantTarget,
     pickUse: styles.pickUse,
+    streakTimes: styles.streakTimes,
     canBreak: styles.canBreak,
     pickTarget,
     reachFor,
