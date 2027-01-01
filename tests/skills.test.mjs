@@ -2186,15 +2186,14 @@ test('Beastmaster, Aqua Master: a shark swims where the wolf ran, and is as stro
   assert.equal(isActive(beast(both, 'wolf')), true, 'nothing can hurt an alpha');
 });
 
-test('Beastmaster, Aqua Master: every Charge makes the next blow against you harder', () => {
+test('Beastmaster, Aqua Master: Charges make no blow against you harder', () => {
   const hurt = (charges) => {
     const fight = arena(upTo('beastmaster', 'stun_ray'), []);
     fight.state.combat.charges = charges;
     fight.combat.hurt('hero', 50);
-    return { lost: fight.state.playerMaxHp - fight.state.playerHp, fight };
+    return fight.state.playerMaxHp - fight.state.playerHp;
   };
-  const { lost: calm, fight } = hurt(0);
-  near(hurt(5).lost, calm * (1 + 5 * fight.kit.style.charge.exposedPct));
+  near(hurt(5), hurt(0));
 });
 
 test('Beastmaster, Pack Leader: a herd runs through the whole room, and the animals stand in the way', () => {

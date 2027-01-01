@@ -202,7 +202,7 @@ export function createStyles(host) {
     },
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - (styles.armorPct?.() ?? 0)), 1),
     comingMove,
-    exposedPct: () => paladin.exposedPct() + aqua.exposedPct(),
+    exposedPct: paladin.exposedPct,
     feedLight: paladin.feed,
     filledShield: bastion.filled,
     followUp(cast, target) {

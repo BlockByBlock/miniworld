@@ -335,8 +335,7 @@
       "name": "Aqua Master", "challenge": "normal",
       "style": {
         "name": "Aqua Master",
-        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder. An electric shark swims at your side.",
-        "charge": { "exposedPct": 0.04 },
+        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. An electric shark swims at your side.",
         "becomes": {
           "wolf": { "name": "Shark", "description": "Attacks whatever you attack.", "color": "#7fe8ff", "swims": "shark" }
         },

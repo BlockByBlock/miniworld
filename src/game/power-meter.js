@@ -34,9 +34,7 @@ export function powerMeter({ abilities, chain, passives, style }, combat) {
     return { kind: 'aim', name: 'Weak Spot', value: `${aim} / ${most}`, share: aim / most, steps: 0, isFull: aim >= most, isEmpty: aim === 0, note: '' };
   }
   if (style.moves?.bite || passives.charged || abilities.skill2?.kind === 'stormRay') {
-    const meter = steps('charge', 'Charges', combat.charges, passives.charged?.most ?? MOST_CHARGES);
-    const exposed = Math.round((style.charge?.exposedPct ?? 0) * combat.charges * 100);
-    return { ...meter, note: exposed > 0 ? `You take +${exposed}%` : '' };
+    return steps('charge', 'Charges', combat.charges, passives.charged?.most ?? MOST_CHARGES);
   }
   const { learns, seconds } = chain.find((move) => move.learns) ?? {};
   if (!learns) return null;

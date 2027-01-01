@@ -303,8 +303,6 @@ const STYLE_FIELDS = {
   rage: shape({ pct: isPositive, fullAt: isShare }),
   // The free cuts that follow a Bloodfeast now and then. Checked as an ability, with key 1.
   madness: isRecord,
-  // How much more every blow hurts for each Charge.
-  charge: shape({ exposedPct: isPositive }),
   // How much of a Paladin's light each enemy they hit gives, and a blow takes. How many
   // seconds it stays, how much harder all of it hits, and how much worse it is without any.
   light: shape({

@@ -466,7 +466,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [(heroes) => { heroes.firstPath = 'Fire'; }, /firstPath.*has to be an easy way to fight/],
     [({ roster }) => { roster.knight.tree[2].style.light.holds = 0; }, /style\.light: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[0].style.rage.fullAt = 2; }, /style\.rage: has an invalid value/],
-    [({ roster }) => { roster.beastmaster.tree[1].style.charge = {}; }, /style\.charge: has an invalid value/],
+    [({ roster }) => { roster.beastmaster.tree[1].style.charge = {}; }, /style\.charge: unknown field/],
     [({ roster }) => { roster.mage.tree[2].style.moves.rewind.learns = { seconds: 1 }; }, /rewind\.learns: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[0].style.text = 'Costs {moves.cut9.costPct%}.'; }, /style.*has a number it cannot find/],
     [({ roster }) => { delete roster.berserker.tree[2].skills.find(({ id }) => id === 'rock_hard').onlyWith; }, /onlyWith.*has to say what it works with/],
