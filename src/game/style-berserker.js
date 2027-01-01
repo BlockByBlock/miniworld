@@ -3,11 +3,13 @@
 // shakes the ground harder and harder until a jump spends it. styles.js says which move comes next, and
 // combat.js owns the rules of a single blow. No THREE, no DOM.
 
-import { distanceBetween, lineToward, pointAlong, turnToward } from './lines.js';
+import { distanceBetween, lineToward, lineWithin, pointAlong, turnToward } from './lines.js';
+import { zoneContains } from './world-rules.js';
 
 const EPSILON = 1e-9;
 export const MOST_TREMOR = 5;
 export const MOST_AXES = 30;
+export const MOST_STONES = 12;
 const AXE_SPEED = 30;
 const FIRST_AXE_SECONDS = 0.06;
 // Two hands do not let go at quite the same time.
@@ -20,6 +22,8 @@ const LUNGE_SECONDS = 0.2;
 const LUNGE_STOPS = 1.3;
 const CALM_SECONDS = 1.2;
 const NEXT_BOULDER_SECONDS = 0.32;
+// How far from a landing its stones stand.
+const STONES_FROM = 1.9;
 // Nobody is left, so the axes come home by themselves.
 const QUIET_SECONDS = 1.2;
 const GOLDEN_ANGLE = 2.39996;
@@ -45,13 +49,16 @@ export const createBerserkerState = () => ({
   // Seconds left in which a landing keeps some of every blow away.
   landedTimer: 0,
   bashCount: 0,
+  // Stones that a jump left standing, { id, x, z, age, left }, and all there ever were.
+  stones: [],
+  stoneCount: 0,
   // No jump yet since the last fight.
   isFresh: true,
 });
 
 // `core` is what styles.js shares with every hero's styles.
 export function createBerserkerStyles({
-  getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf, comesUp,
+  getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf, comesUp, prime,
 }) {
   // While the hero is out of their mind, or throws without a break, key 1 has to wait.
   const isBusy = () => Boolean(now().mad || now().storm);
@@ -339,10 +346,59 @@ export function createBerserkerStyles({
 
   function shakeGround(count) {
     const combat = now();
+    // Others can throw a boulder, too.
+    if (!getKit().style.tremor) return;
     const before = combat.tremor;
     combat.tremor = Math.min(MOST_TREMOR, before + count);
-    combat.tremorFor = getKit().style.tremor?.holds ?? 0;
+    combat.tremorFor = getKit().style.tremor.holds;
     if (combat.tremor > before) emit('tremor', { count: combat.tremor, isFull: combat.tremor === MOST_TREMOR });
+  }
+
+  // A bash shakes the ground for everyone it hits, and smashes the stones around the hero.
+  function bashed(cast, count) {
+    shakeGround(cast.ability.tremor * count);
+    smashStones(cast);
+  }
+
+  // In a ring around the spot, and never on top of those that still stand there.
+  function leaveStones(spot) {
+    const { rubble } = getKit().style;
+    if (!rubble) return;
+    const combat = now();
+    const room = roomAround(spot);
+    for (let index = 0; index < rubble.stones; index += 1) {
+      combat.stoneCount += 1;
+      const turn = combat.stoneCount * GOLDEN_ANGLE;
+      const { x1: x, z1: z } = within(room, lineToward(spot, turn, STONES_FROM));
+      combat.stones.push({ id: combat.stoneCount, x, z, age: 0, left: rubble.seconds });
+    }
+    combat.stones = combat.stones.slice(-rubble.most);
+  }
+
+  // The splinters of several stones can hit the same enemy.
+  function smashStones(cast) {
+    const combat = now();
+    const { rubble } = getKit().style;
+    if (!rubble) return;
+    const hero = heroSpot();
+    const near = combat.stones.filter((stone) => distanceBetween(hero, stone) <= rubble.reach);
+    if (near.length === 0) return;
+    combat.stones = combat.stones.filter((stone) => !near.includes(stone));
+    const hits = new Map();
+    for (const stone of near) for (const enemy of fight.enemiesNear(stone, rubble.radius)) hits.set(enemy, (hits.get(enemy) ?? 0) + 1);
+    emit('stones-smashed', { stones: near, radius: rubble.radius });
+    if (rubble.tremor) shakeGround(rubble.tremor * near.length);
+    for (const [enemy, scale] of hits) fight.hit(cast, enemy, { blow: rubble, scale, tick: true });
+  }
+
+  function tickStones(delta) {
+    const combat = now();
+    if (combat.stones.length === 0) return;
+    for (const stone of combat.stones) {
+      stone.age += delta;
+      stone.left -= delta;
+    }
+    combat.stones = combat.stones.filter(({ left }) => left > EPSILON);
   }
 
   // A stomping rock takes less of every blow, and so do some who are out of their mind.
@@ -381,6 +437,7 @@ export function createBerserkerStyles({
       fight.later('aftershock', cast, count * aftershock.every, { ...spot, radius, scale: scale * aftershock.pct });
     }
     if (ability.quake) fight.placeZone(cast, spot, { part: 'quake' });
+    leaveStones(spot);
   }
 
   // The ground calms down when nobody is hit for a while, one step at a time. What a hero
@@ -411,22 +468,46 @@ export function createBerserkerStyles({
     if (combat.tremor < start.tremor) shakeGround(start.tremor - combat.tremor);
   }
 
-  // A rock as big as the hero. It takes a moment to reach the last one.
-  function hurl(cast, target, index = 0) {
+  // The room somebody stands in, or null on the way between two.
+  function roomAround({ x, z }) {
+    const room = field.room();
+    return room && zoneContains(room, x, z) ? room : null;
+  }
+  const within = (room, line) => (room ? lineWithin(line, room) : line);
+
+  // A rock as big as the hero rolls up to the wall, or to the first boss, and shatters
+  // there. It takes a moment to reach the last one. `aimed` is who the ones before it went for.
+  function hurl(cast, target, aimed = []) {
     const { ability } = cast;
     const hero = heroSpot();
-    const line = lineToward(hero, turnToward(hero, positionOf(target)), ability.length);
-    emit('boulder', { ability, line, seconds: ability.length / ability.speed, index });
-    for (const enemy of fight.enemiesAlong(line, ability.width)) {
-      fight.later('rolled-over', cast, distanceBetween(hero, positionOf(enemy)) / ability.speed, { targetId: enemy.id });
+    const turn = turnToward(hero, positionOf(target));
+    const farness = (enemy) => distanceBetween(hero, positionOf(enemy));
+    let line = within(roomAround(hero), lineToward(hero, turn, ability.length));
+    const inWay = fight.enemiesAlong(line, ability.width);
+    const length = Math.min(distanceBetween(hero, { x: line.x1, z: line.z1 }), ...inWay.filter(({ boss }) => boss).map(farness));
+    line = lineToward(hero, turn, length);
+    const seconds = length / ability.speed;
+    emit('boulder', { ability, line, seconds });
+    for (const enemy of inWay) {
+      if (farness(enemy) <= length + EPSILON) fight.later('rolled-over', cast, farness(enemy) / ability.speed, { targetId: enemy.id });
     }
-    if (index + 1 < ability.count) fight.later('next-boulder', cast, NEXT_BOULDER_SECONDS, { index: index + 1 });
+    fight.later('boulder-shatters', cast, seconds, { x: line.x1, z: line.z1 });
+    const all = [...aimed, target.id];
+    if (all.length < ability.count) fight.later('next-boulder', cast, NEXT_BOULDER_SECONDS, { aimed: all });
+  }
+
+  // Whoever has thrown a rock jumps after it, unless they are between two jumps.
+  function throwBoulder(cast, target) {
+    const { chain } = getKit();
+    hurl(cast, target);
+    const jump = chain.find(({ kind }) => kind === 'jump');
+    if (jump && !chain[now().step % chain.length].follows) prime(jump.id);
   }
 
   // --- together ----------------------------------------------------------------------
 
   const MOVES = {
-    throw: throwAxes, recall, rethrow: (cast) => rethrow(cast), jump: land, madness: goMad, axeStorm: startStorm, boulder: (cast, target) => hurl(cast, target),
+    throw: throwAxes, recall, rethrow: (cast) => rethrow(cast), jump: land, madness: goMad, axeStorm: startStorm, boulder: throwBoulder,
   };
 
   // What was still on its way.
@@ -445,12 +526,18 @@ export function createBerserkerStyles({
       const target = byId(targetId);
       if (!target) return;
       emit('rolled-over', { target });
+      shakeGround(target.boss ? cast.ability.bossTremor : cast.ability.tremor);
       fight.hit(cast, target);
     },
+    'boulder-shatters'(cast, { x, z }) {
+      const { radius, pct } = cast.ability.shatter;
+      emit('boulder-shattered', { x, z, radius });
+      for (const enemy of fight.enemiesNear({ x, z }, radius)) fight.hit(cast, enemy, { scale: pct, statuses: false, tick: true });
+    },
     // The next one goes for somebody else, if there is anybody.
-    'next-boulder'(cast, { index }) {
+    'next-boulder'(cast, { aimed }) {
       const near = fight.enemiesNear('hero', cast.ability.length);
-      if (near.length > 0) hurl(cast, near[index % near.length], index);
+      if (near.length > 0) hurl(cast, near.find(({ id }) => !aimed.includes(id)) ?? near[0], aimed);
     },
   };
 
@@ -460,6 +547,7 @@ export function createBerserkerStyles({
     tickStorm(delta);
     tidyUp(delta);
     letTremorFade(delta);
+    tickStones(delta);
   }
 
   // The room is clear: all debts are paid, and the next fight may come.
@@ -476,12 +564,13 @@ export function createBerserkerStyles({
     if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
     if (!chain.some(({ kind }) => kind === 'jump')) combat.tremor = 0;
     if (!style.landed) combat.landedTimer = 0;
+    if (!style.rubble) combat.stones = [];
     if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
     // In the middle of a fight nobody gets a second head start.
     if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
   }
 
   return {
-    EVENTS, MOVES, armorPct, bonusFor, forget, shakeGround, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick, winBack,
+    EVENTS, MOVES, armorPct, bashed, bonusFor, forget, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick, winBack,
   };
 }

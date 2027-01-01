@@ -206,7 +206,7 @@ export function updateAbilityVisuals(delta) {
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta, state.combat.ultimate?.middle);
   growToward(player.root, sizeOfHero(), delta);
-  berserkerProps.update(delta, player.root.position);
+  berserkerProps.update(delta, player.root.position, state.combat.stones);
   knightProps.update(delta, player.root);
   chargeShield(player, combat.filledShield(), state.elapsed);
   mageProps.update(delta, player.root, foesShown(), {

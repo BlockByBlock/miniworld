@@ -227,6 +227,18 @@ export function createCombatShow({
       shake(0.14, 1.2);
     },
 
+    'boulder-shattered'({ x, z, radius }) {
+      show.boulderShattered({ x, y: 0, z }, radius);
+      playSfx('meteor');
+      shake(0.22, 1.8);
+    },
+
+    'stones-smashed'({ stones, radius }) {
+      for (const { x, z } of stones) show.stoneSmashed({ x, y: 0, z }, radius);
+      playSfx('crash');
+      shake(0.08 + stones.length * 0.01, 1.2);
+    },
+
     // --- the moves of a Knight, see style-knight.js ---
 
     perfect({ ability, target, isLast }) {

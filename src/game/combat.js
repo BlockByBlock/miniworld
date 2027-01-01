@@ -129,7 +129,8 @@ export function createCombatState() {
 // field            { moveHero(x, z), turnHero(turn), steering(), which is where the player
 //                  wants an animal to run that runs by itself, or null, pushEnemy(enemy, dx, dz),
 //                    putCompanion(companion, x, z), runCompanion(companion, dx, dz),
-//                    isInRoom(companion) says whether it is in the room with the hero }
+//                    isInRoom(companion) says whether it is in the room with the hero, and
+//                    room() is that room, { minX, maxX, minZ, maxZ }, or null }
 //
 // A `cast` is one use of an ability: { slot, move, ability, power, echo }. `move`
 // says which one of the chain on key 1 it is, and `power` multiplies its damage. An echo
@@ -629,7 +630,7 @@ export function createCombat({
     if (ability.kind === 'bolt') strikeOne(cast, target);
     else for (const enemy of [target, ...inArc]) hit(cast, enemy, { scale: lucky?.times ?? 1 });
     for (const enemy of dazed) if (!enemy.dead) stun(enemy, lucky.stun);
-    if (ability.tremor) styles.shakeGround(ability.tremor * (1 + inArc.length));
+    if (ability.tremor) styles.bashed(cast, 1 + inArc.length);
     if (ability.devourPct) styles.winBack(ability.devourPct, ability.name);
   }
 
@@ -657,7 +658,7 @@ export function createCombat({
 
   function damageFor({ slot, ability, power }, enemy, blow, extra) {
     const gear = getGear().damage[slot] ?? 1;
-    const bonus = extra + (blow.damagePct ?? 0) + heroBonus() + targetBonus(enemy, blow, slot) + styles.bonusFor(ability);
+    const bonus = extra + heroBonus() + targetBonus(enemy, blow, slot) + styles.bonusFor(ability);
     // The body the hero is in makes all of it stronger.
     const body = 1 + (getKit().form?.damagePct ?? 0);
     return (enemy.boss ? blow.wardenDamage : blow.damage) * body * (1 + bonus) * gear * power;
@@ -1484,7 +1485,7 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
+    Object.assign(getState().combat, { axes: [], flown: [], stones: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, sprout: null, flowers: [], forward: 0, forwardSince: null });
     ultimate.end();
     focus = null;
   }
