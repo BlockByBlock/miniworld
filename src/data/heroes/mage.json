@@ -900,18 +900,18 @@
               "abilities": {
                 "skill3": {
                   "name": "Tomorrow", "kind": "tomorrow", "icon": "tomorrow", "color": "#d9b8ff",
-                  "times": 3, "radius": 3, "cooldown": 55, "range": 9, "windup": 0.2, "recovery": 0.6,
+                  "times": 2, "radius": 3, "cooldown": 55, "range": 9, "windup": 0.2, "recovery": 0.6,
                   "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "tomorrow"
                 }
               }
             },
-            { "abilities": { "skill3": { "times": 4, "cooldown": 50 } } }
+            { "abilities": { "skill3": { "times": 3, "cooldown": 50 } } }
           ],
           "versions": [
             {
               "id": "day_after", "name": "The Day After",
               "text": "Your whole combo of key 1 lands {skill3.times} times at once, with all that it does, on your enemy and everyone within {skill3.radius} metres of it. Nothing can hit you meanwhile.",
-              "levels": [{ "abilities": { "skill3": { "times": 6 } } }]
+              "levels": [{ "abilities": { "skill3": { "times": 5 } } }]
             },
             {
               "id": "everyones_tomorrow", "name": "Everyone's Tomorrow",
