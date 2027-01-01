@@ -23,6 +23,9 @@ export function* buildCompanionActors({ early }) {
   for (const { extraBeasts } of [...heroes, ...forms].flatMap(({ abilities = {} }) => Object.values(abilities))) {
     if (extraBeasts) visitors[extraBeasts.kind] = Math.max(visitors[extraBeasts.kind] ?? 0, extraBeasts.count);
   }
+  // Nobody has a soldier from the start, and a Bastion may call two at once.
+  const calls = skills.flatMap(({ passives }) => passives?.reinforcement ?? []);
+  visitors[calls.find(({ kind }) => kind).kind] = Math.max(...calls.map(({ count = 1 }) => count)) - 1;
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {

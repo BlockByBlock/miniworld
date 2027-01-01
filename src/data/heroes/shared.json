@@ -66,9 +66,9 @@
       "clips": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Attack", "hit": "HitRecieve", "death": "Death" }
     },
     "soldier": {
-      "name": "Soldier", "role": "protector", "description": "Comes when you are badly hurt, and takes blows for you.",
-      "assetKey": "knight", "height": 1.8, "color": "#b9c4d8", "tint": "#8f9bb2", "maxHp": 200, "damage": 9, "wardenDamage": 7,
-      "speed": 4.6, "attackRange": 2, "attackCooldown": 1.3, "windup": 0.3, "taunts": 6, "visits": true,
+      "name": "Soldier", "role": "protector", "description": "Comes when you are badly hurt, and draws every enemy in the room away from you.",
+      "assetKey": "knight", "height": 1.8, "color": "#b9c4d8", "tint": "#8f9bb2", "maxHp": 400, "damage": 9, "wardenDamage": 7,
+      "speed": 4.6, "attackRange": 2, "attackCooldown": 1.3, "windup": 0.3, "taunts": 60, "behind": true, "visits": true,
       "clips": {
         "idle": "Idle", "walk": "Walking_A", "run": "Running_A", "attack": "1H_Melee_Attack_Chop", "hit": "Hit_A",
         "death": "Death_A"

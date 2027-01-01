@@ -517,7 +517,7 @@
         },
         {
           "id": "reinforcement", "name": "Reinforcement", "icon": "reinforcement", "row": 2,
-          "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
+          "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
           "levels": [
             {
               "companions": ["soldier"],
@@ -531,12 +531,12 @@
           "versions": [
             {
               "id": "two_soldiers", "name": "Side by Side",
-              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
               "levels": [{ "passives": { "reinforcement": { "count": 2 } } }]
             },
             {
               "id": "stands_longer", "name": "Until the End",
-              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} to help for {reinforcement.seconds} seconds. It can happen once in {reinforcement.wait} seconds.",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
               "levels": [{ "passives": { "reinforcement": { "seconds": 18 } } }]
             }
           ]

@@ -276,6 +276,20 @@ test('a wolf in a fight goes back to nobody: it chases far, and leaps over what 
   assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [] }), ['warp'], 'with nobody left to fight');
 });
 
+test('a soldier with a wall in the way fights from where it is', () => {
+  const { companions: definitions } = arena(upTo('knight', 'reinforcement'), []).kit;
+  const soldier = Object.assign(createCompanion('soldier', definitions.soldier), { x: 0, z: 8.5 });
+  const enemy = { x: 0, z: 10 };
+  const seen = [];
+  const host = {
+    positionOf: (entity) => entity, move: () => 0, act() {}, someoneHurt: () => false, strike: () => seen.push('strike'), leap: () => seen.push('leap'),
+  };
+  for (let step = 0; step < 100; step += 1) {
+    stepCompanions({ companions: [soldier], definitions, delta: 0.05, heroPosition: { x: 0, z: 0 }, focus: null, foes: [enemy], host });
+  }
+  assert.ok(seen.length >= 3 && !seen.includes('leap'), seen.join());
+});
+
 test('the Berserker can take the most, and the Mage and the Beastmaster the least', () => {
   const { knight, mage, berserker, beastmaster } = heroes.roster;
   assert.ok(berserker.maxHp >= knight.maxHp * 1.25);
