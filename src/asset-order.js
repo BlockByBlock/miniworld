@@ -28,16 +28,11 @@ export const HELD = [
   ['skeletonMage', 'skeletonStaff', 'handslot.r'],
   ['skeletonMinion', 'skeletonAxe', 'handslot.r'],
   ['skeletonShield', 'shield', 'handslot.l'],
-  ['wrecker', 'sword', 'handslot.r'],
-  ['wreckerBrute', 'axe', 'handslot.r'],
-  ['drownedCaptain', 'sword', 'handslot.r'],
 ];
 
 // Between and around the coves. Nothing else shows these.
 const COAST = [
   'palmA', 'palmB', 'palmC', 'seaRockA', 'seaRockB', 'seaRockC', 'dock', 'dockBroken', 'cannon', 'anchor', 'hullHouse', 'longboat', 'rowboat', 'sailingShip',
-  // The Wreckers are painted with its picture.
-  'rogue',
 ];
 // The animals of an Aqua Master, whose clips and shapes sea-props.js bakes.
 const SEA = ['mantaRay', 'shark', 'dolphin'];
@@ -47,8 +42,9 @@ const HOMESTEADS = [
   // The dead who only stand and look.
   'skeletonMinion',
 ];
-// Every skeleton is painted with its picture.
-const SKELETON_LENDERS = ['skeletonGolem'];
+// Every skeleton is painted with the golem's picture. The drowned, the Wreckers, and the
+// Bell Keeper are painted with Vale's, and the dead among them move like the warrior.
+const FOE_LENDERS = ['skeletonGolem', 'vale', 'skeletonWarrior'];
 
 // Who walks where `isThere` says yes to the region.
 function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
@@ -76,7 +72,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
+  return new Set([...extra, ...FOE_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);

@@ -1,0 +1,36 @@
+# Models that wait for their chapter
+
+These were made for this game in Blender. No chapter shows them yet, so they are not in
+`src/data/assets.json` and the game never loads them. Whoever builds the chapter adds the
+key there, and gives `src/asset-order.js` the place that shows it.
+
+| Model, in `public/assets/models/` | For | What it is |
+| --- | --- | --- |
+| `chars/enemies/digger.glb` | Canyon, issue 28 | Heavy, with a pickaxe |
+| `chars/enemies/blaster.glb` | Canyon, issue 28 | Throws dynamite |
+| `chars/enemies/handler.glb` | Canyon, issue 28 | Leads a dinosaur on a chain |
+| `chars/enemies/paymaster.glb` | Canyon, issue 28 | Keeps the money: a purse, a ledger, a chest |
+| `chars/enemies/foreman.glb` | Canyon, issue 28 | The boss, with a whip for his dinosaur |
+| `chars/villagers/harbor_trader.glb` | Harbor, issue 27 | Sells from a big pack |
+| `chars/villagers/lost_traveler.glb` | Escort jobs, issue 27 | Somebody to bring home |
+| `chars/players/necromancer.glb` | Necromancer, issue 31 | The hero |
+| `chars/players/necromancer_devil.glb` | Necromancer, issue 31 | What the hero rises as: the same crown, hair, and robe in tatters |
+| `chars/enemies/bone_giant.glb` | Necromancer, issue 31 | One big helper made of bones |
+| `chars/enemies/strong_demon.glb` | Necromancer, issue 31 | One big helper in broken chains |
+| `chars/players/dragon_knight_gold.glb` | Dark and Dragon Knight, issue 22 | Before a path leads |
+| `chars/players/dragon_knight_dark.glb` | Dark and Dragon Knight, issue 22 | When the dark path leads |
+| `chars/players/dragon_knight_dragon.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads |
+| `weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
+| `weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
+| `weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
+| `weapons/pickaxe.glb`, `weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
+
+How they fit in:
+
+- The people have the 23 bones of the heroes, so every clip in `hero_clips.glb` plays. The
+  bone giant takes its clips from `skeleton_warrior.glb`.
+- All are painted with one color chart, and `villagers/vale.glb` carries it. Load `vale`
+  with them.
+- Each is one draw call, or two where something glows.
+- Weapons have their grip at the origin and the blade up, like the others in `weapons/`.
+  What a person holds in the model is part of the body.
