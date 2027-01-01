@@ -75,7 +75,7 @@ export function updateHealthUi() {
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
   if (effect.owed > 0) chips.push(`<span class="status-chip is-danger">BLOOD OWED ${effect.owed}</span>`);
   for (const [label, count] of counted) if (count > 0) chips.push(`<span class="status-chip is-danger">${label} ×${count}</span>`);
-  for (const [timer, label, className] of timed) {
+  for (const [timer, label, className = 'is-light'] of timed) {
     if (effect[timer] > 0) chips.push(`<span class="status-chip ${className}">${label.toUpperCase()} ${effect[timer].toFixed(1)}s</span>`);
   }
   for (const { definition, hp, maxHp, down, remaining } of state.companions) {
@@ -130,7 +130,7 @@ export function updateTargetUi() {
     if (summary.lastHit) {
       chips.push(`<span class="status-chip">LAST ${summary.lastHit.damage}</span>`);
     } else {
-      chips.push('<span class="status-chip">PRESS 1, 2, 6</span>');
+      chips.push('<span class="status-chip">PRESS 1 OR 2</span>');
     }
     chips.push(...statusChips(selectedTarget));
     setHtml(targetStatus, chips.join(''));

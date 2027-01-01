@@ -124,8 +124,8 @@ export function updateInteractionUi() {
   const hint = isRunActive() ? interactionHint(candidate) : null;
   interaction.classList.toggle('is-hidden', !hint);
   if (hint) setHtml(interaction, hint);
-  // Key E would swap the hero's relic for this one.
-  if (candidate?.kind === 'loot' && verdictOn(candidate.item, state, ITEM_DEFS) === 'ask') findCard.show(candidate.item, state.gear.relic);
+  // Key E would swap what the hero wears there for this one.
+  if (candidate?.kind === 'loot' && verdictOn(candidate.item, state, ITEM_DEFS) === 'ask') findCard.show(candidate.item, state.gear[ITEM_DEFS[candidate.item.itemId].kind]);
   else findCard.hide();
 }
 

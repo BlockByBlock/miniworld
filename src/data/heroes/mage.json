@@ -434,7 +434,7 @@
         },
         {
           "id": "flash_freeze", "name": "Flash Freeze", "icon": "flashFreeze", "row": 1,
-          "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For champions and bosses it is {flashFreeze.big%}.",
+          "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For big ones and bosses it is {flashFreeze.big%}.",
           "levels": [
             { "passives": { "flashFreeze": { "chance": 0.05, "big": 0.12 } } },
             { "passives": { "flashFreeze": { "chance": 0.08, "big": 0.2 } } }
@@ -442,12 +442,12 @@
           "versions": [
             {
               "id": "deep_freeze", "name": "Deep Freeze",
-              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once, for {flashFreeze.freeze.seconds} seconds. For champions and bosses it is {flashFreeze.big%}.",
+              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once, for {flashFreeze.freeze.seconds} seconds. For big ones and bosses it is {flashFreeze.big%}.",
               "levels": [{ "passives": { "flashFreeze": { "freeze": { "seconds": 2, "warden": 2 } } } }]
             },
             {
               "id": "cold_snap", "name": "Cold Snap",
-              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For champions and bosses it is {flashFreeze.big%}. It also fills the cold bars of everyone within {flashFreeze.radius} metres by {flashFreeze.share%}.",
+              "text": "Every time you make an enemy cold, the chance is {flashFreeze.chance%} that they freeze solid at once. For big ones and bosses it is {flashFreeze.big%}. It also fills the cold bars of everyone within {flashFreeze.radius} metres by {flashFreeze.share%}.",
               "levels": [{ "passives": { "flashFreeze": { "radius": 4, "share": 0.5 } } }]
             }
           ]
@@ -769,7 +769,7 @@
           "versions": [
             {
               "id": "time_thief", "name": "Time Thief",
-              "text": "Every enemy within {stolen.radius} metres makes you {stolen.pct%} faster with key 1, up to {stolen.most} of them. A boss counts for {stolen.most}.",
+              "text": "Every enemy within {stolen.radius} metres makes you {stolen.pct%} faster with key 1, up to {stolen.most} of them. A boss counts for {stolen.boss}.",
               "levels": [{ "passives": { "stolen": { "pct": 0.1, "boss": 6 } } }]
             },
             {

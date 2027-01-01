@@ -65,7 +65,7 @@
         "reward": {
           "seconds": 8, "healPct": 0.07, "streak": { "pct": 0.1, "most": 5 },
           "shieldSlam": {
-            "name": "Shield Slam", "short": "Slam", "description": "Rush at an enemy, deal {damage} damage, and stun it.",
+            "name": "Shield Slam", "short": "Slam", "description": "Rush at an enemy, deal {damage} damage, stun it, and break its shield.",
             "damage": 28, "wardenDamage": 30, "breaksShields": true,
             "stun": { "seconds": 1.6, "warden": 1 }
           },

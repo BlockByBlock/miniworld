@@ -2,7 +2,7 @@
 import { playSfx } from '../audio.js';
 import { WHIRL_SECONDS } from '../effects/combat-show.js';
 import { setText, setVariable } from '../ui/dom.js';
-import { needsTarget, SLOT_KEYS } from '../game/heroes.js';
+import { canFill, needsTarget, SLOT_KEYS } from '../game/heroes.js';
 import { formOf, leastForUltimate, ULTIMATE_LEVEL } from '../game/skill-tree.js';
 import { formSlots, slotParts } from './page.js';
 import { MOVE_KEYS, PRACTICE_DISTANCE } from './world.js';
@@ -70,6 +70,7 @@ export function useAction(slot, aimed = aimFor(slot)) {
     if (kit.form && slot === 'extra') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
     // An ultimate is unlocked in any body.
     else if (kit.form && slot !== 'ultimate') setToast('An animal has everything on keys 1 and 2.', 1600);
+    else if (slot !== 'ultimate' && slot !== 'signature' && !canFill(kit.hero, slot)) return;
     else if (slot !== 'ultimate') setToast(`Nothing on key ${kit.keys[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (giantToCome()) {

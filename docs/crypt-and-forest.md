@@ -91,7 +91,7 @@ Nobody speaks in a fight, except Rowan in the hub, who teaches it.
 
 | Place | Lives there | Boss | Champion |
 | --- | --- | --- | --- |
-| The Bell Hub | The Bell Keeper, alone | | |
+| The Bell Hub | The Bell Keeper, alone, and then two groups of five weak husks that the bell wakes | | |
 | All of the crypt | Husks, guards, reavers, shieldbearers, ringers, menders | | |
 | West | Imps that blaze out, fiends with fire lances | The Ashen Tyrant | Slagheart |
 | East | Toads that pounce, spitters | Old Gulper | Greedmaw |
@@ -106,12 +106,13 @@ Nobody speaks in a fight, except Rowan in the hub, who teaches it.
 Rooms pay about 40 experience each, whichever group was drawn. A Standard run reaches
 level 30, and every level gives two points (`pointsPerLevel`): 10 by the first seal, 18 by
 the second, 32 back in the village, 50 after the shore, and 58 at the end. Each of the six
-champions adds one more, and so does the Bell Keeper in the hub.
+champions adds one more, and so does each of the three fights in the hub: the Bell Keeper, and
+the two groups of husks that the bell wakes.
 
 The Bell Keeper is there to teach, before the first real fight. `teaches` in its profile
 makes it worth a skill point. It also drops one draft and its `treasure`, the Rusted Blade,
 which is weaker than any other weapon, so the next one replaces it by itself. It gives no
-experience and no key `5`, and counts for nothing in `findIn()`, so everything after it
+experience and no key `3`, and counts for nothing in `findIn()`, so everything after it
 stays as it was. `nextLesson()` in the shared rules says what the player is shown next, one
 thing at a time: the glowing hero button and skills until a skill is learned, what lies on
 the floor, the weapon slot until the gear screen (`I`) was open, and the draft slot (`Q`)
@@ -147,8 +148,7 @@ on show, so words and numbers cannot disagree.
 
 Every branch is a way to fight, its `style`. Its `moves` are the chain of key 1, in the order
 of `at`, so a skill can put a new move between two others. `src/game/styles.js` runs the
-chain, and `style-berserker.js`, `style-knight.js`, `style-mage.js`,
-`style-beastmaster.js`, and `style-aqua.js` know what the moves do. The branch with the most points leads
+chain, and the other `style-*.js` files beside it know what the moves do. The branch with the most points leads
 (`styleBranch()`), and a hero without one fights with the `style` of the hero. Its nine
 skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the branch
 (`ROW_POINTS`). One that brings an ability on a key cannot stand in the first row, because
@@ -173,7 +173,8 @@ of the hero's own health are worth.
 A branch can have `forms` instead of skills: the animals a hero can turn into, one after the
 other. Each has its `key`, its `cost` in points, `speedPct` (how much faster it runs), `abilities`, `traits` (passives with a name),
 and sometimes a `style`, an `egg` (what every point gives until it hatches), and `lasts` (how
-many seconds of a fight it is there, and how many fights it rests). `learned` holds the name of
+many seconds of fighting there are, how many it takes until all of them are back, and how many
+it rests once they have run out). `learned` holds the name of
 its body once for every point paid. The one `great` form is the body the ultimate of the branch
 gives the hero. What the bodies look like is in `forms` of the hero, with a `stride`: the metres its run covers in a second, so that its feet do not slide. `state.combat.animal` says
 which one the hero is in, and `changeForm()` in `src/game/combat.js` changes it. The abilities of the other bodies
@@ -186,9 +187,9 @@ keeps its own health: `combat.vitality` has how full those are that the hero is 
 in the data says how much comes back after a fight and how long a fallen one rests. An ultimate with
 a `fillPace` fills its bar more slowly than others, which is how a giant body stays rare.
 
-Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 95 for
-the Beastmaster, 130 for the Druid, and 80 for the Mage. A test plays the whole run with every branch first,
-and fails if somebody falls or if the slowest takes 1.75 times as long as the fastest.
+Vitality is part of the choice of hero: 180 for the Berserker, 135 for the Knight, 108 for
+the Beastmaster, 130 for the Druid, and 90 for the Mage. `tests/full/hero-balance.test.mjs` plays the whole run
+with every branch first, and guards what each is good at and how often it may lose.
 
 ## Adding things
 

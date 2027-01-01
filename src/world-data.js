@@ -334,6 +334,9 @@ function validateBonus(path, item, actions, errors) {
   for (const field of ['min', 'max', ...needs]) validatePositiveNumber(`${path}.${field}`, item[field], errors);
   if (!(min < max)) errors.add(`${path}.max`, 'must be more than min');
   if (TAKES_AWAY.includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
+  // Nobody freezes more often than always, or gets back more than all of their vitality.
+  if (['chill', 'feed'].includes(effect) && !(max <= 1)) errors.add(`${path}.max`, 'must be no more than 1');
+  if (needs.includes('above') && !(item.above < 1)) errors.add(`${path}.above`, 'must be less than 1, because nobody survives such a blow');
   if (needs.includes('every') && !(Number.isInteger(item.every) && item.every >= 2)) errors.add(`${path}.every`, 'expected a whole number of at least 2');
   if (needs.includes('every') && !String(description).includes('{every')) errors.add(`${path}.description`, 'expected {every} in it');
   // The player has to be able to read what it does.
@@ -546,6 +549,8 @@ function validateGuide(guide, bellRoomId, roomsById, assets, errors) {
   for (const field of ['name', 'role']) if (!isText(guide[field])) errors.add(`guide.${field}`, 'expected a non-empty string');
   if (!hasOwn(assets, guide.assetKey)) errors.add('guide.assetKey', `unknown asset ${guide.assetKey}`);
   validatePositiveNumber('guide.height', guide.height, errors);
+  for (const field of Object.keys(guide)) if (!['name', 'role', 'assetKey', 'height', 'spots', 'lines'].includes(field)) errors.add(`guide.${field}`, 'unknown field');
+  for (const name of Object.keys(guide.spots ?? {})) if (!GUIDE_SPOTS.includes(name)) errors.add(`guide.spots.${name}`, 'nobody ever stands there');
   const lines = isRecord(guide.lines) ? guide.lines : {};
   for (const id of GUIDE_LINES) if (!isText(lines[id])) errors.add(`guide.lines.${id}`, 'expected a non-empty string');
   for (const id of Object.keys(lines)) if (!GUIDE_LINES.includes(id)) errors.add(`guide.lines.${id}`, 'nobody ever says this');

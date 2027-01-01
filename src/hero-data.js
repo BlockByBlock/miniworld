@@ -758,6 +758,12 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     let complete = true;
     for (const branch of hero.tree) {
       checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      // What a good parry earns takes the place of what was on key 2.
+      const { instead, reward } = branch.style;
+      if (Boolean(instead) !== Boolean(reward)) {
+        errors.add(`${path}.tree.${branch.name}.style`, 'needs both a reward and something instead of key 2, or neither');
+        complete = false;
+      }
       if (!CHALLENGES.includes(branch.challenge)) errors.add(`${path}.tree.${branch.name}.challenge`, `expected ${CHALLENGES.join(', ')}`);
       if ((branch.forms || branch.great) && !(branch.forms?.length > 0 && branch.great)) {
         errors.add(`${path}.tree.${branch.name}.forms`, 'needs at least one form, and a great one');
@@ -826,6 +832,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const slot of ABILITY_SLOTS) {
         const open = (kit.form || !Object.hasOwn(hero.abilities, slot)) && kit.abilities[slot] === undefined;
         if (!open) checkAbility(`${kitPath}.${slot}`, kit.abilities[slot], errors);
+        if (/[{}]/.test(kit.abilities[slot]?.description ?? '')) errors.add(`${kitPath}.${slot}.description`, `has a number it cannot find: ${kit.abilities[slot].description}`);
       }
       for (const trait of kit.form?.traits ?? []) if (/[{}]/.test(traitText(trait))) errors.add(kitPath, `has a number it cannot find: ${trait.text}`);
       checkFields(`${kitPath}.passives`, kit.passives, PASSIVE_FIELDS, [], errors);
@@ -841,7 +848,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       for (const id of ['shieldSlam', 'spellBreaker']) if (kit.loaned[id]) checkAbility(`${kitPath}.${id}`, kit.loaned[id], errors);
       if (![...kit.form ? kit.chain : [], kit.loaned.spellBreaker ?? kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
-      const { reinforcement, secondSelf, treeHelp } = kit.passives;
+      const { reinforcement, secondSelf, snowQueen, treeHelp } = kit.passives;
+      if (snowQueen && snowQueen.chance > snowQueen.most) errors.add(`${kitPath}.passives.snowQueen`, 'has to be likeliest when nearly dead');
+      for (const [name, visit] of Object.entries({ reinforcement, snowQueen })) if (visit && visit.seconds >= visit.wait) errors.add(`${kitPath}.passives.${name}`, 'has to go before the next one comes');
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');
       if (secondSelf && kit.companions[secondSelf.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.secondSelf`, 'has to call a decoy');
       if (treeHelp && kit.companions[treeHelp.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.treeHelp`, 'has to call a decoy');

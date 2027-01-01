@@ -111,7 +111,7 @@
   "wardenRelic": {
     "name": "Warden Relic", "kind": "relic", "rarity": "epic", "color": "#c49ae6",
     "description": "All damage +{value%}.",
-    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3", "skill4"], "min": 0.08, "max": 0.13
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "extra", "skill1", "skill2", "skill3", "skill4"], "min": 0.08, "max": 0.13
   },
   "barnacleShell": {
     "name": "Old Barnacle's Shell", "kind": "relic", "rarity": "legendary", "color": "#ff9a7a",
@@ -131,6 +131,6 @@
   "fathomPearl": {
     "name": "Fathom's Pearl", "kind": "relic", "rarity": "legendary", "color": "#7ab4ff",
     "description": "All damage +{value%}.",
-    "effect": "damage", "slots": ["attack", "interrupt", "signature", "skill1", "skill2", "skill3", "skill4"], "min": 0.13, "max": 0.19
+    "effect": "damage", "slots": ["attack", "interrupt", "signature", "extra", "skill1", "skill2", "skill3", "skill4"], "min": 0.13, "max": 0.19
   }
 }

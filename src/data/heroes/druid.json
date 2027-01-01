@@ -68,7 +68,7 @@
     "extra": {
       "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
       "at": "hero",
-      "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
+      "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second, and every enemy is slowed and takes {damage/s} damage. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
       "damage": 5, "wardenDamage": 4, "healPct": 0.027, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
       "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
       "clipSpeed": 2.4, "sound": "grove"

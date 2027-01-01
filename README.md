@@ -159,7 +159,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in
-every second row is a new ability on a key of its own. Each skill has three levels, for 1,
+every second row is a new ability on a key of its own, and Frost has another in the third. Each skill has three levels, for 1,
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
 A skill that only fits another way to fight sleeps until its branch leads, and its panel
@@ -178,7 +178,7 @@ two or three rooms, and stays full until you need it. It kills ordinary enemies,
 health of big ones, and a fifth of a boss's.
 
 Enemies attack whoever is closest, so the Beastmaster's beasts can hold them; a fallen
-beast returns when it is called with `5` or when the room is clear.
+beast returns when it is called with `3` or when the room is clear.
 
 Press `Esc` or click empty ground to let go of a target you clicked. Using `2` during a glowing enemy ground
 cast interrupts it; a Duelist parries it, just before it lands. Press `E`, or click on a chest, to open gates
@@ -191,10 +191,10 @@ You wear one weapon, one armour, and one relic, and there is no backpack. The la
 of every room drops one piece. Each has a single bonus with a number of its own, which
 grows the deeper you go, and bosses and champions leave the best. Your first three finds
 are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
-yours; a weaker one stays on the floor. Relics are your choice, because six of them
-change what an ability does: a card compares the one on the floor with yours, `E` swaps
+yours; a weaker one stays on the floor. Relics are your choice, because most of them
+do something that no other piece does: a card compares the one on the floor with yours, `E` swaps
 them, and the old one stays where you stand. Drafts restore 35% of your vitality, and of your beasts'. You carry up to
-six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
+twenty, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
 while the game waits. Point the mouse at an item on the floor to see what it does.
 **Put down** on that screen lays what you wear at your feet, where it stays until you
 press `E` for it.

@@ -35,7 +35,6 @@ export function createPowerMeter(root) {
     const count = Math.max(1, meter.steps);
     cells.forEach((cell, index) => {
       const filled = Math.min(1, Math.max(0, meter.share * count - index));
-      cell.classList.toggle('is-on', filled > 0.01);
       setShare(cell.firstChild, filled);
     });
     setVariable(root, '--share', meter.share.toFixed(3));

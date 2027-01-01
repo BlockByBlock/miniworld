@@ -58,6 +58,9 @@ export function keysOf(hero, learned) {
   return { ...SLOT_KEYS, ...Object.fromEntries(free.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
 }
 
+// Whether this hero can ever learn something for it.
+export const canFill = (hero, slot) => hero.tree.some(({ skills }) => skills.some((skill) => newSlotOf(skill) === slot));
+
 // The learned slots from the first free key to the last.
 export const learnedInTurn = (keys) => [...LEARNED_SLOTS].sort((first, second) => keys[first] - keys[second]);
 

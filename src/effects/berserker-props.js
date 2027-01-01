@@ -164,7 +164,7 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
       const { line } = boulder;
       if (!line) continue;
       boulder.age += delta;
-      const along = boulder.age / boulder.seconds;
+      const along = boulder.seconds > 0 ? boulder.age / boulder.seconds : 1;
       // It shatters there.
       if (along >= 1) {
         boulder.line = null;

@@ -173,7 +173,7 @@
 .power-meter[data-meter='force'],
 .power-meter[data-meter='aim'],
 .power-meter[data-meter='memory'] {
-  grid-template-columns: 58px minmax(0, 1fr) auto;
+  grid-template-columns: 58px minmax(0, 1fr);
   align-items: center;
   column-gap: 12px;
 }

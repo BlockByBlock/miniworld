@@ -1,7 +1,7 @@
 // The hero: who they are, what they have learned, how they look, and the hero screen.
 import { playSfx } from '../audio.js';
 import { setLabel } from '../ui/dom.js';
-import { learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
+import { canFill, learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
 import {
   canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, leastForUltimate,
   openUltimates, pointsLeft as pointsLeftFor, progressFrom, progressOf, skillLevel, ULTIMATE_LEVEL, ultimateBlock,
@@ -128,8 +128,10 @@ function syncLearnedKeys() {
     slot.dataset.key = key;
     slot.querySelector('kbd').textContent = key;
   }
-  // Only a Mage with key skills from all three branches ever has an eighth key.
-  const last = learnedInTurn(kit.keys).some((name) => kit.keys[name] === '8' && kit.abilities[name]) ? 8 : 7;
+  // The animals of a Druid are on the keys up to 7. Only a Mage with key skills from all three
+  // branches ever has an eighth one.
+  const last = kit.hero.forms ? 7 : Math.max(...learnedInTurn(kit.keys)
+    .filter((name) => canFill(kit.hero, name) && (kit.keys[name] !== '8' || kit.abilities[name])).map((name) => Number(kit.keys[name])));
   castKeys.textContent = `1–${last}, R`;
 }
 

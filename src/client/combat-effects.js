@@ -107,10 +107,10 @@ export const combat = createCombat({
 
 const isDecoy = ({ definition }) => definition.role === 'decoy';
 // What is left of one that only draws the blows: straw flies, a tree withers, and somebody
-// from the past fades away.
-function comesApart({ kind, actor: { root }, definition }, { quiet = false } = {}) {
+// from the past fades away, who is the only one a Mage ever has.
+function comesApart({ actor: { root }, definition }, { quiet = false } = {}) {
   if (definition.role !== 'decoy') return;
-  const isSelf = kind === kit.passives.secondSelf?.kind;
+  const isSelf = kit.heroId === 'mage';
   if (definition.grows) spellShow.treeWithered(root.position);
   else if (isSelf) spellShow.selfFaded(root.position);
   else spellShow.strawFlew(root.position);

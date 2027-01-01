@@ -295,6 +295,28 @@ test('Put down on the gear screen lays a relic on the floor, so another one can 
   });
 });
 
+test('a weapon on the floor is weighed against the weapon, not against the relic', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    const give = async (itemId, value) => {
+      await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+      await game.frames(12);
+    };
+    await give('emberCharm', 0.16);
+    await give('thornGlaive', 0.3);
+    await page.keyboard.press('i');
+    await page.locator('#gear-screen [data-put-down="weapon"]').click();
+    await page.keyboard.press('i');
+    await game.frames(30);
+    assert.match(await page.locator('#interaction').textContent(), /E to pick up Thorn Glaive/);
+    const card = await page.locator('#find-card').textContent();
+    assert.match(card, /YOU WEAR.*none.*ON THE FLOOR.*Thorn Glaive/s);
+    assert.doesNotMatch(card, /Ember Charm/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
 test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
