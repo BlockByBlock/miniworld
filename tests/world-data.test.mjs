@@ -467,6 +467,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[1].style.shield.fills = 50; }, /style\.shield: has an invalid value/],
     [({ roster }) => { delete roster.knight.tree[1].skills.find(({ id }) => id === 'iron_giant').levels[0].abilities.skill2.slams.radius; }, /giantSlam\.radius.*required/],
     [({ roster }) => { roster.berserker.tree[2].style.tremor = { holds: 4 }; }, /style\.tremor: has an invalid value/],
+    [({ roster }) => { roster.berserker.tree[2].skills.find(({ id }) => id === 'second_jump').levels[0].style.landed = { armorPct: 2, seconds: 1 }; }, /style\.landed: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[2].style.moves.jump.aftershock.pct = 2; }, /aftershock/],
     [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
     [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],

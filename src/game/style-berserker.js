@@ -42,6 +42,8 @@ export const createBerserkerState = () => ({
   tremor: 0,
   tremorFor: 0,
   landedWith: 0,
+  // Seconds left in which a landing keeps some of every blow away.
+  landedTimer: 0,
   bashCount: 0,
   // No jump yet since the last fight.
   isFresh: true,
@@ -344,7 +346,12 @@ export function createBerserkerStyles({
   }
 
   // A stomping rock takes less of every blow, and so do some who are out of their mind.
-  const armorPct = () => Math.max((getKit().style.rock?.pct ?? 0) * now().tremor, now().mad?.armorPct ?? 0);
+  // What a landing keeps away comes on top, because the jump has just spent the Tremor.
+  function armorPct() {
+    const { rock, landed } = getKit().style;
+    const shaking = Math.max((rock?.pct ?? 0) * now().tremor, now().mad?.armorPct ?? 0);
+    return 1 - (1 - shaking) * (1 - (now().landedTimer > 0 ? landed?.armorPct ?? 0 : 0));
+  }
 
   // Whoever hits a hero while the ground shakes hurts themselves.
   const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().tremor;
@@ -360,6 +367,7 @@ export function createBerserkerStyles({
     const full = tremor >= MOST_TREMOR ? style.full : null;
     const first = combat.isFresh ? style.start?.firstTimes ?? 1 : 1;
     combat.isFresh = false;
+    combat.landedTimer = style.landed?.seconds ?? 0;
     const radius = (ability.radius + tremor * ability.perStep.radius) * (1 + (style.wider ?? 0));
     const scale = (1 + tremor * ability.perStep.pct) * (full?.times ?? 1) * first;
     const spot = heroSpot();
@@ -447,6 +455,7 @@ export function createBerserkerStyles({
   };
 
   function tick(delta) {
+    now().landedTimer = Math.max(0, now().landedTimer - delta);
     tickMadness(delta);
     tickStorm(delta);
     tidyUp(delta);
@@ -466,6 +475,7 @@ export function createBerserkerStyles({
     if (combat.storm && abilities.skill2?.kind !== 'axeStorm') combat.storm = null;
     if (abilities.skill2?.kind !== 'axeStorm' && !chain.some(({ kind }) => kind === 'throw')) dropAxes();
     if (!chain.some(({ kind }) => kind === 'jump')) combat.tremor = 0;
+    if (!style.landed) combat.landedTimer = 0;
     if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Devour');
     // In the middle of a fight nobody gets a second head start.
     if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
