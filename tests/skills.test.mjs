@@ -7,6 +7,7 @@ import { isActive } from '../src/game/companions.js';
 import { learnedInTurn } from '../src/game/heroes.js';
 import { learnBlock, normalizeLearned } from '../src/game/skill-tree.js';
 import { MOST_AXES, MOST_TREMOR } from '../src/game/style-berserker.js';
+import { PARRY_USES } from '../src/game/style-knight.js';
 import { CHAIN_SECONDS } from '../src/game/styles.js';
 import {
   arena, foe, heroes, lost, upTo,
@@ -538,7 +539,7 @@ test('Knight, Duelist: a perfect blow is worth several others, and three stabs c
   assert.equal(lost(row[1]), 3 * moveOf(stabs, 'slash').damage);
 });
 
-test('Knight, Duelist: some hits do nothing, and the answer is perfect', () => {
+test('Knight, Duelist: luck turns some hits aside, and earns nothing', () => {
   const attacker = tank(0, 2);
   const guard = arena(knight('parry'), [attacker]);
   const { chance, damage } = guard.kit.passives.parry;
@@ -555,23 +556,203 @@ test('Knight, Duelist: some hits do nothing, and the answer is perfect', () => {
   while (stunned.count('parried') === 0) stunned.combat.hurt('hero', 1, { attacker });
   assert.ok(attacker.stunTimer > 0);
 
-  const target = tank(0, 2);
-  const answer = arena(knight(...three('parry', 'every_other_hit'), ...three('riposte', 'second_breath')), [target]);
-  assert.equal(answer.combat.abilityFor('attack').id, 'stab');
-  answer.state.playerHp = 40;
-  while (answer.count('parried') === 0) answer.combat.hurt('hero', 1, { attacker: null });
-  assert.ok(answer.state.playerHp > 40, 'a deep breath');
-  assert.equal(answer.combat.abilityFor('attack').id, 'perfect');
-  about(press(answer, target), moveOf(answer, 'perfect').damage * (1 + answer.kit.passives.answer.harderPct));
-  assert.equal(answer.combat.abilityFor('attack').id, 'stab', 'and the chain goes on where it was');
+  // Without the skill there is still a little luck, and none of it is worth a reward.
+  const plain = arena(knight('three_stabs'), [attacker]);
+  const { luck } = plain.kit.style;
+  for (let blow = 0; blow < 100; blow += 1) {
+    plain.state.playerHp = plain.state.playerMaxHp;
+    plain.combat.hurt('hero', 10, { attacker });
+  }
+  near(plain.count('parried'), 100 * luck);
+  assert.ok(plain.events.filter(({ type }) => type === 'parried').every(({ isTimed }) => !isTimed));
+  assert.equal(plain.state.combat.reward, 0);
+});
 
-  // What the hero has set out on stays the same move, whatever happens on the way.
-  answer.combat.begin('attack');
-  answer.combat.hurt('hero', 1);
-  answer.combat.hurt('hero', 1);
-  answer.combat.release('attack', target);
-  assert.deepEqual(movesOf(answer), ['perfect', 'stab']);
-  assert.equal(answer.combat.abilityFor('attack').id, 'perfect');
+// A Duelist who has just parried a blow in time.
+function parriedInTime(choice, foes) {
+  const fight = arena(choice, foes);
+  assert.equal(fight.use('interrupt'), 'used');
+  fight.combat.hurt('hero', 10, { attacker: foes[0] });
+  return fight;
+}
+const casting = (fields = {}) => ({ kind: 'cast', remaining: 5, interruptible: true, ...fields });
+
+test('Knight, Duelist: for as long as the sword is up, nothing lands and key 1 waits', () => {
+  const target = tank(0, 2);
+  const fight = arena(knight('three_stabs'), [target]);
+  const { seconds, cooldown } = fight.kit.abilities.interrupt;
+  assert.equal(fight.use('interrupt'), 'used');
+  assert.equal(fight.combat.blockReason('attack', target), 'parrying');
+  fight.pass(seconds - 0.05);
+  fight.combat.hurt('hero', 10, { attacker: target });
+  assert.deepEqual([fight.state.playerHp, fight.count('hero-hit')], [fight.state.playerMaxHp, 0]);
+  assert.equal(fight.combat.blockReason('attack', target), null, 'a good parry frees key 1 at once');
+
+  const late = arena(knight('three_stabs'), [target]);
+  late.use('interrupt');
+  late.pass(seconds + 0.05);
+  assert.equal(late.combat.blockReason('attack', target), null, 'the sword is down');
+  // The first blow that luck does not turn aside.
+  while (late.count('hero-hit') === 0) late.combat.hurt('hero', 1, { attacker: target });
+  assert.equal(late.state.combat.reward, 0);
+  assert.equal(late.combat.blockReason('interrupt'), 'cooldown');
+  late.pass(cooldown - seconds);
+  assert.equal(late.combat.blockReason('interrupt'), null);
+});
+
+test('Knight, Duelist: nothing makes a parry ready sooner', () => {
+  const plain = arena(knight('three_stabs'), []);
+  const geared = arena(knight('three_stabs'), [], {}, { gear: { relic: { itemId: 'frostRune', value: 30 } } });
+  assert.equal(geared.combat.cooldownFor('interrupt'), plain.kit.abilities.interrupt.cooldown);
+});
+
+const nextMove = ({ combat }) => combat.abilityFor('attack').id;
+
+test('Knight, Duelist: F goes around what a good parry is used for, and it stays picked', () => {
+  const target = tank(0, 2);
+  const fight = arena(knight('three_stabs'), [target]);
+  const { combat } = fight.state;
+  assert.equal(combat.picked, 'perfect');
+  const around = PARRY_USES.map(() => {
+    assert.equal(fight.combat.pickUse(), true);
+    return combat.picked;
+  });
+  assert.deepEqual(around, ['spellBreaker', 'shieldSlam', 'perfect']);
+  // Also with the sword up, and by name.
+  fight.use('interrupt');
+  assert.equal(fight.combat.pickUse('shieldSlam'), true);
+  fight.combat.hurt('hero', 10, { attacker: target });
+  press(fight, target);
+  assert.deepEqual([combat.picked, combat.reward], ['shieldSlam', 0]);
+  assert.equal(fight.combat.pickUse('haircut'), false);
+  assert.equal(combat.picked, 'shieldSlam');
+  assert.equal(arena(knight('thick_plates'), []).combat.pickUse(), false, 'nobody else has anything to pick');
+});
+
+test('Knight, Duelist: a good parry is worth a Perfect Blow right away', () => {
+  const target = tank(0, 2);
+  const fight = parriedInTime(knight('parry'), [target]);
+  assert.equal(nextMove(fight), 'perfect');
+  const { damage } = moveOf(fight, 'perfect');
+  const before = lost(target);
+  press(fight, target);
+  assert.equal(lost(target) - before, damage);
+  assert.deepEqual([fight.state.combat.reward, fight.state.combat.step, nextMove(fight)], [0, 0, 'stab'], 'once, and the chain goes on where it was');
+
+  // When the next blow is a perfect one anyway, the reward waits for the one after it.
+  const show = parriedInTime(upTo('knight', 'encore'), [target]);
+  show.state.combat.extra = { harderPct: 0.5 };
+  const extra = lost(target);
+  press(show, target);
+  about(lost(target) - extra, moveOf(show, 'perfect').damage * 1.5);
+  assert.ok(show.state.combat.reward > 0);
+  press(show, target);
+  assert.deepEqual([movesOf(show).slice(-2), show.state.combat.reward], [['perfect', 'perfect'], 0]);
+});
+
+test('Knight, Duelist: or a Spell Breaker, for whoever casts', () => {
+  const caster = tank(0, 7, { pendingEnemyAttack: casting() });
+  const near2 = tank(0, 2);
+  const fight = parriedInTime(knight('three_stabs'), [near2, caster]);
+  fight.combat.pickUse('spellBreaker');
+  const { id, range } = fight.combat.abilityFor('attack');
+  assert.ok(id === 'spellBreaker' && range >= 7);
+  assert.equal(fight.combat.canBreak(), true);
+  assert.equal(fight.combat.meantTarget('attack', near2), caster, 'whoever else was meant');
+  press(fight, caster);
+  assert.equal(caster.pendingEnemyAttack, null);
+  assert.equal(fight.count('interrupted'), 1);
+  assert.ok(caster.stunTimer > 0);
+  for (const use of PARRY_USES) {
+    fight.combat.pickUse(use);
+    assert.equal(nextMove(fight), 'stab', 'the other two are gone as well');
+  }
+});
+
+test('Knight, Duelist: or a Shield Slam, which breaks a shield and no spell', () => {
+  const target = tank(0, 2, { pendingEnemyAttack: casting(), shield: 500 });
+  const fight = parriedInTime(knight('three_stabs'), [target]);
+  fight.combat.pickUse('shieldSlam');
+  press(fight, target);
+  assert.deepEqual(movesOf(fight).slice(-1), ['shieldSlam']);
+  assert.equal(target.shield, 0);
+  assert.ok(target.stunTimer > 0);
+  assert.equal(fight.count('interrupted'), 0);
+  assert.deepEqual([fight.state.combat.reward, fight.state.combat.step], [0, 0]);
+});
+
+test('Knight, Duelist: without a good parry or a spell, or too late, key 1 is an ordinary blow', () => {
+  const target = tank(0, 2);
+  const picking = (fight, use) => {
+    fight.combat.pickUse(use);
+    return nextMove(fight);
+  };
+  const poor = arena(knight('three_stabs'), [target]);
+  assert.deepEqual(PARRY_USES.map((use) => picking(poor, use)), ['stab', 'stab', 'stab']);
+
+  const fight = parriedInTime(knight('three_stabs'), [target]);
+  assert.equal(picking(fight, 'spellBreaker'), 'stab', 'nobody casts');
+  press(fight, target);
+  assert.ok(fight.state.combat.reward > 0, 'and the reward stays');
+  const { seconds } = fight.kit.style.reward;
+  assert.equal(seconds, 8);
+  fight.pass(seconds / 2);
+  fight.use('interrupt');
+  fight.combat.hurt('hero', 10, { attacker: target });
+  assert.equal(fight.state.combat.reward, seconds, 'another good parry only starts the time again');
+  fight.pass(seconds - 0.1);
+  assert.equal(picking(fight, 'shieldSlam'), 'shieldSlam');
+  fight.pass(0.2);
+  assert.equal(nextMove(fight), 'stab', 'and the chain has started over');
+});
+
+test('Knight, Duelist: spells can be parried, and only what a boss marks gets half through', () => {
+  const boss = tank(0, 2, { boss: true });
+  const spell = { isMark: true, isSpell: true };
+  const after = (info) => {
+    const fight = arena(knight('three_stabs'), [boss]);
+    fight.use('interrupt');
+    fight.combat.hurt('hero', 20, info);
+    assert.ok(fight.state.combat.reward > 0, 'a good parry either way');
+    return fight.state.playerMaxHp - fight.state.playerHp;
+  };
+  const { bossSpellPct } = arena(knight('three_stabs'), []).kit.abilities.interrupt;
+  assert.equal(after({ ...spell, attacker: tank(0, 6) }), 0);
+  assert.equal(after({ attacker: boss }), 0, 'an ordinary swing of a boss');
+  assert.equal(after({ ...spell, attacker: boss, isBossTelegraph: true }), 20 * bossSpellPct);
+});
+
+test('Knight, Duelist: a Perfect Blow stops neither a spell nor a swing', () => {
+  for (const attack of [casting(), { kind: 'melee', remaining: 5, victim: 'hero' }]) {
+    const target = tank(0, 2, { pendingEnemyAttack: attack });
+    const fight = arena(knight('parry'), [target]);
+    for (let round = 0; round < 5; round += 1) swing(fight, target, 3);
+    assert.equal(target.pendingEnemyAttack, attack);
+  }
+});
+
+test('Knight: Riposte makes what a parry earns better, and the Shield Bash of the other two', () => {
+  for (const use of PARRY_USES) {
+    const target = tank(0, 2, { pendingEnemyAttack: casting() });
+    const fight = parriedInTime(upTo('knight', 'riposte.second_breath'), [target]);
+    const { times, healPct } = fight.kit.passives.answer;
+    fight.state.playerHp = 40;
+    fight.combat.pickUse(use);
+    const before = lost(target);
+    press(fight, target);
+    about(lost(target) - before, fight.kit.loaned[use].damage * times, use);
+    assert.equal(fight.state.playerHp, 40 + Math.round(fight.state.playerMaxHp * healPct), use);
+  }
+
+  for (const style of ['thick_plates', 'blinding']) {
+    const other = tank(0, 2, { pendingEnemyAttack: casting() });
+    const bash = arena(besides('knight', style, 'riposte'), [other], { playerHp: 40 });
+    assert.deepEqual([bash.kit.abilities.interrupt.name, bash.kit.loaned.shieldSlam], ['Shield Bash', undefined]);
+    bash.use('interrupt', other);
+    about(lost(other), bash.kit.abilities.interrupt.damage * bash.kit.passives.answer.times);
+    assert.ok(bash.state.playerHp > 40);
+    assert.equal(other.pendingEnemyAttack, null);
+  }
 });
 
 test('Knight, Duelist: a duel gets worse with every blow, and may go on with the next one', () => {

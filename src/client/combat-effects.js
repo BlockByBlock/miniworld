@@ -426,6 +426,12 @@ const COMBAT_EFFECTS = {
     playSfx('hop-back');
   },
 
+  // Whoever has parried in time can strike at once.
+  parried(details) {
+    if (details.isTimed && !player.pendingAction) Object.assign(player, { attackLock: 0, attackCooldown: 0 });
+    combatShow?.parried(details);
+  },
+
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
     if (isDecoy(companion) && companion.hp > 0) spellShow.strawFlew(companion.actor.root.position);

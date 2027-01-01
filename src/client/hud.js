@@ -18,6 +18,7 @@ import { heroProgress, player } from './hero.js';
 import { isTargetableDummy, isTargetableEnemy, selectedTarget } from './targeting.js';
 import { combat } from './combat-effects.js';
 import { aimFor } from './actions.js';
+import { updateParryPicks } from './parry-picks.js';
 
 // What the human has left, also while they are an animal.
 export const humanHp = () => (state.combat.animal ? Math.max(1, Math.round(combat.vitalityOf(null) * kit.humanMaxHp)) : state.playerHp);
@@ -150,11 +151,11 @@ export function updateTargetUi() {
   setShare(targetFill, target.hp / target.maxHp);
   const statuses = [];
   if (target.phase > 0) statuses.push(`<span class="status-chip is-danger">PHASE ${'I'.repeat(target.phase + 1)}</span>`);
-  if (target.shield > 0) statuses.push(`<span class="status-chip is-interruptible">SHIELD · BREAK IT WITH [${breaker()}]</span>`);
+  if (target.shield > 0) statuses.push(`<span class="status-chip is-interruptible">${kit.loaned.shieldSlam ? 'SHIELD · SHIELD SLAM' : `SHIELD · BREAK IT WITH [${breaker({ isShield: true })}]`}</span>`);
   statuses.push(...statusChips(target));
   if (target.pendingEnemyAttack?.label) {
     if (isInterruptibleAttack(target.pendingEnemyAttack)) {
-      statuses.push(`<span class="status-chip is-interruptible">INTERRUPT [${breaker()}] · ${target.pendingEnemyAttack.label}</span>`);
+      statuses.push(`<span class="status-chip is-interruptible">${kit.loaned.spellBreaker ? 'SPELL BREAKER' : `INTERRUPT [${breaker()}]`} · ${target.pendingEnemyAttack.label}</span>`);
     } else {
       statuses.push(`<span class="status-chip is-danger">${target.pendingEnemyAttack.label}</span>`);
     }
@@ -162,8 +163,17 @@ export function updateTargetUi() {
   setHtml(targetStatus, statuses.join(''));
 }
 
-// What stops a spell: key 2, or for most animals the last move of key 1.
-export const breaker = () => (kit.abilities.interrupt?.interrupts ? '2' : kit.chain?.find(({ interrupts }) => interrupts)?.name ?? '2');
+// What stops a spell: key 2, or for most animals the last move of key 1. A Duelist
+// breaks a spell, or a shield at once, with what a good parry earns.
+export const breaker = ({ isShield = false } = {}) => (kit.loaned.spellBreaker ? isShield ? 'Shield Slam' : 'Spell Breaker' : kit.abilities.interrupt?.interrupts ? '2' : kit.chain?.find(({ interrupts }) => interrupts)?.name ?? '2');
+
+// What is said to everybody, for whoever has something else on key 2.
+const BREAKS_A_CAST = /break (.*cast.*) with key 2/;
+export function sayBreaker(text) {
+  if (!kit.loaned.shieldSlam) return text;
+  return BREAKS_A_CAST.test(text) ? text.replace(BREAKS_A_CAST, 'parry $1 with key 2')
+    : text.replaceAll('Key 2', 'A Shield Slam').replaceAll('key 2', 'a Shield Slam');
+}
 
 const ACTION_HINTS = {
   locked: ' Clear a room in a wing to earn it.',
@@ -171,6 +181,7 @@ const ACTION_HINTS = {
   'out-of-range': ' Walks up to the enemy first.',
   'hp-full': ' Vitality is already full.',
   'nobody-here': ' There is no enemy here.',
+  parrying: ' Your sword is up.',
 };
 
 // The ultimate waits for its bar, not for a clock.
@@ -192,10 +203,10 @@ let shownStep = 0;
 let chainIcons = [];
 
 export function buildChain(slot) {
-  const { chain, loaned: { perfect, pierce, shred, giantSlam } } = kit;
+  const { chain, loaned: { shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam } } = kit;
   shownMove = null;
   // These may come in between, whether they are among the others or not.
-  chainIcons = [...chain, ...[perfect, pierce, shred, giantSlam].filter((move) => move && !chain.includes(move))];
+  chainIcons = [...chain, ...[shieldSlam, spellBreaker, perfect, pierce, shred, giantSlam].filter((move) => move && !chain.includes(move))];
   // A Bastion's moves follow the shield and a Sniper's the weak spot, and the bar says it all.
   movePips.replaceChildren(...(kit.style.shield || kit.style.aim ? [] : chain).map(() => document.createElement('i')));
   slot.querySelector('.ability-icon').innerHTML = chainIcons.map(({ icon }) => ABILITY_ICONS[icon]).join('');
@@ -218,6 +229,7 @@ function showMove(slot, ability) {
 }
 
 export function updateActionUi() {
+  updateParryPicks();
   const inTown = state.mode === 'town';
   for (const slot of abilitySlots) {
     const action = slot.dataset.ability;
@@ -239,13 +251,14 @@ export function updateActionUi() {
     slot.classList.toggle('is-locked', locked);
     slot.classList.toggle('is-unusable', townOnly || !['cooldown', 'out-of-range', null].includes(reason));
     slot.classList.toggle('is-casting', player?.pendingAction === action);
-    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0))
+    slot.classList.toggle('is-empowered', (action === 'attack' && (state.combat.frenzy > 0 || state.combat.crowd > 1 || state.combat.prey !== null || state.combat.crit > 0 || state.combat.reward > 0))
+      || (action === 'interrupt' && state.combat.swordUp > 0)
       || (action === 'extra' && state.combat.lifesteal > 0));
     setVariable(slot, '--cd-fill', `${cdFill.toFixed(1)}%`);
     const { count, state: label } = slotParts.get(slot);
     setText(count, remaining > 0 ? remaining.toFixed(1) : '');
     // How often the claws have gone in, because every time makes them faster.
-    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
+    setText(label, action === state.combat.rampage?.slot ? 'STOP' : action === 'interrupt' && state.combat.swordUp > 0 ? 'UP' : action === 'attack' && state.combat.crit > 0 ? `CRIT ×${state.combat.crit}` : action === 'attack' && state.combat.prey ? `×${state.combat.prey.shreds + 1}` : locked ? 'LOCKED' : remaining > 0 ? `${remaining.toFixed(1)}s` : 'READY');
     const hint = townOnly ? ' Available inside the crypt.' : ACTION_HINTS[reason] ?? '';
     setLabel(slot, `${ability.name}. Press ${slot.dataset.key}.${hint}`);
   }

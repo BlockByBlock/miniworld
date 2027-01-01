@@ -140,8 +140,8 @@ test('a skill that improves another one waits for it', () => {
   const lastRow = [...pathTo(knight, 'radiance'), 'consecrate'].filter((entry) => entry !== 'judgement');
   assert.equal(block(lastRow, 99, 'verdict', knight), 'needs-skill');
   assert.equal(block([...lastRow, 'judgement'], 99, 'verdict', knight), null);
-  const path = pathTo(knight, 'riposte');
-  assert.ok(path.indexOf('parry') >= 0 && path.indexOf('parry') < path.indexOf('riposte'), 'the way to it leads past the other');
+  const path = pathTo(knight, 'verdict');
+  assert.ok(path.indexOf('judgement') >= 0 && path.indexOf('judgement') < path.indexOf('verdict'), 'the way to it leads past the other');
 });
 
 test('taking one level back takes whatever needed it, and nothing else', () => {

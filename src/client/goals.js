@@ -9,6 +9,7 @@ import { isOpened } from './zones.js';
 import { guardiansInBranch } from './targeting.js';
 import { isAtBell, lesson } from './gear.js';
 import { livingIn } from './places.js';
+import { sayBreaker } from './hud.js';
 
 // Objective ladder, first match wins. Each row is the full rule for one
 // stage of the delve; adding a stage is a row, not another else-if.
@@ -88,7 +89,7 @@ const CRYPT_LADDER = [
   {
     when: () => livingIn('wardenKeep') > 0,
     title: 'Defeat the Crypt Warden',
-    detail: () => 'Step out of the marks on the floor, and break its casts with key 2.',
+    detail: () => sayBreaker('Step out of the marks on the floor, and break its casts with key 2.'),
   },
   {
     when: () => !isOpened('warden-spoils'),

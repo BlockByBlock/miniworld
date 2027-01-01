@@ -92,6 +92,7 @@ export const diagnostics = E2E_ENABLED ? installDiagnostics({
   isClickMoving: () => clickMoveActive,
   countLivingEnemies,
   getThreats: () => foes.threats(),
+  getSwings: () => foes.swings(),
   runObjectivesComplete,
   isOpened,
   updateZoneVisibility,

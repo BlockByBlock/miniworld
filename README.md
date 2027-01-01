@@ -82,13 +82,23 @@ one instead:
 | Key | Knight | Mage | Berserker | Beastmaster |
 | --- | --- | --- | --- | --- |
 | `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots |
-| `2` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
+| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot |
+| `F` | What a good parry is used for (a Duelist) | | | |
 | `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
 | `4` | | Heal | Bloodthirst | |
 | learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
 | learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
 | learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
 | `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
+
+A Duelist parries with `2`, picks with `F`, and strikes with `1`. After a good parry, the next
+press of `1` within 8 seconds is whichever of these three is lit above the skill bar. `F` moves
+on to the next, or click on one:
+
+- Perfect Blow, right away, wherever the chain is. It is lit when a run starts.
+- Spell Breaker, which stops the spell of somebody up to 8 metres away. While nobody casts
+  anything, `1` goes on with the chain, and the Spell Breaker waits.
+- Shield Slam, a rush that stuns for longer and breaks a shield, but no spell.
 
 Learned skills go on the next free keys, in the order you learn them: from `4` on for the Knight
 and the Beastmaster, and from `5` on for the others.
@@ -136,7 +146,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Berserker | Blood | Cut, cut, Devour | Cuts cost health, and the less you have left, the harder you hit. Devour is the way back. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
 | Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. It fades when you stop hitting. The jump stuns, lets all of it loose, and leaves cracks that shake twice more. |
-| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy, and parries most of what comes back. Good against bosses, slow against crowds. |
+| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy, and a Parry on key `2`: the sword is up for 0.7 seconds, and whatever lands meanwhile does nothing. Only about a third of what a boss marks on the floor gets through. Until you have parried, key `1` waits. Each good parry heals a little and earns one special blow. Good against bosses, slow against crowds. |
 | Knight | Bastion | Bash, bash, Slam | Your shield fills with Counterforce by itself, faster in a crowd. The fuller it is, the weaker blows are, the slower everyone near you is, and the harder each bash echoes. Once it is full, your next hit is one huge slam. Hardly anything kills you. Easy. |
 | Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
@@ -170,7 +180,7 @@ Enemies attack whoever is closest, so the Beastmaster's beasts can hold them; a 
 beast returns when it is called with `5` or when the room is clear.
 
 Press `Esc` or click empty ground to let go of a target you clicked. Using `2` during a glowing enemy ground
-cast interrupts it. Press `E`, or click on a chest, to open gates
+cast interrupts it; a Duelist parries it, just before it lands. Press `E`, or click on a chest, to open gates
 and reliquaries. Gates remain sealed until the current room is clear. Entering
 the revealed room closes the gate and hides the chamber behind. Room caches
 provide small recovery and cooldown relief. The Warden's spoils open the stairs to the

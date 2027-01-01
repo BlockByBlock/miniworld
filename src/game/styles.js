@@ -26,7 +26,7 @@ export function createStyleState() {
     // Which move of the chain comes next, and how long it waits for it.
     step: 0,
     chainTimer: 0,
-    // The move the hero has set out on: { move, isExtra, harderPct }.
+    // The move the hero has set out on: { move, isExtra, isReward, harderPct }.
     taken: null,
     // Every hit in a row makes the next one quicker.
     tempo: 0,
@@ -81,10 +81,11 @@ export function createStyles(host) {
 
   // --- the chain -------------------------------------------------------------------
 
-  // The move that comes next, unless a perfect blow or the great crossbow takes its place,
-  // or somebody lies under the hero.
+  // The move that comes next, unless what a parry has earned, a perfect blow, or the great
+  // crossbow takes its place, or somebody lies under the hero.
   function comingMove() {
     const { chain } = getKit();
+    if (knight.rewardMove()) return knight.rewardMove();
     if (knight.isExtra()) return 'perfect';
     if (sniper.isBowUp()) return 'pierce';
     if (druid.prey()) return 'shred';
@@ -100,7 +101,9 @@ export function createStyles(host) {
     const combat = now();
     if (combat.taken) return;
     combat.chainTimer = CHAIN_SECONDS;
-    combat.taken = { move: comingMove(), isExtra: knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
+    knight.lowerSword();
+    const isReward = knight.rewardMove() !== null;
+    combat.taken = { move: comingMove(), isReward, isExtra: isReward || knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -210,13 +213,18 @@ export function createStyles(host) {
     changedInto: druid.changedInto,
     growBack: druid.growBack,
     mostFromOneBlow: druid.mostFromOneBlow,
+    isParrying: knight.isParrying,
+    isSwordUp: knight.isSwordUp,
+    pickUse: knight.pickUse,
+    canBreak: knight.canBreak,
+    released: knight.released,
     // Too bright to aim, or turned aside.
     meetBlow(info) {
       now().blows += 1;
       return paladin.meetBlow(info) || knight.meetBlow(info) || aqua.meetBlow(info);
     },
     // How much of a blow gets past what the hero holds in front of them.
-    pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info),
+    pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
     isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || druid.isSprout(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source }, victim) {
@@ -248,6 +256,7 @@ export function createStyles(host) {
       bastion.struck(enemy, lost, info);
     },
     tick,
+    timesFor: (ability, enemy) => sniper.timesFor(ability, enemy) * knight.timesFor(ability),
     use,
     // How much weaker this enemy hits.
     weaknessOf: (attacker) => 1 - (1 - mage.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),

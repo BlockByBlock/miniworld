@@ -25,7 +25,7 @@ import { rememberPlace, saveCheckpoint } from './checkpoint.js';
 import { talkToTownNpc } from './town-talk.js';
 import { clearSelectedTarget } from './targeting.js';
 import { updateProgression } from './progression.js';
-import { updateHealthUi } from './hud.js';
+import { sayBreaker, updateHealthUi } from './hud.js';
 import { findCard } from './gear.js';
 import { collectLootDrop, nearestLootDrop } from './loot.js';
 import {
@@ -113,7 +113,7 @@ function interactionHint(candidate) {
       const { sign } = item.corridor;
       const way = press(`to open the way to ${(ZONE_BY_ID.get(destinationId)?.label ?? 'the next chamber').toLowerCase()}`);
       return sign && livingIn(destinationId) > 0
-        ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sign.detail} Worth a skill point, and you may skip it.</span>`
+        ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sayBreaker(sign.detail)} Worth a skill point, and you may skip it.</span>`
         : way;
     }
   }

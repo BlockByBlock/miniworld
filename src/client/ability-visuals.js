@@ -61,6 +61,7 @@ function updateLastingEffects(delta) {
   if (effect.frenzy > 0) spellShow.raging(position);
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
+  if (effect.swordUp > 0) spellShow.swordIsUp(position, player.root.rotation.y, effect.turned);
   if (effect.mad) spellShow.mad(position);
   if (effect.shell > 0) spellShow.freezing(position);
   if (effect.forward > 0) spellShow.racing(position);

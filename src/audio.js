@@ -396,6 +396,21 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.05, gain: 0.036, frequency: 4200 } },
     { tone: { frequency: 1560, endFrequency: 1420, duration: 0.2, gain: 0.016, type: 'triangle' } },
   ],
+  // Steel goes up, and what it sounds like when it was there in time.
+  'sword-up': [
+    { noise: { duration: 0.1, gain: 0.024, frequency: 2600 } },
+    { tone: { frequency: 620, endFrequency: 980, duration: 0.1, gain: 0.014, type: 'triangle' } },
+  ],
+  'spell-breaker': [
+    { noise: { duration: 0.16, gain: 0.05, frequency: 3200 } },
+    { tone: { frequency: 1240, endFrequency: 210, duration: 0.24, gain: 0.03, type: 'sawtooth' } },
+  ],
+  'good-parry': [
+    { noise: { duration: 0.07, gain: 0.06, frequency: 3800 } },
+    { tone: { frequency: 1760, endFrequency: 1740, duration: 0.55, gain: 0.03, type: 'triangle' } },
+    { tone: { frequency: 2637, endFrequency: 2620, duration: 0.45, gain: 0.014, type: 'sine' } },
+    { tone: { frequency: 190, endFrequency: 70, duration: 0.18, gain: 0.05, type: 'triangle' } },
+  ],
   moment: [
     { tone: { frequency: 392, endFrequency: 392, duration: 0.7, gain: 0.024, type: 'sine' } },
     { tone: { frequency: 588, endFrequency: 588, duration: 0.8, gain: 0.02, type: 'sine' } },

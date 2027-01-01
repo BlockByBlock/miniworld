@@ -247,11 +247,20 @@ export function createCombatShow({
       playSfx('light');
     },
 
-    parried({ enemy }) {
-      show.parried(at(), enemy ? yawTo(enemy.root.position) : hero().root.rotation.y);
-      shout('PARRIED', '#dfe9ff', 0.4);
-      playSfx('parry');
-      shake(0.06, 0.6);
+    // One that was timed, or one that was only luck.
+    parried({ enemy, isTimed }) {
+      const yaw = enemy ? yawTo(enemy.root.position) : hero().root.rotation.y;
+      if (!isTimed) {
+        show.parried(at(), yaw);
+        shout('LUCKY', '#dfe9ff', 0.4);
+        playSfx('parry');
+        shake(0.06, 0.6);
+        return;
+      }
+      show.parriedInTime(at(), yaw);
+      shout('PARRY!', '#ffe08a', 0.9, 'boss');
+      playSfx('good-parry');
+      shake(0.2, 1.5);
     },
 
     blinded({ enemy }) {

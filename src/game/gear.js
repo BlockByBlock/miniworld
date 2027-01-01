@@ -98,7 +98,8 @@ const dealsDamage = (part) => Object.entries(part).some(([key, value]) => (
 export function isOfUse({ effect, slots }, { abilities }) {
   switch (effect) {
     case 'damage': return slots.some((slot) => abilities[slot] && dealsDamage(abilities[slot]));
-    case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
+    // Nothing makes a parry ready sooner.
+    case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0 && abilities[slot].kind !== 'parry');
     // Whatever strikes a whole crowd needs no fork.
     case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt?.kind);
     default: return true;

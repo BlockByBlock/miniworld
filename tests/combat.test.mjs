@@ -299,7 +299,7 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   // One blow from death, next to an enemy whose fall would bring a level.
   const attacker = foe(0, 1.5, { hp: 1 });
   const other = foe(0, 9, { dead: true });
-  const { combat, events, state, use } = arena(upTo('knight', 'parry'), [attacker, other], { playerHp: 3 });
+  const { combat, events, state, use } = arena({ heroId: 'knight', learned: [...upTo('knight', 'thick_plates', 2).learned, 'parry'] }, [attacker, other], { playerHp: 3 });
   assert.equal(use('interrupt', attacker), 'used');
   Object.assign(attacker, { hp: 1, dead: false });
   combat.hurt('hero', 999, { attacker });

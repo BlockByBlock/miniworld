@@ -673,7 +673,7 @@ test('what someone in a fight sees is what the whole description says', () => {
     assert.deepEqual([seen.effects.animal, seen.effects.prey], [effects.animal, effects.prey]);
     assert.deepEqual(seen.threats, threats);
     const standing = enemies.filter(({ dead, roomId: at }) => !dead && at === (roomId ?? room));
-    assert.deepEqual(seen.standing, standing.map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })));
+    assert.deepEqual(seen.standing.map(({ profileKey, isCasting, ...rest }) => rest), standing.map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })));
     looks += 1;
   };
   const { roomId } = core.describe().enemies[0];

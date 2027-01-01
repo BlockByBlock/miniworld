@@ -112,6 +112,14 @@
         <div id="dialogue-actions" class="dialogue-actions is-hidden"></div>
       </aside>
 
+      <div id="parry-picks" class="hud parry-picks is-hidden" role="group" aria-label="What a good parry is used for. F picks the next one.">
+        <button class="parry-pick" data-pick="perfect" type="button"></button>
+        <button class="parry-pick" data-pick="spellBreaker" type="button"></button>
+        <button class="parry-pick" data-pick="shieldSlam" type="button"></button>
+        <kbd aria-hidden="true">F</kbd>
+        <i class="parry-time" aria-hidden="true"><b id="parry-time"></b></i>
+      </div>
+
       <div id="player-cast-bar" class="hud cast-bar is-hidden" aria-live="off">
         <div class="cast-bar-heading">
           <span id="cast-bar-label">CASTING</span>

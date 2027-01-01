@@ -1,6 +1,11 @@
-// How a Knight fights as a Duelist, who looks for the one perfect blow. A Bastion is in
-// style-bastion.js, and a Paladin in style-paladin.js. styles.js says which move comes
-// next, and combat.js owns the rules of a single blow. No THREE, no DOM.
+// How a Knight fights as a Duelist, who looks for the one perfect blow, and for the moment
+// to parry. A Bastion is in style-bastion.js, and a Paladin in style-paladin.js. styles.js
+// says which move comes next, and combat.js owns the rules of a single blow. No THREE, no DOM.
+
+import { isInterruptibleAttack } from './world-rules.js';
+
+// What one good parry can be used for, in the order in which they are picked.
+export const PARRY_USES = ['perfect', 'spellBreaker', 'shieldSlam'];
 
 export const createKnightState = () => ({
   // A perfect blow that comes before the next move of the chain: { harderPct }.
@@ -12,6 +17,12 @@ export const createKnightState = () => ({
   safe: 0,
   // Blows against the hero so far.
   blows: 0,
+  // Seconds in which the sword is up, and whether it has turned something aside yet.
+  swordUp: 0,
+  turned: false,
+  // Seconds left to use what a good parry has earned, and what the player has picked for it.
+  reward: 0,
+  picked: PARRY_USES[0],
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -27,20 +38,22 @@ export function createKnightStyles({
     emit('safe', { seconds });
   }
 
+  // --- the perfect blow --------------------------------------------------------------
+
   const isExtra = () => Boolean(getKit().loaned.perfect) && (now().extra !== null || now().moment > 0);
-  const harderPct = () => (now().extra?.harderPct ?? 0) + (now().moment > 0 ? getKit().abilities.skill1?.harderPct ?? 0 : 0);
+  const harderPct = () => (rewardMove() ? 0 : now().extra?.harderPct ?? 0) + (now().moment > 0 ? getKit().abilities.skill1?.harderPct ?? 0 : 0);
 
   // Always the weak spot. It ends whoever is nearly beaten.
   function strikePerfectly(cast, target) {
     const { encore, finisher, perfectDefense } = passives();
     const combat = now();
-    const { harderPct: harder = 0, isExtra: wasExtra } = combat.taken ?? {};
-    if (wasExtra) combat.extra = null;
+    const { harderPct: harder = 0, isExtra: wasExtra, isReward } = combat.taken ?? {};
+    if (wasExtra && !isReward) combat.extra = null;
     const isBig = target.boss || target.tough;
     const isLast = Boolean(finisher) && target.hp < target.maxHp * finisher.below;
     emit('perfect', { ability: cast.ability, target, isLast });
     fight.hit(cast, target, {
-      scale: (1 + harder) * (isLast && isBig ? finisher.times : 1), atLeast: isLast && !isBig ? target.hp : 0,
+      scale: (1 + harder) * (isLast && isBig ? finisher.times : 1) * (isReward ? passives().answer?.times ?? 1 : 1), atLeast: isLast && !isBig ? target.hp : 0,
     });
     if (perfectDefense) {
       keepSafe(perfectDefense.seconds);
@@ -59,20 +72,85 @@ export function createKnightStyles({
     emit('moment', { ability });
   }
 
-  // True when it is turned aside.
-  function meetBlow({ attacker }) {
+  // --- the parry ---------------------------------------------------------------------
+
+  // Nobody strikes with the sword up, so a blow that was on its way never comes.
+  function raiseSword({ ability }) {
+    Object.assign(now(), { swordUp: ability.seconds, turned: false, taken: null });
+  }
+
+  const isSwordUp = () => now().swordUp > 0;
+  const isParrying = () => isSwordUp() && !now().turned;
+  const lowerSword = () => { now().swordUp = 0; };
+
+  // How much of the blow that was just met gets past the sword.
+  let past = 1;
+
+  // Whoever cannot parry in time has more luck with the skill instead.
+  const luck = () => {
+    const { loaned, passives: { parry }, style } = getKit();
+    return Math.max((loaned.shieldSlam ? parry?.chance : parry?.bashChance) ?? 0, style.luck ?? 0);
+  };
+
+  // True when nothing is left of it: turned aside by the sword that is up, or now and then by
+  // luck. What a boss has marked on the floor first is too much for that, and some gets past.
+  function meetBlow({ attacker, isBossTelegraph }) {
     const combat = now();
-    const { answer, parry } = passives();
-    if (!parry || !comesUp(combat.blows, parry.chance)) return false;
+    const { abilities, loaned, passives: { parry }, style } = getKit();
+    const isTimed = isSwordUp();
+    if (!isTimed && !comesUp(combat.blows, luck())) return false;
+    past = (isBossTelegraph && loaned.shieldSlam && abilities.interrupt.bossSpellPct) || 1;
     const foe = attacker && !attacker.dead ? attacker : null;
-    emit('parried', { enemy: foe });
-    if (parry.stun && foe) fight.stun(foe, parry.stun);
-    if (foe) fight.damageEnemy(foe, parry.damage, { source: 'hero', slot: 'attack', ability: fight.abilityFor('attack') });
-    if (answer) {
-      combat.extra = { harderPct: answer.harderPct };
-      healShare(answer.healPct, 'Riposte');
+    if (isTimed) {
+      Object.assign(combat, { turned: true, reward: style.reward.seconds });
+      getState().actionCooldowns.attack = 0;
+      healShare(style.reward.healPct, 'Parry');
     }
+    emit('parried', { enemy: foe, isTimed });
+    if (foe && parry) {
+      if (parry.stun) fight.stun(foe, parry.stun);
+      fight.damageEnemy(foe, parry.damage, { source: 'hero', slot: 'attack', ability: fight.abilityFor('attack') });
+    }
+    return past === 1;
+  }
+  function pastSword() {
+    const share = past;
+    past = 1;
+    return share;
+  }
+
+  // --- what a good parry earns -------------------------------------------------------
+
+  const canBreak = ({ range }) => fight.enemiesNear('hero', range).some((enemy) => isInterruptibleAttack(enemy.pendingEnemyAttack));
+
+  // What key 1 is for once instead of its next move, or null. The Spell Breaker waits for
+  // somebody who casts, and nobody needs a Perfect Blow when the next one is perfect anyway.
+  function rewardMove() {
+    const { reward, picked } = now();
+    const { spellBreaker } = getKit().loaned;
+    if (reward === 0 || !spellBreaker) return null;
+    if (picked === 'perfect') return isExtra() ? null : picked;
+    return picked === 'shieldSlam' || canBreak(spellBreaker) ? picked : null;
+  }
+
+  // Picks one of them, or the next one. It stays until something else is picked.
+  function pickUse(use = PARRY_USES[(PARRY_USES.indexOf(now().picked) + 1) % PARRY_USES.length]) {
+    if (!getKit().loaned.spellBreaker || !PARRY_USES.includes(use)) return false;
+    now().picked = use;
     return true;
+  }
+
+  // The Shield Bash is on key 2, but a Duelist has these two in its place.
+  function isShieldBlow(ability) {
+    const { abilities, loaned } = getKit();
+    return ability === (loaned.shieldSlam ?? abilities.interrupt) || ability === loaned.spellBreaker;
+  }
+
+  function released({ ability, slot, echo }) {
+    const isReward = slot === 'attack' && !echo && now().taken?.isReward === true;
+    if (isReward) now().reward = 0;
+    const { answer } = passives();
+    if (answer && (isReward || isShieldBlow(ability))) healShare(answer.healPct, 'Riposte');
   }
 
   function forget() {
@@ -80,14 +158,24 @@ export function createKnightStyles({
     const { abilities, loaned } = getKit();
     if (!loaned.perfect) combat.extra = null;
     if (abilities.skill1?.kind !== 'moment') combat.moment = 0;
+    if (!loaned.shieldSlam) Object.assign(combat, { swordUp: 0, reward: 0 });
   }
 
   return {
-    MOVES: { perfect: strikePerfectly, moment: startMoment },
+    canBreak: () => Boolean(getKit().loaned.spellBreaker) && canBreak(getKit().loaned.spellBreaker),
+    MOVES: { perfect: strikePerfectly, moment: startMoment, parry: raiseSword },
     forget,
     harderPct,
     isExtra,
+    isParrying,
     isSafe: () => now().safe > 0,
+    isSwordUp,
+    lowerSword,
     meetBlow,
+    pastSword,
+    pickUse,
+    released,
+    rewardMove,
+    timesFor: (ability) => (passives().answer && isShieldBlow(ability) ? passives().answer.times : 1),
   };
 }

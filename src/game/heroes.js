@@ -184,6 +184,10 @@ export function resolveKit(heroes, choice) {
   sheet = grow(sheet, growth.damage);
   const words = flatten(sheet);
   const { style } = sheet;
+  // A way to fight can have something else on key 2. What was there is lent to key 1, see below.
+  const { interrupt: bash } = sheet.abilities;
+  const instead = form ? null : style.instead;
+  if (instead) sheet.abilities = { ...sheet.abilities, ...structuredClone(instead) };
   // The same key, under a name that goes with this way to fight.
   if (!form) for (const [slot, name] of Object.entries(style.keys ?? {})) Object.assign(sheet.abilities[slot], name);
   for (const [slot, ability] of Object.entries(sheet.abilities)) {
@@ -201,6 +205,14 @@ export function resolveKit(heroes, choice) {
   for (const { style: { moves } } of hero.tree) {
     for (const id of LOANED) {
       if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
+    }
+  }
+  // What a good parry can be used for besides a perfect blow: what was on key 2, without what
+  // it does to spells, and one that only does that. Both are as quick as any other blow of key 1.
+  if (instead) {
+    const { interrupts, ...slam } = bash;
+    for (const [id, move] of Object.entries({ shieldSlam: { ...slam, ...style.reward.shieldSlam }, spellBreaker: style.reward.spellBreaker })) {
+      loaned[id] = { ...move, description: fillText(move.description, move), cooldown: plain.cooldown, id };
     }
   }
   // On top of somebody, key 1 is another one for a while.

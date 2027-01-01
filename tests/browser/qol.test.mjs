@@ -466,3 +466,46 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
     }),
   ]);
 });
+
+test('a Duelist picks with F or a click what a good parry is used for, and key 1 is that', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=knight&branch=Duelist`);
+    await game.frames(2);
+    const lit = () => page.locator('.parry-pick[aria-pressed="true"]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.pick));
+    assert.deepEqual(await lit(), ['perfect']);
+    for (const next of ['spellBreaker', 'shieldSlam', 'perfect']) {
+      await page.keyboard.press('f');
+      await game.frames(2);
+      assert.deepEqual(await lit(), [next]);
+    }
+    const { position, target } = await game.view();
+    await page.locator('[data-pick="shieldSlam"]').click();
+    await game.frames(6);
+    const after = await game.view();
+    assert.deepEqual(await lit(), ['shieldSlam']);
+    assert.deepEqual([after.position, after.target], [position, target], 'a click there is no click on the floor');
+
+    // Key 1 walks up to somebody, and key 2 goes up just before a blow lands.
+    await page.keyboard.press('1');
+    const parry = () => page.evaluate(async () => {
+      const see = () => window.__play.view({ onlyHere: true });
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await window.__play.until(() => see().parryWait <= 0 && see().swings.some(({ remaining }) => remaining < 0.3), { frames: 400 });
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', code: 'Digit2', bubbles: true }));
+        if (await window.__play.until(() => see().reward > 0, { frames: 14 })) return true;
+      }
+      return false;
+    });
+    assert.equal(await parry(), true);
+    await game.frames(1);
+    assert.match(await page.locator('#parry-picks').getAttribute('class'), /is-earned/);
+    assert.match(await page.locator('[data-ability="attack"]').getAttribute('aria-label'), /^Shield Slam/);
+    await page.keyboard.press('1');
+    assert.equal(await page.evaluate(() => window.__play.until(() => window.__play.view().reward === 0, { frames: 30 })), true);
+  });
+  await withBrowserPage(async ({ page, origin }) => {
+    // Nobody else has anything to pick.
+    await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=knight&branch=Bastion`);
+    assert.equal(await page.locator('#parry-picks').isVisible(), false);
+  });
+});

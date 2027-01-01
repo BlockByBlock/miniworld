@@ -61,6 +61,9 @@ const ABILITY_FIELDS = {
   arcDegrees: isPositive,
   rush: isFlag,
   interrupts: isFlag,
+  breaksShields: isFlag,
+  // How much of what a boss has marked on the floor gets past a parry.
+  bossSpellPct: isShare,
   projectile: (value) => PROJECTILES.includes(value),
   // What it leaves on an enemy.
   freeze: statusEffect,
@@ -208,6 +211,7 @@ const KIND_NEEDS = {
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
+  parry: ['seconds', 'bossSpellPct'],
   crush: ['damage', 'wardenDamage', 'radius', 'pin', 'healPct'],
   cry: ['radius'],
   rampage: ['damage', 'wardenDamage', 'seconds', 'speed', 'turnDegrees', 'radius', 'every'],
@@ -242,6 +246,11 @@ const STYLE_FIELDS = {
   text: isText,
   moves: isRecord,
   hastePct: isPositive,
+  // A parry on key 2, and how often a blow is turned aside by luck alone. What a good parry
+  // earns, for how long, and the two blows it can be used for.
+  instead: (value) => isRecord(value) && Object.keys(value).join() === 'interrupt' && value.interrupt?.kind === 'parry',
+  luck: isShare,
+  reward: shape({ seconds: isPositive, healPct: isShare, shieldSlam: isRecord, spellBreaker: isRecord }),
   skull: shape({ chance: isShare, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
   rock: shape({ pct: isShare, thorns: optional(shape({ damage: isPositive })) }),
   start: shape({ tremor: isCount, firstTimes: optional(isPositive) }),
@@ -302,8 +311,9 @@ const PASSIVE_FIELDS = {
   shieldUp: shape({ pct: isShare, degrees: isPositive }),
   // Who comes when the hero has less health than this, how many, for how long, and how often.
   reinforcement: shape({ kind: isText, below: isShare, count: isCount, seconds: isPositive, wait: isPositive }),
-  parry: shape({ chance: isShare, damage: isPositive, stun: optional(statusEffect) }),
-  answer: shape({ harderPct: isPositive, healPct: optional(isShare) }),
+  parry: shape({ chance: isShare, bashChance: isShare, damage: isPositive, stun: optional(statusEffect) }),
+  // How many times as hard the reward of a parry or a Shield Bash hits, and what it gives back.
+  answer: shape({ times: isPositive, healPct: isShare }),
   duel: shape({ pct: isPositive, max: isCount, keeps: optional(isShare) }),
   encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
   finisher: shape({ below: isShare, times: isPositive }),
@@ -773,8 +783,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (kit.loaned.giantSlam) checkAbility(`${kitPath}.giantSlam`, kit.loaned.giantSlam, errors);
       if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
-      // An animal may do it with key 1.
-      if (![...kit.form ? kit.chain : [], kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
+      // An animal may do it with key 1, and so may whoever has to earn it.
+      for (const id of ['shieldSlam', 'spellBreaker']) if (kit.loaned[id]) checkAbility(`${kitPath}.${id}`, kit.loaned[id], errors);
+      if (![...kit.form ? kit.chain : [], kit.loaned.spellBreaker ?? kit.abilities.interrupt].some((ability) => ability?.interrupts === true)) errors.add(`${kitPath}.interrupt.interrupts`, 'must be true');
       for (const called of Object.values(kit.abilities).map((ability) => ability?.extraBeasts?.kind)) if (called && !Object.hasOwn(kit.companions, called)) errors.add(`${kitPath}.companions`, `unknown companion ${called}`);
       const { reinforcement } = kit.passives;
       if (reinforcement && !kit.companions[reinforcement.kind]?.visits) errors.add(`${kitPath}.passives.reinforcement`, 'has to call somebody who only visits');

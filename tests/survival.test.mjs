@@ -19,12 +19,15 @@ const blow = (fight, attacker, amount = 20) => {
 };
 const shareOf = (fight, share) => Math.round(fight.state.playerMaxHp * share);
 
-test('Knight, Duelist: a parry gives some health back', () => {
+test('Knight, Duelist: a good parry and what it earns give some health back', () => {
   const attacker = tank(0, 2);
   const fight = hurtHero(upTo('knight', 'riposte'), [attacker]);
-  let change = 1;
-  while (fight.count('parried') === 0) change = blow(fight, attacker);
-  assert.equal(-change, shareOf(fight, fight.kit.passives.answer.healPct));
+  fight.use('interrupt');
+  assert.equal(blow(fight, attacker), -shareOf(fight, fight.kit.style.reward.healPct));
+  const before = fight.state.playerHp;
+  fight.combat.pickUse('shieldSlam');
+  fight.use('attack', attacker);
+  assert.equal(fight.state.playerHp - before, shareOf(fight, fight.kit.passives.answer.healPct));
 });
 
 test('Knight, Bastion: a blow that is thrown back heals, too', () => {

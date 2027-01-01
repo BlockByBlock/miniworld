@@ -66,7 +66,7 @@ export function updateBossBar() {
   setShare(bossShield, boss.maxShield > 0 ? boss.shield / boss.maxShield : 0);
   const attack = boss.pendingEnemyAttack;
   const note = attack?.shapes ? (isInterruptibleAttack(attack) ? `${attack.label} · break it with ${breaker()}` : attack.label)
-    : boss.shield > 0 ? `Shielded · break it with ${breaker()}` : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
+    : boss.shield > 0 ? `Shielded · break it with ${breaker({ isShield: true })}` : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
   setText(bossNote, note);
   bossBar.classList.toggle('is-casting', Boolean(attack?.shapes));
   bossBar.classList.toggle('is-faint', ultimateShow.isTowering);
@@ -100,7 +100,8 @@ export function updateNameplates() {
     // Whoever is still asleep behind an open gate has no name yet.
     // A boss has the bar at the top of the screen.
     if (enemy.dead || enemy === bossShown || !isNear(enemy, 11) || !isEnemyAccessible(enemy) || isDisguised(enemy)) nameplates.hide(enemy);
-    else nameplates.enemy(enemy, { isAlerted: enemy.awake && state.combatStarted, isSelected: selectedTarget === enemy });
+    else nameplates.enemy(enemy, {
+      breaker: breaker(), isAlerted: enemy.awake && state.combatStarted, isSelected: selectedTarget === enemy });
   }
   for (const beast of companionActors) {
     if (!beast.companion || beast.companion.down || !beast.root.visible) nameplates.hide(beast);

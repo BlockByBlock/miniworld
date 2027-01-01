@@ -58,6 +58,7 @@ import {
   isRunUnderWay,
   isTaleOpen,
   journeyComplete,
+  isInterruptibleAttack,
   journeyOf,
   passageBlock,
   resolveRoomEntry,
@@ -680,7 +681,7 @@ export function createGameCore({
     if (combat.halt(slot)) return { ok: true, action: slot, recovery: 0 };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
     const chosen = targetId === null || (slot === 'attack' && state.combat.prey) ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
-    const target = needsTarget(ability) ? chosen : null;
+    const target = needsTarget(ability) ? combat.meantTarget(slot, chosen) : null;
     const reason = combat.blockReason(slot, target);
     if (reason === 'cooldown') {
       const remaining = cooldownWait(slot);
@@ -698,6 +699,11 @@ export function createGameCore({
     combat.release(slot, target);
     state.started = true;
     return { ok: true, action: slot, recovery };
+  }
+
+  // What a Duelist uses the next good parry for, see PARRY_USES, or the next one in turn.
+  function pickUse(use) {
+    return combat.pickUse(use) ? { ok: true, picked: state.combat.picked } : { ok: false, reason: 'not-learned' };
   }
 
   function setHero(heroId) {
@@ -1105,14 +1111,18 @@ export function createGameCore({
   // What someone in a fight has in view. They look several times a second, and copying
   // everything in describe() each time would take longer than the fight.
   function describeFight(roomId = state.currentRoomId) {
-    const { aimId, animal, prey, rampage } = state.combat;
+    const { aimId, animal, prey, rampage, reward, swordUp, turned } = state.combat;
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { aimId, animal, prey, rampage: rampage && { hits: { ...rampage.hits } } },
-      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
+      effects: { aimId, animal, prey, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
+      parryWait: state.actionCooldowns.interrupt,
+      swings: foes.swings(),
+      threats: foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss })),
       standing: state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId)
-        .map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })),
+        .map(({ id, x, z, dormant, calledBy, boss, champion, profileKey, pendingEnemyAttack }) => ({
+          id, x, z, dormant, calledBy, boss, champion, profileKey, isCasting: isInterruptibleAttack(pendingEnemyAttack),
+        })),
     };
   }
 
@@ -1167,7 +1177,7 @@ export function createGameCore({
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
       openedChests: state.openedChests,
-      threats: structuredClone(foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label }))),
+      threats: structuredClone(foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss }))),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -1213,6 +1223,7 @@ export function createGameCore({
     openGate,
     putDown,
     useAction,
+    pickUse,
     drink,
     setDifficulty,
     setHero,

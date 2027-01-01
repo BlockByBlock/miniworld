@@ -60,7 +60,9 @@ const EARLY_PRESS_SECONDS = 0.45;
 
 const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
 
-export function useAction(slot, target = aimFor(slot)) {
+export function useAction(slot, aimed = aimFor(slot)) {
+  // A Spell Breaker may be for somebody else, and the one who was clicked stays selected.
+  const target = combat.meantTarget(slot, aimed);
   if (!canPlay()) return;
   if (combat.halt(slot)) return;
   const ability = combat.abilityFor(slot);
@@ -90,7 +92,7 @@ export function useAction(slot, target = aimFor(slot)) {
       return;
     }
   }
-  if (target && target !== selectedTarget) selectTarget(target, { clicked: false });
+  if (aimed && aimed !== selectedTarget) selectTarget(aimed, { clicked: false });
   switch (combat.blockReason(slot, target)) {
     case 'locked':
       setToast(`Clear a room in a wing to earn ${ability.name}.`, 1500);
@@ -118,6 +120,9 @@ export function useAction(slot, target = aimFor(slot)) {
       return;
     case 'under-way':
       return;
+    case 'parrying':
+      setToast('You cannot strike while your sword is up.', 900);
+      return;
     case 'rooted':
       setToast('You cannot leave this spot right now.', 1100);
       return;
@@ -130,6 +135,10 @@ export function useAction(slot, target = aimFor(slot)) {
       approach = { slot, target };
       return;
     default:
+  }
+  if (ability.kind === 'parry') {
+    raiseSword(slot, ability);
+    return;
   }
   if (player.attackLock > 0 || player.attackCooldown > 0) {
     // Pressed a moment too early: use it when the hero has recovered.
@@ -173,6 +182,26 @@ export function useAction(slot, target = aimFor(slot)) {
   if (ability.rush && player.shape && target) startHop(1.4, windup);
   combat.begin(slot);
   if (!inTown) state.started = true;
+}
+
+// A parry waits for nothing: it goes up at once, and a blow of key 1 on its way never comes.
+// Anything else that has begun still goes off.
+function raiseSword(slot, ability) {
+  cancelApproach();
+  clearClickMove();
+  if (player.pendingAction === 'attack') Object.assign(player, { pendingAction: null, attackTarget: null, attackTimer: 0 });
+  if (!player.pendingAction) {
+    const foe = combat.pickTarget('attack', isTargetableEnemy(selectedTarget) ? selectedTarget : null);
+    if (foe) player.face(foe.root.position);
+    player.play([ability.clip], { once: true, force: true, speed: ability.clipSpeed });
+    player.attackLock = ability.recovery;
+    player.attackCooldown = 0;
+  }
+  state.weaponReadyTimer = 4.5;
+  player.setWeaponSheathed(false);
+  combat.begin(slot);
+  combat.release(slot, null);
+  if (state.mode === 'dungeon') state.started = true;
 }
 
 // Between two bodies, and pressed in the middle of a blow, it waits for the end of that.

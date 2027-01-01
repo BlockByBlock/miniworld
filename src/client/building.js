@@ -37,7 +37,7 @@ import { createMinimap } from '../ui/minimap.js';
 import { assets } from '../models.js';
 import { PERFORMANCE_BUDGET } from '../optimization-contracts.js';
 import { createOverrun } from '../scenery/overrun.js';
-import { showDeeds, showJournal } from '../ui/run-panels.js';
+import { showDeeds } from '../ui/run-panels.js';
 import { createSeaProps, SEA_MODELS } from '../effects/sea-props.js';
 import { createSeaMaterial, createShore } from '../scenery/shore.js';
 import { createSpellFx } from '../effects/spell-fx.js';
@@ -69,7 +69,7 @@ import { buildHeroActors, buildHeroShapes, player, showHeroActor, syncHeroPresen
 import { isOpened, zoneAtPosition } from './zones.js';
 import { setLoading } from './journeys.js';
 import { isWalkable, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
-import { updateHealthUi } from './hud.js';
+import { sayBreaker, updateHealthUi } from './hud.js';
 import { hasDrunk, isAtBell, lesson } from './gear.js';
 import { livingIn } from './places.js';
 import { updateQuestUi } from './goals.js';
@@ -524,6 +524,7 @@ export function buildVillage() {
     isTold: (line) => guide.willSay(line),
     recordDodge: (source, attack) => runTracker.recordDodge({ t: runTracker.getDuration(state.elapsed), source, attack }),
     onPhase: syncRimMood,
+    sayBreaker,
   });
   bladeTrail = createBladeTrail();
   ghostPack = createGhostPack(noiseTexture);
@@ -572,7 +573,6 @@ export function buildVillage() {
   syncHeroPresentation();
   aimCameraAtHero();
   combat.resetCompanions();
-  showJournal(WORLD_DATA);
   showDeeds(sessionDeedRecord);
   syncRimMood();
   updateHealthUi();

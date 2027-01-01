@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CRYPT_STEPS, DELVE_STEPS } from './game/delve-route.js';
+import { isInterruptibleAttack } from './game/world-rules.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 import { createCryptProfile, waitForProfileTarget } from './optimization-contracts.js';
 import { WORLD_DATA } from './world-data.js';
@@ -108,11 +109,17 @@ export function installDiagnostics(game) {
         frozen: enemy.frozenTimer > 0,
         stunned: enemy.stunTimer > 0,
         burning: enemy.burnTimer > 0,
+        isCasting: isInterruptibleAttack(enemy.pendingEnemyAttack),
         x: enemy.root.position.x,
         z: enemy.root.position.z,
       })),
       livingEnemies: countLivingEnemies(),
-      threats: game.getThreats().map(({ label, damage, remaining, shapes }) => ({ label, damage, remaining, shapes })),
+      // What a Duelist goes by, see createDuelist().
+      swings: game.getSwings(),
+      parryWait: state.actionCooldowns.interrupt,
+      reward: state.combat.reward,
+      picked: state.combat.picked,
+      threats: game.getThreats().map(({ label, damage, remaining, shapes, byBoss }) => ({ label, damage, remaining, shapes, byBoss })),
       gear: structuredClone(state.gear),
       drafts: state.drafts,
       loot: lootDrops.map(({ itemId, value, collected, discarded, position: { x, z } }) => ({ itemId, value, collected, discarded, x, z })),

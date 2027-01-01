@@ -16,7 +16,8 @@ const deedsEarned = $('#deeds-earned');
 const deathRecap = $('#death-recap');
 const deathRecapList = $('#death-recap-list');
 
-export function showJournal(world) {
+// `say` puts a line in the words that are right for this hero.
+export function showJournal(world, say = (line) => line) {
   const { heroes, guardians, gear, tips } = buildEncounterJournal(world);
   const groups = {
     Heroes: heroes.map(({ name, signature, color, detail }) => ({ title: name, meta: `Key ${SLOT_KEYS.signature} · ${signature}`, color, body: detail })),
@@ -30,7 +31,7 @@ export function showJournal(world) {
       const heading = element('strong', '', title);
       if (color) heading.style.color = color;
       const head = element('div', 'journal-entry-head', null, heading, ...(meta ? [element('small', '', meta)] : []));
-      return element('article', 'journal-entry', null, head, element('p', '', body));
+      return element('article', 'journal-entry', null, head, element('p', '', say(body)));
     }),
   ]));
 }

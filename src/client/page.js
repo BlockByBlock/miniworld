@@ -62,6 +62,10 @@ export const movePips = document.querySelector('#move-pips');
 // The keys for another body.
 export const formSlots = [...document.querySelectorAll('[data-form]')];
 export const slotParts = new Map([...abilitySlots, ...formSlots].map((slot) => [slot, { count: slot.querySelector('.cd-count'), state: slot.querySelector('strong') }]));
+// What a Duelist uses a good parry for, and how long that waits.
+export const parryPicksRoot = $('#parry-picks');
+export const parryPicks = [...document.querySelectorAll('[data-pick]')];
+export const parryTime = $('#parry-time');
 export const castBar = $('#player-cast-bar');
 export const castBarLabel = $('#cast-bar-label');
 export const castBarTime = $('#cast-bar-time');

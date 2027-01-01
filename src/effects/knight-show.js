@@ -76,6 +76,14 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       sparks(front, isWide ? 14 : 8, HOT_IRON, { speed: 6.5, lift: 3, yaw, spread: isAround ? TAU : isWide ? 2.6 : 1.2 });
       smoke({ ...front, y: 0.1 }, 2, DUST, { size: 1, alpha: 0.26, push: 2 });
     },
+    // Light runs along the floor, and whatever was being cast goes out.
+    spellBreaker({ hero, yaw, target }) {
+      slash(hero, yaw, { size: 3.6, color: 0xffffff, fade: 0x5fa8ff, life: 0.22 });
+      if (!target) return;
+      streak({ x0: hero.x, z0: hero.z, x1: target.x, z1: target.z }, 0x9fd0ff, { y: CHEST, width: 0.7, life: 0.26 });
+      decal({ design: SIGIL.hush, ...at(target, CHEST), upright: true, turn: yaw, reveal: REVEAL.whole, life: 0.34, size: 0.8, end: 2.2, color: 0x6fb4ff, core: 0xffffff });
+      sparks(at(target, CHEST), 12, 0xbfe2ff, { speed: 6, lift: 3, yaw, spread: 2.6 });
+    },
     groundSlam({ hero }) {
       flare(at(hero, 0.6), 3, IRON, { tile: TILE.burst });
     },
@@ -105,7 +113,12 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     perfect() {},
   };
   RELEASES.twicePerfect = RELEASES.perfect;
-  RELEASES.parry = RELEASES.stab;
+  RELEASES.parry = ({ hero, yaw, ability }) => {
+    greatShield(ahead(hero, yaw, 0.8, 1.15), yaw, { size: 0.7, end: 1.5, life: 0.2, color: STEEL });
+    ring(hero, 1.3, STEEL, { life: 0.25 });
+    flare(ahead(hero, yaw, 0.8, 1.5), 1.6, 0xffffff, { life: 0.16 });
+    underfoot(1.15, SIGIL.ward, STEEL, { appear: 0.08, life: ability.seconds, spin: 1.5, core: 0xffffff, alpha: 0.6 });
+  };
 
   const ZONES = {
     // A dome that goes wherever the hero goes.
@@ -163,6 +176,20 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
       sprite({ tile: TILE.arcs, ...spot, life: 0.22, size: 0.9, end: 2.2, turn: random(0, TAU), color: 0xffffff, fade: STEEL });
       flare(spot, 2, 0xffffff, { life: 0.18 });
       sparks(spot, 12, 0xffe8b0, { speed: 7, lift: 3, yaw: yaw + 1.2, spread: 1.4, life: 0.35 });
+    },
+    // The same in time: it rings, and everything stops for a moment.
+    parriedInTime(hero, yaw) {
+      const spot = ahead(hero, yaw, 0.9, 1.25);
+      greatShield(spot, yaw, { size: 1.3, end: 3, life: 0.4, color: GOLD });
+      flare(spot, 5.5, 0xffffff, { life: 0.3 });
+      flare(spot, 3.4, PALE_GOLD, { tile: TILE.burst, life: 0.24, turn: random(0, TAU) });
+      sparks(spot, 26, 0xffe08a, { speed: 9, lift: 4, yaw, spread: 2.6, size: 0.13 });
+      ring(hero, 2.4, GOLD, { life: 0.4 });
+      flash(spot, 0xffe8b0, 1.5);
+    },
+    // About twenty times a second, for as long as the sword is up.
+    swordIsUp(hero, yaw, hasTurned) {
+      greatShield(ahead(hero, yaw, 0.8, 1.15), yaw, { size: 1.45, end: 1.5, life: 0.12, color: hasTurned ? GOLD : STEEL });
     },
     encored(position) {
       motes(at(position, 0.4), 12, 0xffe08a, { radius: 0.9, rise: 3, tile: TILE.star, size: 0.24, spin: 4 });

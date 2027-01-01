@@ -70,7 +70,7 @@ const secondsFor = (effect, enemy) => (enemy.boss ? effect.warden ?? effect.seco
 const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
-  'swift', 'shellWait', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
+  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
 ];
 
 export function createCombatState() {
@@ -252,6 +252,8 @@ export function createCombat({
   }
 
   function cooldownFor(slot) {
+    // Nothing makes somebody parry more often.
+    if (abilityFor(slot).kind === 'parry') return abilityFor(slot).cooldown;
     const gearMult = getGear().cooldown[slot] ?? 1;
     return Math.max(
       Math.min(styles.isRacing() ? RACING_COOLDOWN : styles.fastest() ?? MIN_COOLDOWN, abilityFor(slot).cooldown),
@@ -304,6 +306,10 @@ export function createCombat({
     return within(current, reach + FOLLOW_DISTANCE) ? current : near[0] ?? null;
   }
 
+  // A Spell Breaker is for whoever casts, whoever else was meant.
+  const meantTarget = (slot, target) => (
+    abilityFor(slot)?.id === 'spellBreaker' && !isInterruptibleAttack(target?.pendingEnemyAttack) ? pickTarget(slot) : target);
+
   // Why an ability cannot be used right now, or null when it can. An ability that
   // hits all around the hero takes a target only to check that it will hit.
   function blockReason(slot, target) {
@@ -314,6 +320,7 @@ export function createCombat({
     if (slot === 'signature' && !state.signatureUnlocked && !getKit().form) return 'locked';
     if (ability.kind === 'ultimate') return ultimate.blockReason();
     if (slot === 'attack' && styles.isBusy()) return 'under-way';
+    if (slot === 'attack' && styles.isParrying()) return 'parrying';
     if (ability.kind === 'rampage' && state.combat.rampage) return 'under-way';
     if (needsTarget(ability) && (!target || target.dead || !canReach(target))) return 'invalid-target';
     if (state.actionCooldowns[slot] > 0) return 'cooldown';
@@ -368,6 +375,7 @@ export function createCombat({
     };
     emit('released', { slot, ability, target, echo });
     if (!echo) countUse(cast, target);
+    styles.released(cast);
     const isTorpedo = styles.isTorpedo(cast);
     if (styles.isMove(ability) || isTorpedo) {
       if (slot === 'attack' && !echo) {
@@ -776,7 +784,7 @@ export function createCombat({
 
   // A shield takes the blow for whoever holds it. Whatever interrupts breaks it at once.
   function hitShield(enemy, amount, info) {
-    const left = info.slot === 'interrupt' || info.ability?.interrupts ? 0 : Math.max(0, enemy.shield - amount);
+    const left = info.slot === 'interrupt' || info.ability?.interrupts || info.ability?.breaksShields ? 0 : Math.max(0, enemy.shield - amount);
     const taken = enemy.shield - left;
     enemy.shield = left;
     emit(left > 0 ? 'shield-hit' : 'shield-broken', { enemy, amount: taken, ...info });
@@ -791,7 +799,7 @@ export function createCombat({
 
   function snare(seconds, info = {}) {
     const { combat } = getState();
-    if (combat.shell > 0 || isUntouchable() || getKit().passives.tooBig || styles.isInFront(info)) return;
+    if (combat.shell > 0 || isUntouchable() || styles.isSwordUp() || getKit().passives.tooBig || styles.isInFront(info)) return;
     combat.snared = Math.max(combat.snared, seconds);
     styles.letGo({ isThrown: true });
     emit('snared', { seconds });
@@ -1153,11 +1161,12 @@ export function createCombat({
     // Several blows can land in the same moment, and nobody falls twice.
     if (state.playerHp <= 0) return;
     const whole = incomingDamage(raw, 'hero', info);
-    if (isUntouchable()) {
+    const isUnhurt = isUntouchable();
+    if (isUnhurt && !styles.isSwordUp()) {
       emit('shrugged-off', info);
       return;
     }
-    if (combat.shell === 0 && styles.meetBlow(info)) return;
+    if (combat.shell === 0 && (styles.meetBlow(info) || isUnhurt)) return;
     const absorbed = combat.shell > 0 || shellHolds();
     // How much of it gets past a crest of bone.
     const past = absorbed ? 1 : styles.pastCrest(info);
@@ -1537,6 +1546,9 @@ export function createCombat({
     // Whether the hero or a beast that still stands has lost any health.
     isSomeoneHurt: someoneHurt,
     moveSpeedMult,
+    meantTarget,
+    pickUse: styles.pickUse,
+    canBreak: styles.canBreak,
     pickTarget,
     reachFor,
     recoveryFor,

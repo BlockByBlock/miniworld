@@ -148,6 +148,17 @@
     width: 204px;
   }
 
+  .parry-picks {
+    bottom: 86px;
+  }
+
+  /* Here it goes above them. */
+  .parry-picks:not(.is-hidden) ~ .cast-bar {
+    bottom: 134px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
   .ability-slot {
     width: 47px;
     min-height: 57px;

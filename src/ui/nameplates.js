@@ -33,7 +33,7 @@ export function createNameplates({ camera, viewport }) {
 
   return {
     hide: ({ nameplate }) => hide(nameplate.element),
-    enemy({ nameplate, root, height, hp, maxHp, shield, maxShield, pendingEnemyAttack: attack }, { isAlerted, isSelected }) {
+    enemy({ nameplate, root, height, hp, maxHp, shield, maxShield, pendingEnemyAttack: attack }, { breaker, isAlerted, isSelected }) {
       const { element, cast } = nameplate;
       if (!pin(element, root.position, height + 0.48)) return;
       element.classList.toggle('is-alerted', isAlerted);
@@ -46,7 +46,7 @@ export function createNameplates({ camera, viewport }) {
       cast.classList.toggle('is-hidden', !isCasting);
       cast.classList.toggle('is-interruptible', isInterruptible);
       if (!isCasting) return;
-      setText(nameplate.castLabel, isInterruptible ? `${attack.label} · [2]` : attack.label);
+      setText(nameplate.castLabel, isInterruptible ? `${attack.label} · [${breaker}]` : attack.label);
       setShare(nameplate.castFill, 1 - attack.remaining / attack.duration);
     },
     companion({ nameplate, root, height, companion }) {

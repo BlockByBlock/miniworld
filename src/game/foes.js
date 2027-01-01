@@ -151,6 +151,7 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       duration: move.windup,
       remaining: move.windup,
       interruptible: move.interruptible !== false,
+      byBoss: foe.boss,
       aimedAt: victim,
     };
     foe.pendingEnemyAttack = attack;
@@ -562,6 +563,9 @@ export function createFoes({ getState, profiles, boundsOf, trapsIn = () => [], l
       callWaves(delta);
       stepTraps(delta);
     },
+    // Every blow that is on its way to the hero, for anyone who wants to parry it.
+    swings: () => living().filter(({ pendingEnemyAttack: blow }) => blow?.kind === 'melee' && blow.victim === 'hero')
+      .map(({ id, pendingEnemyAttack: { remaining } }) => ({ id, remaining })),
     // Every mark on the floor right now, for anyone who wants to get out of it.
     threats() {
       return [

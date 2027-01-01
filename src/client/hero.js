@@ -28,6 +28,7 @@ import { hitFlash, spawnActor, spellFx, spellShow, townDummy } from './building.
 import { coverGame, isAwaitingJourney } from './journeys.js';
 import { saveCheckpoint } from './checkpoint.js';
 import { livingEnemiesInRoom } from './targeting.js';
+import { syncParryPicks } from './parry-picks.js';
 import { buildChain, updateActionUi, updateHealthUi, updateProgressUi } from './hud.js';
 import { setGearScreenOpen, updateLesson } from './gear.js';
 import { endHop, stopHeroAction, stopWhirl } from './ability-visuals.js';
@@ -99,6 +100,7 @@ export function syncHeroPresentation() {
     if (skill) slot.dataset.level = skillLevel(state.learned, skill.id);
     else delete slot.dataset.level;
   }
+  syncParryPicks();
   syncLearnedKeys();
   syncFormSlots();
   // One point may be left over that is not enough for anything.
