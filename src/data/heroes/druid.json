@@ -69,7 +69,7 @@
       "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
       "at": "hero",
       "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
-      "damage": 5, "wardenDamage": 4, "healPct": 0.022, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
+      "damage": 5, "wardenDamage": 4, "healPct": 0.027, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
       "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
       "clipSpeed": 2.4, "sound": "grove"
     },
@@ -189,19 +189,19 @@
           "id": "still_wild", "name": "Still Wild", "icon": "stillWild", "row": 0,
           "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
           "levels": [
-            { "passives": { "stillWild": { "pct": 0.15, "seconds": 4, "strike": { "damage": 8, "wardenDamage": 5 } } } },
-            { "passives": { "stillWild": { "pct": 0.25, "seconds": 5, "strike": { "damage": 12, "wardenDamage": 8 } } } }
+            { "passives": { "stillWild": { "pct": 0.15, "seconds": 4, "strike": { "damage": 5, "wardenDamage": 3 } } } },
+            { "passives": { "stillWild": { "pct": 0.25, "seconds": 5, "strike": { "damage": 7, "wardenDamage": 5 } } } }
           ],
           "versions": [
             {
               "id": "tooth_and_claw", "name": "Tooth and Claw",
               "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
-              "levels": [{ "passives": { "stillWild": { "strike": { "damage": 24, "wardenDamage": 16 } } } }]
+              "levels": [{ "passives": { "stillWild": { "strike": { "damage": 14, "wardenDamage": 9 } } } }]
             },
             {
               "id": "running_wild", "name": "Running Wild",
               "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage, and hit everyone within {stillWild.radius} metres of your enemy.",
-              "levels": [{ "passives": { "stillWild": { "seconds": 7, "radius": 3 } } }]
+              "levels": [{ "passives": { "stillWild": { "seconds": 6, "radius": 3 } } }]
             }
           ]
         },
