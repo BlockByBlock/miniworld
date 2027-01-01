@@ -3,12 +3,12 @@
   "actions": {
     "attack": { "name": "Attack", "keys": ["Digit1", "Numpad1"] },
     "interrupt": { "name": "Interrupt", "keys": ["Digit2", "Numpad2"] },
-    "heal": { "name": "Heal", "keys": ["Digit3", "Numpad3"] },
-    "guard": { "name": "Guard", "keys": ["Digit4", "Numpad4"] },
-    "signature": { "name": "Signature", "keys": ["Digit5", "Numpad5"] },
-    "skill1": { "name": "Skill", "keys": ["Digit6", "Numpad6"] },
-    "skill2": { "name": "Skill", "keys": ["Digit7", "Numpad7"] },
-    "skill3": { "name": "Skill", "keys": ["Digit8", "Numpad8"] },
+    "signature": { "name": "Signature", "keys": ["Digit3", "Numpad3"] },
+    "extra": { "name": "Extra", "keys": ["Digit4", "Numpad4"] },
+    "skill1": { "name": "Skill", "keys": ["Digit5", "Numpad5"] },
+    "skill2": { "name": "Skill", "keys": ["Digit6", "Numpad6"] },
+    "skill3": { "name": "Skill", "keys": ["Digit7", "Numpad7"] },
+    "skill4": { "name": "Skill", "keys": ["Digit8", "Numpad8"] },
     "ultimate": { "name": "Ultimate", "keys": ["KeyR"] }
   },
   "player": {
@@ -26,9 +26,9 @@
     },
     "heroic": {
       "name": "Heroic Crypt",
-      "description": "Enemies gain +15% health and +15% damage, and give +50% experience.",
-      "enemyHpMult": 1.15,
-      "enemyDamageMult": 1.15,
+      "description": "Enemies gain +40% health and +70% damage, and give +50% experience.",
+      "enemyHpMult": 1.4,
+      "enemyDamageMult": 1.7,
       "xpMult": 1.5
     }
   }

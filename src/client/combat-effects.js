@@ -22,15 +22,15 @@ import { dungeonLights, dungeonScene, movementDirection, tempColor, tempVector, 
 import { queueToast, setToast } from './messages.js';
 import { heroProgress, player, pointsLeft, skipRehearsal, syncBody, syncHeroPresentation } from './hero.js';
 import {
-  combatShow, foeShow, ghostPack, hitFlash, knightProps, moodKeyFor, moodLighting, spellShow, syncRimMood, townDummy,
-  ultimateShow, wardDome,
+  combatShow, foeShow, ghostPack, guide, hitFlash, moodKeyFor, moodLighting, snowDome, spellShow, syncRimMood, townDummy,
+  ultimateShow,
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
 import { updateActionUi, updateHealthUi, updateProgressUi, updateTargetUi } from './hud.js';
 import { gearBonuses } from './gear.js';
 import { createLootVisual, spawnFind, spawnLootDrop } from './loot.js';
 import { livingIn } from './places.js';
-import { spawnBurst, spawnSpellProjectile, spinHero } from './ability-visuals.js';
+import { spawnBurst, spawnSpellProjectile, spinHero, startHop } from './ability-visuals.js';
 import { spawnCombatText } from './overhead.js';
 import { cancelApproach } from './actions.js';
 import { moveHero, steerByHand, walkInSteps } from './motion.js';
@@ -99,13 +99,27 @@ export const combat = createCombat({
     putCompanion(companion, x, z) {
       companion.actor.root.position.set(x, 0, z);
     },
+    room: () => (state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentRoomId) : null),
     isInRoom: ({ actor }) => Boolean(actor) && state.mode === 'dungeon' && stoodIn(ZONE_BY_ID.get(state.currentRoomId), actor.root.position),
   },
   emit: (type, payload) => (COMBAT_EFFECTS[type] ?? combatShow?.[type])?.(payload),
 });
 
+const isDecoy = ({ definition }) => definition.role === 'decoy';
+// What is left of one that only draws the blows: straw flies, a tree withers, and somebody
+// from the past fades away, who is the only one a Mage ever has.
+function comesApart({ actor: { root }, definition }, { quiet = false } = {}) {
+  if (definition.role !== 'decoy') return;
+  const isSelf = kit.heroId === 'mage';
+  if (definition.grows) spellShow.treeWithered(root.position);
+  else if (isSelf) spellShow.selfFaded(root.position);
+  else spellShow.strawFlew(root.position);
+  if (!quiet) playSfx(definition.grows ? 'crash' : isSelf ? 'self-fades' : 'straw');
+}
 const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) => root.position);
 
+// How high a Sniper leaps after the big bolt.
+const HOP_HEIGHT = 0.8;
 const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a' };
 
 const COMBAT_EFFECTS = {
@@ -138,7 +152,7 @@ const COMBAT_EFFECTS = {
       spawnCombatText(position, `${ability.name.toUpperCase()}!`, ability.color, player.height + 0.4);
       addCameraFeedback(0.1, 1);
       if (ability.kind === 'lifesteal') playSfx('heal-impact');
-      if (ability.kind === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
+      if (ability.kind === 'pack' && ability.icon === 'pack' && !settings.reducedMotion) ghostPack.run(position, rotation.y);
     }
   },
 
@@ -196,7 +210,7 @@ const COMBAT_EFFECTS = {
 
   'animal-fell'({ body, rest }) {
     const { name } = kit.hero.forms[body];
-    queueToast(`Your ${name.toLowerCase()} is down, and rests for ${rest} fights. You are human again.`, 2600);
+    queueToast(`Your ${name.toLowerCase()} is down, and rests for ${rest} seconds. You are human again.`, 2600);
     playSfx('hurt');
     addCameraFeedback(0.3, 1.6);
   },
@@ -210,14 +224,6 @@ const COMBAT_EFFECTS = {
     addCameraFeedback(0.1, 1);
     updateHealthUi();
     updateActionUi();
-  },
-
-  warded({ seconds }) {
-    wardDome.activate();
-    spellShow.warded(seconds);
-    playSfx('ward-impact');
-    spawnCombatText(player.root.position, 'WARD', '#d8b5f0', player.height + 0.2);
-    if (seconds > 2) setToast(`Ward active: all damage to you is blocked for ${seconds} seconds.`);
   },
 
   'enemy-hit'({ enemy, amount, source, slot, ability, definition, tick, staggers }) {
@@ -303,11 +309,11 @@ const COMBAT_EFFECTS = {
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
       queueToast(`${enemy.name} falls. That is worth a skill point: press K.`, 3800);
       syncHeroPresentation();
-    } else if (enemy.teaches) {
+    } else if (enemy.teaches && !enemies.some(({ teaches, wave, dead }) => teaches && wave === enemy.wave && !dead)) {
       spellShow.earned(player.root.position, '#ffc860');
       playSfx('earned');
       spawnCombatText(player.root.position, '+1 SKILL POINT', '#ffe08a', player.height + 1.1, 'boss');
-      queueToast('Your first skill point. Press K and learn a skill with it.', 5200);
+      if (!guide.willSay('point')) queueToast(enemy.wave > 1 ? 'Another skill point. Press K to use it.' : 'Your first skill point. Press K and learn a skill with it.', 5200);
       syncHeroPresentation();
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },
@@ -347,7 +353,7 @@ const COMBAT_EFFECTS = {
     playSfx('crest-breaks');
     spawnCombatText(player.root.position, 'BROKEN', '#f4ecd0', player.height + 0.15);
   },
-  'hero-hit'({ amount, absorbed, inLight, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
+  'hero-hit'({ amount, absorbed, source = 'Guardian', label = 'Strike', isBossTelegraph = false }) {
     runTracker.recordPlayerHit({
       t: runTracker.getDuration(state.elapsed),
       source,
@@ -357,14 +363,9 @@ const COMBAT_EFFECTS = {
       absorbed,
       isBossTelegraph,
     });
-    if (inLight) {
-      knightProps.struck();
-      setToast(`The light takes ${source}'s hit.`, 900);
-      return;
-    }
     if (absorbed) {
-      wardDome.hit();
       setToast(`${source}'s hit is absorbed.`, 900);
+      playSfx('ward-impact');
       spawnCombatText(player.root.position, 'ABSORBED', '#d8b5f0', player.height + 0.15);
       return;
     }
@@ -374,6 +375,7 @@ const COMBAT_EFFECTS = {
     hitFlash?.trigger(player, 0.14);
     player.attackLock = Math.max(player.attackLock, 0.32);
     updateHealthUi();
+    if (state.combat.dome > 0) snowDome.hit();
     spellShow.wounded(player.root.position);
     spawnCombatText(player.root.position, `-${amount}`, '#f19b87', player.height + 0.2, 'player-hit');
     playSfx('hurt');
@@ -386,20 +388,25 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-up'({ companion }) {
-    if (state.loaded) spellShow.arrived(companion.actor.root.position, 0x63e6a4);
+    if (!state.loaded || isDecoy(companion)) return;
+    const { position } = companion.actor.root;
+    if (companion.definition.swims) spellShow.surfaced(position);
+    else spellShow.arrived(position, 0x63e6a4);
   },
 
   'companion-hit'({ companion, amount }) {
     const { actor, definition } = companion;
     spawnCombatText(actor.root.position, `-${amount}`, '#f0b9a0', actor.height + 0.2, 'damage');
-    if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
+    if (definition.grows) spellShow.treeShook(actor.root.position);
+    else if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
   },
 
   'companion-down'({ companion }) {
     const { actor, definition } = companion;
-    actor.play([definition.clips.death], { once: true, force: true });
-    actor.deathTimer = 1.4;
-    playSfx('beast-down');
+    if (!definition.grows) actor.play([definition.clips.death], { once: true, force: true });
+    actor.deathTimer = definition.grows ? 0.4 : 1.4;
+    if (isDecoy(companion)) comesApart(companion);
+    else playSfx('beast-down');
     spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
     if (companion.remaining === null) {
       setToast(state.signatureUnlocked
@@ -426,8 +433,22 @@ const COMBAT_EFFECTS = {
     spellShow.tossed(enemy.root.position);
   },
 
+  'hopped-back'({ x, z, seconds }) {
+    startHop(HOP_HEIGHT, seconds);
+    spellShow.hoppedBack({ x, z });
+    playSfx('hop-back');
+  },
+
+  // Whoever has parried in time can strike at once.
+  parried(details) {
+    if (details.isTimed && !player.pendingAction) Object.assign(player, { attackLock: 0, attackCooldown: 0 });
+    combatShow?.parried(details);
+  },
+
   // A visiting beast's time is up, or the pack is being rebuilt.
   'companion-left'({ companion }) {
+    if (companion.hp > 0) comesApart(companion, { quiet: true });
+    if (companion.definition.swims && companion.hp > 0) spellShow.surfaced(companion.actor.root.position);
     companionBodies.release(companion);
   },
 };

@@ -1,7 +1,7 @@
 // The hero: who they are, what they have learned, how they look, and the hero screen.
 import { playSfx } from '../audio.js';
 import { setLabel } from '../ui/dom.js';
-import { newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
+import { canFill, learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
 import {
   canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, leastForUltimate,
   openUltimates, pointsLeft as pointsLeftFor, progressFrom, progressOf, skillLevel, ULTIMATE_LEVEL, ultimateBlock,
@@ -14,7 +14,7 @@ import { createHeroScreen } from '../ui/hero-screen.js';
 import { ABILITY_ICONS } from '../ui/hud-fx.js';
 import { WORLD_DATA } from '../world-data.js';
 import {
-  abilitySlots, formSlots, heroBadge, heroButton, heroButtonLabel, heroScreenRoot, slotParts, toast,
+  abilitySlots, castKeys, formSlots, heroBadge, heroButton, heroButtonLabel, heroScreenRoot, slotParts, toast,
 } from './page.js';
 import { HEROES, ZONE_BY_ID } from './world.js';
 import {
@@ -28,6 +28,7 @@ import { hitFlash, spawnActor, spellFx, spellShow, townDummy } from './building.
 import { coverGame, isAwaitingJourney } from './journeys.js';
 import { saveCheckpoint } from './checkpoint.js';
 import { livingEnemiesInRoom } from './targeting.js';
+import { syncParryPicks } from './parry-picks.js';
 import { buildChain, updateActionUi, updateHealthUi, updateProgressUi } from './hud.js';
 import { setGearScreenOpen, updateLesson } from './gear.js';
 import { endHop, stopHeroAction, stopWhirl } from './ability-visuals.js';
@@ -99,6 +100,8 @@ export function syncHeroPresentation() {
     if (skill) slot.dataset.level = skillLevel(state.learned, skill.id);
     else delete slot.dataset.level;
   }
+  syncParryPicks();
+  syncLearnedKeys();
   syncFormSlots();
   // One point may be left over that is not enough for anything.
   const left = canLearnMore(kit.hero, { learned: state.learned, points: progress.points }) ? pointsLeft() : 0;
@@ -111,6 +114,25 @@ export function syncHeroPresentation() {
     ? `Spend ${left} skill ${left === 1 ? 'point' : 'points'}. Press K.`
     : `${isRunUnderWay(state) ? 'Hero details' : 'Choose a hero'} (${kit.hero.name}). Press K.`);
   syncDifficultyUi();
+}
+
+// Whatever was learned first stands first, on the first free key.
+function syncLearnedKeys() {
+  let before = abilitySlots.find(({ dataset }) => dataset.ability === 'extra');
+  for (const name of learnedInTurn(kit.keys)) {
+    const slot = abilitySlots.find(({ dataset }) => dataset.ability === name);
+    const key = kit.keys[name];
+    if (before.nextElementSibling !== slot) before.after(slot);
+    before = slot;
+    if (slot.dataset.key === key) continue;
+    slot.dataset.key = key;
+    slot.querySelector('kbd').textContent = key;
+  }
+  // The animals of a Druid are on the keys up to 7. Only a Mage with key skills from all three
+  // branches ever has an eighth one.
+  const last = kit.hero.forms ? 7 : Math.max(...learnedInTurn(kit.keys)
+    .filter((name) => canFill(kit.hero, name) && (kit.keys[name] !== '8' || kit.abilities[name])).map((name) => Number(kit.keys[name])));
+  castKeys.textContent = `1–${last}, R`;
 }
 
 // The keys for the animals a hero can turn into. The one they are now leads back to two feet.
@@ -275,6 +297,8 @@ export function learnSkill(entry, count = 1) {
     playSfx('earned');
     spellShow.earned(player.root.position, kit.hero.color);
   }
+  const taught = form ? null : newSlotOf(findSkill(kit.hero, entry));
+  if (kit.abilities[taught] && skillLevel(state.learned, entry) === 1) queueToast(`${kit.abilities[taught].name} is on key ${kit.keys[taught]}.`, 3200);
   if (isMine) queueToast(`${form.egg ? 'The egg hatches! ' : ''}You can become a ${kit.hero.forms[entry].name} now: press ${form.key}.`, form.egg ? 5200 : 4200);
   return { ok: true, skillId: entry, level: skillLevel(state.learned, form ? entry : findSkill(kit.hero, entry).id) };
 }

@@ -119,8 +119,8 @@ function updateGlide(delta) {
   if (glide.left <= 1e-6) player.glide = null;
 }
 
-// Stands there, or goes on breathing fire.
-const rest = () => player.play([state.combat.breath ? 'Spellcasting' : 'idle']);
+// Stands there, or goes on breathing fire. Whoever parries keeps the sword up.
+const rest = () => { if (state.combat.swordUp === 0) player.play([state.combat.breath ? 'Spellcasting' : 'idle']); };
 
 // Puts where the keys point into `movementDirection`, as seen by the camera. Returns
 // whether any is held down.

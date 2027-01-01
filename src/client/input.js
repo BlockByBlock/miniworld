@@ -3,15 +3,16 @@ import * as THREE from 'three';
 import { initAudio } from '../audio.js';
 import { createDropLabel } from '../ui/drop-label.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
+import { ABILITY_SLOTS } from '../game/heroes.js';
 import { DUNGEON_ACTOR_PADDING } from '../movement-contracts.js';
 import { canvas } from './page.js';
 import { ACTION_BY_KEY, ITEM_DEFS, MOVE_KEYS } from './world.js';
-import { enemies, keys, lootDrops, navigation, state, visibleZoneIds } from './session.js';
+import { enemies, keys, kit, lootDrops, navigation, state, visibleZoneIds } from './session.js';
 import { camera, clickMarkers } from './stage.js';
 import { canPlay } from './playing.js';
 import { setPaused, toggleMuted } from './options.js';
 import { player, setHeroScreenOpen } from './hero.js';
-import { tales, townDummy, townNpcs } from './building.js';
+import { guide, tales, townDummy, townNpcs } from './building.js';
 import {
   actorFromObject, aimRay, clearSelectedTarget, isTargetableEnemy, isWalkable, pickActor, pickChest, raycaster,
   selectedTarget, selectTarget,
@@ -21,6 +22,7 @@ import { chestBlockReason } from './places.js';
 import { interact, openChest } from './interactions.js';
 import { bossCard } from './overhead.js';
 import { combat } from './combat-effects.js';
+import { pickUse } from './parry-picks.js';
 import { cancelApproach, practiceTarget, useAction, useForm } from './actions.js';
 
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -62,6 +64,14 @@ export function clickChest(chest) {
   if (!chest.opened) return;
   state.interactionCount += 1;
   state.lastInteraction = { kind: 'chest', id: chest.id };
+}
+
+// What this key does now, or null. What was learned moves up to the first free one.
+function slotOn(code) {
+  const slot = ACTION_BY_KEY.get(code);
+  if (!slot || slot === 'ultimate') return slot;
+  const key = String(ABILITY_SLOTS.indexOf(slot) + 1);
+  return ABILITY_SLOTS.find((name) => kit.keys[name] === key) ?? null;
 }
 
 function onKeyDown(event) {
@@ -120,7 +130,7 @@ function onKeyDown(event) {
     event.preventDefault();
     return;
   }
-  const action = ACTION_BY_KEY.get(event.code);
+  const action = slotOn(event.code);
   if (action && (state.mode === 'dungeon' || practiceTarget())) {
     if (action === 'attack') heldAttackKey = event.code;
     if (!event.repeat) useAction(action);
@@ -135,6 +145,7 @@ function onKeyDown(event) {
     event.preventDefault();
   }
   if (key === 'e' && !event.repeat) interact();
+  if (key === 'f' && shortcut) pickUse();
   if (key === 'escape' && !event.repeat && (state.mode === 'dungeon' || selectedTarget)) clearSelectedTarget();
   if (event.code === 'Space' && (state.mode === 'dungeon' || practiceTarget())) {
     heldAttackKey = event.code;
@@ -216,8 +227,8 @@ function updateHoverCursor(clientX, clientY) {
     return;
   }
   hoverRootsScratch.length = 0;
-  for (const { root } of tales.people) {
-    if (root.visible) hoverRootsScratch.push(root);
+  for (const person of tales.people) {
+    if (person.root.visible && person !== guide.actor) hoverRootsScratch.push(person.root);
   }
   for (const chest of state.chests) {
     if (!chest.opened && visibleZoneIds.has(chest.roomId)) hoverRootsScratch.push(chest.root);

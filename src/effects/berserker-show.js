@@ -24,7 +24,7 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
   const bleed = (position, count, yaw, { speed = 5, spread = 1.3 } = {}) => sparks(at(position, 1.05), count, 0xff4a4a, { speed, lift: 3, life: 0.5, size: 0.12, yaw, spread, fade: DARK_BLOOD });
 
   const CHARGES = {
-    devour: (hero, hand, windup) => gather(hand, windup, BLOOD, { count: 10, reach: 1.7 }),
+    bloodfeast: (hero, hand, windup) => gather(hand, windup, BLOOD, { count: 10, reach: 1.7 }),
     goMad: (hero, hand, windup) => gather(at(hero, 1), windup, 0xff4a24, { count: 14, reach: 1.8, tile: TILE.flame }),
     lastThrow: (hero, hand, windup) => gather(hand, windup, 0xffa04a, { count: 14, reach: 1.7, tile: TILE.star }),
     recall: (hero, hand, windup) => gather(hand, windup, EMBER, { count: 8, reach: 1.5, tile: TILE.star }),
@@ -43,7 +43,7 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       bleed(ahead(hero, yaw, 1.4, 0), 10, yaw + side * 0.9);
     },
     // Two rows of teeth snap shut, and everything red comes to the hero.
-    devour({ hero, yaw, ability }) {
+    bloodfeast({ hero, yaw, ability }) {
       const front = ahead(hero, yaw, 1.6, 0);
       for (const [y, turn, vy] of [[2.25, Math.PI, -4.2], [0.25, 0, 4.2]]) {
         sprite({ tile: TILE.crescent, x: front.x, y, z: front.z, vy, drag: 3.4, life: 0.3, size: 3, end: 3.4, turn: turn + Math.PI / 2, color: 0xffd8d0, fade: BLOOD });
@@ -175,20 +175,20 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       sparks(at(position, 1.25), Math.min(16, 3 + count), 0xffc880, { speed: 5, lift: 3 });
     },
 
-    // Another stone is on, and then all of them are.
-    stoneCaught(position, isFull) {
+    // The Tremor grows, and then it cannot grow any more.
+    groundStirred(position, isFull) {
       smoke(at(position, 0.5), 2, 0x9d96b4, { size: 0.7, push: 1, alpha: 0.25 });
       if (!isFull) return;
       ring(position, 1.6, 0xffc080, { life: 0.4 });
       underfoot(1.5, SIGIL.cracks, 0xffa050, { reveal: REVEAL.spread, appear: 0.2, life: 1.2, core: 0xffe0b0, alpha: 0.7 });
     },
     // The wider and heavier, the more of the floor comes along.
-    jumpLanded(position, radius, { stones, isFull }) {
-      shockwave(position, radius, 0xffc080, 0xa8240c, { height: 0.9 + stones * 0.12, life: 0.45 });
-      fissure(position, radius * 0.8, { hot: 0xffe0a0, color: 0xff6a24, life: isFull ? 3 : 1.6 });
+    jumpLanded(position, radius, { tremor, isFull }) {
+      shockwave(position, radius, 0xffc080, 0xa8240c, { height: 0.9 + tremor * 0.12, life: 0.45 });
+      fissure(position, radius * 0.8, { hot: 0xffe0a0, color: 0xff6a24, life: 3 });
       ring(position, radius, 0xff9a4a, { life: 0.4 });
-      rocks(position, 8 + stones * 3, { speed: radius * 1.7, lift: 5.5 + stones * 0.4, size: 0.2, color: 0xa08a86 });
-      smoke(at(position, 0.1), 5 + stones, 0x9d96b4, { size: 1.5, push: radius * 1.4, alpha: 0.32 });
+      rocks(position, 8 + tremor * 3, { speed: radius * 1.7, lift: 5.5 + tremor * 0.4, size: 0.2, color: 0xa08a86 });
+      smoke(at(position, 0.1), 5 + tremor, 0x9d96b4, { size: 1.5, push: radius * 1.4, alpha: 0.32 });
       flash(at(position, 1), 0xff9a4a, isFull ? 2 : 1.2);
       if (!isFull) return;
       // A crater: broken floor standing up all around it.
@@ -197,6 +197,13 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       scorch(position, radius * 0.7, { life: 4, alpha: 0.7 });
       burst(at(position, 0.4), radius * 0.6, 0xffd8a0, 0xc03408, { life: 0.4 });
       sparks(at(position, 0.4), 26, 0xffc060, { speed: radius * 1.8, lift: 8, life: 0.8 });
+    },
+    // The cracks open once more, without the crater.
+    shookAgain(position, radius) {
+      ring(position, radius, 0xff9a4a, { life: 0.35 });
+      fissure(position, radius * 0.7, { hot: 0xffe0a0, color: 0xff6a24, life: 0.7 });
+      rocks(position, 6, { speed: radius, lift: 3.6, size: 0.15, color: 0xa08a86 });
+      smoke(at(position, 0.1), 2, 0x9d96b4, { size: 1.2, push: radius, alpha: 0.24 });
     },
     skullBashed(position, radius) {
       flare(at(position, 1.6), 4.4, 0xfff0c0, { tile: TILE.burst, life: 0.32 });
@@ -216,8 +223,24 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
         sparks(at(spot, 0.2), 3, EMBER, { speed: 3, lift: 4.5, delay, yaw: turn, spread: 2.6 });
         if (isHot) flames(at(spot, 0.1), 3, { radius: width * 0.35, rise: 3, size: 1, life: 0.7, delay });
       });
-      const end = { x: line.x1, y: 0, z: line.z1 };
-      shockwave(end, width * 0.9, 0xffc080, 0xa8240c, { height: 1, delay: seconds });
+    },
+    // It breaks into pieces that fly as far as they hurt.
+    boulderShattered(position, radius) {
+      burst(at(position, 0.9), radius * 0.55, 0xffe0b0, 0xa8480c, { life: 0.34, rim: 1, thickness: 0.6, alpha: 0.7 });
+      shockwave(position, radius, 0xffc080, 0xa8240c, { height: 1.2, life: 0.45 });
+      ring(position, radius, 0xffb070, { life: 0.4 });
+      fissure(position, radius * 0.7, { hot: 0xffe0a0, color: 0xff6a24, life: 1.6 });
+      rocks(position, 12, { speed: radius * 2.2, lift: 6, size: 0.42, color: 0xa08a86, y: 0.8 });
+      rocks(position, 16, { speed: radius * 2.8, lift: 7.5, size: 0.2, color: 0xa08a86, y: 0.8 });
+      smoke(at(position, 0.3), 8, 0x9d96b4, { size: 1.8, push: radius * 1.3, alpha: 0.36 });
+      flash(at(position, 1), 0xffa050, 1.5);
+    },
+    // There can be a dozen of these at once.
+    stoneSmashed(position, radius) {
+      rocks(position, 6, { speed: radius * 2, lift: 4.5, size: 0.2, color: 0xa08a86, y: 0.5 });
+      sparks(at(position, 0.6), 4, 0xffd8a0, { speed: radius * 2.4, lift: 2.4, life: 0.35 });
+      smoke(at(position, 0.2), 1, 0x9d96b4, { size: 1.1, push: radius * 0.6, alpha: 0.28 });
+      ring(position, radius, 0xffa860, { life: 0.3, alpha: 0.5 });
     },
     rolledOver(position) {
       burst(at(position, 0.8), 1.1, 0xffe0b0, 0xa8480c, { life: 0.28, rim: 1, thickness: 0.6, alpha: 0.6 });

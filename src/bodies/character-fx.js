@@ -215,7 +215,7 @@ function buildDashedRingGeometry(innerR = 1.28, outerR = 1.38, dashCount = 16, f
 }
 
 // Multi-part hostile crimson/gold selection reticle that cleanly separates
-// targeted enemies from purple Ward/Loot visuals.
+// targeted enemies from purple loot visuals.
 // It lies on the floor, so only its top is drawn. Both sides would take two passes,
 // and a shader for the one that nobody sees.
 export function createHostileReticle(scene) {
@@ -357,6 +357,39 @@ export function wearIron(actor, isIron) {
     if (part.material === worn) part.material = next;
     if (userData.baseMaterial) userData.baseMaterial = next;
   });
+}
+
+// The glow of a shield that is about to let go of everything in it.
+const FORCE_COLOR = 0x7fa6ff;
+const shieldSteel = new WeakMap();
+
+// A copy of its steel, because every guard carries the same. Before prepareIron(), so that
+// the shield of a giant gets iron of its own, too.
+export function prepareShield(actor) {
+  if (!actor.offHand || shieldSteel.has(actor)) return;
+  const copies = new Map();
+  actor.offHand.traverse((part) => {
+    if (!part.isMesh) return;
+    const { material } = part;
+    if (!copies.has(material)) {
+      const copy = material.clone();
+      copy.emissive.set(FORCE_COLOR);
+      copy.emissiveIntensity = 0;
+      copies.set(material, copy);
+    }
+    part.material = copies.get(material);
+  });
+  shieldSteel.set(actor, [...copies.values()]);
+}
+
+// `share` is how full it is. All of it makes the shield pulse.
+export function chargeShield(actor, share, time) {
+  const glow = share >= 1 ? 1 + Math.sin(time * 9) * 0.25 : share * share * 0.7;
+  for (const steel of shieldSteel.get(actor) ?? []) {
+    steel.emissiveIntensity = glow;
+    const armor = armors.get(steel);
+    if (armor) armor.emissiveIntensity = glow;
+  }
 }
 
 // Lit a little from inside, in a coat that no other animal of its kind wears. `coats`

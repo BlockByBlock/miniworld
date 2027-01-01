@@ -12,7 +12,7 @@ import { fillText } from './heroes.js';
 export const GEAR_KINDS = Object.freeze(['weapon', 'armour', 'relic']);
 // From the plainest to the best.
 export const RARITIES = Object.freeze(['common', 'uncommon', 'rare', 'epic', 'legendary']);
-export const MOST_DRAFTS = 6;
+export const MOST_DRAFTS = 20;
 // The share of their health that a draft gives back to the hero and to every beast.
 export const DRAFT_HEAL_PCT = 0.35;
 // What an enemy drops lies there for a moment before the hero picks it up.
@@ -29,16 +29,22 @@ export const GEAR_EFFECTS = Object.freeze({
   damage: { kinds: ['weapon', 'relic'], needs: [], sign: '+', unit: '%' },
   cooldown: { kinds: ['relic'], needs: [], sign: '−', unit: '%' },
   shelter: { kinds: ['armour'], needs: [], sign: '−', unit: '%' },
-  // Heal freezes whoever is near.
-  frostHeal: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 's' },
+  // Whoever hits the hero may freeze.
+  chill: { kinds: ['relic'], needs: ['seconds'], sign: '', unit: '%' },
+  // Every kill heals.
+  feed: { kinds: ['relic'], needs: [], sign: '+', unit: '%' },
   // The interrupt hits one more.
   fork: { kinds: ['relic'], needs: ['radius'], sign: '', unit: '%' },
   // Every so many main attacks land twice.
   knell: { kinds: ['relic'], needs: ['every'], sign: '', unit: '%' },
-  // The guard throws everyone back.
-  gust: { kinds: ['relic'], needs: ['radius'], sign: '', unit: 'm' },
+  // A blow that takes more than this share of the hero's health throws everyone back.
+  gust: { kinds: ['relic'], needs: ['radius', 'above'], sign: '', unit: 'm' },
+  // The first blow in every fight does nothing, and then so many a minute.
+  shell: { kinds: ['relic'], needs: [], sign: '', unit: '/min' },
   // A draft makes the hero faster.
   swiftDraft: { kinds: ['relic'], needs: ['seconds'], sign: '+', unit: '%' },
+  // Drafts heal more.
+  brew: { kinds: ['relic'], needs: [], sign: '+', unit: '%' },
 });
 export const NAMES_SLOTS = Object.freeze(['damage', 'cooldown']);
 // These take a share away, and must leave something over.
@@ -92,10 +98,10 @@ const dealsDamage = (part) => Object.entries(part).some(([key, value]) => (
 export function isOfUse({ effect, slots }, { abilities }) {
   switch (effect) {
     case 'damage': return slots.some((slot) => abilities[slot] && dealsDamage(abilities[slot]));
-    case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0);
+    // Nothing makes a parry ready sooner.
+    case 'cooldown': return slots.some((slot) => abilities[slot]?.cooldown > 0 && abilities[slot].kind !== 'parry');
     // Whatever strikes a whole crowd needs no fork.
     case 'fork': return ['melee', 'bolt'].includes(abilities.interrupt?.kind);
-    case 'gust': return Boolean(abilities.guard);
     default: return true;
   }
 }
@@ -109,16 +115,18 @@ export function lootFor(enemy, profiles) {
 
 // What to make of something on the floor:
 // 'take'   worth having, and nothing to think about
-// 'ask'    another relic than the one the hero wears, so the player decides
+// 'ask'    another relic than the one the hero wears, or something they put down
+//          themselves, so the player decides
 // 'worse'  no better than what the hero wears already
 // 'full'   a draft, when the hero has no hand free for it
-export function verdictOn({ itemId, value }, { gear, drafts }, items) {
+export function verdictOn({ itemId, value, discarded = false }, { gear, drafts }, items) {
   const { kind } = items[itemId];
   if (kind === 'draft') return drafts < MOST_DRAFTS ? 'take' : 'full';
   const worn = gear[kind];
-  if (!worn) return 'take';
+  const better = discarded ? 'ask' : 'take';
+  if (!worn) return better;
   if (kind === 'relic' && worn.itemId !== itemId) return 'ask';
-  return value > worn.value ? 'take' : 'worse';
+  return value > worn.value ? better : 'worse';
 }
 
 // How much key E wants something on the floor: 2 for right away, 1 for only when there
@@ -142,6 +150,13 @@ export function takeUp(carrier, { itemId, value }, items) {
   const before = carrier.gear[kind];
   carrier.gear[kind] = { itemId, value };
   return kind === 'relic' && before?.itemId !== itemId ? before : null;
+}
+
+// Takes off what the hero wears of this kind, and returns it, or null if there is nothing.
+export function takeOff(carrier, kind) {
+  const piece = carrier.gear[kind];
+  carrier.gear[kind] = null;
+  return piece;
 }
 
 // --- What a cleared room holds --------------------------------------------------------
@@ -259,6 +274,17 @@ export const isDraftCount = (count) => Number.isInteger(count) && count >= 0 && 
 export const isFind = (find, items) => Object.hasOwn(items, find?.itemId ?? '')
   && Number.isFinite(find.value) && find.value >= 0
   && (!TAKES_AWAY.includes(items[find.itemId].effect) || find.value < 1);
+
+// These do something else than they once did, so a number from an older run means nothing to
+// them, such as seconds where there is a chance now.
+const CHANGED = ['winterPhial', 'broodFang', 'gulperGullet', 'barnacleShell'];
+
+// A find from a saved run, as strong as its kind can be today.
+export function asOfToday(find, items) {
+  if (!CHANGED.includes(find?.itemId)) return find;
+  const { min, max } = items[find.itemId];
+  return { ...find, value: Math.min(max, Math.max(min, find.value)) };
+}
 
 // Whether this is something the hero can wear there, or nothing at all.
 export const isPiece = (piece, kind, items) => piece === null || (isFind(piece, items) && items[piece.itemId].kind === kind);

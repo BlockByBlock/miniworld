@@ -87,6 +87,14 @@ export const SFX_RECIPES = {
     { tone: { frequency: 1240, endFrequency: 480, duration: 0.18, gain: 0.022, type: 'triangle' } },
     { noise: { duration: 0.12, gain: 0.024, frequency: 3000 } },
   ],
+  'iceBall-launch': [
+    { tone: { frequency: 520, endFrequency: 1180, duration: 0.24, gain: 0.022, type: 'triangle' } },
+    { noise: { duration: 0.2, gain: 0.026, frequency: 2200 } },
+  ],
+  'iceBall-impact': [
+    { noise: { duration: 0.08, gain: 0.034, frequency: 3200 } },
+    { tone: { frequency: 1480, endFrequency: 420, duration: 0.16, gain: 0.024, type: 'sine' } },
+  ],
   'spear-impact': [
     { noise: { duration: 0.1, gain: 0.036, frequency: 2800 } },
     { tone: { frequency: 620, endFrequency: 130, duration: 0.2, gain: 0.03, type: 'triangle' } },
@@ -129,17 +137,21 @@ export const SFX_RECIPES = {
     { tone: { frequency: 220, endFrequency: 1660, duration: 0.3, gain: 0.02, type: 'sine' } },
     { noise: { duration: 0.2, gain: 0.034, frequency: 1800 } },
   ],
-  'fast-forward': [
+  tomorrow: [
     { tone: { frequency: 440, endFrequency: 1760, duration: 0.34, gain: 0.024, type: 'triangle' } },
     { tone: { frequency: 660, endFrequency: 2640, duration: 0.44, gain: 0.016, type: 'sine' } },
   ],
-  'time-jump': [
+  'seconds-later': [
     { tone: { frequency: 60, endFrequency: 980, duration: 0.6, gain: 0.034, type: 'sawtooth' } },
     { tone: { frequency: 1320, endFrequency: 660, duration: 0.7, gain: 0.02, type: 'sine' } },
   ],
+  'self-fades': [{ tone: { frequency: 780, endFrequency: 260, duration: 0.3, gain: 0.018, type: 'sine' } }],
   'cast-heal': [{ tone: { frequency: 260, endFrequency: 640, duration: 0.32, gain: 0.018, type: 'sine' } }],
   'heal-impact': [{ tone: { frequency: 520, endFrequency: 860, duration: 0.24, gain: 0.02, type: 'sine' } }],
-  'cast-ward': [{ tone: { frequency: 220, endFrequency: 740, duration: 0.28, gain: 0.018, type: 'triangle' } }],
+  'dome-closes': [
+    { tone: { frequency: 420, endFrequency: 1320, duration: 0.36, gain: 0.024, type: 'triangle' } },
+    { noise: { duration: 0.22, gain: 0.022, frequency: 2800 } },
+  ],
   'ward-impact': [{ tone: { frequency: 360, endFrequency: 180, duration: 0.24, gain: 0.022, type: 'triangle' } }],
   hurt: [
     { noise: { duration: 0.13, gain: 0.045, frequency: 520 } },
@@ -254,11 +266,11 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.05, gain: 0.04, frequency: 2300 } },
     { tone: { frequency: 300, endFrequency: 220, duration: 0.12, gain: 0.026, type: 'triangle' } },
   ],
-  stone: [
+  tremor: [
     { noise: { duration: 0.05, gain: 0.026, frequency: 700 } },
     { tone: { frequency: 150, endFrequency: 110, duration: 0.08, gain: 0.018, type: 'triangle' } },
   ],
-  'stones-full': [
+  'tremor-full': [
     { noise: { duration: 0.16, gain: 0.036, frequency: 480 } },
     { tone: { frequency: 98, endFrequency: 147, duration: 0.3, gain: 0.034, type: 'triangle' } },
   ],
@@ -291,10 +303,6 @@ export const SFX_RECIPES = {
   trampled: [
     { noise: { duration: 0.1, gain: 0.044, frequency: 420 } },
     { tone: { frequency: 104, endFrequency: 42, duration: 0.14, gain: 0.032, type: 'triangle' } },
-  ],
-  powder: [
-    { noise: { duration: 0.32, gain: 0.058, frequency: 480 } },
-    { tone: { frequency: 120, endFrequency: 34, duration: 0.36, gain: 0.044, type: 'triangle' } },
   ],
   // The sky splits, and it rolls on for a while.
   thunder: [
@@ -358,10 +366,30 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.12, gain: 0.056, frequency: 1500 } },
     { tone: { frequency: 220, endFrequency: 62, duration: 0.22, gain: 0.044, type: 'sawtooth' } },
   ],
-  'bolt-through': [
+  'bolt-lands': [
     { noise: { duration: 0.07, gain: 0.044, frequency: 2100 } },
     { tone: { frequency: 330, endFrequency: 120, duration: 0.1, gain: 0.024, type: 'triangle' } },
   ],
+  // Each step clicks like a wheel that is wound up, and then it catches.
+  aimed: [{ tone: { frequency: 1320, endFrequency: 1540, duration: 0.05, gain: 0.014, type: 'triangle' } }],
+  'wide-open': [
+    { tone: { frequency: 880, endFrequency: 1320, duration: 0.16, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 1760, endFrequency: 1760, duration: 0.24, gain: 0.012, type: 'sine' } },
+  ],
+  'weak-spot': [
+    { noise: { duration: 0.1, gain: 0.07, frequency: 2600 } },
+    { noise: { duration: 0.34, gain: 0.05, frequency: 300 } },
+    { tone: { frequency: 260, endFrequency: 44, duration: 0.36, gain: 0.056, type: 'triangle' } },
+  ],
+  straw: [
+    { noise: { duration: 0.2, gain: 0.04, frequency: 3600 } },
+    { noise: { duration: 0.12, gain: 0.03, frequency: 900 } },
+  ],
+  smoke: [
+    { noise: { duration: 0.34, gain: 0.05, frequency: 520 } },
+    { noise: { duration: 0.08, gain: 0.04, frequency: 2400 } },
+  ],
+  'hop-back': [{ noise: { duration: 0.14, gain: 0.034, frequency: 760 } }],
   headshot: [
     { noise: { duration: 0.06, gain: 0.05, frequency: 2800 } },
     { tone: { frequency: 1180, endFrequency: 590, duration: 0.2, gain: 0.022, type: 'triangle' } },
@@ -370,10 +398,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.22, gain: 0.054, frequency: 360 } },
     { tone: { frequency: 110, endFrequency: 46, duration: 0.3, gain: 0.042, type: 'triangle' } },
     { tone: { frequency: 520, endFrequency: 392, duration: 0.3, gain: 0.014, type: 'square' } },
-  ],
-  rain: [
-    { noise: { duration: 0.34, gain: 0.044, frequency: 2800 } },
-    { tone: { frequency: 420, endFrequency: 200, duration: 0.24, gain: 0.016, type: 'triangle' } },
   ],
   // A blade that rings, and somebody who will not try again.
   perfect: [
@@ -385,6 +409,21 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.05, gain: 0.036, frequency: 4200 } },
     { tone: { frequency: 1560, endFrequency: 1420, duration: 0.2, gain: 0.016, type: 'triangle' } },
   ],
+  // Steel goes up, and what it sounds like when it was there in time.
+  'sword-up': [
+    { noise: { duration: 0.1, gain: 0.024, frequency: 2600 } },
+    { tone: { frequency: 620, endFrequency: 980, duration: 0.1, gain: 0.014, type: 'triangle' } },
+  ],
+  'spell-breaker': [
+    { noise: { duration: 0.16, gain: 0.05, frequency: 3200 } },
+    { tone: { frequency: 1240, endFrequency: 210, duration: 0.24, gain: 0.03, type: 'sawtooth' } },
+  ],
+  'good-parry': [
+    { noise: { duration: 0.07, gain: 0.06, frequency: 3800 } },
+    { tone: { frequency: 1760, endFrequency: 1740, duration: 0.55, gain: 0.03, type: 'triangle' } },
+    { tone: { frequency: 2637, endFrequency: 2620, duration: 0.45, gain: 0.014, type: 'sine' } },
+    { tone: { frequency: 190, endFrequency: 70, duration: 0.18, gain: 0.05, type: 'triangle' } },
+  ],
   moment: [
     { tone: { frequency: 392, endFrequency: 392, duration: 0.7, gain: 0.024, type: 'sine' } },
     { tone: { frequency: 588, endFrequency: 588, duration: 0.8, gain: 0.02, type: 'sine' } },
@@ -394,10 +433,6 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.4, gain: 0.05, frequency: 420 } },
     { tone: { frequency: 58, endFrequency: 98, duration: 0.8, gain: 0.055, type: 'sawtooth' } },
     { tone: { frequency: 294, endFrequency: 288, duration: 0.7, gain: 0.02, type: 'triangle' } },
-  ],
-  tremor: [
-    { noise: { duration: 0.2, gain: 0.05, frequency: 260 } },
-    { tone: { frequency: 74, endFrequency: 36, duration: 0.28, gain: 0.05, type: 'triangle' } },
   ],
   pillar: [
     { noise: { duration: 0.24, gain: 0.036, frequency: 2200 } },

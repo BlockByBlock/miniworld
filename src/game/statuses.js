@@ -6,7 +6,7 @@ export const WOUNDS = Object.freeze(['burn', 'bleed']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'iceTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer',
+  'frozenTimer', 'coldTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer', 'angryTimer', 'soakedTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -26,22 +26,27 @@ function clearWound(target, kind) {
 // Everything a hit can leave behind, with nothing of it there yet.
 export function clearStatuses(target) {
   for (const timer of TIMERS) target[timer] = 0;
-  // How much more an exposed enemy takes, and how long one has stood in a storm.
+  // How much more an exposed enemy takes.
   target.exposePct = 0;
-  target.chill = 0;
   // Blows that wait for time to go on.
   target.held = 0;
-  // Whether the hero has cut it before, or frozen it.
+  // Whether the hero has cut it before.
   target.wasCut = false;
   // How many potions a raptor has had out of it.
   target.ripped = 0;
   // Pinned to its spot for good.
   target.impaled = false;
-  target.frostbitten = false;
-  // What a Mage has set on it: flames, shards of ice, and cracks in what is frozen.
+  // The flames a Mage has set on it.
   target.flames = 0;
+  // How full of cold it is, from 0 to 1, and how often that has frozen it. Whether it was ever
+  // frozen, for how long the last time, and how many hits that ice has taken.
   target.cold = 0;
-  target.cracks = 0;
+  target.freezes = 0;
+  target.wasFrozen = false;
+  target.frozenFor = 0;
+  target.brittle = 0;
+  // The marks of a Paladin's Judgement.
+  target.guilt = 0;
   // Hits by the electric animals of an Aqua Master, since the last explosion.
   target.shocks = 0;
   // The health it has lost lately, { at, amount }, for whoever can turn back time.

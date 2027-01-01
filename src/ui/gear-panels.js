@@ -70,7 +70,7 @@ function describePiece(items, piece, kind) {
   if (item) title.append(element('small', '', `${item.rarity} ${kind}`));
   node.append(
     element('div', 'gear-piece-head', null, itemIcon(piece?.itemId, kind), title),
-    element('p', '', item ? pieceText(item, piece.value) : 'You have not found one yet.'),
+    element('p', '', item ? pieceText(item, piece.value) : 'You wear none.'),
   );
   return node;
 }
@@ -97,7 +97,7 @@ export function createFindCard({ root, items }) {
 
 // Everything the hero wears, around a picture of them, while the game waits.
 export function createGearScreen({
-  root, items, getContext, onDrink, onClose,
+  root, items, getContext, onDrink, onPutDown, onClose,
 }) {
   const button = (className, text, onClick) => {
     const node = element('button', className, text);
@@ -120,9 +120,16 @@ export function createGearScreen({
     tile.append(element('span', 'eyebrow', KIND_NAMES[kind].toUpperCase()), picture, name, number);
     tile.addEventListener('pointerenter', () => showDetail(kind));
     tile.addEventListener('focus', () => showDetail(kind));
-    return [kind, { tile, picture, name, number }];
+    // It lies on the floor then, so another one can take its place.
+    const drop = button('gear-put-down', 'Put down', () => {
+      onPutDown(kind);
+      showDetail(kind);
+      tile.focus({ preventScroll: true });
+    });
+    drop.dataset.putDown = kind;
+    return [kind, { tile, picture, name, number, drop, node: element('div', 'gear-place', null, tile, drop) }];
   }));
-  const side = (isHere) => element('div', 'gear-side', null, ...GEAR_KINDS.filter(isHere).map((kind) => tiles.get(kind).tile));
+  const side = (isHere) => element('div', 'gear-side', null, ...GEAR_KINDS.filter(isHere).map((kind) => tiles.get(kind).node));
   const left = side((kind) => ON_THE_LEFT.includes(kind));
   const right = side((kind) => !ON_THE_LEFT.includes(kind));
   const portrait = element('img');
@@ -137,7 +144,7 @@ export function createGearScreen({
   root.append(element(
     'div', 'hero-shell gear-shell', null,
     element('header', 'hero-header', null, element('div', '', null, title, element(
-      'p', '', 'Every room you clear leaves one piece. Better weapons and armour go on by themselves. Relics are your choice: stand next to one and press E to swap.',
+      'p', '', 'Every room you clear leaves one piece. Better weapons and armour go on by themselves. Relics are your choice: stand next to one and press E to swap. What you put down stays on the floor until you press E for it.',
     )), close),
     element('div', 'gear-pieces', null, left, figure, right),
     detail,
@@ -157,8 +164,8 @@ export function createGearScreen({
     for (const [each, { tile }] of tiles) tile.classList.toggle('is-shown', each === kind);
   }
 
-  function showTile(kind, piece) {
-    const { tile, picture, name, number } = tiles.get(kind);
+  function showTile(kind, piece, canPutDown) {
+    const { tile, picture, name, number, drop } = tiles.get(kind);
     const item = piece && items[piece.itemId];
     picture.replaceChildren(itemIcon(piece?.itemId, kind));
     name.textContent = item?.name ?? NOTHING[kind];
@@ -167,18 +174,21 @@ export function createGearScreen({
     tile.style.setProperty('--item-color', item?.color ?? '#857f8c');
     setLabel(tile, `${KIND_NAMES[kind]}: ${item
       ? `${item.name}, ${item.rarity}. ${pieceText(item, piece.value)} ${rangeOf(piece)}`
-      : `${NOTHING[kind]}. You have not found one yet.`}`);
+      : `${NOTHING[kind]}. You wear none.`}`);
+    drop.disabled = !item || !canPutDown;
+    drop.title = item && !canPutDown ? 'You can put it down once you have left the village.' : '';
+    setLabel(drop, item ? `Put down ${item.name}` : 'Put down');
   }
 
   return {
     refresh({ focus = false } = {}) {
-      const { hero, gear, drafts: draftsLeft, drinkBlock } = getContext();
+      const { hero, gear, drafts: draftsLeft, drinkBlock, canPutDown } = getContext();
       if (heroName.textContent !== hero.name) {
         heroName.textContent = hero.name;
         portrait.src = hero.portrait;
         figure.style.setProperty('--hero-color', hero.color);
       }
-      for (const kind of GEAR_KINDS) showTile(kind, gear[kind]);
+      for (const kind of GEAR_KINDS) showTile(kind, gear[kind], canPutDown);
       showDetail(shownKind ?? GEAR_KINDS.find((kind) => gear[kind]) ?? GEAR_KINDS[0]);
       drafts.textContent = `${items.healingDraft.name} ×${draftsLeft}`;
       drink.disabled = drinkBlock !== null;

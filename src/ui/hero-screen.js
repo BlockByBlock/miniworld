@@ -2,7 +2,7 @@ import { element } from './dom.js';
 import { eggPicture } from './egg-picture.js';
 import { ABILITY_ICONS } from './hud-fx.js';
 import {
-  ABILITY_SLOTS, SLOT_KEYS, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
+  ABILITY_SLOTS, SLOT_KEYS, keysOf, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from '../game/heroes.js';
 import {
   ROW_POINTS, ULTIMATE_LEVEL, VERSION_LEVEL, basisOf, entryFor, findUltimate, formBefore, giantAhead, hasForm, isAsleep, isMastered,
@@ -12,6 +12,12 @@ import {
 const countOf = (points) => `${points} ${points === 1 ? 'point' : 'points'}`;
 const morePoints = (points) => `${points} more ${points === 1 ? 'point' : 'points'}`;
 const percent = (share) => `${Math.round(share * 1000) / 10}%`;
+// How much a way to fight asks of whoever plays it: its label, and what that means.
+const CHALLENGE = {
+  easy: ['Easy', 'It keeps you safe, so it is good for a first run.'],
+  normal: ['Normal', 'It is strong at one thing and weak at another.'],
+  expert: ['Expert', 'It hits hard, but one mistake can end a run.'],
+};
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
 function button(className, id, onClick, text) {
@@ -135,6 +141,7 @@ function withChanges(text, other) {
 export function createHeroScreen({
   root, heroes, getContext, onChooseHero, onLearn, onTakeBack, onUnlock, onToggleDifficulty, onClose,
 }) {
+  const starter = heroes.roster[heroes.default];
   // Why the last click did nothing. Any other change to the screen clears it.
   let refusal = null;
   let unlocks = false;
@@ -152,7 +159,7 @@ export function createHeroScreen({
     const heroic = context.difficulty === 'heroic';
     const difficulty = button('hero-difficulty', 'difficulty', onToggleDifficulty, `Heroic Crypt: ${heroic ? 'on' : 'off'}`);
     setPressed(difficulty, 'is-heroic', heroic);
-    difficulty.title = 'Foes have 15% more health, hit 15% harder, and give 50% more experience.';
+    difficulty.title = 'Foes have 40% more health, hit 70% harder, and give 50% more experience.';
     actions.append(difficulty, button('hero-close', 'close', onClose, 'Done'));
     node.append(copy, actions);
     return node;
@@ -175,8 +182,8 @@ export function createHeroScreen({
       if (!ability) continue;
       const key = opener('hero-key', `key-${slot}`);
       key.style.setProperty('--ability-color', ability.color);
-      key.setAttribute('aria-label', `${ability.name}, key ${SLOT_KEYS[slot]}`);
-      key.append(icon(ability.icon), element('kbd', '', SLOT_KEYS[slot]));
+      key.setAttribute('aria-label', `${ability.name}, key ${kit.keys[slot]}`);
+      key.append(icon(ability.icon), element('kbd', '', kit.keys[slot]));
       keys.append(key);
     }
     node.append(face, copy, keys, pointsNote(context), button('hero-close', 'close', onClose, inTown ? 'Done' : 'Back to the fight'));
@@ -252,13 +259,13 @@ export function createHeroScreen({
     return [];
   }
 
-  function abilityRow(slot, ability, locked) {
+  function abilityRow(key, slot, ability, locked) {
     const row = element('li', 'hero-ability');
     row.style.setProperty('--ability-color', ability.color);
     row.classList.toggle('is-locked', locked);
     const copy = element('div');
     const name = element('strong', '', ability.name);
-    name.append(' ', element('kbd', '', SLOT_KEYS[slot]));
+    name.append(' ', element('kbd', '', key));
     copy.append(name, element('p', '', ability.description), ...abilityNotes(slot, locked));
     row.append(icon(ability.icon), copy);
     return row;
@@ -284,7 +291,7 @@ export function createHeroScreen({
     abilities.append(element('h3', '', 'Abilities'));
     const list = element('ul', 'hero-abilities');
     for (const slot of ABILITY_SLOTS) {
-      if (kit.abilities[slot]) list.append(abilityRow(slot, kit.abilities[slot], slot === 'signature' && !signatureUnlocked));
+      if (kit.abilities[slot]) list.append(abilityRow(kit.keys[slot], slot, kit.abilities[slot], slot === 'signature' && !signatureUnlocked));
     }
     abilities.append(list);
     node.append(abilities);
@@ -497,7 +504,8 @@ export function createHeroScreen({
     tile.dataset.tile = skill.id;
     tile.append(skillRing(skill, level, levelBefore(context, skill)), element('strong', '', skill.name));
     const slot = newSlotOf(skill);
-    if (slot) tile.append(element('kbd', '', SLOT_KEYS[slot]));
+    // Which key it gets is settled when it is learned, and one that sleeps has none.
+    if (slot && !(level > 0 && isAsleep(kit.hero, kit.learned, skill))) tile.append(element('kbd', '', level > 0 ? kit.keys[slot] : 'key'));
     if (canChooseHero) return tile;
     tile.classList.toggle('is-learned', level > 0);
     tile.classList.toggle('is-mastered', isMastered(kit.learned, skill));
@@ -532,6 +540,14 @@ export function createHeroScreen({
     return node;
   }
 
+  // The key a skill is on, or would get if it were learned now.
+  function keyNote({ kit, canChooseHero }, skill, slot) {
+    if (canChooseHero) return ', the next free key';
+    if (isAsleep(kit.hero, [...kit.learned, skill.id], skill)) return '';
+    if (skillLevel(kit.learned, skill.id) > 0) return `, key ${kit.keys[slot]}`;
+    return `, goes on key ${keysOf(kit.hero, [...kit.learned, skill.id])[slot]}`;
+  }
+
   // Everything a skill does, and the button that learns it.
   function skillPanel(context, branch, skill) {
     const { kit, canChooseHero, undecided } = context;
@@ -539,7 +555,7 @@ export function createHeroScreen({
     const before = levelBefore(context, skill);
     const slot = newSlotOf(skill);
     const version = versionOf(kit.learned, skill);
-    const node = openPanel(branch.ultimate.color, skill.name, skillRing(skill, level, before), `${branch.name}${slot ? `, key ${SLOT_KEYS[slot]}` : ''}`);
+    const node = openPanel(branch.ultimate.color, skill.name, skillRing(skill, level, before), `${branch.name}${slot ? keyNote(context, skill, slot) : ''}`);
     if (version) node.querySelector('.skill-copy').append(element('b', '', version.name));
     const levels = levelMarks(element('span', 'skill-levels'), level, before, ['1', '2', '3']);
     levels.setAttribute('aria-hidden', 'true');
@@ -574,6 +590,13 @@ export function createHeroScreen({
     return node;
   }
 
+  function challengeNote({ challenge }) {
+    const [label, meaning] = CHALLENGE[challenge];
+    const node = element('p', 'hero-note');
+    node.append(element('b', '', `${label}.`), ` ${meaning}`);
+    return node;
+  }
+
   // What key 1 does for a branch, and who fights at the hero's side.
   function stylePanel(context, branch) {
     const { kit, canChooseHero } = context;
@@ -583,6 +606,7 @@ export function createHeroScreen({
     node.append(
       movesOf(chain, { named: true }),
       element('span', 'skill-text', styleText(heroes, branch, kit.level)),
+      challengeNote(branch),
       element('p', 'hero-note', 'Key 1 fights this way while this branch has the most of your points.'),
     );
     const beasts = canChooseHero ? null : beastsOf(context);
@@ -708,13 +732,14 @@ export function createHeroScreen({
     const own = kitOf(context, form);
     const { key } = form;
     const node = openPanel(branch.ultimate.color, own.form.name, icon(form.body), `${branch.name}, key ${key}`);
+    if (canChooseHero) node.append(challengeNote(branch));
     const isEgg = Boolean(form.egg) && !hasForm(kit.learned, form);
     if (isEgg && !canChooseHero) node.querySelector('.skill-heading').append(element('span', 'egg-points', `${countOf(context.pointsLeft)} free`));
     if (isEgg || (form.egg && eggNews === 'hatched')) node.append(eggCard(context, form));
     node.append(movesOf(own.chain, { named: true }), element('span', 'skill-text', own.abilities.attack.description));
     const list = giftsOf(own, form);
     if (list.childElementCount > 0) node.append(list);
-    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. It runs ${percent(form.speedPct)} faster than you. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` This one lasts for one fight, ${form.lasts.seconds} seconds at most, and then rests for ${form.lasts.rest === 1 ? 'the next one' : `the next ${NUMBERS[form.lasts.rest]}`}.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${NUMBERS[kit.hero.animals.rest]} fights.`));
+    node.append(element('p', 'hero-note', `Press ${key} to change, and again to be yourself. It runs ${percent(form.speedPct)} faster than you. Animals grow stronger with your level, so they need no more points.${form.lasts ? ` You can fight as this one for ${form.lasts.seconds} seconds. They come back while you are somebody else, all of them in ${form.lasts.refill / 60} minutes. Change back early to keep what is left: once they run out, it rests for ${form.lasts.again} seconds.` : ''} It has a health of its own, and gets ${percent(kit.hero.animals.recoverPct)} of it back after every fight. Without any left you are human again, and it rests for ${kit.hero.animals.rest} seconds.`));
     if (isEgg) node.append(element('p', 'hero-note', 'What the egg gives counts in every body, and ends when it hatches. You can raise only one egg in a run.'));
     if (!canChooseHero) node.append(formActions(context, form));
     return node;
@@ -750,7 +775,7 @@ export function createHeroScreen({
 
   function keyPanel({ kit, signatureUnlocked }, slot) {
     const ability = kit.abilities[slot];
-    const node = openPanel(ability.color, ability.name, icon(ability.icon), `Key ${SLOT_KEYS[slot]}`);
+    const node = openPanel(ability.color, ability.name, icon(ability.icon), `Key ${kit.keys[slot]}`);
     node.append(element('span', 'skill-text', ability.description), ...abilityNotes(slot, slot === 'signature' && !signatureUnlocked));
     return node;
   }
@@ -818,7 +843,9 @@ export function createHeroScreen({
       column.style.setProperty('--branch-color', branch.ultimate.color);
       column.style.setProperty('--branch-art', `url(${ultimatePicture(branch.ultimate)})`);
       const name = opener('hero-branch-name', `style-${branch.name}`);
-      name.append(element('strong', '', branch.name));
+      const label = element('em', 'hero-challenge', CHALLENGE[branch.challenge][0]);
+      label.dataset.challenge = branch.challenge;
+      name.append(label, element('strong', '', branch.name));
       if (!canChooseHero) {
         name.append(element('span', '', countOf(pointsIn(branch, kit.learned))));
         column.classList.toggle('is-leading', styleBranch(kit.hero, kit.learned) === branch);
@@ -853,7 +880,7 @@ export function createHeroScreen({
       shell.append(unlockHeader(context), ultimateCards(context));
     } else if (context.canChooseHero) {
       shell.append(
-        header(context, 'Choose your hero', 'You can change your mind until you enter the crypt.'),
+        header(context, 'Choose your hero', `New here? The ${starter.name} is a good start, with your points in ${heroes.firstPath}. You can change your mind until you enter the crypt.`),
         roster(context),
         details(context),
         tree(context),

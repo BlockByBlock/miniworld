@@ -4,13 +4,12 @@ import {
 } from './ultimate-props.js';
 
 // The things a Mage's magic is made of: the flames that wait on every enemy, one for
-// each, the spirits of fire beside the hero, the block of ice around them, the crystals
-// on the back of an ice golem, and the clock on the floor. Each kind is one instanced mesh that is built once. Nothing here
-// affects a fight: style-mage.js says how many there are.
+// each, the spirits of fire beside the hero, and the clock on the floor. Each kind is one
+// instanced mesh that is built once. Nothing here affects a fight: style-mage.js says how
+// many there are.
 
 const MOST_FLAMES = 110;
 const MOST_SPIRITS = 2;
-const MOST_GOLEMS = 2;
 const FLAME_HEIGHT = 0.5;
 const FLAMES_TURN = 1.5;
 const GROW_PACE = 6;
@@ -19,16 +18,17 @@ const STRIKE_SECONDS = 0.26;
 const POSTS = [[0.95, 1.55, -0.25], [-0.95, 1.75, -0.35]];
 const CLOCK_SECONDS = 0.75;
 const HOURS = 12;
-// Turns of the long hand: backward in one sweep, or forward as long as it lasts.
+// Turns of the long hand: backward in one sweep, or forward as long as a jump ahead lasts.
 const REWIND_TURNS = 2.5;
-const FORWARD_PACE = 9;
+const FORWARD_PACE = 34;
+// How far the clock reaches meanwhile, and how fast it grows and shrinks next to the rest.
+const AHEAD_SIZE = 3.4;
+const AHEAD_PACE = 2.5;
 
 const LOOKS = {
   flame: { color: 0xffd070, deep: 0xff5a14, vein: 0xfff0c0, veins: 0.7, solid: 0.9 },
   spirit: { color: 0xffc050, deep: 0xf0480c, vein: 0xfff4c8, veins: 0.9, solid: 0.9, grain: 0.6 },
   eyes: { color: 0x2a0c04, deep: 0x180502, vein: 0x3a1204, veins: 0, solid: 1 },
-  block: { color: 0xe4f8ff, deep: 0x4a9ce8, vein: 0xffffff, veins: 0.55, solid: 0.34, grain: 0.35 },
-  crystals: { color: 0xe4f8ff, deep: 0x4aa8f0, vein: 0xffffff, veins: 0.5, solid: 0.8, grain: 0.35 },
   clock: { color: 0xf0e6ff, deep: 0x8a5cf0, vein: 0xffffff, veins: 0.3, solid: 0.7 },
   hand: { color: 0xffffff, deep: 0xa07aff, vein: 0xf0e6ff, veins: 0.3, solid: 0.95 },
 };
@@ -53,18 +53,6 @@ const spiritShape = () => join([
 ]);
 
 const eyesShape = () => join([-1, 1].map((side) => new THREE.OctahedronGeometry(0.055).scale(0.8, 1.35, 0.6).translate(side * 0.095, 0.36, 0.255)));
-
-// Crystals that have grown together around somebody.
-const blockShape = () => join([
-  rod(0.78, 0.98, 1.9, 6).translate(0, 0.95, 0),
-  new THREE.ConeGeometry(0.78, 0.5, 6).translate(0, 2.15, 0),
-  ...[0.4, 1.7, 2.9, 4.1, 5.3].map((turn, index) => new THREE.ConeGeometry(0.34, 1.5 + (index % 3) * 0.35, 5).translate(0, 0.7, 0).rotateZ(0.2).translate(-0.72, 0, 0).rotateY(turn)),
-]);
-
-// They grow out of the shoulders and the back of somebody one meter high.
-const crystalsShape = () => join([
-  [0.24, 0.74, -0.02, 0.4, 0.3], [-0.24, 0.74, -0.02, -0.4, 0.32], [0.1, 0.72, -0.16, 0.12, 0.44], [-0.1, 0.7, -0.17, -0.16, 0.38], [0.34, 0.62, 0, 0.85, 0.22], [-0.34, 0.62, 0, -0.85, 0.24],
-].map(([x, y, z, lean, height]) => new THREE.ConeGeometry(0.075, height, 5).translate(0, height * 0.4, 0).rotateX(z * 2.4).rotateZ(-lean).translate(x, y, z)));
 
 // A ring with a stroke for every hour, one meter from the middle to the edge.
 function clockShape() {
@@ -96,15 +84,12 @@ export function createMageProps({ parent, noise }) {
   const flameMesh = build('flame', dropShape(5), MOST_FLAMES);
   const spiritMesh = build('spirit', spiritShape(), MOST_SPIRITS);
   const eyesMesh = build('eyes', eyesShape(), MOST_SPIRITS);
-  const blockMesh = build('block', blockShape(), 1);
-  const crystalMesh = build('crystals', crystalsShape(), MOST_GOLEMS);
   const clockMesh = build('clock', clockShape(), 1);
   const handMesh = build('hand', handShape(), 2);
-  const meshes = [flameMesh, spiritMesh, eyesMesh, blockMesh, crystalMesh, clockMesh, handMesh];
+  const meshes = [flameMesh, spiritMesh, eyesMesh, clockMesh, handMesh];
 
   const spirits = POSTS.map(() => ({ size: 0, strike: Infinity, x: 0, y: 0, z: 0, target: new THREE.Vector3() }));
   const clock = { age: Infinity, size: 0, spot: new THREE.Vector3() };
-  let block = 0;
   const place = new THREE.Object3D();
   place.rotation.order = 'YXZ';
 
@@ -167,36 +152,12 @@ export function createMageProps({ parent, noise }) {
     show(eyesMesh, count);
   }
 
-  function drawBlock(delta, hero, isFrozen) {
-    block = toward(block, isFrozen ? 1 : 0, delta * 1.4);
-    if (block > 0) {
-      place.position.copy(hero.position);
-      place.rotation.set(0, 0.4, 0);
-      place.scale.set(0.6 + block * 0.45, easeOut(block), 0.6 + block * 0.45);
-      put(blockMesh, 0);
-    }
-    show(blockMesh, block > 0 ? 1 : 0);
-  }
-
-  function drawCrystals(companions) {
-    let count = 0;
-    for (const { actor, definition, hp } of companions) {
-      if (!definition.tint || hp <= 0 || !actor?.root.visible || count === MOST_GOLEMS) continue;
-      place.position.copy(actor.root.position);
-      place.rotation.set(0, actor.root.rotation.y, 0);
-      place.scale.setScalar(actor.height);
-      put(crystalMesh, count);
-      count += 1;
-    }
-    show(crystalMesh, count);
-  }
-
   // Two hands: the long one does all the running.
-  function drawClock(delta, hero, isRacing) {
+  function drawClock(delta, hero, isAhead) {
     clock.age += delta;
     const isBack = clock.age < CLOCK_SECONDS;
-    clock.size = isBack ? clock.size : toward(clock.size, isRacing ? 2 : 0, delta);
-    if (isRacing && !isBack) clock.spot.copy(hero.position);
+    clock.size = isBack ? clock.size : toward(clock.size, isAhead ? AHEAD_SIZE : 0, delta * AHEAD_PACE);
+    if (isAhead && !isBack) clock.spot.copy(hero.position);
     const isThere = isBack || clock.size > 0;
     if (isThere) {
       const share = Math.min(1, clock.age / CLOCK_SECONDS);
@@ -234,19 +195,16 @@ export function createMageProps({ parent, noise }) {
     clear() {
       for (const spirit of spirits) Object.assign(spirit, { size: 0, strike: Infinity });
       Object.assign(clock, { age: Infinity, size: 0 });
-      block = 0;
       for (const mesh of meshes) show(mesh, 0);
     },
-    update(delta, hero, foes, { spirits: wanted, companions, isFrozen, isRacing }) {
+    update(delta, hero, foes, { spirits: wanted, isAhead }) {
       time.value += delta;
       drawFlames(foes);
       drawSpirits(delta, hero, wanted);
-      drawBlock(delta, hero, isFrozen);
-      drawCrystals(companions);
-      drawClock(delta, hero, isRacing);
+      drawClock(delta, hero, isAhead);
     },
     // How many there are to see, for tests.
-    count: () => ({ flames: flameMesh.count, spirits: spiritMesh.count, blocks: blockMesh.count, clocks: clockMesh.count }),
+    count: () => ({ flames: flameMesh.count, spirits: spiritMesh.count, clocks: clockMesh.count }),
     setPrewarmVisible(visible) {
       place.position.set(0, visible ? -100 : 0, 0);
       for (const mesh of meshes) {

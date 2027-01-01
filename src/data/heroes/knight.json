@@ -23,11 +23,6 @@
       "stun": { "seconds": 1.5, "warden": 0.8 }, "windup": 0.26, "recovery": 0.6, "clip": "Block", "clipSpeed": 1.6,
       "sound": "bash"
     },
-    "guard": {
-      "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
-      "description": "Block all damage for 8 seconds and hit 40% harder.", "seconds": 8, "cooldown": 18, "range": 0,
-      "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
-    },
     "signature": {
       "name": "Whirlwind Cleave", "short": "Whirlwind", "kind": "burst", "icon": "whirlwind", "color": "#e59866",
       "description": "Strike every enemy around you for {damage} damage.", "damage": 38, "wardenDamage": 28, "cooldown": 9,
@@ -54,24 +49,47 @@
   },
   "tree": [
     {
-      "name": "Duelist",
+      "name": "Duelist", "challenge": "normal",
       "style": {
         "name": "Duelist",
-        "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}. Nothing is better against bosses.",
+        "text": "Stab, slash, and one perfect blow, for {moves.stab.damage}, {moves.slash.damage}, and {moves.perfect.damage} damage, or {moves.perfect.wardenDamage} against a boss. Parry blows and spells in time with key 2. Each good parry heals {reward.healPct%} of your health and earns you one special blow with key 1 within {reward.seconds} seconds. F picks which: a Perfect Blow, a Spell Breaker, or a Shield Slam. Every further good parry makes it hit {reward.streak.pct%} harder, up to {reward.streak.most} times, until you are hurt. By luck alone, you turn aside {luck%} of all blows.",
+        "luck": 0.15,
+        "instead": {
+          "interrupt": {
+            "name": "Parry", "kind": "parry", "icon": "parry", "color": "#dfe9ff",
+            "description": "Your sword is up for {seconds} seconds. Blows and spells that land meanwhile do nothing, and only {bossSpellPct%} of what a boss marks on the floor gets through. Key 1 waits until you have parried, or the sword is down.",
+            "seconds": 0.7, "bossSpellPct": 0.35, "cooldown": 1, "range": 0, "windup": 0.02, "recovery": 0.2, "clip": "Block",
+            "sound": "sword-up"
+          }
+        },
+        "reward": {
+          "seconds": 8, "healPct": 0.07, "streak": { "pct": 0.1, "most": 5 },
+          "shieldSlam": {
+            "name": "Shield Slam", "short": "Slam", "description": "Rush at an enemy, deal {damage} damage, stun it, and break its shield.",
+            "damage": 28, "wardenDamage": 30, "breaksShields": true,
+            "stun": { "seconds": 1.6, "warden": 1 }
+          },
+          "spellBreaker": {
+            "name": "Spell Breaker", "short": "Break", "kind": "melee", "icon": "spellBreaker", "color": "#9fd0ff",
+            "description": "Break the spell of an enemy from afar, deal {damage} damage, and stun it.", "damage": 30,
+            "wardenDamage": 24, "range": 8, "interrupts": true, "stun": { "seconds": 1, "warden": 0.3 }, "windup": 0.12,
+            "recovery": 0.45, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.6, "sound": "spell-breaker"
+          }
+        },
         "moves": {
           "stab": {
             "at": 1, "name": "Stab", "kind": "melee", "icon": "stab", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,
-            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 15, "wardenDamage": 11, "clip": "Punch_A",
+            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 11, "wardenDamage": 11, "clip": "Punch_A",
             "clipSpeed": 1.6
           },
           "slash": {
             "at": 2, "name": "Slash", "kind": "melee", "icon": "sword", "color": "#dfe9ff", "cooldown": 0.45, "range": 3.6,
-            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 17, "wardenDamage": 12, "arcDegrees": 130,
+            "windup": 0.15, "recovery": 0.4, "sound": "sword", "damage": 12, "wardenDamage": 12, "arcDegrees": 130,
             "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
           },
           "perfect": {
             "at": 3, "name": "Perfect Blow", "kind": "perfect", "icon": "perfect", "color": "#fff0b8", "cooldown": 0.65,
-            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 64, "wardenDamage": 64,
+            "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 43, "wardenDamage": 68,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.2
           }
         }
@@ -92,13 +110,13 @@
               "style": {
                 "moves": {
                   "stab": {
-                    "name": "Three Stabs", "icon": "threeStabs", "damage": 8, "wardenDamage": 6,
+                    "name": "Three Stabs", "icon": "threeStabs", "damage": 8, "wardenDamage": 9,
                     "flurry": { "count": 3, "every": 0.09 }
                   }
                 }
               }
             },
-            { "style": { "moves": { "stab": { "damage": 11, "wardenDamage": 8 } } } }
+            { "style": { "moves": { "stab": { "damage": 11, "wardenDamage": 12 } } } }
           ],
           "versions": [
             {
@@ -109,7 +127,7 @@
                   "style": {
                     "moves": {
                       "stab": {
-                        "name": "Six Stabs", "damage": 11, "wardenDamage": 8, "flurry": { "count": 6, "every": 0.06 }
+                        "name": "Six Stabs", "damage": 10, "wardenDamage": 12, "flurry": { "count": 6, "every": 0.06 }
                       }
                     }
                   }
@@ -123,10 +141,10 @@
                 {
                   "style": {
                     "moves": {
-                      "stab": { "damage": 13, "wardenDamage": 9 },
+                      "stab": { "damage": 14, "wardenDamage": 15 },
                       "slash": {
-                        "name": "Three Slashes", "short": "Slashes", "icon": "threeSlashes", "damage": 12,
-                        "wardenDamage": 9, "flurry": { "count": 3, "every": 0.1 }
+                        "name": "Three Slashes", "short": "Slashes", "icon": "threeSlashes", "damage": 11,
+                        "wardenDamage": 13, "flurry": { "count": 3, "every": 0.1 }
                       }
                     }
                   }
@@ -137,22 +155,22 @@
         },
         {
           "id": "parry", "name": "Parry", "icon": "parry", "row": 0,
-          "text": "One hit in four against you does nothing at all, and you strike back for {parry.damage} damage.",
+          "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage.",
           "levels": [
-            { "passives": { "parry": { "chance": 0.25, "damage": 20 } } },
-            { "passives": { "parry": { "damage": 36 } } }
+            { "passives": { "parry": { "chance": 0.18, "bashChance": 0.45, "damage": 9 } } },
+            { "passives": { "parry": { "chance": 0.22, "bashChance": 0.5, "damage": 13 } } }
           ],
           "versions": [
             {
-              "id": "every_other_hit", "name": "Every Other Hit",
-              "text": "Every other hit against you does nothing at all, and you strike back for {parry.damage} damage.",
-              "levels": [{ "passives": { "parry": { "chance": 0.5, "damage": 42 } } }]
+              "id": "every_other_hit", "name": "Most of Them",
+              "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage.",
+              "levels": [{ "passives": { "parry": { "chance": 0.3, "bashChance": 0.6, "damage": 18 } } }]
             },
             {
               "id": "not_even_close", "name": "Not Even Close",
-              "text": "One hit in three against you does nothing at all. You strike back for {parry.damage} damage and stun whoever tried for {parry.stun.seconds} seconds.",
+              "text": "Luck turns aside {parry.chance%} of the blows you do not parry in time, or {parry.bashChance%} if key 2 is a Shield Bash. Every blow you turn aside strikes back for {parry.damage} damage and stuns whoever tried for {parry.stun.seconds} seconds.",
               "levels": [
-                { "passives": { "parry": { "chance": 0.34, "damage": 84, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
+                { "passives": { "parry": { "damage": 25, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
               ]
             }
           ]
@@ -160,116 +178,119 @@
         {
           "id": "duel", "name": "Duel", "icon": "duel", "row": 0,
           "text": "The longer you fight the same enemy, the harder you hit it: {duel.pct%} more with every press of key 1, up to {duel.max} times.",
-          "levels": [{ "passives": { "duel": { "pct": 0.04, "max": 10 } } }, { "passives": { "duel": { "pct": 0.06 } } }],
+          "levels": [{ "passives": { "duel": { "pct": 0.03, "max": 10 } } }, { "passives": { "duel": { "pct": 0.04 } } }],
           "versions": [
             {
               "id": "arch_enemies", "name": "Arch-Enemies",
               "text": "The longer you fight the same enemy, the harder you hit it: {duel.pct%} more with every press of key 1, up to {duel.max} times.",
-              "levels": [{ "passives": { "duel": { "pct": 0.08, "max": 14 } } }]
+              "levels": [{ "passives": { "duel": { "pct": 0.05, "max": 14 } } }]
             },
             {
               "id": "next_please", "name": "Next, Please",
               "text": "The longer you fight the same enemy, the harder you hit it: {duel.pct%} more with every press of key 1, up to {duel.max} times. You take {duel.keeps%} of that along to the next one.",
-              "levels": [{ "passives": { "duel": { "pct": 0.07, "keeps": 0.75 } } }]
+              "levels": [{ "passives": { "duel": { "pct": 0.045, "keeps": 0.75 } } }]
             }
           ]
         },
         {
-          "id": "riposte", "name": "Riposte", "icon": "riposte", "row": 1, "improves": "parry",
-          "text": "Every parry makes your next move a perfect blow, and it hits {answer.harderPct%} harder.",
-          "levels": [{ "passives": { "answer": { "harderPct": 0.33 } } }, { "passives": { "answer": { "harderPct": 0.7 } } }],
+          "id": "riposte", "name": "Riposte", "icon": "riposte", "row": 1,
+          "text": "What a good parry earns hits {answer.times} times as hard, and heals {answer.healPct%} of your health. So does a Shield Bash.",
+          "levels": [
+            { "passives": { "answer": { "times": 1.3, "healPct": 0.005 } } },
+            { "passives": { "answer": { "times": 1.4, "healPct": 0.01 } } }
+          ],
           "versions": [
             {
               "id": "deadly_answer", "name": "Deadly Answer",
-              "text": "Every parry makes your next move a perfect blow, and it hits {answer.harderPct%} harder.",
-              "levels": [{ "passives": { "answer": { "harderPct": 1.3 } } }]
+              "text": "What a good parry earns hits {answer.times} times as hard, and heals {answer.healPct%} of your health. So does a Shield Bash.",
+              "levels": [{ "passives": { "answer": { "times": 1.7 } } }]
             },
             {
               "id": "second_breath", "name": "Deep Breath",
-              "text": "Every parry makes your next move a perfect blow that hits {answer.harderPct%} harder, and heals {answer.healPct%} of your health.",
-              "levels": [{ "passives": { "answer": { "harderPct": 0.8, "healPct": 0.04 } } }]
+              "text": "What a good parry earns hits {answer.times} times as hard, and heals {answer.healPct%} of your health. So does a Shield Bash.",
+              "levels": [{ "passives": { "answer": { "times": 1.5, "healPct": 0.025 } } }]
             }
           ]
         },
         {
           "id": "perfect_moment", "name": "Perfect Moment", "icon": "perfectMoment", "row": 1,
-          "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow. Ready again after {skill1.cooldown} seconds.",
+          "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill1": {
                   "name": "Perfect Moment", "short": "Moment", "kind": "moment", "icon": "perfectMoment",
-                  "color": "#fff0b8", "seconds": 3.4, "cooldown": 24, "range": 0, "windup": 0.12, "recovery": 0.25,
+                  "color": "#fff0b8", "seconds": 3.4, "harderPct": 0.3, "cooldown": 24, "range": 0, "windup": 0.12, "recovery": 0.25,
                   "clip": "Cheer", "clipSpeed": 3, "sound": "moment"
                 }
               }
             },
-            { "abilities": { "skill1": { "seconds": 4.2, "cooldown": 22 } } }
+            { "abilities": { "skill1": { "seconds": 4.2, "harderPct": 0.4, "cooldown": 22 } } }
           ],
           "versions": [
             {
               "id": "all_day", "name": "All Day Long",
-              "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow.",
+              "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder.",
               "levels": [{ "abilities": { "skill1": { "seconds": 6.8 } } }]
             },
             {
               "id": "more_than_perfect", "name": "Better Than Perfect",
               "text": "For {skill1.seconds} seconds, every press of key 1 is a perfect blow that hits {skill1.harderPct%} harder.",
-              "levels": [{ "abilities": { "skill1": { "seconds": 4.7, "harderPct": 0.39 } } }]
+              "levels": [{ "abilities": { "skill1": { "seconds": 4.7, "harderPct": 0.9 } } }]
             }
           ]
         },
         {
           "id": "perfect_defense", "name": "Perfect Defense", "icon": "perfectDefense", "row": 1,
-          "onlyWith": ["perfect_moment", "riposte"],
+          "onlyWith": ["perfect_moment"],
           "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you.",
           "levels": [
-            { "passives": { "perfectDefense": { "seconds": 0.6 } } },
-            { "passives": { "perfectDefense": { "seconds": 0.8 } } }
+            { "passives": { "perfectDefense": { "seconds": 0.2 } } },
+            { "passives": { "perfectDefense": { "seconds": 0.25 } } }
           ],
           "versions": [
             {
               "id": "untouchable", "name": "Untouchable",
               "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you.",
-              "levels": [{ "passives": { "perfectDefense": { "seconds": 1.4 } } }]
+              "levels": [{ "passives": { "perfectDefense": { "seconds": 0.3 } } }]
             },
             {
               "id": "perfect_health", "name": "Perfect Health",
               "text": "For {perfectDefense.seconds} seconds after every perfect blow, nothing can hurt you, and it heals {perfectDefense.healPct%} of your health.",
-              "levels": [{ "passives": { "perfectDefense": { "seconds": 1.1, "healPct": 0.025 } } }]
+              "levels": [{ "passives": { "perfectDefense": { "healPct": 0.006 } } }]
             }
           ]
         },
         {
           "id": "twice_perfect", "name": "Twice Perfect", "icon": "twicePerfect", "row": 2, "onlyWith": [],
-          "text": "A second perfect blow follows the first, for {moves.perfect2.damage} damage.",
+          "text": "A second perfect blow follows the first quickly, for {moves.perfect2.damage} damage.",
           "levels": [
             {
               "style": {
                 "moves": {
                   "perfect2": {
                     "at": 4, "name": "Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                    "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 36,
-                    "wardenDamage": 36, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
+                    "cooldown": 0.45, "range": 3.9, "windup": 0.15, "recovery": 0.4, "sound": "perfect", "damage": 32,
+                    "wardenDamage": 46, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.4
                   }
                 }
               }
             },
-            { "style": { "moves": { "perfect2": { "damage": 54, "wardenDamage": 54 } } } }
+            { "style": { "moves": { "perfect2": { "damage": 40, "wardenDamage": 56 } } } }
           ],
           "versions": [
             {
               "id": "three_times", "name": "Three Times Perfect",
-              "text": "A second perfect blow follows the first, and then a third, for {moves.perfect3.damage} damage each.",
+              "text": "A second perfect blow follows the first quickly, and then a third, for {moves.perfect3.damage} damage each.",
               "levels": [
                 {
                   "style": {
                     "moves": {
-                      "perfect2": { "damage": 63, "wardenDamage": 63 },
+                      "perfect2": { "damage": 42, "wardenDamage": 60 },
                       "perfect3": {
                         "at": 5, "name": "And Again", "kind": "perfect", "icon": "twicePerfect", "color": "#fff0b8",
-                        "cooldown": 0.65, "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 63,
-                        "wardenDamage": 63, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
+                        "cooldown": 0.45, "range": 3.9, "windup": 0.15, "recovery": 0.4, "sound": "perfect", "damage": 42,
+                        "wardenDamage": 60, "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
                       }
                     }
                   }
@@ -279,120 +300,141 @@
             {
               "id": "the_perfect_one", "name": "The Perfect One",
               "text": "A second perfect blow follows the first, and it is worth waiting for: {moves.perfect2.damage} damage.",
-              "levels": [{ "style": { "moves": { "perfect2": { "damage": 114, "wardenDamage": 114 } } } }]
+              "levels": [{ "style": { "moves": { "perfect2": { "damage": 76, "wardenDamage": 108 } } } }]
             }
           ]
         },
         {
-          "id": "encore", "name": "Encore", "icon": "encore", "row": 2, "onlyWith": ["perfect_moment", "riposte"],
-          "text": "When a perfect blow kills, your next move is another perfect blow, and it hits {encore.harderPct%} harder.",
-          "levels": [{ "passives": { "encore": { "harderPct": 0.26 } } }, { "passives": { "encore": { "harderPct": 0.52 } } }],
+          "id": "encore", "name": "Encore", "icon": "encore", "row": 2, "onlyWith": ["perfect_moment"],
+          "text": "When a perfect blow kills, your next move is another perfect blow, it hits {encore.harderPct%} harder, and the kill heals {encore.healPct%} of your health.",
+          "levels": [
+            { "passives": { "encore": { "harderPct": 0.26, "healPct": 0.02 } } },
+            { "passives": { "encore": { "harderPct": 0.52, "healPct": 0.03 } } }
+          ],
           "versions": [
             {
               "id": "standing_ovation", "name": "Standing Ovation",
-              "text": "When a perfect blow kills, your next move is another perfect blow. Each one in a row hits {encore.harderPct%} harder than the last.",
+              "text": "When a perfect blow kills, your next move is another perfect blow. Each one in a row hits {encore.harderPct%} harder than the last, and every kill heals {encore.healPct%} of your health.",
               "levels": [{ "passives": { "encore": { "grows": true } } }]
             },
             {
               "id": "take_a_bow", "name": "Take a Bow",
               "text": "When a perfect blow kills, your next move is another perfect blow. It hits {encore.harderPct%} harder, and the kill heals {encore.healPct%} of your health.",
-              "levels": [{ "passives": { "encore": { "harderPct": 0.9, "healPct": 0.04 } } }]
+              "levels": [{ "passives": { "encore": { "harderPct": 0.9, "healPct": 0.05 } } }]
             }
           ]
         },
         {
-          "id": "finisher", "name": "Finisher", "icon": "finisher", "row": 2, "onlyWith": ["perfect_moment", "riposte"],
+          "id": "finisher", "name": "Finisher", "icon": "finisher", "row": 2, "onlyWith": ["perfect_moment"],
           "text": "A perfect blow kills an ordinary enemy at once when it has less than {finisher.below%} of its health left. Against big ones and bosses, it hits {finisher.times} times as hard instead.",
           "levels": [
-            { "passives": { "finisher": { "below": 0.25, "times": 1.6 } } },
-            { "passives": { "finisher": { "below": 0.32, "times": 1.8 } } }
+            { "passives": { "finisher": { "below": 0.2, "times": 1.4 } } },
+            { "passives": { "finisher": { "below": 0.25, "times": 1.5 } } }
           ],
           "versions": [
             {
-              "id": "half_dead", "name": "Half Dead Is Dead",
+              "id": "half_dead", "name": "As Good as Dead",
               "text": "A perfect blow kills an ordinary enemy at once when it has less than {finisher.below%} of its health left. Against big ones and bosses, it hits {finisher.times} times as hard instead.",
-              "levels": [{ "passives": { "finisher": { "below": 0.5, "times": 1.9 } } }]
+              "levels": [{ "passives": { "finisher": { "below": 0.35, "times": 1.6 } } }]
             },
             {
               "id": "giant_killer", "name": "Giant Killer",
               "text": "A perfect blow kills an ordinary enemy at once when it has less than {finisher.below%} of its health left. Against big ones and bosses, it hits {finisher.times} times as hard instead.",
-              "levels": [{ "passives": { "finisher": { "times": 3 } } }]
+              "levels": [{ "passives": { "finisher": { "times": 2.1 } } }]
             }
           ]
         }
       ]
     },
     {
-      "name": "Juggernaut",
+      "name": "Bastion", "challenge": "easy",
       "style": {
-        "name": "Juggernaut",
-        "text": "Bash, bash, charge. Every bash hits for {moves.bash1.damage} damage and stuns. The charge runs down everyone in its way for {moves.charge.damage}, and whoever was just stunned takes {moves.charge.vsDazed} times that.",
+        "name": "Bastion",
+        "text": "Bash until your shield is full of Counterforce, and your next hit is a Slam for {moves.slam.damage} damage within {moves.slam.radius} metres. The shield fills by itself in a fight, and faster for every enemy within {shield.radius} metres. The fuller it is, the weaker blows against you are, up to {shield.armorPct%}, and the slower the enemies near you, up to {shield.slowPct%}. A bash hits for {moves.bash1.damage}, and a full shield echoes it for {shield.echoPct%} more.",
+        "shield": {
+          "fills": 0.06, "crowd": 0.035, "most": 5, "radius": 5, "armorPct": 0.4, "slowPct": 0.25, "echoPct": 0.25
+        },
         "moves": {
           "bash1": {
-            "at": 1, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#f2c65a",
-            "stun": { "seconds": 0.9, "warden": 0.3 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
-            "sound": "bash", "damage": 23, "wardenDamage": 16, "clip": "Shield_Bash", "clipSpeed": 1.4
+            "at": 1, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#b9c4d8", "cooldown": 0.55,
+            "range": 3.5, "windup": 0.18, "recovery": 0.5, "sound": "bash", "damage": 40, "wardenDamage": 30, "clip": "Shield_Bash",
+            "clipSpeed": 1.4
           },
           "bash2": {
-            "at": 2, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#f2c65a",
-            "stun": { "seconds": 0.9, "warden": 0.3 }, "cooldown": 0.55, "range": 3.5, "windup": 0.18, "recovery": 0.5,
-            "sound": "bash", "damage": 23, "wardenDamage": 16, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
+            "at": 2, "name": "Bash", "kind": "melee", "icon": "shieldBash", "color": "#b9c4d8", "cooldown": 0.55,
+            "range": 3.5, "windup": 0.18, "recovery": 0.5, "sound": "bash", "damage": 40, "wardenDamage": 30,
+            "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
           },
-          "charge": {
-            "at": 3, "name": "Charge", "kind": "charge", "icon": "charge", "color": "#ffb35a", "length": 11, "width": 3.4,
-            "vsDazed": 2.2, "cooldown": 0.75, "range": 9, "windup": 0.24, "recovery": 0.55, "clip": "Shield_Bash",
-            "clipSpeed": 1.3, "sound": "charge", "damage": 30, "wardenDamage": 21
+          "slam": {
+            "at": 3, "name": "Slam", "kind": "slam", "icon": "groundSlam", "color": "#cad8ff", "damage": 140,
+            "wardenDamage": 105, "radius": 6, "stun": { "seconds": 0.3, "warden": 0.1 }, "cooldown": 0.75, "range": 4,
+            "windup": 0.26, "recovery": 0.6, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "crash"
           }
         }
       },
       "ultimate": {
-        "id": "heavenHammer", "name": "Hammer from Heaven", "short": "Hammer", "icon": "heavenHammer", "color": "#ffd76a",
+        "id": "heavenHammer", "name": "Hammer from Heaven", "short": "Hammer", "icon": "heavenHammer", "color": "#cad8ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
         "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 1.4, "count": 1,
-        "again": { "after": 1.5, "pct": 0.3 }, "stun": { "seconds": 3, "warden": 1.2 }, "healPct": 0.4,
-        "description": "A hammer of light as big as the room strikes twice. Each time it throws everyone down and heals you and your companions by {healPct%}. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+        "again": { "after": 1.5, "pct": 0.3 }, "stun": { "seconds": 1.2, "warden": 0.48 }, "healPct": 0.4,
+        "description": "A hammer of iron as big as the room strikes twice. Each time it throws everyone down and heals you and your companions by {healPct%}. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
       },
       "skills": [
         {
-          "id": "big_shield", "name": "Big Shield", "icon": "bigShield", "row": 0, "onlyWith": [],
-          "text": "A bash hits and stuns everyone in front of you, not just one enemy, for {moves.bash1.damage} damage.",
-          "levels": [
+          "id": "coiled_spring", "name": "Coiled Spring", "icon": "coiledSpring", "row": 0, "onlyWith": [],
+          "text": "Your shield fills {shield.faster%} faster.",
+          "levels": [{ "style": { "shield": { "faster": 0.15 } } }, { "style": { "shield": { "faster": 0.25 } } }],
+          "versions": [
             {
-              "style": {
-                "moves": { "bash1": { "arcDegrees": 170, "range": 3.8 }, "bash2": { "arcDegrees": 170, "range": 3.8 } }
-              }
+              "id": "tight_spring", "name": "Packed Tight",
+              "text": "Your shield fills {shield.faster%} faster, and every enemy near you fills it by {shield.crowd%} a second.",
+              "levels": [{ "style": { "shield": { "faster": 0.3, "crowd": 0.055 } } }]
             },
             {
-              "style": {
-                "moves": { "bash1": { "damage": 29, "wardenDamage": 21 }, "bash2": { "damage": 29, "wardenDamage": 21 } }
-              }
+              "id": "springs_back", "name": "Springs Back",
+              "text": "Your shield fills {shield.faster%} faster. After a slam, {shield.keeps%} of the Counterforce is still in it.",
+              "levels": [{ "style": { "shield": { "faster": 0.3, "keeps": 0.3 } } }]
             }
+          ]
+        },
+        {
+          "id": "thick_plates", "name": "Thick Plates", "icon": "thickPlates", "row": 0,
+          "text": "Every blow against you is {thickPlates.pct%} weaker, always.",
+          "levels": [{ "passives": { "thickPlates": { "pct": 0.15 } } }, { "passives": { "thickPlates": { "pct": 0.24 } } }],
+          "versions": [
+            {
+              "id": "thicker_plates", "name": "Thicker Still",
+              "text": "Every blow against you is {thickPlates.pct%} weaker, always.",
+              "levels": [{ "passives": { "thickPlates": { "pct": 0.35 } } }]
+            },
+            {
+              "id": "big_and_strong", "name": "Big and Strong",
+              "text": "Every blow against you is {thickPlates.pct%} weaker, always, and you have {maxHpPct%} more health.",
+              "levels": [{ "passives": { "thickPlates": { "pct": 0.27 }, "maxHpPct": 0.25 } }]
+            }
+          ]
+        },
+        {
+          "id": "heavy_hands", "name": "Heavy Hands", "icon": "heavyHands", "row": 0, "onlyWith": [],
+          "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}.",
+          "levels": [
+            { "style": { "heavy": { "pct": 0.35 } } },
+            { "style": { "heavy": { "pct": 0.6 } } }
           ],
           "versions": [
             {
-              "id": "barn_door", "name": "Barn Door",
-              "text": "A bash hits and stuns everyone around you for {moves.bash1.damage} damage.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "bash1": { "arcDegrees": 360, "range": 4.4, "damage": 35, "wardenDamage": 25 },
-                      "bash2": { "arcDegrees": 360, "range": 4.4, "damage": 35, "wardenDamage": 25 }
-                    }
-                  }
-                }
-              ]
+              "id": "heavier_hands", "name": "Hands of Stone",
+              "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}.",
+              "levels": [{ "style": { "heavy": { "pct": 1.1 } } }]
             },
             {
-              "id": "solid_iron", "name": "Solid Iron",
-              "text": "A bash hits everyone in front of you for {moves.bash1.damage} damage, and stuns them for {moves.bash1.stun.seconds} seconds.",
+              "id": "wide_swing", "name": "Wide Swing",
+              "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}. A bash now hits everyone in front of you.",
               "levels": [
                 {
                   "style": {
-                    "moves": {
-                      "bash1": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 1.5, "warden": 0.42 } },
-                      "bash2": { "damage": 39, "wardenDamage": 28, "stun": { "seconds": 1.5, "warden": 0.42 } }
-                    }
+                    "heavy": { "pct": 0.7 },
+                    "moves": { "bash1": { "arcDegrees": 170, "range": 3.8 }, "bash2": { "arcDegrees": 170, "range": 3.8 } }
                   }
                 }
               ]
@@ -400,232 +442,161 @@
           ]
         },
         {
-          "id": "walking_fortress", "name": "Walking Fortress", "icon": "walkingFortress", "row": 0,
-          "text": "Every hit against you is {fortress.pct%} weaker, always.",
-          "levels": [{ "passives": { "fortress": { "pct": 0.1 } } }, { "passives": { "fortress": { "pct": 0.16 } } }],
-          "versions": [
-            {
-              "id": "city_wall", "name": "City Wall",
-              "text": "Every hit against you is {fortress.pct%} weaker, always.",
-              "levels": [{ "passives": { "fortress": { "pct": 0.25 } } }]
-            },
-            {
-              "id": "big_man", "name": "Built Like a Castle",
-              "text": "Every hit against you is {fortress.pct%} weaker, always, and you have {maxHpPct%} more health.",
-              "levels": [{ "passives": { "fortress": { "pct": 0.18 }, "maxHpPct": 0.25 } }]
-            }
-          ]
-        },
-        {
-          "id": "ringing_armor", "name": "Ringing Armor", "icon": "ringingArmor", "row": 0,
-          "text": "One in four enemies who hit you is stunned for {ringing.stun.seconds} seconds.",
+          "id": "shield_up", "name": "Shield Up", "icon": "shieldUp", "row": 1,
+          "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less.",
           "levels": [
-            { "passives": { "ringing": { "chance": 0.25, "stun": { "seconds": 0.9, "warden": 0.3 } } } },
-            { "passives": { "ringing": { "stun": { "seconds": 1.3, "warden": 0.42 } } } }
+            { "passives": { "shieldUp": { "pct": 0.12, "degrees": 140 } } },
+            { "passives": { "shieldUp": { "pct": 0.18 } } }
           ],
           "versions": [
             {
-              "id": "every_second_one", "name": "Every Second One",
-              "text": "Every second enemy who hits you is stunned for {ringing.stun.seconds} seconds.",
-              "levels": [{ "passives": { "ringing": { "chance": 0.5, "stun": { "seconds": 1.8 } } } }]
+              "id": "closed_ranks", "name": "Head Down",
+              "text": "Blows, arrows, and spells from in front of you hurt {shieldUp.pct%} less.",
+              "levels": [{ "passives": { "shieldUp": { "pct": 0.3 } } }]
             },
             {
-              "id": "church_bell", "name": "Church Bell",
-              "text": "One hit in four against you rings so loud that everyone within {ringing.radius} metres is stunned for {ringing.stun.seconds} seconds.",
-              "levels": [{ "passives": { "ringing": { "radius": 6, "stun": { "seconds": 1.8 } } } }]
-            }
-          ]
-        },
-        {
-          "id": "unstoppable", "name": "Unstoppable", "icon": "unstoppable", "row": 1, "onlyWith": [],
-          "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after.",
-          "levels": [{ "style": { "unstoppable": { "seconds": 0.3 } } }, { "style": { "unstoppable": { "seconds": 0.6 } } }],
-          "versions": [
-            {
-              "id": "cannot_be_stopped", "name": "Still Going",
-              "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after.",
-              "levels": [{ "style": { "unstoppable": { "seconds": 1.2 } } }]
-            },
-            {
-              "id": "through_the_wall", "name": "Head First",
-              "text": "Nothing can hurt you while you charge, and for {unstoppable.seconds} seconds after. A charge hits {unstoppable.damagePct%} harder.",
-              "levels": [{ "style": { "unstoppable": { "seconds": 0.7, "damagePct": 0.3 } } }]
+              "id": "wrap_around", "name": "Wrap-Around",
+              "text": "Blows, arrows, and spells hurt {shieldUp.pct%} less, from in front of you and from both sides.",
+              "levels": [{ "passives": { "shieldUp": { "pct": 0.24, "degrees": 270 } } }]
             }
           ]
         },
         {
           "id": "iron_giant", "name": "Iron Giant", "icon": "ironGiant", "row": 1,
-          "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every press of key 1 shakes the floor: it stuns everyone within {skill2.tremor.radius} metres and hits them for {skill2.tremor.damage} damage. Ready again after {skill2.cooldown} seconds.",
+          "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}. Ready again after {skill2.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill2": {
-                  "name": "Iron Giant", "kind": "giant", "icon": "ironGiant", "color": "#b9c4d8", "seconds": 5.1,
-                  "cooldown": 29, "range": 0, "windup": 0.14, "recovery": 0.3, "clip": "Cheer", "clipSpeed": 2.4,
+                  "name": "Iron Giant", "kind": "giant", "icon": "ironGiant", "color": "#b9c4d8", "seconds": 4.5,
+                  "cooldown": 32, "range": 0, "windup": 0.14, "recovery": 0.3, "clip": "Cheer", "clipSpeed": 2.4,
                   "sound": "giant",
-                  "tremor": { "damage": 13, "wardenDamage": 10, "radius": 4.5, "stun": { "seconds": 0.6, "warden": 0.21 } }
+                  "slams": {
+                    "name": "Giant Slam", "kind": "slam", "icon": "groundSlam", "color": "#cad8ff", "damage": 60,
+                    "wardenDamage": 45, "radius": 6, "stun": { "seconds": 0.2, "warden": 0.07 }, "cooldown": 0.7, "range": 4, "windup": 0.26, "recovery": 0.6,
+                    "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3, "sound": "crash"
+                  },
+                  "crash": { "damage": 100, "wardenDamage": 75, "radius": 8, "stun": { "seconds": 0.8, "warden": 0.25 } }
                 }
               }
             },
-            { "abilities": { "skill2": { "cooldown": 26, "tremor": { "damage": 21, "wardenDamage": 15 } } } }
+            { "abilities": { "skill2": { "cooldown": 28, "slams": { "damage": 75, "wardenDamage": 56 }, "crash": { "damage": 140, "wardenDamage": 105 } } } }
           ],
           "versions": [
             {
               "id": "colossus", "name": "Colossus",
-              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every press of key 1 stuns everyone within {skill2.tremor.radius} metres and hits them for {skill2.tremor.damage} damage.",
-              "levels": [{ "abilities": { "skill2": { "seconds": 8, "tremor": { "damage": 24, "wardenDamage": 17 } } } }]
+              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}.",
+              "levels": [{ "abilities": { "skill2": { "seconds": 7, "crash": { "damage": 160, "wardenDamage": 120 } } } }]
             },
             {
-              "id": "heavy_feet", "name": "Heavy Feet",
-              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every press of key 1 stuns everyone within {skill2.tremor.radius} metres and hits them for {skill2.tremor.damage} damage.",
-              "levels": [{ "abilities": { "skill2": { "tremor": { "damage": 43, "wardenDamage": 31, "radius": 5.5 } } } }]
+              "id": "falling_tower", "name": "Falling Tower",
+              "text": "For {skill2.seconds} seconds you are a giant of iron. Nothing can hurt you, and every hit with key 1 is a slam for {skill2.slams.damage} damage. Then you come down on everyone within {skill2.crash.radius} metres for {skill2.crash.damage}.",
+              "levels": [{ "abilities": { "skill2": { "crash": { "damage": 340, "wardenDamage": 255, "radius": 10 } } } }]
             }
           ]
         },
         {
-          "id": "pile_up", "name": "Pile-Up", "icon": "pileUp", "row": 1, "onlyWith": [],
-          "text": "The more enemies a charge hits, the harder it hits each of them: {pileUp.pct%} for every one after the first.",
-          "levels": [{ "style": { "pileUp": { "pct": 0.18 } } }, { "style": { "pileUp": { "pct": 0.3 } } }],
-          "versions": [
-            {
-              "id": "all_together", "name": "All in One Go",
-              "text": "The more enemies a charge hits, the harder it hits each of them: {pileUp.pct%} for every one after the first.",
-              "levels": [{ "style": { "pileUp": { "pct": 0.54 } } }]
-            },
-            {
-              "id": "that_felt_good", "name": "That Felt Good",
-              "text": "The more enemies a charge hits, the harder it hits each of them: {pileUp.pct%} for every one after the first. Each of them also heals {pileUp.healPct%} of your health.",
-              "levels": [{ "style": { "pileUp": { "pct": 0.39, "healPct": 0.02 } } }]
-            }
-          ]
-        },
-        {
-          "id": "charge_again", "name": "Charge Again", "icon": "chargeAgain", "row": 2, "onlyWith": [],
-          "text": "You turn round and charge a second time, for {moves.charge2.damage} damage.",
+          "id": "taunt", "name": "Taunt", "icon": "taunt", "row": 1, "onlyWith": [],
+          "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
           "levels": [
-            {
-              "style": {
-                "moves": {
-                  "charge2": {
-                    "at": 4, "name": "Charge Again", "kind": "charge", "icon": "chargeAgain", "color": "#ffb35a",
-                    "length": 11, "width": 3.4, "vsDazed": 2.2, "cooldown": 0.75, "range": 9, "windup": 0.24,
-                    "recovery": 0.55, "clip": "Shield_Bash", "clipSpeed": 1.3, "sound": "charge", "damage": 23,
-                    "wardenDamage": 16
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "charge2": { "damage": 34, "wardenDamage": 24 } } } }
+            { "style": { "taunt": { "seconds": 4, "warden": 3, "weakPct": 0.2, "counts": 2 } } },
+            { "style": { "taunt": { "weakPct": 0.28 } } }
           ],
           "versions": [
             {
-              "id": "and_once_more", "name": "Third Time Lucky",
-              "text": "You turn round and charge a second time, and then a third, for {moves.charge3.damage} damage each.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "charge2": { "damage": 35, "wardenDamage": 25 },
-                      "charge3": {
-                        "at": 5, "name": "Third Charge", "kind": "charge", "icon": "chargeAgain", "color": "#ffb35a",
-                        "length": 11, "width": 3.4, "vsDazed": 2.2, "cooldown": 0.75, "range": 9, "windup": 0.24,
-                        "recovery": 0.55, "clip": "Shield_Bash", "clipSpeed": 1.3, "sound": "charge", "damage": 35,
-                        "wardenDamage": 25
-                      }
-                    }
-                  }
-                }
-              ]
+              "id": "long_memory", "name": "They Won't Forget",
+              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
+              "levels": [{ "style": { "taunt": { "seconds": 8, "warden": 6, "weakPct": 0.33, "counts": 3 } } }]
             },
             {
-              "id": "harder_back", "name": "Longer Run-Up",
-              "text": "You turn round and charge a second time, and this one hits far harder: {moves.charge2.damage} damage.",
-              "levels": [{ "style": { "moves": { "charge2": { "damage": 63, "wardenDamage": 46 } } } }]
+              "id": "blind_rage", "name": "Blind Rage",
+              "text": "Whoever is hit by your slam gets angry for {taunt.seconds} seconds. They hit {taunt.weakPct%} more weakly, and fill your shield like {taunt.counts} enemies when they are near.",
+              "levels": [{ "style": { "taunt": { "seconds": 5, "warden": 4, "weakPct": 0.48 } } }]
             }
           ]
         },
         {
-          "id": "bulldozer", "name": "Bulldozer", "icon": "bulldozer", "row": 2, "onlyWith": [],
-          "text": "A charge pushes everyone along and slams them down together, for {plow.damage} more damage.",
+          "id": "reinforcement", "name": "Reinforcement", "icon": "reinforcement", "row": 2,
+          "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
           "levels": [
-            { "style": { "plow": { "damage": 21, "wardenDamage": 15 } } },
-            { "style": { "plow": { "damage": 34, "wardenDamage": 24 } } }
+            {
+              "companions": ["soldier"],
+              "passives": { "reinforcement": { "kind": "soldier", "below": 0.5, "count": 1, "seconds": 8, "wait": 60 } }
+            },
+            {
+              "companionStats": { "soldier": { "maxHpPct": 0.4, "damagePct": 0.4 } },
+              "passives": { "reinforcement": { "seconds": 10 } }
+            }
           ],
           "versions": [
             {
-              "id": "flattened", "name": "Flattened",
-              "text": "A charge pushes everyone along and slams them down together, for {plow.damage} more damage.",
-              "levels": [{ "style": { "plow": { "damage": 64, "wardenDamage": 46 } } }]
+              "id": "two_soldiers", "name": "Side by Side",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
+              "levels": [{ "passives": { "reinforcement": { "count": 2 } } }]
             },
             {
-              "id": "stay_down", "name": "Stay Down",
-              "text": "A charge pushes everyone along and slams them down together, for {plow.damage} more damage. They stay down for {plow.stun.seconds} seconds.",
-              "levels": [
-                { "style": { "plow": { "damage": 41, "wardenDamage": 30, "stun": { "seconds": 1.2, "warden": 0.3 } } } }
-              ]
+              "id": "stands_longer", "name": "Until the End",
+              "text": "When you fall below {reinforcement.below%} of your health, {reinforcement.count|a soldier|two soldiers} of iron {reinforcement.count|comes|come} for {reinforcement.seconds} seconds. Every enemy in the room, bosses too, attacks {reinforcement.count|the soldier|the soldiers} instead of you. It can happen once in {reinforcement.wait} seconds.",
+              "levels": [{ "passives": { "reinforcement": { "seconds": 18 } } }]
             }
           ]
         },
         {
-          "id": "ground_slam", "name": "Ground Slam", "icon": "groundSlam", "row": 2, "onlyWith": [],
-          "text": "After the last charge you slam your shield into the floor, for {moves.slam.damage} damage. It stuns everyone within {moves.slam.radius} metres for {moves.slam.stun.seconds} seconds.",
-          "levels": [
-            {
-              "style": {
-                "moves": {
-                  "slam": {
-                    "at": 6, "name": "Ground Slam", "kind": "slam", "icon": "groundSlam", "color": "#ffd08a", "damage": 39,
-                    "wardenDamage": 28, "radius": 6, "stun": { "seconds": 0.7, "warden": 0.3 }, "cooldown": 0.8, "range": 6,
-                    "windup": 0.3, "recovery": 0.65, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.2, "sound": "crash"
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "slam": { "damage": 59, "wardenDamage": 43, "stun": { "seconds": 0.9 } } } } }
-          ],
+          "id": "reflection", "name": "Reflection", "icon": "reflection", "row": 2, "onlyWith": [],
+          "text": "Whoever hits you is hurt by their own blow: {reflection.pct%} of it goes back to them at once, and {reflection.healPct%} of your health comes back to you.",
+          "levels": [{ "style": { "reflection": { "pct": 1.2, "healPct": 0.005 } } }, { "style": { "reflection": { "pct": 2, "healPct": 0.008 } } }],
           "versions": [
             {
-              "id": "whole_room", "name": "The Whole Room",
-              "text": "After the last charge you slam your shield into the floor, for {moves.slam.damage} damage. It stuns everyone within {moves.slam.radius} metres for {moves.slam.stun.seconds} seconds.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "slam": { "damage": 78, "wardenDamage": 56, "radius": 10, "range": 10, "stun": { "seconds": 1.2 } }
-                    }
-                  }
-                }
-              ]
+              "id": "bright_mirror", "name": "An Eye for an Eye",
+              "text": "Whoever hits you is hurt by their own blow: {reflection.pct%} of it goes back to them at once, and {reflection.healPct%} of your health comes back to you.",
+              "levels": [{ "style": { "reflection": { "pct": 3.5 } } }]
             },
             {
-              "id": "like_an_anvil", "name": "Like an Anvil",
-              "text": "After the last charge you slam your shield into the floor, for {moves.slam.damage} damage. It stuns everyone within {moves.slam.radius} metres for {moves.slam.stun.seconds} seconds.",
-              "levels": [{ "style": { "moves": { "slam": { "damage": 129, "wardenDamage": 93 } } } }]
+              "id": "full_shield", "name": "Ringing Shield",
+              "text": "{reflection.pct%} of every blow goes back to whoever hits you. While your shield is at least {reflection.from%} full, everyone within {reflection.radius} metres gets it, too. Each blow gives you back {reflection.healPct%} of your health.",
+              "levels": [{ "style": { "reflection": { "pct": 2.4, "radius": 6, "from": 0.5 } } }]
+            }
+          ]
+        },
+        {
+          "id": "will_of_iron", "name": "Will of Iron", "icon": "willOfIron", "row": 2, "onlyWith": [],
+          "text": "A slam hits bosses {willOfIron.pct%} harder.",
+          "levels": [{ "style": { "willOfIron": { "pct": 0.3 } } }, { "style": { "willOfIron": { "pct": 0.5 } } }],
+          "versions": [
+            {
+              "id": "bigger_they_are", "name": "The Bigger They Are",
+              "text": "A slam hits bosses {willOfIron.pct%} harder.",
+              "levels": [{ "style": { "willOfIron": { "pct": 1 } } }]
+            },
+            {
+              "id": "no_champions", "name": "No More Champions",
+              "text": "A slam hits bosses and champions {willOfIron.pct%} harder.",
+              "levels": [{ "style": { "willOfIron": { "pct": 0.75, "champions": true } } }]
             }
           ]
         }
       ]
     },
     {
-      "name": "Paladin",
+      "name": "Paladin", "challenge": "expert",
       "style": {
         "name": "Paladin",
-        "text": "Swing, swing, and a pillar of light. A swing hits everyone in front of you for {moves.swing1.damage} damage, and the pillar everyone around your enemy for {moves.pillar.damage}. {moves.pillar.mendPct%} of that heals you. What you do not need becomes a shield of light, up to {light.pct%} of your health.",
-        "light": { "pct": 0.11, "layers": 1 },
+        "text": "Swing, swing, and a pillar of light. A swing hits everyone in front of you for {moves.swing1.damage} damage, and the pillar your enemy for {moves.pillar.damage}, and {moves.pillar.mendPct%} of that heals you. Every enemy you hit gives you {light.feeds%} of your light, and all of it makes you hit {light.harderPct%} harder. It goes out when you hit nobody for {light.holds} seconds, and every blow against you takes {light.loses%}. Without any light, blows hurt you {light.exposedPct%} more.",
+        "light": { "feeds": 0.1, "loses": 0.25, "holds": 5, "harderPct": 0.7, "exposedPct": 1 },
         "moves": {
           "swing1": {
-            "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
-            "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+            "at": 1, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
+            "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
             "sound": "sword", "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.4
           },
           "swing2": {
-            "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 19,
-            "wardenDamage": 14, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
+            "at": 2, "name": "Swing", "kind": "melee", "icon": "holySwing", "color": "#ffe9a8", "damage": 15,
+            "wardenDamage": 11, "arcDegrees": 140, "cooldown": 0.5, "range": 3.6, "windup": 0.17, "recovery": 0.45,
             "sound": "sword", "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.4
           },
           "pillar": {
             "at": 3, "name": "Pillar of Light", "short": "Pillar", "kind": "pillar", "icon": "pillar", "color": "#fff0a8",
-            "damage": 40, "wardenDamage": 29, "radius": 3.2, "mendPct": 0.12, "cooldown": 0.75, "range": 6, "windup": 0.26,
+            "damage": 34, "wardenDamage": 24, "radius": 1.5, "mendPct": 0.06, "cooldown": 0.75, "range": 6, "windup": 0.26,
             "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
           }
         }
@@ -639,205 +610,214 @@
       },
       "skills": [
         {
-          "id": "bursting_shield", "name": "Bursting Shield", "icon": "burstingShield", "row": 0, "onlyWith": [],
-          "text": "When your shield of light breaks, it blows up and hits everyone within {bursting.radius} metres for {bursting.damage} damage.",
+          "id": "wide_pillar", "name": "Wide Pillar", "icon": "widePillar", "row": 0, "onlyWith": [],
+          "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
           "levels": [
-            { "style": { "bursting": { "damage": 44, "wardenDamage": 31, "radius": 5 } } },
-            { "style": { "bursting": { "damage": 72, "wardenDamage": 52 } } }
+            { "style": { "moves": { "pillar": { "radius": 3, "mendPct": 0.09, "feeds": 0.15 } } } },
+            { "style": { "moves": { "pillar": { "radius": 3.5, "mendPct": 0.12, "damage": 42, "wardenDamage": 31 } } } }
           ],
           "versions": [
             {
-              "id": "big_bang", "name": "Big Bang",
-              "text": "When your shield of light breaks, it blows up and hits everyone within {bursting.radius} metres for {bursting.damage} damage.",
-              "levels": [{ "style": { "bursting": { "damage": 144, "wardenDamage": 104, "radius": 6.5 } } }]
+              "id": "wider_pillar", "name": "Heaven's Gate",
+              "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
+              "levels": [{ "style": { "moves": { "pillar": { "radius": 5.5, "mendPct": 0.14, "damage": 48, "wardenDamage": 35 } } } }]
             },
             {
-              "id": "stunning_light", "name": "Stunning Light",
-              "text": "When your shield of light breaks, it blows up. Everyone within {bursting.radius} metres takes {bursting.damage} damage and is stunned for {bursting.stun.seconds} seconds.",
-              "levels": [
-                { "style": { "bursting": { "damage": 94, "wardenDamage": 68, "stun": { "seconds": 1.3, "warden": 0.45 } } } }
-              ]
+              "id": "hungry_pillar", "name": "Harvest",
+              "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
+              "levels": [{ "style": { "moves": { "pillar": { "feeds": 0.25, "mendPct": 0.18, "damage": 45, "wardenDamage": 33 } } } }]
             }
           ]
         },
         {
-          "id": "holy_wrath", "name": "Holy Wrath", "icon": "holyWrath", "row": 0, "onlyWith": [],
-          "text": "While your shield of light is up, everything you do hits {wrath.pct%} harder.",
-          "levels": [{ "style": { "wrath": { "pct": 0.16 } } }, { "style": { "wrath": { "pct": 0.25 } } }],
-          "versions": [
-            {
-              "id": "blazing_wrath", "name": "Blazing Wrath",
-              "text": "While your shield of light is up, everything you do hits {wrath.pct%} harder.",
-              "levels": [{ "style": { "wrath": { "pct": 0.47 } } }]
-            },
-            {
-              "id": "swift_wrath", "name": "Swift Wrath",
-              "text": "While your shield of light is up, everything you do hits {wrath.pct%} harder, and key 1 is {wrath.hastePct%} faster.",
-              "levels": [{ "style": { "wrath": { "pct": 0.28, "hastePct": 0.19 } } }]
-            }
-          ]
-        },
-        {
-          "id": "too_bright", "name": "Too Bright", "icon": "tooBright", "row": 0, "onlyWith": [],
-          "text": "While your shield of light is up, enemies within {bright.radius} metres cannot see well: {bright.chance%} of their blows miss you.",
+          "id": "blinding", "name": "Blinding", "icon": "blinding", "row": 0, "onlyWith": [],
+          "text": "While your light is full, enemies within {bright.radius} metres cannot see well: {bright.chance%} of their blows miss you.",
           "levels": [
-            { "style": { "bright": { "radius": 6, "chance": 0.33 } } },
+            { "style": { "bright": { "radius": 6, "chance": 0.33, "from": 1 } } },
             { "style": { "bright": { "chance": 0.42 } } }
           ],
           "versions": [
             {
               "id": "like_the_sun", "name": "Like the Sun",
-              "text": "While your shield of light is up, enemies within {bright.radius} metres cannot see well: {bright.chance%} of their blows miss you.",
-              "levels": [{ "style": { "bright": { "chance": 0.6 } } }]
+              "text": "While your light is full, enemies within {bright.radius} metres cannot see well: {bright.chance%} of their blows miss you.",
+              "levels": [{ "style": { "bright": { "chance": 0.58 } } }]
             },
             {
-              "id": "over_their_feet", "name": "Over Their Own Feet",
-              "text": "While your shield of light is up, {bright.chance%} of the blows from enemies within {bright.radius} metres miss you, and whoever misses is stunned for {bright.stun.seconds} seconds.",
-              "levels": [{ "style": { "bright": { "chance": 0.45, "stun": { "seconds": 1.1, "warden": 0.26 } } } }]
+              "id": "gift_of_light", "name": "Every Miss Shines",
+              "text": "Already with {bright.from%} of your light, {bright.chance%} of the blows from enemies within {bright.radius} metres miss you, and every miss gives you {bright.feeds%} more.",
+              "levels": [{ "style": { "bright": { "chance": 0.45, "from": 0.6, "feeds": 0.1 } } }]
             }
           ]
         },
         {
-          "id": "guardian_angel", "name": "Guardian Angel", "icon": "guardianAngel", "row": 1, "onlyWith": [],
-          "text": "While your shield of light is up, a guardian with wings stands behind you. Whenever you strike, it strikes too, for {guards.damage} damage.",
+          "id": "first_light", "name": "First Light", "icon": "firstLight", "row": 0, "onlyWith": [],
+          "text": "You begin every fight with {firstLight.start%} of your light.",
           "levels": [
-            { "style": { "guards": { "count": 1, "damage": 7, "wardenDamage": 5 } } },
-            { "style": { "guards": { "damage": 10, "wardenDamage": 7 } } }
+            { "style": { "firstLight": { "start": 0.5 } } },
+            { "style": { "firstLight": { "start": 0.65 } } }
           ],
           "versions": [
             {
-              "id": "archangel", "name": "Archangel",
-              "text": "While your shield of light is up, a guardian with wings stands behind you. Whenever you strike, it strikes too, for {guards.damage} damage.",
-              "levels": [{ "style": { "guards": { "damage": 18, "wardenDamage": 13 } } }]
+              "id": "full_dawn", "name": "Broad Daylight",
+              "text": "You begin every fight with {firstLight.start%} of your light.",
+              "levels": [{ "style": { "firstLight": { "start": 1 } } }]
             },
             {
-              "id": "wide_wings", "name": "Wide Wings",
-              "text": "While your shield of light is up, a guardian with wings stands behind you. Whenever you strike, it strikes too, and hits everyone within {guards.radius} metres of your enemy for {guards.damage} damage.",
-              "levels": [{ "style": { "guards": { "damage": 10, "wardenDamage": 7, "radius": 3 } } }]
+              "id": "new_morning", "name": "A New Morning",
+              "text": "You begin every fight with {firstLight.start%} of your light. While you have less than half of it, every hit feeds it {firstLight.lowTimes} times as much.",
+              "levels": [{ "style": { "firstLight": { "start": 0.75, "lowTimes": 2 } } }]
+            }
+          ]
+        },
+        {
+          "id": "judgement", "name": "Judgement", "icon": "judgement", "row": 1, "onlyWith": [],
+          "text": "Every hit leaves a mark on an enemy, up to {judgement.most}. The pillar sets off all the marks it touches, for {judgement.damage} damage each.",
+          "levels": [
+            { "style": { "judgement": { "damage": 7, "wardenDamage": 5, "most": 6 } } },
+            { "style": { "judgement": { "damage": 10, "wardenDamage": 7 } } }
+          ],
+          "versions": [
+            {
+              "id": "final_judgement", "name": "Final Judgement",
+              "text": "Every hit leaves a mark on an enemy, up to {judgement.most}. The pillar sets off all the marks it touches, for {judgement.damage} damage each.",
+              "levels": [{ "style": { "judgement": { "damage": 18, "wardenDamage": 13 } } }]
+            },
+            {
+              "id": "shared_guilt", "name": "Shared Guilt",
+              "text": "The pillar sets off all the marks it touches, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
+              "levels": [
+                { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+              ]
             }
           ]
         },
         {
           "id": "sanctuary", "name": "Sanctuary", "icon": "sanctuary", "row": 1,
-          "text": "For {skill3.seconds} seconds a dome of light surrounds you. No attack gets in, and every enemy inside burns for {skill3.damage/s} damage a second. Ready again after {skill3.cooldown} seconds.",
+          "text": "For {skill3.seconds} seconds a dome of light goes with you. Every enemy inside burns for {skill3.damage/s} damage a second, and you get back {skill3.healPct%} of your health every half second. Blows still get in. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
                   "name": "Sanctuary", "kind": "zone", "icon": "sanctuary", "color": "#ffeeb0", "at": "hero",
-                  "follow": "hero", "untouchable": true, "damage": 5, "wardenDamage": 4, "radius": 4.5, "seconds": 4.2,
-                  "every": 0.5, "cooldown": 29, "range": 0, "windup": 0.2, "recovery": 0.4, "clip": "Spellcast_Raise",
+                  "follow": "hero", "damage": 7, "wardenDamage": 5, "healPct": 0.012, "radius": 4.5, "seconds": 6,
+                  "every": 0.5, "cooldown": 26, "range": 0, "windup": 0.2, "recovery": 0.4, "clip": "Spellcast_Raise",
                   "clipSpeed": 1.6, "sound": "sanctuary"
                 }
               }
             },
-            { "abilities": { "skill3": { "damage": 8, "wardenDamage": 6, "cooldown": 26 } } }
+            { "abilities": { "skill3": { "damage": 10, "wardenDamage": 7, "healPct": 0.015, "cooldown": 24 } } }
           ],
           "versions": [
             {
               "id": "cathedral", "name": "Cathedral",
-              "text": "For {skill3.seconds} seconds a dome of light surrounds you, {skill3.radius} metres to every side. No attack gets in, and every enemy inside burns for {skill3.damage/s} damage a second.",
-              "levels": [{ "abilities": { "skill3": { "damage": 9, "wardenDamage": 7, "seconds": 6.8, "radius": 6.5 } } }]
+              "text": "For {skill3.seconds} seconds a dome of light goes with you, {skill3.radius} metres to every side. Every enemy inside burns for {skill3.damage/s} damage a second, and you get back {skill3.healPct%} of your health every half second. Blows still get in.",
+              "levels": [{ "abilities": { "skill3": { "damage": 14, "wardenDamage": 10, "radius": 7 } } }]
             },
             {
               "id": "house_of_healing", "name": "House of Healing",
-              "text": "For {skill3.seconds} seconds a dome of light surrounds you. No attack gets in, it heals {skill3.healPct%} of your health every half second, and every enemy inside burns for {skill3.damage/s} damage a second.",
-              "levels": [{ "abilities": { "skill3": { "damage": 12, "wardenDamage": 9, "healPct": 0.025 } } }]
+              "text": "For {skill3.seconds} seconds a dome of light goes with you. Every enemy inside burns for {skill3.damage/s} damage a second, and you get back {skill3.healPct%} of your health every half second. Blows still get in.",
+              "levels": [{ "abilities": { "skill3": { "damage": 12, "wardenDamage": 9, "healPct": 0.027 } } }]
             }
           ]
         },
         {
-          "id": "double_shield", "name": "Double Shield", "icon": "doubleShield", "row": 1, "onlyWith": [],
-          "text": "Your shield of light has a second layer on top of the first. Each holds {light.pct%} of your health.",
-          "levels": [{ "style": { "light": { "layers": 2 } } }, { "style": { "light": { "pct": 0.15 } } }],
+          "id": "consecrate", "name": "Consecrate", "icon": "consecrate", "row": 1, "onlyWith": [],
+          "text": "Where a pillar strikes, the ground stays holy for {moves.pillar.holy.seconds} seconds. Every enemy within {moves.pillar.holy.radius} metres burns for {moves.pillar.holy.damage/s} damage a second, and as long as someone does, your light grows by {moves.pillar.holy.feeds%} and your health by {moves.pillar.holy.mends%} every half second.",
+          "levels": [
+            {
+              "style": {
+                "moves": {
+                  "pillar": {
+                    "holy": { "damage": 3, "wardenDamage": 2, "seconds": 3, "every": 0.5, "radius": 2.6, "feeds": 0.02, "mends": 0.004 }
+                  }
+                }
+              }
+            },
+            { "style": { "moves": { "pillar": { "holy": { "damage": 5, "wardenDamage": 4, "feeds": 0.03, "mends": 0.006 } } } } }
+          ],
           "versions": [
             {
-              "id": "triple_shield", "name": "Triple Shield",
-              "text": "Your shield of light has {light.layers} layers. Each holds {light.pct%} of your health.",
-              "levels": [{ "style": { "light": { "layers": 3, "pct": 0.17 } } }]
+              "id": "holy_land", "name": "Holy Land",
+              "text": "Where a pillar strikes, the ground stays holy for {moves.pillar.holy.seconds} seconds. Every enemy within {moves.pillar.holy.radius} metres burns for {moves.pillar.holy.damage/s} damage a second, and as long as someone does, your light grows by {moves.pillar.holy.feeds%} and your health by {moves.pillar.holy.mends%} every half second.",
+              "levels": [
+                { "style": { "moves": { "pillar": { "holy": { "damage": 8, "wardenDamage": 6, "seconds": 5, "radius": 4 } } } } }
+              ]
             },
             {
-              "id": "thick_light", "name": "Solid Light",
-              "text": "Your shield of light has two layers. Each holds {light.pct%} of your health.",
-              "levels": [{ "style": { "light": { "pct": 0.28 } } }]
+              "id": "wellspring", "name": "Wellspring",
+              "text": "Where a pillar strikes, the ground stays holy for {moves.pillar.holy.seconds} seconds. Every enemy within {moves.pillar.holy.radius} metres burns for {moves.pillar.holy.damage/s} damage a second, and as long as someone does, your light grows by {moves.pillar.holy.feeds%} and your health by {moves.pillar.holy.mends%} every half second.",
+              "levels": [{ "style": { "moves": { "pillar": { "holy": { "damage": 6, "wardenDamage": 5, "feeds": 0.07, "mends": 0.012 } } } } }]
             }
           ]
         },
         {
           "id": "hammer_of_light", "name": "Hammer of Light", "icon": "lightHammer", "row": 2, "onlyWith": [],
-          "text": "After the pillar you throw a giant hammer of light. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time.",
+          "text": "After the pillar you throw a giant hammer of light. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time, and {moves.hammer.mendPct%} of that heals you.",
           "levels": [
             {
               "style": {
                 "moves": {
                   "hammer": {
                     "at": 4, "name": "Hammer of Light", "short": "Hammer", "kind": "hammer", "icon": "lightHammer",
-                    "color": "#ffe08a", "damage": 15, "wardenDamage": 10, "length": 13, "width": 2.6, "cooldown": 0.75,
-                    "range": 10, "windup": 0.24, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3,
+                    "color": "#ffe08a", "damage": 15, "wardenDamage": 10, "mendPct": 0.09, "length": 13, "width": 2.6,
+                    "cooldown": 0.75, "range": 10, "windup": 0.24, "recovery": 0.55, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.3,
                     "sound": "light-hammer"
                   }
                 }
               }
             },
-            { "style": { "moves": { "hammer": { "damage": 24, "wardenDamage": 16 } } } }
+            { "style": { "moves": { "hammer": { "damage": 23, "wardenDamage": 16 } } } }
           ],
           "versions": [
             {
               "id": "giants_hammer", "name": "A Giant's Hammer",
-              "text": "After the pillar you throw a hammer of light, {moves.hammer.width} metres wide. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time.",
-              "levels": [{ "style": { "moves": { "hammer": { "damage": 35, "wardenDamage": 25, "width": 5 } } } }]
+              "text": "After the pillar you throw a hammer of light, {moves.hammer.width} metres wide. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time, and {moves.hammer.mendPct%} of that heals you.",
+              "levels": [{ "style": { "moves": { "hammer": { "damage": 34, "wardenDamage": 24, "width": 5 } } } }]
             },
             {
-              "id": "thunder_hammer", "name": "Thunder Hammer",
-              "text": "After the pillar you throw a giant hammer of light. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time, and stuns them for {moves.hammer.stun.seconds} seconds.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": { "hammer": { "damage": 31, "wardenDamage": 22, "stun": { "seconds": 0.9, "warden": 0.26 } } }
-                  }
-                }
-              ]
+              "id": "bringer_of_light", "name": "Bringer of Light",
+              "text": "After the pillar you throw a giant hammer of light. It flies through everyone in its way and comes back, for {moves.hammer.damage} damage each time. {moves.hammer.mendPct%} of that heals you, and every enemy it hits gives you {moves.hammer.feeds%} of your light.",
+              "levels": [{ "style": { "moves": { "hammer": { "damage": 29, "wardenDamage": 21, "feeds": 0.2 } } } }]
             }
           ]
         },
         {
-          "id": "second_angel", "name": "Second Angel", "icon": "secondAngel", "row": 2, "onlyWith": [],
-          "improves": "guardian_angel",
-          "text": "Two guardians stand behind you while your shield is up. Both strike whenever you do, and {guards.harderPct%} harder.",
+          "id": "verdict", "name": "Verdict", "icon": "verdict", "row": 2, "onlyWith": [], "improves": "judgement",
+          "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
           "levels": [
-            { "style": { "guards": { "count": 2, "harderPct": 0.04 } } },
-            { "style": { "guards": { "harderPct": 0.12 } } }
+            { "style": { "judgement": { "bossPct": 0.5 } } },
+            { "style": { "judgement": { "bossPct": 0.8 } } }
           ],
           "versions": [
             {
-              "id": "third_angel", "name": "Third Angel",
-              "text": "Three guardians stand behind you while your shield is up. All of them strike whenever you do, and {guards.harderPct%} harder.",
-              "levels": [{ "style": { "guards": { "count": 3 } } }]
+              "id": "no_mercy", "name": "No Mercy",
+              "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
+              "levels": [{ "style": { "judgement": { "bossPct": 1.6 } } }]
             },
             {
-              "id": "fiery_swords", "name": "Fiery Swords",
-              "text": "Two guardians stand behind you while your shield is up. Both strike whenever you do, and {guards.harderPct%} harder.",
-              "levels": [{ "style": { "guards": { "harderPct": 0.4 } } }]
+              "id": "double_guilt", "name": "Twice Guilty",
+              "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder, and every hit leaves {judgement.bossMarks} of them on a boss.",
+              "levels": [{ "style": { "judgement": { "bossMarks": 2 } } }]
             }
           ]
         },
         {
-          "id": "burning_halo", "name": "Burning Halo", "icon": "burningHalo", "row": 2, "onlyWith": [],
-          "text": "While your shield of light is up, everyone within {halo.radius} metres of you burns for {halo.damage/s} damage a second.",
+          "id": "radiance", "name": "Radiance", "icon": "radiance", "row": 2, "onlyWith": [],
+          "text": "Your light can grow to {radiance.most%} of what it was, and makes you hit that much harder. As long as it is full, blows hurt you {radiance.armorPct%} less. But it goes out when you hit nobody for {light.holds} seconds.",
           "levels": [
-            { "style": { "halo": { "damage": 5, "wardenDamage": 4, "radius": 4, "every": 0.5 } } },
-            { "style": { "halo": { "damage": 8, "wardenDamage": 5 } } }
+            { "style": { "radiance": { "most": 1.3, "armorPct": 0.06 }, "light": { "holds": 3 } } },
+            { "style": { "radiance": { "most": 1.45, "armorPct": 0.1 } } }
           ],
           "versions": [
             {
-              "id": "wildfire", "name": "Ring of Fire",
-              "text": "While your shield of light is up, everyone within {halo.radius} metres of you burns for {halo.damage/s} damage a second.",
-              "levels": [{ "style": { "halo": { "damage": 14, "wardenDamage": 10, "radius": 5.5 } } }]
+              "id": "blazing", "name": "Blazing",
+              "text": "Your light can grow to {radiance.most%} of what it was, and makes you hit that much harder. As long as it is full, blows hurt you {radiance.armorPct%} less. But it goes out when you hit nobody for {light.holds} seconds.",
+              "levels": [{ "style": { "radiance": { "most": 1.8 } } }]
             },
             {
-              "id": "warm_light", "name": "Warm Light",
-              "text": "While your shield of light is up, everyone within {halo.radius} metres of you burns for {halo.damage/s} damage a second. As long as someone does, you get {halo.healPct%} of your health back every half second.",
-              "levels": [{ "style": { "halo": { "damage": 9, "wardenDamage": 7, "healPct": 0.005 } } }]
+              "id": "steady_glow", "name": "Steady Glow",
+              "text": "Your light can grow to {radiance.most%} of what it was, and makes you hit that much harder. As long as it is full, blows hurt you {radiance.armorPct%} less. It lasts {light.holds} seconds after your last hit.",
+              "levels": [{ "style": { "radiance": { "most": 1.55, "armorPct": 0.15 }, "light": { "holds": 6 } } }]
             }
           ]
         }

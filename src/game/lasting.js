@@ -11,8 +11,9 @@ import { distanceBetween, turnToward } from './lines.js';
 const EPSILON = 1e-9;
 // Where a pull lets go.
 const PULL_STOPS = 0.7;
-// Fire on the same spot keeps one patch burning instead of piling up.
+// Fire on the same spot, or holy ground, stays one patch instead of piling up.
 const SAME_SPOT = 1.6;
+const STAYS_PUT = new Set(['scorch', 'holy']);
 // Whoever a zone pushes away ends up this far inside its edge.
 const PUSH_STOPS = 0.8;
 
@@ -21,7 +22,7 @@ const PUSH_STOPS = 0.8;
 const EVENT_NEEDS = { flurry: 'flurry' };
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, enemiesAlong,
-//        hit, strikeAgain, freeze, release, healHero, aim, and
+//        hit, strikeAgain, release, healHero, feedLight, aim, and
 //        ofStyle(event, cast), which says whether styles.js has seen to it }
 export function createLasting({ getState, getKit, positionOf, field, emit, fight }) {
   const zonesNow = () => getState().combat.zones;
@@ -96,7 +97,7 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     const { combat } = getState();
     const { slot, move, power } = cast;
     const rules = rulesOf({ slot, move, part });
-    const same = part === 'scorch' && zonesNow().find((zone) => zone.part === part && Math.hypot(zone.x - x, zone.z - z) < SAME_SPOT);
+    const same = STAYS_PUT.has(part) && zonesNow().find((zone) => zone.part === part && Math.hypot(zone.x - x, zone.z - z) < SAME_SPOT);
     if (same) {
       same.remaining = rules.seconds;
       return same;
@@ -133,24 +134,14 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   function stepZone(zone, rules) {
     const cast = castOf(zone);
-    const near = fight.living();
-    const inside = near.filter((enemy) => isInside(enemy, zone, rules));
+    const inside = fight.living().filter((enemy) => isInside(enemy, zone, rules));
     if (rules.damage) {
       const blow = { ...rules, freeze: undefined, interrupts: false };
       for (const enemy of inside) fight.hit(cast, enemy, { blow, tick: true });
     }
+    if (rules.feeds && inside.length > 0) fight.feedLight(rules.feeds);
+    if (rules.mends && inside.length > 0) fight.healHero(getState().playerMaxHp * rules.mends, cast.ability.name, { quiet: true });
     if (rules.snags) snag(zone, rules, inside);
-    if (rules.chill) {
-      for (const enemy of near) {
-        if (enemy.frozenTimer > 0) enemy.chill = 0;
-        else if (inside.includes(enemy)) enemy.chill += zone.every;
-        // Another storm may still have them.
-        else if (!zonesNow().some((other) => rulesOf(other)?.chill && isInside(enemy, other, rulesOf(other)))) enemy.chill = 0;
-        if (enemy.chill < rules.chill.after - EPSILON) continue;
-        enemy.chill = 0;
-        fight.freeze(enemy, rules.chill);
-      }
-    }
     // Whatever body the hero is in, it is as much as a human gets.
     if (rules.healPct && isInside('hero', zone, rules)) fight.healHero(getKit().humanMaxHp * rules.healPct, cast.ability.name);
   }
@@ -182,11 +173,10 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
 
   function finish(zone, rules) {
     const cast = castOf(zone);
-    const { damagePct } = cast.ability;
     const caught = fight.living().filter((enemy) => isInside(enemy, zone, { ...rules, radius: rules.finale.radius }));
     emit('finale', { zone, ability: cast.ability, radius: rules.finale.radius });
     const crowd = 1 + (rules.finale.perEnemyPct ?? 0) * Math.max(0, caught.length - 1);
-    for (const enemy of caught) fight.hit(cast, enemy, { blow: { damagePct, ...rules.finale }, scale: crowd });
+    for (const enemy of caught) fight.hit(cast, enemy, { blow: rules.finale, scale: crowd });
   }
 
   function dropZones(isOver) {
@@ -216,12 +206,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     }
   }
 
-  // Some let nothing in at all.
-  const isSafe = () => zonesNow().some((zone) => {
-    const rules = rulesOf(zone);
-    return rules?.untouchable && isInside('hero', zone, rules);
-  });
-
   // Whatever a lost skill left on the floor or in the air goes with it.
   function forget() {
     const { combat } = getState();
@@ -242,6 +226,6 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
   }
 
   return {
-    forget, isSafe, later, leaveBehind, placeZone, tickPending, tickZones,
+    forget, later, leaveBehind, placeZone, tickPending, tickZones,
   };
 }

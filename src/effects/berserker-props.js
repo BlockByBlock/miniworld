@@ -1,23 +1,21 @@
 import * as THREE from 'three';
+import { MOST_STONES } from '../game/style-berserker.js';
 
 // The axes and rocks a Berserker fights with, wherever they are right now: in the
-// air, on the floor, on the way home, floating around the hero, or rolling. Each kind
+// air, on the floor, on the way home, rolling, or left standing by a jump. Each kind
 // is one instanced mesh that is built once. Nothing here affects a fight:
 // style-berserker.js says what happens, and when.
 
 const MOST_AXES = 44;
-const MOST_STONES = 5;
-const MOST_BOULDERS = 3;
+const MOST_BOULDERS = 2;
 const HAND_HEIGHT = 1.25;
 const CHEST_HEIGHT = 1.1;
 const SPIN = 22;
 // From one end to the other. A little larger than the one in the hand, so they read.
 const AXE_LENGTH = 1.25;
-const ORBIT_RADIUS = 1.15;
-const ORBIT_PACE = 1.5;
-const STONE_SIZE = 0.33;
 const RISE_SECONDS = 0.22;
 const SINK_SECONDS = 0.35;
+const STONE_HEIGHT = 1;
 
 // The gray stripe in the picture that the axe wears, light at the top. A rock is
 // painted with it, so both share a material and a shader.
@@ -78,7 +76,7 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
     return mesh;
   };
   const axeMesh = build(geometry, MOST_AXES, 'style-axes');
-  const rockMesh = build(buildRock(), MOST_STONES + MOST_BOULDERS, 'style-rocks');
+  const rockMesh = build(buildRock(), MOST_BOULDERS + MOST_STONES, 'style-rocks');
 
   const axes = Array.from({ length: MOST_AXES }, () => ({
     id: 0, way: null, age: 0, delay: 0, seconds: 0, turn: 0, big: 1, victim: null, from: new THREE.Vector3(), to: new THREE.Vector3(),
@@ -86,7 +84,6 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
   const boulders = Array.from({ length: MOST_BOULDERS }, () => ({
     line: null, age: 0, seconds: 0, size: 1,
   }));
-  const stones = { shown: 0, wanted: 0, turn: 0, sizes: new Float32Array(MOST_STONES) };
   let isAxeDirty = false;
 
   const matrix = new THREE.Matrix4();
@@ -94,7 +91,7 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
   const size = new THREE.Vector3();
   const lean = new THREE.Euler(0, 0, 0, 'YXZ');
   const turned = new THREE.Quaternion();
-  const put = (mesh, index, scale) => mesh.setMatrixAt(index, matrix.compose(place, turned.setFromEuler(lean), size.setScalar(scale)));
+  const put = (mesh, index, scale, tall = 1) => mesh.setMatrixAt(index, matrix.compose(place, turned.setFromEuler(lean), size.set(scale, scale * tall, scale)));
 
   const find = (id) => axes.find((axe) => axe.way && axe.id === id);
   // Whichever has been out longest makes room.
@@ -154,37 +151,36 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
     isAxeDirty = false;
   }
 
-  function drawRocks(delta, hero) {
+  // Broken out of the floor, each a little different, and back into it when its time is up.
+  function poseStone({ id, x, z, age, left }) {
+    const up = Math.min(1, age / RISE_SECONDS, left / SINK_SECONDS);
+    place.set(x, STONE_HEIGHT * (up - 0.5), z);
+    lean.set(0.16 * Math.sin(id * 2.1), id * 1.7, 0.16 * Math.cos(id * 3.3));
+  }
+
+  function drawRocks(delta, stones) {
     let count = 0;
-    stones.turn += delta * ORBIT_PACE;
-    for (let index = 0; index < MOST_STONES; index += 1) {
-      const wanted = index < stones.wanted ? 1 : 0;
-      const now = stones.sizes[index] + Math.sign(wanted - stones.sizes[index]) * Math.min(delta * 7, Math.abs(wanted - stones.sizes[index]));
-      stones.sizes[index] = now;
-      if (now <= 0) continue;
-      const angle = stones.turn + (index / MOST_STONES) * Math.PI * 2;
-      place.set(hero.x + Math.sin(angle) * ORBIT_RADIUS, hero.y + now * (0.85 + Math.sin(stones.turn * 2.1 + index * 2) * 0.16), hero.z + Math.cos(angle) * ORBIT_RADIUS);
-      lean.set(stones.turn + index, stones.turn * 1.3 + index * 2, 0);
-      put(rockMesh, count, STONE_SIZE * now * (0.9 + (index % 3) * 0.14));
-      count += 1;
-    }
     for (const boulder of boulders) {
       const { line } = boulder;
       if (!line) continue;
       boulder.age += delta;
-      const share = boulder.age / boulder.seconds;
-      const gone = Math.max(0, (boulder.age - boulder.seconds) / SINK_SECONDS);
-      if (gone >= 1) {
+      const along = boulder.seconds > 0 ? boulder.age / boulder.seconds : 1;
+      // It shatters there.
+      if (along >= 1) {
         boulder.line = null;
         continue;
       }
-      const along = Math.min(1, share);
       const grown = Math.min(1, 0.35 + boulder.age / RISE_SECONDS);
       const radius = boulder.size * grown;
-      place.set(line.x0 + (line.x1 - line.x0) * along, radius * 0.86 * (1 - gone * 2.1), line.z0 + (line.z1 - line.z0) * along);
+      place.set(line.x0 + (line.x1 - line.x0) * along, radius * 0.86, line.z0 + (line.z1 - line.z0) * along);
       const length = Math.hypot(line.x1 - line.x0, line.z1 - line.z0);
       lean.set((along * length) / boulder.size, Math.atan2(line.x1 - line.x0, line.z1 - line.z0), 0);
       put(rockMesh, count, radius);
+      count += 1;
+    }
+    for (const stone of stones) {
+      poseStone(stone);
+      put(rockMesh, count, 0.4 + (stone.id % 3) * 0.06, 1.7);
       count += 1;
     }
     rockMesh.count = count;
@@ -223,9 +219,6 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
         send(axe, 'out', spotFrom.set(hero.x, HAND_HEIGHT, hero.z), spotTo.set(x, 0.7, z), seconds);
       }
     },
-    setStones(count) {
-      stones.wanted = Math.min(MOST_STONES, count);
-    },
     boulder({ line, seconds, width }) {
       const boulder = boulders.find((entry) => !entry.line) ?? boulders[0];
       Object.assign(boulder, { line, seconds, age: 0, size: width * 0.42 });
@@ -235,13 +228,12 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
       for (const boulder of boulders) boulder.line = null;
       // Nothing may draw them again, when the run is over.
       for (const mesh of [axeMesh, rockMesh]) Object.assign(mesh, { count: 0, visible: false });
-      stones.wanted = 0;
-      stones.sizes.fill(0);
       isAxeDirty = true;
     },
-    update(delta, hero) {
+    // `stones` are those that the rules of a fight leave standing.
+    update(delta, hero, stones = []) {
       drawAxes(delta, hero);
-      drawRocks(delta, hero);
+      drawRocks(delta, stones);
     },
     // How many there are to see, for tests.
     count: () => ({ axes: axeMesh.count, rocks: rockMesh.count }),

@@ -56,7 +56,7 @@ the single source of truth and is enforced by
   `renderer.shadowMap.enabled`. Keep the forward render path, tone mapping,
   instanced additive halos, and single instanced blob-shadow pass.
 - **Zero runtime GPU/DOM allocations in frame and combat loops.** Pre-allocate
-  and pool combat VFX, projectiles, bursts, telegraphs, Ward shells, loot
+  and pool combat VFX, projectiles, bursts, telegraphs, loot
   geometries/materials, scratch vectors/colors, and floating HUD nodes upfront.
   Never call `new THREE.*Geometry`, `new THREE.*Material`, or `.dispose()` on
   every swing, cast, hit, or enemy drop.

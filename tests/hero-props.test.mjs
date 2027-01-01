@@ -13,6 +13,7 @@ import {
 import { createDungeonLights } from '../src/scenery/dungeon-lights.js';
 import { createSeaProps } from '../src/effects/sea-props.js';
 import { createTorchFx } from '../src/effects/torch-fx.js';
+import { MOST_STONES } from '../src/game/style-berserker.js';
 
 const clothes = () => new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
 
@@ -83,14 +84,28 @@ test('axes that were cleared away are out of sight at once, and remember nobody'
   const target = { root: new THREE.Group(), dead: false };
   target.root.position.set(0, 0, 6);
   props.axeThrown({ id: 1, target, delay: 0, seconds: 1, isLucky: false }, hero);
-  props.setStones(3);
+  props.boulder({ line: { x0: 0, z0: 0, x1: 0, z1: 9 }, seconds: 1, width: 2 });
   props.update(0.1, hero);
-  assert.deepEqual(props.count(), { axes: 1, rocks: 3 });
+  assert.deepEqual(props.count(), { axes: 1, rocks: 1 });
   props.clear();
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
   assert.ok(parent.children.every(({ visible }) => !visible));
   props.update(0.1, hero);
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
+});
+
+test('a boulder is gone where it shatters, and the stones of a jump stand as long as the fight says', () => {
+  const props = createBerserkerProps({ parent: new THREE.Group(), axeModel: actorIn(clothes()).visual, finish: (material) => material });
+  const hero = new THREE.Vector3();
+  const rocksWith = (stones, delta = 0.1) => {
+    props.update(delta, hero, stones);
+    return props.count().rocks;
+  };
+  props.boulder({ line: { x0: 0, z0: 0, x1: 0, z1: 9 }, seconds: 1, width: 2 });
+  const stones = Array.from({ length: MOST_STONES }, (_, id) => ({ id, x: id, z: 0, age: 0.5, left: 5 }));
+  assert.equal(rocksWith(stones), 1 + MOST_STONES, 'room for all of them at once');
+  assert.equal(rocksWith(stones.slice(1), 1), MOST_STONES - 1);
+  assert.equal(rocksWith([]), 0);
 });
 
 test('the animals of an Aqua Master swim where the fight says, and are gone when it is over', async () => {
@@ -123,6 +138,32 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   const { array, count } = mesh('shark').geometry.attributes.position;
   const widest = (isAhead) => Math.max(...Array.from({ length: count }, (_, at) => (Math.abs(array[at * 3 + 2] - (isAhead ? 0.25 : -0.25)) < 0.06 ? Math.abs(array[at * 3]) : 0)));
   assert.ok(widest(true) > widest(false), 'it looks along z');
+
+  // Those that stay with the hero are drawn wherever the rules have them, side by side.
+  const friend = (x, swims = 'shark') => {
+    const root = new THREE.Group();
+    root.position.set(x, 0, 4);
+    return { root, swims, visual: new THREE.Group(), ground: 0, deathTimer: 0, companion: { windup: 0, definition: { windup: 0.3 } } };
+  };
+  const friends = [friend(1), friend(1), friend(1), friend(1, null), friend(9)];
+  friends[4].root.visible = false;
+  swim(0.1, { friends });
+  assert.equal(props.count().sharks, 3, 'neither the wolf, nor who is away');
+  const spots = [0, 1, 2].map((index) => {
+    const spot = new THREE.Matrix4();
+    mesh('shark').getMatrixAt(index, spot);
+    return new THREE.Vector3().setFromMatrixPosition(spot);
+  });
+  assert.ok(spots.every(({ x, z }) => Math.hypot(x - 1, z - 4) < 1), 'close to where they are');
+  assert.ok(spots[0].distanceTo(spots[1]) > 0.5 && spots[1].distanceTo(spots[2]) > 0.5, 'nobody hides another');
+  friends[0].companion.windup = 0.15;
+  const [{ z: calm }] = spots;
+  swim(0.02, { friends });
+  const lunge = new THREE.Matrix4();
+  mesh('shark').getMatrixAt(0, lunge);
+  assert.ok(new THREE.Vector3().setFromMatrixPosition(lunge).z > calm + 0.4, 'a bite is a lunge');
+  swim(0.02);
+  assert.equal(props.count().sharks, 0);
 
   swim(1, { guards: 3, guardRadius: 6 });
   assert.deepEqual(props.count(), {

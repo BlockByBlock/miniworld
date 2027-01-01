@@ -48,10 +48,6 @@ export function createSpellShow(fx, { flash }) {
       underfoot(1.7, SIGIL.life, 0x4fe88c, { appear: windup, life: windup + 1.3, spin: 0.5, core: 0xeaffd8 });
       gather(at(hero, 1.1), windup, 0xa9ffc4, { count: 10 });
     },
-    ward: (hero, hand, windup) => {
-      underfoot(1.55, SIGIL.ward, 0xa07aff, { appear: windup, life: windup + 0.3, spin: 0.35, core: 0xffffff });
-      gather(at(hero, 1.1), windup, 0xcfaeff, { count: 10, reach: 1.4 });
-    },
     pack: (hero, hand, windup) => {
       // The wolf's head is solid, so it must stay dim enough to be recognised.
       underfoot(3, SIGIL.pack, 0x2fc47e, { appear: windup * 1.1, life: windup + 1.5, core: 0x8ff0bc, alpha: 0.6 });
@@ -193,12 +189,6 @@ export function createSpellShow(fx, { flash }) {
       motes(at(hero, 0.2), 28, 0x8dffb0, { radius: 1.2, rise: 2.6, life: 1.2, tile: TILE.star, size: 0.3 });
       flash(at(hero, 1), 0x4fe88c, 1.3);
     },
-    ward({ hero }) {
-      volume({ form: FORM.dome, x: hero.x, z: hero.z, radius: 0.4, end: 2.3, height: 0.8, life: 0.45, coarseness: 3, thickness: 0.7, rim: 1, color: 0xe0ccff, deep: 0x6a3ce0, alpha: 0.6 });
-      ring(hero, 2, 0xc39cff, { life: 0.5 });
-      motes(at(hero, 0.3), 16, 0xd9c2ff, { radius: 1.1, rise: 2 });
-      flash(at(hero, 1), 0xa87cff, 0.9);
-    },
     freeze({ hero, yaw }) {
       const muzzle = ahead(hero, yaw, 0.75, 1.15);
       flare(muzzle, 1.8, 0xa9e6ff);
@@ -245,6 +235,11 @@ export function createSpellShow(fx, { flash }) {
       spikes(position, 7, 0.8, { height: 1, width: 0.24, life: 0.8 });
       sparks(position, 10, 0xdff6ff, { speed: 6, lift: 3 });
       flash(position, 0x7fd4ff, 0.8);
+    },
+    // What it does where it lands is in mage-show.js.
+    iceBall(position) {
+      flare(position, 3, 0xe0f7ff, { tile: TILE.burst, life: 0.18 });
+      sparks(position, 8, 0xdff6ff, { speed: 5, lift: 3 });
     },
     pulse(position) {
       flare(position, 2, 0xe4d2ff, { tile: TILE.burst, life: 0.18 });
@@ -306,6 +301,10 @@ export function createSpellShow(fx, { flash }) {
         const size = projectile === 'frost' ? 1 : 1.7;
         sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.3 * size, end: 0.7 * size, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
         sprite({ tile: TILE.star, x: x + random(-0.15, 0.15) * size, y: y + random(-0.15, 0.15) * size, z: z + random(-0.15, 0.15) * size, vy: -0.5, life: 0.5, size: 0.24, end: 0.05, spin: 6, color: 0xd8f5ff });
+      } else if (projectile === 'iceBall') {
+        volume({ form: FORM.sphere, x, y, z, radius: 0.6, end: 0.3, life: 0.16, spin: 12, coarseness: 1, thickness: 0.95, rim: 1, color: 0xe4f8ff, deep: 0x2f8ae8, alpha: 0.7 });
+        sprite({ tile: TILE.smoke, x, y, z, life: 0.45, size: 0.7, end: 1.3, turn: random(0, TAU), color: 0x9adcff, alpha: 0.4, additive: 0.7 });
+        sprite({ tile: TILE.star, x: x + random(-0.35, 0.35), y: y + random(-0.35, 0.35), z: z + random(-0.35, 0.35), vy: -0.6, life: 0.6, size: 0.34, end: 0.05, spin: 6, color: 0xd8f5ff });
       } else if (projectile === 'pulse') {
         sprite({ tile: TILE.swirl, x, y, z, life: 0.24, size: 0.6, end: 0.2, turn: random(0, TAU), spin: 14, color: 0xb48cff });
       } else if (projectile === 'thorn') {
@@ -401,11 +400,7 @@ export function createSpellShow(fx, { flash }) {
       motes(at(position, 0.2), 12, color, { radius: 0.8, rise: 2.4 });
       flash(at(position, 0.8), color, 0.6);
     },
-    // The shield's circle turns under the hero for as long as it holds.
-    warded(seconds) {
-      underfoot(1.5, SIGIL.ward, 0x9a70ff, { appear: 0.3, life: seconds, spin: 0.35, alpha: 0.85, core: 0xffffff });
-    },
-    // Key 5 earned, or a skill learned: the brightest moment outside a fight.
+    // Key 3 earned, or a skill learned: the brightest moment outside a fight.
     earned(position, color) {
       underfoot(2.7, SIGIL.glory, 0xffc040, { appear: 0.5, life: 2.4, spin: 0.5, core: 0xffffff });
       volume({ follow: true, radius: 1.5, end: 1.1, height: 6, top: 0.8, twist: 4, spin: 2.6, rise: 1.2, coarseness: 3, thickness: 0.45, life: 1.9, delay: 0.2, color: 0xfff4d0, deep: 0xd08a20, alpha: 0.7 });

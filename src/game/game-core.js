@@ -22,7 +22,7 @@ import { COMPANION_PADDING, companionMaxHp, leftBehind, stoodIn } from './compan
 import { foeStrength, planRun, setStrength } from './crypt-plan.js';
 import { createFoeState, createFoes, isGuardian } from './foes.js';
 import {
-  GEAR_KINDS, emptyGear, findIn, isDraftCount, isFind, isPiece, lootFor, pullOf, resolveGear, takeUp,
+  GEAR_KINDS, emptyGear, findIn, isDraftCount, isFind, isPiece, lootFor, pullOf, resolveGear, takeOff, takeUp,
 } from './gear.js';
 import {
   ABILITY_SLOTS,
@@ -45,7 +45,6 @@ import {
   bellBlock,
   canThinkAgain,
   computeZoneNeighbors,
-  difficultyMultipliers,
   evaluateChestBlock,
   evaluateGateOpen,
   findRoomAt,
@@ -59,6 +58,7 @@ import {
   isRunUnderWay,
   isTaleOpen,
   journeyComplete,
+  isInterruptibleAttack,
   journeyOf,
   passageBlock,
   resolveRoomEntry,
@@ -159,7 +159,6 @@ export function createGameCore({
       failed: false,
       playerHp: maxHp,
       playerMaxHp: maxHp,
-      playerBuffTimer: 0,
       ...choice,
       // The level at which the egg of an ancient animal hatched. See hatchLevel().
       hatchedAt: null,
@@ -289,7 +288,6 @@ export function createGameCore({
     'enemy-status': ({ enemy, status }) => ['enemy-status', { target: enemy.id, status }],
     'enemy-killed': ({ enemy }) => ['enemy-killed', { target: enemy.id, profileKey: enemy.profileKey }],
     'hero-healed': ({ amount, source }) => ['healed', { restored: amount, source }],
-    warded: ({ seconds }) => ['buff-active', { duration: seconds }],
     'hero-hit': ({ amount, absorbed, from }) => (absorbed
       ? ['damage-absorbed', { from }]
       : ['player-damaged', { from, damage: amount, hp: state.playerHp }]),
@@ -347,6 +345,7 @@ export function createGameCore({
       pushEnemy: (enemy, dx, dz) => walkInSteps(enemy, dx, dz),
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => walkInSteps(companion, dx, dz),
+      room: () => (state.mode === 'dungeon' ? zoneById.get(state.currentRoomId) : null),
       isInRoom: (companion) => state.mode === 'dungeon' && stoodIn(zoneById.get(state.currentRoomId), companion),
     },
     emit(type, payload) {
@@ -555,7 +554,7 @@ export function createGameCore({
         return { ok: true, steps: stepIndex, position: point };
       }
       const pace = combat.moveSpeedMult();
-      // Nobody walks inside a block of ice. It melts.
+      // Nobody walks while they stand for something else, such as a pose.
       if (pace === 0) {
         tick(SIM_STEP_SECONDS);
         if (state.failed) return { ok: false, reason: 'run-over', position: position() };
@@ -627,6 +626,16 @@ export function createGameCore({
     return { ok: true, itemId: drop.itemId, value: drop.value };
   }
 
+  // Puts down what the hero wears of this kind. It stays there until they press E for it.
+  function putDown(kind) {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    const piece = GEAR_KINDS.includes(kind) ? takeOff(state, kind) : null;
+    if (!piece) return { ok: false, reason: 'nothing-worn' };
+    bonuses = resolveGear(state.gear, items);
+    layDown(piece, { x: state.playerX, z: state.playerZ }, true);
+    return { ok: true, itemId: piece.itemId };
+  }
+
   function chestBlockReason(chest) {
     return evaluateChestBlock({
       chest,
@@ -673,7 +682,7 @@ export function createGameCore({
     if (combat.halt(slot)) return { ok: true, action: slot, recovery: 0 };
     // Without a target, the hero goes for whoever combat.js picks, as in the client.
     const chosen = targetId === null || (slot === 'attack' && state.combat.prey) ? combat.pickTarget(slot) : state.enemies.find((enemy) => enemy.id === targetId) ?? null;
-    const target = needsTarget(ability) ? chosen : null;
+    const target = needsTarget(ability) ? combat.meantTarget(slot, chosen) : null;
     const reason = combat.blockReason(slot, target);
     if (reason === 'cooldown') {
       const remaining = cooldownWait(slot);
@@ -691,6 +700,11 @@ export function createGameCore({
     combat.release(slot, target);
     state.started = true;
     return { ok: true, action: slot, recovery };
+  }
+
+  // What a Duelist uses the next good parry for, see PARRY_USES, or the next one in turn.
+  function pickUse(use) {
+    return combat.pickUse(use) ? { ok: true, picked: state.combat.picked } : { ok: false, reason: 'not-learned' };
   }
 
   function setHero(heroId) {
@@ -1004,7 +1018,6 @@ export function createGameCore({
     }
     restored.hatchedAt = hatchLevel(heroes.roster[choice.heroId], restored.learned, { ...progress(restored), hatchedAt: restored.hatchedAt });
     const restoredKit = resolveKit(heroes, { ...restored, level: progress(restored).level });
-    const { enemyDamageMult } = difficultyMultipliers(restored.difficulty, worldData.difficulties);
     // What each enemy should look like in this run, to compare with.
     initial.difficulty = restored.difficulty;
     initial.foeLevel = restored.foeLevel;
@@ -1014,7 +1027,7 @@ export function createGameCore({
         uid: '', kind: '', hp: 0, maxHp: 0, down: false, cooldown: 0, windup: 0, stuck: 0, following: false, x: 0, z: 0,
       }, 'companions');
       const { kind, hp, maxHp, remaining, cooldown, windup, stuck } = companion;
-      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind, enemyDamageMult)
+      if (!Object.hasOwn(restoredKit.companions, kind) || maxHp !== companionMaxHp(restoredKit, kind)
         || hp < 0 || hp > maxHp || cooldown < 0 || windup < 0 || stuck < 0
         || !(remaining === null || (Number.isFinite(remaining) && remaining > 0))) {
         throw new TypeError('Invalid checkpoint companion');
@@ -1099,14 +1112,18 @@ export function createGameCore({
   // What someone in a fight has in view. They look several times a second, and copying
   // everything in describe() each time would take longer than the fight.
   function describeFight(roomId = state.currentRoomId) {
-    const { animal, prey, rampage } = state.combat;
+    const { aimId, animal, prey, rampage, reward, swordUp, turned } = state.combat;
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { animal, prey, rampage: rampage && { hits: { ...rampage.hits } } },
-      threats: foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label })),
+      effects: { aimId, animal, prey, comingKind: combat.abilityFor('attack').kind, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
+      parryWait: state.actionCooldowns.interrupt,
+      swings: foes.swings(),
+      threats: foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss })),
       standing: state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId)
-        .map(({ id, x, z, dormant, calledBy, boss, champion }) => ({ id, x, z, dormant, calledBy, boss, champion })),
+        .map(({ id, x, z, dormant, calledBy, boss, champion, profileKey, pendingEnemyAttack }) => ({
+          id, x, z, dormant, calledBy, boss, champion, profileKey, isCasting: isInterruptibleAttack(pendingEnemyAttack),
+        })),
     };
   }
 
@@ -1128,7 +1145,6 @@ export function createGameCore({
         z: state.playerZ,
         hp: state.playerHp,
         maxHp: state.playerMaxHp,
-        buffTimer: state.playerBuffTimer,
         cooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, cooldownWait(slot)])),
         gear: structuredClone(state.gear),
         drafts: state.drafts,
@@ -1162,7 +1178,7 @@ export function createGameCore({
       seals: { ...state.seals },
       archiveKey: state.archiveKey,
       openedChests: state.openedChests,
-      threats: structuredClone(foes.threats().map(({ shapes, remaining, label }) => ({ shapes, remaining, label }))),
+      threats: structuredClone(foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss }))),
       enemies: state.enemies.map((enemy) => ({
         id: enemy.id,
         name: enemy.name,
@@ -1178,6 +1194,7 @@ export function createGameCore({
         shield: enemy.shield,
         phase: enemy.phase,
         frozenTimer: enemy.frozenTimer,
+        cold: enemy.cold,
         stunTimer: enemy.stunTimer,
         burnTimer: enemy.burnTimer,
         x: enemy.x,
@@ -1206,7 +1223,9 @@ export function createGameCore({
     moveTo,
     interact,
     openGate,
+    putDown,
     useAction,
+    pickUse,
     drink,
     setDifficulty,
     setHero,

@@ -3,10 +3,10 @@
 // malformed or stale save is discarded whole rather than half-applied.
 
 import { planRun } from './game/crypt-plan.js';
-import { GEAR_KINDS, isDraftCount, isFind, isPiece } from './game/gear.js';
+import { GEAR_KINDS, asOfToday, isDraftCount, isFind, isPiece } from './game/gear.js';
 import { heroById, normalizeHeroChoice } from './game/heroes.js';
 import {
-  ULTIMATE_LEVEL, findSkill, hatchLevel, pointsSpent, progressOf, withoutSkill,
+  ULTIMATE_LEVEL, findSkill, formOf, hatchLevel, pointsSpent, progressOf, withoutSkill,
 } from './game/skill-tree.js';
 import { CHAPTERS, JOURNEYS, journeyOf, zoneContains } from './game/world-rules.js';
 import { isValidRunStats } from './run-tracker.js';
@@ -37,8 +37,8 @@ export function heroChoiceFromCheckpoint({
   // No more than the defeated enemies pay for, should the tree have changed.
   const hero = world.heroes.roster[choice.heroId];
   const dead = new Set(deadEnemies);
-  const enemies = planRun(world, seed).map(({ id, profileKey, calledBy }) => ({
-    profileKey, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
+  const enemies = planRun(world, seed).map(({ id, profileKey, wave, calledBy }) => ({
+    profileKey, wave, calledBy, champion: world.enemyProfiles[profileKey].champion === true, dead: dead.has(id),
   }));
   const progress = progressOf(enemies, world, difficulty);
   const { level, points } = progress;
@@ -54,7 +54,7 @@ export function heroChoiceFromCheckpoint({
 // Whether the run was saved with skills that the game no longer has.
 export function hasLostSkills({ heroId, learned }, { heroes }) {
   const hero = heroById(heroes, heroId);
-  return Boolean(hero) && Array.isArray(learned) && learned.some((entry) => typeof entry === 'string' && !findSkill(hero, entry));
+  return Boolean(hero) && Array.isArray(learned) && learned.some((entry) => typeof entry === 'string' && !findSkill(hero, entry) && !formOf(hero, entry));
 }
 
 // How far the story is. Runs saved before there was a shore have none of this,
@@ -129,9 +129,16 @@ function withLesson(value, world) {
   return { ...value, deadEnemies: [...new Set([...value.deadEnemies, ...teachers.map(({ id }) => id)])] };
 }
 
+// What the hero wears, and what lies on the ground.
+const withGearOfToday = (value, { items }) => ({
+  ...value,
+  gear: Object.fromEntries(Object.entries(value.gear).map(([kind, piece]) => [kind, asOfToday(piece, items)])),
+  loot: value.loot.map((drop) => asOfToday(drop, items)),
+});
+
 export function readCheckpoint(storage, world) {
   const value = parse(storage);
-  return isValidCheckpoint(value, world) ? withLesson(value, world) : null;
+  return isValidCheckpoint(value, world) ? withGearOfToday(withLesson(value, world), world) : null;
 }
 
 // Whether a run was saved by a game that has changed too much since.

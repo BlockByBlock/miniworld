@@ -19,6 +19,7 @@ import {
   zoneContains,
   zonesTouch,
 } from './game/world-rules.js';
+import { GUIDE_LINES, GUIDE_SPOTS } from './bodies/guide.js';
 import { validateHeroes } from './hero-data.js';
 import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
@@ -37,6 +38,7 @@ const SECTION_SHAPES = {
   passages: 'array',
   bell: 'object',
   tales: 'array',
+  guide: 'object',
   player: 'object',
   difficulties: 'object',
   heroes: 'object',
@@ -332,6 +334,9 @@ function validateBonus(path, item, actions, errors) {
   for (const field of ['min', 'max', ...needs]) validatePositiveNumber(`${path}.${field}`, item[field], errors);
   if (!(min < max)) errors.add(`${path}.max`, 'must be more than min');
   if (TAKES_AWAY.includes(effect) && !(max < 1)) errors.add(`${path}.max`, 'must leave something over');
+  // Nobody freezes more often than always, or gets back more than all of their vitality.
+  if (['chill', 'feed'].includes(effect) && !(max <= 1)) errors.add(`${path}.max`, 'must be no more than 1');
+  if (needs.includes('above') && !(item.above < 1)) errors.add(`${path}.above`, 'must be less than 1, because nobody survives such a blow');
   if (needs.includes('every') && !(Number.isInteger(item.every) && item.every >= 2)) errors.add(`${path}.every`, 'expected a whole number of at least 2');
   if (needs.includes('every') && !String(description).includes('{every')) errors.add(`${path}.description`, 'expected {every} in it');
   // The player has to be able to read what it does.
@@ -539,6 +544,23 @@ function validateTales(tales, roomsById, assets, encounters, errors) {
   }
 }
 
+// Who goes with the hero to the bell, with a line for every moment and somewhere to stand.
+function validateGuide(guide, bellRoomId, roomsById, assets, errors) {
+  for (const field of ['name', 'role']) if (!isText(guide[field])) errors.add(`guide.${field}`, 'expected a non-empty string');
+  if (!hasOwn(assets, guide.assetKey)) errors.add('guide.assetKey', `unknown asset ${guide.assetKey}`);
+  validatePositiveNumber('guide.height', guide.height, errors);
+  for (const field of Object.keys(guide)) if (!['name', 'role', 'assetKey', 'height', 'spots', 'lines'].includes(field)) errors.add(`guide.${field}`, 'unknown field');
+  for (const name of Object.keys(guide.spots ?? {})) if (!GUIDE_SPOTS.includes(name)) errors.add(`guide.spots.${name}`, 'nobody ever stands there');
+  const lines = isRecord(guide.lines) ? guide.lines : {};
+  for (const id of GUIDE_LINES) if (!isText(lines[id])) errors.add(`guide.lines.${id}`, 'expected a non-empty string');
+  for (const id of Object.keys(lines)) if (!GUIDE_LINES.includes(id)) errors.add(`guide.lines.${id}`, 'nobody ever says this');
+  for (const name of GUIDE_SPOTS) {
+    const spots = guide.spots?.[name];
+    const roomId = name === 'gate' ? JOURNEYS.crypt.entrance.roomId : bellRoomId;
+    if (!Array.isArray(spots) || spots.length === 0 || !spots.every((spot) => isInRoom(roomsById, roomId, spot))) errors.add(`guide.spots.${name}`, `expected one or more places inside ${roomId}`);
+  }
+}
+
 // Whoever has a gift is saved by clearing the room, so somebody has to be in it.
 function validateGift(path, { gift, roomId }, encounters, errors) {
   if (!isRecord(gift)) {
@@ -683,6 +705,7 @@ function validateWorldDataInternal(raw, options, errors) {
   validateTraps(rooms, errors);
   validatePassages(passages, isRecord(raw.bell) ? raw.bell : {}, roomsById, errors);
   validateTales(tales, roomsById, assets, encounters, errors);
+  if (isRecord(raw.guide)) validateGuide(raw.guide, isRecord(raw.bell) ? raw.bell.roomId : null, roomsById, assets, errors);
   validateJourneys(rooms, corridors, passages, roomsById, errors);
   for (const [index, room] of rooms.entries()) {
     if (isRecord(room) && !hasOwn(raw.regions ?? {}, room.region ?? 'crypt')) errors.add(`rooms[${index}].region`, `unknown region ${room.region}`);
@@ -769,9 +792,10 @@ function validateWorldDataInternal(raw, options, errors) {
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
   // The most champions that any run can hold, and whoever else is worth a skill point.
-  const isWorthPoint = ([key] = []) => profiles[key]?.champion === true || profiles[key]?.teaches === true;
+  const pointsOf = (foes) => foes.filter(([key] = []) => profiles[key]?.champion === true).length
+    + new Set(foes.filter(([key] = []) => profiles[key]?.teaches === true).map(([, , , wave = 1]) => wave)).size;
   const champions = Object.values(encounters).filter(Array.isArray).reduce((sum, groups) => (
-    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? group.foes.filter(isWorthPoint).length : 0)))), 0);
+    sum + Math.max(0, ...groups.map((group) => (Array.isArray(group?.foes) ? pointsOf(group.foes) : 0)))), 0);
   validateHeroes(raw.heroes, assets, errors, { assetPaths: knownPaths, champions, passed: options?.passedHeroes });
 }
 

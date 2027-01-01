@@ -1,11 +1,12 @@
 // The Druid's ways to fight: with thorns and roots, or as an animal. The wolf bites until
 // it raves, and fights best alone. The raptor brings its enemies down, and hits those
-// hardest. The bull runs through everyone with its horns, which is the charge of a Knight
-// without the shield, see style-knight.js. The Triceratops turns its crest of bone to
+// hardest. The bull runs through everyone with its horns. The Triceratops turns its crest of bone to
 // whoever comes. The Stegosaurus pins them down one by one. styles.js says which move comes next, and combat.js owns the rules of a
 // single blow, and those of changing shape. No THREE, no DOM.
 
-import { distanceBetween, lineToward, turnToward } from './lines.js';
+import {
+  distanceBetween, isAhead, lineToward, turnToward,
+} from './lines.js';
 import { comesUp } from './styles.js';
 
 const EPSILON = 1e-9;
@@ -24,8 +25,6 @@ const CHALLENGE_PAUSE = 1;
 // how often it leaves a mark on the floor.
 const AGAINST_A_WALL = 0.5;
 const HOOFBEATS = 0.14;
-// However much of an animal's toughness is left on two feet, some of every blow gets through.
-const MOST_LEFT_OVER = 0.6;
 // How far away the prey can be before the claws come out of it, and how much longer it is
 // dazed once somebody has thrown the hero off.
 const HOLDS_ON = 4.6;
@@ -34,6 +33,9 @@ const DAZED_AFTER = 0.3;
 const FLOWER_REACH = 1.6;
 const MOST_FLOWERS = 12;
 const GLOWS_EVERY = 0.4;
+// How far beside the hero the old tree grows, and how long it stands after the fight.
+const TREE_BESIDE = 2.2;
+const TREE_LINGERS = 0.8;
 
 export const createDruidState = () => ({
   // How many enemies a wolf has around it in the room, or 0 for anybody else.
@@ -61,15 +63,18 @@ export const createDruidState = () => ({
   challengeWait: 0,
   // What blood plates do for the hero in any body: { left, pulse, armorPct, healPct }.
   plates: null,
-  // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, and
-  // how long the thick skin, the head start, and the wait for the next roots still are.
+  // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, how
+  // long they stay wild and after which body, and how long the head start and the wait for
+  // the next roots still are.
   reserve: 0,
-  thickTimer: 0,
+  wildTimer: 0,
+  wildAs: null,
   openerTimer: 0,
   partingWait: 0,
-  // Seconds left as a sprout, and whether that has happened in this fight.
-  sprout: null,
-  regrown: false,
+  // The tree that stands by the hero: { uid, x, z, left }, where `left` is how long until
+  // deep roots close again. And how long until another one can grow.
+  tree: null,
+  treeWait: 0,
   // Where somebody fell: { id, x, z, left, glows }.
   flowers: [],
   flowerCount: 0,
@@ -80,7 +85,7 @@ export function createDruidStyles({
   getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf,
 }) {
   // Key 1 has to wait until nobody is on the horns anymore.
-  const isBusy = () => Boolean(now().ram || now().rampage || isSprout());
+  const isBusy = () => Boolean(now().ram || now().rampage);
 
   function tick(delta) {
     if (now().redTimer === 0) now().red = 0;
@@ -90,7 +95,7 @@ export function createDruidStyles({
     tickPlates(delta);
     tickPrey(delta);
     tickReserve(delta);
-    tickSprout(delta);
+    tickTree(delta);
     tickFlowers(delta);
     if (now().feasted > 0) now().feasted = Math.max(0, now().feasted - (passives().feast?.most ?? 1) * delta);
     countCrowd();
@@ -208,8 +213,8 @@ export function createDruidStyles({
 
   // --- what the bull knows ---------------------------------------------------------
 
-  // Running with somebody on the horns, or by itself, or still a sprout.
-  const isPlanted = () => now().ram !== null || now().rampage !== null || isSprout();
+  // Running with somebody on the horns, or by itself.
+  const isPlanted = () => now().ram !== null || now().rampage !== null;
 
   function hurtBy({ attacker, isSpell, isBossTelegraph }) {
     const { ancientHide, seeingRed } = passives();
@@ -218,6 +223,7 @@ export function createDruidStyles({
     if (seeingRed) Object.assign(combat, { red: Math.min(seeingRed.most, combat.red + 1), redTimer: seeingRed.seconds });
     if (attacker?.boss) stayOn();
     if (isSpell || isBossTelegraph) letGo({ isThrown: true });
+    callTree();
   }
 
   function stubborn() {
@@ -228,15 +234,10 @@ export function createDruidStyles({
 
   // --- what the Triceratops knows --------------------------------------------------
 
-  const isAhead = (point, turn, degrees) => {
-    const off = turnToward(heroSpot(), point) - turn;
-    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) <= (degrees / 2) * (Math.PI / 180);
-  };
-
   // A crest of bone stands between the hero and whoever is in front.
   function isInFront({ attacker, origin = attacker && positionOf(attacker) }) {
     const { crestShield } = passives();
-    return Boolean(crestShield && origin) && isAhead(origin, field.heroTurn(), crestShield.degrees);
+    return Boolean(crestShield && origin) && isAhead(heroSpot(), origin, field.heroTurn(), crestShield.degrees);
   }
 
   // How much of a blow gets past it. A spell breaks, unless it is a boss's.
@@ -424,15 +425,15 @@ export function createDruidStyles({
   const isAnimal = () => now().animal !== null;
 
   // In another body. Whoever leaves two feet can leave roots behind, and whoever comes back
-  // to them stays tough for a while.
+  // to them stays wild for a while.
   function changedInto(animal, before) {
     const combat = now();
-    const { partingRoots, quickChange, thickSkinned } = passives();
+    const { partingRoots, quickChange, stillWild } = passives();
     if (animal === before) return;
     countCrowd();
     awe();
     if (quickChange?.opener) combat.openerTimer = quickChange.opener.seconds;
-    if (animal === null && thickSkinned) combat.thickTimer = thickSkinned.seconds;
+    Object.assign(combat, { wildAs: before, wildTimer: animal === null && stillWild ? stillWild.seconds : 0 });
     if (animal === null || before !== null || !partingRoots || combat.partingWait > 0) return;
     const { x, z } = heroSpot();
     const cast = castOf({ slot: 'attack' });
@@ -453,35 +454,68 @@ export function createDruidStyles({
     else combat.reserve = Math.max(0, combat.reserve - delta / deepReserves.lasts);
   }
 
-  function leftOver() {
-    if (isAnimal()) return 0;
-    const { deepReserves, thickSkinned } = passives();
-    const skin = now().thickTimer > 0 ? thickSkinned?.armorPct ?? 0 : 0;
-    return Math.min(MOST_LEFT_OVER, (deepReserves?.armorPct ?? 0) * now().reserve + skin);
+  const leftOver = () => (isAnimal() ? 0 : (passives().deepReserves?.armorPct ?? 0) * now().reserve);
+
+  // How much harder the spells of a human hit who was an animal a moment ago.
+  const wildness = () => (now().wildTimer > 0 ? passives().stillWild?.pct ?? 0 : 0);
+
+  // The animal strikes along with key 1, at whoever that was for. That is no spell, so being
+  // wild makes it no harder.
+  function followUp(cast, target) {
+    const { stillWild } = passives();
+    if (wildness() === 0 || !target) return;
+    const ability = getKit().remains[now().wildAs];
+    const near = stillWild.radius ? fight.enemiesNear(target, stillWild.radius) : [target];
+    if (near.every(({ dead }) => dead)) return;
+    emit('strikes-along', { ability, target });
+    for (const enemy of near) fight.hit({ ...cast, ability, move: null, echo: true }, enemy, { blow: stillWild.strike, bonus: -stillWild.pct });
   }
 
-  // A blow that should have been the last one. Once in every fight there is still a sprout.
-  const isSprout = () => now().sprout !== null;
-  function growBack() {
-    const { evergreen } = passives();
-    if (!evergreen || now().regrown) return;
-    getState().playerHp = 1;
-    if (isAnimal()) fight.toTwoFeet();
-    Object.assign(now(), { sprout: evergreen.seconds, regrown: true, ram: null, rampage: null, prey: null });
-    emit('sprouts', { seconds: evergreen.seconds });
+  // Whoever is badly hurt gets help from a tree, which comes out of the floor beside them and
+  // takes the blows.
+  function callTree() {
+    const { treeHelp } = passives();
+    const { playerHp, playerMaxHp } = getState();
+    if (!treeHelp || now().treeWait > 0 || playerHp <= 0 || playerHp >= playerMaxHp * treeHelp.below) return;
+    now().treeWait = treeHelp.wait;
+    const companion = fight.callBeast(treeHelp.kind, treeHelp.seconds);
+    const { x, z } = heroSpot();
+    const turn = field.heroTurn();
+    // From where the hero stands, because there may be a wall in between.
+    field.putCompanion(companion, x, z);
+    field.runCompanion(companion, Math.cos(turn) * TREE_BESIDE, -Math.sin(turn) * TREE_BESIDE);
+    const spot = positionOf(companion);
+    now().tree = { uid: companion.uid, x: spot.x, z: spot.z, left: treeHelp.every ?? 0 };
+    emit('tree-grows', { companion });
+    closeRoots();
   }
 
-  function tickSprout(delta) {
-    if (!isSprout()) return;
-    now().sprout -= delta;
-    if (now().sprout > EPSILON) return;
-    now().sprout = null;
-    const { evergreen } = passives();
-    if (!evergreen) return;
-    fight.healHero(getState().playerMaxHp * evergreen.healPct, 'Evergreen');
-    emit('grown-back', { radius: evergreen.burst?.radius ?? 0 });
-    if (!evergreen.burst) return;
-    for (const enemy of fight.enemiesNear('hero', evergreen.burst.radius)) fight.hit(castOf({ slot: 'attack' }), enemy, { blow: evergreen.burst });
+  function closeRoots() {
+    const { treeHelp: { radius, pin } } = passives();
+    const { x, z } = now().tree;
+    emit('tree-grips', { x, z, radius });
+    for (const enemy of fight.enemiesNear({ x, z }, radius)) fight.root(enemy, pin);
+  }
+
+  function tickTree(delta) {
+    const { tree } = now();
+    if (!tree) return;
+    const { treeHelp } = passives();
+    const standing = getState().companions.find(({ uid, down }) => uid === tree.uid && !down);
+    if (standing && treeHelp) {
+      // It does not come along to the next room.
+      if (!fight.living().some(({ awake }) => awake)) standing.remaining = Math.min(standing.remaining, TREE_LINGERS);
+      if (!treeHelp.every) return;
+      tree.left -= delta;
+      if (tree.left > EPSILON) return;
+      tree.left += treeHelp.every;
+      closeRoots();
+      return;
+    }
+    now().tree = null;
+    if (!treeHelp?.crash) return;
+    emit('tree-crashes', { x: tree.x, z: tree.z, radius: treeHelp.crash.radius });
+    fight.strikeAt(castOf({ slot: 'attack' }), tree, treeHelp.crash);
   }
 
   // Where somebody fell, a flower comes up.
@@ -502,7 +536,7 @@ export function createDruidStyles({
     const { playerHp, playerMaxHp } = getState();
     const reach = seedlings?.reach ?? FLOWER_REACH;
     // It waits for somebody who needs it.
-    let needs = playerHp > 0 && playerHp < playerMaxHp && !isSprout();
+    let needs = playerHp > 0 && playerHp < playerMaxHp;
     combat.flowers = combat.flowers.filter((flower) => {
       flower.left -= delta;
       flower.glows -= delta;
@@ -547,17 +581,16 @@ export function createDruidStyles({
     bonusAgainst,
     changedInto,
     cling,
+    followUp,
     // How quick key 1 can get, or null for no quicker than usual.
     fastest: () => (passives().hunger ? passives().hunger.fastest : prey() ? getKit().loaned.shred.fastest : null),
     forget,
     hastePct: () => forEach(passives().hunger, 'hastePct') + shredHaste(),
     hurtBy,
     isBusy,
-    growBack,
     isInFront,
     isPlanted,
     isPutOff,
-    isSprout,
     isUnseen,
     isCowed,
     meantFor,
@@ -566,7 +599,7 @@ export function createDruidStyles({
     letGo,
     mostFromOneBlow,
     promiseCrit,
-    power: () => forEach(passives().alphaWolf, 'damagePct') + lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
+    power: () => forEach(passives().alphaWolf, 'damagePct') + lone('damagePct') + seesRed() + wildness() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
     prey,
     // A boss that a T. rex stares at takes its time.
     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),

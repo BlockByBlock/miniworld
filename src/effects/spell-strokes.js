@@ -215,16 +215,6 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
     sprite({ tile: TILE.burst, ...hand, life: windup * 1.15, size: 0.15, end: 0.7, spin: 4, color });
   }
 
-  // One arrow or bolt dropping out of the sky at a slant, to stay in the floor.
-  function fallingArrow({ x, z }, { seconds = 0.26, size = 1, color = 0xfff0d0, fade = 0xffd080, delay = 0 } = {}) {
-    const lean = { x: -0.9 * size, z: -1.1 * size };
-    sprite({
-      tile: TILE.streak, facing: FACING.travel, x: x + lean.x * 1.6, y: 7.2, z: z + lean.z * 1.6, vx: (-lean.x * 1.6) / seconds, vy: -7 / seconds, vz: (-lean.z * 1.6) / seconds,
-      delay, life: seconds, size: 0.22 * size, end: 0.2 * size, stretch: 7, color, fade,
-    });
-    chunk({ x, y: 0.12, z, delay: delay + seconds, life: random(0.8, 1.3), width: 0.07 * size, height: 0.85 * size, leanX: lean.x, leanZ: lean.z, lean: 0.24, glow: 0.35, color: 0xe8d2a4 });
-  }
-
   // Pieces of something that broke, thrown every way and tumbling.
   function shards({ x, y, z }, count, { out, up, life, width, height, gravity, spin, color }) {
     times(count, () => chunk({
@@ -235,7 +225,6 @@ export function createStrokes({ sprite, chunk, decal, volume }) {
 
   return {
     times,
-    fallingArrow,
     shards,
     ring,
     floorGlow,

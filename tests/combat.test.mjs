@@ -38,14 +38,12 @@ test('abilities refuse when locked, cooling down, out of range, or without a tar
   assert.equal(use('signature'), 'locked');
   assert.equal(use('attack', null), 'invalid-target');
   assert.equal(use('attack', foe(0, 9)), 'out-of-range');
-  assert.equal(use('heal'), 'hp-full');
   assert.equal(use('attack', near), 'used');
   assert.equal(use('attack', near), 'cooldown');
   combat.tick(heroes.roster.knight.abilities.attack.cooldown);
   assert.equal(use('attack', near), 'used');
-  state.playerHp = 10;
-  assert.equal(use('heal'), 'used');
-  assert.equal(state.playerHp, 10 + Math.round(state.playerMaxHp * heroes.heal.healPct));
+  assert.equal(use('extra'), 'not-learned');
+  assert.equal(state.playerHp, state.playerMaxHp);
 });
 
 test('without a chosen enemy, an ability goes for a caster, the current enemy, or the closest', () => {
@@ -72,10 +70,10 @@ test('an ability that hits all around knows when it would hit nobody', () => {
   assert.equal(combat.blockReason('signature', near), null);
   assert.equal(combat.blockReason('signature', far), 'out-of-range');
   assert.equal(combat.blockReason('signature', null), null, 'it needs no target');
-  assert.equal(combat.reachFor('heal'), null);
+  assert.equal(combat.reachFor('interrupt') > 0, true);
 });
 
-test('clearing the first room earns key 5 once', () => {
+test('clearing the first room earns key 3 once', () => {
   const only = foe(0, 2, { hp: 1 });
   const { events, use } = arena({ heroId: 'knight' }, [only], { signatureUnlocked: false });
   use('attack', only);
@@ -84,17 +82,20 @@ test('clearing the first room earns key 5 once', () => {
   assert.equal(use('signature'), 'used');
 });
 
-test('Ward blocks all damage and strengthens hits until it runs out', () => {
-  const enemy = foe(0, 2);
-  const { combat, state, use } = arena({ heroId: 'knight' }, [enemy]);
-  use('guard');
-  combat.hurt('hero', 50);
-  assert.equal(state.playerHp, state.playerMaxHp);
-  use('attack', enemy);
-  assert.equal(lost(enemy), Math.round(damageOf('knight', 'attack') * 1.4));
-  combat.tick(heroes.roster.knight.abilities.guard.seconds);
-  combat.hurt('hero', 50);
-  assert.equal(state.playerHp, state.playerMaxHp - 50);
+test('a Mage heals by a share of all their health, and only a few heroes have a key 4 of their own', () => {
+  const { abilities: { extra }, maxHp } = heroes.roster.mage;
+  const healedAt = (level) => {
+    const { state, use } = arena({ heroId: 'mage', level }, [], { playerHp: 10 });
+    assert.equal(use('extra'), 'used');
+    assert.equal(state.playerHp, 10 + Math.round(state.playerMaxHp * extra.healPct));
+    return state.playerHp - 10;
+  };
+  assert.equal(healedAt(1), Math.round(maxHp * extra.healPct));
+  assert.ok(healedAt(20) > healedAt(1) * 1.5, 'it grows with the health');
+  const { use } = arena({ heroId: 'mage' }, []);
+  assert.equal(use('extra'), 'hp-full', 'and is never wasted');
+  const own = Object.entries(heroes.roster).filter(([, { abilities }]) => abilities.extra).map(([heroId, { abilities }]) => [heroId, abilities.extra.name]);
+  assert.deepEqual(own.sort(), [['berserker', 'Bloodthirst'], ['druid', 'Healing Grove'], ['mage', 'Heal']]);
 });
 
 test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways', () => {
@@ -104,13 +105,13 @@ test('Berserker: stronger when hurt, heals from hits, and Frenzy cuts both ways'
   const swing = damageOf('berserker', 'attack');
   assert.deepEqual(front.map(lost), [swing, swing, 0], 'the swing hits the front, not the back');
 
-  const { maxHp, passives, abilities: { guard } } = heroes.roster.berserker;
+  const { maxHp, passives, abilities: { extra } } = heroes.roster.berserker;
   const enemy = foe(0, 2);
   const hurt = arena({ heroId: 'berserker' }, [enemy], { playerHp: 15 });
-  hurt.use('guard');
+  hurt.use('extra');
   hurt.use('attack', enemy);
   assert.equal(lost(enemy), Math.round(swing * (1 + passives.lowHealthPowerPct * (1 - 15 / maxHp))), 'most of the vitality is missing');
-  assert.equal(hurt.state.playerHp, 15 + Math.round(lost(enemy) * guard.lifestealPct));
+  assert.equal(hurt.state.playerHp, 15 + Math.round(lost(enemy) * extra.lifestealPct));
 
   const calm = hurt.combat.cooldownFor('attack');
   hurt.use('signature');
@@ -172,15 +173,17 @@ test('a bolt does nothing when a gate closed on its target', () => {
   assert.equal(events.some(({ type }) => type === 'landed'), false);
 });
 
-test('beasts are tougher on Heroic, by as much as enemies hit harder', () => {
-  const hitsToFall = (difficulty) => {
-    const { combat, state } = arena({ heroId: 'beastmaster' }, [], { difficulty });
-    let hits = 0;
-    for (; isActive(state.companions[0]); hits += 1) combat.hurt(state.companions[0], 4);
-    return hits;
+test('beasts have the same health on Heroic, so they fall sooner where enemies hit harder', () => {
+  const wolfOn = (difficulty) => {
+    const { combat, state: { companions: [wolf] } } = arena({ heroId: 'beastmaster' }, [], { difficulty });
+    const { maxHp } = wolf;
+    let blows = 0;
+    for (; isActive(wolf); blows += 1) combat.hurt(wolf, 2);
+    return { maxHp, blows };
   };
-  // Give or take one, because nobody has half a point of health.
-  assert.ok(Math.abs(hitsToFall('heroic') - hitsToFall('standard')) <= 1);
+  const [standard, heroic] = [wolfOn('standard'), wolfOn('heroic')];
+  assert.equal(heroic.maxHp, standard.maxHp);
+  assert.ok(heroic.blows < standard.blows);
 });
 
 test('a draft gives the hero and every beast that stands the same share of their health', () => {
@@ -273,6 +276,20 @@ test('a wolf in a fight goes back to nobody: it chases far, and leaps over what 
   assert.deepEqual(walk({ from: { x: 0, z: 13 }, foes: [] }), ['warp'], 'with nobody left to fight');
 });
 
+test('a soldier with a wall in the way fights from where it is', () => {
+  const { companions: definitions } = arena(upTo('knight', 'reinforcement'), []).kit;
+  const soldier = Object.assign(createCompanion('soldier', definitions.soldier), { x: 0, z: 8.5 });
+  const enemy = { x: 0, z: 10 };
+  const seen = [];
+  const host = {
+    positionOf: (entity) => entity, move: () => 0, act() {}, someoneHurt: () => false, strike: () => seen.push('strike'), leap: () => seen.push('leap'),
+  };
+  for (let step = 0; step < 100; step += 1) {
+    stepCompanions({ companions: [soldier], definitions, delta: 0.05, heroPosition: { x: 0, z: 0 }, focus: null, foes: [enemy], host });
+  }
+  assert.ok(seen.length >= 3 && !seen.includes('leap'), seen.join());
+});
+
 test('the Berserker can take the most, and the Mage and the Beastmaster the least', () => {
   const { knight, mage, berserker, beastmaster } = heroes.roster;
   assert.ok(berserker.maxHp >= knight.maxHp * 1.25);
@@ -296,11 +313,9 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
   // One blow from death, next to an enemy whose fall would bring a level.
   const attacker = foe(0, 1.5, { hp: 1 });
   const other = foe(0, 9, { dead: true });
-  const { combat, events, state, use } = arena(upTo('knight', 'parry'), [attacker, other], { playerHp: 3 });
+  const { combat, events, state, use } = arena({ heroId: 'knight', learned: [...upTo('knight', 'thick_plates', 2).learned, 'parry'] }, [attacker, other], { playerHp: 3 });
   assert.equal(use('interrupt', attacker), 'used');
   Object.assign(attacker, { hp: 1, dead: false });
-  use('guard');
-  combat.tick(20);
   combat.hurt('hero', 999, { attacker });
   combat.hurt('hero', 999, { attacker });
   assert.equal(state.playerHp, 0);
@@ -313,20 +328,20 @@ test('whoever fell does not strike back, and cannot fall twice', () => {
 // while it is at work.
 test('nothing that a skill started outlives it', () => {
   for (const [heroId, entry, slot] of [
-    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'fast_forward', 'skill3'],
-    ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'cracks', 'attack'], ['mage', 'echo.every_other', 'attack'],
+    ['mage', 'dragon_breath', 'skill1'], ['mage', 'blizzard.polar_night', 'skill2'], ['mage', 'tomorrow', 'skill3'],
+    ['mage', 'burning_ground', 'attack'], ['mage', 'meteor', 'attack'], ['mage', 'fire_spirit', 'attack'], ['mage', 'chain_frost', 'skill4'], ['mage', 'brittle.splinters', 'attack'], ['mage', 'echo.every_other', 'attack'],
     ['berserker', 'go_mad.twenty', 'skill1'], ['berserker', 'axe_frenzy.no_end', 'skill2'], ['berserker', 'boulder.fire_rock', 'skill3'],
-    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'bulldozer', 'attack'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
+    ['knight', 'three_stabs.six_stabs', 'attack'], ['knight', 'consecrate', 'attack'], ['knight', 'iron_giant', 'skill2'], ['knight', 'hammer_of_light', 'attack'], ['knight', 'sanctuary.cathedral', 'skill3'],
     ['beastmaster', 'the_alpha', 'skill1'], ['beastmaster', 'stampede.and_back', 'attack'],
-    ['beastmaster', 'storm_ray', 'skill2'], ['beastmaster', 'stun_ray', 'attack'], ['beastmaster', 'thunder_trident.sea_gods_own', 'attack'], ['beastmaster', 'rain_of_bolts', 'attack'],
+    ['beastmaster', 'storm_ray', 'skill2'], ['beastmaster', 'stun_ray', 'attack'], ['beastmaster', 'thunder_trident.sea_gods_own', 'attack'], ['beastmaster', 'hop_back', 'attack'],
   ]) {
     const enemy = foe(0, 2, { hp: 1e6, maxHp: 1e6 });
     const {
       combat, count, kit, learn, state, use,
     } = arena(upTo(heroId, entry), [enemy]);
     // The move that this skill is about.
-    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, kind, scorch }) => (
-      flurry || scorch || ['charge', 'hammer', 'meteor', 'stampede', 'sharkBite', 'rain'].includes(kind))));
+    state.combat.step = Math.max(0, kit.chain.findLastIndex(({ flurry, holy, kind, scorch }) => (
+      flurry || holy || scorch || ['hammer', 'meteor', 'stampede', 'sharkBite', 'bigBolt'].includes(kind))));
     assert.equal(use(slot, enemy), 'used', entry);
     const zones = state.combat.zones.length;
     const over = count('zone-over');
@@ -373,7 +388,7 @@ for (const [heroId, hero] of Object.entries(heroes.roster)) {
           const slot = ABILITY_SLOTS[step % ABILITY_SLOTS.length];
           if (slot === 'ultimate' && step % 90 === 89) state.combat.charge = 1;
           // Some are never hurt for long.
-          if (slot === 'heal') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
+          if (slot === 'extra') state.playerHp = Math.min(state.playerHp, state.playerMaxHp - 1);
           if (use(slot, target) === 'used') used.add(slot);
           if (step % 50 === 0) combat.hurt('hero', 20, { attacker: target });
           pass(0.05);

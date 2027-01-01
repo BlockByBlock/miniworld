@@ -5,7 +5,7 @@ import { loadItemPictures } from './ui/item-pictures.js';
 import { clearCheckpoint, hasOutdatedCheckpoint, storyFromCheckpoint } from './save-game.js';
 import {
   abilitySlots, canvas, draftSlot, endNewGameButton, formSlots, gearSlots, heroButton, loadingFill, loadingLabel,
-  pauseNewGameButton, restartButton,
+  parryPicks, pauseNewGameButton, restartButton,
 } from './client/page.js';
 import { ITEM_DEFS, regionOf } from './client/world.js';
 import {
@@ -21,7 +21,7 @@ import { setToast } from './client/messages.js';
 import { applySettingsEffects } from './client/options.js';
 import { celebrate, player, setHeroScreenOpen } from './client/hero.js';
 import {
-  blobShadows, building, buildVillage, causticWater, cryptParticles, finishes, floorSigils, foeShow, gateFx, hitFlash,
+  blobShadows, building, buildVillage, causticWater, cryptParticles, finishes, floorSigils, foeShow, gateFx, guide, hitFlash,
   hurryJourney, isBuildingHurried, isWardenPhaseTwo, landmarks, moodLighting, sceneries, spellFx, startBuilding, tales,
   torchFx, townDummy, townScenery, townShade, townWorldGroup, ultimateShow, updateMinimap, villageFolk,
 } from './client/building.js';
@@ -43,6 +43,7 @@ import { bossCard, updateBossBar, updateCombatTexts, updateGateSign, updateNamep
 import { combat, foes } from './client/combat-effects.js';
 import { updateCompanions } from './client/companions.js';
 import { useAction, useForm } from './client/actions.js';
+import { pickUse } from './client/parry-picks.js';
 import { updatePlayer, updateWeaponState } from './client/motion.js';
 import { updateFoeBody } from './client/foes.js';
 import { updateCamera } from './client/camera.js';
@@ -100,6 +101,7 @@ function animate() {
         updateAutoLoot();
         foeShow.update(delta, state.ambientTime);
         tales.update(delta);
+        guide.update(delta);
         updateCombatTexts(delta);
       }
     } else {
@@ -198,6 +200,13 @@ window.addEventListener('pagehide', saveCheckpoint);
 
 abilitySlots.forEach((button) => {
   button.addEventListener('click', () => useAction(button.dataset.ability));
+});
+parryPicks.forEach((button) => {
+  button.addEventListener('click', () => {
+    pickUse(button.dataset.pick);
+    // Or the space bar would pick it again.
+    button.blur();
+  });
 });
 formSlots.forEach((button) => {
   button.addEventListener('click', () => useForm(button.dataset.form));

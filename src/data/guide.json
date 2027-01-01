@@ -1,0 +1,17 @@
+{
+  "name": "Ranger Rowan", "role": "Hunter", "assetKey": "ranger", "height": 1.85,
+  "spots": {
+    "gate": [[2.9, 21.9], [-2.9, 21.9]],
+    "aside": [[6.4, 15], [12.6, 1.6], [-12.6, 1.6]],
+    "bell": [[3.8, 6.2], [-3.8, 6.2]]
+  },
+  "lines": {
+    "arrive": "Wren never came back from here. End the Warden, and the dead will rest. Walk with W, A, S, and D, and open the gate with E.",
+    "keeper": "The Bell Keeper. It is alone, so take your time. Strike with key 1. Key 2 stops a blow before it lands.",
+    "point": "Clean work, and it taught you something. Press K, and put your point into a skill.",
+    "husks": "The bell wakes them, five at a time. They are weak. Keep them in front of you.",
+    "drafts": "The dead carry drafts. Press Q to drink one when you are hurt.",
+    "gear": "That blade has seen better days, but it cuts. Press I to see what you wear.",
+    "goodbye": "This is as far as I go. Somebody has to watch the village. Take both wings, and then end the Warden for all of us."
+  }
+}

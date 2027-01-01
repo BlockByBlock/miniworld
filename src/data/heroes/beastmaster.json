@@ -5,7 +5,7 @@
   "portrait": "/assets/portraits/beastmaster.webp",
   "assetKey": "ranger",
   "height": 1.9,
-  "maxHp": 95,
+  "maxHp": 108,
   "weapons": { "main": { "assetKey": "crossbow" } },
   "companions": ["wolf"],
   "abilities": {
@@ -20,11 +20,6 @@
       "projectile": "silence", "description": "Deal {damage} damage, stun an enemy, and interrupt its cast.", "damage": 12,
       "wardenDamage": 9, "cooldown": 7.5, "range": 9, "interrupts": true, "stun": { "seconds": 1.6, "warden": 0.8 },
       "windup": 0.24, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.7, "family": "shot"
-    },
-    "guard": {
-      "name": "Ward", "kind": "ward", "icon": "ward", "color": "#c9a6ff",
-      "description": "Block all damage to you for 8 seconds and hit 40% harder.", "seconds": 8, "cooldown": 18, "range": 0,
-      "windup": 0.36, "recovery": 0.65, "clip": "Spellcasting", "clipSpeed": 1.85
     },
     "signature": {
       "name": "Call the Pack", "short": "The Pack", "kind": "pack", "icon": "pack", "color": "#74c8a0",
@@ -56,7 +51,7 @@
   },
   "tree": [
     {
-      "name": "Pack Leader",
+      "name": "Pack Leader", "challenge": "easy",
       "style": {
         "name": "Pack Leader",
         "text": "Shot, shot, howl. A shot hits for {moves.shot1.damage} damage. The howl drives your animals wild: for {moves.howl.seconds} seconds they bite twice as fast.",
@@ -87,43 +82,44 @@
       "skills": [
         {
           "id": "second_wolf", "name": "Second Wolf", "icon": "secondWolf", "row": 0,
-          "text": "A second wolf runs with you, always. Both of them bite for {secondWolf.damage} damage, and get up again after every fight.",
+          "text": "A second wolf runs with you, always. Both of them bite for {secondWolf.damage} damage, have {secondWolf.maxHpPct%} more health, and get up again after every fight.",
           "levels": [
             {
               "companions": ["secondWolf"],
               "companionStats": {
-                "wolf": { "damage": 8, "wardenDamage": 6 }, "secondWolf": { "damage": 8, "wardenDamage": 6 }
+                "wolf": { "damage": 7, "wardenDamage": 5, "maxHpPct": 0.05 },
+                "secondWolf": { "damage": 7, "wardenDamage": 5, "maxHpPct": 0.05 }
               }
             },
             {
               "companionStats": {
-                "wolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 },
-                "secondWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 }
+                "wolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 },
+                "secondWolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 }
               }
             }
           ],
           "versions": [
             {
               "id": "third_wolf", "name": "And a Third",
-              "text": "Three wolves run with you, always. Each of them bites for {secondWolf.damage} damage, and gets up again after every fight.",
+              "text": "Three wolves run with you, always. Each of them bites for {secondWolf.damage} damage, has {secondWolf.maxHpPct%} more health, and gets up again after every fight.",
               "levels": [
                 {
                   "companions": ["thirdWolf"],
                   "companionStats": {
-                    "wolf": { "damage": 9, "wardenDamage": 7 }, "secondWolf": { "damage": 9, "wardenDamage": 7 },
-                    "thirdWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.15 }
+                    "wolf": { "damage": 8, "wardenDamage": 6 }, "secondWolf": { "damage": 8, "wardenDamage": 6 },
+                    "thirdWolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 }
                   }
                 }
               ]
             },
             {
               "id": "big_brothers", "name": "Big Brothers",
-              "text": "Two enormous wolves run with you, always. They have half as much health again, bite for {secondWolf.damage} damage, and get up again after every fight.",
+              "text": "Two enormous wolves run with you, always. They have {secondWolf.maxHpPct%} more health, bite for {secondWolf.damage} damage, and get up again after every fight.",
               "levels": [
                 {
                   "companionStats": {
-                    "wolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.5 },
-                    "secondWolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.5 }
+                    "wolf": { "damage": 11, "wardenDamage": 7, "height": 1.6, "maxHpPct": 0.3 },
+                    "secondWolf": { "damage": 11, "wardenDamage": 7, "height": 1.6, "maxHpPct": 0.3 }
                   }
                 }
               ]
@@ -132,41 +128,41 @@
         },
         {
           "id": "up_again", "name": "Up Again", "icon": "upAgain", "row": 0,
-          "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 5 howls, too.",
+          "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 3 howls, too.",
           "levels": [
-            { "passives": { "upAgain": { "hpPct": 0.17, "healPct": 0.025 } } },
-            { "passives": { "upAgain": { "hpPct": 0.3, "healPct": 0.045 } } }
+            { "passives": { "upAgain": { "hpPct": 0.09, "healPct": 0.02 } } },
+            { "passives": { "upAgain": { "hpPct": 0.11, "healPct": 0.025 } } }
           ],
           "versions": [
             {
               "id": "good_as_new_pack", "name": "Never Tired",
-              "text": "Every howl gets fallen animals back on their feet with all of their health, and heals the others by {upAgain.healPct%}. Key 5 howls, too.",
-              "levels": [{ "passives": { "upAgain": { "hpPct": 0.5, "healPct": 0.1 } } }]
+              "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 3 howls, too.",
+              "levels": [{ "passives": { "upAgain": { "hpPct": 0.18, "healPct": 0.055 } } }]
             },
             {
               "id": "you_too", "name": "You, Too",
-              "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, heals the others by {upAgain.healPct%}, and you by {upAgain.heroPct%}. Key 5 howls, too.",
-              "levels": [{ "passives": { "upAgain": { "healPct": 0.05, "heroPct": 0.02 } } }]
+              "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, heals the others by {upAgain.healPct%}, and you by {upAgain.heroPct%}. Key 3 howls, too.",
+              "levels": [{ "passives": { "upAgain": { "healPct": 0.04, "heroPct": 0.02 } } }]
             }
           ]
         },
         {
           "id": "never_enough", "name": "Never Enough", "icon": "neverEnough", "row": 0,
-          "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down.",
+          "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
           "levels": [
-            { "passives": { "neverEnough": { "seconds": 0.8, "most": 10, "harderPct": 0.025 } } },
-            { "passives": { "neverEnough": { "seconds": 1.2, "harderPct": 0.04 } } }
+            { "passives": { "neverEnough": { "seconds": 0.8, "most": 10, "wildPct": 0.12, "harderPct": 0.025, "healPct": 0.03 } } },
+            { "passives": { "neverEnough": { "seconds": 1.2, "wildPct": 0.2, "harderPct": 0.04, "healPct": 0.05 } } }
           ],
           "versions": [
             {
               "id": "no_end", "name": "No End",
-              "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down.",
-              "levels": [{ "passives": { "neverEnough": { "seconds": 3.5, "harderPct": 0.05 } } }]
+              "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
+              "levels": [{ "passives": { "neverEnough": { "seconds": 3.5, "wildPct": 0.3, "harderPct": 0.05, "healPct": 0.06 } } }]
             },
             {
               "id": "wilder", "name": "Wilder and Wilder",
-              "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down.",
-              "levels": [{ "passives": { "neverEnough": { "harderPct": 0.08 } } }]
+              "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
+              "levels": [{ "passives": { "neverEnough": { "wildPct": 0.35, "harderPct": 0.08, "healPct": 0.06 } } }]
             }
           ]
         },
@@ -174,14 +170,19 @@
           "id": "the_bull", "name": "The Bull", "icon": "bull", "row": 1,
           "text": "A bull joins you. It charges through everyone in its way for {bull.damage} damage, and throws them into the air.",
           "levels": [
-            { "companions": ["bull"], "companionStats": { "bull": { "damage": 14, "wardenDamage": 11 } } },
-            { "companionStats": { "bull": { "damage": 17, "wardenDamage": 13, "maxHpPct": 0.15 } } }
+            {
+              "companions": ["bull"],
+              "companionStats": {
+                "bull": { "damage": 8, "wardenDamage": 6, "maxHp": 28, "charge": { "stun": { "seconds": 0.5, "warden": 0.15 } } }
+              }
+            },
+            { "companionStats": { "bull": { "damage": 11, "wardenDamage": 8, "maxHpPct": 0.08 } } }
           ],
           "versions": [
             {
               "id": "raging_bull", "name": "Raging Bull",
               "text": "A bull joins you. It charges much more often, through everyone in its way, for {bull.damage} damage, and throws them into the air.",
-              "levels": [{ "companionStats": { "bull": { "damage": 17, "wardenDamage": 13, "attackCooldown": 1.4 } } }]
+              "levels": [{ "companionStats": { "bull": { "damage": 11, "wardenDamage": 8, "attackCooldown": 1.5 } } }]
             },
             {
               "id": "mountain", "name": "A Mountain of a Bull",
@@ -190,8 +191,8 @@
                 {
                   "companionStats": {
                     "bull": {
-                      "damage": 26, "wardenDamage": 19, "height": 2.3, "maxHpPct": 0.6,
-                      "charge": { "width": 2.6, "stun": { "seconds": 1.4, "warden": 0.33 } }
+                      "damage": 17, "wardenDamage": 12, "height": 2.3, "maxHpPct": 0.2,
+                      "charge": { "width": 2.6, "stun": { "seconds": 1.1, "warden": 0.25 } }
                     }
                   }
                 }
@@ -201,49 +202,54 @@
         },
         {
           "id": "the_alpha", "name": "The Alpha", "icon": "alpha", "row": 1,
-          "text": "For {skill1.seconds} seconds your wolf is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more. Ready again after {skill1.cooldown} seconds.",
+          "text": "For {skill1.seconds} seconds your wolf, or your shark, is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill1": {
-                  "name": "The Alpha", "short": "Alpha", "kind": "alpha", "icon": "alpha", "color": "#ffd08a", "damage": 9,
-                  "wardenDamage": 4, "seconds": 6.8, "size": 2.7, "radius": 3.2, "cooldown": 29, "range": 0, "windup": 0.2,
+                  "name": "The Alpha", "short": "Alpha", "kind": "alpha", "icon": "alpha", "color": "#ffd08a", "damage": 6,
+                  "wardenDamage": 3, "seconds": 6.8, "size": 2.7, "radius": 3.2, "cooldown": 29, "range": 0, "windup": 0.2,
                   "recovery": 0.4, "clip": "Cheer", "clipSpeed": 2.2, "sound": "alpha"
                 }
               }
             },
-            { "abilities": { "skill1": { "damage": 13, "wardenDamage": 5, "cooldown": 24 } } }
+            { "abilities": { "skill1": { "damage": 10, "wardenDamage": 4, "cooldown": 24 } } }
           ],
           "versions": [
             {
               "id": "long_shadow", "name": "Long Shadow",
-              "text": "For {skill1.seconds} seconds your wolf is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
-              "levels": [{ "abilities": { "skill1": { "seconds": 13, "damage": 15, "wardenDamage": 6 } } }]
+              "text": "For {skill1.seconds} seconds your wolf, or your shark, is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
+              "levels": [{ "abilities": { "skill1": { "seconds": 13, "damage": 12, "wardenDamage": 5 } } }]
             },
             {
               "id": "pack_of_giants", "name": "Pack of Giants",
-              "text": "For {skill1.seconds} seconds all of your wolves are as big as houses. Nothing can hurt them, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
-              "levels": [{ "abilities": { "skill1": { "wholePack": true, "damage": 15, "wardenDamage": 6 } } }]
+              "text": "For {skill1.seconds} seconds all of your wolves and sharks are as big as houses. Nothing can hurt them, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
+              "levels": [{ "abilities": { "skill1": { "wholePack": true, "damage": 12, "wardenDamage": 5 } } }]
             }
           ]
         },
         {
           "id": "the_stag", "name": "The Stag", "icon": "stag", "row": 1,
-          "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health.",
+          "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
           "levels": [
-            { "companions": ["stag"], "companionStats": { "stag": { "healPct": 0.025, "attackCooldown": 2.5 } } },
-            { "companionStats": { "stag": { "healPct": 0.04 } } }
+            {
+              "companions": ["stag"],
+              "companionStats": {
+                "stag": { "maxHp": 49, "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.25, "radius": 10 } }
+              }
+            },
+            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.35 } } } }
           ],
           "versions": [
             {
               "id": "king_of_the_forest", "name": "King of the Forest",
-              "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.035, "height": 2.5, "mendsAll": true } } }]
+              "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "height": 2.5, "mendsAll": true, "shelter": { "pct": 0.6, "radius": 15 } } } }]
             },
             {
               "id": "quiet_place", "name": "A Quiet Place",
-              "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "shelter": { "pct": 0.15, "radius": 5 } } } }]
+              "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. While it stands, whoever is within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.7, "radius": 15 } } } }]
             }
           ]
         },
@@ -305,42 +311,56 @@
         },
         {
           "id": "living_wall", "name": "Living Wall", "icon": "livingWall", "row": 2,
-          "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health.",
-          "levels": [{ "passives": { "wall": { "hpPct": 0.3, "reach": 4.5 } } }, { "passives": { "wall": { "hpPct": 0.5 } } }],
+          "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health, and while one of them stands, you take {wall.shelterPct%} less damage.",
+          "levels": [
+            { "passives": { "wall": { "hpPct": 0.08, "reach": 4.5, "shelterPct": 0.03 } } },
+            { "passives": { "wall": { "hpPct": 0.12, "shelterPct": 0.04 } } }
+          ],
           "versions": [
             {
               "id": "thick_hide", "name": "Thick Hides",
-              "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health.",
-              "levels": [{ "passives": { "wall": { "hpPct": 1, "reach": 6 } } }]
+              "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health, and while one of them stands, you take {wall.shelterPct%} less damage.",
+              "levels": [{ "passives": { "wall": { "hpPct": 0.35, "reach": 6 } } }]
             },
             {
               "id": "shoulder", "name": "Shoulder to Shoulder",
               "text": "Your animals always go for whoever is closest to you, and enemies near them care for nobody else. They have {wall.hpPct%} more health, and while one of them stands, you take {wall.shelterPct%} less damage.",
-              "levels": [{ "passives": { "wall": { "hpPct": 0.6, "shelterPct": 0.17 } } }]
+              "levels": [{ "passives": { "wall": { "hpPct": 0.18, "shelterPct": 0.1 } } }]
             }
           ]
         }
       ]
     },
     {
-      "name": "Aqua Master",
+      "name": "Aqua Master", "challenge": "normal",
       "style": {
         "name": "Aqua Master",
-        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them.",
+        "text": "Shot, shot, Shark Bite. A shot hits for {moves.shot1.damage} damage. Then an electric shark bursts out of the ground and bites everyone in front of you for {moves.bite.damage} damage. Every attack with key 1 gives you a Charge, up to five, and Storm Ray spends them. But each Charge makes every blow against you {charge.exposedPct%} harder. An electric shark swims at your side.",
+        "charge": { "exposedPct": 0.04 },
+        "becomes": {
+          "wolf": { "name": "Shark", "description": "Attacks whatever you attack.", "color": "#7fe8ff", "swims": "shark" }
+        },
+        "keys": {
+          "signature": {
+            "name": "Call the Sharks", "short": "Sharks", "icon": "callSharks", "color": "#7fe8ff",
+            "description": "Call {extraBeasts.count|a|two|three} more sharks for {extraBeasts.seconds} seconds. Whoever has fallen gets up again, and for {seconds} seconds all of your animals are wild: they bite twice as fast.",
+            "sound": "shark-rises"
+          }
+        },
         "moves": {
           "shot1": {
             "at": 1, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
-            "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
+            "projectile": "arrow", "cooldown": 0.5, "range": 7, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
             "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
           },
           "shot2": {
             "at": 2, "name": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow", "color": "#f0e2c4",
-            "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
+            "projectile": "arrow", "cooldown": 0.5, "range": 7, "windup": 0.16, "recovery": 0.45, "clip": "2H_Ranged_Shoot",
             "clipSpeed": 1.5, "damage": 12, "wardenDamage": 7
           },
           "bite": {
             "at": 3, "name": "Shark Bite", "short": "Shark", "kind": "sharkBite", "icon": "sharkBite", "color": "#7fe4ff",
-            "damage": 23, "wardenDamage": 14, "length": 9, "width": 3.2, "cooldown": 0.7, "range": 8.5, "windup": 0.18,
+            "damage": 23, "wardenDamage": 14, "length": 8, "width": 3.2, "cooldown": 0.7, "range": 7, "windup": 0.18,
             "recovery": 0.45, "clip": "Spellcast_Shoot", "clipSpeed": 1.8, "sound": "shark-rises"
           }
         }
@@ -359,12 +379,12 @@
           "levels": [
             {
               "passives": {
-                "stunRay": { "damage": 8, "wardenDamage": 4, "every": 7, "width": 3.6, "stun": { "seconds": 0.8, "warden": 0.2 } }
+                "stunRay": { "damage": 8, "wardenDamage": 4, "every": 5.5, "width": 3.6, "stun": { "seconds": 0.9, "warden": 0.3 } }
               }
             },
             {
               "passives": {
-                "stunRay": { "damage": 10, "wardenDamage": 7, "every": 6, "stun": { "seconds": 1.1, "warden": 0.26 } }
+                "stunRay": { "damage": 10, "wardenDamage": 7, "every": 4.5, "stun": { "seconds": 1.2, "warden": 0.4 } }
               }
             }
           ],
@@ -378,58 +398,66 @@
               "id": "out_cold", "name": "Out Cold",
               "text": "Every {stunRay.every} seconds an electric ray glides over your enemies. It hits everyone under it for {stunRay.damage} damage and stuns them for {stunRay.stun.seconds} seconds.",
               "levels": [
-                { "passives": { "stunRay": { "damage": 20, "wardenDamage": 12, "stun": { "seconds": 2.2, "warden": 0.5 } } } }
+                { "passives": { "stunRay": { "damage": 20, "wardenDamage": 12, "stun": { "seconds": 2, "warden": 0.65 } } } }
               ]
             }
           ]
         },
         {
           "id": "shark_torpedo", "name": "Shark Torpedo", "icon": "sharkTorpedo", "row": 0,
-          "text": "Every fifth shot is an electric shark instead. It tears through everyone in its way for {torpedo.damage} damage.",
+          "text": "Every fifth shot is an electric shark instead. It tears through everyone in its way for {torpedo.damage} damage and stuns them for {torpedo.stun.seconds} seconds.",
           "levels": [
-            { "passives": { "torpedo": { "damage": 28, "wardenDamage": 17, "every": 5, "length": 24, "width": 2 } } },
-            { "passives": { "torpedo": { "damage": 40, "wardenDamage": 24 } } }
+            {
+              "passives": {
+                "torpedo": {
+                  "damage": 28, "wardenDamage": 17, "every": 5, "length": 24, "width": 2, "stun": { "seconds": 0.7, "warden": 0.2 }
+                }
+              }
+            },
+            { "passives": { "torpedo": { "damage": 40, "wardenDamage": 24, "stun": { "seconds": 1.1, "warden": 0.3 } } } }
           ],
           "versions": [
             {
               "id": "every_other_shark", "name": "Shark After Shark",
-              "text": "Every {torpedo.every|single|second|third|fourth|fifth} shot is an electric shark instead. It tears through everyone in its way for {torpedo.damage} damage.",
+              "text": "Every {torpedo.every|single|second|third|fourth|fifth} shot is an electric shark instead. It tears through everyone in its way for {torpedo.damage} damage and stuns them for {torpedo.stun.seconds} seconds.",
               "levels": [{ "passives": { "torpedo": { "every": 2 } } }]
             },
             {
               "id": "great_white", "name": "Great White",
-              "text": "Every fifth shot is an electric great white shark instead. It tears through everyone on a path {torpedo.width} metres wide for {torpedo.damage} damage.",
-              "levels": [{ "passives": { "torpedo": { "damage": 100, "wardenDamage": 60, "width": 4.5 } } }]
+              "text": "Every fifth shot is an electric great white shark instead. It tears through everyone on a path {torpedo.width} metres wide for {torpedo.damage} damage and stuns them for {torpedo.stun.seconds} seconds.",
+              "levels": [
+                { "passives": { "torpedo": { "damage": 100, "wardenDamage": 60, "width": 4.5, "stun": { "seconds": 1.5, "warden": 0.4 } } } }
+              ]
             }
           ]
         },
         {
           "id": "dolphin_dive", "name": "Dolphin Dive", "icon": "dolphinDive", "row": 0,
-          "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
+          "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: for {dive.expose.seconds} seconds they take {dive.expose.pct%} more damage, and hit {dive.weakPct%} more weakly.",
           "levels": [
             {
               "passives": {
-                "dive": { "damage": 10, "wardenDamage": 6, "every": 7, "radius": 3, "expose": { "pct": 0.12, "seconds": 4, "warden": 4 } }
+                "dive": { "damage": 12, "wardenDamage": 7, "every": 7, "radius": 3, "weakPct": 0.1, "expose": { "pct": 0.12, "seconds": 4, "warden": 4 } }
               }
             },
             {
               "passives": {
-                "dive": { "damage": 14, "wardenDamage": 8, "every": 6, "expose": { "pct": 0.16, "seconds": 4, "warden": 4 } }
+                "dive": { "damage": 16, "wardenDamage": 9, "every": 6, "weakPct": 0.16, "expose": { "pct": 0.16, "seconds": 4, "warden": 4 } }
               }
             }
           ],
           "versions": [
             {
               "id": "soaked_through", "name": "Soaked Through",
-              "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
+              "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and is gone. It hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: for {dive.expose.seconds} seconds they take {dive.expose.pct%} more damage, and hit {dive.weakPct%} more weakly.",
               "levels": [
-                { "passives": { "dive": { "damage": 17, "wardenDamage": 10, "expose": { "pct": 0.3, "seconds": 6, "warden": 6 } } } }
+                { "passives": { "dive": { "damage": 19, "wardenDamage": 11, "weakPct": 0.22, "expose": { "pct": 0.3, "seconds": 6, "warden": 6 } } } }
               ]
             },
             {
               "id": "second_dive", "name": "Second Dive",
-              "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and leaps on into the next one straight away. Each dive hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: they take {dive.expose.pct%} more damage for {dive.expose.seconds} seconds.",
-              "levels": [{ "passives": { "dive": { "damage": 20, "wardenDamage": 12, "dives": 2 } } }]
+              "text": "Every {dive.every} seconds an electric dolphin bursts out of the ground, dives into the biggest crowd, and leaps on into the next one straight away. Each dive hits everyone within {dive.radius} metres for {dive.damage} damage and soaks them: for {dive.expose.seconds} seconds they take {dive.expose.pct%} more damage, and hit {dive.weakPct%} more weakly.",
+              "levels": [{ "passives": { "dive": { "damage": 22, "wardenDamage": 13, "dives": 2 } } }]
             }
           ]
         },
@@ -437,8 +465,8 @@
           "id": "overload", "name": "Overload", "icon": "overload", "row": 1,
           "text": "Every hit by one of your sea animals is a shock. The {overload.after|first|second|third} one on the same enemy explodes, and hits everyone within {overload.radius} metres for {overload.damage} damage.",
           "levels": [
-            { "passives": { "overload": { "damage": 13, "wardenDamage": 8, "after": 3, "radius": 3 } } },
-            { "passives": { "overload": { "damage": 20, "wardenDamage": 12 } } }
+            { "passives": { "overload": { "damage": 10, "wardenDamage": 6, "after": 3, "radius": 3 } } },
+            { "passives": { "overload": { "damage": 16, "wardenDamage": 9 } } }
           ],
           "versions": [
             {
@@ -448,8 +476,8 @@
             },
             {
               "id": "blackout", "name": "Blackout",
-              "text": "Every hit by one of your sea animals is a shock. The {overload.after|first|second|third} one on the same enemy explodes with all it has, and hits everyone within {overload.radius} metres for {overload.damage} damage.",
-              "levels": [{ "passives": { "overload": { "damage": 34, "wardenDamage": 20, "radius": 5 } } }]
+              "text": "Every hit by one of your sea animals is a shock. The {overload.after|first|second|third} one on the same enemy explodes with all it has, and hits everyone within {overload.radius} metres for {overload.damage} damage. Each explosion heals {overload.healPct%} of your health.",
+              "levels": [{ "passives": { "overload": { "damage": 28, "wardenDamage": 17, "radius": 5, "healPct": 0.008 } } }]
             }
           ]
         },
@@ -483,41 +511,41 @@
         },
         {
           "id": "charged_up", "name": "Charged Up", "icon": "chargedUp", "row": 1,
-          "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to five.",
+          "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to five. While you have all of them, every attack with key 1 heals you by {charged.healPct%} of your health.",
           "levels": [
-            { "passives": { "charged": { "pct": 0.02, "through": 0.1 } } },
-            { "passives": { "charged": { "pct": 0.035, "through": 0.15 } } }
+            { "passives": { "charged": { "pct": 0.02, "through": 0.1, "healPct": 0.006 } } },
+            { "passives": { "charged": { "pct": 0.035, "through": 0.15, "healPct": 0.009 } } }
           ],
           "versions": [
             {
               "id": "ten_charges", "name": "Double Battery",
-              "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to {charged.most|1|2|3|4|5|6|7|8|9|ten}.",
+              "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to {charged.most|1|2|3|4|5|6|7|8|9|ten}. While you have all of them, every attack with key 1 heals you by {charged.healPct%} of your health.",
               "levels": [{ "passives": { "charged": { "most": 10 } } }]
             },
             {
               "id": "nothing_stops_it", "name": "Nothing Stops It",
-              "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to five, and then no shield is any use.",
+              "text": "Every Charge you have makes everything you do hit {charged.pct%} harder, and lets {charged.through%} of every blow right through a shield. You can have up to five, and then no shield is any use. While you have all of them, every attack with key 1 heals you by {charged.healPct%} of your health.",
               "levels": [{ "passives": { "charged": { "pct": 0.055, "through": 0.2 } } }]
             }
           ]
         },
         {
           "id": "ray_guard", "name": "Ray Guard", "icon": "rayGuard", "row": 2,
-          "text": "A small ray circles around you, always. Every second it zaps everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage.",
+          "text": "A small ray circles around you, always. Every second it zaps everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage, and every {rayGuard.saves} seconds it takes a blow for you.",
           "levels": [
-            { "passives": { "rayGuard": { "damage": 8, "wardenDamage": 4, "every": 1, "radius": 3.5, "count": 1 } } },
-            { "passives": { "rayGuard": { "damage": 12, "wardenDamage": 8 } } }
+            { "passives": { "rayGuard": { "damage": 6, "wardenDamage": 3, "every": 1, "radius": 3.5, "count": 1, "saves": 26 } } },
+            { "passives": { "rayGuard": { "damage": 9, "wardenDamage": 6, "saves": 22 } } }
           ],
           "versions": [
             {
               "id": "three_rays", "name": "Three Rays",
-              "text": "{rayGuard.count|One small ray circles|Two small rays circle|Three small rays circle} around you, always. Every second they zap everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage.",
-              "levels": [{ "passives": { "rayGuard": { "damage": 17, "wardenDamage": 10, "radius": 6, "count": 3 } } }]
+              "text": "{rayGuard.count|One small ray circles|Two small rays circle|Three small rays circle} around you, always. Every second they zap everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage, and every {rayGuard.saves} seconds one takes a blow for you.",
+              "levels": [{ "passives": { "rayGuard": { "damage": 14, "wardenDamage": 8, "radius": 6, "count": 3, "saves": 16 } } }]
             },
             {
               "id": "shock_absorber", "name": "Shock Absorber",
-              "text": "A small ray circles around you, always. Every second it zaps everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage, and you take {rayGuard.armorPct%} less damage from everything.",
-              "levels": [{ "passives": { "rayGuard": { "damage": 16, "wardenDamage": 9, "armorPct": 0.2 } } }]
+              "text": "A small ray circles around you, always. Every second it zaps everyone within {rayGuard.radius} metres of you for {rayGuard.damage} damage. It takes a blow for you every {rayGuard.saves} seconds, and all others hurt you {rayGuard.armorPct%} less.",
+              "levels": [{ "passives": { "rayGuard": { "damage": 13, "wardenDamage": 7, "armorPct": 0.1 } } }]
             }
           ]
         },
@@ -566,24 +594,20 @@
       ]
     },
     {
-      "name": "Sniper",
+      "name": "Sniper", "challenge": "expert",
       "style": {
         "name": "Sniper", "guarded": true,
-        "text": "Shot, shot, big bolt. A quick shot hits for {moves.shot1.damage} damage. The big bolt flies through the whole room and everyone in it, for {moves.pierce.damage} damage and {moves.pierce.perBodyPct%} more with every body it passes. Your wolf stays in front of you.",
+        "text": "Every quick shot hits for {moves.shot1.damage} damage, and opens the weak spot of that enemy a step. After {aim.steps} steps the next press is one big bolt right into it, for {aim.times} times its {moves.pierce.damage} damage. A blow closes the weak spot one step, and shooting at somebody else closes all of it. Your wolf stays in front of you.",
+        "aim": { "steps": 5, "times": 4 },
         "moves": {
           "shot1": {
             "at": 1, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
-            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 8
-          },
-          "shot2": {
-            "at": 2, "name": "Quick Shot", "short": "Shot", "kind": "bolt", "family": "shot", "icon": "crossbow",
-            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 8.5, "windup": 0.16, "recovery": 0.45,
-            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 12, "wardenDamage": 8
+            "color": "#f0e2c4", "projectile": "arrow", "cooldown": 0.5, "range": 9.5, "windup": 0.16, "recovery": 0.45,
+            "clip": "2H_Ranged_Shoot", "clipSpeed": 1.5, "damage": 30, "wardenDamage": 12
           },
           "pierce": {
-            "at": 3, "name": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
-            "damage": 34, "wardenDamage": 21, "length": 26, "width": 1.4, "perBodyPct": 0.2, "cooldown": 0.75, "range": 10,
+            "at": 2, "name": "Big Bolt", "short": "Big Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt", "color": "#fff0b8",
+            "damage": 54, "wardenDamage": 31, "length": 26, "width": 1.4, "cooldown": 0.75, "range": 10,
             "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
           }
         }
@@ -591,17 +615,17 @@
       "ultimate": {
         "id": "perfectShot", "name": "The Perfect Shot", "short": "Perfect Shot", "icon": "perfectShot", "color": "#fff0b8",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "2H_Ranged_Shoot", "clipSpeed": 1,
-        "sound": "ultimate", "share": { "foe": 2.1, "tough": 0.6, "boss": 0.24 }, "first": 1.4, "count": 1, "front": true,
+        "sound": "ultimate", "share": { "foe": 0.7, "tough": 0.6, "boss": 0.32 }, "first": 1.4, "count": 1, "front": true,
         "again": { "after": 1.2, "pct": 0.5 },
-        "description": "Everything goes silent. One arrow of light as wide as the room flies through everyone in front of you, turns around, and comes back through everyone else as well. Ordinary enemies die, big ones lose {share.tough%} of their health, and bosses {share.boss%}."
+        "description": "Everything goes silent. One arrow of light as wide as the room flies through everyone in front of you, turns around, and comes back through everyone else as well. Ordinary enemies lose {share.foe%} of their health, big ones {share.tough%}, and bosses {share.boss%}."
       },
       "skills": [
         {
           "id": "headshot", "name": "Headshot", "icon": "headshot", "row": 0,
           "text": "One quick shot in four goes right through the head. It hits {headshot.times} times as hard and stuns for {headshot.stun.seconds} seconds.",
           "levels": [
-            { "passives": { "headshot": { "chance": 0.25, "times": 1.8, "stun": { "seconds": 0.5, "warden": 0.2 } } } },
-            { "passives": { "headshot": { "times": 2.3, "stun": { "seconds": 0.8, "warden": 0.26 } } } }
+            { "passives": { "headshot": { "chance": 0.25, "times": 1.8, "stun": { "seconds": 1.2, "warden": 0.3 } } } },
+            { "passives": { "headshot": { "times": 2.3, "stun": { "seconds": 1.6, "warden": 0.4 } } } }
           ],
           "versions": [
             {
@@ -612,245 +636,173 @@
             {
               "id": "between_the_eyes", "name": "Between the Eyes",
               "text": "One quick shot in four goes right between the eyes. It hits {headshot.times} times as hard and stuns for {headshot.stun.seconds} seconds.",
-              "levels": [{ "passives": { "headshot": { "times": 4, "stun": { "seconds": 1.3, "warden": 0.39 } } } }]
+              "levels": [{ "passives": { "headshot": { "times": 4, "stun": { "seconds": 2.5, "warden": 0.6 } } } }]
             }
           ]
         },
         {
-          "id": "keep_away", "name": "Keep Away", "icon": "keepAway", "row": 0,
-          "text": "Every quick shot hits {keepAway.harderPct%} harder, and pushes your enemy back by {keepAway.push} metres. Bosses are too heavy.",
+          "id": "hop_back", "name": "Hop Back", "icon": "hopBack", "row": 0, "onlyWith": [],
+          "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
           "levels": [
-            { "passives": { "keepAway": { "push": 1.2, "harderPct": 0.1 } } },
-            { "passives": { "keepAway": { "push": 1.4, "harderPct": 0.21 } } }
+            { "passives": { "hopBack": { "meters": 3, "times": 1, "steps": 1, "safe": 0.2, "escape": 18, "smoke": { "radius": 3, "stun": { "seconds": 0.8, "warden": 0.3 }, "slowSeconds": 2 } } } },
+            { "passives": { "hopBack": { "meters": 3.5, "times": 1.5, "safe": 0.3, "escape": 16, "smoke": { "radius": 3, "stun": { "seconds": 1.1, "warden": 0.4 }, "slowSeconds": 2.5 } } } }
           ],
           "versions": [
             {
-              "id": "get_out", "name": "Get Out",
-              "text": "Every quick shot hits {keepAway.harderPct%} harder, and throws your enemy back by {keepAway.push} metres. Bosses are too heavy.",
-              "levels": [{ "passives": { "keepAway": { "push": 4, "harderPct": 0.38 } } }]
+              "id": "parting_shot", "name": "Parting Shot",
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+              "levels": [{ "passives": { "hopBack": { "times": 3.5 } } }]
             },
             {
-              "id": "in_the_knee", "name": "In the Knee",
-              "text": "Every quick shot hits {keepAway.harderPct%} harder, pushes your enemy back by {keepAway.push} metres, and they limp for {keepAway.slowSeconds} seconds. Bosses are too heavy to push, but they limp, too.",
-              "levels": [{ "passives": { "keepAway": { "slowSeconds": 3, "harderPct": 0.32 } } }]
+              "id": "head_start", "name": "Head Start",
+              "text": "After the big bolt you leap back {hopBack.meters} metres and fire a quick shot, for {hopBack.times%} of its damage. It opens the weak spot {hopBack.steps|one step|two steps|three steps}. A blow makes you leap away from it, too, once every {hopBack.escape} seconds. Every leap leaves a smoke bomb behind that stuns everyone within {hopBack.smoke.radius} metres for {hopBack.smoke.stun.seconds} seconds and then slows them for {hopBack.smoke.slowSeconds}. Nothing hurts you until {hopBack.safe} seconds after it.",
+              "levels": [{ "passives": { "hopBack": { "steps": 2, "safe": 0.4, "escape": 14, "smoke": { "radius": 4, "stun": { "seconds": 1.4, "warden": 0.5 }, "slowSeconds": 3 } } } }]
             }
           ]
         },
         {
           "id": "steady_hands", "name": "Steady Hands", "icon": "steadyHands", "row": 0,
-          "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times.",
+          "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
           "levels": [
-            { "passives": { "steady": { "pct": 0.02, "most": 8 } } },
-            { "passives": { "steady": { "pct": 0.035 } } }
+            { "passives": { "steady": { "pct": 0.03, "most": 5, "push": 1.2, "armorPct": 0.05 } } },
+            { "passives": { "steady": { "pct": 0.05, "push": 1.5 } } }
           ],
           "versions": [
             {
               "id": "like_a_rock", "name": "Like a Rock",
-              "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times, and you take {steady.armorPct%} less damage.",
-              "levels": [{ "passives": { "steady": { "pct": 0.04, "armorPct": 0.21 } } }]
+              "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
+              "levels": [{ "passives": { "steady": { "pct": 0.06, "armorPct": 0.2 } } }]
             },
             {
               "id": "no_limit", "name": "Holding My Breath",
-              "text": "As long as you stand still, every shot hits {steady.pct%} harder than the one before, up to {steady.most} times.",
-              "levels": [{ "passives": { "steady": { "pct": 0.04, "most": 14 } } }]
+              "text": "As long as you stand still, you take {steady.armorPct%} less damage, and every shot hits {steady.pct%} harder than the one before, up to {steady.most} times. After that, every shot also shoves your enemy back {steady.push} metres. Bosses are too heavy.",
+              "levels": [{ "passives": { "steady": { "pct": 0.06, "most": 9 } } }]
             }
           ]
         },
         {
           "id": "far_away", "name": "Far Away", "icon": "farAway", "row": 1,
-          "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
-          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 8 } } }, { "passives": { "farAway": { "pct": 0.29 } } }],
+          "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
+          "levels": [{ "passives": { "farAway": { "pct": 0.17, "at": 9, "slowSeconds": 2 } } }, { "passives": { "farAway": { "pct": 0.29, "slowSeconds": 2.5 } } }],
           "versions": [
             {
               "id": "eagle_eye", "name": "Eagle Eye",
-              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Your shots reach {farAway.reach} metres farther.",
+              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Your shots reach {farAway.reach} metres farther. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
               "levels": [{ "passives": { "farAway": { "pct": 0.36, "reach": 4 } } }]
             },
             {
               "id": "hawk", "name": "Out of Sight",
-              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres.",
-              "levels": [{ "passives": { "farAway": { "pct": 0.5, "at": 9 } } }]
+              "text": "The farther away your enemy is, the harder you hit it: up to {farAway.pct%} harder from {farAway.at} metres. Every quick shot slows your enemy for {farAway.slowSeconds} seconds.",
+              "levels": [{ "passives": { "farAway": { "pct": 0.5, "at": 10 } } }]
             }
           ]
         },
         {
           "id": "giant_crossbow", "name": "Giant Crossbow", "icon": "giantCrossbow", "row": 1,
-          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt through the whole room, for {moves.pierce.damage} damage. Ready again after {skill3.cooldown} seconds.",
+          "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {skill3.damage} damage. It hits bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each, and nothing closes it. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
                   "name": "Giant Crossbow", "short": "Giant Bow", "kind": "bigBow", "icon": "giantCrossbow",
                   "color": "#ffd98a", "seconds": 4.2, "bolts": 1, "hastePct": 0.15, "cooldown": 29, "range": 0,
+                  "damage": 60, "toughPct": 1.8, "armorPct": 0.4,
                   "windup": 0.24, "recovery": 0.35, "clip": "Cheer", "clipSpeed": 2.2, "sound": "bow-lands"
                 }
               }
             },
-            { "abilities": { "skill3": { "seconds": 5.1, "cooldown": 24 } } }
+            { "abilities": { "skill3": { "seconds": 5.1, "cooldown": 24, "armorPct": 0.45 } } }
           ],
           "versions": [
             {
               "id": "all_day", "name": "All Day Long",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt through the whole room, for {moves.pierce.damage} damage.",
-              "levels": [{ "abilities": { "skill3": { "seconds": 9 } } }]
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is a big bolt, for {skill3.damage} damage. It hits bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each, and nothing closes it.",
+              "levels": [{ "abilities": { "skill3": { "seconds": 9, "armorPct": 0.5 } } }]
             },
             {
               "id": "three_strings", "name": "Three Strings",
-              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts through the whole room, for {moves.pierce.damage} damage each.",
-              "levels": [{ "abilities": { "skill3": { "bolts": 3, "spreadDegrees": 9 } } }]
+              "text": "Slam a huge crossbow onto the floor. For {skill3.seconds} seconds every press of key 1 is {skill3.bolts} big bolts, for {skill3.damage} damage each. They hit bosses and champions {skill3.toughPct%} harder. You take {skill3.armorPct%} less damage meanwhile. A Sniper opens the weak spot a step with each press, and nothing closes it.",
+              "levels": [{ "abilities": { "skill3": { "bolts": 3, "spreadDegrees": 9, "armorPct": 0.5 } } }]
             }
           ]
         },
         {
-          "id": "two_at_once", "name": "Two at Once", "icon": "twoAtOnce", "row": 1, "onlyWith": [],
-          "text": "Every quick shot is {moves.shot1.splits} bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
+          "id": "hold_still", "name": "Hold Still", "icon": "holdStill", "row": 1, "onlyWith": [],
+          "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
           "levels": [
-            {
-              "style": {
-                "moves": {
-                  "shot1": { "splits": 2, "splitRadius": 10, "damage": 8, "wardenDamage": 5 },
-                  "shot2": { "splits": 2, "splitRadius": 10, "damage": 8, "wardenDamage": 5 }
-                }
-              }
-            },
-            {
-              "style": {
-                "moves": { "shot1": { "damage": 9, "wardenDamage": 6 }, "shot2": { "damage": 9, "wardenDamage": 6 } }
-              }
-            }
+            { "passives": { "holdStill": { "stun": { "seconds": 1.2, "warden": 0.8 }, "armorPct": 0.07 } } },
+            { "passives": { "holdStill": { "stun": { "seconds": 1.8, "warden": 1.1 }, "armorPct": 0.09 } } }
           ],
           "versions": [
-            {
-              "id": "four_at_once", "name": "Four at Once",
-              "text": "Every quick shot is {moves.shot1.splits} bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "shot1": { "splits": 4, "damage": 7, "wardenDamage": 4 },
-                      "shot2": { "splits": 4, "damage": 7, "wardenDamage": 4 }
-                    }
-                  }
-                }
-              ]
-            },
-            {
-              "id": "heavy_pair", "name": "A Heavy Pair",
-              "text": "Every quick shot is {moves.shot1.splits} heavy bolts, for {moves.shot1.damage} damage each. Each flies at another enemy, if there is one.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "shot1": { "damage": 13, "wardenDamage": 8 }, "shot2": { "damage": 13, "wardenDamage": 8 }
-                    }
-                  }
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "reload", "name": "Reload", "icon": "reload", "row": 2, "onlyWith": [],
-          "text": "After the big bolt comes a second one, even harder: {moves.pierce2.damage} damage.",
-          "levels": [
-            {
-              "style": {
-                "moves": {
-                  "pierce2": {
-                    "at": 4, "name": "Second Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                    "color": "#fff0b8", "damage": 37, "wardenDamage": 22, "length": 26, "width": 1.4, "perBodyPct": 0.2,
-                    "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot",
-                    "clipSpeed": 1.1, "sound": "big-bolt"
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "pierce2": { "damage": 59, "wardenDamage": 35 } } } }
-          ],
-          "versions": [
-            {
-              "id": "third_bolt", "name": "One More",
-              "text": "After the big bolt come two more, even harder: {moves.pierce2.damage} damage, and then {moves.pierce3.damage}.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": {
-                      "pierce3": {
-                        "at": 4.5, "name": "Third Bolt", "kind": "bigBolt", "family": "shot", "icon": "bigBolt",
-                        "color": "#fff0b8", "damage": 72, "wardenDamage": 43, "length": 26, "width": 1.4,
-                        "perBodyPct": 0.2, "cooldown": 0.75, "range": 10, "windup": 0.3, "recovery": 0.55,
-                        "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
-                      }
-                    }
-                  }
-                }
-              ]
-            },
-            {
-              "id": "tree_sized", "name": "As Big as a Tree",
-              "text": "After the big bolt comes a second one as big as a tree. It hits everyone on a path {moves.pierce2.width} metres wide for {moves.pierce2.damage} damage.",
-              "levels": [{ "style": { "moves": { "pierce2": { "damage": 99, "wardenDamage": 59, "width": 3.6 } } } }]
-            }
-          ]
-        },
-        {
-          "id": "exploding_tip", "name": "Exploding Tip", "icon": "explodingTip", "row": 2, "onlyWith": ["giant_crossbow"],
-          "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
-          "levels": [
-            { "passives": { "tip": { "damage": 24, "wardenDamage": 14, "radius": 3.5 } } },
-            { "passives": { "tip": { "damage": 41, "wardenDamage": 25 } } }
-          ],
-          "versions": [
-            {
-              "id": "barrel_tip", "name": "Twice the Powder",
-              "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage.",
-              "levels": [{ "passives": { "tip": { "damage": 51, "wardenDamage": 31, "radius": 5.5 } } }]
-            },
-            {
-              "id": "short_and_loud", "name": "Short and Loud",
-              "text": "The big bolt gets stuck in the last enemy it hits, and blows up. Everyone within {tip.radius} metres takes {tip.damage} damage and is stunned for {tip.stun.seconds} second.",
-              "levels": [
-                { "passives": { "tip": { "damage": 63, "wardenDamage": 38, "stun": { "seconds": 0.7, "warden": 0.16 } } } }
-              ]
-            }
-          ]
-        },
-        {
-          "id": "rain_of_bolts", "name": "Rain of Bolts", "icon": "rainOfBolts", "row": 2, "onlyWith": [],
-          "text": "After the big bolts, it rains bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage.",
-          "levels": [
-            {
-              "style": {
-                "moves": {
-                  "rain": {
-                    "at": 6, "name": "Rain of Bolts", "short": "Rain", "kind": "rain", "family": "shot",
-                    "icon": "rainOfBolts", "color": "#f0e2c4", "damage": 12, "wardenDamage": 7, "count": 3, "every": 0.28,
-                    "cooldown": 0.9, "range": 10, "windup": 0.28, "recovery": 0.55, "clip": "2H_Ranged_Shoot",
-                    "clipSpeed": 1.2, "sound": "rain"
-                  }
-                }
-              }
-            },
-            { "style": { "moves": { "rain": { "damage": 19, "wardenDamage": 11 } } } }
-          ],
-          "versions": [
-            {
-              "id": "cloudburst", "name": "Cloudburst",
-              "text": "After the big bolts, it pours bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage.",
-              "levels": [
-                { "style": { "moves": { "rain": { "count": 6, "damage": 16, "wardenDamage": 10, "every": 0.2 } } } }
-              ]
-            },
             {
               "id": "nailed_down", "name": "Nailed Down",
-              "text": "After the big bolts, it rains bolts. {moves.rain.count|One|Two|Three|Four|Five|Six} times everyone in the room is hit for {moves.rain.damage} damage and nailed to the floor for {moves.rain.pin.seconds} seconds.",
-              "levels": [
-                {
-                  "style": {
-                    "moves": { "rain": { "damage": 24, "wardenDamage": 14, "pin": { "seconds": 1.1, "warden": 0.2 } } }
-                  }
-                }
-              ]
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
+              "levels": [{ "passives": { "holdStill": { "stun": { "seconds": 3, "warden": 1.8 }, "armorPct": 0.2 } } }]
+            },
+            {
+              "id": "bad_moment", "name": "Bad Moment",
+              "text": "A big bolt into the weak spot stuns for {holdStill.stun.seconds} seconds, and bosses for {holdStill.stun.warden}. It also stops whatever they were about to do, even a leap or a charge. As long as you have a weak spot open, even one step, you take {holdStill.armorPct%} less damage.",
+              "levels": [{ "passives": { "holdStill": { "breaks": true } } }]
+            }
+          ]
+        },
+        {
+          "id": "straw_twin", "name": "Straw Twin", "icon": "strawTwin", "row": 2, "onlyWith": [],
+          "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds.",
+          "levels": [
+            { "companions": ["strawTwin"], "style": { "twin": { "kind": "strawTwin", "seconds": 7, "every": 20, "armorPct": 0.1 } } },
+            { "style": { "twin": { "seconds": 8, "every": 17, "armorPct": 0.15 } } }
+          ],
+          "versions": [
+            {
+              "id": "last_straw", "name": "To the Last Straw",
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds.",
+              "levels": [{ "style": { "twin": { "seconds": 12, "every": 16, "armorPct": 0.35 } } }]
+            },
+            {
+              "id": "stuffed", "name": "Well Stuffed",
+              "text": "A twin of straw comes by itself when you fight, and stands between you and the closest enemy for {twin.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and you take {twin.armorPct%} less damage while it stands. A new one comes every {twin.every} seconds. It has {strawTwin.maxHpPct%} more health.",
+              "levels": [{ "companionStats": { "strawTwin": { "maxHpPct": 0.8 } }, "style": { "twin": { "every": 15 } } }]
+            }
+          ]
+        },
+        {
+          "id": "companion", "name": "Companion", "icon": "companion", "row": 2, "onlyWith": [],
+          "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
+          "levels": [
+            { "style": { "companion": { "kind": "wolf", "hpPct": 0.6, "reach": 4.5, "armorPct": 0.07 } } },
+            { "style": { "companion": { "hpPct": 1.1, "reach": 5, "armorPct": 0.09 } } }
+          ],
+          "versions": [
+            {
+              "id": "old_friend", "name": "Old Friend",
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
+              "levels": [{ "style": { "companion": { "hpPct": 2, "armorPct": 0.2 } } }]
+            },
+            {
+              "id": "loud_bark", "name": "Loud Bark",
+              "text": "Your wolf has {companion.hpPct%} more health, and enemies within {companion.reach} metres of it, even bosses, attack it instead of you. As long as it stands, you take {companion.armorPct%} less damage.",
+              "levels": [{ "style": { "companion": { "hpPct": 1.5, "reach": 7 } } }]
+            }
+          ]
+        },
+        {
+          "id": "trophy_hunter", "name": "Trophy Hunter", "icon": "trophyHunter", "row": 2, "onlyWith": ["giant_crossbow"],
+          "text": "Every big bolt hits bosses and champions {trophy.pct%} harder.",
+          "levels": [
+            { "passives": { "trophy": { "pct": 0.1 } } },
+            { "passives": { "trophy": { "pct": 0.18 } } }
+          ],
+          "versions": [
+            {
+              "id": "place_on_the_wall", "name": "A Place on the Wall",
+              "text": "Every big bolt hits bosses and champions {trophy.pct%} harder.",
+              "levels": [{ "passives": { "trophy": { "pct": 0.24 } } }]
+            },
+            {
+              "id": "last_shot", "name": "The Last Shot",
+              "text": "Every big bolt hits bosses and champions {trophy.pct%} harder, and {trophy.lowPct%} harder once they have less than {trophy.below%} of their health.",
+              "levels": [{ "passives": { "trophy": { "pct": 0.2, "below": 0.33, "lowPct": 0.5 } } }]
             }
           ]
         }

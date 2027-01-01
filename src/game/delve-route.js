@@ -14,6 +14,10 @@ import { pointAlong } from './lines.js';
 import { formsOpen, giantAhead, learnBlock, nextEntries, openUltimates, skillLevel } from './skill-tree.js';
 import { zoneContains } from './world-rules.js';
 
+// How soon somebody notices that they need a draft.
+const SIP_SECONDS = 0.25;
+// How often somebody who parries looks for the next blow.
+const GLANCE_SECONDS = 0.05;
 const FIGHT_LOOP_GUARD = 6000;
 const gate = (corridorId) => ({ type: 'openGate', corridorId });
 const move = (x, z) => ({ type: 'moveTo', x, z });
@@ -123,11 +127,20 @@ export function worthUsing(ability, distance) {
   return distance <= (range || (damage && radius) || 9);
 }
 
+// A Rewind repeats all of a jump ahead that came right before it, so that is when to jump.
+const isTooEarly = ({ abilities }, slot, { comingKind }) => abilities[slot].kind === 'tomorrow' && comingKind !== 'rewind';
+
+// Who borrows time has a Frostbolt ready again while the last one still holds.
+const isStillHeld = ({ passives }, { frozenTimer, stunTimer }) => (
+  passives.borrowed !== undefined && Math.max(frozenTimer, stunTimer) > 0.5);
+
 // The next skill to learn or to raise, filling the branches in the given order, or
 // null when everything is learned or the points have to be saved up for it. Within
 // a branch, whatever is open rises together. `version` says which of the two each
-// skill becomes.
-export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0 } = {}) {
+// skill becomes, and `first` what has to come before everything else.
+export function nextSkill(hero, { learned, points }, { branches = [0, 1, 2], version = 0, first = [] } = {}) {
+  const wanted = first.find((entry) => learnBlock(hero, { learned, points: Infinity }, entry) === null);
+  if (wanted) return learnBlock(hero, { learned, points }, wanted) === null ? wanted : null;
   for (const index of branches) {
     const { forms } = hero.tree[index];
     if (forms) {
@@ -186,23 +199,80 @@ export function stepClear(hero, threats, { speed, canStand = () => true }) {
   return null;
 }
 
-// Someone who steps out of marks, but notices only `dodges` out of every three.
-// Returns where to go, or null to stay and fight.
-export function createDodger(dodges) {
+// Someone who notices only so many out of every three things. Takes the names of all that
+// are there now, and returns those that were missed.
+function createWatcher(noticed) {
   let seen = 0;
   let known = new Set();
-  let ignored = new Set();
-  return (hero, threats, options) => {
-    const names = threats.map(({ label, shapes: [shape] }) => `${label}${shape.x ?? shape.x0}`);
+  let missed = new Set();
+  return (names) => {
     for (const name of names) {
       if (known.has(name)) continue;
       seen += 1;
-      if (seen % 3 >= dodges) ignored.add(name);
+      if (seen % 3 >= noticed) missed.add(name);
     }
     known = new Set(names);
-    ignored = new Set([...ignored].filter((name) => known.has(name)));
-    return stepClear(hero, threats.filter((_, index) => !ignored.has(names[index])), options);
+    missed = new Set([...missed].filter((name) => known.has(name)));
+    return missed;
   };
+}
+
+// Someone who steps out of marks, but notices only `dodges` out of every three.
+// Returns where to go, or null to stay and fight.
+export function createDodger(dodges) {
+  const watch = createWatcher(dodges);
+  return (hero, threats, options) => {
+    const names = threats.map(({ label, shapes: [shape] }) => `${label}${shape.x ?? shape.x0}`);
+    const missed = watch(names);
+    return stepClear(hero, threats.filter((_, index) => !missed.has(names[index])), options);
+  };
+}
+
+// How long before it lands somebody who waits for a blow raises the sword.
+const SWORD_LEAD_SECONDS = 0.35;
+const SPELL_BREAKER_REACH = 8;
+// A Shield Slam is for somebody in trouble: this little health, or this many enemies this close.
+const TROUBLE = { health: 0.4, enemies: 3, radius: 4 };
+
+// Someone who fights as a Duelist, but notices only `notices` out of every three blows, marks
+// on the floor, and spells. Goes by what describeFight() says.
+export function createDuelist(notices) {
+  const watch = createWatcher(notices);
+  const watchCasts = createWatcher(notices);
+  const nameOf = ({ label, shapes: [shape] }) => `${label}${shape.x ?? shape.x0}`;
+  const noticed = ({ swings, threats }) => {
+    const missed = watch([...swings.map(({ id }) => id), ...threats.map(nameOf)]);
+    return { swings: swings.filter(({ id }) => !missed.has(id)), marks: threats.filter((threat) => !missed.has(nameOf(threat))) };
+  };
+  // Some of what a boss marks gets past the sword, so it is only worth it for the reward.
+  const isForSword = ({ parryWait, effects }, { remaining, byBoss }) => parryWait < remaining && !(byBoss && effects.reward > 0);
+  return {
+    // Whether to raise the sword now.
+    isDue(view) {
+      const { swings, marks } = noticed(view);
+      const coming = [...swings, ...marks.filter((mark) => isForSword(view, mark) && mark.shapes.some((shape) => isInside(view.player, shape)))];
+      return view.parryWait <= 0 && coming.some(({ remaining }) => remaining < SWORD_LEAD_SECONDS);
+    },
+    // The marks that are better left than parried.
+    toLeave: (view) => noticed(view).marks.filter((mark) => !isForSword(view, mark)),
+    // What to pick for the next good parry, and who casts something that it breaks right now.
+    pick({ effects: { reward }, player, standing }) {
+      const within = (radius) => standing.filter(({ x, z, dormant }) => !dormant && Math.hypot(x - player.x, z - player.z) < radius);
+      const casting = within(SPELL_BREAKER_REACH).filter(({ isCasting }) => isCasting);
+      const missed = watchCasts(casting.map(({ id }) => id));
+      const caster = reward > 0 ? casting.find(({ id }) => !missed.has(id)) ?? null : null;
+      if (caster) return { use: 'spellBreaker', caster };
+      const isInTrouble = player.hp < player.maxHp * TROUBLE.health || within(TROUBLE.radius).length >= TROUBLE.enemies;
+      return { use: isInTrouble ? 'shieldSlam' : 'perfect', caster };
+    },
+  };
+}
+
+// How little health somebody has left before they press key 4. A heal must not go to waste,
+// whoever hits harder the more hurt they are keeps it for later, and the others press it soon.
+function extraBelow({ abilities: { extra }, style }) {
+  if (extra?.kind === 'heal') return 0.65;
+  return style.rage ? 0.5 : 0.8;
 }
 
 // Drinks one draft if the hero has less than this share of their health.
@@ -212,43 +282,68 @@ function drinkBelow(core, share) {
 }
 
 // Fights through real useAction() calls until the room is clear: step out of
-// marks, heal when low, guard when pressed, then whatever hits. Returns false on
-// defeat. `onTurn` receives what the hero sees before each decision.
-export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
+// marks, heal when low, guard when pressed, parry, then whatever hits. Returns false on
+// defeat. `onTurn` receives what the hero sees before each decision, and `thirst` is
+// the share of their health below which they drink.
+export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onTurn } = {}) {
   const dodge = createDodger(dodges);
+  const duelist = createDuelist(parries);
   // Nobody learns anything in the middle of a fight.
   const { id: heroId, ...grown } = core.describe().hero;
   let kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, combat: core.describe().effects });
   const forms = formsOpen(kit.hero, grown.learned);
+  // Lets time go by. A Duelist looks for blows to parry meanwhile. Returns whether one was
+  // turned aside, so that key 1 works at once.
+  const isDuelist = kit.abilities.interrupt.kind === 'parry';
+  const isParrier = isDuelist && parries > 0;
+  const pass = (seconds) => {
+    if (!isParrier) {
+      core.tick(seconds);
+      return false;
+    }
+    for (let left = seconds; left > 1e-6; left -= GLANCE_SECONDS) {
+      const before = core.describeFight(roomId);
+      if (duelist.isDue(before)) core.useAction('interrupt');
+      core.tick(Math.min(left, GLANCE_SECONDS));
+      if (!before.effects.hasParried && core.describeFight(roomId).effects.hasParried) return true;
+    }
+    return false;
+  };
   // The guard counts simulation turns (waits included), not swings.
   for (let turn = 0; turn < FIGHT_LOOP_GUARD; turn += 1) {
     // Two quick blows can take half of somebody's health, also on the way out of a mark.
-    drinkBelow(core, 0.5);
+    drinkBelow(core, thirst);
     const view = core.describeFight(roomId);
     onTurn?.(view);
     if (view.failed) return false;
     const { player, standing } = view;
     if (!standing.some(({ calledBy }) => !calledBy)) return true;
     const distanceTo = (enemy) => Math.hypot(enemy.x - player.x, enemy.z - player.z);
-    const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => distanceTo(first) - distanceTo(second));
+    // Whoever is nearest, but a Sniper stays with the enemy whose weak spot is open,
+    // as long as they can reach it.
+    const { aimId } = view.effects;
+    const farness = (enemy) => (enemy.id === aimId && distanceTo(enemy) <= kit.abilities.attack.range ? 0 : distanceTo(enemy));
+    const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => farness(first) - farness(second));
 
-    const away = dodge(player, view.threats, { speed: WORLD_DATA.player.speed, canStand: core.canStand });
+    const options = { speed: WORLD_DATA.player.speed, canStand: core.canStand };
+    const away = isParrier ? stepClear(player, duelist.toLeave(view), options) : dodge(player, view.threats, options);
     if (away) {
       // With a wall in the way, take the hit and think again.
-      if (!core.moveTo(away.x, away.z).ok) core.tick(0.1);
+      if (!core.moveTo(away.x, away.z).ok) pass(0.1);
       continue;
     }
     if (foes.length === 0) {
-      core.tick(0.1);
+      pass(0.1);
       continue;
     }
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
-    if (health < 0.4 && player.drafts > 0) core.drink();
-    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    if (health < thirst - 0.1 && player.drafts > 0) core.drink();
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one,
+    // so that the ancient one has more left for the next fight.
     const isWorthIt = foes.length > 2 || foes.some(({ boss, champion }) => boss || champion);
     for (const { body, lasts } of [...forms].reverse()) {
-      if (body === view.effects.animal || (!lasts || isWorthIt) && core.changeForm(body).ok) break;
+      if ((!lasts || isWorthIt) && (body === view.effects.animal || core.changeForm(body).ok)) break;
     }
     const { animal } = core.describeFight().effects;
     if (animal !== (kit.form?.body ?? null)) kit = resolveKit(WORLD_DATA.heroes, { heroId, ...grown, animal });
@@ -263,18 +358,26 @@ export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
     // On top of somebody, only key 1 counts.
     const { prey } = core.describeFight().effects;
     let recovery = 0;
+    const pick = isDuelist ? duelist.pick(view) : null;
+    if (pick) core.pickUse(pick.use);
     const isUsed = (prey ? ['attack'] : [
-      health < 0.5 && 'heal', health < 0.8 && 'guard',
-      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3'].filter((name) => worthUsing(kit.abilities[name], distance)),
-      'interrupt', 'attack',
-    ]).some((slot) => {
+      pick?.caster && 'attack',
+      health < extraBelow(kit) && 'extra',
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'skill4'].filter((name) => worthUsing(kit.abilities[name], distance) && !isTooEarly(kit, name, view.effects)),
+      !isDuelist && !isStillHeld(kit, foes[0]) && 'interrupt', 'attack',
+    ]).some((slot, index) => {
       if (!slot) return false;
-      const outcome = core.useAction(slot, foes[0].id);
+      const outcome = core.useAction(slot, (index === 0 && pick?.caster ? pick.caster : foes[0]).id);
       ({ recovery } = outcome);
       return outcome.ok;
     });
     if (isUsed) {
-      core.tick(Math.max(0.1, recovery));
+      // Drinking works in the middle of a swing, too.
+      for (let left = Math.max(0.1, recovery); left > 1e-6; left -= SIP_SECONDS) {
+        const hasParried = pass(Math.min(left, SIP_SECONDS));
+        drinkBelow(core, thirst);
+        if (hasParried) break;
+      }
       continue;
     }
     // Between two of those blows it stays where it is.
@@ -284,7 +387,7 @@ export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
     }
     const reach = kit.abilities.attack.range * 0.85;
     if (distance <= reach) {
-      core.tick(0.1);
+      pass(0.1);
       continue;
     }
     const step = Math.min(distance - reach, 1);
@@ -292,16 +395,16 @@ export function fight(core, roomId, { dodges = 2, onTurn } = {}) {
       player.x + ((foes[0].x - player.x) / distance) * step,
       player.z + ((foes[0].z - player.z) / distance) * step,
     );
-    core.tick(0.1);
+    pass(0.1);
   }
   throw new Error(`the fight in ${roomId} did not converge`);
 }
 
-// What a careful player does before opening the next gate: heals, and drinks what it
+// What a careful player does before opening the next gate: rests, and drinks what it
 // takes to go on with most of their health.
 function rest(core) {
   const { player } = core.describe();
-  if (player.hp < player.maxHp * 0.9) core.useAction('heal');
+  if (player.hp < player.maxHp * 0.9) core.useAction('extra');
   core.tick(1);
   while (drinkBelow(core, 0.75));
 }
@@ -323,21 +426,33 @@ function gather(core, roomId) {
   }
 }
 
-// The same, and what it cost: how long it took, how many drafts, and the smallest share of
-// their health the hero had left.
-function timedFight(core, roomId) {
+// The same, and what it cost: how long it took, how many drafts, the smallest share of
+// their health the hero had left, and how many times all of it was lost in between. What an
+// animal loses does not count as hurt: the hero behind it is as well as before.
+function timedFight(core, roomId, { thirst, parries }) {
   const { elapsed: from, player: { drafts } } = core.describe();
   let lowest = 1;
-  const isWon = fight(core, roomId, { onTurn: ({ player }) => { lowest = Math.min(lowest, player.hp / player.maxHp); } });
+  let hurt = 0;
+  let before = null;
+  const isWon = fight(core, roomId, {
+    thirst,
+    parries,
+    onTurn({ player, effects }) {
+      const share = player.hp / player.maxHp;
+      lowest = Math.min(lowest, share);
+      if (before !== null && !effects?.animal) hurt += Math.max(0, before - share);
+      before = effects?.animal ? null : share;
+    },
+  });
   const { elapsed, player } = core.describe();
-  return { isWon, seconds: elapsed - from, drafts: drafts - player.drafts, lowest };
+  return { isWon, seconds: elapsed - from, drafts: drafts - player.drafts, lowest, hurt };
 }
 
 // Executes DELVE_STEPS against a fresh core. `onStep` receives each completed
 // step for logging, and how the fight went if there was one; failures throw with the step description. `until(view)` ends
 // the delve early, and then no boss is fought either, because someone only wants to
 // be there (see scenes.js).
-export function runDelve(core, { onStep, champions = false, plan, everyRoom = false, until = null } = {}) {
+export function runDelve(core, { onStep, champions = false, plan, thirst, parries, everyRoom = false, until = null } = {}) {
   const initial = core.describe();
   if (initial.mode !== 'town' || initial.interactionCount > 0 || initial.started
     || initial.finished || initial.failed) {
@@ -364,7 +479,7 @@ export function runDelve(core, { onStep, champions = false, plan, everyRoom = fa
       case 'fight':
         if (until || (step.type === 'clearRoom' && !everyRoom)) expect(core.clearRoom(step.roomId), `clearRoom ${step.roomId}`);
         else {
-          fought = timedFight(core, step.roomId);
+          fought = timedFight(core, step.roomId, { thirst, parries });
           if (!fought.isWon) throw new Error(`the hero fell in ${step.roomId}`);
         }
         if (everyRoom || until) gather(core, step.roomId);

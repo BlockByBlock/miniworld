@@ -1,7 +1,7 @@
 // What lies on the floor, and picking it up.
 import { playSfx } from '../audio.js';
 import {
-  AUTO_LOOT_DELAY, findIn, lootFor, MOST_DRAFTS, pieceNumber, pieceText, pullOf, takeUp, verdictOn,
+  AUTO_LOOT_DELAY, findIn, lootFor, MOST_DRAFTS, pieceNumber, pieceText, pullOf, takeOff, takeUp, verdictOn,
 } from '../game/gear.js';
 import { INTERACT_RADII } from '../game/world-rules.js';
 import { createLootModels } from '../scenery/loot-models.js';
@@ -103,6 +103,17 @@ export function collectLootDrop(drop, say = queueToast) {
   playSfx('equip');
   const was = worn && item.kind !== 'relic' ? ` Before: ${pieceNumber(ITEM_DEFS[worn.itemId], worn.value)}.` : '';
   say(`${item.name}. ${pieceText(item, drop.value)}${was}`, 3200, item.kind);
+}
+
+// What the hero wears of this kind goes to the floor at their feet, and stays there until
+// they press E for it.
+export function putDownGear(kind) {
+  if (state.mode !== 'dungeon') return;
+  const piece = takeOff(state, kind);
+  if (!piece) return;
+  createLootVisual({ ...piece, discarded: true }, player.root.position);
+  refreshGear();
+  playSfx('pickup');
 }
 
 export function updateLootDrops(delta) {

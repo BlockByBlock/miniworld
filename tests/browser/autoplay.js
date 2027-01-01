@@ -2,8 +2,9 @@
 // the keyboard. A test that pressed them from outside would spend most of its
 // time on messages, several for every frame. player.mjs loads this file through
 // the test server, so it shares its modules with the game it plays.
-import { createDodger, nextSkill, nextUltimate, worthUsing } from '../../src/game/delve-route.js';
-import { SLOT_KEYS, resolveKit } from '../../src/game/heroes.js';
+import { createDodger, createDuelist, nextSkill, nextUltimate, stepClear, worthUsing } from '../../src/game/delve-route.js';
+import { resolveKit } from '../../src/game/heroes.js';
+import { PARRY_USES } from '../../src/game/style-knight.js';
 import { formOf } from '../../src/game/skill-tree.js';
 import { findWalkPath } from '../../src/movement-contracts.js';
 import { WORLD_DATA } from '../../src/world-data.js';
@@ -124,13 +125,14 @@ export async function follow(path) {
 // now, and which are ready.
 const animalsNow = () => [...document.querySelectorAll('[data-form]:not(.is-hidden)')].map((button) => {
   const word = button.querySelector('strong').textContent;
-  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: word === 'CHANGE' && !button.classList.contains('is-cooling') };
+  return { body: button.dataset.form, key: button.dataset.key, isNow: word === 'BACK' || word.endsWith('LEFT'), isReady: (word === 'CHANGE' || word.startsWith('USE')) && !button.classList.contains('is-cooling') };
 });
 
 // Fights everyone in the current room, stepping out of most marks on the floor.
 // Says what went wrong, or null.
 export async function fight(dodges) {
   const dodge = createDodger(dodges);
+  const duelist = createDuelist(dodges);
   // Nothing in a room moves while its gates are shut.
   const known = new Map();
   const walkable = (x, z) => {
@@ -140,7 +142,7 @@ export async function fight(dodges) {
   };
   const { hero } = view({ onlyHere: true });
   const kitAs = (animal) => resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id, animal });
-  let { abilities } = kitAs(null);
+  let { abilities, keys } = kitAs(null);
   let animal = null;
   let changedAt = -Infinity;
   for (let turns = 0; turns < 6000; turns += 1) {
@@ -156,9 +158,20 @@ export async function fight(dodges) {
     const health = state.playerHp / state.playerMaxHp;
     if (health < 0.5 && state.drafts > 0) document.querySelector('#draft-slot').click();
 
-    const away = dodge(state.position, state.threats, {
-      speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z),
-    });
+    // A Duelist parries, whatever else they are doing, and steps out of the rest.
+    const isParrier = abilities.interrupt.kind === 'parry';
+    const fightSoFar = {
+      ...state, player: { ...state.position, hp: state.playerHp, maxHp: state.playerMaxHp }, standing: here, effects: { reward: state.reward },
+    };
+    if (isParrier) {
+      if (duelist.isDue(fightSoFar)) press(keys.interrupt);
+      // F goes around, so this takes no more than two of them.
+      const { use } = duelist.pick(fightSoFar);
+      for (let turned = PARRY_USES.indexOf(state.picked); PARRY_USES[turned % PARRY_USES.length] !== use; turned += 1) press('f');
+    }
+
+    const options = { speed: WORLD_DATA.player.speed, canStand: ({ x, z }) => walkable(x, z) };
+    const away = isParrier ? stepClear(state.position, duelist.toLeave(fightSoFar), options) : dodge(state.position, state.threats, options);
     if (away) {
       steer(state.position, away);
       await frames(1);
@@ -169,15 +182,16 @@ export async function fight(dodges) {
       await frames(2);
       continue;
     }
-    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one.
+    // The ancient animal for a crowd or somebody big, while it lasts, and else the first one,
+    // so that the ancient one has more left for the next fight.
     const animals = animalsNow();
     const body = animals.find(({ isNow }) => isNow)?.body ?? null;
     if (body !== animal) {
       animal = body;
-      ({ abilities } = kitAs(animal));
+      ({ abilities, keys } = kitAs(animal));
     }
     const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
-    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => isNow || (isReady && (isWorthIt || !formOf(roster[hero.id], other).lasts)));
+    const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => (isNow || isReady) && (isWorthIt || !formOf(roster[hero.id], other).lasts));
     // It may have to wait for the end of a blow.
     if (best && !best.isNow && turns - changedAt > 15) {
       changedAt = turns;
@@ -193,11 +207,10 @@ export async function fight(dodges) {
     const ready = (slot) => state.ready.includes(slot);
     const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], distance);
     const next = [
-      ready('heal') && health < 0.6 && 'heal',
-      reaches('guard') && health < 0.85 && 'guard',
-      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
+      reaches('extra') && health < (abilities.extra.kind === 'heal' ? 0.65 : 0.85) && 'extra',
+      ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'skill4', !isParrier && 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
     ].find(Boolean);
-    if (next) press(String(SLOT_KEYS[next]).toLowerCase());
+    if (next) press(keys[next].toLowerCase());
     await frames(2);
   }
   return 'the fight did not end';

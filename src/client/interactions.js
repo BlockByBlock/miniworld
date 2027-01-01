@@ -25,7 +25,7 @@ import { rememberPlace, saveCheckpoint } from './checkpoint.js';
 import { talkToTownNpc } from './town-talk.js';
 import { clearSelectedTarget } from './targeting.js';
 import { updateProgression } from './progression.js';
-import { updateHealthUi } from './hud.js';
+import { sayBreaker, updateHealthUi } from './hud.js';
 import { findCard } from './gear.js';
 import { collectLootDrop, nearestLootDrop } from './loot.js';
 import {
@@ -90,7 +90,7 @@ function interactionHint(candidate) {
     case undefined:
       return leftoverHint();
     case 'loot':
-      return press(verdictOn(item, state, ITEM_DEFS) === 'ask'
+      return press(verdictOn(item, state, ITEM_DEFS) === 'ask' && state.gear[ITEM_DEFS[item.itemId].kind]
         ? `to wear ${ITEM_DEFS[item.itemId].name} instead`
         : `to pick up ${ITEM_DEFS[item.itemId].name}`);
     case 'chest':
@@ -113,7 +113,7 @@ function interactionHint(candidate) {
       const { sign } = item.corridor;
       const way = press(`to open the way to ${(ZONE_BY_ID.get(destinationId)?.label ?? 'the next chamber').toLowerCase()}`);
       return sign && livingIn(destinationId) > 0
-        ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sign.detail} Worth a skill point, and you may skip it.</span>`
+        ? `${way}<span class="interaction-warning">HARD FIGHT · ${sign.name}. ${sayBreaker(sign.detail)} Worth a skill point, and you may skip it.</span>`
         : way;
     }
   }
@@ -124,8 +124,8 @@ export function updateInteractionUi() {
   const hint = isRunActive() ? interactionHint(candidate) : null;
   interaction.classList.toggle('is-hidden', !hint);
   if (hint) setHtml(interaction, hint);
-  // Key E would swap the hero's relic for this one.
-  if (candidate?.kind === 'loot' && verdictOn(candidate.item, state, ITEM_DEFS) === 'ask') findCard.show(candidate.item, state.gear.relic);
+  // Key E would swap what the hero wears there for this one.
+  if (candidate?.kind === 'loot' && verdictOn(candidate.item, state, ITEM_DEFS) === 'ask') findCard.show(candidate.item, state.gear[ITEM_DEFS[candidate.item.itemId].kind]);
   else findCard.hide();
 }
 

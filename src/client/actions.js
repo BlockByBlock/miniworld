@@ -2,7 +2,7 @@
 import { playSfx } from '../audio.js';
 import { WHIRL_SECONDS } from '../effects/combat-show.js';
 import { setText, setVariable } from '../ui/dom.js';
-import { needsTarget, SLOT_KEYS } from '../game/heroes.js';
+import { canFill, needsTarget, SLOT_KEYS } from '../game/heroes.js';
 import { formOf, leastForUltimate, ULTIMATE_LEVEL } from '../game/skill-tree.js';
 import { formSlots, slotParts } from './page.js';
 import { MOVE_KEYS, PRACTICE_DISTANCE } from './world.js';
@@ -54,21 +54,24 @@ export function aimFor(slot) {
 
 // What a spell sounds like while it gathers strength.
 const CAST_SOUNDS = {
-  heal: 'heal', ward: 'ward', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', fastForward: 'pulse',
+  heal: 'heal', entangle: 'thorn', thornHedge: 'hedge', brambles: 'thorn', crushingRoots: 'hedge', healingGrove: 'heal', fireball: 'fire', iceSpear: 'frost', blizzard: 'frost', chainFrost: 'frost', arcaneBlast: 'pulse', rewind: 'pulse', tomorrow: 'pulse',
 };
 const EARLY_PRESS_SECONDS = 0.45;
 
 const steeredByHand = () => MOVE_KEYS.some((key) => keys.has(key));
 
-export function useAction(slot, target = aimFor(slot)) {
+export function useAction(slot, aimed = aimFor(slot)) {
+  // A Spell Breaker may be for somebody else, and the one who was clicked stays selected.
+  const target = combat.meantTarget(slot, aimed);
   if (!canPlay()) return;
   if (combat.halt(slot)) return;
   const ability = combat.abilityFor(slot);
   if (!ability) {
-    if (kit.form && slot === 'heal') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
-    else if (kit.form) setToast('An animal has everything on keys 1 and 2.', 1600);
-    else if (slot === 'guard' && kit.hero.forms) setToast('A Druid needs no key 4. The rest is on 1, 2, 3, and 5.', 1800);
-    else if (slot !== 'ultimate') setToast(`Nothing on key ${SLOT_KEYS[slot]} yet. Learn a skill for it with K.`, 1600);
+    if (kit.form && slot === 'extra') setToast('An animal cannot plant a grove. Plant it first, and it stays when you change.', 2200);
+    // An ultimate is unlocked in any body.
+    else if (kit.form && slot !== 'ultimate') setToast('An animal has everything on keys 1 and 2.', 1600);
+    else if (slot !== 'ultimate' && slot !== 'signature' && !canFill(kit.hero, slot)) return;
+    else if (slot !== 'ultimate') setToast(`Nothing on key ${kit.keys[slot]} yet. Learn a skill for it with K.`, 1600);
     else if (openNow.length > 0) showUnlock();
     else if (giantToCome()) {
       const { name } = giantToCome().ultimate;
@@ -81,7 +84,7 @@ export function useAction(slot, target = aimFor(slot)) {
   const inTown = state.mode === 'town';
   if (inTown) {
     if (state.teleporting) return;
-    if (slot === 'heal' || slot === 'guard' || slot === 'ultimate') {
+    if (slot === 'extra' || slot === 'ultimate') {
       setToast(slot === 'ultimate' ? `Save ${ability.name} for a real fight.` : `${ability.name} is available inside the crypt.`, 1200);
       return;
     }
@@ -90,7 +93,7 @@ export function useAction(slot, target = aimFor(slot)) {
       return;
     }
   }
-  if (target && target !== selectedTarget) selectTarget(target, { clicked: false });
+  if (aimed && aimed !== selectedTarget) selectTarget(aimed, { clicked: false });
   switch (combat.blockReason(slot, target)) {
     case 'locked':
       setToast(`Clear a room in a wing to earn ${ability.name}.`, 1500);
@@ -116,7 +119,13 @@ export function useAction(slot, target = aimFor(slot)) {
     case 'nobody-here':
       setToast(`Save ${ability.name} until there is somebody to use it on.`, 1400);
       return;
+    case 'no-tomorrow':
+      setToast(`There is no ${ability.name} while time stands still.`, 1400);
+      return;
     case 'under-way':
+      return;
+    case 'parrying':
+      setToast('You cannot strike while your sword is up.', 900);
       return;
     case 'rooted':
       setToast('You cannot leave this spot right now.', 1100);
@@ -131,6 +140,10 @@ export function useAction(slot, target = aimFor(slot)) {
       return;
     default:
   }
+  if (ability.kind === 'parry') {
+    raiseSword(slot, ability);
+    return;
+  }
   if (player.attackLock > 0 || player.attackCooldown > 0) {
     // Pressed a moment too early: use it when the hero has recovered.
     if (target) approach = { slot, target };
@@ -144,7 +157,7 @@ export function useAction(slot, target = aimFor(slot)) {
     player.face(target.root.position);
     if (!inTown) state.combatStarted = true;
   }
-  if (slot !== 'heal') {
+  if (!ability.healPct) {
     state.weaponReadyTimer = 4.5;
     player.setWeaponSheathed(false);
     if (['burst', 'ultimate', 'rampage'].includes(ability.kind)) state.combatStarted = true;
@@ -175,6 +188,26 @@ export function useAction(slot, target = aimFor(slot)) {
   if (!inTown) state.started = true;
 }
 
+// A parry waits for nothing: it goes up at once, and a blow of key 1 on its way never comes.
+// Anything else that has begun still goes off.
+function raiseSword(slot, ability) {
+  cancelApproach();
+  clearClickMove();
+  if (player.pendingAction === 'attack') Object.assign(player, { pendingAction: null, attackTarget: null, attackTimer: 0 });
+  if (!player.pendingAction) {
+    const foe = combat.pickTarget('attack', isTargetableEnemy(selectedTarget) ? selectedTarget : null);
+    if (foe) player.face(foe.root.position);
+    player.play([ability.clip], { once: true, force: true, speed: ability.clipSpeed });
+    player.attackLock = ability.recovery;
+    player.attackCooldown = 0;
+  }
+  state.weaponReadyTimer = 4.5;
+  player.setWeaponSheathed(false);
+  combat.begin(slot);
+  combat.release(slot, null);
+  if (state.mode === 'dungeon') state.started = true;
+}
+
 // Between two bodies, and pressed in the middle of a blow, it waits for the end of that.
 const FORM_PATIENCE_SECONDS = 1.2;
 let formAhead = null;
@@ -187,9 +220,7 @@ export function useForm(body) {
   }
   const block = combat.changeBlock(body);
   if (block === 'resting') {
-    const rest = combat.restOf(body);
-    const { name } = kit.hero.forms[body];
-    setToast(rest > 0 ? `The ${name} rests for ${rest === 1 ? 'one more fight' : `${rest} more fights`}.` : `The ${name} has given all it had in this fight.`, 1600);
+    setToast(`The ${kit.hero.forms[body].name} rests for ${Math.ceil(combat.restOf(body))} more seconds.`, 1600);
     return;
   }
   if (block === 'cooldown') {
@@ -199,14 +230,14 @@ export function useForm(body) {
   formAhead = { body, left: FORM_PATIENCE_SECONDS };
 }
 
-// What stands under the key of an animal. The ancient ones do not last.
+// What stands under the key of an animal. The ancient ones do not last, so it says how much is left.
 function formWords(body) {
   const form = formOf(kit.hero, body);
   if (!form) return '';
   const { ancientLeft, animal } = state.combat;
   const rest = combat.restOf(body);
-  if (rest > 0) return rest === 1 ? '1 FIGHT' : `${rest} FIGHTS`;
-  if (form.lasts && ancientLeft !== null) return `${Math.ceil(ancientLeft)}s LEFT`;
+  if (rest > 0) return `IN ${Math.ceil(rest)}s`;
+  if (form.lasts && ancientLeft !== null) return animal === body ? `${Math.ceil(ancientLeft)}s LEFT` : `USE ${Math.floor(ancientLeft)}s`;
   return animal === body ? 'BACK' : 'CHANGE';
 }
 

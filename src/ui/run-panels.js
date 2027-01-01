@@ -16,13 +16,15 @@ const deedsEarned = $('#deeds-earned');
 const deathRecap = $('#death-recap');
 const deathRecapList = $('#death-recap-list');
 
-export function showJournal(world) {
+// `say` puts a line about a fight in the words that are right for this hero. What gear does to
+// a key stays as it is written.
+export function showJournal(world, say = (line) => line) {
   const { heroes, guardians, gear, tips } = buildEncounterJournal(world);
   const groups = {
     Heroes: heroes.map(({ name, signature, color, detail }) => ({ title: name, meta: `Key ${SLOT_KEYS.signature} · ${signature}`, color, body: detail })),
-    Guardians: guardians.map(({ name, role, detail }) => ({ title: name, meta: role, body: detail })),
+    Guardians: guardians.map(({ name, role, detail }) => ({ title: name, meta: role, body: say(detail) })),
     'Gear & Drafts': gear.map(({ name, kind, rarity, color, description }) => ({ title: name, meta: `${rarity} ${kind}`, color, body: description })),
-    'Field Notes': tips.map((tip, index) => ({ title: `Tactic ${index + 1}`, meta: 'Crypt', body: tip })),
+    'Field Notes': tips.map((tip, index) => ({ title: `Tactic ${index + 1}`, meta: 'Crypt', body: say(tip) })),
   };
   journalContent.replaceChildren(...Object.entries(groups).flatMap(([group, entries]) => [
     element('h3', 'journal-group-title', group),
@@ -61,7 +63,8 @@ export function showSummary(cells) {
 
 const OUTCOMES = {
   hit: ({ amount, hpAfter }) => `-${amount} → ${hpAfter} HP`,
-  absorbed: ({ amount }) => `WARDED (${amount})`,
+  // By the shell of Old Barnacle.
+  absorbed: ({ amount }) => `SHELL (${amount})`,
   heal: ({ amount, hpAfter }) => `+${amount} → ${hpAfter} HP`,
   interrupt: () => 'INTERRUPTED',
   dodge: () => 'DODGED',

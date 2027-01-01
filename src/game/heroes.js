@@ -5,17 +5,20 @@
 // which skills are active, or how strong the hero has become.
 
 import {
-  effectsOf, eggOf, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
+  effectsOf, eggOf, findSkill, findUltimate, isAsleep, normalizeLearned, skillLevel, styleBranch, textOf, versionOf,
 } from './skill-tree.js';
 
-// In the order of the action bar: what every hero starts with, then what a run
-// gives them. The last four are empty until the hero learns a skill for them.
+// In the order of the action bar: what every hero starts with, the one thing more that
+// some do, and what a run gives them. What is learned is empty until then, and only the
+// Mage has more than three of those.
 export const ABILITY_SLOTS = Object.freeze([
-  'attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate',
+  'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate',
 ]);
-export const SLOT_KEYS = Object.freeze({
-  ...Object.fromEntries(ABILITY_SLOTS.map((slot, index) => [slot, String(index + 1)])), ultimate: 'R',
-});
+// What a hero learns for a key of its own. These have no key until then, see keysOf().
+export const LEARNED_SLOTS = Object.freeze(['skill1', 'skill2', 'skill3', 'skill4']);
+// The keys that are the same for every hero.
+export const SLOT_KEYS = Object.freeze({ attack: '1', interrupt: '2', signature: '3', ultimate: 'R' });
+const FIRST_FREE_KEY = 4;
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -45,6 +48,22 @@ export function normalizeHeroChoice(heroes, { heroId, learned, ultimateId } = {}
 // The key a skill puts a new ability on, or null for one that changes others.
 export const newSlotOf = ({ levels }) => ABILITY_SLOTS.find((slot) => levels[0].abilities?.[slot]?.kind) ?? null;
 
+// The key of every slot. The one thing more that some heroes start with comes right after
+// what everybody has. Whatever was learned first is on the first key after that, and what
+// nobody has learned yet follows.
+export function keysOf(hero, learned) {
+  const taught = learned.map((entry) => findSkill(hero, entry)).map((skill) => skill && !isAsleep(hero, learned, skill) && newSlotOf(skill));
+  const inTurn = [...new Set([...taught.filter((slot) => LEARNED_SLOTS.includes(slot)), ...LEARNED_SLOTS])];
+  const free = [...hero.abilities.extra ? ['extra'] : [], ...inTurn];
+  return { ...SLOT_KEYS, ...Object.fromEntries(free.map((slot, index) => [slot, String(FIRST_FREE_KEY + index)])) };
+}
+
+// Whether this hero can ever learn something for it.
+export const canFill = (hero, slot) => hero.tree.some(({ skills }) => skills.some((skill) => newSlotOf(skill) === slot));
+
+// The learned slots from the first free key to the last.
+export const learnedInTurn = (keys) => [...LEARNED_SLOTS].sort((first, second) => keys[first] - keys[second]);
+
 // How much stronger a hero of this level is than one who has just set out.
 export function growthAt({ growth }, level) {
   return { vitality: 1 + growth.vitality * (level - 1), damage: 1 + growth.damage * (level - 1) };
@@ -69,8 +88,8 @@ export function fillText(text, source) {
     const holder = keys.slice(0, -1).reduce((part, key) => part?.[key], source);
     let value = holder?.[keys.at(-1)];
     if (typeof value !== 'number') return blank;
-    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (perSecond) value /= holder.every;
+    if (words) return words.slice(1).split('|')[value - 1] ?? blank;
     if (percent) value = (percent === '-%' ? 1 - value : value) * 100;
     else if (['damage', 'wardenDamage'].includes(keys.at(-1))) return String(Math.round(value));
     const places = value < 1 ? 100 : 10;
@@ -82,15 +101,11 @@ const flatten = ({
   abilities = {}, passives = {}, companionStats = {}, style = {},
 }) => ({ ...abilities, ...passives, ...companionStats, ...style });
 
-function startingAbilities(heroes, hero) {
-  return { heal: heroes.heal, ...hero.abilities };
-}
-
 // What a skill does at one of its levels, for a hero of this strength, on top of
 // what every hero of this kind starts with.
 const sheetOf = (heroes, hero, skill, { level, version = null, heroLevel = 1 }) => grow(
   effectsOf(skill, level, version).reduce(merge, {
-    abilities: startingAbilities(heroes, hero), style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
+    abilities: hero.abilities, style: hero.tree.find(({ skills }) => skills.includes(skill)).style,
   }), growthAt(heroes, heroLevel).damage,
 );
 
@@ -111,8 +126,8 @@ export const styleText = (heroes, { style }, heroLevel) => fillText(style.text, 
 // What an animal can do without a key, in words.
 export const traitText = ({ text, passives }) => fillText(text, passives);
 
-// The perfect blow, turning back time, and the big bolt.
-const LOANED = ['perfect', 'rewind', 'pierce'];
+// The perfect blow and the big bolt.
+const LOANED = ['perfect', 'pierce'];
 
 // Key 1 as a chain of different moves, each a whole ability of its own. They come in
 // the order of `at`, so a skill can put a new one between two others.
@@ -146,9 +161,9 @@ export function resolveKit(heroes, choice) {
       return { skill, slot: newSlotOf(skill), effects: effectsOf(skill, reached, version), text: textOf(skill, reached, version) };
     });
   // A new ability takes the place of whatever was on its key, before any other
-  // skill changes it.
-  const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : startingAbilities(heroes, hero);
-  for (const { slot, effects: [first] } of known) if (slot && !form) abilities[slot] = first.abilities[slot];
+  // skill changes it. One that sleeps leaves the key empty.
+  const abilities = form ? { attack: barePaws(branch.style), ...form.abilities } : { ...hero.abilities };
+  for (const { skill, slot, effects: [first] } of known) if (slot && !form && !isAsleep(hero, learned, skill)) abilities[slot] = first.abilities[slot];
   // The same one in every body.
   const great = form && form === side.great ? side.ultimate : ultimateId && findUltimate(hero, ultimateId);
   if (great) abilities.ultimate = great;
@@ -160,22 +175,31 @@ export function resolveKit(heroes, choice) {
     if (isAsleep(hero, learned, skill)) continue;
     // Each level says only what it changes about the one before.
     for (const { companions = [], style, ...changes } of effects) {
+      beasts.push(...companions);
       // An animal has its own keys, and still remembers everything that needs none.
       if (form) {
-        sheet = merge(sheet, { passives: changes.passives ?? {} });
+        const { passives = {}, companionStats = {} } = changes;
+        sheet = merge(sheet, { passives, companionStats });
         continue;
       }
-      beasts.push(...companions);
       sheet = merge(sheet, style && branch.skills.includes(skill) ? { ...changes, style } : changes);
     }
   }
   sheet = grow(sheet, growth.damage);
-  const words = flatten(sheet);
+  const { style } = sheet;
+  // How cold works is the same for every Mage, whatever way they fight in.
+  const coldBar = style.coldBar ?? hero.tree.find((entry) => entry.style.coldBar)?.style.coldBar ?? null;
+  const words = { ...flatten(sheet), coldBar };
+  // A way to fight can have something else on key 2. What was there is lent to key 1, see below.
+  const { interrupt: bash } = sheet.abilities;
+  const instead = form ? null : style.instead;
+  if (instead) sheet.abilities = { ...sheet.abilities, ...structuredClone(instead) };
+  // The same key, under a name that goes with this way to fight.
+  if (!form) for (const [slot, name] of Object.entries(style.keys ?? {})) Object.assign(sheet.abilities[slot], name);
   for (const [slot, ability] of Object.entries(sheet.abilities)) {
     const taught = known.find((entry) => entry.slot === slot);
     ability.description = taught ? fillText(taught.text, words) : fillText(ability.description ?? '', ability);
   }
-  const { style } = sheet;
   const plain = sheet.abilities.attack;
   const chain = chainOf(plain, style.moves);
   sheet.abilities.attack = {
@@ -189,9 +213,22 @@ export function resolveKit(heroes, choice) {
       if (moves[id]) loaned[id] = chain.find((move) => move.id === id) ?? chainOf(plain, { [id]: grow(moves[id], growth.damage) })[0];
     }
   }
+  // What a good parry can be used for besides a perfect blow: what was on key 2, without what
+  // it does to spells, and one that only does that. Both are as quick as any other blow of key 1.
+  if (instead) {
+    const { interrupts, ...slam } = bash;
+    for (const [id, move] of Object.entries({ shieldSlam: { ...slam, ...style.reward.shieldSlam }, spellBreaker: style.reward.spellBreaker })) {
+      loaned[id] = { ...move, description: fillText(move.description, move), cooldown: plain.cooldown, id };
+    }
+  }
   // On top of somebody, key 1 is another one for a while.
   const { shred } = Object.values(sheet.abilities).find((ability) => ability.shred) ?? {};
   if (shred) loaned.shred = { ...plain, ...shred, id: 'shred' };
+  // Nobody presses a key to go mad.
+  if (style.madness) loaned.madness = { ...plain, ...style.madness, id: 'madness' };
+  // A giant does nothing but slam.
+  const { slams } = sheet.abilities.skill2 ?? {};
+  if (slams) loaned.giantSlam = { ...plain, ...slams, id: 'giantSlam' };
   // And against a boss, too.
   const { primalChallenge } = sheet.passives;
   if (primalChallenge) {
@@ -201,13 +238,20 @@ export function resolveKit(heroes, choice) {
       ...tail, name, icon, color, sound, id: 'challenge', damage: tail.damage * times, wardenDamage: tail.wardenDamage * times,
     };
   }
+  // How every animal strikes, for a human who stays a little wild after being one.
+  const { stillWild } = sheet.passives;
+  const remains = {};
+  for (const side of stillWild && !form ? hero.tree : []) {
+    for (const { body, style: own } of bodiesOf(side)) [remains[body]] = chainOf(plain, (own ?? side.style).moves);
+  }
   const companions = Object.fromEntries(beasts.map((kind) => {
     // A new blow of its own has grown already. What it was born with has not.
     const stats = sheet.companionStats[kind] ?? {};
     const { maxHpPct = 0, damagePct = 0, ...body } = merge(grow(heroes.companions[kind], growth.damage), stats);
     body.maxHp *= (1 + maxHpPct) * growth.vitality;
     for (const field of ['damage', 'wardenDamage']) if (body[field]) body[field] *= 1 + damagePct;
-    return [kind, body];
+    // Some have another body for whoever fights in one way, and stay what they are.
+    return [kind, Object.assign(body, style.becomes?.[kind])];
   }));
   // What grows in the egg helps in every body, a little more with each point.
   const raised = eggOf(hero, learned);
@@ -227,10 +271,13 @@ export function resolveKit(heroes, choice) {
     level,
     egg,
     abilities: sheet.abilities,
+    keys: keysOf(hero, learned),
     // What key 1 does in turn, and what else comes with the way this hero fights.
     chain,
     style,
+    coldBar,
     loaned,
+    remains,
     passives: sheet.passives,
     maxHp: vitalityWith(form?.maxHpPct ?? 0),
     // What is left of the hero under an animal, which has a health of its own.
@@ -242,7 +289,7 @@ export function resolveKit(heroes, choice) {
   };
 }
 
-// Key 5 is earned by clearing the first guarded room after the lesson at the bell.
+// Key 3 is earned by clearing the first guarded room after the lesson at the bell.
 export function hasClearedRoom(enemies) {
   return enemies.some((enemy) => enemy.dead && !enemy.calledBy && !enemy.teaches
     && !enemies.some((other) => !other.dead && !other.calledBy && other.roomId === enemy.roomId));
@@ -250,8 +297,8 @@ export function hasClearedRoom(enemies) {
 
 const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'madness', 'axeStorm', 'boulder',
-  'perfect', 'charge', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind',
-  'howl', 'stampede', 'sharkBite', 'bigBolt', 'rain', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
+  'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow',
+  'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
 ]);
 
 export function needsTarget(ability) {

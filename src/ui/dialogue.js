@@ -11,9 +11,11 @@ const PORTRAITS = {
 // `canTalk()` says whether anybody is there to talk to.
 export function createDialogue({ card, name, copy, actions: buttons, portrait, chart: sheet, showPicture, canTalk }) {
   let timeout;
+  let shown = null;
 
   function hide() {
     window.clearTimeout(timeout);
+    shown = null;
     card.classList.add('is-hidden');
   }
 
@@ -42,6 +44,7 @@ export function createDialogue({ card, name, copy, actions: buttons, portrait, c
     sheet.classList.toggle('is-hidden', !picture);
     card.classList.toggle('has-chart', Boolean(picture));
     name.textContent = npcName;
+    shown = words;
     copy.textContent = words;
     buttons.replaceChildren(...actions.map(buttonFor));
     buttons.classList.toggle('is-hidden', actions.length === 0);
@@ -50,5 +53,6 @@ export function createDialogue({ card, name, copy, actions: buttons, portrait, c
     timeout = window.setTimeout(hide, duration);
   }
 
-  return { show, hide };
+  // `words()` is what the card says right now, or null.
+  return { show, hide, words: () => shown };
 }

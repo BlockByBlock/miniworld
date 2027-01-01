@@ -1,17 +1,17 @@
 // What an ability leaves on the hero and in the room while it lasts.
 import * as THREE from 'three';
-import { wearIron } from '../bodies/character-fx.js';
+import { chargeShield, wearIron } from '../bodies/character-fx.js';
 import { WHIRL_SECONDS } from '../effects/combat-show.js';
 import { growToward } from '../bodies/companion-bodies.js';
 import { createSpellFlight } from '../effects/spell-flight.js';
 import { ITEM_DEFS, ZONE_BY_ID } from './world.js';
 import { companionActors, enemies, kit, lootDrops, settings, state, visibleZoneIds } from './session.js';
-import { combatFxRoot, dungeonLights } from './stage.js';
+import { camera, combatFxRoot, dungeonLights } from './stage.js';
 import { isRunActive } from './playing.js';
 import { player } from './hero.js';
 import {
   berserkerProps, bladeTrail, frostCages, ghostPack, huntProps, knightProps, mageProps, moodLighting, projectilePool,
-  seaProps, spellShow, townDummy, ultimateShow, wardDome,
+  seaProps, snowDome, spellShow, townDummy, ultimateShow,
 } from './building.js';
 import { isDisguised } from './overhead.js';
 import { combat } from './combat-effects.js';
@@ -45,11 +45,6 @@ function foesShown() {
 const LASTING_EFFECT_SECONDS = 0.05;
 let lastingEffectTimer = 0;
 
-// An ultimate can make a giant of anybody, and some grow with every kill.
-// Small for a moment, whenever a Druid is only a sprout.
-const SPROUT_SIZE = 0.3;
-const sizeOfHero = () => combat.size() * (state.combat.sprout ? SPROUT_SIZE : 1);
-
 // Effects that last as long as a buff or a status, topped up 20 times a second.
 
 function updateLastingEffects(delta) {
@@ -61,18 +56,17 @@ function updateLastingEffects(delta) {
   if (effect.frenzy > 0) spellShow.raging(position);
   if (effect.lifesteal > 0) spellShow.thirsting(position);
   if (effect.safe > 0) spellShow.untouched(position);
+  if (effect.swordUp > 0) spellShow.swordIsUp(position, player.root.rotation.y, effect.turned);
   if (effect.mad) spellShow.mad(position);
-  if (effect.charges > 0) spellShow.electrified(position, effect.charges);
-  if (effect.shell > 0) spellShow.freezing(position);
-  if (effect.forward > 0) spellShow.racing(position);
   if (effect.plates) spellShow.regrowing(position);
+  if (effect.wildTimer > 0) spellShow.stillWild(position);
   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
     else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
-    if (companion.definition.tint) spellShow.iceCold(root.position);
+    if (companion.definition.grows) spellShow.treeStands(root.position);
   }
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
@@ -82,14 +76,17 @@ function updateLastingEffects(delta) {
   for (const enemy of foesShown()) {
     if (enemy.dead || !enemy.root.visible) continue;
     if (whiteHot && enemy.flames >= whiteHot.at) spellShow.glowed(enemy.root.position);
-    if (enemy.frostbitten) spellShow.frostbitten(enemy.root.position);
+    if (enemy.cold > 0 && !(enemy.frozenTimer > 0)) spellShow.chilled(enemy.root.position, enemy.cold);
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
+    if (enemy.awake && kit.style.shield && combat.paceOf(enemy) < 0.95) spellShow.pressed(enemy.root.position, position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.rootTimer > 0 && !kit.hero.forms) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
     else if (enemy.exposeTimer > 0) spellShow.exposed(enemy.root.position);
     if (enemy.frozenTimer > 0) spellShow.freezing(enemy.root.position);
+    if (enemy.id === effect.aimId && effect.aim > 0) spellShow.weakSpot(enemy.root.position, enemy.height, combat.aimShare(), state.elapsed, camera.position);
+    if (enemy.angryTimer > 0) spellShow.angry(enemy.root.position, enemy.height);
     if (enemy.slowTimer > 0) spellShow.slowed(enemy.root.position);
     if (enemy.stunTimer > 0) spellShow.dazed(enemy.root.position, enemy.height, state.elapsed);
     if (enemy.pendingEnemyAttack?.kind === 'cast') spellShow.casting(enemy.root.position, enemy.pendingEnemyAttack.color);
@@ -176,9 +173,11 @@ export function stopHeroAction() {
   berserkerProps.clear();
   knightProps.clear();
   mageProps.clear();
+  snowDome.clear();
   huntProps.clear();
   seaProps.clear();
   wearIron(player, false);
+  chargeShield(player, 0, 0);
   player.glide = null;
   stopWhirl();
   endHop();
@@ -201,22 +200,23 @@ export function updateAbilityVisuals(delta) {
   updateHop(delta);
   ghostPack.update(delta, spellShow.haunted);
   ultimateShow.update(delta, state.combat.ultimate?.middle);
-  growToward(player.root, sizeOfHero(), delta);
-  berserkerProps.setStones(state.combat.stones);
-  berserkerProps.update(delta, player.root.position);
-  knightProps.update(delta, player.root, combat.lightLeft(), combat.guards());
+  // An ultimate can make a giant of anybody, and some grow with every kill.
+  growToward(player.root, combat.size(), delta);
+  berserkerProps.update(delta, player.root.position, state.combat.stones);
+  knightProps.update(delta, player.root);
+  chargeShield(player, combat.filledShield(), state.elapsed);
   mageProps.update(delta, player.root, foesShown(), {
-    spirits: kit.passives.spirit?.count ?? 0, companions: state.companions, isFrozen: state.combat.shell > 0, isRacing: state.combat.forward > 0,
+    spirits: kit.passives.spirit?.count ?? 0, isAhead: state.combat.ahead !== null,
   });
+  snowDome.update(delta, state.combat.dome, player.root.position);
   huntProps.update(delta, player.root, {
     isBowUp: state.combat.bow > 0,
   });
   seaProps.update(delta, player.root, {
-    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null,
+    guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null, friends: companionActors,
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
   bladeTrail.update(delta, player.handWeapon, player.root.position);
-  wardDome.update(delta, state.playerBuffTimer, player.root.position);
   updateLastingEffects(delta);
 }

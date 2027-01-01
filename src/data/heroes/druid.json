@@ -2,7 +2,7 @@
   "name": "Druid",
   "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
   "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
-  "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 2, "recoverPct": 0.5 },
+  "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 90, "recoverPct": 0.5 },
   "forms": {
     "wolf": {
       "name": "Wolf", "assetKey": "wolf", "height": 1.5,
@@ -65,11 +65,11 @@
       "stun": { "seconds": 1, "warden": 0.3 }, "pin": { "seconds": 3.5, "warden": 1 }, "windup": 0.36,
       "recovery": 0.6, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "roots"
     },
-    "heal": {
+    "extra": {
       "name": "Healing Grove", "short": "Grove", "kind": "zone", "icon": "healingGrove", "color": "#ffd27a",
       "at": "hero",
-      "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
-      "damage": 5, "wardenDamage": 4, "healPct": 0.035, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
+      "description": "A small grove grows where you stand and stays for {seconds} seconds. Inside it you get back {healPct/s%} of your vitality each second, and every enemy is slowed and takes {damage/s} damage. Plant it before you turn into an animal: it stays, and an animal gets no more of it than a human would.",
+      "damage": 5, "wardenDamage": 4, "healPct": 0.027, "slowSeconds": 0.8, "radius": 4.2, "seconds": 7,
       "every": 0.5, "cooldown": 16, "range": 0, "windup": 0.24, "recovery": 0.45, "clip": "Spellcast_Raise",
       "clipSpeed": 2.4, "sound": "grove"
     },
@@ -105,10 +105,10 @@
   },
   "tree": [
     {
-      "name": "Nature",
+      "name": "Nature", "challenge": "normal",
       "style": {
         "name": "Nature",
-        "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
+        "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality. Best together with an animal.",
         "moves": {
           "thorn1": {
             "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
@@ -186,22 +186,22 @@
           ]
         },
         {
-          "id": "thick_skinned", "name": "Thick-skinned", "icon": "thickSkinned", "row": 0,
-          "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+          "id": "still_wild", "name": "Still Wild", "icon": "stillWild", "row": 0,
+          "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
           "levels": [
-            { "passives": { "thickSkinned": { "armorPct": 0.15, "seconds": 4 } } },
-            { "passives": { "thickSkinned": { "armorPct": 0.25, "seconds": 5 } } }
+            { "passives": { "stillWild": { "pct": 0.15, "seconds": 4, "strike": { "damage": 5, "wardenDamage": 3 } } } },
+            { "passives": { "stillWild": { "pct": 0.25, "seconds": 5, "strike": { "damage": 7, "wardenDamage": 5 } } } }
           ],
           "versions": [
             {
-              "id": "second_hide", "name": "Second Hide",
-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.3, "seconds": 12 } } }]
+              "id": "tooth_and_claw", "name": "Tooth and Claw",
+              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
+              "levels": [{ "passives": { "stillWild": { "strike": { "damage": 14, "wardenDamage": 9 } } } }]
             },
             {
-              "id": "hard_as_horn", "name": "Hard as Horn",
-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.45 } } }]
+              "id": "running_wild", "name": "Running Wild",
+              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage, and hit everyone within {stillWild.radius} metres of your enemy.",
+              "levels": [{ "passives": { "stillWild": { "seconds": 6, "radius": 3 } } }]
             }
           ]
         },
@@ -247,21 +247,21 @@
         },
         {
           "id": "in_bloom", "name": "In Bloom", "icon": "inBloom", "row": 1,
-          "text": "Your Healing Grove reaches {heal.radius} metres, and gives you back {heal.healPct/s%} of your vitality each second.",
+          "text": "Your Healing Grove reaches {extra.radius} metres, and gives you back {extra.healPct/s%} of your vitality each second.",
           "levels": [
-            { "abilities": { "heal": { "radius": 5.2, "healPct": 0.044 } } },
-            { "abilities": { "heal": { "radius": 6, "healPct": 0.053 } } }
+            { "abilities": { "extra": { "radius": 5.2, "healPct": 0.044 } } },
+            { "abilities": { "extra": { "radius": 6, "healPct": 0.053 } } }
           ],
           "versions": [
             {
               "id": "great_garden", "name": "The Great Garden",
-              "text": "Your Healing Grove reaches {heal.radius} metres, stays for {heal.seconds} seconds, and gives you back {heal.healPct/s%} of your vitality each second.",
-              "levels": [{ "abilities": { "heal": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
+              "text": "Your Healing Grove reaches {extra.radius} metres, stays for {extra.seconds} seconds, and gives you back {extra.healPct/s%} of your vitality each second.",
+              "levels": [{ "abilities": { "extra": { "radius": 8, "seconds": 10, "healPct": 0.06 } } }]
             },
             {
               "id": "walking_garden", "name": "Walking Garden",
-              "text": "Your Healing Grove reaches {heal.radius} metres, moves along with you, and gives you back {heal.healPct/s%} of your vitality each second.",
-              "levels": [{ "abilities": { "heal": { "follow": "hero", "healPct": 0.057 } } }]
+              "text": "Your Healing Grove reaches {extra.radius} metres, moves along with you, and gives you back {extra.healPct/s%} of your vitality each second.",
+              "levels": [{ "abilities": { "extra": { "follow": "hero", "healPct": 0.057 } } }]
             }
           ]
         },
@@ -286,28 +286,38 @@
           ]
         },
         {
-          "id": "evergreen", "name": "Evergreen", "icon": "evergreen", "row": 2,
-          "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
+          "id": "old_tree", "name": "Old Tree", "icon": "oldTree", "row": 2,
+          "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds. It can happen once in {treeHelp.wait} seconds.",
           "levels": [
-            { "passives": { "evergreen": { "seconds": 2, "healPct": 0.25 } } },
-            { "passives": { "evergreen": { "healPct": 0.4 } } }
+            {
+              "companions": ["oldTree"],
+              "passives": {
+                "treeHelp": {
+                  "kind": "oldTree", "below": 0.3, "seconds": 8, "wait": 60, "radius": 5,
+                  "pin": { "seconds": 2, "warden": 0.6 }
+                }
+              }
+            },
+            {
+              "companionStats": { "oldTree": { "maxHpPct": 0.5 } },
+              "passives": { "treeHelp": { "seconds": 10, "wait": 45, "radius": 6, "pin": { "seconds": 2.5, "warden": 0.8 } } }
+            }
           ],
           "versions": [
             {
-              "id": "old_growth", "name": "Old Growth",
-              "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality.",
-              "levels": [{ "passives": { "evergreen": { "healPct": 0.8 } } }]
+              "id": "deep_roots", "name": "Deep Roots",
+              "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds, again and again, every {treeHelp.every} seconds. It can happen once in {treeHelp.wait} seconds.",
+              "levels": [{ "passives": { "treeHelp": { "radius": 8, "every": 3.5 } } }]
             },
             {
-              "id": "spring_storm", "name": "Spring Storm",
-              "text": "Once in every fight, a deadly blow turns you into a sprout that nothing can hurt. After {evergreen.seconds} seconds you have grown back, with {evergreen.healPct%} of your vitality, and brambles burst out around you for {evergreen.burst.damage} damage and hold everyone there.",
+              "id": "timber", "name": "Timber",
+              "text": "When you fall below {treeHelp.below%} of your vitality, an old tree grows beside you for {treeHelp.seconds} seconds. Enemies near it, even bosses, attack it instead of you, and its roots hold everyone within {treeHelp.radius} metres for {treeHelp.pin.seconds} seconds. When it is felled or its time is up, it crashes down on everyone within {treeHelp.crash.radius} metres for {treeHelp.crash.damage} damage and stuns them for {treeHelp.crash.stun.seconds} seconds. It can happen once in {treeHelp.wait} seconds.",
               "levels": [
                 {
                   "passives": {
-                    "evergreen": {
-                      "healPct": 0.5,
-                      "burst": {
-                        "damage": 117, "wardenDamage": 78, "radius": 8, "pin": { "seconds": 2.5, "warden": 0.8 }
+                    "treeHelp": {
+                      "crash": {
+                        "damage": 150, "wardenDamage": 100, "radius": 7, "stun": { "seconds": 2, "warden": 0.5 }
                       }
                     }
                   }
@@ -319,7 +329,7 @@
       ]
     },
     {
-      "name": "Predator",
+      "name": "Predator", "challenge": "easy",
       "great": {
         "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
         "style": {
@@ -366,7 +376,7 @@
       },
       "forms": [
         {
-          "body": "wolf", "key": "6", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
+          "body": "wolf", "key": "5", "cost": 1, "speedPct": 0.3, "maxHpPct": 1, "damagePct": 0.61,
           "abilities": {
             "interrupt": {
               "name": "Shredding Fangs", "short": "Fangs", "kind": "melee", "icon": "fangs", "color": "#ff7a5a",
@@ -395,8 +405,8 @@
           ]
         },
         {
-          "body": "raptor", "key": "8", "cost": 16, "egg": { "damagePct": 0.01 },
-          "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
+          "body": "raptor", "key": "7", "cost": 16, "egg": { "damagePct": 0.01 },
+          "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.4, "maxHpPct": 1.5, "damagePct": 2.45,
           "style": {
             "name": "Raptor",
             "text": "Claw, claw, Tail Swipe. A claw hits everyone in front of you for {moves.claw1.damage} damage. Your tail hits everyone around you for {moves.tail.damage}, and stuns them for {moves.tail.stun.seconds} seconds.",
@@ -488,7 +498,7 @@
       "skills": []
     },
     {
-      "name": "Guardian",
+      "name": "Guardian", "challenge": "easy",
       "great": {
         "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
         "style": {
@@ -548,7 +558,7 @@
       },
       "forms": [
         {
-          "body": "bull", "key": "7", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
+          "body": "bull", "key": "6", "cost": 1, "speedPct": 0.2, "maxHpPct": 1.25, "damagePct": 1.3,
           "abilities": {
             "interrupt": {
               "name": "Horn Charge", "short": "Charge", "kind": "ram", "icon": "hornCharge", "color": "#ffb070",
@@ -578,25 +588,25 @@
           ]
         },
         {
-          "body": "triceratops", "key": "8", "cost": 16, "egg": { "armorPct": 0.01 },
-          "lasts": { "seconds": 40, "rest": 1 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
+          "body": "triceratops", "key": "7", "cost": 16, "egg": { "armorPct": 0.01 },
+          "lasts": { "seconds": 40, "refill": 240, "again": 60 }, "speedPct": 0.15, "maxHpPct": 2.25, "damagePct": 2.33,
           "style": {
             "name": "Triceratops",
-            "text": "Tri-Horn, Tri-Horn, Horn Slam. Tri-Horn hits everyone in front of you for {moves.horns1.damage} damage. Horn Slam breaks the ground open in a long line. Everyone on it takes {moves.slam.damage}, is stunned for {moves.slam.stun.seconds} seconds, and stops casting.",
+            "text": "Tri-Horn, Tri-Horn, Horn Slam. Tri-Horn hits everyone in front of you for {moves.horns1.damage} damage. Horn Slam breaks the ground open in a long line. Everyone on it takes {moves.slam.damage}, is stunned for {moves.slam.stun.seconds} seconds, and stops casting. Champions and bosses take {moves.horns1.wardenDamage} and {moves.slam.wardenDamage} instead.",
             "moves": {
               "horns1": {
                 "at": 1, "name": "Tri-Horn", "kind": "melee", "icon": "threeHorns", "color": "#f0d8a0",
                 "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack",
-                "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 26
+                "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 75
               },
               "horns2": {
                 "at": 2, "name": "Tri-Horn", "kind": "melee", "icon": "threeHorns", "color": "#f0d8a0",
                 "cooldown": 0.55, "range": 3.8, "windup": 0.2, "recovery": 0.48, "clip": "attack",
-                "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 26
+                "clipSpeed": 1.3, "sound": "three-horns", "arcDegrees": 130, "damage": 37, "wardenDamage": 75
               },
               "slam": {
                 "at": 3, "name": "Horn Slam", "short": "Slam", "kind": "crack", "icon": "hornSlam",
-                "color": "#ffc890", "damage": 50, "wardenDamage": 35, "length": 12, "width": 3.4,
+                "color": "#ffc890", "damage": 50, "wardenDamage": 110, "length": 12, "width": 3.4,
                 "interrupts": true, "stun": { "seconds": 0.6, "warden": 0.1 }, "cooldown": 0.75, "range": 8,
                 "windup": 0.26, "recovery": 0.58, "clip": "attack", "clipSpeed": 1.1, "sound": "horn-slam"
               }
@@ -605,8 +615,8 @@
           "abilities": {
             "interrupt": {
               "name": "Stampede", "kind": "rampage", "icon": "rampage", "color": "#ffb070",
-              "description": "For {seconds} seconds you run and run, and steer left and right as you go. Whoever you run into is thrown into the air for {damage} damage, stunned for {stun.seconds} seconds, and stops casting. Turn around and hit them again. The same key ends it early.",
-              "damage": 60, "wardenDamage": 42, "seconds": 4, "speed": 10, "turnDegrees": 170, "radius": 2.8,
+              "description": "For {seconds} seconds you run and run, and steer left and right as you go. Whoever you run into is thrown into the air for {damage} damage, stunned for {stun.seconds} seconds, and stops casting. Champions and bosses are too heavy to throw, but take {wardenDamage} damage. Turn around and hit them again. The same key ends it early.",
+              "damage": 60, "wardenDamage": 150, "seconds": 4, "speed": 14, "turnDegrees": 170, "radius": 2.8,
               "every": 1, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.2 }, "cooldown": 12,
               "range": 0, "windup": 0.24, "recovery": 0.3, "clip": "leap", "clipSpeed": 1.3,
               "sound": "horn-rush"

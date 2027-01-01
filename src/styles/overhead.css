@@ -64,6 +64,31 @@
   background: linear-gradient(90deg, #5b9ce8, #c4e2ff);
 }
 
+/* How cold somebody is, right under their health. It glows while they are frozen, and then
+   it says how much of the ice is left. */
+.enemy-nameplate-cold {
+  height: 4px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(60, 120, 190, 0.35);
+}
+
+.enemy-nameplate-cold span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #2f7fd6, #63c6ff);
+}
+
+.enemy-nameplate-cold.is-frozen {
+  box-shadow: 0 0 8px #aee8ff;
+}
+
+.enemy-nameplate-cold.is-frozen span {
+  background: #eafaff;
+}
+
 .boss-bar {
   position: fixed;
   top: 132px;
@@ -145,6 +170,31 @@
   bottom: 0;
   width: 2px;
   background: rgba(255, 236, 200, 0.75);
+}
+
+/* The cold bar of a boss. Nobody needs the empty one. */
+.boss-cold {
+  height: 6px;
+  margin: 3px 1px 0;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(60, 120, 190, 0.3);
+}
+
+.boss-cold span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, #2f7fd6, #63c6ff);
+}
+
+.boss-bar.is-frozen .boss-cold {
+  box-shadow: 0 0 12px #aee8ff;
+}
+
+.boss-bar.is-frozen .boss-cold span {
+  background: #eafaff;
 }
 
 .boss-bar small {

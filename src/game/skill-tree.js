@@ -87,8 +87,7 @@ export function experienceFrom(enemies, { enemyProfiles, difficulties, difficult
 }
 
 // `levels` lists the experience each new level needs. Every level is worth a few
-// points. Every fallen champion is worth one more, and so is whoever teaches what the
-// points are for.
+// points. Every fallen champion is worth one more, and so is every lesson at the bell.
 export function progressFrom({ levels, pointsPerLevel }, experience, { champions = 0, lessons = 0 } = {}) {
   const gained = levels.filter((needed) => experience >= needed).length;
   const from = levels[gained - 1] ?? 0;
@@ -105,6 +104,14 @@ export function progressFrom({ levels, pointsPerLevel }, experience, { champions
   };
 }
 
+// How many lessons at the bell are over. Each is a wave of those who teach, and takes all
+// of them.
+export function lessonsIn(enemies, profiles) {
+  const waves = new Map();
+  for (const { profileKey, wave = 1, dead } of enemies) if (profiles[profileKey].teaches) waves.set(wave, (waves.get(wave) ?? true) && dead);
+  return [...waves.values()].filter(Boolean).length;
+}
+
 // Everything a run has taught so far.
 export function progressOf(enemies, world, difficulty) {
   return progressFrom(
@@ -112,7 +119,7 @@ export function progressOf(enemies, world, difficulty) {
     experienceFrom(enemies, { ...world, difficulty }),
     {
       champions: enemies.filter(({ dead, champion }) => dead && champion).length,
-      lessons: enemies.filter(({ dead, profileKey }) => dead && world.enemyProfiles[profileKey].teaches).length,
+      lessons: lessonsIn(enemies, world.enemyProfiles),
     },
   );
 }

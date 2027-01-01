@@ -80,15 +80,17 @@ function createHealthNameplate({ name, type }) {
   const healthFill = element('span');
   const shieldFill = element('span');
   const shield = element('div', 'enemy-nameplate-shield is-hidden', null, shieldFill);
+  const coldFill = element('span');
+  const cold = element('div', 'enemy-nameplate-cold is-hidden', null, coldFill);
   const castLabel = element('span', 'enemy-cast-label');
   const castFill = element('span');
   const cast = element('div', 'enemy-cast is-hidden', null, castLabel, element('div', 'enemy-cast-track', null, castFill));
   const plate = element(
     'div', `enemy-nameplate is-hidden${type === 'companion' ? ' is-companion' : ''}`, null,
-    element('span', 'enemy-nameplate-name', name), shield, element('div', 'enemy-nameplate-track', null, healthFill), cast,
+    element('span', 'enemy-nameplate-name', name), shield, element('div', 'enemy-nameplate-track', null, healthFill), cold, cast,
   );
   document.body.append(plate);
-  return { element: plate, healthFill, shield, shieldFill, cast, castLabel, castFill };
+  return { element: plate, healthFill, shield, shieldFill, cold, coldFill, cast, castLabel, castFill };
 }
 
 export function createTownNameplate({ name, role }) {
@@ -138,7 +140,8 @@ export class Actor {
         this.setWeaponSheathed(true);
       }
     }
-    if (weapons?.off) attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
+    this.offHand = null;
+    if (weapons?.off) this.offHand = attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
     // In a holder of its own, because an actor can have more than one body, and Three.js
     // works out the bones of an invisible one too.
     this.holder = new VisibilityGroup();

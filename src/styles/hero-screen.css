@@ -442,6 +442,30 @@
   line-height: 1.1;
 }
 
+.hero-challenge {
+  padding: 2px 9px;
+  border: 1px solid var(--challenge, #cbc6d3);
+  border-radius: 999px;
+  background: rgba(12, 15, 25, 0.78);
+  color: var(--challenge, #cbc6d3);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+.hero-challenge[data-challenge='easy'] {
+  --challenge: #9be59b;
+}
+
+.hero-challenge[data-challenge='normal'] {
+  --challenge: #ffe08a;
+}
+
+.hero-challenge[data-challenge='expert'] {
+  --challenge: #ff9d8a;
+}
+
 .hero-branch-name:hover strong,
 .hero-branch-name.is-open strong {
   color: #ffe08a;

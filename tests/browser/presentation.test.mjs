@@ -65,7 +65,7 @@ test('the village and the crypt both render within budget, with every message re
     assert.ok(crypt > 100, `the crypt drew ${crypt} colors`);
 
     const { programs: baselinePrograms } = await visitRooms(page, roomsOn('crypt'));
-    // A cleared room earns key 5.
+    // A cleared room earns key 3.
     await page.evaluate(() => {
       window.__cryptTest.placeAt(-26, 9);
       window.__cryptTest.clearRoom();
@@ -73,15 +73,13 @@ test('the village and the crypt both render within budget, with every message re
     });
 
     // Selecting the Crypt Warden draws all four hostile reticle geometries
-    // (including its boss dashed ring), and the first Ward cast draws its
-    // charge, shell, impact, and burst. Measure from before both so anything
-    // startup failed to upload shows up here. Combat has not started, so the
+    // (including its boss dashed ring), and the first cast draws its charge and
+    // burst. Measure from before both so anything startup failed to upload
+    // shows up here. Combat has not started, so the
     // Warden stands idle while the view settles.
     const beforeCast = await settledMetrics(page);
     assert.equal(await page.evaluate(() => window.__cryptTest.selectEnemyByName('Crypt Warden')), true);
-    await page.keyboard.press('4');
-    await page.waitForFunction(() => /ward active/i.test(document.querySelector('#toast').textContent));
-    // Key 5 calls two wolves for the first time, so their bodies must already be uploaded.
+    // Key 3 calls two wolves for the first time, so their bodies must already be uploaded.
     await page.waitForFunction(() => {
       if (window.__cryptTest.snapshot().companions.length === 3) return true;
       window.__cryptTest.useAction('signature');

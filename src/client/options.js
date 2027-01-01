@@ -2,7 +2,7 @@
 import { initAudio, isMuted, setMuted } from '../audio.js';
 import { foeStrength, setStrength } from '../game/crypt-plan.js';
 import { isRunUnderWay } from '../game/world-rules.js';
-import { showDeeds } from '../ui/run-panels.js';
+import { showDeeds, showJournal } from '../ui/run-panels.js';
 import { readDeeds } from '../run-tracker.js';
 import { browserStorage } from '../save-game.js';
 import { fpsCapLabel, nextFpsCap, writeSettings } from '../settings.js';
@@ -17,6 +17,7 @@ import {
 import { controls, dungeonLights, softwareRenderer } from './stage.js';
 import { updateGpuStatusLine } from './sharpness.js';
 import { isRunActive, renderingPaused, runInProgress } from './playing.js';
+import { sayBreaker } from './hud.js';
 import { setToast } from './messages.js';
 import { heroProgress, heroScreen, player, setHeroScreenOpen } from './hero.js';
 import { cryptParticles, ghostPack, spellShow } from './building.js';
@@ -147,6 +148,8 @@ export function setPaused(paused) {
     // Another tab may have earned something since.
     if (saveStorage) rememberDeeds(readDeeds(saveStorage));
     showDeeds(sessionDeedRecord);
+    // Key 2 is not the same for everybody.
+    showJournal(WORLD_DATA, sayBreaker);
   }
   // Keep keyboard focus and clicks inside the modal pause screen.
   for (const element of app.children) {

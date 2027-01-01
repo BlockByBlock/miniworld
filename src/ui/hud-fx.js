@@ -25,10 +25,6 @@ export const ABILITY_ICONS = {
     <path d="M9.5 3.8H14.5V9.5H20.2V14.5H14.5V20.2H9.5V14.5H3.8V9.5H9.5Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
     <path d="M12 7.2V16.8M7.2 12H16.8" stroke="#ecfff3" stroke-width="1.5" stroke-linecap="round"/>
   </svg>`,
-  ward: `<svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 2.8L19.4 5.8V11.8C19.4 16.5 16.1 19.8 12 21.3C7.9 19.8 4.6 16.5 4.6 11.8V5.8L12 2.8Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M12 7.2L13.7 10.6L17.2 12L13.7 13.4L12 16.8L10.3 13.4L6.8 12L10.3 10.6Z" fill="#f5ebff"/>
-  </svg>`,
   whirlwind: `<svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4.5 13.5C5.2 17.5 8.5 20 12.6 20C16.8 20 19.8 17.1 19.8 13.2C19.8 9.7 17.3 7.2 13.8 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
     <path d="M19.5 10.5C18.8 6.5 15.5 4 11.4 4C7.2 4 4.2 6.9 4.2 10.8C4.2 14.3 6.7 16.8 10.2 17.5" fill="none" stroke="#fff2d2" stroke-width="1.4" stroke-linecap="round"/>
@@ -37,6 +33,7 @@ export const ABILITY_ICONS = {
   execute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L18 6M18 18L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.3" stroke="#ffe4c4" stroke-width="1.4"/></svg>`,
   splash: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity="0.35" stroke="currentColor" stroke-width="1.5"/><path d="M12 3V6.2M12 17.8V21M3 12H6.2M17.8 12H21M5.6 5.6L7.9 7.9M16.1 16.1L18.4 18.4M18.4 5.6L16.1 7.9M7.9 16.1L5.6 18.4" stroke="#ffe7bd" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   shatter: `<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,3 17,9 14,20 7,15 8,8" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 3L11 11L17 9M11 11L7 15" stroke="#e9faff" stroke-width="1.3"/></svg>`,
+  spellBreaker: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.500" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6" stroke-dasharray="9 3.500"/><path d="M14 1.500L9 11h4l-3 11.500L17 10h-4.500z" fill="#fff2d2"/></svg>`,
   bash: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l7-2 7 2v6c0 5-3 8-7 10-4-2-7-5-7-10z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 8l2-1M20.5 12H23M20 16l2 1" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   axe: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4c4-1.5 7 0 8 3.5-2.500.2-4 1.300-5 3.500l-5-5z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20L15 9" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path d="M15 6l3 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   skullcrack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c4.500 0 7 3 7 6.500 0 2.500-1.200 4-2.500 5V19h-9v-3.500C6.200 14.500 5 13 5 10.500 5 7 7.500 4 12 4z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 4l-1 4 2.500 2-1.500 4" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
@@ -46,7 +43,6 @@ export const ABILITY_ICONS = {
   crossbow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6c5-3 11 3 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 6l9 9M4 20L19 5" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/><path d="M15.500 4.500H20V9z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
   silence: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 17L17 7M9 10h.01M15 10h.01" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
   pack: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9L4 4l4 2.500h8L20 4l-1 5c.500 5-3 10-7 11-4-1-7.500-6-7-11z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 11.500h.01M15 11.500h.01M10.500 15.500h3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
-  bite: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6c5 3 11 3 16 0-1 4-1.500 5-1.500 5l-2.500-2-2 3.500-2-3-2 3-2-3.500-2.500 2S5 10 4 6z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 19l2-3 3 2.500 3-2.500 2 3" fill="none" stroke="#fff2d2" stroke-width="1.5" stroke-linecap="round"/></svg>`,
 };
 
 // What a slot looks like that holds nothing yet: the outline of a sword, a

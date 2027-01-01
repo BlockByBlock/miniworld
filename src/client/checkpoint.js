@@ -74,8 +74,8 @@ export function saveCheckpoint() {
 export function rememberJourneys({ openedChests, deadEnemies }) {
   const dead = new Set(deadEnemies);
   for (const journey of CHAPTERS.slice(0, CHAPTERS.indexOf(state.chapter))) {
-    behind.foes.push(...foesOn(journey).map(({ id, profileKey, roomId, calledBy = null }) => ({
-      id, profileKey, roomId, calledBy, champion: ENEMY_PROFILES[profileKey].champion === true, dead: dead.has(id),
+    behind.foes.push(...foesOn(journey).map(({ id, profileKey, roomId, wave, calledBy = null }) => ({
+      id, profileKey, roomId, wave, calledBy, champion: ENEMY_PROFILES[profileKey].champion === true, dead: dead.has(id),
     })));
     behind.openedChests.push(...WORLD_DATA.chests.filter(({ id, roomId }) => openedChests.includes(id) && journeyOf(ROOM_BRANCH, roomId) === journey).map(({ id }) => id));
   }

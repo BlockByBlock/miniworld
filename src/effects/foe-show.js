@@ -2,6 +2,8 @@ import { actFoe, riseFoe, slideFrom } from '../bodies/foe-bodies.js';
 
 // Shows what foes.js reports: marks on the floor before a blow, the blow itself,
 // and everything a boss announces. It never decides anything about the fight.
+// `sayBreaker(text)` puts the right thing in the place of key 2, for whoever has something else
+// there. `isTold(line)` says whether somebody in the room is about to say the same.
 
 const SOUNDS = {
   leap: 'crash', charge: 'charge', line: 'lance', ring: 'toll', circle: 'erupt', burst: 'blaze', blink: 'grasp',
@@ -9,7 +11,7 @@ const SOUNDS = {
 const hex = (color) => Number.parseInt(color.slice(1), 16);
 
 export function createFoeShow({
-  marks, show, text, toast, playSfx, shake, recordDodge, hero, isReducedMotion, onPhase,
+  marks, show, text, toast, playSfx, shake, recordDodge, hero, isReducedMotion, isTold, onPhase, sayBreaker,
 }) {
   // One entry per attack on the floor, with a mark for each of its shapes.
   const shown = [];
@@ -68,7 +70,7 @@ export function createFoeShow({
     },
     shielded({ foe }) {
       show.shieldRaised(place(foe), foe.height);
-      text(place(foe), 'SHIELDED · KEY 2 BREAKS IT', '#a8d4ff', foe.height + 0.6, 'boss');
+      text(place(foe), `SHIELDED · ${sayBreaker('Key 2').toUpperCase()} BREAKS IT`, '#a8d4ff', foe.height + 0.6, 'boss');
       playSfx('shield-wall');
     },
     charged({ foe, from, color }) {
@@ -91,9 +93,10 @@ export function createFoeShow({
       riseFoe(foe);
       show.emerged(place(foe), 0xa86ce0);
     },
-    wave() {
-      playSfx('rise');
-      toast('More of them rise from the floor!', 1800);
+    wave({ isLesson }) {
+      playSfx(isLesson ? 'toll' : 'rise');
+      if (isLesson && isTold('husks')) return;
+      toast(isLesson ? 'The bell tolls, and the dead wake up!' : 'More of them rise from the floor!', 1800);
     },
     summoned({ foe, called }) {
       playSfx('rise');

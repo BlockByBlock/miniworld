@@ -3,7 +3,7 @@
 ![Forgotten Crypt — Knight, Mage, Berserker, and Beastmaster standing before the mossy crypt archway and golden crown](public/assets/key-art.jpg)
 
 `Forgotten Crypt` is a standalone Three.js action game that runs in the browser.
-Choose a hero in Ravenrest Village, follow Ranger Rowan's trail into the crypt,
+Choose a hero in Ravenrest Village, follow Ranger Rowan down into the crypt,
 defeat its Warden, and walk home through the forest. But the dead still walk, so the
 coast road leads on to Saltgrave Shore and to the last hero who went below. By the time
 the two come home, the dead are in the village, and they want something returned. A run
@@ -35,8 +35,12 @@ takes about half an hour.
 - **Marks on the floor** show where an attack will land. Step out of them, or
   break a glowing cast with key `2`, which also shatters shields.
 - **The Bell Keeper,** a single enemy in the hub, is worth your first skill point, and
-  drops a poor weapon and a draft. One after the other, the buttons for them glow until
-  you have used them.
+  drops a poor weapon and a draft. Then the bell wakes five weak husks, and five more,
+  for another skill point each and four more drafts. One after the other, the buttons for
+  all of that glow until you have used them. Ranger Rowan comes along as far as the bell and
+  says what each of them is for.
+- **Nothing heals or shields everyone.** Each way to fight has skills of its own for that,
+  and you can carry twenty drafts.
 - **The bell** gives every skill point back, as often as somebody rings it.
 
 The village, the crypt with the forest, the shore, and the overrun village are drawn one at a time, along with only the
@@ -67,7 +71,7 @@ npm run dev
 
 Open the local Vite URL, speak with the hunter using `E` (or click the Archery
 Target in Ravenrest Village to test abilities and live DPS first), press `K` to
-choose a hero and optionally turn on **Heroic Crypt** (`+15%` foe HP, `+15%`
+choose a hero and optionally turn on **Heroic Crypt** (`+40%` foe HP, `+70%`
 foe damage, and `+50%` experience), then use camera-relative `WASD` — or right-click / `Shift`+click the
 floor — to move around, drag with the mouse to orbit
 the view, and scroll to zoom. Press a number key or click the matching
@@ -78,30 +82,43 @@ one instead:
 | Key | Knight | Mage | Berserker | Beastmaster |
 | --- | --- | --- | --- | --- |
 | `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots |
-| `2` interrupt | Shield Bash | Frostbolt | Skullcrack | Silencing Shot |
-| `3` | Heal | Heal | Heal | Heal |
-| `4` | Ward | Ward | Bloodthirst | Ward |
-| `5` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
-| `6` learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
-| `7` learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
-| `8` learned | Sanctuary | Fast Forward | Boulder | Giant Crossbow |
+| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot |
+| `F` | What a good parry is used for (a Duelist) | | | |
+| `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
+| `4` | | Heal | Bloodthirst | |
+| learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
+| learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
+| learned | Sanctuary | Tomorrow | Boulder | Giant Crossbow |
+| learned | | Chain Frost | | |
 | `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
 
-The hero is locked once a run starts. Key `5` is earned by clearing the first
+A Duelist parries with `2`, picks with `F`, and strikes with `1`. After a good parry, the next
+press of `1` within 8 seconds is whichever of these three is lit above the skill bar. `F` moves
+on to the next, or click on one:
+
+- Perfect Blow, right away, wherever the chain is. It is lit when a run starts.
+- Spell Breaker, which stops the spell of somebody up to 8 metres away. While nobody casts
+  anything, `1` goes on with the chain, and the Spell Breaker waits.
+- Shield Slam, a rush that stuns for longer and breaks a shield, but no spell.
+
+Learned skills go on the next free keys, in the order you learn them: from `4` on for the Knight
+and the Beastmaster, and from `5` on for the others.
+
+The hero is locked once a run starts. Key `3` is earned by clearing the first
 guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
-Beastmaster (95) and the Mage (80) have to keep their distance. Every run starts fresh.
+Beastmaster (108) and the Mage (90) have to keep their distance. Every run starts fresh.
 
 The Druid (130) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
 
 | Branch | First animal, one point | Ancient animal, an egg of 16 points | Ultimate, a level after the egg hatched |
 | --- | --- | --- | --- |
-| Predator | Key `6`, wolf: wild in a full room, and strongest against the last enemy | Key `8`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
-| Guardian | Key `7`, bull: goes for one enemy, and fights best when it is hurt | Key `8`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
+| Predator | Key `5`, wolf: wild in a full room, and strongest against the last enemy | Key `7`, raptor: pins one enemy down and shreds it, faster and faster | T. rex: made to end a boss |
+| Guardian | Key `6`, bull: goes for one enemy, and fights best when it is hurt | Key `7`, Triceratops: hardly anything gets past its crest from in front | Stegosaurus: hits a whole room, pins the big ones down, and outlasts a boss |
 
 A key turns you into its animal, and the same key turns you back. Each animal has a health of its
 own, far more than the human's. One that falls leaves you on two feet, as healthy as you were
-before, and rests for two fights. The others get half of theirs back after every fight, and healing
+before, and rests for 90 seconds. The others get half of theirs back after every fight, and healing
 gives an animal as much as it gives a human. You can change every three
 seconds, and the keys of each body go on getting ready while you are in another. What you cast
 on two feet goes on under an animal, too, such as the Healing Grove, which only a human can plant.
@@ -112,41 +129,44 @@ Animals run 10 to 40% faster than you, and grow stronger with your level.
 With the first animal of a branch you find an egg. Every point you
 feed it makes you a little stronger: 1% more damage for the raptor's, 1% less damage taken for
 the Triceratops's. With the last one it hatches, and that bonus ends. You can raise only one egg
-in a run. An ancient animal is far stronger than the first, but it lasts for one fight, 40
-seconds at most, and then rests for one. The giant, which is the ultimate of the branch, comes
-with the next level after that, from level 13 on.
+in a run. An ancient animal is far stronger than the first, but you can only fight as it for 40
+seconds. They come back while you are in another body, all of them in four minutes, and the key
+says how many there are. Once they run out, the animal rests for a minute. The giant, which is
+the ultimate of the branch, comes with the next level after that, from
+level 13 on.
 
 Every kill gives experience, and every level restores some vitality, adds 4% to the
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
 opens the tree at any time while the game waits. It has three branches. Each is a way to
-fight, and the one with the most points in it decides what key `1` does. Every press is the
-next move of a chain, which the dots on the key count:
+fight, and the one with the most points in it decides what key `1` does. Each says on the
+hero screen how much it asks of you: Easy, Normal, or Expert. Nature is at its best together
+with an animal. Every press is the next move of a chain, which the dots on the key count:
 
 | Hero | Branch | Key `1`, press by press | What it is about |
 | --- | --- | --- | --- |
-| Berserker | Blood | Cut, cut, Devour | Cuts cost health. Devour gives all of it back, and a little more. |
+| Berserker | Blood | Cut, cut, Bloodfeast | Cuts cost health, and the less you have left, the harder you hit. Bloodfeast wins back most of it, and every enemy it kills a little more. Expert. |
 | Berserker | Thrower | Throw, throw, Recall | Axes stay where they land, and all come home at once through whoever is in the way. |
-| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits adds a stone to you, up to five. The jump spends them all. |
-| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy. Nothing is better against bosses. |
-| Knight | Juggernaut | Bash, bash, Charge | Bashes stun, and the charge hits whoever is stunned more than twice as hard. |
-| Knight | Paladin | Swing, swing, Pillar of Light | The pillar heals, and what is too much becomes a shield of light. |
+| Berserker | Earthshaker | Bash, bash, Jump | Every enemy a bash hits makes the Tremor under you stronger, up to five. It fades when you stop hitting. The jump stuns, lets all of it loose, and leaves cracks that shake twice more. |
+| Knight | Duelist | Stab, slash, Perfect Blow | One huge blow against one enemy, and a Parry on key `2`: the sword is up for 0.7 seconds, and whatever lands meanwhile does nothing. Only about a third of what a boss marks on the floor gets through. Until you have parried, key `1` waits. Each good parry heals a little and earns one special blow, which hits harder for every good parry in a row. Good against bosses, slow against crowds. |
+| Knight | Bastion | Bash, bash, Slam | Your shield fills with Counterforce by itself, faster in a crowd. The fuller it is, the weaker blows are, the slower everyone near you is, and the harder each bash echoes. Once it is full, your next hit is one huge slam. Hardly anything kills you. Easy. |
+| Knight | Paladin | Swing, swing, Pillar of Light | Every hit feeds your light, and the more of it you have, the harder you hit. Blows take some of it, it goes out when you stop hitting, and without any you are badly exposed. Expert. |
 | Mage | Fire | Bolt, bolt, Fireball | Every hit sets a flame on somebody, which you can count. The fireball blows up every flame in the room. |
-| Mage | Frost | Shard, shard, Ice Spear | Two shards freeze an enemy solid. The spear shatters the ice, and the pieces hit everyone near. |
-| Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. |
-| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. |
-| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark, a ray, and a dolphin fight for you. Every attack leaves a Charge, and the Storm Ray spends them. |
-| Beastmaster | Sniper | Quick shot, quick shot, big bolt | The big bolt goes through everybody in its way. |
+| Mage | Frost | Shard, shard, Ice Spear | Every hit fills a cold bar on the enemy. The fuller it is, the slower and weaker they are, and once it is full they freeze solid for a second, bosses too. The spear hits ice three times as hard, and the ice stays. Your skills bring the cold to the rest of the room. |
+| Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
+| Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
+| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |
+| Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, quick shots can slow, steady hands shove enemies back, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in
-every second row is a new ability on key `6`, `7`, or `8`. Each skill has three levels, for 1,
+every second row is a new ability on a key of its own, and Frost has another in the third. Each skill has three levels, for 1,
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
-A skill that only fits another way to fight sleeps until its branch leads; the three new
-keys always work.
+A skill that only fits another way to fight sleeps until its branch leads, and its panel
+says so. New keys always work, except for Tomorrow, which needs Time.
 
-A whole run reaches level 30 and earns 58 points, and one more each for the Bell Keeper
-and the six champions.
+A whole run reaches level 30 and earns 58 points, and one more each for the three
+fights at the bell and the six champions.
 A single branch costs 54. Ring the bell in the hub to take all points back, or give
 single levels back while you are home in the village. Anywhere else a choice stands once
 you close the tree.
@@ -158,10 +178,10 @@ two or three rooms, and stays full until you need it. It kills ordinary enemies,
 health of big ones, and a fifth of a boss's.
 
 Enemies attack whoever is closest, so the Beastmaster's beasts can hold them; a fallen
-beast returns when it is called with `5` or when the room is clear.
+beast returns when it is called with `3` or when the room is clear.
 
 Press `Esc` or click empty ground to let go of a target you clicked. Using `2` during a glowing enemy ground
-cast interrupts it. Press `E`, or click on a chest, to open gates
+cast interrupts it; a Duelist parries it, just before it lands. Press `E`, or click on a chest, to open gates
 and reliquaries. Gates remain sealed until the current room is clear. Entering
 the revealed room closes the gate and hides the chamber behind. Room caches
 provide small recovery and cooldown relief. The Warden's spoils open the stairs to the
@@ -171,11 +191,13 @@ You wear one weapon, one armour, and one relic, and there is no backpack. The la
 of every room drops one piece. Each has a single bonus with a number of its own, which
 grows the deeper you go, and bosses and champions leave the best. Your first three finds
 are one of each kind. Walk over a weapon or armour, and it goes on if it is better than
-yours; a weaker one stays on the floor. Relics are your choice, because six of them
-change what an ability does: a card compares the one on the floor with yours, `E` swaps
+yours; a weaker one stays on the floor. Relics are your choice, because most of them
+do something that no other piece does: a card compares the one on the floor with yours, `E` swaps
 them, and the old one stays where you stand. Drafts restore 35% of your vitality, and of your beasts'. You carry up to
-six, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
+twenty, and `Q` drinks one without a wait, even in the middle of a swing. `I` shows all of it
 while the game waits. Point the mouse at an item on the floor to see what it does.
+**Put down** on that screen lays what you wear at your feet, where it stays until you
+press `E` for it.
 With walk-over auto-loot off in the pause settings, you press `E` for everything.
 
 Press `P` or the pause button to pause; `P` or `Esc` resumes, `K` opens or

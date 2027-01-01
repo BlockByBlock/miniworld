@@ -102,8 +102,8 @@ test('fighting fills the bar, about once in three rooms, and nothing else does',
   const pack = Array.from({ length: 6 }, (_, index) => foe(index - 3, 2, { hp: 1 }));
   const { combat, count, state, use } = arena(having('mage', 'skyFalls'), [...pack, foe(0, 9)]);
   assert.deepEqual([state.combat.charge, use('ultimate')], [0, 'not-charged']);
-  use('heal');
-  use('guard');
+  state.playerHp -= 1;
+  assert.equal(use('extra'), 'used');
   assert.equal(state.combat.charge, 0);
   combat.tick(30);
   assert.equal(state.combat.charge, 0, 'waiting does not help');
@@ -154,7 +154,10 @@ for (const { heroId, ultimate } of EVERY) {
     assert.ok(fight.count('ultimate-over') === 1 && Math.abs(fight.hero.x - x) < 1e-9);
     // One that goes for a single enemy at a time reaches the others only with its last act.
     const all = ability.form?.single ? ability.again.pct : 1;
-    assert.deepEqual([enemies.front.dead, enemies.back.dead], all < 1 ? [false, false] : [true, true], 'the ordinary ones');
+    // One is made for bosses, and leaves the ordinary ones a little.
+    const isFelling = all === 1 && ability.share.foe >= 1;
+    assert.deepEqual([enemies.front.dead, enemies.back.dead], [isFelling, isFelling], 'the ordinary ones');
+    if (all === 1 && !isFelling) assert.ok(lost(enemies.front) / enemies.front.maxHp > 0.5);
     // Wounds, and a hero who keeps swinging, take a little more.
     const { great } = heroes.roster[heroId].tree.find((branch) => branch.ultimate === ultimate);
     const kings = great?.traits?.find(({ passives }) => passives.apexPredator)?.passives.apexPredator.pct ?? 0;
@@ -166,13 +169,14 @@ for (const { heroId, ultimate } of EVERY) {
     }
   });
 
-  test(`${name} fells whoever is ordinary before its last act`, () => {
+  test(`${name} adds up, and its last act comes too late for whoever is ordinary`, () => {
     const blows = timelineOf(ultimate);
     const whole = blows.reduce((sum, { pct }) => sum + pct, 0) + (ultimate.form ? 1 - ultimate.again.pct : 0);
     assert.ok(Math.abs(whole - 1) < 1e-9, `all of it together is ${whole}`);
     assert.equal(blows.at(-1).part, ultimate.stop ? 'finale' : 'again');
-    // But for the shark, which is there to swallow them.
-    assert.ok(ultimate.share.foe * (id === 'jawsOfTheStorm' ? 1 : 1 - (ultimate.again?.pct ?? 0)) >= 1);
+    // But for the arrow, which is meant for bosses, and the shark, which is there to swallow them.
+    if (id === 'perfectShot') assert.ok(ultimate.share.foe < 1 && ultimate.share.boss > 0.3);
+    else assert.ok(ultimate.share.foe * (id === 'jawsOfTheStorm' ? 1 : 1 - (ultimate.again?.pct ?? 0)) >= 1);
   });
 }
 

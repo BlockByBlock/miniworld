@@ -39,7 +39,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
   assert.equal(Object.keys(WORLD_DATA.items).length, 27);
-  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 39);
+  assert.equal(Object.keys(WORLD_DATA.enemyProfiles).length, 41);
   assert.equal(Object.keys(WORLD_DATA.encounters).length, 38);
   assert.equal(WORLD_DATA.chests.length, 20);
   assert.equal(WORLD_DATA.town.placements.length, 56);
@@ -48,7 +48,7 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.roomById.get('wardenKeep').label, "Warden's Keep");
   assert.equal(WORLD_DATA.roomBranch.westOssuary, 'west');
   assert.equal(WORLD_DATA.actions.attack.keys[0], 'Digit1');
-  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit5');
+  assert.equal(WORLD_DATA.actions.signature.keys[0], 'Digit3');
   assert.deepEqual(
     WORLD_DATA.map.rooms[0],
     { ...WORLD_DATA.raw.rooms[0].bounds, id: 'entrance', label: 'Entrance Vault', branch: null, openings: { north: [[-4, 4]] } },
@@ -59,7 +59,7 @@ test('loads the canonical registry and derives runtime maps', () => {
 });
 
 test('exposes the runtime content contracts', () => {
-  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'heal', 'guard', 'signature', 'skill1', 'skill2', 'skill3', 'ultimate']);
+  assert.deepEqual(Object.keys(WORLD_DATA.actions), ['attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate']);
   const itemsOf = (kind) => Object.keys(WORLD_DATA.items).filter((id) => WORLD_DATA.items[id].kind === kind);
   assert.deepEqual(itemsOf('draft'), ['healingDraft']);
   assert.deepEqual(itemsOf('weapon'), ['rustedBlade', 'ossuaryEdge', 'thornGlaive', 'wreckersHook', 'greedTooth', 'tidecutter']);
@@ -67,7 +67,7 @@ test('exposes the runtime content contracts', () => {
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
   assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'iceGolem', 'secondGolem']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf', 'oldTree']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -205,7 +205,7 @@ test('rejects gear that would do nothing, or say something else than it does', (
     [(items) => { items.frostRune.effect = 'shelter'; }, /no relic can do shelter/],
     [(items) => { delete items.frostRune.slots; }, /frostRune\.slots/],
     [(items) => { items.frostRune.slots = ['kick']; }, /unknown action kick/],
-    [(items) => { items.ossuaryEdge.slots = ['heal']; }, /main attack and nothing else/],
+    [(items) => { items.ossuaryEdge.slots = ['extra']; }, /main attack and nothing else/],
     [(items) => { items.frostRune.max = 0.1; }, /frostRune\.max.*more than min/],
     [(items) => { items.burialShroud.max = 1; }, /burialShroud\.max.*something over/],
     [(items) => { delete items.fourthKnell.every; }, /fourthKnell\.every/],
@@ -215,6 +215,13 @@ test('rejects gear that would do nothing, or say something else than it does', (
     [(items) => { items.galePlume.description = 'Guard is windy.'; }, /galePlume\.description/],
     [(items) => { items.galePlume.found = ['shore', 'forest']; }, /galePlume\.found.*order/],
     [(items) => { items.galePlume.found = ['attic']; }, /galePlume\.found/],
+    [(items) => { items.galePlume.above = 1; }, /galePlume\.above.*less than 1/],
+    [(items) => { delete items.galePlume.above; }, /galePlume\.above/],
+    [(items) => { items.winterPhial.max = 1.5; }, /winterPhial\.max.*no more than 1/],
+    [(items) => { delete items.winterPhial.seconds; }, /winterPhial\.seconds/],
+    [(items) => { items.broodFang.max = 2; }, /broodFang\.max.*no more than 1/],
+    [(items) => { items.gulperGullet.min = 0; }, /gulperGullet\.min/],
+    [(items) => { items.barnacleShell.description = 'Nothing hurts you.'; }, /barnacleShell\.description/],
     [(items) => { items.drownedMail.found = ['shore']; }, /no armour is found in the ravenrest/],
   ], ({ items }) => items);
 });
@@ -281,6 +288,22 @@ test('somebody in the village can always move the story on', () => {
     [(copy) => { villager(copy, 'Wren').tint = 'blue'; }, /town\.npcs\[3\]\.tint/],
   ];
   refuses(mistakes);
+});
+
+test('rejects a guide to the bell who has nothing to say or nowhere to stand', () => {
+  refuses([
+    [(copy) => { delete copy.guide; }, /guide: is required/],
+    [(copy) => { copy.guide.assetKey = 'nobody'; }, /guide\.assetKey/],
+    [(copy) => { delete copy.guide.height; }, /guide\.height/],
+    [(copy) => { copy.guide.name = ''; }, /guide\.name/],
+    [(copy) => { delete copy.guide.lines.point; }, /guide\.lines\.point: expected/],
+    [(copy) => { copy.guide.lines.joke = 'Knock, knock.'; }, /guide\.lines\.joke: nobody ever says this/],
+    [(copy) => { copy.guide.spots.bell = []; }, /guide\.spots\.bell/],
+    [(copy) => { copy.guide.spots.roof = [[0, 0]]; }, /guide\.spots\.roof: nobody ever stands there/],
+    [(copy) => { copy.guide.mood = 'grim'; }, /guide\.mood: unknown field/],
+    [(copy) => { copy.guide.spots.aside[0] = [0, 25]; }, /guide\.spots\.aside.*inside hub/],
+    [(copy) => { copy.guide.spots.gate[0] = [0, 0]; }, /guide\.spots\.gate.*inside entrance/],
+  ]);
 });
 
 test('rejects notes and strangers that nobody could read or meet', () => {
@@ -367,6 +390,10 @@ test('rejects invalid geometry and missing progression records', () => {
   assert.throws(() => check(copy), /rooms\[0\].*bounds|warden-spoils/i);
 });
 
+const frostSkill = ({ mage }, id) => mage.tree[1].skills.find((skill) => skill.id === id);
+const sniperSkill = ({ beastmaster }, wanted) => beastmaster.tree[2].skills.find(({ id }) => id === wanted);
+const earthSkill = ({ berserker }, wanted) => berserker.tree[2].skills.find(({ id }) => id === wanted);
+
 test('rejects heroes that would break or quietly do nothing in a fight', () => {
   const mistakes = [
     [(heroes) => { heroes.default = 'paladin'; }, /unknown hero paladin/],
@@ -394,9 +421,29 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.knight.tree[0].ultimate.id = roster.knight.tree[1].ultimate.id; }, /a different ultimate in each branch/],
     [({ roster }) => { delete roster.knight.tree[0].ultimate.share; }, /swordStorm\.share is required|swordStorm\.share/],
     [({ roster }) => { roster.knight.tree[0].skills[4].levels[0].abilities.ultimate = {}; }, /unknown ability slot/],
-    [({ roster }) => { delete roster.mage.tree[1].skills.find(({ id }) => id === 'ice_golem').levels[0].companions; }, /does not have/],
+    // Cold that never fills a bar, or never melts, and two skills for the same key.
+    [({ roster }) => { delete roster.mage.tree[1].style.coldBar.needs.champion; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.coldBar.melts = 0; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.coldBar.most = 1.5; }, /coldBar/],
+    [({ roster }) => { roster.mage.tree[1].style.moves.shard1.cold = 0; }, /cold/],
+    [({ roster }) => { frostSkill(roster, 'brittle').levels[0].style.brittle.most = 0; }, /brittle/],
+    [({ roster }) => { frostSkill(roster, 'brittle').versions[1].levels[0].style.brittle.splinter.radius = -1; }, /brittle/],
+    [({ roster }) => { frostSkill(roster, 'flash_freeze').levels[0].passives.flashFreeze.big = 3; }, /flashFreeze/],
+    [({ roster }) => { delete frostSkill(roster, 'ring_of_ice').levels[0].passives.iceRing.sooner; }, /iceRing/],
+    [({ roster }) => { frostSkill(roster, 'frostbite').levels[0].passives.frostbite.stays = 2; }, /frostbite/],
+    [({ roster }) => { delete frostSkill(roster, 'ring_of_ice').levels[0].passives.iceRing.cold; }, /iceRing/],
+    [({ roster }) => { delete frostSkill(roster, 'ice_armor').levels[0].passives.iceArmor.cold; }, /iceArmor/],
+    [({ roster }) => { delete frostSkill(roster, 'chain_frost').levels[0].abilities.skill4.jumpRadius; }, /jumpRadius.*required/],
+    [({ roster }) => { delete frostSkill(roster, 'chain_frost').levels[0].abilities.skill4.alone.cold; }, /alone/],
+    [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.chance = 2; }, /snowQueen/],
+    [({ roster }) => { delete frostSkill(roster, 'snow_queen').versions[1].levels[0].passives.snowQueen.saves.below; }, /snowQueen/],
+    [({ roster }) => { roster.mage.tree[0].skills[0].levels[0].abilities = { skill4: structuredClone(frostSkill(roster, 'chain_frost').levels[0].abilities.skill4) }; }, /no more than one new skill for skill4/],
     [({ roster }) => { roster.mage.tree[2].skills[3].levels[0].companionStats = { wolf: { height: 2 } }; }, /does not have/],
     [(heroes) => { heroes.levels[3] = 1; }, /levels.*rising/],
+    // An animal that would never come back, or never run out.
+    [({ roster }) => { roster.druid.animals.rest = 0; }, /druid\.animals/],
+    [({ roster }) => { delete roster.druid.tree[1].forms[1].lasts.refill; }, /forms\[1\]\.lasts/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].lasts.again = 0; }, /forms\[1\]\.lasts/],
     // A misspelled bonus.
     [({ roster }) => { roster.mage.tree[1].skills[4].levels[1].abilities.skill2.chil = { after: 1 }; }, /chil.*unknown field/],
     [({ roster }) => { roster.mage.tree[2].skills[0].levels[1].passives = { ecko: { every: 3 } }; }, /ecko.*unknown field/],
@@ -408,42 +455,105 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[0].skills[0].versions[0].levels.push({ passives: { maxHpPct: 1 } }); }, /2 versions with one more each/],
     [({ roster }) => { roster.berserker.tree[1].style.moves.recall.kind = 'boomerang'; }, /unknown ability kind boomerang/],
     [({ roster }) => { delete roster.berserker.tree[1].style.moves.recall.width; }, /width.*required/],
-    [({ roster }) => { roster.berserker.tree[2].style.moves.jump.perStone = { pct: 0.3 }; }, /perStone/],
+    [({ roster }) => { roster.berserker.tree[2].style.moves.jump.perStep = { pct: 0.3 }; }, /perStep/],
+    [({ roster }) => { roster.berserker.tree[0].style.moves.bloodfeast.feastPct = 1.8; }, /feastPct/],
+    [({ roster }) => { delete roster.berserker.tree[0].skills.find(({ id }) => id === 'madness').levels[0].style.madness.feasts; }, /style\.madness\.feasts.*expected a whole number of Bloodfeasts/],
+    [({ roster }) => { roster.berserker.tree[0].skills.find(({ id }) => id === 'madness').levels[0].style.madness.hops = 0; }, /hops/],
+    [({ roster }) => { delete roster.berserker.tree[0].skills.find(({ id }) => id === 'bloodlust').levels[0].passives.bloodlust.healPct; }, /bloodlust/],
     [({ roster }) => { roster.berserker.tree[2].style.stil = 3; }, /stil.*unknown field/],
+    [({ roster }) => { roster.mage.tree[0].challenge = 'hard'; }, /Fire\.challenge.*expected easy/],
+    [({ roster }) => { roster.knight.tree[1].challenge = 'normal'; }, /firstPath.*has to be an easy way to fight/],
+    [(heroes) => { heroes.firstPath = 'Fire'; }, /firstPath.*has to be an easy way to fight/],
+    [({ roster }) => { roster.knight.tree[2].style.light.holds = 0; }, /style\.light: has an invalid value/],
+    [({ roster }) => { roster.berserker.tree[0].style.rage.fullAt = 2; }, /style\.rage: has an invalid value/],
+    [({ roster }) => { roster.beastmaster.tree[1].style.charge = {}; }, /style\.charge: has an invalid value/],
+    [({ roster }) => { roster.mage.tree[2].style.moves.rewind.learns = { seconds: 1 }; }, /rewind\.learns: has an invalid value/],
     [({ roster }) => { roster.berserker.tree[0].style.text = 'Costs {moves.cut9.costPct%}.'; }, /style.*has a number it cannot find/],
     [({ roster }) => { delete roster.berserker.tree[2].skills.find(({ id }) => id === 'rock_hard').onlyWith; }, /onlyWith.*has to say what it works with/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].onlyWith = ['go_madder']; }, /onlyWith.*unknown skill/],
     [({ roster }) => { roster.berserker.tree[0].skills[0].levels[0].passives.cuts = { damage: 3 }; }, /cuts/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
+    [({ roster }) => { delete roster.knight.tree[2].skills[6].levels[0].style.moves.hammer.mendPct; }, /mendPct.*required/],
+    // What a Sniper keeps enemies away with.
+    [({ roster }) => { delete sniperSkill(roster, 'hop_back').levels[0].passives.hopBack.smoke.slowSeconds; }, /hopBack: has an invalid value/],
+    [({ roster }) => { sniperSkill(roster, 'far_away').levels[0].passives.farAway.slowSeconds = 0; }, /farAway: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'steady_hands').levels[0].passives.steady.push; }, /steady: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'hold_still').levels[0].passives.holdStill.armorPct; }, /holdStill: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'straw_twin').levels[0].style.twin.armorPct; }, /twin: has an invalid value/],
+    [({ roster }) => { sniperSkill(roster, 'companion').levels[0].style.companion.armorPct = 2; }, /companion: has an invalid value/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.damage; }, /damage.*required/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.armorPct; }, /armorPct.*required/],
+    [({ roster }) => { delete sniperSkill(roster, 'giant_crossbow').levels[0].abilities.skill3.toughPct; }, /toughPct.*required/],
     // Animals to turn into come one after the other, and each has its price.
     [({ roster }) => { roster.druid.tree[1].forms = []; }, /forms.*at least one form/],
     [({ roster }) => { roster.druid.tree[1].forms[0].body = 'poodle'; }, /unknown form poodle/],
     [({ roster }) => { roster.druid.tree[1].forms[1].cost = 0; }, /cost/],
     [({ roster }) => { delete roster.druid.tree[2].forms[0].cost; }, /cost.*required/],
-    [({ roster }) => { roster.druid.tree[1].forms[1].key = '5'; }, /key/],
+    [({ roster }) => { roster.druid.tree[1].forms[1].key = '4'; }, /key/],
     [({ roster }) => { delete roster.druid.tree[1].forms[0].speedPct; }, /speedPct.*required/],
     [({ roster }) => { roster.druid.forms.wolf.stride = 0; }, /forms.wolf/],
     [({ roster }) => { roster.druid.tree[1].forms[1].egg.damagePct = 2; }, /egg/],
+    [({ roster }) => { delete roster.druid.tree[0].skills.find(({ id }) => id === 'still_wild').levels[0].passives.stillWild.strike.wardenDamage; }, /stillWild/],
     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
-    [({ roster }) => { roster.druid.tree[0].skills.length = 6; }, /skills, and an ultimate each/],
-    [({ roster }) => { roster.knight.tree[2].style.light.layers = 0; }, /light/],
-    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.guards.wings = 2; }, /guards/],
+    [({ roster }) => { roster.druid.tree[1].skills.length = 6; }, /skills, and an ultimate each/],
+    [({ roster }) => { roster.knight.tree[2].skills[3].levels[0].style.judgement.most = 0; }, /judgement/],
+    [({ roster }) => { delete roster.knight.tree[2].skills[5].levels[0].style.moves.pillar.holy.feeds; }, /holy/],
+    [({ roster }) => { roster.knight.tree[1].style.shield.fills = 50; }, /style\.shield: has an invalid value/],
+    [({ roster }) => { delete roster.knight.tree[1].skills.find(({ id }) => id === 'iron_giant').levels[0].abilities.skill2.slams.radius; }, /giantSlam\.radius.*required/],
+    [({ roster }) => { roster.berserker.tree[2].style.tremor = { holds: 4 }; }, /style\.tremor: has an invalid value/],
+    [({ roster }) => { roster.berserker.tree[2].skills.find(({ id }) => id === 'second_jump').levels[0].style.landed = { armorPct: 2, seconds: 1 }; }, /style\.landed: has an invalid value/],
+    [({ roster }) => { roster.berserker.tree[2].style.moves.jump.aftershock.pct = 2; }, /aftershock/],
+    [({ roster }) => { delete earthSkill(roster, 'boulder').levels[0].abilities.skill3.shatter; }, /shatter.*required/],
+    [({ roster }) => { earthSkill(roster, 'boulder').levels[0].abilities.skill3.shatter.pct = 2; }, /shatter/],
+    [({ roster }) => { delete earthSkill(roster, 'boulder').levels[0].abilities.skill3.bossTremor; }, /bossTremor.*required/],
+    [({ roster }) => { earthSkill(roster, 'rubble').levels[0].style.rubble.most = 13; }, /style\.rubble: has an invalid value/],
+    [({ roster }) => { delete earthSkill(roster, 'rubble').levels[0].style.rubble.seconds; }, /style\.rubble: has an invalid value/],
+    [({ roster }) => { delete roster.knight.tree[1].skills[5].levels[0].style.taunt.warden; }, /taunt/],
+    [({ companions }) => { delete companions.soldier.visits; }, /reinforcement.*has to call somebody who only visits/],
+    [({ roster }) => { roster.knight.tree[1].skills.find(({ id }) => id === 'reinforcement').levels[0].passives.reinforcement.wait = 1; }, /reinforcement: has to go before the next one comes/],
+    [({ roster }) => { delete roster.knight.tree[0].style.reward; }, /Duelist\.style: needs both a reward/],
+    [({ roster }) => { delete roster.knight.tree[0].style.instead; }, /Duelist\.style: needs both a reward/],
+    [({ roster }) => { roster.druid.abilities.extra.description = 'Heals {much}.'; }, /extra\.description: has a number it cannot find/],
+    [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.wait = 1; }, /snowQueen: has to go before the next one comes/],
+    [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.chance = 0.99; }, /snowQueen: has to be likeliest when nearly dead/],
+    [({ companions }) => { companions.soldier.behind = 2; }, /soldier\.behind/],
+    [({ companions }) => { companions.strawTwin.role = 'striker'; }, /strawTwin.speed: is required/],
+    [({ companions }) => { delete companions.strawTwin.taunts; }, /strawTwin.taunts: is required/],
+    [({ companions }) => { delete companions.pastSelf.taunts; }, /pastSelf.taunts: is required/],
+    [({ roster }) => { roster.mage.tree[2].skills[8].levels[0].passives.secondSelf.kind = 'wolf'; }, /secondSelf: has to call a decoy/],
+    [({ roster }) => { roster.mage.tree[2].skills[8].levels[1].passives.secondSelf.pct = 0; }, /secondSelf/],
+    [({ roster }) => { delete roster.mage.tree[2].skills[4].levels[0].abilities.skill3.radius; }, /skill3.radius: is required/],
+    [({ companions }) => { delete companions.oldTree.grows; }, /oldTree.clips: is required/],
+    [({ companions }) => { companions.oldTree.grows = 'fast'; }, /oldTree.grows/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').levels[0].passives.treeHelp.kind = 'wolf'; }, /treeHelp: has to call a decoy/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').levels[0].passives.treeHelp.wait = 5; }, /treeHelp: has to go before the next one comes/],
+    [({ roster }) => { roster.druid.tree[0].skills.find(({ id }) => id === 'old_tree').versions[1].levels[0].passives.treeHelp.crash.radius = 0; }, /treeHelp/],
+    [({ companions }) => { companions.strawTwin.holds = 'broom'; }, /strawTwin.holds/],
+    [({ roster }) => { delete roster.mage.tree.find(({ name }) => name === 'Time').skills.find(({ id }) => id === 'echo').levels[0].passives.echo.rewindPct; }, /echo/],
+    [({ roster }) => { roster.beastmaster.tree.find(({ name }) => name === 'Aqua Master').style.becomes.wolf.swims = 'whale'; }, /style.becomes/],
+    [({ roster }) => { const { style } = roster.beastmaster.tree.find(({ name }) => name === 'Aqua Master'); style.becomes.cat = style.becomes.wolf; }, /becomes: unknown companion cat/],
+    [({ roster }) => { roster.beastmaster.tree.find(({ name }) => name === 'Aqua Master').style.keys.signature.color = 'blue'; }, /style.keys/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[6].levels[0].style.twin.every = 5; }, /twin: has to go before the next one comes/],
+    [({ roster }) => { roster.beastmaster.tree[2].skills[7].levels[0].style.companion.kind = 'cat'; }, /companion: unknown companion cat/],
     [({ roster }) => { roster.knight.tree[0].skills[1].levels[0].passives.parry.chance = 25; }, /parry/],
     [({ roster }) => { roster.knight.tree[0].skills[8].levels[0].passives.finisher = { below: 0.33 }; }, /finisher/],
-    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.pieces; }, /pieces.*required/],
+    [({ roster }) => { delete roster.mage.tree[1].style.moves.spear.vsIce; }, /spear/],
     [({ roster }) => { roster.mage.tree[0].style.flame.max = 2.5; }, /flame/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].levels[0].passives.tooHot.throwPct = 10; }, /tooHot/],
+    [({ roster }) => { roster.mage.tree[0].skills[1].versions[0].levels[0].passives.tooHot.expose = { pct: 0.3 }; }, /tooHot/],
     [({ roster }) => { roster.mage.tree[2].skills[1].levels[0].passives.rewind = { undo: 0.5 }; }, /rewind/],
     [({ roster }) => { roster.beastmaster.tree[1].skills[4].levels[0].abilities.skill2.perCharge = 0; }, /perCharge/],
     [({ roster }) => { roster.beastmaster.tree[1].ultimate.drag = -1; }, /drag/],
-    [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.perBodyPct; }, /perBodyPct.*required/],
+    [({ roster }) => { delete roster.beastmaster.tree[2].style.moves.pierce.length; }, /length.*required/],
+    [({ roster }) => { roster.beastmaster.tree[2].style.aim.steps = 0; }, /style\.aim: has an invalid value/],
     [({ roster }) => { roster.beastmaster.tree[1].skills[5].levels[0].passives.charged.through = 1.2; }, /charged/],
     [({ roster }) => { roster.beastmaster.tree[0].skills[8].levels[0].passives.wall = { hpPct: 1 }; }, /wall/],
     [({ roster }) => { delete roster.mage.style; }, /style/],
     [({ companions }) => { delete companions.wolf.speed; }, /speed.*required/],
     [({ companions }) => { companions.bull.charge.width = 0; }, /charge/],
-    [({ companions }) => { companions.iceGolem.taunt = 5; }, /taunt.*unknown field/],
+    [({ companions }) => { companions.soldier.freeze = 5; }, /freeze.*unknown field/],
     // Misplaced or misspelled parts, which would otherwise be ignored.
     [(heroes) => { heroes.rooster = {}; }, /heroes\.rooster.*unknown field/],
     [({ roster }) => { roster.mage.passive = {}; }, /mage\.passive.*unknown field/],
@@ -523,7 +633,7 @@ test('every boss and champion has a title, and a picture for the health bar and 
 });
 
 test('every hero model, weapon, portrait, clip, and icon the data names really exists', () => {
-  const { heal, roster, companions } = WORLD_DATA.heroes;
+  const { roster, companions } = WORLD_DATA.heroes;
   const heroClips = clipsIn('heroClips');
   for (const hero of Object.values(roster)) {
     assert.ok(statSync(publicPath(hero.portrait)).isFile());
@@ -544,7 +654,7 @@ test('every hero model, weapon, portrait, clip, and icon the data names really e
     const moves = [hero, ...hero.tree.filter(({ forms }) => !forms), ...levels].flatMap(({ style }) => Object.values(style?.moves ?? {}));
     const ultimates = hero.tree.map(({ ultimate }) => ultimate);
     for (const ultimate of ultimates) assert.ok(statSync(publicPath(ultimatePicture(ultimate))).isFile());
-    for (const { name, clip, icon } of [heal, ...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
+    for (const { name, clip, icon } of [...Object.values(hero.abilities), ...moves, ...learned, ...ultimates]) {
       if (clip) assert.ok(heroClips.has(clip), `${name} uses a missing clip ${clip}`);
       if (icon) assert.ok(ABILITY_ICONS[icon], `${name} uses a missing icon ${icon}`);
     }

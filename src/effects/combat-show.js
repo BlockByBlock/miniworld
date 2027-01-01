@@ -11,15 +11,17 @@ const WORDS_MS = 900;
 const MANY_FLAMES = 6;
 // Meters from the middle of the clock on the floor to its edge.
 const REWIND_CLOCK = 3.6;
+// Where an animal would stand to strike an enemy, in meters from it.
+const BEAST_STANDS = 1.8;
 // Two full turns while the whirlwind lasts.
 export const WHIRL_SECONDS = 0.5;
 
-// `arms` are the axes and rocks of a Berserker, `light` the shields, guardians, and
-// hammers of a Knight, `magic` the spirits and the clock of a Mage, `hunt` the herd and the
-// bolts of a Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the
-// hero for some seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
+// `arms` are the axes and rocks of a Berserker, `light` the hammer of
+// a Knight, `magic` the spirits and the clock of a Mage, `dome` what stands around one, `hunt` the herd and the bolts of a
+// Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the hero for some
+// seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
+  show, arms, light, magic, dome, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -74,12 +76,6 @@ export function createCombatShow({
       show.gusted(at(), radius);
       playSfx('ward-burst');
       shake(0.18, 1.4);
-    },
-
-    'frost-heal'({ radius }) {
-      show.iceBurst(at(), radius);
-      playSfx('shatter');
-      shake(0.14, 1.2);
     },
 
     // A blow while time stands still waits until it goes on.
@@ -195,15 +191,21 @@ export function createCombatShow({
       spin(0);
     },
 
-    stones({ isFull }) {
-      show.stoneCaught(at(), isFull);
-      playSfx(isFull ? 'stones-full' : 'stone');
+    tremor({ isFull }) {
+      show.groundStirred(at(), isFull);
+      playSfx(isFull ? 'tremor-full' : 'tremor');
     },
 
-    'jump-landed'({ x, z, radius, stones, isFull }) {
-      show.jumpLanded({ x, y: 0, z }, radius, { stones, isFull });
+    aftershock({ x, z, radius }) {
+      show.shookAgain({ x, y: 0, z }, radius);
+      playSfx('tremor');
+      shake(0.09, 1.2);
+    },
+
+    'jump-landed'({ x, z, radius, tremor, isFull }) {
+      show.jumpLanded({ x, y: 0, z }, radius, { tremor, isFull });
       playSfx(isFull ? 'meteor' : 'crash');
-      shake(0.16 + stones * 0.03 + (isFull ? 0.12 : 0), 1.6 + stones * 0.2);
+      shake(0.16 + tremor * 0.03 + (isFull ? 0.12 : 0), 1.6 + tremor * 0.2);
     },
 
     'skull-bash'({ target, radius }) {
@@ -227,6 +229,18 @@ export function createCombatShow({
       shake(0.14, 1.2);
     },
 
+    'boulder-shattered'({ x, z, radius }) {
+      show.boulderShattered({ x, y: 0, z }, radius);
+      playSfx('meteor');
+      shake(0.22, 1.8);
+    },
+
+    'stones-smashed'({ stones, radius }) {
+      for (const { x, z } of stones) show.stoneSmashed({ x, y: 0, z }, radius);
+      playSfx('crash');
+      shake(0.08 + stones.length * 0.01, 1.2);
+    },
+
     // --- the moves of a Knight, see style-knight.js ---
 
     perfect({ ability, target, isLast }) {
@@ -247,21 +261,25 @@ export function createCombatShow({
       playSfx('light');
     },
 
-    parried({ enemy }) {
-      show.parried(at(), enemy ? yawTo(enemy.root.position) : hero().root.rotation.y);
-      shout('PARRIED', '#dfe9ff', 0.4);
-      playSfx('parry');
-      shake(0.06, 0.6);
+    // One that was timed, or one that was only luck.
+    parried({ enemy, isTimed }) {
+      const yaw = enemy ? yawTo(enemy.root.position) : hero().root.rotation.y;
+      if (!isTimed) {
+        show.parried(at(), yaw);
+        shout('LUCKY', '#dfe9ff', 0.4);
+        playSfx('parry');
+        shake(0.06, 0.6);
+        return;
+      }
+      show.parriedInTime(at(), yaw);
+      shout('PARRY!', '#ffe08a', 0.9, 'boss');
+      playSfx('good-parry');
+      shake(0.2, 1.5);
     },
 
     blinded({ enemy }) {
       show.blinded(enemy.root.position, enemy.height);
       text(enemy.root.position, 'MISSED YOU', '#fff0b8', enemy.height + 0.5);
-    },
-
-    ringing({ enemy, radius }) {
-      show.rang(radius > 0 ? at() : enemy.root.position, radius);
-      playSfx('bell');
     },
 
     'shrugged-off'() {
@@ -270,21 +288,31 @@ export function createCombatShow({
       playSfx('shield-struck');
     },
 
-    charge({ ability, line, count }) {
-      show.ranThrough(line, ability.width, count);
-      if (count > 2) shout(`${count} AT ONCE!`, '#ffcf80', 0.7);
-      shake(0.14 + Math.min(5, count) * 0.03, 1.5);
+    'shield-full'() {
+      show.shieldFilled(at(), hero().root.rotation.y);
+      shout('SHIELD FULL!', '#cad8ff', 0.3);
+      playSfx('shield-struck');
     },
 
-    'slammed-down'({ enemies }) {
-      for (const enemy of enemies) show.slammedDown(enemy.root.position);
-      playSfx('crash');
-      shake(0.2, 1.7);
+    'echo-blow'({ enemy }) {
+      show.echoed(enemy.root.position);
     },
 
-    slam({ radius }) {
-      show.groundShook(at(), radius);
-      shake(0.3, 2.2);
+    slam({ radius, share, isOwn, isLast }) {
+      show.groundShook(at(), radius, share, isLast);
+      if (isLast) playSfx('crash');
+      if (isOwn) shout('COUNTERFORCE!', '#cad8ff', 1.7, 'boss');
+      shake(0.14 + share * 0.2, 1.4 + share);
+    },
+
+    reflected({ enemy, radius }) {
+      show.reflected(at(), enemy.root.position, radius);
+      if (saysAgain('reflected')) playSfx('parry');
+    },
+
+    soldiers() {
+      shout('REINFORCEMENT!', '#cad8ff', 0.9, 'boss');
+      playSfx('giant');
     },
 
     giant({ ability }) {
@@ -292,22 +320,28 @@ export function createCombatShow({
       shake(0.2, 1.8);
     },
 
-    tremor({ radius }) {
-      show.trembled(at(), radius);
-      playSfx('tremor');
-      shake(0.16, 1.5);
-    },
-
-    light({ layers }) {
+    'light-full'() {
       show.lightRose(at());
-      if (layers > 1) shout(`SHIELD ×${layers}`, '#ffe08a', 0.5);
+      shout('FULL LIGHT!', '#ffe08a', 0.6);
       playSfx('light');
     },
 
-    'light-broken'({ radius }) {
-      show.lightBroke(at(), radius);
-      playSfx(radius > 0 ? 'ward-burst' : 'shatter');
-      shake(radius > 0 ? 0.24 : 0.08, 1.6);
+    'first-light'() {
+      show.lightRose(at());
+      playSfx('light');
+    },
+
+    'light-out'({ isFighting }) {
+      show.lightWentOut(at());
+      if (!isFighting) return;
+      shout('NO LIGHT!', '#f19b87', 0.6);
+      playSfx('shatter');
+    },
+
+    judged({ enemy, count, radius }) {
+      show.judged(enemy.root.position, count, radius);
+      if (count > 2) text(enemy.root.position, `JUDGED ×${count}`, '#ffe08a', enemy.height + 0.8);
+      playSfx('perfect');
     },
 
     pillar({ x, z, radius }) {
@@ -325,16 +359,6 @@ export function createCombatShow({
       show.hammerPassed(target.root.position);
       playSfx('bash');
       shake(0.09, 0.8);
-    },
-
-    'guardian-strikes'({ target, index }) {
-      light.guardStrikes(index, target.root.position);
-      show.guardStruck(target.root.position, index);
-      playSfx('sword');
-    },
-
-    halo({ radius }) {
-      show.haloBurned(at(), radius);
     },
 
     // --- the spells of a Mage, see style-mage.js ---
@@ -400,20 +424,40 @@ export function createCombatShow({
       if (index === 0) playSfx('fire-launch');
     },
 
-    splinter({ target, index }) {
-      const { x, z } = at();
-      const turn = yawTo(target.root.position) + (index % 2 === 0 ? 0.6 : -0.6);
-      show.splinterFlew({ x: x + Math.sin(turn) * 0.8, z: z + Math.cos(turn) * 0.8 }, target.root.position, index);
-      if (target.iceTimer > 0) show.cracked(target.root.position);
-      if (index === 0) playSfx('splinter');
+    splinter({ from, target }) {
+      show.splinterFlew(from.root.position, target.root.position);
+      playSfx('splinter');
     },
 
-    shattered({ target, cracks, isClean, radius }) {
-      const spot = target.root.position;
-      show.iceBurst(spot, radius, cracks);
-      text(spot, isClean ? 'CLEAN BREAK!' : 'SHATTERED!', '#d8f4ff', target.height + 0.9, isClean ? 'boss' : 'callout');
+    'ice-struck'({ target, isClean }) {
+      show.iceStruck(target.root.position, isClean);
+      if (isClean) text(target.root.position, 'CLEAN BREAK!', '#d8f4ff', target.height + 0.9, 'boss');
       playSfx('shatter');
-      shake(0.16 + Math.min(8, cracks) * 0.015, 1.5);
+      shake(isClean ? 0.2 : 0.14, 1.4);
+    },
+
+    'flash-freeze'({ enemy, radius }) {
+      show.flashFroze(enemy.root.position, radius);
+      text(enemy.root.position, 'FLASH FREEZE!', '#ffffff', enemy.height + 0.9, 'boss');
+      playSfx('glacial-nova');
+      shake(0.14, 1.4);
+    },
+
+    'ball-lands'({ target, index }) {
+      show.ballLanded(target.root.position, index);
+      playSfx('iceBall-impact');
+      shake(0.08 + Math.min(10, index) * 0.008, 1);
+    },
+
+    'ball-jumps'({ from, to, index, seconds }) {
+      show.ballJumped(from.root.position, to.root.position, seconds, index);
+    },
+
+    'ball-bursts'({ target }) {
+      show.ballBurst(target.root.position);
+      playSfx('glacial-nova');
+      playSfx('shatter');
+      shake(0.34, 2.4);
     },
 
     'ice-ring'({ radius }) {
@@ -427,17 +471,17 @@ export function createCombatShow({
       playSfx('frost-impact');
     },
 
-    'all-frozen'({ enemies }) {
-      show.allFroze(at(), enemies.map(({ root }) => root.position));
-      if (saysAgain('colder')) shout('EVERYTHING FREEZES', '#cdeeff', 0.7);
-      playSfx('glacial-nova');
+    'dome-closes'({ seconds }) {
+      dome.close();
+      show.domeClosed(at(), seconds);
+      shout('SNOW QUEEN', '#cdeeff', 0.8, 'boss');
+      playSfx('dome-closes');
+      shake(0.14, 1.2);
     },
 
-    shell({ seconds }) {
-      show.iceShell(at(), seconds);
-      shout('BLOCK OF ICE', '#d8f4ff', 0.8, 'boss');
-      playSfx('grasp');
-      shake(0.18, 1.5);
+    'dome-melts'({ amount }) {
+      show.domeMelted(at(), amount);
+      playSfx('ward-burst');
     },
 
     rewind({ enemies }) {
@@ -446,16 +490,30 @@ export function createCombatShow({
       shake(0.14, 1.3);
     },
 
-    forward({ ability }) {
-      shout(`${ability.name.toUpperCase()}!`, '#e4d2ff', 0.7, 'boss');
+    'jumps-ahead'({ ability, target, seconds }) {
+      show.jumpedAhead(at(), target.root.position, ability.radius, seconds);
+      shake(0.1, 1);
     },
 
-    'time-jumped'() {
-      magic.turnBack(at(), REWIND_CLOCK * 1.3);
-      show.timeJumped(at());
-      shout('THAT DID NOT HAPPEN', '#e4d2ff', 0.9, 'boss');
-      playSfx('time-jump');
+    'from-ahead'({ enemies, index }) {
+      show.fromAhead(enemies.map(({ root }) => root.position), index);
+      if (index % 2 === 0) playSfx('pulse-impact');
+    },
+
+    'is-ahead'({ ability }) {
+      show.arrivedAhead(at());
+      shout(`${ability.seconds} SECONDS LATER`, '#e4d2ff', 0.9, 'boss');
+      playSfx('seconds-later');
       shake(0.24, 2);
+    },
+
+    'self-stands'({ companion: { actor } }) {
+      show.selfStood(actor.root.position);
+    },
+
+    'self-throws'({ companion: { actor, definition }, target }) {
+      actor.play([definition.clips.attack], { once: true, force: true, speed: 2.9 });
+      show.selfThrew(actor.root.position, target.root.position);
     },
 
     // --- the hunt of a Beastmaster, see style-beastmaster.js ---
@@ -492,22 +550,58 @@ export function createCombatShow({
       shake(0.12, 1.1);
     },
 
-    'big-bolt'({ ability, line, seconds, count }) {
-      hunt.shoot({ line, seconds, width: ability.width });
+    'big-bolt'({ ability, line, seconds, isWeak }) {
+      hunt.shoot({ line, seconds, width: ability.width * (isWeak ? 1.6 : 1) });
       show.boltFlew(line, ability.width, seconds);
-      if (count > 2 && saysAgain('through')) shout(`THROUGH ${count}!`, '#ffe0a0', 0.8);
-      shake(0.12 + (ability.width > 2 ? 0.1 : 0), 1.2);
+      shake(0.12 + (isWeak ? 0.08 : 0), 1.2);
     },
 
-    'bolt-through'({ target, index }) {
-      show.boltPassed(target.root.position, index);
-      if (index < 5) playSfx('bolt-through');
+    'bolt-lands'({ target, isWeak }) {
+      show.boltStuck(target.root.position, target.height, isWeak);
+      playSfx(isWeak ? 'weak-spot' : 'bolt-lands');
+      if (!isWeak) return;
+      text(target.root.position, 'WEAK SPOT!', '#ffb070', target.height + 0.9, 'boss');
+      shake(0.26, 1.9);
     },
 
-    'tip-bursts'({ x, z, radius }) {
-      show.powderBurst({ x, y: 0, z }, radius);
-      playSfx('powder');
-      shake(0.13, 1.2);
+    'bolt-blocked'({ target }) {
+      if (target && saysAgain('blocked')) text(target.root.position, 'IN THE WAY!', '#ffe0a0', target.height + 0.7);
+    },
+
+    // --- the weak spot of a Sniper, see style-sniper.js ---
+
+    aimed({ enemy, aim, most }) {
+      const isOpen = aim >= most;
+      show.aimed(enemy.root.position, enemy.height, isOpen);
+      playSfx(isOpen ? 'wide-open' : 'aimed');
+      if (isOpen && saysAgain('wide open')) text(enemy.root.position, 'WIDE OPEN!', '#ff9a60', enemy.height + 0.9);
+    },
+
+    'aim-shaken'() {
+      if (saysAgain('shaken')) shout('AIM SHAKEN', '#f1a08c', 0.7);
+    },
+
+    'twin-stands'({ companion: { actor } }) {
+      show.strawFlew(actor.root.position);
+      text(actor.root.position, 'STRAW TWIN!', '#ffe08a', actor.height + 1.2);
+      playSfx('straw');
+    },
+
+    shoved({ enemy }) {
+      show.shoved(enemy.root.position);
+    },
+
+    'smoke-bomb'({ x, z, radius }) {
+      show.smokeBomb({ x, y: 0, z }, radius);
+      playSfx('smoke');
+    },
+
+    // The shot at the end of a leap back.
+    'back-shot'({ ability, target }) {
+      const { position } = hero().root;
+      hero().face(target.root.position);
+      hero().play([ability.clip], { once: true, force: true, speed: ability.clipSpeed });
+      show.release(ability.icon, { hero: position, yaw: Math.atan2(target.root.position.x - position.x, target.root.position.z - position.z), target: target.root.position, ability });
     },
 
     headshot({ target }) {
@@ -520,21 +614,6 @@ export function createCombatShow({
     bow({ ability }) {
       shout(`${ability.name.toUpperCase()}!`, '#ffe0a0', 1.1, 'boss');
       shake(0.2, 1.7);
-    },
-
-    rain({ seconds }) {
-      show.skyDrew(at(), seconds);
-    },
-
-    // On everybody, and on the floor between them.
-    'rain-falls'({ enemies, index }) {
-      for (const { root } of enemies) show.boltsFell(root.position, true);
-      for (let bolt = 0; bolt < 8; bolt += 1) {
-        const [turn, reach] = [Math.random() * Math.PI * 2, 1.5 + Math.random() * 6];
-        show.boltsFell({ x: at().x + Math.sin(turn) * reach, y: 0, z: at().z + Math.cos(turn) * reach }, false);
-      }
-      if (index > 0) playSfx('rain');
-      shake(0.09, 1);
     },
 
     // --- the animals of an Aqua Master, see style-aqua.js ---
@@ -591,6 +670,13 @@ export function createCombatShow({
     'ray-zaps'({ enemies }) {
       for (const { root } of enemies) show.zapped(at(), root.position);
       playSfx('spark');
+    },
+
+    // The small ray takes a blow for the hero.
+    'ray-saves'({ enemy }) {
+      if (enemy) show.zapped(at(), enemy.root.position);
+      shout('SAVED BY THE RAY', '#9fe8ff', 0.4);
+      playSfx('shield-struck');
     },
 
     'dolphin-dives'({ target, from, seconds }) {
@@ -724,15 +810,29 @@ export function createCombatShow({
       show.partedRoots({ x, y: 0, z }, radius);
       playSfx('roots');
     },
-    sprouts({ seconds }) {
-      show.sprouted(at(), seconds);
-      shout('EVERGREEN!', '#b8f090', 0.9, 'boss');
+    // The same as if the animal stood right in front of them.
+    'strikes-along'({ ability, target }) {
+      const { position } = target.root;
+      const yaw = yawTo(position);
+      const beast = { x: position.x - Math.sin(yaw) * BEAST_STANDS, y: position.y, z: position.z - Math.cos(yaw) * BEAST_STANDS };
+      show.release(ability.icon, { hero: beast, yaw, target: position, ability, color: ability.color });
+      playSfx(ability.sound);
+    },
+    'tree-grows'({ companion: { actor } }) {
+      show.treeGrew(actor.root.position);
+      text(actor.root.position, 'OLD TREE!', '#b8f090', actor.height + 1, 'boss');
       playSfx('grove');
     },
-    'grown-back'({ radius }) {
-      show.grownBack(at(), radius);
-      playSfx('change-shape');
-      shake(radius > 0 ? 0.24 : 0.1, 1.4);
+    'tree-grips'({ x, z, radius }) {
+      show.partedRoots({ x, y: 0, z }, radius);
+      playSfx('roots');
+      shake(0.12, 1);
+    },
+    'tree-crashes'({ x, z, radius }) {
+      show.treeCrashed({ x, y: 0, z }, radius);
+      text({ x, y: 0, z }, 'TIMBER!', '#e0b070', 2.4, 'boss');
+      playSfx('collapse');
+      shake(0.34, 2.2);
     },
     'flower-grows'({ x, z }) {
       show.flowerGrew({ x, y: 0, z });

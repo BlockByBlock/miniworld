@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { setShare, setText } from './dom.js';
+import { coldShare } from '../game/style-frost.js';
 import { isInterruptibleAttack } from '../game/world-rules.js';
 
 // The labels that float over enemies, beasts, people, and the gate to a champion.
@@ -33,7 +34,10 @@ export function createNameplates({ camera, viewport }) {
 
   return {
     hide: ({ nameplate }) => hide(nameplate.element),
-    enemy({ nameplate, root, height, hp, maxHp, shield, maxShield, pendingEnemyAttack: attack }, { isAlerted, isSelected }) {
+    enemy(foe, { breaker, isAlerted, isSelected }) {
+      const {
+        nameplate, root, height, hp, maxHp, shield, maxShield, pendingEnemyAttack: attack,
+      } = foe;
       const { element, cast } = nameplate;
       if (!pin(element, root.position, height + 0.48)) return;
       element.classList.toggle('is-alerted', isAlerted);
@@ -41,12 +45,16 @@ export function createNameplates({ camera, viewport }) {
       setShare(nameplate.healthFill, hp / maxHp);
       nameplate.shield.classList.toggle('is-hidden', shield <= 0);
       if (shield > 0) setShare(nameplate.shieldFill, shield / maxShield);
+      const cold = coldShare(foe);
+      nameplate.cold.classList.toggle('is-hidden', !(cold > 0));
+      nameplate.cold.classList.toggle('is-frozen', foe.frozenTimer > 0);
+      if (cold > 0) setShare(nameplate.coldFill, cold);
       const isCasting = Boolean(attack?.label);
       const isInterruptible = isCasting && isInterruptibleAttack(attack);
       cast.classList.toggle('is-hidden', !isCasting);
       cast.classList.toggle('is-interruptible', isInterruptible);
       if (!isCasting) return;
-      setText(nameplate.castLabel, isInterruptible ? `${attack.label} · [2]` : attack.label);
+      setText(nameplate.castLabel, isInterruptible ? `${attack.label} · [${breaker}]` : attack.label);
       setShare(nameplate.castFill, 1 - attack.remaining / attack.duration);
     },
     companion({ nameplate, root, height, companion }) {

@@ -31,9 +31,9 @@ export function foe(x, z, fields = {}) {
 
 // One hero at the origin facing the given foes. Bolts land at once.
 // `launch` and `canReach` stand in for bolts in flight and closed gates, and `gear`
-// is what the hero wears, by kind.
+// is what the hero wears, by kind. `room` is how far the floor goes, if anything needs to know.
 export function arena(choice, enemies, fields = {}, {
-  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {}, wall = Infinity,
+  launch = (slot, ability, target, arrive) => arrive(), canReach = () => true, gear = {}, wall = Infinity, room = null,
 } = {}) {
   const bonuses = resolveGear({ ...emptyGear(), ...gear }, WORLD_DATA.items);
   let kit = resolveKit(heroes, choice);
@@ -43,7 +43,6 @@ export function arena(choice, enemies, fields = {}, {
     level: choice.level ?? 1,
     learned: choice.learned ?? [],
     currentRoomId: 'room',
-    playerBuffTimer: 0,
     actionCooldowns: Object.fromEntries(ABILITY_SLOTS.map((slot) => [slot, 0])),
     difficulty: 'standard',
     signatureUnlocked: true,
@@ -89,9 +88,10 @@ export function arena(choice, enemies, fields = {}, {
       putCompanion: (companion, x, z) => Object.assign(companion, { x, z }),
       runCompanion: (companion, dx, dz) => Object.assign(companion, { x: companion.x + dx, z: companion.z + dz }),
       isInRoom: () => true,
+      room: () => room,
     },
     // Whoever arrives or strikes moves on, so note where they were.
-    emit: (type, payload) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),
+    emit: (type, payload = {}) => events.push({ type, ...payload, at: payload.companion && { x: payload.companion.x, z: payload.companion.z } }),
   });
   combat.resetCompanions();
   const use = (slot, target) => {

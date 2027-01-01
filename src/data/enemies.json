@@ -8,6 +8,12 @@
   "bellKeeper": {
     "stands": "close", "name": "Bell Keeper", "assetKey": "skeletonWarrior", "height": 1.8, "maxHp": 150, "speed": 1.05, "xp": 0, "teaches": true, "loot": "healingDraft", "treasure": "rustedBlade", "damage": 2, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 1.9, "windup": 0.32
   },
+  "wokenHusk": {
+    "stands": "close", "name": "Woken Husk", "assetKey": "skeletonMinion", "height": 1.4, "maxHp": 26, "speed": 1.2, "chaseMult": 1.3, "xp": 0, "teaches": true, "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 2.4, "windup": 0.4
+  },
+  "wokenMonk": {
+    "stands": "close", "name": "Woken Monk", "assetKey": "skeletonMinion", "height": 1.55, "maxHp": 34, "speed": 1.1, "chaseMult": 1.3, "xp": 0, "teaches": true, "loot": "healingDraft", "damage": 1, "desiredRange": 1.5, "attackRange": 2.05, "attackCooldown": 2.4, "windup": 0.4
+  },
   "bulwark": {
     "stands": "close", "name": "Shieldbearer", "assetKey": "skeletonShield", "height": 1.85, "maxHp": 170, "shield": 90, "speed": 1.0, "xp": 11, "damage": 3, "desiredRange": 1.72, "attackRange": 2.25, "attackCooldown": 2.0, "windup": 0.36
   },

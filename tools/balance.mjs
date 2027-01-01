@@ -4,6 +4,7 @@
 // from the change to the game.
 //   npm run balance                               everyone, every branch first, in two crypts
 //   npm run balance -- --hero=druid --seeds=4     one hero, in four crypts
+//   npm run balance -- --build=Blood              one way to fight
 //   npm run balance -- --difficulty=heroic
 //   npm run balance -- --save                     remember these numbers; later runs show the difference
 // Heroes notice two marks on the floor out of three, and furniture is missing. So this
@@ -14,6 +15,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { WORLD_DATA } from '../src/world-data.js';
+import { rolesOf } from '../tests/support/build-roles.mjs';
 import { BUILDS, playAll } from '../tests/support/crypt-player.mjs';
 
 const SAVED = fileURLToPath(new URL('../node_modules/.cache/balance.json', import.meta.url));
@@ -23,11 +25,12 @@ const { difficulties } = WORLD_DATA.raw;
 
 const { values } = parseArgs({
   options: {
-    hero: { type: 'string' }, difficulty: { type: 'string', default: 'standard' }, seeds: { type: 'string', default: '2' }, save: { type: 'boolean', default: false },
+    hero: { type: 'string' }, build: { type: 'string' }, difficulty: { type: 'string', default: 'standard' }, seeds: { type: 'string', default: '2' }, save: { type: 'boolean', default: false },
   },
 });
 const seeds = Number(values.seeds);
 const problem = (values.hero && !roster[values.hero] && `There is no hero ${values.hero}. There are: ${Object.keys(roster).join(', ')}.`)
+  || (values.build && !BUILDS.some(({ name }) => name === values.build) && `There is no build ${values.build}. There are: ${[...new Set(BUILDS.map(({ name }) => name))].join(', ')}.`)
   || (!difficulties[values.difficulty] && `There is no difficulty ${values.difficulty}. There are: ${Object.keys(difficulties).join(', ')}.`)
   || (!(Number.isInteger(seeds) && seeds > 0) && '--seeds takes a whole number, such as 4.');
 if (problem) {
@@ -67,7 +70,7 @@ function roomsOf(results) {
   }]));
 }
 
-const runs = BUILDS.filter(({ heroId }) => !values.hero || heroId === values.hero)
+const runs = BUILDS.filter(({ heroId, name }) => (!values.hero || heroId === values.hero) && (!values.build || name === values.build))
   .flatMap((build) => Array.from({ length: seeds }, (_, index) => ({ ...build, difficulty: values.difficulty, seed: index + 1 })));
 const results = await playAll(runs);
 const now = { builds: summaryOf(runs, results), rooms: roomsOf(results) };
@@ -85,10 +88,15 @@ console.table(Object.fromEntries(builds.map(([label, { seconds, drafts, closest,
 
 const averageOf = (field, heroId, from) => mean(Object.values(from).filter((build) => build.heroId === heroId).map((build) => build[field]));
 console.log('Heroes, on average:');
-console.table(Object.fromEntries(Object.keys(roster).filter((heroId) => !values.hero || heroId === values.hero).map((heroId) => {
+console.table(Object.fromEntries([...new Set(runs.map(({ heroId }) => heroId))].map((heroId) => {
   const seconds = averageOf('seconds', heroId, now.builds);
   return [heroId, { time: minutes(seconds), change: change(seconds, averageOf('seconds', heroId, before.builds)), drafts: tenths(averageOf('drafts', heroId, now.builds)) }];
 })));
+
+console.log('What each way to fight is good at: seconds for a boss and for a crowd, and how many times all of their health was lost in a game. The place among them comes first.');
+console.table(Object.fromEntries(Object.entries(rolesOf(runs, results)).sort(([, first], [, second]) => first.bossPlace - second.bossPlace).map(([name, role]) => [name, {
+  boss: `${role.bossPlace}. ${tenths(role.boss)}`, crowd: `${role.crowdPlace}. ${tenths(role.crowd)}`, hurt: `${role.hurtPlace}. ${tenths(role.hurt)}`, drafts: tenths(role.drafts), lost: percent(role.lost),
+}])));
 
 console.log('The rooms that hurt the most, on average:');
 console.table(Object.fromEntries(Object.entries(now.rooms).sort(([, first], [, second]) => second.drafts - first.drafts || first.lowest - second.lowest).slice(0, ROOMS_SHOWN)
@@ -99,9 +107,9 @@ console.table(Object.fromEntries(Object.entries(now.rooms).sort(([, first], [, s
 const losses = builds.flatMap(([label, build]) => build.losses.map((loss) => `${label}: ${loss}`));
 if (losses.length > 0) console.log(`Lost:\n  ${losses.join('\n  ')}`);
 const times = builds.map(([, { seconds }]) => seconds).filter(Number.isFinite);
-if (times.length > 1) console.log(`The slowest takes ${(times.at(-1) / times[0]).toFixed(2)} times as long as the fastest. The full check allows less than 1.75.`);
+if (times.length > 1) console.log(`The slowest takes ${(times.at(-1) / times[0]).toFixed(2)} times as long as the fastest.`);
 
-if (values.save && values.hero) console.log('Not saved: that takes a run with every hero.');
+if (values.save && (values.hero || values.build)) console.log('Not saved: that takes a run with every hero.');
 else if (values.save) {
   mkdirSync(dirname(SAVED), { recursive: true });
   writeFileSync(SAVED, JSON.stringify({ ...all, [place]: now }));

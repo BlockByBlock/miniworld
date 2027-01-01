@@ -2,9 +2,10 @@
 import { playSfx } from '../audio.js';
 import { colorOf, createBossCard } from '../ui/boss-card.js';
 import { setShare, setText } from '../ui/dom.js';
+import { coldShare } from '../game/style-frost.js';
 import { isInterruptibleAttack, storyRole } from '../game/world-rules.js';
 import {
-  $, bossBar, bossFill, bossName, bossNote, bossPortrait, bossShield, gateSign, gateSignName,
+  $, bossBar, bossCold, bossFill, bossName, bossNote, bossPortrait, bossShield, gateSign, gateSignName,
 } from './page.js';
 import { ENEMY_PROFILES } from './world.js';
 import { combatTextPool, companionActors, enemies, state } from './session.js';
@@ -64,9 +65,11 @@ export function updateBossBar() {
   if (!boss) return;
   setShare(bossFill, boss.hp / boss.maxHp);
   setShare(bossShield, boss.maxShield > 0 ? boss.shield / boss.maxShield : 0);
+  setShare(bossCold, coldShare(boss));
+  bossBar.classList.toggle('is-frozen', boss.frozenTimer > 0);
   const attack = boss.pendingEnemyAttack;
   const note = attack?.shapes ? (isInterruptibleAttack(attack) ? `${attack.label} · break it with ${breaker()}` : attack.label)
-    : boss.shield > 0 ? `Shielded · break it with ${breaker()}` : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
+    : boss.shield > 0 ? `Shielded · break it with ${breaker({ isShield: true })}` : boss.frozenTimer > 0 ? 'Frozen · hit it now' : boss.stunTimer > 0 ? 'Dazed · hit it now' : '';
   setText(bossNote, note);
   bossBar.classList.toggle('is-casting', Boolean(attack?.shapes));
   bossBar.classList.toggle('is-faint', ultimateShow.isTowering);
@@ -100,7 +103,8 @@ export function updateNameplates() {
     // Whoever is still asleep behind an open gate has no name yet.
     // A boss has the bar at the top of the screen.
     if (enemy.dead || enemy === bossShown || !isNear(enemy, 11) || !isEnemyAccessible(enemy) || isDisguised(enemy)) nameplates.hide(enemy);
-    else nameplates.enemy(enemy, { isAlerted: enemy.awake && state.combatStarted, isSelected: selectedTarget === enemy });
+    else nameplates.enemy(enemy, {
+      breaker: breaker(), isAlerted: enemy.awake && state.combatStarted, isSelected: selectedTarget === enemy });
   }
   for (const beast of companionActors) {
     if (!beast.companion || beast.companion.down || !beast.root.visible) nameplates.hide(beast);

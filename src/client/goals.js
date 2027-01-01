@@ -3,12 +3,13 @@ import { setText } from '../ui/dom.js';
 import { hasBranchSeals, isSafe } from '../game/world-rules.js';
 import { WORLD_DATA } from '../world-data.js';
 import { objective, objectiveDetail, threatValue } from './page.js';
-import { regionOf, ZONE_BY_ID } from './world.js';
-import { settings, state } from './session.js';
+import { ENEMY_PROFILES, regionOf, ZONE_BY_ID } from './world.js';
+import { enemies, settings, state } from './session.js';
 import { isOpened } from './zones.js';
 import { guardiansInBranch } from './targeting.js';
 import { isAtBell, lesson } from './gear.js';
 import { livingIn } from './places.js';
+import { sayBreaker } from './hud.js';
 
 // Objective ladder, first match wins. Each row is the full rule for one
 // stage of the delve; adding a stage is a row, not another else-if.
@@ -35,6 +36,7 @@ const OUTCOMES = [
     detail: () => 'Take a breath, then try the route again.',
   },
 ];
+const isKeeperUp = () => enemies.some(({ teaches, profileKey, dead }) => teaches && ENEMY_PROFILES[profileKey].treasure && !dead);
 const CRYPT_LADDER = [
   {
     when: () => !state.started,
@@ -43,8 +45,10 @@ const CRYPT_LADDER = [
   },
   {
     when: () => isAtBell() && livingIn(state.currentRoomId) > 0,
-    title: 'Defeat the Bell Keeper',
-    detail: () => 'It stands before the bell, all alone, and it is worth a skill point.',
+    title: () => (isKeeperUp() ? 'Defeat the Bell Keeper' : 'Defeat those the bell wakes'),
+    detail: () => (isKeeperUp()
+      ? 'It stands before the bell, all alone, and it is worth a skill point.'
+      : 'They are weak, and come five at a time. Each time is worth another skill point.'),
   },
   {
     when: () => isAtBell() && lesson === 'learn',
@@ -85,7 +89,7 @@ const CRYPT_LADDER = [
   {
     when: () => livingIn('wardenKeep') > 0,
     title: 'Defeat the Crypt Warden',
-    detail: () => 'Step out of the marks on the floor, and break its casts with key 2.',
+    detail: () => sayBreaker('Step out of the marks on the floor, and break its casts with key 2.'),
   },
   {
     when: () => !isOpened('warden-spoils'),

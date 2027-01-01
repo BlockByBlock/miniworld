@@ -5,6 +5,8 @@ import { WORLD_DATA } from '../src/world-data.js';
 import { createRunTracker } from '../src/run-tracker.js';
 import { HERO_PREFS_KEY, readHeroPrefs, writeHeroPrefs } from '../src/hero-prefs.js';
 import { planRun } from '../src/game/crypt-plan.js';
+import { ULTIMATE_POINTS, pointsIn } from '../src/game/skill-tree.js';
+import { MOST_DRAFTS } from '../src/game/gear.js';
 import { sceneSave } from '../src/game/scenes.js';
 import {
   CHECKPOINT_KEY, CHECKPOINT_VERSION, clearCheckpoint, hasLostSkills, hasOutdatedCheckpoint, heroChoiceFromCheckpoint, readCheckpoint, storyFromCheckpoint, writeCheckpoint,
@@ -19,6 +21,8 @@ function memoryStorage() {
   };
 }
 
+// The Bell Keeper, and whoever the bell wakes after that.
+const AT_THE_BELL = Array.from({ length: 11 }, (_, index) => `hub:${index}`);
 const checkpoint = {
   seed: 7,
   difficulty: 'standard',
@@ -31,7 +35,7 @@ const checkpoint = {
   seals: { west: false, east: false },
   archiveKey: false,
   openedChests: ['hub-cache'],
-  deadEnemies: ['hub:0', 'westGate:0', 'westGate:1'],
+  deadEnemies: [...AT_THE_BELL, 'westGate:0', 'westGate:1'],
   loot: [{ itemId: 'frostRune', value: 0.25, x: -24, z: 8 }],
   gates: [{ corridorId: 'entry-corridor', wallRoomId: 'hub', visibleFrames: ['entrance', 'hub'] }],
 };
@@ -63,7 +67,7 @@ test('discards checkpoints that do not match the current world', () => {
     { ...checkpoint, roomId: 'missingRoom' },
     { ...checkpoint, deadEnemies: ['missing-spawn'] },
     { ...checkpoint, openedChests: ['missing-chest'] },
-    { ...checkpoint, drafts: 7 },
+    { ...checkpoint, drafts: MOST_DRAFTS + 1 },
     { ...checkpoint, gear: undefined },
     { ...checkpoint, gear: { ...checkpoint.gear, armour: checkpoint.gear.relic } },
     { ...checkpoint, gear: { ...checkpoint.gear, relic: { itemId: 'emberCharm' } } },
@@ -128,13 +132,13 @@ test('a run from the old crypt is noticed, and a broken save is not taken for on
   assert.equal(hasOutdatedCheckpoint(storage), false);
 });
 
-test('a run from before the Bell Keeper has the first skill point too, unless the lesson is still to come', () => {
+test('a run from before the Bell Keeper has the first skill points too, unless the lesson is still to come', () => {
   const read = (extra) => {
     const storage = memoryStorage();
     writeCheckpoint(storage, { ...checkpoint, ...extra });
     return readCheckpoint(storage, WORLD_DATA);
   };
-  assert.deepEqual(read({ deadEnemies: ['westGate:0'] }).deadEnemies, ['westGate:0', 'hub:0'], 'nobody waits behind the hero');
+  assert.deepEqual(read({ deadEnemies: ['westGate:0'] }).deadEnemies, ['westGate:0', ...AT_THE_BELL], 'nobody waits behind the hero');
   assert.deepEqual(read({}).deadEnemies, checkpoint.deadEnemies, 'and nobody falls twice');
   const inHub = { roomId: 'hub', position: { x: 0, z: 16 }, discoveredRooms: ['entrance', 'hub'], deadEnemies: [] };
   assert.deepEqual(read(inHub).deadEnemies, [], 'the Bell Keeper still stands there');
@@ -153,9 +157,9 @@ test('a saved hero comes back with what the fallen enemies of that very crypt pa
   const fallen = (...rooms) => planRun(WORLD_DATA, checkpoint.seed)
     .filter(({ roomId, calledBy }) => rooms.includes(roomId) && !calledBy).map(({ id }) => id);
   const greedy = [
-    'stun_ray', 'stun_ray', 'second_wolf', 'up_again', 'never_enough',
+    'stun_ray', 'stun_ray', 'second_wolf', 'up_again', 'never_enough', 'dolphin_dive', 'overload',
   ];
-  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 4)]);
+  assert.deepEqual(heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate') }), ['beastmaster', greedy.slice(0, 6)]);
   assert.deepEqual(
     heroFor({ heroId: 'beastmaster', learned: greedy, deadEnemies: fallen('westGate', 'slagPit') }),
     ['beastmaster', greedy],
@@ -184,9 +188,20 @@ test('a run remembers at which level an egg hatched', () => {
   const save = sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' });
   const hatchedAt = (change) => heroChoiceFromCheckpoint({ ...save, ...change }, WORLD_DATA).hatchedAt;
   assert.ok(save.learned.filter((entry) => entry === 'raptor').length >= 16);
+  assert.equal(hasLostSkills(save, WORLD_DATA), false, 'the points in an animal are not lost');
   assert.deepEqual([hatchedAt({ hatchedAt: 9 }), hatchedAt({ hatchedAt: undefined }), hatchedAt({ hatchedAt: 'x' })], [9, 0, 0], 'older runs have waited long enough');
   assert.equal(hatchedAt({ hatchedAt: 9, learned: ['wolf', 'raptor'] }), null);
   assert.equal(heroChoiceFromCheckpoint({ ...save, hatchedAt: undefined, ultimateId: 'trex' }, WORLD_DATA).ultimateId, 'trex');
+});
+
+test('a Druid who had grown a thick skin, or was evergreen, has the points back', () => {
+  const save = { ...sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' }), learned: ['quick_change', 'thick_skinned', 'thick_skinned', 'thick_skinned.second_hide', 'parting_roots'] };
+  assert.equal(hasLostSkills(save, WORLD_DATA), true);
+  assert.deepEqual(heroChoiceFromCheckpoint(save, WORLD_DATA).learned, ['quick_change', 'parting_roots']);
+  const deep = ['quick_change', 'quick_change', 'parting_roots', 'parting_roots', 'held_tight', 'held_tight', 'in_bloom'];
+  const evergreen = { ...save, learned: [...deep, 'evergreen', 'evergreen', 'evergreen.old_growth'] };
+  assert.equal(hasLostSkills(evergreen, WORLD_DATA), true);
+  assert.deepEqual(heroChoiceFromCheckpoint(evergreen, WORLD_DATA).learned, deep);
 });
 
 test('a run with skills of the Stormhawk goes on, and has their points back', () => {
@@ -203,6 +218,62 @@ test('a run with skills of the Stormhawk goes on, and has their points back', ()
   // The skills that the last hero had are only a suggestion for the next one.
   storage.setItem('forgotten-crypt:hero', JSON.stringify({ heroId: 'beastmaster', learned: { beastmaster: [...flock, 'headshot'] } }));
   assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.beastmaster ?? [], ['headshot']);
+});
+
+test('a run with the old skills of Frost goes on, and has their points back', () => {
+  const storage = memoryStorage();
+  const kept = ['ring_of_ice', 'ring_of_ice', 'ring_of_ice.never_alone', 'frostbite', 'frostbite'];
+  const gone = ['frostbite.numb_hands', 'cracks', 'cracks', 'cracks.hailstorm', 'colder', 'ice_golem.two_golems', 'block_of_ice'];
+  const save = sceneSave('wardenKeep', { heroId: 'mage' });
+  writeCheckpoint(storage, { ...save, learned: [...kept, ...gone], ultimateId: 'endlessWinter' });
+  const read = readCheckpoint(storage, WORLD_DATA);
+  assert.equal(hasLostSkills(read, WORLD_DATA), true, 'and is told so');
+  const { heroId, learned, ultimateId } = heroChoiceFromCheckpoint(read, WORLD_DATA);
+  assert.deepEqual([heroId, learned], ['mage', kept]);
+  assert.equal(ultimateId, pointsIn(WORLD_DATA.heroes.roster.mage.tree[1], kept) >= ULTIMATE_POINTS ? 'endlessWinter' : null);
+});
+
+test('a run with the old skills of Time and Fire goes on, and has their points back', () => {
+  const save = sceneSave('wardenKeep', { heroId: 'mage' });
+  const kept = ['echo', 'echo', 'undo', 'borrowed_time', 'borrowed_time', 'borrowed_time.never_wait', 'too_hot', 'too_hot'];
+  const gone = ['fast_forward', 'fast_forward', 'fast_forward.double_time', 'try_again', 'try_again.and_again', 'too_hot.stay_away'];
+  const old = { ...save, learned: [...kept, ...gone] };
+  assert.equal(hasLostSkills(old, WORLD_DATA), true, 'and is told so');
+  assert.equal(hasLostSkills({ ...save, learned: kept }, WORLD_DATA), false);
+  assert.deepEqual(heroChoiceFromCheckpoint(old, WORLD_DATA).learned, kept);
+});
+
+test('a run with the boulders of an older Earthshaker goes on, and has their points back', () => {
+  const storage = memoryStorage();
+  const kept = ['rock_hard', 'rock_hard', 'skull_bash', 'boulder', 'boulder', 'boulder.fire_rock'];
+  const save = sceneSave('wardenKeep', { heroId: 'berserker' });
+  writeCheckpoint(storage, { ...save, learned: [...kept, 'two_boulders', 'two_boulders', 'two_boulders.quarry', 'second_jump'] });
+  const read = readCheckpoint(storage, WORLD_DATA);
+  assert.deepEqual([read.roomId, hasLostSkills(read, WORLD_DATA)], [save.roomId, true]);
+  assert.deepEqual(heroChoiceFromCheckpoint(read, WORLD_DATA).learned, [...kept, 'second_jump']);
+  assert.equal(hasLostSkills({ ...read, learned: kept }, WORLD_DATA), false, 'a boulder alone is still there');
+  storage.setItem('forgotten-crypt:hero', JSON.stringify({ heroId: 'berserker', learned: { berserker: [...kept, 'two_boulders'] } }));
+  assert.deepEqual(readHeroPrefs(storage, WORLD_DATA.heroes).learned.berserker, kept);
+});
+
+test('relics that do something new since a run was saved are as strong as a new one can be', () => {
+  // What they were worth at most before, and a good one of today.
+  const before = { winterPhial: 2.2, broodFang: 0.3, gulperGullet: 2.8, barnacleShell: 0.36 };
+  const today = { winterPhial: 0.28, broodFang: 0.03, gulperGullet: 0.3, barnacleShell: 2.4 };
+  const resume = (itemId, value) => {
+    const storage = memoryStorage();
+    const relic = { itemId, value };
+    writeCheckpoint(storage, { ...checkpoint, gear: { ...checkpoint.gear, relic }, loot: [...checkpoint.loot, { ...relic, x: -25, z: 8 }] });
+    return readCheckpoint(storage, WORLD_DATA);
+  };
+  for (const itemId of Object.keys(before)) {
+    const { min, max } = WORLD_DATA.items[itemId];
+    const old = resume(itemId, before[itemId]);
+    for (const { value } of [old.gear.relic, old.loot[1]]) assert.ok(value >= min && value <= max, `${itemId}: ${value}`);
+    assert.deepEqual([old.gear.weapon, old.loot[0], old.loot[1].x], [checkpoint.gear.weapon, checkpoint.loot[0], -25], 'and nothing else changes');
+    const { gear, loot } = resume(itemId, today[itemId]);
+    assert.deepEqual([gear.relic.value, loot[1].value], [today[itemId], today[itemId]]);
+  }
 });
 
 test('remembers the last hero and the skills of each, and clears retired builds', () => {

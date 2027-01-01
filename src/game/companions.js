@@ -5,11 +5,11 @@
 // positions and movement, which lets the rendered game and the headless core
 // run the same behaviour.
 
-import { distanceBetween } from './lines.js';
+import { distanceBetween, isAhead, pointAlong, turnToward } from './lines.js';
 import { ROOM_ENTRY_CLEARANCE, zoneContains } from './world-rules.js';
 
-// A healer fights only with a blow of its own.
-export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer']);
+// A healer fights only with a blow of its own, and a decoy only stands there.
+export const COMPANION_ROLES = Object.freeze(['striker', 'protector', 'healer', 'decoy']);
 
 const FOLLOW_DISTANCE = 1.5;
 const CATCH_UP_DISTANCE = 3.4;
@@ -24,6 +24,10 @@ const WILD_PACE = 1.4;
 // at the same distance do not make it dither.
 const VICTIM_SWITCH_MARGIN = 0.75;
 export const COMPANION_PADDING = 0.5;
+// Anywhere in this much of a circle around its prey is the far side. A second one leans
+// to the side, so that two do not stand on the same spot.
+const FAR_SIDE_DEGREES = 60;
+const LEAN = 0.9;
 
 export function createCompanion(kind, definition, { uid = kind, seconds = null } = {}) {
   return {
@@ -44,9 +48,11 @@ export function createCompanion(kind, definition, { uid = kind, seconds = null }
   };
 }
 
-// Tougher where enemies hit harder, so a beast holds as long on every difficulty.
-export function companionMaxHp({ companions, passives }, kind, enemyDamageMult) {
-  return Math.round(companions[kind].maxHp * enemyDamageMult * (1 + (passives.wall?.hpPct ?? 0)));
+// The same on every difficulty, so where enemies hit harder a beast falls sooner, too.
+export function companionMaxHp({ companions, passives, style }, kind) {
+  const { companion } = style;
+  const own = companion?.kind === kind ? companion.hpPct : 0;
+  return Math.round(companions[kind].maxHp * (1 + (passives.wall?.hpPct ?? 0) + own));
 }
 
 export const isActive = (companion) => !companion.down;
@@ -117,6 +123,14 @@ function chooseCompanionTarget(isGuard, { self, hero, focus, foes, positionOf })
   return foes.includes(focus) ? focus : nearestTo(self, foes, positionOf);
 }
 
+// Where one that draws enemies away still has to go: to the far side of its prey, so that
+// whoever turns to it turns their back on the hero. Null once it is there, or when
+// something is in the way.
+function farSideOf(prey, { self, hero, companion, reach, slot }) {
+  const away = turnToward(hero, prey) + (slot % 2) * LEAN;
+  return companion.stuck > 0 || isAhead(prey, self, away, FAR_SIDE_DEGREES) ? null : pointAlong(prey, away, reach);
+}
+
 // Advances every companion by `delta` seconds. `haste` is how many times as fast they
 // live right now, and `isGuarding` sends all of them at whoever is closest to the hero.
 //
@@ -139,6 +153,10 @@ export function stepCompanions({
     const engaged = near.some((foe) => foe.dead) ? near.filter((foe) => !foe.dead) : near;
     const definition = definitions[companion.kind];
     const self = host.positionOf(companion);
+    if (definition.role === 'decoy') {
+      host.act(companion, 'idle', definition.grows ? null : nearestTo(self, engaged, host.positionOf));
+      continue;
+    }
     companion.cooldown = Math.max(0, companion.cooldown - delta * haste);
     const heals = definition.role === 'healer';
     companion.mendWait = Math.max(0, companion.mendWait - delta * haste);
@@ -169,7 +187,10 @@ export function stepCompanions({
       continue;
     }
 
-    const goal = target ? host.positionOf(target) : followPoint(heroPosition, self, slot);
+    const reach = definition.attackRange * 0.85;
+    const farSide = target && definition.behind
+      ? farSideOf(host.positionOf(target), { self, hero: heroPosition, companion, reach, slot }) : null;
+    const goal = farSide ?? (target ? host.positionOf(target) : followPoint(heroPosition, self, slot));
     const distance = distanceBetween(self, goal);
     const fromHero = distanceBetween(self, heroPosition);
     // Nobody leaves a fight to go back to the hero.
@@ -179,9 +200,10 @@ export function stepCompanions({
       else host.warp(companion);
       continue;
     }
-    const stopAt = target ? definition.attackRange * 0.85 : 0.35;
+    const stopAt = target && !farSide ? reach : 0.35;
     if (distance <= stopAt + ARRIVED) {
-      companion.stuck = 0;
+      // One that could not get to the far side fights from here, and does not try again.
+      if (!definition.behind) companion.stuck = 0;
       if (target && companion.cooldown <= 0) {
         companion.cooldown = definition.attackCooldown;
         companion.windup = definition.windup;

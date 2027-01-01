@@ -1,5 +1,7 @@
 // The hero's beasts: building their bodies, and moving them along.
+import * as THREE from 'three';
 import { carveOutOf, wearOwnCoat } from '../bodies/character-fx.js';
+import { dye } from '../bodies/village-folk.js';
 import { bodiesOf } from '../game/heroes.js';
 import { HEROES } from './world.js';
 import { companionActors, enemies, state } from './session.js';
@@ -23,22 +25,27 @@ export function* buildCompanionActors({ early }) {
   for (const { extraBeasts } of [...heroes, ...forms].flatMap(({ abilities = {} }) => Object.values(abilities))) {
     if (extraBeasts) visitors[extraBeasts.kind] = Math.max(visitors[extraBeasts.kind] ?? 0, extraBeasts.count);
   }
+  // Nobody has a soldier from the start, and a Bastion may call two at once.
+  const calls = skills.flatMap(({ passives }) => passives?.reinforcement ?? []);
+  visitors[calls.find(({ kind }) => kind).kind] = Math.max(...calls.map(({ count = 1 }) => count)) - 1;
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, color, tint,
+      assetKey, name, height, color, tint, holds, grows,
     } = HEROES.companions[kind];
     const coats = new Map();
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
       const actor = spawnActor({
-        assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene,
+        assetKey, type: 'companion', name, x: 0, z: 0, height, sceneRoot: dungeonScene, weapons: holds && { main: { assetKey: holds } },
       });
       actor.kind = kind;
       actor.builtHeight = height;
       actor.ground = actor.visual.position.y;
       actor.leap = null;
       actor.companion = null;
-      if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
+      // Every tree that the game has is an autumn tree.
+      if (grows) dye(actor, new THREE.Color(color));
+      else if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
       // Dark coats vanish against the crypt floor without a little light of their own.
       else wearOwnCoat(actor, coats, { glow: color });
       actor.root.visible = false;

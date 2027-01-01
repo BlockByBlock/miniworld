@@ -137,11 +137,11 @@ test('an entry with a dot too many, or nothing after it, is no skill', () => {
 });
 
 test('a skill that improves another one waits for it', () => {
-  const lastRow = [...pathTo(knight, 'burning_halo'), 'double_shield'].filter((entry) => entry !== 'guardian_angel');
-  assert.equal(block(lastRow, 99, 'second_angel', knight), 'needs-skill');
-  assert.equal(block([...lastRow, 'guardian_angel'], 99, 'second_angel', knight), null);
-  const path = pathTo(knight, 'riposte');
-  assert.ok(path.indexOf('parry') >= 0 && path.indexOf('parry') < path.indexOf('riposte'), 'the way to it leads past the other');
+  const lastRow = [...pathTo(knight, 'radiance'), 'consecrate'].filter((entry) => entry !== 'judgement');
+  assert.equal(block(lastRow, 99, 'verdict', knight), 'needs-skill');
+  assert.equal(block([...lastRow, 'judgement'], 99, 'verdict', knight), null);
+  const path = pathTo(knight, 'verdict');
+  assert.ok(path.indexOf('judgement') >= 0 && path.indexOf('judgement') < path.indexOf('verdict'), 'the way to it leads past the other');
 });
 
 test('taking one level back takes whatever needed it, and nothing else', () => {

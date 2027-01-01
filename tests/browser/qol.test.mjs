@@ -31,6 +31,12 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     await page.keyboard.up('w');
     assert.equal(await page.evaluate(() => window.__cryptTest.isClickMoving()), false, 'WASD must cancel click-to-move');
 
+    // Nobody can heal in town, where nothing hurts.
+    await game.chooseHero('mage');
+    await game.frames(2);
+    assert.equal(await page.locator('[data-ability="extra"]').evaluate((el) => el.classList.contains('is-unusable')), true, 'Heal should be unusable in town');
+    await game.chooseHero('knight');
+
     // 2. Town Practice Target (select, test key 1 + key 2 for live DPS, then clean handoff into crypt).
     await page.evaluate(() => {
       window.__cryptTest.placeAt(6.2, 10.2);
@@ -43,12 +49,6 @@ test('low-compute QoL features: practice target, pause tabs/settings, click-to-m
     assert.equal(abilityVisible, true, 'selecting Archery Target should reveal action bar');
     assert.equal(await page.locator('#target-name').textContent(), 'Archery Target');
 
-    // Heal & Ward stay disabled in town.
-    assert.equal(
-      await page.locator('[data-ability="heal"]').evaluate((el) => el.classList.contains('is-unusable')),
-      true,
-      'Heal should be unusable in town',
-    );
     await page.keyboard.press('1');
     await game.frames(16);
     await page.keyboard.press('2');
@@ -265,6 +265,58 @@ test('a relic goes on when the player says so, and the one before it stays on th
   });
 });
 
+test('Put down on the gear screen lays a relic on the floor, so another one can be chosen', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    const give = async (itemId, value) => {
+      await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+      await game.frames(12);
+    };
+    const screen = page.locator('#gear-screen');
+    await page.keyboard.press('i');
+    assert.equal(await screen.locator('[data-put-down="relic"]').isDisabled(), true, 'there is nothing to put down');
+    await page.keyboard.press('i');
+    await give('emberCharm', 0.16);
+    await page.keyboard.press('i');
+    await screen.getByRole('button', { name: 'Put down Ember Charm' }).click();
+    assert.match(await screen.locator('.gear-detail').textContent(), /No relic/);
+    await page.keyboard.press('i');
+    await game.frames(30);
+    const bare = await game.view();
+    assert.equal(bare.gear.relic, null, 'it does not jump back');
+    assert.match(await page.locator('#interaction').textContent(), /E to pick up Ember Charm/);
+    await give('frostRune', 0.1);
+    assert.equal((await game.view()).gear.relic.itemId, 'frostRune', 'there is room for the rune');
+    await page.keyboard.press('e');
+    await game.frames(12);
+    assert.equal((await game.view()).gear.relic.itemId, 'emberCharm', 'and E swaps them again');
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
+test('a weapon on the floor is weighed against the weapon, not against the relic', { timeout: 60_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=hub`);
+    await page.evaluate(() => window.__cryptTest.clearRoom());
+    const give = async (itemId, value) => {
+      await page.evaluate(([id, strength]) => window.__cryptTest.createLootAtPlayer(id, strength), [itemId, value]);
+      await game.frames(12);
+    };
+    await give('emberCharm', 0.16);
+    await give('thornGlaive', 0.3);
+    await page.keyboard.press('i');
+    await page.locator('#gear-screen [data-put-down="weapon"]').click();
+    await page.keyboard.press('i');
+    await game.frames(30);
+    assert.match(await page.locator('#interaction').textContent(), /E to pick up Thorn Glaive/);
+    const card = await page.locator('#find-card').textContent();
+    assert.match(card, /YOU WEAR.*none.*ON THE FLOOR.*Thorn Glaive/s);
+    assert.doesNotMatch(card, /Ember Charm/);
+    assert.deepEqual((await game.view()).windowRuntimeErrors, []);
+  });
+});
+
 test('Q drinks a draft without a wait, and I shows the gear while the game stands still', { timeout: 60_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=hub`);
@@ -278,8 +330,8 @@ test('Q drinks a draft without a wait, and I shows the gear while the game stand
     await game.frames(20);
     const full = await game.view();
     assert.equal(full.drafts, MOST_DRAFTS);
-    assert.equal(full.loot.filter(({ collected, itemId }) => !collected && itemId === 'healingDraft').length, 1, 'the seventh stays on the floor');
-    assert.match(await page.locator('#interaction').textContent(), /You carry 6 drafts/);
+    assert.equal(full.loot.filter(({ collected, itemId }) => !collected && itemId === 'healingDraft').length, 1, 'one too many stays on the floor');
+    assert.match(await page.locator('#interaction').textContent(), new RegExp(`You carry ${MOST_DRAFTS} drafts`));
     await page.keyboard.press('q');
     assert.match((await game.view()).toast, /already full/);
 
@@ -435,4 +487,47 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
       assert.deepEqual(view.position, position, 'nobody walks into a fight for a chest that stays shut');
     }),
   ]);
+});
+
+test('a Duelist picks with F or a click what a good parry is used for, and key 1 is that', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=knight&branch=Duelist`);
+    await game.frames(2);
+    const lit = () => page.locator('.parry-pick[aria-pressed="true"]').evaluateAll((buttons) => buttons.map(({ dataset }) => dataset.pick));
+    assert.deepEqual(await lit(), ['perfect']);
+    for (const next of ['spellBreaker', 'shieldSlam', 'perfect']) {
+      await page.keyboard.press('f');
+      await game.frames(2);
+      assert.deepEqual(await lit(), [next]);
+    }
+    const { position, target } = await game.view();
+    await page.locator('[data-pick="shieldSlam"]').click();
+    await game.frames(6);
+    const after = await game.view();
+    assert.deepEqual(await lit(), ['shieldSlam']);
+    assert.deepEqual([after.position, after.target], [position, target], 'a click there is no click on the floor');
+
+    // Key 1 walks up to somebody, and key 2 goes up just before a blow lands.
+    await page.keyboard.press('1');
+    const parry = () => page.evaluate(async () => {
+      const see = () => window.__play.view({ onlyHere: true });
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        await window.__play.until(() => see().parryWait <= 0 && see().swings.some(({ remaining }) => remaining < 0.3), { frames: 400 });
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', code: 'Digit2', bubbles: true }));
+        if (await window.__play.until(() => see().reward > 0, { frames: 14 })) return true;
+      }
+      return false;
+    });
+    assert.equal(await parry(), true);
+    await game.frames(1);
+    assert.match(await page.locator('#parry-picks').getAttribute('class'), /is-earned/);
+    assert.match(await page.locator('[data-ability="attack"]').getAttribute('aria-label'), /^Shield Slam/);
+    await page.keyboard.press('1');
+    assert.equal(await page.evaluate(() => window.__play.until(() => window.__play.view().reward === 0, { frames: 30 })), true);
+  });
+  await withBrowserPage(async ({ page, origin }) => {
+    // Nobody else has anything to pick.
+    await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=knight&branch=Bastion`);
+    assert.equal(await page.locator('#parry-picks').isVisible(), false);
+  });
 });
