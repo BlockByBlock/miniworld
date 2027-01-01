@@ -162,8 +162,8 @@ three, and the second and third row open with 4 and 10 points in the branch. One
 every second row is a new ability on a key of its own. Each skill has three levels, for 1,
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
-A skill that only fits another way to fight sleeps until its branch leads; the three new
-keys always work.
+A skill that only fits another way to fight sleeps until its branch leads, and its panel
+says so. New keys always work, except for Tomorrow, which needs Time.
 
 A whole run reaches level 30 and earns 58 points, and one more each for the three
 fights at the bell and the six champions.
