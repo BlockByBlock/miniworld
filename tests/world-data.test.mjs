@@ -28,7 +28,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 142);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 145);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -276,6 +276,19 @@ test('rejects malformed town NPCs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   delete copy.town.npcs;
   assert.throws(() => check(copy), /town\.npcs.*array/i);
+});
+
+test('the people of the village look like themselves everywhere, and like no hero and no enemy', () => {
+  const { town, tales, guide, heroes, enemyProfiles } = WORLD_DATA;
+  const looks = new Map();
+  for (const { name, assetKey, height } of [...town.npcs, ...tales.filter(({ kind }) => kind === 'person'), guide]) {
+    if (!looks.has(name)) looks.set(name, { assetKey, height });
+    assert.deepEqual({ assetKey, height }, looks.get(name), `${name} looks different somewhere`);
+  }
+  const models = [...looks.values()].map(({ assetKey }) => WORLD_DATA.assets[assetKey]);
+  assert.equal(new Set(models).size, looks.size, 'two of them share a body');
+  const taken = new Set([...Object.values(heroes.roster), ...Object.values(enemyProfiles)].map(({ assetKey }) => WORLD_DATA.assets[assetKey]));
+  assert.deepEqual(models.filter((model) => taken.has(model)), []);
 });
 
 test('somebody in the village can always move the story on', () => {

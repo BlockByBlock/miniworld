@@ -36,6 +36,8 @@ export const HELD = [
 // Between and around the coves. Nothing else shows these.
 const COAST = [
   'palmA', 'palmB', 'palmC', 'seaRockA', 'seaRockB', 'seaRockC', 'dock', 'dockBroken', 'cannon', 'anchor', 'hullHouse', 'longboat', 'rowboat', 'sailingShip',
+  // The Wreckers are painted with its picture.
+  'rogue',
 ];
 // The animals of an Aqua Master, whose clips and shapes sea-props.js bakes.
 const SEA = ['mantaRay', 'shark', 'dolphin'];

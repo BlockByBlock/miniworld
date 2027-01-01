@@ -11,7 +11,7 @@
     ]
   },
   {
-    "id": "wren-harbor", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.75, "tint": "#a9c4ee",
+    "id": "wren-harbor", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.8,
     "roomId": "shoreHarbor", "from": [60.1, -263.2], "position": [61.2, -259.6],
     "lines": [
       "I am Wren. I went down for glory, and I took half of the Warden's crown. The dead got up behind me, so I ran, and I threw it off this pier.",
@@ -19,7 +19,7 @@
     ]
   },
   {
-    "id": "wren-road", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.75, "tint": "#a9c4ee",
+    "id": "wren-road", "kind": "person", "name": "Wren", "role": "Lost hero", "assetKey": "wren", "height": 1.8,
     "roomId": "ravenRoad", "from": [3.4, -350], "position": [3.2, -346.4],
     "lines": [
       "They got here first. Every grave under the hill, and half the sea. They are not after the village, they are after the crown.",
@@ -27,7 +27,7 @@
     ]
   },
   {
-    "id": "rowan-yard", "kind": "person", "name": "Ranger Rowan", "role": "Hunter", "assetKey": "ranger", "height": 1.85,
+    "id": "rowan-yard", "kind": "person", "name": "Ranger Rowan", "role": "Hunter", "assetKey": "rowan", "height": 1.82,
     "roomId": "ravenYard", "from": [27.4, -377.2], "position": [28.4, -371.4],
     "gift": { "name": "Rowan's arrows", "effect": "damagePct", "amount": 0.12, "text": "Rowan covers you from the roofs. You deal 12% more damage." },
     "lines": [
@@ -36,7 +36,7 @@
     ]
   },
   {
-    "id": "elin-market", "kind": "person", "name": "Guard Elin", "role": "Town guard", "assetKey": "knight", "height": 1.8,
+    "id": "elin-market", "kind": "person", "name": "Guard Elin", "role": "Town guard", "assetKey": "elin", "height": 1.86,
     "roomId": "ravenMarket", "from": [-36.6, -405], "position": [-34.4, -399.2],
     "gift": { "name": "Elin's shield", "effect": "shelterPct", "amount": 0.12, "text": "Elin straps her own shield to your back. You take 12% less damage." },
     "lines": [
@@ -45,7 +45,7 @@
     ]
   },
   {
-    "id": "vale-forge", "kind": "person", "name": "Tinker Vale", "role": "Artificer", "assetKey": "rogue", "height": 1.75,
+    "id": "vale-forge", "kind": "person", "name": "Tinker Vale", "role": "Artificer", "assetKey": "vale", "height": 1.86,
     "roomId": "ravenForge", "from": [24.6, -405], "position": [26.4, -399.4],
     "gift": { "name": "Vale's oil", "effect": "cooldownPct", "amount": 0.12, "text": "Vale oils every buckle and hinge. Your abilities are ready 12% sooner." },
     "lines": [

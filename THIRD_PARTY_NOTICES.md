@@ -29,6 +29,10 @@ notice; [ASSET_CREDITS.md](./ASSET_CREDITS.md) records where each file came from
 That includes the hooded rogue, `rogue_hooded.glb`, from the same KayKit pack as the
 other heroes.
 
+The four villagers in `public/assets/models/chars/villagers/` were made for this game. Only
+their skeleton is by someone else: it is the one of the KayKit heroes, so that they can move
+alike.
+
 ## Pictures made for this game
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
