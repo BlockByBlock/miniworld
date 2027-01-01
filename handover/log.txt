@@ -1,0 +1,199 @@
+== a: 
+Nature                   boss 42.5 crowd 26.5 hurt 18.55 drafts 7.1 lost 0/12 
+     changed-form 75.83 | tree-grows 0.33 | strikes-along 142.08 | heal Healing Grove 15.01 | companion-down 0.25 | hit Thorn 130090.00 | hit Crushing Roots 143095.67 | hit Bite 18934.17 | hit Headbutt 24326.17
+Nature - still_wild      boss 47.6 crowd 27.1 hurt 19.77 drafts 5.3 lost 0/12 time 7.2% ±1.9 hurt 7% drafts -1.8
+     changed-form 80.50 | tree-grows 0.33 | strikes-along 0.00 | heal Healing Grove 15.59 | companion-down 0.17 | hit Thorn 141033.58 | hit Crushing Roots 156695.58 | hit Bite 12853.83 | hit Headbutt 17684.33
+Predator                 boss 39.3 crowd 25.6 hurt 9.18 drafts 4.7 lost 0/12 
+     changed-form 134.08 | tree-grows 0.67 | strikes-along 218.83 | heal Healing Grove 10.82 | companion-down 0.50 | hit Thorn 49651.17 | hit Crushing Roots 48088.08 | hit Bite 55630.33 | hit Headbutt 0.00
+Predator - still_wild    boss 43.4 crowd 26.8 hurt 7.67 drafts 5.0 lost 1/12 time 9.5% ±1.1 hurt -16% drafts 0.5
+     changed-form 151.83 | tree-grows 0.75 | strikes-along 0.00 | heal Healing Grove 17.07 | companion-down 0.67 | hit Thorn 24409.92 | hit Crushing Roots 23012.42 | hit Bite 68938.08 | hit Headbutt 0.00
+Guardian                 boss 47.7 crowd 29.4 hurt 7.52 drafts 3.3 lost 0/12 
+     changed-form 133.50 | tree-grows 0.42 | strikes-along 212.25 | heal Healing Grove 8.54 | companion-down 0.25 | hit Thorn 52697.75 | hit Crushing Roots 54750.17 | hit Bite 0.00 | hit Headbutt 91228.00
+Guardian - still_wild    boss 56.3 crowd 30.8 hurt 8.95 drafts 5.8 lost 0/12 time 12.0% ±0.8 hurt 19% drafts 2.4
+     changed-form 166.92 | tree-grows 0.83 | strikes-along 0.00 | heal Healing Grove 16.56 | companion-down 0.33 | hit Thorn 38637.58 | hit Crushing Roots 41959.42 | hit Bite 0.00 | hit Headbutt 105678.67
+heroic a 6 from 1 203 s
+== b: skill('still_wild')['levels'][0]['passives']['stillWild']['strikePct']=.15; skill('still_wild')['levels'][1]['passives']['stillWild']['strikePct']=.25; ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.5; d['abilities']['extra']['healPct']=.022
+Nature                   [45.8/26.6 41.3/25.8] boss 43.5 crowd 26.2 hurt 19.56 drafts 5.8 lost 0/16 
+     changed-form 74.63 | tree-grows 0.56 | strikes-along 147.75 | heal Healing Grove 14.88 | companion-down 0.44 | hit Thorn 136558.50 | hit Crushing Roots 152761.94 | hit Bite 15903.94 | hit Headbutt 20142.00
+Nature - still_wild      [47.7/27.6 47.1/26.7] boss 47.4 crowd 27.1 hurt 19.46 drafts 6.3 lost 0/16 time 5.8% ±1.0 hurt -1% drafts 0.5
+     changed-form 79.50 | tree-grows 0.38 | strikes-along 0.00 | heal Healing Grove 15.16 | companion-down 0.19 | hit Thorn 140269.38 | hit Crushing Roots 156981.25 | hit Bite 13784.25 | hit Headbutt 17020.94
+Nature - in_bloom        [46.1/27.4 39.8/27.0] boss 43.2 crowd 27.2 hurt 15.61 drafts 9.9 lost 1/16 time 1.4% ±1.0 hurt -20% drafts 3.8
+     changed-form 77.13 | tree-grows 0.50 | strikes-along 134.94 | heal Healing Grove 7.29 | companion-down 0.31 | hit Thorn 118548.31 | hit Crushing Roots 127855.19 | hit Bite 18947.31 | hit Headbutt 19026.00
+Predator                 [42.9/26.9 37.7/25.0] boss 40.3 crowd 26.0 hurt 8.06 drafts 4.9 lost 0/16 
+     changed-form 135.31 | tree-grows 0.44 | strikes-along 212.69 | heal Healing Grove 10.52 | companion-down 0.31 | hit Thorn 50332.38 | hit Crushing Roots 49839.06 | hit Bite 53492.31 | hit Headbutt 0.00
+Predator - still_wild    [45.4/27.8 41.2/26.1] boss 43.1 crowd 26.9 hurt 7.59 drafts 5.1 lost 1/16 time 6.7% ±1.0 hurt -5% drafts 0.0
+     changed-form 153.13 | tree-grows 0.75 | strikes-along 0.00 | heal Healing Grove 17.25 | companion-down 0.69 | hit Thorn 25675.13 | hit Crushing Roots 24222.69 | hit Bite 69242.81 | hit Headbutt 0.00
+Predator - in_bloom      [42.5/26.9 38.7/26.2] boss 40.6 crowd 26.5 hurt 9.39 drafts 8.8 lost 0/16 time 1.5% ±0.9 hurt 16% drafts 3.9
+     changed-form 134.75 | tree-grows 0.63 | strikes-along 222.25 | heal Healing Grove 5.38 | companion-down 0.38 | hit Thorn 55001.38 | hit Crushing Roots 53969.00 | hit Bite 52981.31 | hit Headbutt 0.00
+Guardian                 [52.4/30.7 47.0/28.9] boss 49.7 crowd 29.8 hurt 7.46 drafts 2.9 lost 0/16 
+     changed-form 143.50 | tree-grows 0.25 | strikes-along 227.13 | heal Healing Grove 9.45 | companion-down 0.25 | hit Thorn 54039.81 | hit Crushing Roots 57698.19 | hit Bite 0.00 | hit Headbutt 89741.19
+Guardian - still_wild    [59.5/31.1 51.8/31.2] boss 55.7 crowd 31.1 hurt 8.30 drafts 4.8 lost 0/16 time 7.8% ±1.1 hurt 11% drafts 1.8
+     changed-form 167.56 | tree-grows 0.69 | strikes-along 0.00 | heal Healing Grove 16.31 | companion-down 0.31 | hit Thorn 37407.25 | hit Crushing Roots 41542.81 | hit Bite 0.00 | hit Headbutt 107227.19
+Guardian - in_bloom      [54.9/30.8 46.0/28.5] boss 50.4 crowd 29.6 hurt 8.00 drafts 6.1 lost 0/16 time 0.2% ±1.0 hurt 7% drafts 3.2
+     changed-form 140.00 | tree-grows 0.50 | strikes-along 225.63 | heal Healing Grove 4.56 | companion-down 0.44 | hit Thorn 58235.88 | hit Crushing Roots 63030.56 | hit Bite 0.00 | hit Headbutt 84847.13
+heroic b 8 from 1 476 s
+== c: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.15,strikePct=.1,seconds=4); L[1]['passives']['stillWild'].update(pct=.25,strikePct=.2,seconds=5); ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.4; ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+Nature                   [47.8/26.7 41.5/26.2] boss 44.6 crowd 26.5 hurt 19.13 drafts 8.0 lost 0/24 
+     changed-form 75.00 | tree-grows 0.42 | strikes-along 134.63 | heal Healing Grove 15.03 | companion-down 0.17 | hit Thorn 138754.54 | hit Crushing Roots 155291.83 | hit Bite 17253.58 | hit Headbutt 20151.96
+Predator                 [42.8/27.3 38.3/26.2] boss 40.5 crowd 26.7 hurt 9.41 drafts 6.2 lost 0/24 
+     changed-form 138.88 | tree-grows 0.75 | strikes-along 207.71 | heal Healing Grove 11.59 | companion-down 0.46 | hit Thorn 50724.88 | hit Crushing Roots 49115.25 | hit Bite 54786.92 | hit Headbutt 0.00
+Guardian                 [53.5/29.7 47.9/29.1] boss 50.8 crowd 29.4 hurt 8.30 drafts 3.7 lost 1/24 
+     changed-form 137.67 | tree-grows 0.21 | strikes-along 210.38 | heal Healing Grove 8.99 | companion-down 0.17 | hit Thorn 53784.25 | hit Crushing Roots 57699.21 | hit Bite 0.00 | hit Headbutt 81931.38
+heroic c 12 from 1 252 s
+== c1: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.15,strikePct=.001,seconds=4); L[1]['passives']['stillWild'].update(pct=.25,strikePct=.001,seconds=5); ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.001; ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c1/src/world-data.js:88
+      if (failures.length > 0) throw new Error(failures.join('\n'));
+                                     ^
+
+Error: heroes.roster.druid.tree.still_wild.tooth_and_claw: says the same at level 3 as before
+    at Object.throwIfAny (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c1/src/world-data.js:88:38)
+    at validateWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c1/src/world-data.js:800:10)
+    at loadWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c1/src/world-data.js:808:3)
+    at file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c1/src/world-data.js:829:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async file:///tmp/claude-0/s/137143294820/scratchpad/druid3/sim.mjs:4:29
+
+Node.js v22.24.0
+== c2: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strikePct=.001,seconds=4); L[1]['passives']['stillWild'].update(pct=.001,strikePct=.001,seconds=5); ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.001; ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c2/src/world-data.js:88
+      if (failures.length > 0) throw new Error(failures.join('\n'));
+                                     ^
+
+Error: heroes.roster.druid.tree.still_wild.tooth_and_claw: says the same at level 3 as before
+    at Object.throwIfAny (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c2/src/world-data.js:88:38)
+    at validateWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c2/src/world-data.js:800:10)
+    at loadWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c2/src/world-data.js:808:3)
+    at file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/c2/src/world-data.js:829:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async file:///tmp/claude-0/s/137143294820/scratchpad/druid3/sim.mjs:4:29
+
+Node.js v22.24.0
+== c1: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.15,strikePct=.001,seconds=4); L[1]['passives']['stillWild'].update(pct=.25,strikePct=.001,seconds=5); ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.02; ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+Predator                 [44.7/27.6 39.5/26.3] boss 42.1 crowd 27.0 hurt 9.08 drafts 5.3 lost 0/24 
+     x 0.00
+Guardian                 [56.6/30.5 50.6/29.8] boss 53.6 crowd 30.2 hurt 9.24 drafts 3.9 lost 0/24 
+     x 0.00
+heroic c1 12 from 1 136 s
+== c2: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strikePct=.001,seconds=4); L[1]['passives']['stillWild'].update(pct=.001,strikePct=.001,seconds=5); ver('tooth_and_claw')['passives']['stillWild']['strikePct']=.02; ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+Predator                 [44.5/28.0 40.2/26.3] boss 42.2 crowd 27.1 hurt 10.25 drafts 6.4 lost 1/24 
+     x 0.00
+Guardian                 [58.2/30.5 51.2/30.4] boss 54.7 crowd 30.5 hurt 10.22 drafts 5.1 lost 0/24 
+     x 0.00
+heroic c2 12 from 1 149 s
+== e: ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.022
+Nature                   [46.8/26.5 42.8/26.5] boss 44.8 crowd 26.5 hurt 19.84 drafts 5.7 lost 0/24 
+     x 0.00
+Predator                 [42.5/26.5 38.7/25.8] boss 40.6 crowd 26.2 hurt 8.95 drafts 7.1 lost 0/24 
+     x 0.00
+Guardian                 [55.3/30.4 48.6/28.3] boss 52.1 crowd 29.4 hurt 9.26 drafts 4.4 lost 1/24 
+     x 0.00
+heroic e 12 from 1 196 s
+== f: 
+Nature                   [47.5/27.2 44.2/26.6] boss 45.8 crowd 26.9 hurt 19.60 drafts 8.5 lost 4/48 
+     tree-grows 0.23 | strikes-along 132.00 | heal Healing Grove 14.00
+Nature - still_wild      [47.7/27.2 46.8/26.7] boss 47.3 crowd 26.9 hurt 19.93 drafts 6.3 lost 2/48 time 2.1% ±0.6 hurt 1% drafts -2.2
+     tree-grows 0.44 | strikes-along 0.00 | heal Healing Grove 15.13
+Nature - in_bloom        [46.8/28.2 44.9/26.6] boss 45.8 crowd 27.4 hurt 15.94 drafts 14.4 lost 3/48 time 1.3% ±0.7 hurt -19% drafts 5.8
+     tree-grows 1.17 | strikes-along 137.17 | heal Healing Grove 7.59
+Predator                 [42.8/27.0 38.7/25.3] boss 40.7 crowd 26.1 hurt 9.19 drafts 5.0 lost 1/48 
+     tree-grows 0.48 | strikes-along 204.75 | heal Healing Grove 11.20
+Predator - still_wild    [45.3/27.9 41.2/26.2] boss 43.2 crowd 27.0 hurt 8.23 drafts 5.9 lost 1/48 time 5.3% ±0.5 hurt -11% drafts 0.8
+     tree-grows 0.81 | strikes-along 0.00 | heal Healing Grove 18.45
+Predator - in_bloom      [43.6/26.5 38.3/26.2] boss 41.0 crowd 26.3 hurt 9.77 drafts 10.3 lost 1/48 time 0.4% ±0.5 hurt 6% drafts 5.5
+     tree-grows 0.88 | strikes-along 206.40 | heal Healing Grove 5.33
+Guardian                 [55.2/30.2 48.6/29.4] boss 51.9 crowd 29.8 hurt 8.63 drafts 3.3 lost 0/48 
+     tree-grows 0.42 | strikes-along 230.40 | heal Healing Grove 9.99
+Guardian - still_wild    [59.1/31.2 52.1/30.2] boss 55.6 crowd 30.7 hurt 8.07 drafts 4.2 lost 0/48 time 5.1% ±0.6 hurt -7% drafts 0.9
+     tree-grows 0.52 | strikes-along 0.00 | heal Healing Grove 16.31
+Guardian - in_bloom      [56.5/30.8 48.7/29.6] boss 52.8 crowd 30.2 hurt 8.98 drafts 8.9 lost 2/48 time 1.6% ±0.7 hurt 3% drafts 5.6
+     tree-grows 0.58 | strikes-along 219.52 | heal Healing Grove 4.83
+heroic f 24 from 1 1263 s
+== g: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.2,strike=dict(damage=6,wardenDamage=4)); L[1]['passives']['stillWild'].update(pct=.3,strike=dict(damage=8,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(pct=.4,strike=dict(damage=16,wardenDamage=10)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+Nature                   [47.5/27.1 44.3/26.5] boss 45.9 crowd 26.8 hurt 19.74 drafts 8.2 lost 2/48 
+     tree-grows 0.27 | strikes-along 138.54 | heal Healing Grove 14.82
+Predator                 [42.7/26.6 38.9/25.3] boss 40.9 crowd 26.0 hurt 9.70 drafts 5.6 lost 1/48 
+     tree-grows 0.60 | strikes-along 204.46 | heal Healing Grove 11.59
+Guardian                 [55.3/30.0 49.0/29.4] boss 52.2 crowd 29.7 hurt 8.71 drafts 3.8 lost 1/48 
+     tree-grows 0.33 | strikes-along 226.83 | heal Healing Grove 10.09
+heroic g 24 from 1 475 s
+== probe: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.2,strike=dict(damage=6,wardenDamage=4)); L[1]['passives']['stillWild'].update(pct=.3,strike=dict(damage=8,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(pct=.4,strike=dict(damage=16,wardenDamage=10)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+sub('src/game/game-core.js','      const N = globalThis.__n; if (N) {','      const N = globalThis.__n; if (N) { if (type === "enemy-hit") { const A = state.combat.animal ? "animal" : state.combat.wildTimer > 0 ? "wild" : "human"; const V = globalThis.__v; for (const k of [A, "all"]) N[k] = (N[k] ?? 0) + payload.amount; }')
+Nature                   [46.4/27.5 44.8/26.2] boss 45.6 crowd 26.8 hurt 19.42 drafts 8.0 lost 0/12 
+     all 535669.75 | animal 153580.33 | wild 66388.08 | human 315701.33 | strikes-along 141.50 | changed-form 75.50
+Predator                 [42.6/26.9 38.8/25.2] boss 40.7 crowd 26.0 hurt 10.53 drafts 6.6 lost 0/12 
+     all 553780.83 | animal 410748.25 | wild 111505.75 | human 31526.83 | strikes-along 208.08 | changed-form 134.42
+Guardian                 [55.6/31.0 49.4/29.4] boss 52.5 crowd 30.2 hurt 8.64 drafts 3.7 lost 0/12 
+     all 549420.92 | animal 390555.75 | wild 123428.75 | human 35436.42 | strikes-along 228.67 | changed-form 146.25
+heroic probe 6 from 1 124 s
+== h: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.2,strike=dict(damage=6,wardenDamage=4)); L[1]['passives']['stillWild'].update(pct=.3,strike=dict(damage=8,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=16,wardenDamage=10)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+sub('src/game/game-core.js','      const N = globalThis.__n; if (N) {','      const N = globalThis.__n; if (N) { if (type === "enemy-hit") { const A = state.combat.animal ? "animal" : state.combat.wildTimer > 0 ? "wild" : "human"; for (const k of [A, "all"]) N[k] = (N[k] ?? 0) + payload.amount; }')
+Nature                   [35.8/22.0 35.7/21.6] boss 35.8 crowd 21.8 hurt 13.26 drafts 6.5 lost 0/24 
+     all 529689.88 | animal 181135.00 | wild 314946.04 | human 33608.83 | strikes-along 695.00 | changed-form 253.46 | tree-grows 0.42
+Predator                 [42.7/27.2 38.1/26.0] boss 40.5 crowd 26.6 hurt 10.06 drafts 5.4 lost 1/24 
+     all 527536.13 | animal 394095.75 | wild 106709.96 | human 26730.42 | strikes-along 200.54 | changed-form 134.29 | tree-grows 0.54
+Guardian                 [56.0/29.8 49.1/29.5] boss 52.6 crowd 29.6 hurt 9.29 drafts 4.0 lost 0/24 
+     all 550683.50 | animal 390322.00 | wild 123948.00 | human 36413.50 | strikes-along 233.71 | changed-form 146.00 | tree-grows 0.29
+heroic h 12 from 1 248 s
+== z: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strike=dict(damage=.01,wardenDamage=.01)); L[1]['passives']['stillWild'].update(pct=.002,strike=dict(damage=.01,wardenDamage=.01)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=.02,wardenDamage=.02)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z/src/world-data.js:88
+      if (failures.length > 0) throw new Error(failures.join('\n'));
+                                     ^
+
+Error: heroes.roster.druid.tree.still_wild.tooth_and_claw: says the same at level 3 as before
+    at Object.throwIfAny (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z/src/world-data.js:88:38)
+    at validateWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z/src/world-data.js:800:10)
+    at loadWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z/src/world-data.js:808:3)
+    at file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z/src/world-data.js:829:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async file:///tmp/claude-0/s/137143294820/scratchpad/druid3/sim.mjs:4:29
+
+Node.js v22.24.0
+== z2: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strike=dict(damage=.01,wardenDamage=.01)); L[1]['passives']['stillWild'].update(pct=.002,strike=dict(damage=.01,wardenDamage=.01)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=.02,wardenDamage=.02)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+skill('parting_roots')['levels'][0]['passives']['partingRoots'].update(radius=.01)
+for l in skill('parting_roots')['levels'][1:]+[v['levels'][0] for v in skill('parting_roots')['versions']]: l['passives']['partingRoots'].pop('radius',None)
+file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z2/src/world-data.js:88
+      if (failures.length > 0) throw new Error(failures.join('\n'));
+                                     ^
+
+Error: heroes.roster.druid.tree.still_wild.tooth_and_claw: says the same at level 3 as before
+    at Object.throwIfAny (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z2/src/world-data.js:88:38)
+    at validateWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z2/src/world-data.js:800:10)
+    at loadWorldData (file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z2/src/world-data.js:808:3)
+    at file:///tmp/claude-0/s/137143294820/scratchpad/druid3/v/z2/src/world-data.js:829:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async file:///tmp/claude-0/s/137143294820/scratchpad/druid3/sim.mjs:4:29
+
+Node.js v22.24.0
+== z: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strike=dict(damage=.01,wardenDamage=.01)); L[1]['passives']['stillWild'].update(pct=.002,strike=dict(damage=.01,wardenDamage=.01)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=1,wardenDamage=1)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+Nature                   [44.1/26.0 39.1/24.4] boss 41.6 crowd 25.2 hurt 16.30 drafts 8.6 lost 0/16 
+     strikes-along 839.50 | changed-form 294.88 | tree-grows 0.81
+heroic z 8 from 1 79 s
+== h1: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.2,strike=dict(damage=.01,wardenDamage=.01)); L[1]['passives']['stillWild'].update(pct=.3,strike=dict(damage=.01,wardenDamage=.01)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=1,wardenDamage=1)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+Nature                   [37.5/23.3 36.4/22.7] boss 36.9 crowd 23.0 hurt 14.40 drafts 6.5 lost 0/16 
+     strikes-along 732.44 | changed-form 262.38 | tree-grows 1.13
+heroic h1 8 from 1 71 s
+== m: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.2,strike=dict(damage=6,wardenDamage=4)); L[1]['passives']['stillWild'].update(pct=.3,strike=dict(damage=8,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=16,wardenDamage=10)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+sub('src/game/game-core.js','      const N = globalThis.__n; if (N) {','      const N = globalThis.__n; if (N) { if (type === "enemy-hit") { const A = state.combat.animal ? "animal" : state.combat.wildTimer > 0 ? "wild" : "human"; for (const k of [A, "all"]) N[k] = (N[k] ?? 0) + payload.amount; }')
+Nature                   [43.6/27.2 42.9/27.5] boss 43.2 crowd 27.3 hurt 13.81 drafts 3.5 lost 0/16 
+     all 541486.50 | animal 229656.81 | wild 88377.19 | human 223452.50 | strikes-along 174.56 | changed-form 98.81 | tree-grows 0.38
+heroic m 8 from 1 68 s
+== mz: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.001,strike=dict(damage=.01,wardenDamage=.01)); L[1]['passives']['stillWild'].update(pct=.002,strike=dict(damage=.01,wardenDamage=.01)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=1,wardenDamage=1)); ver('running_wild')['passives']['stillWild']['seconds']=7; d['abilities']['extra']['healPct']=.027
+Nature                   [46.6/28.0 45.2/26.7] boss 45.9 crowd 27.4 hurt 14.31 drafts 5.3 lost 0/24 
+     tree-grows 0.42
+heroic mz 12 from 1 117 s
+== i: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.15,strike=dict(damage=5,wardenDamage=3)); L[1]['passives']['stillWild'].update(pct=.25,strike=dict(damage=7,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=14,wardenDamage=9)); ver('running_wild')['passives']['stillWild']['seconds']=6; d['abilities']['extra']['healPct']=.027
+Nature                   [43.9/26.4 44.1/26.9] boss 44.0 crowd 26.7 hurt 13.73 drafts 4.3 lost 1/24 
+     tree-grows 0.13 | strikes-along 150.04
+Predator                 [43.5/27.5 38.9/26.7] boss 41.3 crowd 27.1 hurt 9.26 drafts 6.6 lost 1/24 
+     tree-grows 0.50 | strikes-along 196.79
+Guardian                 [57.6/29.9 49.4/30.4] boss 53.7 crowd 30.1 hurt 8.68 drafts 4.0 lost 1/24 
+     tree-grows 0.42 | strikes-along 210.13
+heroic i 12 from 1 290 s
+== j: L=skill('still_wild')['levels']; L[0]['passives']['stillWild'].update(pct=.15,strike=dict(damage=5,wardenDamage=3)); L[1]['passives']['stillWild'].update(pct=.25,strike=dict(damage=7,wardenDamage=5)); ver('tooth_and_claw')['passives']['stillWild'].update(strike=dict(damage=14,wardenDamage=9)); ver('running_wild')['passives']['stillWild']['seconds']=6; d['abilities']['extra']['healPct']=.027
+Nature                   [46.2/26.9 44.9/26.7] boss 45.5 crowd 26.8 hurt 14.85 drafts 7.3 lost 0/48 
+     tree-grows 0.50 | strikes-along 141.17
+heroic j 24 from 1 140 s

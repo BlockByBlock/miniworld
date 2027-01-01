@@ -1,0 +1,425 @@
+diff -ruN b0/src/client/ability-visuals.js c1/src/client/ability-visuals.js
+--- b0/src/client/ability-visuals.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/client/ability-visuals.js	2027-01-01 06:29:57.131047304 +0000
+@@ -66,6 +66,7 @@
+   if (effect.shell > 0) spellShow.freezing(position);
+   if (effect.forward > 0) spellShow.racing(position);
+   if (effect.plates) spellShow.regrowing(position);
++  if (effect.wildTimer > 0) spellShow.stillWild(position);
+   if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
+   for (const { companion, root } of companionActors) {
+     if (!companion || companion.down) continue;
+diff -ruN b0/src/client/hud.js c1/src/client/hud.js
+--- b0/src/client/hud.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/client/hud.js	2027-01-01 06:29:57.131141623 +0000
+@@ -48,7 +48,7 @@
+     ['redTimer', `Seeing Red ×${effect.red}`, 'is-danger'],
+     ['hideTimer', `Ancient Hide ×${effect.hide}`],
+     ['sprout', 'Evergreen'],
+-    ['thickTimer', 'Thick-skinned'],
++    ['wildTimer', 'Still Wild', 'is-speed'],
+     ['openerTimer', 'Head Start'],
+     ['lifesteal', kit.abilities.extra?.name ?? '', 'is-danger'],
+     ['wild', 'Wild', 'is-speed'],
+diff -ruN b0/src/data/heroes/druid.json c1/src/data/heroes/druid.json
+--- b0/src/data/heroes/druid.json	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/data/heroes/druid.json	2027-01-01 06:30:07.132336948 +0000
+@@ -186,22 +186,22 @@
+           ]
+         },
+         {
+-          "id": "thick_skinned", "name": "Thick-skinned", "icon": "thickSkinned", "row": 0,
+-          "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
++          "id": "still_wild", "name": "Still Wild", "icon": "stillWild", "row": 0,
++          "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
+           "levels": [
+-            { "passives": { "thickSkinned": { "armorPct": 0.15, "seconds": 4 } } },
+-            { "passives": { "thickSkinned": { "armorPct": 0.25, "seconds": 5 } } }
++            { "passives": { "stillWild": { "pct": 0.15, "seconds": 4, "strike": { "damage": 8, "wardenDamage": 5 } } } },
++            { "passives": { "stillWild": { "pct": 0.25, "seconds": 5, "strike": { "damage": 12, "wardenDamage": 8 } } } }
+           ],
+           "versions": [
+             {
+-              "id": "second_hide", "name": "Second Hide",
+-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.3, "seconds": 12 } } }]
++              "id": "tooth_and_claw", "name": "Tooth and Claw",
++              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage.",
++              "levels": [{ "passives": { "stillWild": { "strike": { "damage": 24, "wardenDamage": 16 } } } }]
+             },
+             {
+-              "id": "hard_as_horn", "name": "Hard as Horn",
+-              "text": "For {thickSkinned.seconds} seconds after you turn human again, you take {thickSkinned.armorPct%} less damage. With Deep Reserves it adds up, to 60% at most.",
+-              "levels": [{ "passives": { "thickSkinned": { "armorPct": 0.45 } } }]
++              "id": "running_wild", "name": "Running Wild",
++              "text": "For {stillWild.seconds} seconds after you turn human again, your spells hit {stillWild.pct%} harder, and the animal is still in you: its teeth, claws, or horns strike along with key 1, for {stillWild.strike.damage} damage, and hit everyone within {stillWild.radius} metres of your enemy.",
++              "levels": [{ "passives": { "stillWild": { "seconds": 7, "radius": 3 } } }]
+             }
+           ]
+         },
+diff -ruN b0/src/effects/combat-show.js c1/src/effects/combat-show.js
+--- b0/src/effects/combat-show.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/effects/combat-show.js	2027-01-01 06:29:57.131459677 +0000
+@@ -11,6 +11,8 @@
+ const MANY_FLAMES = 6;
+ // Meters from the middle of the clock on the floor to its edge.
+ const REWIND_CLOCK = 3.6;
++// Where an animal would stand to strike an enemy, in meters from it.
++const BEAST_STANDS = 1.8;
+ // Two full turns while the whirlwind lasts.
+ export const WHIRL_SECONDS = 0.5;
+ 
+@@ -762,6 +764,14 @@
+       show.partedRoots({ x, y: 0, z }, radius);
+       playSfx('roots');
+     },
++    // The same as if the animal stood right in front of them.
++    'strikes-along'({ ability, target }) {
++      const { position } = target.root;
++      const yaw = yawTo(position);
++      const beast = { x: position.x - Math.sin(yaw) * BEAST_STANDS, y: position.y, z: position.z - Math.cos(yaw) * BEAST_STANDS };
++      show.release(ability.icon, { hero: beast, yaw, target: position, ability, color: ability.color });
++      playSfx(ability.sound);
++    },
+     sprouts({ seconds }) {
+       show.sprouted(at(), seconds);
+       shout('EVERGREEN!', '#b8f090', 0.9, 'boss');
+diff -ruN b0/src/effects/druid-show.js c1/src/effects/druid-show.js
+--- b0/src/effects/druid-show.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/effects/druid-show.js	2027-01-01 06:29:57.131605125 +0000
+@@ -476,6 +476,11 @@
+       runners(spot, radius);
+       shockwave(spot, radius, PALE_LEAF, DEEP_LEAF, { height: 0.9 });
+     },
++    // Sparks as warm as an animal's breath, and leaves it has run through.
++    stillWild(position) {
++      if (Math.random() < 0.3) motes(at(position, 0.3), 1, EMBER, { radius: 0.7, rise: 2, life: 0.7, size: 0.22 });
++      if (Math.random() < 0.12) leaves(at(position, 0.3), 1, { radius: 0.8, rise: 1.8, life: 0.9 });
++    },
+     sprouted(position, seconds) {
+       underfoot(1.6, SIGIL.life, LEAF, { appear: 0.2, life: seconds, core: PALE_LEAF });
+       volume({ form: FORM.dome, x: position.x, z: position.z, radius: 1, end: 1.5, height: 1.4, life: seconds, spin: 0.8, rise: 0.8, coarseness: 3, thickness: 0.4, rim: 1, color: PALE_LEAF, deep: DEEP_LEAF, alpha: 0.6 });
+diff -ruN b0/src/game/combat.js c1/src/game/combat.js
+--- b0/src/game/combat.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/game/combat.js	2027-01-01 06:29:57.131792178 +0000
+@@ -70,7 +70,7 @@
+ const TIMERS = [
+   'frenzy', 'lifesteal', 'snared', 'shell', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'forward', 'ringWait',
+   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
+-  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'thickTimer', 'openerTimer', 'partingWait', 'challengeWait',
++  'swift', 'shellWait', 'swordUp', 'reward', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'challengeWait',
+ ];
+ 
+ export function createCombatState() {
+diff -ruN b0/src/game/heroes.js c1/src/game/heroes.js
+--- b0/src/game/heroes.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/game/heroes.js	2027-01-01 06:29:57.186345294 +0000
+@@ -230,6 +230,12 @@
+       ...tail, name, icon, color, sound, id: 'challenge', damage: tail.damage * times, wardenDamage: tail.wardenDamage * times,
+     };
+   }
++  // How every animal strikes, for a human who stays a little wild after being one.
++  const { stillWild } = sheet.passives;
++  const remains = {};
++  for (const side of stillWild && !form ? hero.tree : []) {
++    for (const { body, style: own } of bodiesOf(side)) [remains[body]] = chainOf(plain, (own ?? side.style).moves);
++  }
+   const companions = Object.fromEntries(beasts.map((kind) => {
+     // A new blow of its own has grown already. What it was born with has not.
+     const stats = sheet.companionStats[kind] ?? {};
+@@ -262,6 +268,7 @@
+     chain,
+     style,
+     loaned,
++    remains,
+     passives: sheet.passives,
+     maxHp: vitalityWith(form?.maxHpPct ?? 0),
+     // What is left of the hero under an animal, which has a health of its own.
+diff -ruN b0/src/game/style-druid.js c1/src/game/style-druid.js
+--- b0/src/game/style-druid.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/game/style-druid.js	2027-01-01 06:30:07.143859012 +0000
+@@ -25,8 +25,6 @@
+ // how often it leaves a mark on the floor.
+ const AGAINST_A_WALL = 0.5;
+ const HOOFBEATS = 0.14;
+-// However much of an animal's toughness is left on two feet, some of every blow gets through.
+-const MOST_LEFT_OVER = 0.6;
+ // How far away the prey can be before the claws come out of it, and how much longer it is
+ // dazed once somebody has thrown the hero off.
+ const HOLDS_ON = 4.6;
+@@ -62,10 +60,12 @@
+   challengeWait: 0,
+   // What blood plates do for the hero in any body: { left, pulse, armorPct, healPct }.
+   plates: null,
+-  // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, and
+-  // how long the thick skin, the head start, and the wait for the next roots still are.
++  // What the hero keeps after being an animal: how full the reserves are, from 0 to 1, how
++  // long they stay wild and after which body, and how long the head start and the wait for
++  // the next roots still are.
+   reserve: 0,
+-  thickTimer: 0,
++  wildTimer: 0,
++  wildAs: null,
+   openerTimer: 0,
+   partingWait: 0,
+   // Seconds left as a sprout, and whether that has happened in this fight.
+@@ -420,15 +420,15 @@
+   const isAnimal = () => now().animal !== null;
+ 
+   // In another body. Whoever leaves two feet can leave roots behind, and whoever comes back
+-  // to them stays tough for a while.
++  // to them stays wild for a while.
+   function changedInto(animal, before) {
+     const combat = now();
+-    const { partingRoots, quickChange, thickSkinned } = passives();
++    const { partingRoots, quickChange, stillWild } = passives();
+     if (animal === before) return;
+     countCrowd();
+     awe();
+     if (quickChange?.opener) combat.openerTimer = quickChange.opener.seconds;
+-    if (animal === null && thickSkinned) combat.thickTimer = thickSkinned.seconds;
++    Object.assign(combat, { wildAs: before, wildTimer: animal === null && stillWild ? stillWild.seconds : 0 });
+     if (animal === null || before !== null || !partingRoots || combat.partingWait > 0) return;
+     const { x, z } = heroSpot();
+     const cast = castOf({ slot: 'attack' });
+@@ -449,11 +449,21 @@
+     else combat.reserve = Math.max(0, combat.reserve - delta / deepReserves.lasts);
+   }
+ 
+-  function leftOver() {
+-    if (isAnimal()) return 0;
+-    const { deepReserves, thickSkinned } = passives();
+-    const skin = now().thickTimer > 0 ? thickSkinned?.armorPct ?? 0 : 0;
+-    return Math.min(MOST_LEFT_OVER, (deepReserves?.armorPct ?? 0) * now().reserve + skin);
++  const leftOver = () => (isAnimal() ? 0 : (passives().deepReserves?.armorPct ?? 0) * now().reserve);
++
++  // How much harder the spells of a human hit who was an animal a moment ago.
++  const wildness = () => (now().wildTimer > 0 ? passives().stillWild?.pct ?? 0 : 0);
++
++  // The animal strikes along with key 1, at whoever that was for. That is no spell, so being
++  // wild makes it no harder.
++  function followUp(cast, target) {
++    const { stillWild } = passives();
++    if (wildness() === 0 || !target) return;
++    const ability = getKit().remains[now().wildAs];
++    const near = stillWild.radius ? fight.enemiesNear(target, stillWild.radius) : [target];
++    if (near.every(({ dead }) => dead)) return;
++    emit('strikes-along', { ability, target });
++    for (const enemy of near) fight.hit({ ...cast, ability, move: null, echo: true }, enemy, { blow: stillWild.strike, bonus: -stillWild.pct });
+   }
+ 
+   // A blow that should have been the last one. Once in every fight there is still a sprout.
+@@ -543,6 +553,7 @@
+     bonusAgainst,
+     changedInto,
+     cling,
++    followUp,
+     // How quick key 1 can get, or null for no quicker than usual.
+     fastest: () => (passives().hunger ? passives().hunger.fastest : prey() ? getKit().loaned.shred.fastest : null),
+     forget,
+@@ -562,7 +573,7 @@
+     letGo,
+     mostFromOneBlow,
+     promiseCrit,
+-    power: () => forEach(passives().alphaWolf, 'damagePct') + lone('damagePct') + seesRed() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
++    power: () => forEach(passives().alphaWolf, 'damagePct') + lone('damagePct') + seesRed() + wildness() + (now().openerTimer > 0 ? passives().quickChange?.opener?.pct ?? 0 : 0),
+     prey,
+     // A boss that a T. rex stares at takes its time.
+     restPaceOf: (enemy) => (enemy.boss ? 1 / (1 + (passives().staredown?.pct ?? 0)) : 1),
+diff -ruN b0/src/game/styles.js c1/src/game/styles.js
+--- b0/src/game/styles.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/game/styles.js	2027-01-01 06:29:57.132196001 +0000
+@@ -179,6 +179,7 @@
+       mage.followUp(cast, target);
+       sniper.followUp(cast, target);
+       aqua.followUp(cast, target);
++      druid.followUp(cast, target);
+     },
+     forget,
+     giveUp,
+diff -ruN b0/src/hero-data.js c1/src/hero-data.js
+--- b0/src/hero-data.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/hero-data.js	2027-01-01 06:29:57.176343064 +0000
+@@ -395,11 +395,12 @@
+   primalChallenge: shape({ times: isPositive, stays: isPositive, name: isText, icon: isText, color: isText, sound: isText }),
+   wellPlated: shape({ pct: isShare }),
+   // What a hero with several bodies knows in all of them: how soon they can change again, and
+-  // hit harder after it, roots left behind, toughness that is left over, a second life in every
++  // hit harder after it, roots left behind, an animal that strikes along, toughness that is left over, a second life in every
+   // fight, and flowers where somebody fell.
+   quickChange: shape({ wait: isPositive, opener: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+   partingRoots: shape({ radius: isPositive, wait: isPositive, pin: statusEffect, blow: optional(blow({})) }),
+-  thickSkinned: shape({ armorPct: isShare, seconds: isPositive }),
++  // How much harder spells hit, and how hard the animal strikes along, and how far around.
++  stillWild: shape({ pct: isPositive, seconds: isPositive, strike: blow({}), radius: optional(isPositive) }),
+   deepReserves: shape({ armorPct: isShare, fills: isPositive, lasts: isPositive }),
+   heldTight: shape({ pct: isPositive, after: optional(isPositive) }),
+   evergreen: shape({ seconds: isPositive, healPct: isShare, burst: optional(blow({ radius: isPositive, pin: statusEffect })) }),
+diff -ruN b0/src/ui/skill-icons.js c1/src/ui/skill-icons.js
+--- b0/src/ui/skill-icons.js	2027-01-01 04:37:04.000000000 +0000
++++ c1/src/ui/skill-icons.js	2027-01-01 06:29:57.132454172 +0000
+@@ -180,7 +180,7 @@
+   thornHedge: icon(shape('M2.500 21V9L5 4L7.500 9V21Z') + shape('M9.500 21V7L12 2L14.500 7V21Z') + shape('M16.500 21V9L19 4L21.500 9V21Z'), '<path d="M7.500 11L9.500 9.500M7.500 16L9.500 17.500M14.500 10L16.500 11.500M14.500 17L16.500 15.500M2.500 13L1 12M21.500 13L23 12M1 21.500H23"/>'),
+   quickChange: icon(open('M4 9A8.500 8.500 0 0 1 19 7M20 15A8.500 8.500 0 0 1 5 17') + shape('M21 2V9H14Z') + shape('M3 22V15H10Z'), '<path d="M10 11L12 9.500L14 11M10.500 14H13.500"/>'),
+   partingRoots: icon(shape('M9 2C12 2 13 4 13 6.500L12 11H8L7 6.500C7 4 7.500 2 9 2Z') + open('M10 11C10 15 6 15 4 20M10 11C10 16 12 17 11 22M10 11C11 15 16 15 18 20'), '<path d="M17 3L21 6L17 9M14 6H21M6 17L3 16M15.500 17L18 15.500"/>'),
+-  thickSkinned: icon(shape('M12 2L20 5V12C20 17 16.500 20.500 12 22C7.500 20.500 4 17 4 12V5Z'), '<path d="M9 7V11M12 6V12M15 7V11M8 15C10 17 14 17 16 15"/>'),
++  stillWild: icon(shape('M8 22V17C4 15 3.500 11 5 9L8 12V5.500C8 3.800 10.500 3.800 10.500 5.500V10L11.500 10V4C11.500 2.300 14 2.300 14 4V10.500L15 10.500V6C15 4.300 17.500 4.300 17.500 6V14C17.500 16 16.500 17 16 18V22Z'), '<path d="M9.200 2L8.500 0.800M12.700 1L12.700 0M16.300 2.800L17 1.500M20 9L23 7M20.500 13H23.500M20 17L23 19M8 19.500H16"/>'),
+   deepReserves: icon(shape('M5 9H19L17.500 20C17 22 7 22 6.500 20Z') + shape('M12 1C14 4 15.500 5 15.500 7H8.500C8.500 5 10 4 12 1Z'), '<path d="M7 13C9 11.500 11 14.500 13 13C15 11.500 16 13.500 17 13M8 17H16"/>'),
+   heldTight: icon('<circle cx="12" cy="8" r="4"/>' + open('M5 22C4 16 8 15 12 15C16 15 20 16 19 22'), '<path d="M2 11C6 9 9 14 13 12C17 10 19 13 22 11M2 17C6 15 9 20 13 18C17 16 19 19 22 17"/>'),
+   seedlings: icon('<circle cx="12" cy="8" r="2.500"/>' + shape('M12 5.500C10 1 14 1 12 5.500Z') + shape('M14.500 8C19 6 19 10 14.500 8Z') + shape('M9.500 8C5 6 5 10 9.500 8Z'), '<path d="M12 10.500V22M12 17C9 17 7 15 7 13M12 19C15 19 17 17 17 15M4 22H20"/>'),
+diff -ruN b0/tests/druid.test.mjs c1/tests/druid.test.mjs
+--- b0/tests/druid.test.mjs	2027-01-01 04:37:04.000000000 +0000
++++ c1/tests/druid.test.mjs	2027-01-01 06:30:07.160591866 +0000
+@@ -708,7 +708,7 @@
+   assert.equal(near.rootTimer, 0, 'and not every time');
+ });
+ 
+-test('an animal leaves the human tougher, the longer it was there, but never untouchable', () => {
++test('an animal leaves the human tougher, the longer it was there', () => {
+   const taken = (learned, seconds, later = 0) => {
+     const fight = arena({ heroId: 'druid', learned: ['wolf', ...learned], level: 13 }, []);
+     fight.combat.changeForm('wolf');
+@@ -721,19 +721,59 @@
+   };
+   const bare = taken([], 12);
+   const reserves = ['quick_change', 'quick_change', 'parting_roots', 'parting_roots', 'held_tight', 'held_tight', 'in_bloom', ...mastered('deep_reserves', 1)];
+-  const skin = mastered('thick_skinned', 1);
+   assert.ok(taken(reserves, 12) < taken(reserves, 3.1) && taken(reserves, 3.1) < bare);
+   assert.ok(taken(reserves, 12, 6) > taken(reserves, 12), 'it fades');
+   assert.equal(taken(reserves, 12, 12), bare);
+-  assert.ok(taken(skin, 3.1) < bare && taken(skin, 3.1, 6) === bare);
+-  assert.ok(Math.abs(taken([...reserves, ...skin], 12) - bare * 0.4) < 1.5, 'both together have a limit');
++});
++
++test('whoever turns human again is still wild: harder spells, and the animal strikes along', () => {
++  const bodies = ['wolf', 'bull'];
++  // Everyone hit by one press of key 1, in the order of the blows.
++  const thrown = (learned, { body = null, later = 0, near = [] } = {}) => {
++    const enemy = strong(0, 6);
++    const fight = arena({ heroId: 'druid', learned: [...bodies, ...learned], level: 13 }, [enemy, ...near]);
++    if (body) for (let turn = 0; turn < 2; turn += 1) {
++      assert.equal(fight.combat.changeForm(body), null);
++      if (turn === 0) fight.pass(CHANGE_SECONDS);
++    }
++    fight.pass(later);
++    fight.events.length = 0;
++    assert.equal(fight.use('attack', enemy), 'used');
++    return { ...fight, blows: fight.events.filter(({ type }) => type === 'enemy-hit').map(({ enemy: { id }, amount, ability }) => ({ id, amount, name: ability.name })) };
++  };
++  const biting = mastered('still_wild', 0);
++  const { levels, versions: [, run] } = nature.skills.find(({ id }) => id === 'still_wild');
++  const { pct, seconds } = levels[1].passives.stillWild;
++  const others = mastered('parting_roots', 0);
++  const plain = thrown(others).blows;
++  assert.deepEqual(plain.map(({ name }) => name), ['Thorn']);
++  assert.deepEqual(thrown(biting).blows.map(({ amount }) => amount), plain.map(({ amount }) => amount), 'not for whoever was never an animal');
++  const isNear = (value, wanted) => assert.ok(Math.abs(value - wanted) <= 1, `${value} is not ${wanted}`);
++  for (const [body, name] of [['wolf', 'Bite'], ['bull', 'Headbutt']]) {
++    const calm = thrown(others, { body }).blows[0].amount;
++    const { blows, state, count, kit } = thrown(biting, { body });
++    assert.deepEqual([blows.map((blow) => blow.name), count('strikes-along'), state.combat.wildAs], [['Thorn', name], 1, body]);
++    isNear(blows[0].amount, calm * (1 + pct));
++    isNear(blows[1].amount, kit.passives.stillWild.strike.damage);
++    assert.deepEqual(thrown(biting, { body, later: seconds + 0.1 }).blows.map((blow) => blow.name), ['Thorn'], 'and then it is over');
++  }
++  // One that reaches whoever stands around the enemy.
++  const { radius, seconds: longer } = run.levels[0].passives.stillWild;
++  const [close, far] = [strong(radius - 0.1, 6), strong(radius + 0.5, 6)];
++  const crowd = thrown(mastered('still_wild', 1), { body: 'wolf', later: longer - 0.2, near: [close, far] });
++  assert.equal(crowd.blows.length, 3);
++  assert.ok(lost(close) > 0 && lost(far) === 0);
++  // Back in an animal, nothing of it is left.
++  crowd.pass(CHANGE_SECONDS);
++  crowd.combat.changeForm('bull');
++  assert.equal(crowd.state.combat.wildTimer, 0);
+ });
+ 
+ test('whoever is held takes more, from every body', () => {
+   for (const animal of [null, 'wolf']) {
+     const hit = (fields, after = 0) => {
+       const enemy = strong(0, 2);
+-      const fight = arena({ heroId: 'druid', learned: ['wolf', 'thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy, strong(9, 9)]);
++      const fight = arena({ heroId: 'druid', learned: ['wolf', 'still_wild', 'still_wild', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13, animal }, [enemy, strong(9, 9)]);
+       if (fields) {
+         fight.use('extra');
+         fight.combat.hurt('hero', 1, {});
+@@ -749,7 +789,7 @@
+     assert.equal(hit({ heldTimer: 1 }, 2), hit(null));
+   }
+   const enemy = strong(0, 3);
+-  const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13 }, [enemy]);
++  const fight = arena({ heroId: 'druid', learned: ['still_wild', 'still_wild', 'quick_change', 'quick_change', ...mastered('held_tight', 1)], level: 13 }, [enemy]);
+   fight.use('interrupt');
+   assert.ok(enemy.heldTimer > enemy.rootTimer + 3);
+ });
+@@ -786,7 +826,7 @@
+ test('flowers grow where somebody fell, and wait for whoever needs them', () => {
+   const fallen = (version) => {
+     const enemy = strong(0, 6);
+-    const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('seedlings', version)], level: 13 }, [enemy, strong(0, 30)]);
++    const fight = arena({ heroId: 'druid', learned: ['still_wild', 'still_wild', 'quick_change', 'quick_change', ...mastered('seedlings', version)], level: 13 }, [enemy, strong(0, 30)]);
+     enemy.hp = 1;
+     fight.use('attack', enemy);
+     fight.pass(1);
+@@ -810,7 +850,7 @@
+ });
+ 
+ test('a garden can walk along', () => {
+-  const fight = arena({ heroId: 'druid', learned: ['thick_skinned', 'thick_skinned', 'quick_change', 'quick_change', ...mastered('in_bloom', 1)], level: 13 }, [strong(0, 20)], { playerHp: 30 });
++  const fight = arena({ heroId: 'druid', learned: ['still_wild', 'still_wild', 'quick_change', 'quick_change', ...mastered('in_bloom', 1)], level: 13 }, [strong(0, 20)], { playerHp: 30 });
+   assert.equal(fight.use('extra'), 'used');
+   Object.assign(fight.hero, { x: 15, z: 0 });
+   fight.pass(3);
+diff -ruN b0/tests/save-game.test.mjs c1/tests/save-game.test.mjs
+--- b0/tests/save-game.test.mjs	2027-01-01 04:37:04.000000000 +0000
++++ c1/tests/save-game.test.mjs	2027-01-01 06:29:57.132775561 +0000
+@@ -193,6 +193,12 @@
+   assert.equal(heroChoiceFromCheckpoint({ ...save, hatchedAt: undefined, ultimateId: 'trex' }, WORLD_DATA).ultimateId, 'trex');
+ });
+ 
++test('a Druid who had grown a thick skin has the points back', () => {
++  const save = { ...sceneSave('wardenKeep', { heroId: 'druid', branch: 'Predator' }), learned: ['quick_change', 'thick_skinned', 'thick_skinned', 'thick_skinned.second_hide', 'parting_roots'] };
++  assert.equal(hasLostSkills(save, WORLD_DATA), true);
++  assert.deepEqual(heroChoiceFromCheckpoint(save, WORLD_DATA).learned, ['quick_change', 'parting_roots']);
++});
++
+ test('a run with skills of the Stormhawk goes on, and has their points back', () => {
+   const storage = memoryStorage();
+   const flock = ['hungry_hawk', 'hungry_hawk', 'hungry_hawk.shared_catch', 'marked_prey', 'thunder', 'thunder', 'great_tornado'];
+diff -ruN b0/tests/support/druid-player.mjs c1/tests/support/druid-player.mjs
+--- b0/tests/support/druid-player.mjs	2027-01-01 04:37:04.000000000 +0000
++++ c1/tests/support/druid-player.mjs	2027-01-01 06:29:57.132834965 +0000
+@@ -6,9 +6,10 @@
+ //   back to two feet to plant it, unless that is dangerous right now, and fights in it.
+ // - Every body has a health of its own. So a worn one is left for a better one, and a draft
+ //   is for when there is none, or for the last moment.
+-// - Nature is made for changing: roots for whoever leaves two feet, a thick skin for whoever
+-//   comes back. So it is human while there is a grove to stand in or to plant, and an animal
+-//   while the next one grows. The other two paths are animals, and human only for the grove.
++// - Nature is made for changing: roots for whoever leaves two feet, an animal that strikes
++//   along for whoever comes back. So it is human while there is a grove to stand in or to
++//   plant, and an animal while the next one grows. The other two paths are animals, and human
++//   only for the grove, and for as long as they are still wild.
+ import { isInside } from '../../src/game/foes.js';
+ import { formsOpen } from '../../src/game/skill-tree.js';
+ import { WORLD_DATA } from '../../src/world-data.js';
+@@ -45,7 +46,7 @@
+     const isGroveReady = (animal === null ? player.cooldowns.extra : resting.human?.extra ?? 0) <= 0;
+     // The ancient animal for a crowd or somebody big, and else the first one, as fight() does it.
+     const animals = formsOpen(druid, hero.learned).filter(({ lasts }) => !lasts || (isWorthIt && ancientWait <= 0)).map(({ body }) => body).reverse();
+-    const isHumansTurn = isHumanAtHeart && (isInGrove || isGroveReady);
++    const isHumansTurn = effects.wildTimer > 0 || (isHumanAtHeart && (isInGrove || isGroveReady));
+     return {
+       animal, shareOf, isInGrove, isGroveReady,
+       canChange: changeWait <= 0 && !effects.ultimate && !effects.prey && !effects.rampage && !effects.ram,
+diff -ruN b0/tests/world-data.test.mjs c1/tests/world-data.test.mjs
+--- b0/tests/world-data.test.mjs	2027-01-01 04:37:04.000000000 +0000
++++ c1/tests/world-data.test.mjs	2027-01-01 06:30:07.168325300 +0000
+@@ -458,6 +458,7 @@
+     [({ roster }) => { delete roster.druid.tree[1].forms[0].speedPct; }, /speedPct.*required/],
+     [({ roster }) => { roster.druid.forms.wolf.stride = 0; }, /forms.wolf/],
+     [({ roster }) => { roster.druid.tree[1].forms[1].egg.damagePct = 2; }, /egg/],
++    [({ roster }) => { delete roster.druid.tree[0].skills.find(({ id }) => id === 'still_wild').levels[0].passives.stillWild.strike.wardenDamage; }, /stillWild/],
+     [({ roster }) => { roster.druid.tree[1].forms[0].egg = { damagePct: 0.1 }; }, /needs an animal before it/],
+     [({ roster }) => { roster.druid.forms.bull.assetKey = 'cow'; }, /unknown asset cow/],
+     [({ roster }) => { roster.druid.tree[1].forms[0].traits[0].text = 'Heals {bloodThirst.much}.'; }, /has a number it cannot find/],
