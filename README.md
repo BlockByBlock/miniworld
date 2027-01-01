@@ -163,8 +163,9 @@ every second row is a new ability on a key of its own, and Frost has another in 
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
 The first row helps whichever branch leads: some of its skills then do something else, and
-the panel says what. Farther down, a skill that only fits another way to fight sleeps until
-its branch leads, and its panel says so. New keys always work, except for Tomorrow, which needs Time.
+the panel says what. New keys always work, too, and so does at least one of the two
+other skills in every second row. Any other that only fits its own way to fight sleeps until
+its branch leads, and its panel says so.
 
 A whole run reaches level 30 and earns 58 points, and one more each for the three
 fights at the bell and the six champions.

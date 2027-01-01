@@ -309,6 +309,58 @@
               "text": "Flames jump by themselves. Every {wildfire.every} seconds, each burning enemy sets {wildfire.count} others within {wildfire.radius} metres alight. If nobody is near, its own fire grows.",
               "levels": [{ "style": { "wildfire": { "every": 1.2, "radius": 12, "count": 2 } } }]
             }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Frost"],
+              "text": "Your Ice Spear sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+              "levels": [
+                {
+                  "passives": {
+                    "wildfire": {
+                      "every": 1.6, "beats": 3, "radius": 5, "least": { "damage": 3, "wardenDamage": 2 },
+                      "most": { "damage": 9, "wardenDamage": 6 }
+                    }
+                  }
+                },
+                { "passives": { "wildfire": { "every": 1.1 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Your Ice Spear sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+                  "levels": [{ "passives": { "wildfire": { "every": 0.6 } } }]
+                },
+                {
+                  "text": "Your Ice Spear sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+                  "levels": [{ "passives": { "wildfire": { "every": 1.2, "radius": 12 } } }]
+                }
+              ]
+            },
+            {
+              "paths": ["Time"],
+              "text": "Your Rewind sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+              "levels": [
+                {
+                  "passives": {
+                    "wildfire": {
+                      "every": 1.6, "beats": 3, "radius": 5, "least": { "damage": 3, "wardenDamage": 2 },
+                      "most": { "damage": 9, "wardenDamage": 6 }
+                    }
+                  }
+                },
+                { "passives": { "wildfire": { "every": 1.1 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Your Rewind sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+                  "levels": [{ "passives": { "wildfire": { "every": 0.6 } } }]
+                },
+                {
+                  "text": "Your Rewind sets your enemy on fire, and the fire runs through the crowd: every {wildfire.every} seconds it jumps from everyone it burns to everyone within {wildfire.radius} metres of them, and deals {wildfire.least.damage} to {wildfire.most.damage} damage to each. It burns {wildfire.beats} times on everybody.",
+                  "levels": [{ "passives": { "wildfire": { "every": 1.2, "radius": 12 } } }]
+                }
+              ]
+            }
           ]
         },
         {
@@ -841,29 +893,29 @@
           ]
         },
         {
-          "id": "tomorrow", "name": "Tomorrow", "icon": "tomorrow", "row": 1, "onlyWith": [],
-          "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on your enemy and everyone within {skill3.radius} metres of it, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, are {skill3.seconds} seconds further, too. Ready again after {skill3.cooldown} seconds.",
+          "id": "tomorrow", "name": "Tomorrow", "icon": "tomorrow", "row": 1,
+          "text": "Your whole combo of key 1 lands {skill3.times} times at once, with all that it does, on your enemy and everyone within {skill3.radius} metres of it. Nothing can hit you meanwhile. Ready again after {skill3.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill3": {
                   "name": "Tomorrow", "kind": "tomorrow", "icon": "tomorrow", "color": "#d9b8ff",
-                  "seconds": 4, "radius": 3, "cooldown": 55, "range": 9, "windup": 0.2, "recovery": 0.6,
+                  "times": 3, "radius": 3, "cooldown": 55, "range": 9, "windup": 0.2, "recovery": 0.6,
                   "clip": "Spellcast_Raise", "clipSpeed": 3, "sound": "tomorrow"
                 }
               }
             },
-            { "abilities": { "skill3": { "cooldown": 50 } } }
+            { "abilities": { "skill3": { "times": 4, "cooldown": 50 } } }
           ],
           "versions": [
             {
               "id": "day_after", "name": "The Day After",
-              "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on your enemy and everyone within {skill3.radius} metres of it, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, are {skill3.seconds} seconds further, too.",
-              "levels": [{ "abilities": { "skill3": { "seconds": 6 } } }]
+              "text": "Your whole combo of key 1 lands {skill3.times} times at once, with all that it does, on your enemy and everyone within {skill3.radius} metres of it. Nothing can hit you meanwhile.",
+              "levels": [{ "abilities": { "skill3": { "times": 6 } } }]
             },
             {
               "id": "everyones_tomorrow", "name": "Everyone's Tomorrow",
-              "text": "You jump {skill3.seconds} seconds ahead. All the damage key 1 would have dealt by then lands at once on everyone in the room, and nothing can hit you meanwhile. Your other keys, and all that lasts on enemies, are {skill3.seconds} seconds further, too.",
+              "text": "Your whole combo of key 1 lands {skill3.times} times at once, with all that it does, on everyone in the room. Nothing can hit you meanwhile.",
               "levels": [{ "abilities": { "skill3": { "radius": 40 } } }]
             }
           ]
@@ -882,6 +934,38 @@
               "id": "stolen_years", "name": "Their Best Years",
               "text": "Every Rewind makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
               "levels": [{ "passives": { "borrowed": { "seconds": 2.3, "healPct": 0.02 } } }]
+            }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Fire"],
+              "text": "Every Fireball makes all your other keys ready {borrowed.seconds} seconds sooner.",
+              "levels": [{ "passives": { "borrowed": { "seconds": 1.5 } } }, { "passives": { "borrowed": { "seconds": 2 } } }],
+              "versions": [
+                {
+                  "text": "Every Fireball makes all your other keys ready {borrowed.seconds} seconds sooner.",
+                  "levels": [{ "passives": { "borrowed": { "seconds": 3 } } }]
+                },
+                {
+                  "text": "Every Fireball makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
+                  "levels": [{ "passives": { "borrowed": { "seconds": 2.3, "healPct": 0.02 } } }]
+                }
+              ]
+            },
+            {
+              "paths": ["Frost"],
+              "text": "Every Ice Spear makes all your other keys ready {borrowed.seconds} seconds sooner.",
+              "levels": [{ "passives": { "borrowed": { "seconds": 1.5 } } }, { "passives": { "borrowed": { "seconds": 2 } } }],
+              "versions": [
+                {
+                  "text": "Every Ice Spear makes all your other keys ready {borrowed.seconds} seconds sooner.",
+                  "levels": [{ "passives": { "borrowed": { "seconds": 3 } } }]
+                },
+                {
+                  "text": "Every Ice Spear makes all your other keys ready {borrowed.seconds} seconds sooner and heals {borrowed.healPct%} of your health.",
+                  "levels": [{ "passives": { "borrowed": { "seconds": 2.3, "healPct": 0.02 } } }]
+                }
+              ]
             }
           ]
         },

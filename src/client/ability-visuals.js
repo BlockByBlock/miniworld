@@ -83,6 +83,7 @@ function updateLastingEffects(delta) {
     if (enemy.awake && kit.passives.slowWorld && combat.paceOf(enemy) < 1) spellShow.slowTime(enemy.root.position);
     if (enemy.awake && kit.style.shield && combat.paceOf(enemy) < 0.95) spellShow.pressed(enemy.root.position, position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
+    if (enemy.ablaze > 0) spellShow.ablaze(enemy.root.position);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.rootTimer > 0 && !kit.hero.forms) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);

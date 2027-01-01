@@ -127,8 +127,9 @@ export function worthUsing(ability, distance) {
   return distance <= (range || (damage && radius) || 9);
 }
 
-// A Rewind repeats all of a jump ahead that came right before it, so that is when to jump.
-const isTooEarly = ({ abilities }, slot, { comingKind }) => abilities[slot].kind === 'tomorrow' && comingKind !== 'rewind';
+// Every Rewind in a jump ahead repeats what came right before it, so that is when to jump.
+const isTooEarly = ({ abilities, chain }, slot, { comingKind }) => (
+  abilities[slot].kind === 'tomorrow' && comingKind !== 'rewind' && chain.some(({ kind }) => kind === 'rewind'));
 
 // Who borrows time has a Frostbolt ready again while the last one still holds.
 const isStillHeld = ({ passives }, { frozenTimer, stunTimer }) => (

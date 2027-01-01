@@ -18,7 +18,7 @@ import {
 import { needsTarget } from './heroes.js';
 import { formOf, formsOpen } from './skill-tree.js';
 import {
-  WOUNDS, advanceWound, clearStatuses, exposureOf, isWounded, tickStatuses, wound,
+  WOUNDS, advanceWound, clearStatuses, exposureOf, isWounded, wound,
 } from './statuses.js';
 import { comesUp, createStyleState, createStyles } from './styles.js';
 import { createUltimate } from './ultimate.js';
@@ -205,7 +205,7 @@ export function createCombat({
       breakAttack,
       makeReady: (slot) => makeReady(slot),
       sooner,
-      skipAhead,
+      strikeAgain: strikeAll,
       cooldownFor,
       standUp,
       healHero,
@@ -1480,19 +1480,11 @@ export function createCombat({
     }
   }
 
-  // So many seconds are over at once, for all that lasts on the enemies and for every ability
-  // that has to wait, except for the one that did this.
-  function skipAhead(seconds, except) {
-    tickWounds(seconds);
-    for (const enemy of living()) tickStatuses(enemy, seconds);
-    for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== except) sooner(slot, seconds);
-  }
-
   // Whatever is on the floor or in the air stays behind when the hero leaves by
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], stones: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, tree: null, flowers: [], ahead: null });
+    Object.assign(getState().combat, { axes: [], flown: [], stones: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, tree: null, flowers: [], ahead: null, fires: [] });
     ultimate.end();
     focus = null;
   }

@@ -140,6 +140,11 @@ export function createCombatShow({
       playSfx('fed');
     },
 
+    'third-blow'({ ability, target }) {
+      show.thirdBlow(at(), target.root.position, ability);
+      playSfx(ability.sound);
+    },
+
     'axe-thrown'(thrown) {
       arms.axeThrown(thrown, at());
     },
@@ -410,7 +415,9 @@ export function createCombatShow({
 
     // --- the spells of a Mage, see style-mage.js ---
 
-    fireball({ x, z, radius }) {
+    // In a jump ahead, several land on the same spot in the same moment.
+    fireball({ x, z, radius, isRepeat }) {
+      if (isRepeat) return;
       show.fireballLanded({ x, y: 0, z }, radius);
       shake(0.12, 1.1);
     },
@@ -426,6 +433,17 @@ export function createCombatShow({
 
     'fire-jumps'({ from, to }) {
       show.fireJumped(from.root.position, to.root.position);
+    },
+
+    // A Wildfire, see style-wildfire.js.
+    'set-ablaze'({ enemy }) {
+      show.caughtFire(enemy.root.position);
+      playSfx('fire-impact');
+    },
+
+    wildfire({ enemies }) {
+      for (const { root } of enemies) show.flared(root.position);
+      playSfx('wildfire');
     },
 
     'too-hot'({ enemy }) {
@@ -531,7 +549,8 @@ export function createCombatShow({
       playSfx('ward-burst');
     },
 
-    rewind({ enemies }) {
+    rewind({ enemies, isRepeat }) {
+      if (isRepeat) return;
       magic.turnBack(at(), REWIND_CLOCK);
       show.rewound(at(), enemies.map(({ root }) => root.position));
       shake(0.14, 1.3);
@@ -549,7 +568,7 @@ export function createCombatShow({
 
     'is-ahead'({ ability }) {
       show.arrivedAhead(at());
-      shout(`${ability.seconds} SECONDS LATER`, '#e4d2ff', 0.9, 'boss');
+      shout(`${ability.times} COMBOS AT ONCE`, '#e4d2ff', 0.9, 'boss');
       playSfx('seconds-later');
       shake(0.24, 2);
     },

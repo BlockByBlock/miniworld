@@ -678,7 +678,7 @@
           ]
         },
         {
-          "id": "third_bash", "name": "Third Bash", "icon": "thirdBash", "row": 1, "onlyWith": [],
+          "id": "third_bash", "name": "Thrice", "icon": "thirdBash", "row": 1, "onlyWith": [],
           "text": "One more bash before the jump, the hardest of all: {moves.bash3.damage} damage. The Tremor grows by {moves.bash3.tremor} for every enemy it hits.",
           "levels": [
             {
@@ -711,6 +711,32 @@
                       "bash3": { "damage": 34, "wardenDamage": 24, "tremor": 3, "stun": { "seconds": 0.8, "warden": 0.33 } }
                     }
                   }
+                }
+              ]
+            }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Blood"],
+              "text": "After your second cut, a third one follows by itself and costs no health. It hits with {thrice.times%} of the damage of that cut.",
+              "levels": [{ "passives": { "thrice": { "times": 1 } } }, { "passives": { "thrice": { "times": 1.5 } } }],
+              "versions": [
+                { "text": "After your second cut, a third one follows by itself and costs no health. It hits with {thrice.times%} of the damage of that cut.", "levels": [{ "passives": { "thrice": { "times": 2.5 } } }] },
+                {
+                  "text": "After your second cut, a third one follows by itself and costs no health. It hits with {thrice.times%} of the damage of that cut, and stuns for {thrice.stun.seconds} seconds.",
+                  "levels": [{ "passives": { "thrice": { "times": 1.8, "stun": { "seconds": 0.8, "warden": 0.33 } } } }]
+                }
+              ]
+            },
+            {
+              "paths": ["Thrower"],
+              "text": "After your second throw, a third axe follows by itself, and comes home with the others. It hits with {thrice.times%} of the damage of that throw.",
+              "levels": [{ "passives": { "thrice": { "times": 1 } } }, { "passives": { "thrice": { "times": 1.5 } } }],
+              "versions": [
+                { "text": "After your second throw, a third axe follows by itself, and comes home with the others. It hits with {thrice.times%} of the damage of that throw.", "levels": [{ "passives": { "thrice": { "times": 2.5 } } }] },
+                {
+                  "text": "After your second throw, a third axe follows by itself, and comes home with the others. It hits with {thrice.times%} of the damage of that throw, and stuns for {thrice.stun.seconds} seconds.",
+                  "levels": [{ "passives": { "thrice": { "times": 1.8, "stun": { "seconds": 0.8, "warden": 0.33 } } } }]
                 }
               ]
             }

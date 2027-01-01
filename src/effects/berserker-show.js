@@ -118,6 +118,19 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
   RELEASES.madness = RELEASES.goMad;
 
   const effects = {
+    // The third blow that comes by itself, crosswise over the two before it.
+    thirdBlow(hero, target, { kind }) {
+      const yaw = Math.atan2(target.x - hero.x, target.z - hero.z);
+      if (kind === 'throw') {
+        slash(hero, yaw, { size: 2.9, color: 0xfff0d0, fade: 0xff8a2a, distance: 0.8 });
+        sparks(ahead(hero, yaw, 0.9, 1.3), 8, 0xffc080, { speed: 7, lift: 2, yaw, spread: 0.9, life: 0.3 });
+        return;
+      }
+      for (const side of [-1, 1]) slash(hero, yaw, { size: 4.8, side, life: 0.26, color: 0xffffff, fade: 0xff3a3a });
+      sprite({ tile: TILE.crescent, ...ahead(hero, yaw, 1.6, 1.2), life: 0.22, size: 2, end: 3.8, turn: Math.PI / 2, color: 0xfff0e8, fade: BLOOD });
+      bleed(ahead(hero, yaw, 1.5, 0), 14, yaw);
+    },
+
     // The skin snaps to stone, and a moment later falls off again.
     stoneOn(position, seconds) {
       volume({ follow: true, radius: 1.5, end: 0.8, height: 2.2, top: 0.7, twist: 0.6, spin: 1, coarseness: 5, thickness: 0.62, rim: 1, life: seconds, color: 0xd8d0c8, deep: 0x6a6270, alpha: 0.65, additive: 0.35 });

@@ -44,7 +44,7 @@ export const createKnightState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createKnightStyles({
-  getState, getKit, positionOf, emit, fight, now, comesUp, heroSpot,
+  getState, getKit, positionOf, emit, fight, now, comesUp, heroSpot, mark, judgeAll,
 }) {
   const passives = () => getKit().passives;
   const healShare = (share, source) => { if (share) fight.healHero(getState().playerMaxHp * share, source); };
@@ -85,9 +85,9 @@ export function createKnightStyles({
     const isBig = target.boss || target.tough;
     const isLast = Boolean(finisher) && target.hp < target.maxHp * finisher.below;
     emit('perfect', { ability: cast.ability, target, isLast });
-    const dealt = fight.hit(cast, target, {
+    const dealt = judgeAll(cast, [target], () => fight.hit(cast, target, {
       scale: (1 + harder) * (isLast && isBig ? finisher.times : 1) * (isReward ? (passives().answer?.times ?? 1) * streakTimes() : 1), atLeast: isLast && !isBig ? target.hp : 0,
-    });
+    }));
     const { faith, spring } = getKit().style;
     if (faith && cast.ability.id === 'perfect') {
       fight.healHero(dealt * faith.mendPct, 'Strong Faith');
@@ -144,6 +144,7 @@ export function createKnightStyles({
     if (isTimed) {
       // Several blows that meet the same raised sword are one good parry.
       if (!combat.turned) combat.parries += 1;
+      if (!combat.turned && foe && style.judgement?.parry) mark(foe, style.judgement.parry);
       if (!combat.turned && style.dazzle) for (const enemy of fight.enemiesNear('hero', style.dazzle.radius)) dazzle(enemy);
       Object.assign(combat, { turned: true, reward: style.reward.seconds });
       getState().actionCooldowns.attack = 0;
@@ -238,7 +239,7 @@ export function createKnightStyles({
     const others = fight.enemiesNear('hero', heavy.reach).filter((enemy) => enemy !== target && isAhead(spot, positionOf(enemy), turn, FRONT_DEGREES));
     // A shield blow counts those in timesFor() already.
     const scale = cast.ability.kind === 'perfect' ? (passives().answer?.times ?? 1) * streakTimes() : 1;
-    for (const enemy of others) fight.hit(cast, enemy, { scale, statuses: false });
+    judgeAll(cast, others, () => others.forEach((enemy) => fight.hit(cast, enemy, { scale, statuses: false })));
     emit('wide-answer', { reach: heavy.reach });
   }
 

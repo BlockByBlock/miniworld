@@ -22,6 +22,8 @@ const LUNGE_SECONDS = 0.2;
 const LUNGE_STOPS = 1.3;
 const CALM_SECONDS = 1.2;
 const NEXT_BOULDER_SECONDS = 0.32;
+// So soon after the second blow comes one that nobody has to press a key for.
+const THIRD_BLOW_SECONDS = 0.16;
 // How far from a landing its stones stand.
 const STONES_FROM = 1.9;
 // Nobody is left, so the axes come home by themselves.
@@ -257,7 +259,7 @@ export function createBerserkerStyles({
 
   // --- Thrower ---------------------------------------------------------------------
 
-  function throwAxe(cast, target, { scale = 1, delay = 0 } = {}) {
+  function throwAxe(cast, target, { scale = 1, delay = 0, stun = null } = {}) {
     const combat = now();
     const { splitter } = getKit().passives.axes ?? {};
     combat.axeCount += 1;
@@ -266,7 +268,7 @@ export function createBerserkerStyles({
     const isLucky = Boolean(splitter) && comesUp(id, splitter.chance);
     const seconds = FIRST_AXE_SECONDS + delay + distanceBetween(heroSpot(), { x, z }) / AXE_SPEED;
     emit('axe-thrown', { id, ability: cast.ability, target, delay, seconds, isLucky });
-    fight.later('axe', cast, seconds, { id, targetId: target.id, x, z, scale, isLucky });
+    fight.later('axe', cast, seconds, { id, targetId: target.id, x, z, scale, isLucky, stun });
   }
 
   // One hand or two, at one enemy or at several.
@@ -296,6 +298,7 @@ export function createBerserkerStyles({
     if (target) {
       emit('axe-hit', { ability, target, isLucky });
       fight.hit(cast, target, { scale });
+      if (event.stun && !target.dead) fight.stun(target, event.stun);
       if (isLucky && !target.dead && !target.boss) fight.pushAway(target, 'hero', splitter.push);
     }
     for (const enemy of behind) if (enemy !== target) fight.hit(cast, enemy, { scale });
@@ -413,6 +416,25 @@ export function createBerserkerStyles({
     const combat = now();
     if (combat.axes.length > 0) emit('axes-home', { ability: null, axes: combat.axes, seconds: AXE_HOME_SECONDS });
     Object.assign(combat, { axes: [], flown: [], quiet: 0 });
+  }
+
+  // --- a third blow by itself ----------------------------------------------------------
+
+  // A cut and a throw come with one more, and the third press does not have to wait for it.
+  function followUp(cast, target) {
+    if (getKit().passives.thrice && target && cast.ability.id === getKit().chain[1].id) fight.later('third-blow', cast, THIRD_BLOW_SECONDS, { targetId: target.id });
+  }
+
+  // It costs no health, and its axe lies down with the others.
+  function strikeAThirdTime(cast, { targetId }) {
+    const { thrice } = getKit().passives;
+    const { ability } = cast;
+    const target = byId(targetId) ?? fight.enemiesNear('hero', ability.range + reachOf(ability))[0];
+    if (!thrice || !target) return;
+    emit('third-blow', { ability, target });
+    const strong = { ...cast, power: cast.power * thrice.times, isFollowUp: true };
+    if (ability.kind === 'throw') throwAxe(strong, target, { stun: thrice.stun });
+    else fight.strikeAgain({ ...strong, ability: { ...ability, stun: thrice.stun } }, target);
   }
 
   // --- Earthshaker -------------------------------------------------------------------
@@ -687,6 +709,7 @@ export function createBerserkerStyles({
   const EVENTS = {
     axe: axeArrives,
     hurled: hurledArrives,
+    'third-blow': strikeAThirdTime,
     'axes-home': axesAreHome,
     'axes-out': axesAreOut,
     'axes-back': axesAreBack,
@@ -752,6 +775,6 @@ export function createBerserkerStyles({
   }
 
   return {
-    EVENTS, MOVES, armorPct, bashed, bonusFor, feast, finishingBleed, forget, getReady, isBusy, isLeapReady, isSafe, killed, luckyBash, meetBlow, openingStep, pay, power, reachOf, released, rest, size, thorns, tick,
+    EVENTS, MOVES, armorPct, bashed, bonusFor, feast, finishingBleed, followUp, forget, getReady, isBusy, isLeapReady, isSafe, killed, luckyBash, meetBlow, openingStep, pay, power, reachOf, released, rest, size, thorns, tick,
   };
 }

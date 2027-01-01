@@ -19,7 +19,7 @@ export const createBastionState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createBastionStyles({
-  getState, getKit, positionOf, field, emit, fight, now, heroSpot, dazzle,
+  getState, getKit, positionOf, field, emit, fight, now, heroSpot, dazzle, judgeAll,
 }) {
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
@@ -63,12 +63,14 @@ export function createBastionStyles({
     emit('slam', { ability, radius: blow.radius, share: isOwn || isLast ? 1 : 0.4, isOwn, isLast });
     if (near.length === 0) return;
     let dealt = 0;
-    for (const enemy of near) {
-      const isBig = enemy.boss || (enemy.champion && willOfIron?.champions);
-      if (taunt) fight.anger(enemy, taunt);
-      dazzle(enemy);
-      dealt += fight.hit(cast, enemy, { blow, scale: isBig ? 1 + (willOfIron?.pct ?? 0) : 1 });
-    }
+    judgeAll(cast, near, () => {
+      for (const enemy of near) {
+        const isBig = enemy.boss || (enemy.champion && willOfIron?.champions);
+        if (taunt) fight.anger(enemy, taunt);
+        dazzle(enemy);
+        dealt += fight.hit(cast, enemy, { blow, scale: isBig ? 1 + (willOfIron?.pct ?? 0) : 1 });
+      }
+    });
     if (isOwn && faith) {
       fight.healHero(Math.min(dealt * faith.mendPct, getState().playerMaxHp * faith.most), 'Strong Faith');
       emit('faith', {});

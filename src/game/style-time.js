@@ -28,12 +28,13 @@ export const createTimeState = () => ({
   losses: [],
   // How often time was turned back in this fight.
   rewinds: 0,
-  // The jump ahead that is under way: { slot, targetId, x, z, blows, next, every, in }.
+  // The jump ahead that is under way: { slot, targetId, blows, next, every, in }.
   ahead: null,
 });
 
-// `core` is what styles.js shares with every hero's styles.
-export function createTimeStyles({ getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId }) {
+// `core` is what styles.js shares with every hero's styles, `land` lets a move of key 1 hit
+// several enemies at once, and `ignite` is from style-wildfire.js.
+export function createTimeStyles({ getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, castOf, land, ignite }) {
   const passives = () => getKit().passives;
   const healShare = (share, source) => { if (share) fight.healHero(getState().playerMaxHp * share, source); };
 
@@ -59,7 +60,7 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
   const repeatOn = ({ past }, from) => sumSince(past, from) * (1 + (passives().rewind?.harderPct ?? 0));
 
   // All of it once more: what the hero did to them, and what they did to the hero.
-  function rewind(cast) {
+  function rewind(cast, target) {
     const { ability } = cast;
     const { undoPct = 0, healPct = 0, paybackPct = 0, still, expose } = passives().rewind ?? {};
     const combat = now();
@@ -69,7 +70,7 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
     const enemies = fight.living();
     // Worked out before anybody falls.
     const again = enemies.map((enemy) => (repeatOn(enemy, from) + lost * paybackPct) * cast.power);
-    emit('rewind', { ability, enemies, again });
+    emit('rewind', { ability, enemies, again, isRepeat: isRepeat() });
     healShare(healPct, 'Undo');
     if (undoPct) {
       fight.healHero(lost * undoPct, 'Undo');
@@ -84,6 +85,7 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
       const burnt = (enemy.boss ? warmRewind?.wardenDamage : warmRewind?.damage) ?? 0;
       fight.hit(cast, enemy, { plus: again[index] + burnt * cast.power, blow: { ...ability, expose } });
     });
+    ignite(target);
   }
 
   // A Warm Heart gets a spark back from everybody a Rewind hits.
@@ -107,11 +109,12 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
     fight.damageEnemy(attacker, amount * paybackPct, { source: 'hero', slot: 'attack', ability: fight.abilityFor('attack'), tick: true });
   }
 
-  // Everything but key 1 has waited for a while already.
+  // Everything but key 1 has waited for a while already. For others, a Fireball or an Ice
+  // Spear does it. What lands in a jump ahead does not bring the next jump closer.
   function borrowTime() {
     const { borrowed } = passives();
     if (!borrowed) return;
-    for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== 'attack') fight.sooner(slot, borrowed.seconds);
+    for (const slot of Object.keys(getState().actionCooldowns)) if (slot !== 'attack' && slot !== now().ahead?.slot) fight.sooner(slot, borrowed.seconds);
     healShare(borrowed.healPct, 'Borrowed Time');
   }
 
@@ -146,24 +149,12 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
 
   // --- ahead of time -----------------------------------------------------------------
 
-  // Every blow of key 1 that fits into so many seconds, beginning with the one that comes next.
-  function blowsWithin(seconds) {
-    const { chain } = getKit();
-    const blows = [];
-    for (let left = seconds, step = now().step; left > EPSILON; step += 1) {
-      const move = chain[step % chain.length];
-      blows.push(move.id);
-      left -= fight.cooldownFor('attack', move);
-    }
-    return blows;
-  }
-
+  // The whole chain of key 1, so many times.
   function jumpAhead({ slot, ability }, target) {
-    const { x, z } = positionOf(target);
-    const blows = blowsWithin(ability.seconds);
+    const blows = Array.from({ length: ability.times }, () => getKit().chain.map(({ id }) => id)).flat();
     // Whatever anybody was about to do is long over.
     for (const enemy of fight.living()) fight.breakAttack(enemy);
-    now().ahead = { slot, targetId: target.id, x, z, blows, next: 0, every: JUMP_SECONDS / blows.length, in: 0 };
+    now().ahead = { slot, targetId: target.id, blows, next: 0, every: JUMP_SECONDS / blows.length, in: 0 };
     emit('jumps-ahead', { ability, target, seconds: JUMP_SECONDS });
   }
 
@@ -174,33 +165,29 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
     ahead.in -= delta;
     while (now().ahead && ahead.in <= EPSILON) {
       if (ahead.next >= ahead.blows.length) {
-        arrive(ahead, ability);
+        now().ahead = null;
+        emit('is-ahead', { ability });
         return;
       }
       ahead.in += ahead.every;
-      land(ahead, ability);
+      landNext(ahead, ability);
     }
   }
 
-  function land(ahead, ability) {
-    const target = byId(ahead.targetId);
-    if (target) Object.assign(ahead, { x: positionOf(target).x, z: positionOf(target).z });
-    const move = fight.abilityFor('attack', ahead.blows[ahead.next]);
-    ahead.next += 1;
-    if (!move) return;
-    const struck = fight.enemiesNear({ x: ahead.x, z: ahead.z }, ability.radius);
-    emit('from-ahead', { enemies: struck, index: ahead.next - 1 });
-    const { damage, wardenDamage, splits = 1 } = move;
-    // A Rewind among them repeats what it always would, and that is never repeated again.
-    const isRewind = move.kind === 'rewind';
-    const cast = { slot: 'attack', move: move.id, ability: isRewind ? move : ability, power: 1, echo: false };
-    for (const enemy of struck) fight.hit(cast, enemy, { blow: { damage, wardenDamage }, scale: splits, plus: isRewind ? repeatOn(enemy, memoryFrom(move)) : 0, tick: true });
-  }
+  // Whether the jump has landed a whole combo before this one, so that not every one of them
+  // has to be drawn in full.
+  const isRepeat = () => (now().ahead?.next ?? 0) > getKit().chain.length;
 
-  function arrive({ slot }, ability) {
-    now().ahead = null;
-    fight.skipAhead(ability.seconds, slot);
-    emit('is-ahead', { ability });
+  // When the enemy it was meant for falls, whoever is closest to the hero is next.
+  function landNext(ahead, { range, radius }) {
+    const target = byId(ahead.targetId) ?? fight.enemiesNear('hero', range + radius)[0];
+    const cast = castOf({ slot: 'attack', move: ahead.blows[ahead.next] });
+    ahead.next += 1;
+    if (!target || !cast.ability) return;
+    ahead.targetId = target.id;
+    const enemies = fight.enemiesNear(target, radius);
+    emit('from-ahead', { enemies, index: ahead.next - 1 });
+    land(cast, target, enemies);
   }
 
   // --- the hero and the others ---------------------------------------------------------
@@ -266,12 +253,14 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
   return {
     EVENTS,
     MOVES,
+    borrowTime,
     followUp,
     forget,
     hastePct: () => now().thieved * (passives().stolen?.pct ?? 0),
     hurtBy,
     // Between now and then the hero does nothing else, and nothing happens to them.
     isAhead,
+    isRepeat,
     paceOf,
     power: () => now().thieved * (passives().stolen?.powerPct ?? 0),
     rest: () => { now().rewinds = 0; },

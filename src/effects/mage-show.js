@@ -200,6 +200,21 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
         });
       });
     },
+    // The first one of a Wildfire.
+    caughtFire(position) {
+      burst(at(position, 0.9), 1.1, HOT, 0xd03208, { life: 0.34 });
+      ring(position, 1.8, 0xff8a34, { life: 0.35 });
+      flames(at(position, 0.2), 7, { radius: 0.5, rise: 4, size: 1 });
+    },
+    // It bites everybody in it at once.
+    flared(position) {
+      flames(at(position, 0.2), 4, { radius: 0.45, rise: 4.4, size: 1.1 });
+      sparks(at(position, 0.9), 5, 0xffc060, { speed: 4, lift: 5, fade: 0xe03408 });
+    },
+    // And in between, for as long as somebody burns.
+    ablaze(position) {
+      if (Math.random() < 0.45) flames(at(position, 0.15), 1, { radius: 0.45, rise: 2.8, size: 0.95, life: 0.5 });
+    },
     tooHot(position) {
       burst(at(position, 0.9), 0.95, HOT, 0xd03208, { life: 0.32 });
       flames(at(position, 0.2), 8, { radius: 0.5, rise: 4.2, size: 1 });

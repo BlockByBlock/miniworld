@@ -241,7 +241,7 @@ const KIND_NEEDS = {
   spear: ['damage', 'wardenDamage', 'projectile', 'vsIce'],
   chainFrost: ['damage', 'wardenDamage', 'projectile', 'jumps', 'jumpRadius', 'harderPct', 'every', 'cold', 'alone'],
   rewind: ['damage', 'wardenDamage', 'seconds'],
-  tomorrow: ['seconds', 'radius'],
+  tomorrow: ['times', 'radius'],
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
@@ -314,8 +314,9 @@ const STYLE_FIELDS = {
   firstLight: shape({ start: isShare, lowTimes: optional(isPositive) }),
   // From how much of the light on enemies this close miss.
   bright: shape({ radius: isPositive, chance: isShare, from: isShare, feeds: optional(isShare) }),
+  // How many marks a good parry leaves on whoever it stopped, and every blow against the hero.
   judgement: blow({
-    most: isCount, splash: optional(shape({ radius: isPositive, pct: isShare })), bossPct: optional(isPositive), bossMarks: optional(isCount),
+    most: isCount, parry: optional(isCount), taken: optional(isCount), splash: optional(shape({ radius: isPositive, pct: isShare })), bossPct: optional(isPositive), bossMarks: optional(isCount),
   }),
   radiance: shape({ most: isPositive, armorPct: optional(isShare) }),
   flame: blow({ seconds: isPositive, max: isCount, burn: wound(), healPct: optional(isShare) }),
@@ -403,11 +404,16 @@ const PASSIVE_FIELDS = {
   // Missing this much health already gives all of that.
   lowHealthFullAt: isShare,
   scald: wound(),
+  // A fire that runs through a crowd: how long until each beat, how many of them somebody
+  // burns for, how far it jumps, and how hard it is at least and at most.
+  wildfire: shape({ every: isPositive, beats: isCount, radius: isPositive, least: blow({}), most: blow({}) }),
   // Harder blows before the third press of key 1, or with it.
   opening: shape({ damagePct: isPositive, reach: optional(isPositive), meleeReach: optional(isPositive) }),
   finish: shape({ damagePct: isPositive, bleed: optional(wound()) }),
   // What a Berserker's skills do while another way to fight leads.
   secondSkull: shape({ every: isCount, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
+  // How many times as hard as the second blow the one is that follows it by itself.
+  thrice: shape({ times: isPositive, stun: optional(statusEffect) }),
   stoneSkin: shape({ armorPct: isShare, seconds: isPositive, thorns: optional(shape({ damage: isPositive })) }),
   // Checked as an ability, with key 1.
   leap: isRecord,
@@ -871,9 +877,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       [],
       ...skills.flatMap((skill) => skill.versions.flatMap((version) => (
         Array.from({ length: VERSION_LEVEL }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
-      // And with another branch that leads, because it got there first.
+      // And with another branch that leads, because more points are in its first row.
       ...abroad.flatMap((skill) => skill.versions.flatMap((version) => Array.from({ length: VERSION_LEVEL }, (_, index) => [
-        ...levelsUpTo(skill.leads.skills[0], VERSION_LEVEL), ...levelsUpTo(skill, index + 1, version),
+        ...skill.leads.skills.filter(({ row }) => row === 0).flatMap((own) => levelsUpTo(own, VERSION_LEVEL)), ...pathTo(hero, skill.id, index + 1, version),
       ]))),
       ...everything,
     ];

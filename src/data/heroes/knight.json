@@ -899,6 +899,48 @@
                 { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
               ]
             }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Duelist"],
+              "text": "Every stab and slash leaves a mark on an enemy, up to {judgement.most}, and a good parry leaves {judgement.parry} on whoever you stopped. A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each.",
+              "levels": [
+                { "style": { "judgement": { "damage": 7, "wardenDamage": 5, "most": 6, "parry": 3 } } },
+                { "style": { "judgement": { "damage": 10, "wardenDamage": 7 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every stab and slash leaves a mark on an enemy, up to {judgement.most}, and a good parry leaves {judgement.parry} on whoever you stopped. A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each.",
+                  "levels": [{ "style": { "judgement": { "damage": 18, "wardenDamage": 13 } } }]
+                },
+                {
+                  "text": "A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
+                  "levels": [
+                    { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+                  ]
+                }
+              ]
+            },
+            {
+              "paths": ["Bastion"],
+              "text": "Every bash leaves a mark on an enemy, and so does everyone who hits you, up to {judgement.most}. The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each.",
+              "levels": [
+                { "style": { "judgement": { "damage": 7, "wardenDamage": 5, "most": 6, "taken": 1 } } },
+                { "style": { "judgement": { "damage": 10, "wardenDamage": 7 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every bash leaves a mark on an enemy, and so does everyone who hits you, up to {judgement.most}. The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each.",
+                  "levels": [{ "style": { "judgement": { "damage": 18, "wardenDamage": 13 } } }]
+                },
+                {
+                  "text": "The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
+                  "levels": [
+                    { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+                  ]
+                }
+              ]
+            }
           ]
         },
         {

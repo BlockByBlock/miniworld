@@ -17,11 +17,13 @@ import { createMageState, createMageStyles } from './style-mage.js';
 import { createPaladinState, createPaladinStyles } from './style-paladin.js';
 import { createSniperState, createSniperStyles } from './style-sniper.js';
 import { createTimeState, createTimeStyles } from './style-time.js';
+import { createWildfireState, createWildfireStyles } from './style-wildfire.js';
 
 // The chain starts over when the hero does nothing for this long.
 export const CHAIN_SECONDS = 5;
 // "A share of the time" without rolling dice: an even spread that never repeats.
-export const comesUp = (count, chance) => (count * 0.6180339887) % 1 < chance;
+const spread = (count) => (count * 0.6180339887) % 1;
+export const comesUp = (count, chance) => spread(count) < chance;
 
 export function createStyleState() {
   return {
@@ -40,6 +42,7 @@ export function createStyleState() {
     ...createMageState(),
     ...createFrostState(),
     ...createTimeState(),
+    ...createWildfireState(),
     ...createBeastmasterState(),
     ...createSniperState(),
     ...createAquaState(),
@@ -50,7 +53,7 @@ export function createStyleState() {
 // fight  what combat.js offers: { living, enemiesNear, enemiesAlong, abilityFor, hit, strikeAt,
 //        damageEnemy, wound, freeze, stun, root, expose, healHero, pushAway, fly, later,
 //        placeZone, killCount, callBeast, anger, raiseBeasts, healBeasts, trickle, breakAttack,
-//        makeReady, sooner, skipAhead, cooldownFor, standUp }
+//        makeReady, sooner, cooldownFor, standUp, strikeAgain }
 export function createStyles(host) {
   const { getState, getKit, positionOf, fight } = host;
   const now = () => getState().combat;
@@ -58,6 +61,7 @@ export function createStyles(host) {
     ...host,
     now,
     comesUp,
+    spread,
     heroSpot() {
       const { x, z } = positionOf('hero');
       return { x, z };
@@ -73,17 +77,34 @@ export function createStyles(host) {
     },
   };
   const berserker = createBerserkerStyles(core);
-  const knight = createKnightStyles(core);
-  const bastion = createBastionStyles({ ...core, dazzle: knight.dazzle });
   const paladin = createPaladinStyles(core);
-  const mage = createMageStyles(core);
-  const frost = createFrostStyles(core);
-  const time = createTimeStyles(core);
+  const { mark, judgeAll } = paladin;
+  const knight = createKnightStyles({ ...core, mark, judgeAll });
+  const bastion = createBastionStyles({ ...core, dazzle: knight.dazzle, judgeAll });
+  const wildfire = createWildfireStyles(core);
+  const time = createTimeStyles({ ...core, land: landAtOnce, ignite: wildfire.ignite });
+  const thirdPress = { borrowTime: () => time.borrowTime(), ignite: wildfire.ignite };
+  const mage = createMageStyles({ ...core, ...thirdPress });
+  const frost = createFrostStyles({ ...core, ...thirdPress });
   const beastmaster = createBeastmasterStyles(core);
   const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, bastion, paladin, mage, frost, time, beastmaster, sniper, aqua, druid];
+  const all = [berserker, knight, bastion, paladin, mage, frost, time, wildfire, beastmaster, sniper, aqua, druid];
+
+  // A move of key 1 that lands on all of them in the same moment, see jumpAhead() in
+  // style-time.js. A Rewind and a Meteor reach who they always do.
+  function landAtOnce(cast, target, enemies) {
+    const { kind, splits = 1 } = cast.ability;
+    if (kind === 'bolt') for (const enemy of enemies) fight.hit(cast, enemy, { scale: splits, tick: enemy !== target });
+    else if (kind !== 'fireball' && kind !== 'spear') use(cast, target);
+    else {
+      if (kind === 'fireball') mage.explode(cast, positionOf(target), enemies, time.isRepeat());
+      else for (const enemy of enemies) frost.pierce(cast, enemy);
+      time.borrowTime();
+      wildfire.ignite(target);
+    }
+  }
 
   // --- the chain -------------------------------------------------------------------
 
@@ -176,6 +197,7 @@ export function createStyles(host) {
     // Whoever is hit pays for it.
     answer(attacker, info) {
       frost.answer(attacker);
+      paladin.answer(attacker);
       bastion.answer(attacker, info);
     },
     armorPct: () => 1 - all.reduce((left, styles) => left * (1 - (styles.armorPct?.() ?? 0)), 1),
@@ -185,6 +207,7 @@ export function createStyles(host) {
     filledShield: bastion.filled,
     followUp(cast, target) {
       knight.followUp(cast, target);
+      berserker.followUp(cast, target);
       mage.followUp(cast, target);
       time.followUp(cast, target);
       sniper.followUp(cast, target);

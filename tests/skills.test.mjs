@@ -302,65 +302,54 @@ test('a move borrowed from another branch brings nothing of the blow it replaces
   assert.equal(perfect.stun, undefined);
 });
 
-test('Mage, Time: a jump to tomorrow deals all that key 1 would have done until then', () => {
-  // Somebody who fights with fire has no use for it, and no key that does nothing.
-  const { abilities, keys } = arena({ heroId: 'mage', learned: [...upTo('mage', 'meteor', 3).learned, ...upTo('mage', 'tomorrow').learned, 'dragon_breath'] }, []).kit;
-  assert.deepEqual([abilities.skill3, abilities.skill1.name, keys.skill1], [undefined, "Dragon's Breath", arena(upTo('mage', 'tomorrow'), []).kit.keys.skill3]);
-  for (const entry of ['tomorrow', 'tomorrow.day_after', 'tomorrow.everyones_tomorrow']) {
-    const [target, beside, away] = [tank(0, 5, { awake: true }), tank(1, 5), tank(20, 5)];
-    const fight = arena(upTo('mage', entry), [target, beside, away]);
-    const { seconds, radius } = fight.kit.abilities.skill3;
-    // What a patient player gets done in that time, one blow after the other.
-    let wanted = 0;
-    let pulses = 0;
-    for (let left = seconds, step = 0; left > 1e-9; step += 1) {
-      const move = fight.kit.chain[step % fight.kit.chain.length];
-      // A Rewind among them does everything before it again.
-      wanted += Math.round(move.damage * (move.splits ?? 1)) + (move.kind === 'rewind' ? pulses : 0);
-      if (move.kind !== 'rewind') pulses += Math.round(move.damage);
-      left -= move.cooldown;
+test('Mage: a jump to tomorrow lands the whole combo so many times, whichever way leads', () => {
+  const ways = { Fire: ['too_hot', 'white_hot'], Frost: ['ice_armor', 'frostbite'], Time: [] };
+  for (const [name, own] of Object.entries(ways)) {
+    for (const entry of ['tomorrow', 'tomorrow.day_after', 'tomorrow.everyones_tomorrow']) {
+      const [target, beside, away] = [tank(0, 5, { awake: true }), tank(1, 5), tank(20, 5)];
+      const learned = [...own.flatMap((id) => upTo('mage', id, 3).learned), ...upTo('mage', entry).learned];
+      const fight = arena({ heroId: 'mage', learned }, [target, beside, away]);
+      const { times, radius } = fight.kit.abilities.skill3;
+      const { chain } = fight.kit;
+      assert.equal(chain[2].kind, { Fire: 'fireball', Frost: 'spear', Time: 'rewind' }[name]);
+      target.pendingEnemyAttack = { kind: 'melee', victim: 'hero', damage: 5, duration: 1, remaining: 0.1 };
+      assert.equal(fight.use('skill3', target), 'used');
+      const [other] = ['interrupt', 'attack'].map((slot) => fight.combat.blockReason(slot, target));
+      assert.equal(other, 'under-way', 'everything waits for tomorrow');
+      assert.deepEqual([fight.combat.foePace(), fight.combat.moveSpeedMult(), target.pendingEnemyAttack], [0, 0, null]);
+      fight.combat.hurt('hero', 20, { attacker: target });
+      assert.equal(fight.state.playerHp, fight.state.playerMaxHp, 'nothing can hit the hero');
+      fight.pass(JUMP_SECONDS + 0.05);
+      assert.deepEqual([fight.count('is-ahead'), fight.count('from-ahead')], [1, times * chain.length]);
+      const plain = times * chain.reduce((sum, { damage }) => sum + Math.round(damage), 0);
+      assert.ok(lost(target) > plain * 1.15, `${name}: what the moves leave behind counts, too`);
+      // Flames of three enemies go off one after the other, and a Rewind reaches everyone.
+      assert.ok(lost(beside) >= plain, 'and everyone near');
+      assert.equal(lost(away) >= plain, radius > 20, `${name} ${entry}: ${lost(away)}`);
+      if (name === 'Fire') assert.equal(fight.count('flames-blown'), times);
+      if (name === 'Frost') assert.ok(target.freezes > 0 && fight.count('ice-struck') > 0);
+      if (name === 'Time') assert.equal(fight.count('rewind'), times);
+      assert.deepEqual([fight.combat.foePace(), fight.combat.moveSpeedMult(), fight.state.combat.step], [1, 1, 0]);
     }
-    target.pendingEnemyAttack = { kind: 'melee', victim: 'hero', damage: 5, duration: 1, remaining: 0.1 };
-    Object.assign(fight.state.actionCooldowns, { interrupt: seconds + 2, signature: seconds - 1 });
-    const { attack } = fight.state.actionCooldowns;
-    assert.equal(fight.use('skill3', target), 'used');
-    const [other] = ['interrupt', 'attack'].map((slot) => fight.combat.blockReason(slot, target));
-    assert.equal(other, 'under-way', 'everything waits for tomorrow');
-    assert.deepEqual([fight.combat.foePace(), fight.combat.moveSpeedMult(), target.pendingEnemyAttack, attack], [0, 0, null, 0]);
-    fight.combat.hurt('hero', 20, { attacker: target });
-    assert.equal(fight.state.playerHp, fight.state.playerMaxHp, 'nothing can hit the hero');
-    const wait = fight.state.actionCooldowns.skill3;
-    fight.pass(JUMP_SECONDS + 0.05);
-    assert.equal(fight.count('is-ahead'), 1);
-    near(lost(target), wanted);
-    assert.equal(lost(beside), lost(target), 'and everyone near');
-    assert.equal(lost(away), radius > 20 ? lost(target) : 0);
-    near(fight.state.actionCooldowns.interrupt * 10, (2 - JUMP_SECONDS) * 10, 'the other keys have waited, too');
-    assert.equal(fight.state.actionCooldowns.signature, 0);
-    near(fight.state.actionCooldowns.skill3, wait - JUMP_SECONDS, 'but not this one');
-    assert.deepEqual([fight.combat.foePace(), fight.combat.moveSpeedMult(), fight.combat.blockReason('interrupt', target)], [1, 1, 'cooldown']);
   }
 });
 
-test('Mage, Time: what lasts on enemies is over sooner, a Rewind repeats the blows, and the stairs end it', () => {
-  const target = tank(0, 5, { burnTimer: 10, burnDps: 20, slowTimer: 3 });
-  const fight = arena(upTo('mage', 'tomorrow'), [target]);
-  const { seconds } = fight.kit.abilities.skill3;
-  fight.use('skill3', target);
+test('Mage: the blows of tomorrow go on with whoever is left, and the stairs end them', () => {
+  const [weak, strong] = [foe(0, 5, { hp: 10, maxHp: 10 }), tank(0, 9)];
+  const fight = arena(upTo('mage', 'tomorrow'), [weak, strong]);
+  fight.use('skill3', weak);
   fight.pass(JUMP_SECONDS + 0.05);
-  const burnt = fight.events.filter(({ type, source }) => type === 'enemy-hit' && source === 'burn').reduce((sum, { amount }) => sum + amount, 0);
-  assert.ok(burnt >= 20 * seconds && target.slowTimer === 0);
-  const before = lost(target);
-  fight.state.combat.step = 2;
-  assert.ok(press(fight, target) > (before - burnt) / 2, 'all but the Rewind among them once more');
+  assert.ok(weak.dead && lost(strong) > 0);
 
-  fight.state.actionCooldowns.skill3 = 0;
-  fight.use('skill3', target);
-  fight.combat.leaveBehind();
-  const now = lost(target);
-  fight.pass(0.1);
-  assert.ok(lost(target) - now < 20, 'nobody below has anything to do with it');
-  assert.equal(fight.state.combat.ahead, null);
+  const target = tank(0, 5);
+  const below = arena(upTo('mage', 'tomorrow'), [target]);
+  below.use('skill3', target);
+  below.pass(0.1);
+  below.combat.leaveBehind();
+  const before = lost(target);
+  below.pass(0.3);
+  assert.equal(lost(target), before, 'nobody below has anything to do with it');
+  assert.equal(below.state.combat.ahead, null);
 
   // While time stands still there is no tomorrow.
   const still = arena({ ...upTo('mage', 'tomorrow'), ultimateId: 'timeStop' }, [target]);

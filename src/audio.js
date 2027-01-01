@@ -117,6 +117,10 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.32, gain: 0.05, frequency: 620 } },
     { tone: { frequency: 110, endFrequency: 36, duration: 0.42, gain: 0.044, type: 'sawtooth' } },
   ],
+  wildfire: [
+    { noise: { duration: 0.26, gain: 0.03, frequency: 540 } },
+    { tone: { frequency: 90, endFrequency: 150, duration: 0.24, gain: 0.018, type: 'sawtooth' } },
+  ],
   breath: [
     { noise: { duration: 0.34, gain: 0.044, frequency: 700 } },
     { tone: { frequency: 74, endFrequency: 96, duration: 0.4, gain: 0.026, type: 'sawtooth' } },
