@@ -650,6 +650,38 @@ test('Knight, Duelist: a good parry is worth a Perfect Blow right away', () => {
   assert.deepEqual([movesOf(show).slice(-2), show.state.combat.reward], [['perfect', 'perfect'], 0]);
 });
 
+test('Knight, Duelist: good parries in a row make what they earn hit harder, until the hero is hurt', () => {
+  const target = tank(0, 2);
+  const fight = parriedInTime(knight('three_stabs'), [target]);
+  const { damage } = moveOf(fight, 'perfect');
+  const { pct, most } = fight.kit.style.reward.streak;
+  const parryAgain = () => {
+    fight.pass(fight.kit.abilities.interrupt.cooldown);
+    assert.equal(fight.use('interrupt'), 'used');
+    fight.combat.hurt('hero', 10, { attacker: target });
+  };
+  const rewardHits = () => {
+    const before = lost(target);
+    press(fight, target);
+    return lost(target) - before;
+  };
+  assert.equal(rewardHits(), damage, 'the first is worth what it says');
+  parryAgain();
+  fight.combat.hurt('hero', 10, { attacker: target });
+  about(rewardHits(), damage * (1 + pct), 'two blows on one raised sword count once');
+  for (let parried = 0; parried < most + 2; parried += 1) parryAgain();
+  about(rewardHits(), damage * (1 + pct * most));
+  fight.combat.pickUse('shieldSlam');
+  parryAgain();
+  about(rewardHits(), fight.kit.loaned.shieldSlam.damage * (1 + pct * most));
+
+  // Once the sword is down, the first blow that luck does not turn aside ends it.
+  fight.pass(fight.kit.abilities.interrupt.seconds + 0.05);
+  while (fight.count('hero-hit') === 0) fight.combat.hurt('hero', 1, { attacker: target });
+  assert.equal(fight.combat.streakTimes(), 1);
+  assert.equal(arena(knight('thick_plates'), []).combat.streakTimes(), 1, 'nobody else has one');
+});
+
 test('Knight, Duelist: or a Spell Breaker, for whoever casts', () => {
   const caster = tank(0, 7, { pendingEnemyAttack: casting() });
   const near2 = tank(0, 2);

@@ -52,7 +52,7 @@
       "name": "Duelist", "challenge": "normal",
       "style": {
         "name": "Duelist",
-        "text": "Stab, slash, and one perfect blow, for {moves.stab.damage}, {moves.slash.damage}, and {moves.perfect.damage} damage, or {moves.perfect.wardenDamage} against a boss. Parry blows and spells in time with key 2. Each good parry heals {reward.healPct%} of your health and earns you one special blow with key 1 within {reward.seconds} seconds. F picks which: a Perfect Blow, a Spell Breaker, or a Shield Slam. By luck alone, you turn aside {luck%} of all blows.",
+        "text": "Stab, slash, and one perfect blow, for {moves.stab.damage}, {moves.slash.damage}, and {moves.perfect.damage} damage, or {moves.perfect.wardenDamage} against a boss. Parry blows and spells in time with key 2. Each good parry heals {reward.healPct%} of your health and earns you one special blow with key 1 within {reward.seconds} seconds. F picks which: a Perfect Blow, a Spell Breaker, or a Shield Slam. Every further good parry makes it hit {reward.streak.pct%} harder, up to {reward.streak.most} times, until you are hurt. By luck alone, you turn aside {luck%} of all blows.",
         "luck": 0.15,
         "instead": {
           "interrupt": {
@@ -63,7 +63,7 @@
           }
         },
         "reward": {
-          "seconds": 8, "healPct": 0.07,
+          "seconds": 8, "healPct": 0.07, "streak": { "pct": 0.1, "most": 5 },
           "shieldSlam": {
             "name": "Shield Slam", "short": "Slam", "description": "Rush at an enemy, deal {damage} damage, and stun it.",
             "damage": 28, "wardenDamage": 30, "breaksShields": true,

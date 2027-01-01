@@ -250,7 +250,8 @@ const STYLE_FIELDS = {
   // earns, for how long, and the two blows it can be used for.
   instead: (value) => isRecord(value) && Object.keys(value).join() === 'interrupt' && value.interrupt?.kind === 'parry',
   luck: isShare,
-  reward: shape({ seconds: isPositive, healPct: isShare, shieldSlam: isRecord, spellBreaker: isRecord }),
+  // Each good parry after the first, without being hurt in between, adds to it.
+  reward: shape({ seconds: isPositive, healPct: isShare, streak: shape({ pct: isShare, most: isCount }), shieldSlam: isRecord, spellBreaker: isRecord }),
   skull: shape({ chance: isShare, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
   rock: shape({ pct: isShare, thorns: optional(shape({ damage: isPositive })) }),
   start: shape({ tremor: isCount, firstTimes: optional(isPositive) }),

@@ -568,6 +568,16 @@ kbd {
   font-size: 9px;
 }
 
+/* How much harder it hits after several good parries in a row. */
+.parry-streak {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 2px);
+  color: #ffe08a;
+  font-size: 13px;
+  text-shadow: 0 1px 3px #000;
+}
+
 .parry-time {
   position: absolute;
   right: 6px;

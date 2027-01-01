@@ -189,6 +189,7 @@ export function createStyles(host) {
     hurtBy(amount, info) {
       mage.hurtBy(amount);
       bastion.hurtBy();
+      knight.hurtBy();
       paladin.hurtBy();
       druid.hurtBy(info);
       sniper.hurtBy(info);
@@ -216,6 +217,7 @@ export function createStyles(host) {
     isParrying: knight.isParrying,
     isSwordUp: knight.isSwordUp,
     pickUse: knight.pickUse,
+    streakTimes: knight.streakTimes,
     canBreak: knight.canBreak,
     released: knight.released,
     // Too bright to aim, or turned aside.

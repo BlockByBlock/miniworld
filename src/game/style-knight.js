@@ -23,6 +23,8 @@ export const createKnightState = () => ({
   // Seconds left to use what a good parry has earned, and what the player has picked for it.
   reward: 0,
   picked: PARRY_USES[0],
+  // Good parries since the hero was last hurt.
+  parries: 0,
 });
 
 // `core` is what styles.js shares with every hero's styles.
@@ -53,7 +55,7 @@ export function createKnightStyles({
     const isLast = Boolean(finisher) && target.hp < target.maxHp * finisher.below;
     emit('perfect', { ability: cast.ability, target, isLast });
     fight.hit(cast, target, {
-      scale: (1 + harder) * (isLast && isBig ? finisher.times : 1) * (isReward ? passives().answer?.times ?? 1 : 1), atLeast: isLast && !isBig ? target.hp : 0,
+      scale: (1 + harder) * (isLast && isBig ? finisher.times : 1) * (isReward ? (passives().answer?.times ?? 1) * streakTimes() : 1), atLeast: isLast && !isBig ? target.hp : 0,
     });
     if (perfectDefense) {
       keepSafe(perfectDefense.seconds);
@@ -103,6 +105,8 @@ export function createKnightStyles({
     past = (isBossTelegraph && loaned.shieldSlam && abilities.interrupt.bossSpellPct) || 1;
     const foe = attacker && !attacker.dead ? attacker : null;
     if (isTimed) {
+      // Several blows that meet the same raised sword are one good parry.
+      if (!combat.turned) combat.parries += 1;
       Object.assign(combat, { turned: true, reward: style.reward.seconds });
       getState().actionCooldowns.attack = 0;
       healShare(style.reward.healPct, 'Parry');
@@ -121,6 +125,17 @@ export function createKnightStyles({
   }
 
   // --- what a good parry earns -------------------------------------------------------
+
+  // How many times as hard the next one hits, after several good parries in a row.
+  function streakTimes() {
+    const { streak } = getKit().style.reward ?? {};
+    return streak ? 1 + streak.pct * Math.min(streak.most, Math.max(0, now().parries - 1)) : 1;
+  }
+
+  // What gets past a sword that is up still counts as parried.
+  function hurtBy() {
+    if (!isSwordUp()) now().parries = 0;
+  }
 
   const canBreak = ({ range }) => fight.enemiesNear('hero', range).some((enemy) => isInterruptibleAttack(enemy.pendingEnemyAttack));
 
@@ -159,7 +174,7 @@ export function createKnightStyles({
     const { abilities, loaned } = getKit();
     if (!loaned.perfect) combat.extra = null;
     if (abilities.skill1?.kind !== 'moment') combat.moment = 0;
-    if (!loaned.shieldSlam) Object.assign(combat, { swordUp: 0, reward: 0 });
+    if (!loaned.shieldSlam) Object.assign(combat, { swordUp: 0, reward: 0, parries: 0 });
   }
 
   return {
@@ -167,6 +182,7 @@ export function createKnightStyles({
     MOVES: { perfect: strikePerfectly, moment: startMoment, parry: raiseSword },
     forget,
     harderPct,
+    hurtBy,
     isExtra,
     isParrying,
     isSafe: () => now().safe > 0,
@@ -177,6 +193,10 @@ export function createKnightStyles({
     pickUse,
     released,
     rewardMove,
-    timesFor: (ability) => (passives().answer && isShieldBlow(ability) ? passives().answer.times : 1),
+    streakTimes,
+    timesFor(ability) {
+      if (!isShieldBlow(ability)) return 1;
+      return (passives().answer?.times ?? 1) * (now().taken?.isReward ? streakTimes() : 1);
+    },
   };
 }

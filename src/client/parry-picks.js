@@ -1,7 +1,7 @@
 // The three things a Duelist can use a good parry for, above the skill bar, and picking one.
-import { setShare } from '../ui/dom.js';
+import { setShare, setText } from '../ui/dom.js';
 import { ABILITY_ICONS } from '../ui/hud-fx.js';
-import { parryPicks, parryPicksRoot, parryTime } from './page.js';
+import { parryPicks, parryPicksRoot, parryStreak, parryTime } from './page.js';
 import { kit, state } from './session.js';
 import { combat } from './combat-effects.js';
 import { updateActionUi } from './hud.js';
@@ -32,6 +32,8 @@ export function updateParryPicks() {
   }
   parryPicksRoot.classList.toggle('is-earned', reward > 0);
   setShare(parryTime, reward / kit.style.reward.seconds);
+  const more = Math.round((combat.streakTimes() - 1) * 100);
+  setText(parryStreak, more > 0 ? `+${more}%` : '');
 }
 
 // Without a name it is the next one in turn.
