@@ -87,14 +87,14 @@
             {
               "companions": ["secondWolf"],
               "companionStats": {
-                "wolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.05 },
-                "secondWolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.05 }
+                "wolf": { "damage": 7, "wardenDamage": 5, "maxHpPct": 0.05 },
+                "secondWolf": { "damage": 7, "wardenDamage": 5, "maxHpPct": 0.05 }
               }
             },
             {
               "companionStats": {
-                "wolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.12 },
-                "secondWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.12 }
+                "wolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 },
+                "secondWolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 }
               }
             }
           ],
@@ -106,8 +106,8 @@
                 {
                   "companions": ["thirdWolf"],
                   "companionStats": {
-                    "wolf": { "damage": 9, "wardenDamage": 7 }, "secondWolf": { "damage": 9, "wardenDamage": 7 },
-                    "thirdWolf": { "damage": 9, "wardenDamage": 7, "maxHpPct": 0.12 }
+                    "wolf": { "damage": 8, "wardenDamage": 6 }, "secondWolf": { "damage": 8, "wardenDamage": 6 },
+                    "thirdWolf": { "damage": 8, "wardenDamage": 6, "maxHpPct": 0.12 }
                   }
                 }
               ]
@@ -118,8 +118,8 @@
               "levels": [
                 {
                   "companionStats": {
-                    "wolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.3 },
-                    "secondWolf": { "damage": 12, "wardenDamage": 8, "height": 1.6, "maxHpPct": 0.3 }
+                    "wolf": { "damage": 11, "wardenDamage": 7, "height": 1.6, "maxHpPct": 0.3 },
+                    "secondWolf": { "damage": 11, "wardenDamage": 7, "height": 1.6, "maxHpPct": 0.3 }
                   }
                 }
               ]
@@ -130,39 +130,39 @@
           "id": "up_again", "name": "Up Again", "icon": "upAgain", "row": 0,
           "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 3 howls, too.",
           "levels": [
-            { "passives": { "upAgain": { "hpPct": 0.09, "healPct": 0.025 } } },
-            { "passives": { "upAgain": { "hpPct": 0.11, "healPct": 0.03 } } }
+            { "passives": { "upAgain": { "hpPct": 0.09, "healPct": 0.02 } } },
+            { "passives": { "upAgain": { "hpPct": 0.11, "healPct": 0.025 } } }
           ],
           "versions": [
             {
               "id": "good_as_new_pack", "name": "Never Tired",
               "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, and heals the others by {upAgain.healPct%}. Key 3 howls, too.",
-              "levels": [{ "passives": { "upAgain": { "hpPct": 0.18, "healPct": 0.07 } } }]
+              "levels": [{ "passives": { "upAgain": { "hpPct": 0.18, "healPct": 0.055 } } }]
             },
             {
               "id": "you_too", "name": "You, Too",
               "text": "Every howl gets fallen animals back on their feet with {upAgain.hpPct%} of their health, heals the others by {upAgain.healPct%}, and you by {upAgain.heroPct%}. Key 3 howls, too.",
-              "levels": [{ "passives": { "upAgain": { "healPct": 0.05, "heroPct": 0.02 } } }]
+              "levels": [{ "passives": { "upAgain": { "healPct": 0.04, "heroPct": 0.02 } } }]
             }
           ]
         },
         {
           "id": "never_enough", "name": "Never Enough", "icon": "neverEnough", "row": 0,
-          "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down. Each one that falls also heals you and all of them by {neverEnough.healPct%}.",
+          "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
           "levels": [
-            { "passives": { "neverEnough": { "seconds": 0.8, "most": 10, "harderPct": 0.025, "healPct": 0.03 } } },
-            { "passives": { "neverEnough": { "seconds": 1.2, "harderPct": 0.04, "healPct": 0.05 } } }
+            { "passives": { "neverEnough": { "seconds": 0.8, "most": 10, "wildPct": 0.12, "harderPct": 0.025, "healPct": 0.03 } } },
+            { "passives": { "neverEnough": { "seconds": 1.2, "wildPct": 0.2, "harderPct": 0.04, "healPct": 0.05 } } }
           ],
           "versions": [
             {
               "id": "no_end", "name": "No End",
-              "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down. Each one that falls also heals you and all of them by {neverEnough.healPct%}.",
-              "levels": [{ "passives": { "neverEnough": { "seconds": 3.5, "harderPct": 0.05, "healPct": 0.06 } } }]
+              "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
+              "levels": [{ "passives": { "neverEnough": { "seconds": 3.5, "wildPct": 0.3, "harderPct": 0.05, "healPct": 0.06 } } }]
             },
             {
               "id": "wilder", "name": "Wilder and Wilder",
-              "text": "Every enemy that falls while your animals are wild keeps them wild for {neverEnough.seconds} seconds more, and they bite {neverEnough.harderPct%} harder, until they calm down. Each one that falls also heals you and all of them by {neverEnough.healPct%}.",
-              "levels": [{ "passives": { "neverEnough": { "harderPct": 0.08, "healPct": 0.06 } } }]
+              "text": "Wild animals bite {neverEnough.wildPct%} harder. Every enemy that falls meanwhile adds {neverEnough.harderPct%}, keeps them wild for {neverEnough.seconds} seconds more, and heals you and all of them by {neverEnough.healPct%}.",
+              "levels": [{ "passives": { "neverEnough": { "wildPct": 0.35, "harderPct": 0.08, "healPct": 0.06 } } }]
             }
           ]
         },
@@ -207,49 +207,49 @@
             {
               "abilities": {
                 "skill1": {
-                  "name": "The Alpha", "short": "Alpha", "kind": "alpha", "icon": "alpha", "color": "#ffd08a", "damage": 9,
-                  "wardenDamage": 4, "seconds": 6.8, "size": 2.7, "radius": 3.2, "cooldown": 29, "range": 0, "windup": 0.2,
+                  "name": "The Alpha", "short": "Alpha", "kind": "alpha", "icon": "alpha", "color": "#ffd08a", "damage": 6,
+                  "wardenDamage": 3, "seconds": 6.8, "size": 2.7, "radius": 3.2, "cooldown": 29, "range": 0, "windup": 0.2,
                   "recovery": 0.4, "clip": "Cheer", "clipSpeed": 2.2, "sound": "alpha"
                 }
               }
             },
-            { "abilities": { "skill1": { "damage": 13, "wardenDamage": 5, "cooldown": 24 } } }
+            { "abilities": { "skill1": { "damage": 10, "wardenDamage": 4, "cooldown": 24 } } }
           ],
           "versions": [
             {
               "id": "long_shadow", "name": "Long Shadow",
               "text": "For {skill1.seconds} seconds your wolf, or your shark, is as big as a house. Nothing can hurt it, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
-              "levels": [{ "abilities": { "skill1": { "seconds": 13, "damage": 15, "wardenDamage": 6 } } }]
+              "levels": [{ "abilities": { "skill1": { "seconds": 13, "damage": 12, "wardenDamage": 5 } } }]
             },
             {
               "id": "pack_of_giants", "name": "Pack of Giants",
               "text": "For {skill1.seconds} seconds all of your wolves and sharks are as big as houses. Nothing can hurt them, and every bite hits everyone within {skill1.radius} metres for {skill1.damage} damage more.",
-              "levels": [{ "abilities": { "skill1": { "wholePack": true, "damage": 15, "wardenDamage": 6 } } }]
+              "levels": [{ "abilities": { "skill1": { "wholePack": true, "damage": 12, "wardenDamage": 5 } } }]
             }
           ]
         },
         {
           "id": "the_stag", "name": "The Stag", "icon": "stag", "row": 1,
-          "text": "A stag joins you, and nobody can hurt it. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+          "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most, you or one of the animals, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
           "levels": [
             {
               "companions": ["stag"],
               "companionStats": {
-                "stag": { "healPct": 0.03, "attackCooldown": 2.5, "untouchable": true, "shelter": { "pct": 0.08, "radius": 5 } }
+                "stag": { "healPct": 0.04, "attackCooldown": 2.5, "shelter": { "pct": 0.15, "radius": 5 } }
               }
             },
-            { "companionStats": { "stag": { "healPct": 0.045, "shelter": { "pct": 0.12 } } } }
+            { "companionStats": { "stag": { "healPct": 0.06, "shelter": { "pct": 0.22 } } } }
           ],
           "versions": [
             {
               "id": "king_of_the_forest", "name": "King of the Forest",
-              "text": "A great stag joins you, and nobody can hurt it. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.035, "height": 2.5, "mendsAll": true } } }]
+              "text": "A great stag joins you. Every {stag.attackCooldown} seconds it heals you and all of the animals at once, by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.045, "height": 2.5, "mendsAll": true } } }]
             },
             {
               "id": "quiet_place", "name": "A Quiet Place",
-              "text": "A stag joins you, and nobody can hurt it. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
-              "levels": [{ "companionStats": { "stag": { "healPct": 0.05, "shelter": { "pct": 0.22 } } } }]
+              "text": "A stag joins you. Every {stag.attackCooldown} seconds it heals whoever is hurt most by {stag.healPct%} of their health. Whoever stands within {stag.shelter.radius} metres of it takes {stag.shelter.pct%} less damage.",
+              "levels": [{ "companionStats": { "stag": { "healPct": 0.07, "shelter": { "pct": 0.35 } } } }]
             }
           ]
         },

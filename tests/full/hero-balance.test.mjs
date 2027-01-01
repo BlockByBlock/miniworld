@@ -1,5 +1,5 @@
-// Guards what each way to fight is good at, and how safe it is, in 120 whole games. So this
-// runs with `npm test`, and not with every change. `npm run balance` shows the numbers.
+// Guards what each way to fight is good at, and how safe it is, in hundreds of whole games. So
+// this runs with `npm test`, and not with every change. `npm run balance` shows the numbers.
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
@@ -13,14 +13,16 @@ const namesOf = (challenge) => branches.filter((branch) => branch.challenge === 
 const EASY = namesOf('easy');
 const EXPERT = namesOf('expert');
 
-async function playedOn(difficulty) {
-  const runs = [1, 2].flatMap((seed) => BUILDS.map((build) => ({ ...build, difficulty, seed })));
+// Crypts differ a lot: in some nobody falls, in others a quarter of them do. So what counts
+// lost games needs a dozen.
+async function playedOn(difficulty, crypts) {
+  const runs = Array.from({ length: crypts }, (_, index) => index + 1).flatMap((seed) => BUILDS.map((build) => ({ ...build, difficulty, seed })));
   const results = await playAll(runs);
   return { runs, results, roles: rolesOf(runs, results) };
 }
 
 test('on standard only an expert way to fight can lose, and each is good at its own thing', async () => {
-  const { runs, results, roles } = await playedOn('standard');
+  const { runs, results, roles } = await playedOn('standard', 2);
   results.forEach(({ problem, learned }, index) => {
     const { name, heroId, label, seed } = runs[index];
     if (problem && EXPERT.includes(name)) return;
@@ -44,7 +46,7 @@ test('on standard only an expert way to fight can lose, and each is good at its 
 });
 
 test('heroic is a real test, but every way to fight can win it, and the easy ones seldom lose', async () => {
-  const { runs, results, roles } = await playedOn('heroic');
+  const { runs, results, roles } = await playedOn('heroic', 12);
   for (const [name, { lost }] of Object.entries(roles)) {
     assert.ok(lost < 1, `${name} never wins`);
     if (EASY.includes(name)) assert.ok(lost <= 0.25, `${name} loses ${lost} of its games`);

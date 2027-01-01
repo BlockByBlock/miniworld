@@ -126,8 +126,8 @@
           "versions": [
             {
               "id": "ox", "name": "Heart of an Ox",
-              "text": "You have {maxHpPct%} more health, and the more of it you have lost, the more damage you do: up to {wilderPct%} more.",
-              "levels": [{ "passives": { "maxHpPct": 0.35, "wilderPct": 0.15 } }]
+              "text": "You have {maxHpPct%} more health.",
+              "levels": [{ "passives": { "maxHpPct": 0.75 } }]
             },
             {
               "id": "young_blood", "name": "Young Blood",

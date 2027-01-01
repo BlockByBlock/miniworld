@@ -1191,17 +1191,6 @@ test('Berserker, Blood: faster and faster, and harder when hurt', () => {
   const wanted = (share) => damage * times * (1 + most * Math.min(1, (1 - share + costPct) / rage.fullAt));
   for (const share of [1, 0.75, 0.5, 0.3, 0.1]) about(hit(share).amount, wanted(share), `with ${share} of their health`);
   assert.ok(hit(0.2).amount > hit(0.5).amount * 1.2, 'it goes on after half');
-  const nearlyDead = (version) => {
-    const enemy = tank(0, 2);
-    const own = arena(berserker('fed', 'fed', ...three('thick_blood', version)), [enemy]);
-    own.state.playerHp = 1;
-    swing(own, enemy, 1);
-    return { cut: lost(enemy), kit: own.kit };
-  };
-  const wild = nearlyDead('ox');
-  const mild = nearlyDead('young_blood');
-  assert.ok(wild.kit.passives.wilderPct > 0 && !mild.kit.passives.wilderPct);
-  assert.ok(wild.cut > mild.cut, 'an ox hits harder still with next to nothing left');
   const plain = (share) => {
     const enemy = tank(0, 2);
     const own = arena(berserker('fed'), [enemy]);
@@ -1668,8 +1657,10 @@ test('Beastmaster, Pack Leader: a second wolf, a third, a bull, and a stag', () 
   healing.combat.hurt('hero', 15);
   near(playerHp - healing.state.playerHp, 15 * (1 - stag.shelter.pct));
   healing.combat.hurt(beast(healing, 'stag'), 9999);
-  assert.equal(isActive(beast(healing, 'stag')), true);
-  assert.ok(!healing.combat.victimsFor(tank(0, 3)).includes(beast(healing, 'stag')), 'so nobody goes for it');
+  assert.equal(isActive(beast(healing, 'stag')), false, 'a stag can fall like the others');
+  const alone = healing.state.playerHp;
+  healing.combat.hurt('hero', 10);
+  near(alone - healing.state.playerHp, 10, 'and protects nobody then');
   const king = arena(upTo('beastmaster', 'the_stag.king_of_the_forest'), [], { playerHp: 20 });
   const mate = beast(king, 'wolf');
   mate.hp = Math.round(mate.maxHp * 0.5);
@@ -1717,13 +1708,13 @@ test('Beastmaster, Pack Leader: kills keep them wild, blood makes them bite hard
   const [wolf] = fight.state.companions;
   Object.assign(wolf, { down: false, hp: 5 });
   swing(fight, weak, 1);
-  const { seconds, harderPct, healPct } = fight.kit.passives.neverEnough;
+  const { seconds, wildPct, harderPct, healPct } = fight.kit.passives.neverEnough;
   about(fight.state.combat.wild, wild + seconds);
   near(wolf.hp, 5 + wolf.maxHp * healPct);
   near(fight.state.playerHp, 20 + fight.state.playerMaxHp * healPct, 'and the hero, too');
   wolf.down = false;
   fight.pass(1);
-  near(bitesOf(fight, 'wolf')[0], fight.kit.companions.wolf.damage * (1 + harderPct));
+  near(bitesOf(fight, 'wolf')[0], fight.kit.companions.wolf.damage * (1 + wildPct + harderPct), 'harder while wild, and harder still for the kill');
   fight.pass(wild + seconds);
   assert.equal(fight.state.combat.wildKills, 0, 'until they calm down');
 

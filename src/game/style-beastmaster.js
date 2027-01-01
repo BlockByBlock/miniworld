@@ -85,7 +85,7 @@ export function createBeastmasterStyles({
     const { bloodScent, neverEnough } = passives();
     let times = 1;
     if (bloodScent && target.hp < target.maxHp * bloodScent.below) times *= bloodScent.times;
-    if (neverEnough && now().wild > 0) times *= 1 + neverEnough.harderPct * now().wildKills;
+    if (neverEnough && now().wild > 0) times *= 1 + neverEnough.wildPct + neverEnough.harderPct * now().wildKills;
     return times;
   }
 

@@ -128,7 +128,7 @@ Every kill gives experience, and every level restores some vitality, adds 4% to 
 vitality and damage a hero started with, and gives two points for the skill tree. `K`
 opens the tree at any time while the game waits. It has three branches. Each is a way to
 fight, and the one with the most points in it decides what key `1` does. Each says on the
-hero screen how much it asks of you: Easy, Normal, or Expert. Nature is made to be combined
+hero screen how much it asks of you: Easy, Normal, or Expert. Nature is at its best together
 with an animal. Every press is the next move of a chain, which the dots on the key count:
 
 | Hero | Branch | Key `1`, press by press | What it is about |

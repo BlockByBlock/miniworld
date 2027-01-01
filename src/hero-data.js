@@ -327,8 +327,6 @@ const PASSIVE_FIELDS = {
     paybackPct: optional(isPositive), still: optional(statusEffect), expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })),
   }),
   lowHealthPowerPct: isPositive,
-  // The same on top of all the others, whatever else makes a hero angry.
-  wilderPct: isPositive,
   // Missing this much health already gives all of that.
   lowHealthFullAt: isShare,
   scald: wound(),
@@ -348,7 +346,7 @@ const PASSIVE_FIELDS = {
   }),
   // What a Beastmaster knows: animals, electric ones from the sea, and shots.
   upAgain: shape({ hpPct: isShare, healPct: isShare, heroPct: optional(isShare) }),
-  neverEnough: shape({ seconds: isPositive, most: isCount, harderPct: isPositive, healPct: optional(isShare) }),
+  neverEnough: shape({ seconds: isPositive, most: isCount, wildPct: isPositive, harderPct: isPositive, healPct: optional(isShare) }),
   bloodScent: shape({ below: isShare, times: isPositive }),
   wall: shape({ hpPct: isPositive, reach: isPositive, shelterPct: optional(isShare) }),
   stunRay: blow({ every: isPositive, width: isPositive, stun: statusEffect }),
@@ -509,7 +507,7 @@ const VERSIONS = 2;
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3'];
 // Whatever a skill may bring or change. The ultimates are no skills.
 // What a way to fight asks of whoever plays it.
-const CHALLENGES = ['easy', 'normal', 'expert', 'partner'];
+const CHALLENGES = ['easy', 'normal', 'expert'];
 const SKILL_SLOTS = ABILITY_SLOTS.filter((slot) => slot !== 'ultimate');
 const WEAPON = shape({
   assetKey: isText,
@@ -618,7 +616,7 @@ function checkWords(path, heroes, hero, skill, errors) {
 // different.
 export function validateHeroes(heroes, assets, errors, { assetPaths, champions = 0, passed } = {}) {
   if (!isRecord(heroes)) return;
-  checkNames('heroes', heroes, ['default', 'levels', 'growth', 'charge', 'pointsPerLevel', 'roster', 'companions'], 'unknown field', errors);
+  checkNames('heroes', heroes, ['default', 'firstPath', 'levels', 'growth', 'charge', 'pointsPerLevel', 'roster', 'companions'], 'unknown field', errors);
   if (!isCount(heroes.pointsPerLevel)) errors.add('heroes.pointsPerLevel', 'expected a whole number of points');
   if (!Array.isArray(heroes.levels) || heroes.levels.length === 0
     || heroes.levels.some((needed, index) => !(needed > (heroes.levels[index - 1] ?? 0)))) {
@@ -694,7 +692,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     }
     // The other numbered slots come from the tree.
     checkNames(`${path}.abilities`, hero.abilities, ['attack', 'interrupt', 'signature', 'extra'], 'unknown ability slot', errors);
-    if (heroId === heroes.default && !hero.tree.some(({ challenge }) => challenge === 'easy')) errors.add(`${path}.tree`, 'needs an easy way to fight, because beginners are sent to it');
+    if (heroId === heroes.default && hero.tree.find(({ name }) => name === heroes.firstPath)?.challenge !== 'easy') errors.add('heroes.firstPath', 'has to be an easy way to fight of the first hero, because beginners are sent to it');
     let complete = true;
     for (const branch of hero.tree) {
       checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);

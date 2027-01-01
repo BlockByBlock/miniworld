@@ -49,7 +49,7 @@
   },
   "tree": [
     {
-      "name": "Duelist", "challenge": "normal",
+      "name": "Duelist", "challenge": "easy",
       "style": {
         "name": "Duelist",
         "text": "Stab, slash, and one perfect blow. A stab hits for {moves.stab.damage} damage and a slash for {moves.slash.damage}. The perfect blow always finds the weak spot of one enemy, for {moves.perfect.damage}, or {moves.perfect.wardenDamage} against a boss. Good against bosses, and hard to hit.",

@@ -17,7 +17,6 @@ const CHALLENGE = {
   easy: ['Easy', 'It keeps you safe, so it is good for a first run.'],
   normal: ['Normal', 'It is strong at one thing and weak at another.'],
   expert: ['Expert', 'It hits hard, but one mistake can end a run.'],
-  partner: ['Combine me', 'Not enough by itself. Put some points here, and the rest into an animal.'],
 };
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five'];
 
@@ -143,7 +142,6 @@ export function createHeroScreen({
   root, heroes, getContext, onChooseHero, onLearn, onTakeBack, onUnlock, onToggleDifficulty, onClose,
 }) {
   const starter = heroes.roster[heroes.default];
-  const easiest = starter.tree.find(({ challenge }) => challenge === 'easy').name;
   // Why the last click did nothing. Any other change to the screen clears it.
   let refusal = null;
   let unlocks = false;
@@ -881,7 +879,7 @@ export function createHeroScreen({
       shell.append(unlockHeader(context), ultimateCards(context));
     } else if (context.canChooseHero) {
       shell.append(
-        header(context, 'Choose your hero', `New here? The ${starter.name} is a good start, with your points in ${easiest}. You can change your mind until you enter the crypt.`),
+        header(context, 'Choose your hero', `New here? The ${starter.name} is a good start, with your points in ${heroes.firstPath}. You can change your mind until you enter the crypt.`),
         roster(context),
         details(context),
         tree(context),

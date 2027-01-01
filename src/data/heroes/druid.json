@@ -105,10 +105,10 @@
   },
   "tree": [
     {
-      "name": "Nature", "challenge": "partner",
+      "name": "Nature", "challenge": "easy",
       "style": {
         "name": "Nature",
-        "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality.",
+        "text": "Thorn, thorn, Crushing Roots. A thorn hits for {moves.thorn1.damage} damage. The roots crush everyone around your enemy for {moves.crush.damage}, stop their spells, hold them for {moves.crush.pin.seconds} seconds, and heal you by {moves.crush.healPct%} of your vitality. Best together with an animal.",
         "moves": {
           "thorn1": {
             "at": 1, "name": "Thorn", "kind": "bolt", "icon": "thorn", "color": "#a6e05a", "projectile": "thorn",
@@ -319,7 +319,7 @@
       ]
     },
     {
-      "name": "Predator", "challenge": "normal",
+      "name": "Predator", "challenge": "easy",
       "great": {
         "body": "trex", "speedPct": 0.2, "maxHpPct": 2.5,
         "style": {
@@ -488,7 +488,7 @@
       "skills": []
     },
     {
-      "name": "Guardian", "challenge": "normal",
+      "name": "Guardian", "challenge": "easy",
       "great": {
         "body": "stegosaurus", "speedPct": 0.1, "maxHpPct": 3.5,
         "style": {
@@ -606,7 +606,7 @@
             "interrupt": {
               "name": "Stampede", "kind": "rampage", "icon": "rampage", "color": "#ffb070",
               "description": "For {seconds} seconds you run and run, and steer left and right as you go. Whoever you run into is thrown into the air for {damage} damage, stunned for {stun.seconds} seconds, and stops casting. Champions and bosses are too heavy to throw, but take {wardenDamage} damage. Turn around and hit them again. The same key ends it early.",
-              "damage": 60, "wardenDamage": 150, "seconds": 4, "speed": 10, "turnDegrees": 170, "radius": 2.8,
+              "damage": 60, "wardenDamage": 150, "seconds": 4, "speed": 14, "turnDegrees": 170, "radius": 2.8,
               "every": 1, "interrupts": true, "stun": { "seconds": 1.5, "warden": 0.2 }, "cooldown": 12,
               "range": 0, "windup": 0.24, "recovery": 0.3, "clip": "leap", "clipSpeed": 1.3,
               "sound": "horn-rush"

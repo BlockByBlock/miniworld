@@ -339,7 +339,8 @@ function gather(core, roomId) {
 }
 
 // The same, and what it cost: how long it took, how many drafts, the smallest share of
-// their health the hero had left, and how many times all of it was lost in between.
+// their health the hero had left, and how many times all of it was lost in between. What an
+// animal loses does not count as hurt: the hero behind it is as well as before.
 function timedFight(core, roomId, { thirst }) {
   const { elapsed: from, player: { drafts } } = core.describe();
   let lowest = 1;
@@ -347,11 +348,11 @@ function timedFight(core, roomId, { thirst }) {
   let before = null;
   const isWon = fight(core, roomId, {
     thirst,
-    onTurn({ player }) {
+    onTurn({ player, effects }) {
       const share = player.hp / player.maxHp;
       lowest = Math.min(lowest, share);
-      if (before !== null) hurt += Math.max(0, before - share);
-      before = share;
+      if (before !== null && !effects?.animal) hurt += Math.max(0, before - share);
+      before = effects?.animal ? null : share;
     },
   });
   const { elapsed, player } = core.describe();

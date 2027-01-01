@@ -466,10 +466,6 @@
   --challenge: #ff9d8a;
 }
 
-.hero-challenge[data-challenge='partner'] {
-  --challenge: #a9d4ff;
-}
-
 .hero-branch-name:hover strong,
 .hero-branch-name.is-open strong {
   color: #ffe08a;
