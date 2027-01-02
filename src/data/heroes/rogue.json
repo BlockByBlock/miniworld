@@ -620,7 +620,7 @@
               "abilities": {
                 "skill2": {
                   "name": "Shadow Realm", "short": "Realm", "kind": "shadowRealm", "icon": "shadowRealm", "color": "#9b6bff",
-                  "damage": 38, "wardenDamage": 30, "most": 10, "each": { "pct": 0.05, "armorPct": 0.05 }, "cooldown": 10,
+                  "damage": 38, "wardenDamage": 30, "most": 10, "each": { "pct": 0.05, "armorPct": 0.03 }, "cooldown": 10,
                   "range": 9, "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4,
                   "sound": "shadow-realm"
                 }
@@ -637,7 +637,7 @@
             {
               "id": "second_life", "name": "Second Skin",
               "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Until the fight is over, you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill2": { "each": { "armorPct": 0.07 }, "damage": 58, "wardenDamage": 46 } } }]
+              "levels": [{ "abilities": { "skill2": { "each": { "armorPct": 0.05 }, "damage": 58, "wardenDamage": 46 } } }]
             }
           ]
         },
