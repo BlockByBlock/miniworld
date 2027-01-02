@@ -26,7 +26,7 @@ export const createMageState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createMageStyles({
-  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, comesUp, prime,
+  getState, getKit, positionOf, emit, fight, now, heroSpot, byId, castOf, comesUp, prime, borrowTime, ignite,
 }) {
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
@@ -53,16 +53,23 @@ export function createMageStyles({
   }
 
   function throwFireball(cast, target) {
+    borrowTime();
     fight.fly(cast, target, () => {
-      const { ability } = cast;
-      const { x, z } = positionOf(target);
-      emit('fireball', { ability, x, z, radius: ability.radius });
-      for (const enemy of fight.enemiesNear({ x, z }, ability.radius)) fight.hit(cast, enemy);
-      const burning = styleNow().flame ? fight.living().filter(({ flames }) => flames > 0) : [];
-      if (burning.length > 0) emit('flames-blown', { enemies: burning, counts: burning.map(({ flames }) => flames) });
-      for (const enemy of burning) blowUp(enemy);
-      if (ability.scorch) fight.placeZone(cast, { x, z }, { part: 'scorch' });
+      const spot = positionOf(target);
+      explode(cast, spot, fight.enemiesNear(spot, cast.ability.radius));
+      ignite(target);
     }, { isSure: true });
+  }
+
+  // It hits these enemies, and sets off the flames on everyone.
+  function explode(cast, { x, z }, enemies, isRepeat = false) {
+    const { ability } = cast;
+    emit('fireball', { ability, x, z, radius: ability.radius, isRepeat });
+    for (const enemy of enemies) fight.hit(cast, enemy);
+    const burning = styleNow().flame ? fight.living().filter(({ flames }) => flames > 0) : [];
+    if (burning.length > 0) emit('flames-blown', { enemies: burning, counts: burning.map(({ flames }) => flames) });
+    for (const enemy of burning) blowUp(enemy);
+    if (ability.scorch) fight.placeZone(cast, { x, z }, { part: 'scorch' });
   }
 
   // Flames that jump by themselves. Alone, a fire only grows.
@@ -232,6 +239,7 @@ export function createMageStyles({
   return {
     EVENTS,
     MOVES,
+    explode,
     followUp,
     forget,
     // Breathing fire leaves no breath for anything else on key 1.

@@ -10,6 +10,8 @@ const HAMMER_SPEED = 24;
 const FADES = 0.4;
 // Less than this is a light that is running low.
 const LOW = 0.5;
+// How many enemies near the hero can feed the light by themselves.
+const CROWD_MOST = 5;
 // Halfway between two blows, so that being blinded and being parried rarely coincide.
 const BLIND_OFFSET = 0.5;
 
@@ -45,17 +47,42 @@ export function createPaladinStyles({
     if (!light) return;
     const combat = now();
     combat.glow = light.holds;
-    setLight(combat.light + share * (combat.light < LOW ? firstLight?.lowTimes ?? 1 : 1));
+    setLight(combat.light + share * (1 + (light.faster ?? 0)) * (combat.light < LOW ? firstLight?.lowTimes ?? 1 : 1));
   }
 
   // Everybody that a move of key 1 hits feeds it, and is marked. The pillar sets marks off
   // instead. Whatever goes on by itself does neither.
-  function struck(enemy, lost, { source, slot, ability, tick }) {
+  // Quick blows in a row, of which only the first one counts, feed and mark nothing more.
+  function struck(enemy, lost, { source, slot, ability, tick, isFollowUp }) {
     const { judgement, light } = styleNow();
-    if (!light || source !== 'hero' || slot !== 'attack' || tick) return;
-    feed(ability.feeds ?? light.feeds);
-    if (!judgement || ability.kind === 'pillar') return;
-    enemy.guilt = Math.min(judgement.most, enemy.guilt + (enemy.boss ? judgement.bossMarks ?? 1 : 1));
+    if (source !== 'hero' || slot !== 'attack' || tick || isFollowUp) return;
+    if (light) feed(ability.feeds ?? light.feeds);
+    if (judgement && !setsOff(ability)) mark(enemy, enemy.boss ? judgement.bossMarks : 1);
+  }
+
+  // --- marks ---------------------------------------------------------------------------
+
+  // The third press: the pillar of a Paladin, and for the others a Perfect Blow or a Slam.
+  const setsOff = ({ kind }) => kind === 'pillar' || (!styleNow().light && (kind === 'perfect' || kind === 'slam'));
+
+  function mark(enemy, count = 1) {
+    const { judgement } = styleNow();
+    if (judgement && !enemy.dead) enemy.guilt = Math.min(judgement.most, enemy.guilt + count);
+  }
+
+  // Whoever hits somebody they should not.
+  function answer(attacker) {
+    const { taken } = styleNow().judgement ?? {};
+    if (taken) mark(attacker, taken);
+  }
+
+  // Strikes them, and sets off the marks they had before it, even when they fall. Returns what `strike` does.
+  function judgeAll(cast, enemies, strike) {
+    const guilty = styleNow().judgement && setsOff(cast.ability)
+      ? enemies.filter(({ guilt }) => guilt > 0).map((enemy) => ({ enemy, guilt: enemy.guilt })) : [];
+    const dealt = strike();
+    for (const { enemy, guilt } of guilty) judge(cast, enemy, guilt);
+    return dealt;
   }
 
   // --- the pillar ----------------------------------------------------------------------
@@ -65,11 +92,10 @@ export function createPaladinStyles({
     const { x, z } = positionOf(target);
     emit('pillar', { ability, x, z, radius: ability.radius });
     const near = fight.enemiesNear(target, ability.radius);
-    // Nobody who falls takes their marks along.
-    const guilty = near.filter(({ guilt }) => guilt > 0).map((enemy) => ({ enemy, guilt: enemy.guilt }));
-    const dealt = near.reduce((sum, enemy) => sum + fight.hit(cast, enemy), 0);
-    fight.healHero(dealt * ability.mendPct, ability.name);
-    if (styleNow().judgement) for (const { enemy, guilt } of guilty) judge(cast, enemy, guilt);
+    judgeAll(cast, near, () => {
+      const dealt = near.reduce((sum, enemy) => sum + fight.hit(cast, enemy), 0);
+      fight.healHero(dealt * ability.mendPct, ability.name);
+    });
     if (ability.holy) fight.placeZone(cast, { x, z }, { part: 'holy' });
   }
 
@@ -131,7 +157,7 @@ export function createPaladinStyles({
 
   function hurtBy() {
     const { light } = styleNow();
-    if (light && now().light > 0) setLight(now().light - light.loses);
+    if (light && now().light > 0) setLight(now().light - light.loses * (1 - (light.keeps ?? 0)));
   }
 
   // --- time ----------------------------------------------------------------------------
@@ -147,23 +173,37 @@ export function createPaladinStyles({
       setLight(firstLight.start);
       emit('first-light', {});
     }
+    // A crowd keeps feeding a light that still burns.
+    if (light.crowd && combat.glow > 0) {
+      const near = fight.enemiesNear('hero', light.radius).filter(({ awake }) => awake).length;
+      if (near > 0) setLight(combat.light + delta * light.crowd * Math.min(CROWD_MOST, near));
+    }
     if (combat.light > 0 && combat.glow === 0) setLight(combat.light - FADES * delta);
   }
 
   function forget() {
     const combat = now();
     combat.light = styleNow().light ? Math.min(combat.light, most()) : 0;
+    if (!styleNow().judgement) for (const enemy of fight.living()) enemy.guilt = 0;
   }
 
   return {
     EVENTS,
     MOVES: { pillar, hammer: throwHammer },
+    answer,
     // All of the light, and it takes some of every blow.
+    // The more light, the harder key 1 hits, on top of what all of the light gives.
+    bonusFor(ability) {
+      const { heavy, light } = styleNow();
+      return heavy && light && getKit().chain.includes(ability) ? heavy.pct * Math.min(1, now().light) : 0;
+    },
     armorPct: () => (now().light >= 1 - EPSILON ? styleNow().radiance?.armorPct ?? 0 : 0),
     exposedPct: () => (now().light > 0 ? 0 : styleNow().light?.exposedPct ?? 0),
     feed,
     forget,
     hurtBy,
+    judgeAll,
+    mark,
     meetBlow,
     power: () => now().light * (styleNow().light?.harderPct ?? 0),
     struck,

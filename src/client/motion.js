@@ -29,7 +29,7 @@ const DASH_SECONDS = 0.18;
 
 // Carries the hero to the target during a rush, so the blow lands on arrival.
 function updateRush(delta) {
-  const ability = combat.abilityFor(player.pendingAction);
+  const ability = combat.abilityUnderWay(player.pendingAction);
   const target = player.attackTarget;
   if (!ability?.rush || !target || target.dead) return;
   tempVector.subVectors(target.root.position, player.root.position).setY(0);

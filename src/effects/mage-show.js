@@ -200,6 +200,21 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
         });
       });
     },
+    // The first one of a Wildfire.
+    caughtFire(position) {
+      burst(at(position, 0.9), 1.1, HOT, 0xd03208, { life: 0.34 });
+      ring(position, 1.8, 0xff8a34, { life: 0.35 });
+      flames(at(position, 0.2), 7, { radius: 0.5, rise: 4, size: 1 });
+    },
+    // It bites everybody in it at once.
+    flared(position) {
+      flames(at(position, 0.2), 4, { radius: 0.45, rise: 4.4, size: 1.1 });
+      sparks(at(position, 0.9), 5, 0xffc060, { speed: 4, lift: 5, fade: 0xe03408 });
+    },
+    // And in between, for as long as somebody burns.
+    ablaze(position) {
+      if (Math.random() < 0.45) flames(at(position, 0.15), 1, { radius: 0.45, rise: 2.8, size: 0.95, life: 0.5 });
+    },
     tooHot(position) {
       burst(at(position, 0.9), 0.95, HOT, 0xd03208, { life: 0.32 });
       flames(at(position, 0.2), 8, { radius: 0.5, rise: 4.2, size: 1 });
@@ -291,6 +306,16 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
     hotToTouch(position) {
       if (Math.random() < 0.4) flames(at(position, 0.1), 1, { radius: 0.8, rise: 2, size: 0.5, life: 0.5 });
       if (Math.random() < 0.1) sparks(at(position, 0.4), 1, 0xffb050, { speed: 1, lift: 3.4, gravity: 3, life: 0.7, size: 0.08 });
+    },
+
+    // A Warm Heart: a little spark from somebody to the hero.
+    warmSparked(from, to) {
+      const seconds = 0.35;
+      sprite({
+        tile: TILE.flame, ...at(from, CHEST), vx: (to.x - from.x) / seconds, vy: 2.4, vz: (to.z - from.z) / seconds, gravity: 14,
+        life: seconds, size: 0.42, end: 0.34, spin: 4, color: HOT, fade: EMBER,
+      });
+      flare(at(to, CHEST), 0.9, 0xffb050, { tile: TILE.glow, delay: seconds, life: 0.25 });
     },
 
     // --- frost ---
@@ -458,6 +483,19 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       for (const delay of [0, 0.1, 0.2]) ring(hero, 4, 0xc8a8ff, { life: 0.45, delay });
       shards(at(hero, 1.2), 18, { out: 7, up: [1, 6], life: [0.5, 1], width: 0.2, height: 0.5, gravity: 10, spin: [5, 14], color: 0xdcc8ff });
       flash(at(hero, 1.2), 0xc8a0ff, 1.8);
+    },
+
+    // Around the hero alone, who gets some of a blow back.
+    undid(position) {
+      for (const delay of [0, 0.09]) ring(position, 2, 0xb890ff, { life: 0.4, from: 2, delay, alpha: 0.75 });
+      volume({ x: position.x, z: position.z, radius: 0.9, end: 0.6, height: 2.6, top: 0.8, twist: -4, spin: -9, rise: -1.2, coarseness: 3, thickness: 0.4, life: 0.6, color: PALE_VIOLET, deep: DEEP_VIOLET, alpha: 0.5, additive: 0.85 });
+      flash(at(position, 1.2), 0xb48cff, 1);
+    },
+    // What the blow took, on its way back to whoever dealt it.
+    paidBack(from, to) {
+      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, 0xc8a8ff, { y: CHEST, life: 0.3, width: 0.4 });
+      burst(at(to, 1), 1.1, 0xffffff, 0x8a4cff, { life: 0.34, additive: 0.85 });
+      sparks(at(to, 1), 8, 0xe0ccff, { speed: 6, lift: 4, fade: DEEP_VIOLET });
     },
 
     // The hero of a moment ago, who stays behind.

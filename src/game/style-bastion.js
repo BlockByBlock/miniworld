@@ -19,7 +19,7 @@ export const createBastionState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createBastionStyles({
-  getState, getKit, positionOf, field, emit, fight, now, heroSpot,
+  getState, getKit, positionOf, field, emit, fight, now, heroSpot, dazzle, judgeAll,
 }) {
   const styleNow = () => getKit().style;
   const passives = () => getKit().passives;
@@ -58,14 +58,22 @@ export function createBastionStyles({
     const isLast = ability.kind === 'giant';
     const isOwn = ability.id === 'slam';
     const blow = isLast ? ability.crash : ability;
-    const { shield, taunt, willOfIron } = styleNow();
+    const { faith, shield, taunt, willOfIron } = styleNow();
     const near = fight.enemiesNear('hero', blow.radius);
     emit('slam', { ability, radius: blow.radius, share: isOwn || isLast ? 1 : 0.4, isOwn, isLast });
     if (near.length === 0) return;
-    for (const enemy of near) {
-      const isBig = enemy.boss || (enemy.champion && willOfIron?.champions);
-      if (taunt) fight.anger(enemy, taunt);
-      fight.hit(cast, enemy, { blow, scale: isBig ? 1 + (willOfIron?.pct ?? 0) : 1 });
+    let dealt = 0;
+    judgeAll(cast, near, () => {
+      for (const enemy of near) {
+        const isBig = enemy.boss || (enemy.champion && willOfIron?.champions);
+        if (taunt) fight.anger(enemy, taunt);
+        dazzle(enemy);
+        dealt += fight.hit(cast, enemy, { blow, scale: isBig ? 1 + (willOfIron?.pct ?? 0) : 1 });
+      }
+    });
+    if (isOwn && faith) {
+      fight.healHero(Math.min(dealt * faith.mendPct, getState().playerMaxHp * faith.most), 'Strong Faith');
+      emit('faith', {});
     }
     if (isOwn) now().force = shield.keeps ?? 0;
   }

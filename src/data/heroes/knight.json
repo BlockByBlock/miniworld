@@ -103,7 +103,45 @@
       },
       "skills": [
         {
-          "id": "three_stabs", "name": "Three Stabs", "icon": "threeStabs", "row": 0, "onlyWith": [],
+          "id": "three_stabs", "name": "Three Strikes", "icon": "threeStabs", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Bastion"],
+              "text": "Your first bash becomes three quick bashes, for {moves.bash1.damage} damage each.",
+              "levels": [
+                {"style": {"moves": {"bash1": {"name": "Three Bashes", "damage": 18, "wardenDamage": 13.5, "flurry": {"count": 3, "every": 0.09, "onward": true}}}}},
+                {"style": {"moves": {"bash1": {"damage": 25, "wardenDamage": 18.6}}}}
+              ],
+              "versions": [
+                {
+                  "text": "Your first bash becomes {moves.bash1.flurry.count} quick bashes, for {moves.bash1.damage} damage each.",
+                  "levels": [{"style": {"moves": {"bash1": {"name": "Six Bashes", "damage": 22, "wardenDamage": 17, "flurry": {"count": 6, "every": 0.06, "onward": true}}}}}]
+                },
+                {
+                  "text": "Your first and second bash each become three quick bashes, for {moves.bash1.damage} damage each.",
+                  "levels": [{"style": {"moves": {"bash1": {"damage": 28, "wardenDamage": 21}, "bash2": {"name": "Three Bashes", "damage": 28, "wardenDamage": 21, "flurry": {"count": 3, "every": 0.09, "onward": true}}}}}]
+                }
+              ]
+            },
+            {
+              "paths": ["Paladin"],
+              "text": "Your first swing becomes three quick swings, for {moves.swing1.damage} damage each. To your light, they count as one hit.",
+              "levels": [
+                {"style": {"moves": {"swing1": {"name": "Three Swings", "damage": 6.75, "wardenDamage": 4.95, "flurry": {"count": 3, "every": 0.09, "onward": true}}}}},
+                {"style": {"moves": {"swing1": {"damage": 9.3, "wardenDamage": 6.8}}}}
+              ],
+              "versions": [
+                {
+                  "text": "Your first swing becomes {moves.swing1.flurry.count} quick swings, for {moves.swing1.damage} damage each. To your light, they count as one hit.",
+                  "levels": [{"style": {"moves": {"swing1": {"name": "Six Swings", "damage": 8.4, "wardenDamage": 6.2, "flurry": {"count": 6, "every": 0.06, "onward": true}}}}}]
+                },
+                {
+                  "text": "Your first and second swing each become three quick swings, for {moves.swing1.damage} damage each. To your light, they count as one hit.",
+                  "levels": [{"style": {"moves": {"swing1": {"damage": 10.5, "wardenDamage": 7.7}, "swing2": {"name": "Three Swings", "damage": 10.5, "wardenDamage": 7.7, "flurry": {"count": 3, "every": 0.09, "onward": true}}}}}]
+                }
+              ]
+            }
+          ],
           "text": "Your stab becomes three lightning-fast stabs, for {moves.stab.damage} damage each.",
           "levels": [
             {
@@ -120,7 +158,7 @@
           ],
           "versions": [
             {
-              "id": "six_stabs", "name": "Six Stabs",
+              "id": "six_stabs", "name": "Six Strikes",
               "text": "Your stab becomes {moves.stab.flurry.count} lightning-fast stabs, for {moves.stab.damage} damage each.",
               "levels": [
                 {
@@ -135,7 +173,7 @@
               ]
             },
             {
-              "id": "three_slashes", "name": "Three Slashes, Too",
+              "id": "three_slashes", "name": "Second Blow, Too",
               "text": "Your stab becomes three stabs for {moves.stab.damage} damage each, and your slash three slashes for {moves.slash.damage}, which hit everyone in front of you.",
               "levels": [
                 {
@@ -382,6 +420,44 @@
       "skills": [
         {
           "id": "coiled_spring", "name": "Coiled Spring", "icon": "coiledSpring", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Paladin"],
+              "text": "Your light fills {light.faster%} faster.",
+              "levels": [
+                {"style": {"light": {"faster": 0.15}}},
+                {"style": {"light": {"faster": 0.25}}}
+              ],
+              "versions": [
+                {
+                  "text": "Your light fills {light.faster%} faster, and every enemy near you feeds it by {light.crowd%} a second.",
+                  "levels": [{"style": {"light": {"faster": 0.3, "crowd": 0.02, "radius": 5}}}]
+                },
+                {
+                  "text": "Your light fills {light.faster%} faster, and blows against you take {light.keeps%} less of it.",
+                  "levels": [{"style": {"light": {"faster": 0.3, "keeps": 0.3}}}]
+                }
+              ]
+            },
+            {
+              "paths": ["Duelist"],
+              "text": "Each stab or slash has a {spring.chance%} chance to make your next blow an extra Perfect Blow.",
+              "levels": [
+                {"style": {"spring": {"chance": 0.15}}},
+                {"style": {"spring": {"chance": 0.25}}}
+              ],
+              "versions": [
+                {
+                  "text": "Each stab or slash has a {spring.chance%} chance to make your next blow an extra Perfect Blow, and {spring.crowd%} more for every enemy near you.",
+                  "levels": [{"style": {"spring": {"chance": 0.3, "crowd": 0.03, "radius": 5}}}]
+                },
+                {
+                  "text": "Each stab or slash has a {spring.chance%} chance to make your next blow an extra Perfect Blow. That one has a {spring.again%} chance to bring one more.",
+                  "levels": [{"style": {"spring": {"chance": 0.3, "again": 0.3}}}]
+                }
+              ]
+            }
+          ],
           "text": "Your shield fills {shield.faster%} faster.",
           "levels": [{ "style": { "shield": { "faster": 0.15 } } }, { "style": { "shield": { "faster": 0.25 } } }],
           "versions": [
@@ -416,6 +492,44 @@
         },
         {
           "id": "heavy_hands", "name": "Heavy Hands", "icon": "heavyHands", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Paladin"],
+              "text": "The more light you have, the harder key 1 hits, up to {heavy.pct%} more, on top of what the light gives.",
+              "levels": [
+                {"style": {"heavy": {"pct": 0.2}}},
+                {"style": {"heavy": {"pct": 0.34}}}
+              ],
+              "versions": [
+                {
+                  "text": "The more light you have, the harder key 1 hits, up to {heavy.pct%} more, on top of what the light gives.",
+                  "levels": [{"style": {"heavy": {"pct": 0.63}}}]
+                },
+                {
+                  "text": "The more light you have, the harder key 1 hits, up to {heavy.pct%} more, on top of what the light gives. Your swings reach further around, too.",
+                  "levels": [{"style": {"heavy": {"pct": 0.4}, "moves": {"swing1": {"arcDegrees": 220, "range": 3.9}, "swing2": {"arcDegrees": 220, "range": 3.9}}}}]
+                }
+              ]
+            },
+            {
+              "paths": ["Duelist"],
+              "text": "The special blow a good parry earns hits {heavy.pct%} harder.",
+              "levels": [
+                {"style": {"heavy": {"pct": 0.35}}},
+                {"style": {"heavy": {"pct": 0.6}}}
+              ],
+              "versions": [
+                {
+                  "text": "The special blow a good parry earns hits {heavy.pct%} harder.",
+                  "levels": [{"style": {"heavy": {"pct": 1.1}}}]
+                },
+                {
+                  "text": "The special blow a good parry earns hits {heavy.pct%} harder. Everyone else in front of you gets it, too.",
+                  "levels": [{"style": {"heavy": {"pct": 0.7, "reach": 3.9}}}]
+                }
+              ]
+            }
+          ],
           "text": "The fuller your shield, the harder your bashes hit, up to {heavy.pct%}.",
           "levels": [
             { "style": { "heavy": { "pct": 0.35 } } },
@@ -610,27 +724,103 @@
       },
       "skills": [
         {
-          "id": "wide_pillar", "name": "Wide Pillar", "icon": "widePillar", "row": 0, "onlyWith": [],
+          "id": "wide_pillar", "name": "Strong Faith", "icon": "widePillar", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Bastion"],
+              "text": "Your slam hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you, up to {faith.most%} of your health.",
+              "levels": [
+                {"style": {"faith": {"pct": 0.15, "mendPct": 0.09, "most": 0.1}}},
+                {"style": {"faith": {"pct": 0.2, "mendPct": 0.12, "most": 0.13}}}
+              ],
+              "versions": [
+                {
+                  "text": "Your slam hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you, up to {faith.most%} of your health.",
+                  "levels": [{"style": {"faith": {"pct": 0.35, "mendPct": 0.14, "most": 0.15}}}]
+                },
+                {
+                  "text": "Your slam hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you, up to {faith.most%} of your health.",
+                  "levels": [{"style": {"faith": {"pct": 0.22, "mendPct": 0.18, "most": 0.2}}}]
+                }
+              ]
+            },
+            {
+              "paths": ["Duelist"],
+              "text": "Your Perfect Blow hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you.",
+              "levels": [
+                {"style": {"faith": {"pct": 0.15, "mendPct": 0.15}}},
+                {"style": {"faith": {"pct": 0.2, "mendPct": 0.2}}}
+              ],
+              "versions": [
+                {
+                  "text": "Your Perfect Blow hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you.",
+                  "levels": [{"style": {"faith": {"pct": 0.35, "mendPct": 0.23}}}]
+                },
+                {
+                  "text": "Your Perfect Blow hits {faith.pct%} harder, and {faith.mendPct%} of its damage heals you.",
+                  "levels": [{"style": {"faith": {"pct": 0.22, "mendPct": 0.3}}}]
+                }
+              ]
+            }
+          ],
           "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
           "levels": [
-            { "style": { "moves": { "pillar": { "radius": 3, "mendPct": 0.09, "feeds": 0.15 } } } },
-            { "style": { "moves": { "pillar": { "radius": 3.5, "mendPct": 0.12, "damage": 42, "wardenDamage": 31 } } } }
+            { "style": { "moves": { "pillar": { "radius": 3, "mendPct": 0.09, "feeds": 0.15, "damage": 39, "wardenDamage": 28 } } } },
+            { "style": { "moves": { "pillar": { "radius": 3.5, "mendPct": 0.12, "damage": 48, "wardenDamage": 36 } } } }
           ],
           "versions": [
             {
               "id": "wider_pillar", "name": "Heaven's Gate",
               "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
-              "levels": [{ "style": { "moves": { "pillar": { "radius": 5.5, "mendPct": 0.14, "damage": 48, "wardenDamage": 35 } } } }]
+              "levels": [{ "style": { "moves": { "pillar": { "radius": 5.5, "mendPct": 0.14, "damage": 55, "wardenDamage": 40 } } } }]
             },
             {
               "id": "hungry_pillar", "name": "Harvest",
               "text": "The pillar strikes everyone within {moves.pillar.radius} metres of your enemy for {moves.pillar.damage} damage, and each of them gives you {moves.pillar.feeds%} of your light. {moves.pillar.mendPct%} of the damage heals you.",
-              "levels": [{ "style": { "moves": { "pillar": { "feeds": 0.25, "mendPct": 0.18, "damage": 45, "wardenDamage": 33 } } } }]
+              "levels": [{ "style": { "moves": { "pillar": { "feeds": 0.25, "mendPct": 0.18, "damage": 52, "wardenDamage": 38 } } } }]
             }
           ]
         },
         {
-          "id": "blinding", "name": "Blinding", "icon": "blinding", "row": 0, "onlyWith": [],
+          "id": "blinding", "name": "Shine", "icon": "blinding", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Bastion"],
+              "text": "Everyone your slam hits is dazzled for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you.",
+              "levels": [
+                {"style": {"dazzle": {"chance": 0.33, "seconds": 4}}},
+                {"style": {"dazzle": {"chance": 0.42}}}
+              ],
+              "versions": [
+                {
+                  "text": "Everyone your slam hits is dazzled for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you.",
+                  "levels": [{"style": {"dazzle": {"chance": 0.58}}}]
+                },
+                {
+                  "text": "Everyone your slam hits is dazzled for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you, and every miss heals {dazzle.healPct%} of your health.",
+                  "levels": [{"style": {"dazzle": {"chance": 0.45, "healPct": 0.02}}}]
+                }
+              ]
+            },
+            {
+              "paths": ["Duelist"],
+              "text": "A parry in time dazzles every enemy within {dazzle.radius} metres for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you.",
+              "levels": [
+                {"style": {"dazzle": {"chance": 0.33, "seconds": 4, "radius": 6}}},
+                {"style": {"dazzle": {"chance": 0.42}}}
+              ],
+              "versions": [
+                {
+                  "text": "A parry in time dazzles every enemy within {dazzle.radius} metres for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you.",
+                  "levels": [{"style": {"dazzle": {"chance": 0.58}}}]
+                },
+                {
+                  "text": "A parry in time dazzles every enemy within {dazzle.radius} metres for {dazzle.seconds} seconds: {dazzle.chance%} of their blows miss you, and every miss heals {dazzle.healPct%} of your health.",
+                  "levels": [{"style": {"dazzle": {"chance": 0.45, "healPct": 0.02}}}]
+                }
+              ]
+            }
+          ],
           "text": "While your light is full, enemies within {bright.radius} metres cannot see well: {bright.chance%} of their blows miss you.",
           "levels": [
             { "style": { "bright": { "radius": 6, "chance": 0.33, "from": 1 } } },
@@ -650,7 +840,27 @@
           ]
         },
         {
-          "id": "first_light", "name": "First Light", "icon": "firstLight", "row": 0, "onlyWith": [],
+          "id": "first_light", "name": "Grand Entrance", "icon": "firstLight", "row": 0, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Duelist", "Bastion"],
+              "text": "For the first {entrance.seconds} seconds of every fight, you deal {entrance.pct%} more damage.",
+              "levels": [
+                {"style": {"entrance": {"pct": 0.35, "seconds": 5}}},
+                {"style": {"entrance": {"pct": 0.45}}}
+              ],
+              "versions": [
+                {
+                  "text": "For the first {entrance.seconds} seconds of every fight, you deal {entrance.pct%} more damage.",
+                  "levels": [{"style": {"entrance": {"pct": 0.7}}}]
+                },
+                {
+                  "text": "For the first {entrance.seconds} seconds of every fight, you deal {entrance.pct%} more damage.",
+                  "levels": [{"style": {"entrance": {"pct": 0.5, "seconds": 7}}}]
+                }
+              ]
+            }
+          ],
           "text": "You begin every fight with {firstLight.start%} of your light.",
           "levels": [
             { "style": { "firstLight": { "start": 0.5 } } },
@@ -687,6 +897,48 @@
               "text": "The pillar sets off all the marks it touches, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
               "levels": [
                 { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+              ]
+            }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Duelist"],
+              "text": "Every stab and slash leaves a mark on an enemy, up to {judgement.most}, and a good parry leaves {judgement.parry} on whoever you stopped. A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each.",
+              "levels": [
+                { "style": { "judgement": { "damage": 7, "wardenDamage": 5, "most": 6, "parry": 3 } } },
+                { "style": { "judgement": { "damage": 10, "wardenDamage": 7 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every stab and slash leaves a mark on an enemy, up to {judgement.most}, and a good parry leaves {judgement.parry} on whoever you stopped. A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each.",
+                  "levels": [{ "style": { "judgement": { "damage": 18, "wardenDamage": 13 } } }]
+                },
+                {
+                  "text": "A Perfect Blow sets off all the marks on whoever it hits, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
+                  "levels": [
+                    { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+                  ]
+                }
+              ]
+            },
+            {
+              "paths": ["Bastion"],
+              "text": "Every bash leaves a mark on an enemy, and so does everyone who hits you, up to {judgement.most}. The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each.",
+              "levels": [
+                { "style": { "judgement": { "damage": 7, "wardenDamage": 5, "most": 6, "taken": 1 } } },
+                { "style": { "judgement": { "damage": 10, "wardenDamage": 7 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every bash leaves a mark on an enemy, and so does everyone who hits you, up to {judgement.most}. The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each.",
+                  "levels": [{ "style": { "judgement": { "damage": 18, "wardenDamage": 13 } } }]
+                },
+                {
+                  "text": "The Slam sets off all the marks on everyone it hits, for {judgement.damage} damage each. Everyone within {judgement.splash.radius} metres of a marked enemy takes {judgement.splash.pct%} of it, too.",
+                  "levels": [
+                    { "style": { "judgement": { "damage": 13, "wardenDamage": 9, "splash": { "radius": 4, "pct": 0.5 } } } }
+                  ]
+                }
               ]
             }
           ]
@@ -783,6 +1035,23 @@
         },
         {
           "id": "verdict", "name": "Verdict", "icon": "verdict", "row": 2, "onlyWith": [], "improves": "judgement",
+          "elsewhere": [
+            {
+              "paths": ["Duelist", "Bastion"],
+              "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
+              "levels": [
+                { "style": { "judgement": { "bossPct": 0.5 } } },
+                { "style": { "judgement": { "bossPct": 0.8 } } }
+              ],
+              "versions": [
+                { "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.", "levels": [{ "style": { "judgement": { "bossPct": 1.6 } } }] },
+                {
+                  "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder, and every hit leaves {judgement.bossMarks} of them on a boss.",
+                  "levels": [{ "style": { "judgement": { "bossMarks": 2 } } }]
+                }
+              ]
+            }
+          ],
           "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
           "levels": [
             { "style": { "judgement": { "bossPct": 0.5 } } },

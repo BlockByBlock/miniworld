@@ -114,10 +114,55 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       flash(at(position, 1), 0xff3020, 1.6);
     },
   };
+  const ZONES = {
+    // The floor cracks open under somebody, and keeps on shaking.
+    earthquake: {
+      begin(zone, { radius, seconds }) {
+        const spot = { x: zone.x, y: 0, z: zone.z };
+        fissure(spot, radius * 0.9, { hot: 0xffe0a0, color: 0xff6a24, life: seconds });
+        ring(spot, radius, 0xff9a4a, { life: 0.4 });
+        rocks(spot, 7, { speed: radius, lift: 4, size: 0.17, color: 0xa08a86 });
+      },
+      linger(zone, { radius }) {
+        if (Math.random() > radius / 12) return;
+        const spot = { x: zone.x + random(-0.6, 0.6) * radius, y: 0, z: zone.z + random(-0.6, 0.6) * radius };
+        rocks(spot, 1, { speed: 1.2, lift: 3.4, size: 0.13, color: 0xa08a86 });
+        smoke(at(spot, 0.1), 1, 0x9d96b4, { size: 0.9, push: 1, alpha: 0.24 });
+      },
+    },
+  };
   RELEASES.thirdAxe = RELEASES.throwAxe;
   RELEASES.madness = RELEASES.goMad;
 
   const effects = {
+    // The third blow that comes by itself, crosswise over the two before it.
+    thirdBlow(hero, target, { kind }) {
+      const yaw = Math.atan2(target.x - hero.x, target.z - hero.z);
+      if (kind === 'throw') {
+        slash(hero, yaw, { size: 2.9, color: 0xfff0d0, fade: 0xff8a2a, distance: 0.8 });
+        sparks(ahead(hero, yaw, 0.9, 1.3), 8, 0xffc080, { speed: 7, lift: 2, yaw, spread: 0.9, life: 0.3 });
+        return;
+      }
+      for (const side of [-1, 1]) slash(hero, yaw, { size: 4.8, side, life: 0.26, color: 0xffffff, fade: 0xff3a3a });
+      sprite({ tile: TILE.crescent, ...ahead(hero, yaw, 1.6, 1.2), life: 0.22, size: 2, end: 3.8, turn: Math.PI / 2, color: 0xfff0e8, fade: BLOOD });
+      bleed(ahead(hero, yaw, 1.5, 0), 14, yaw);
+    },
+
+    // The skin snaps to stone, and a moment later falls off again.
+    stoneOn(position, seconds) {
+      volume({ follow: true, radius: 1.5, end: 0.8, height: 2.2, top: 0.7, twist: 0.6, spin: 1, coarseness: 5, thickness: 0.62, rim: 1, life: seconds, color: 0xd8d0c8, deep: 0x6a6270, alpha: 0.65, additive: 0.35 });
+      underfoot(1.5, SIGIL.cracks, 0xd8c8b0, { appear: 0.06, life: seconds, core: 0xfff0d8, alpha: 0.75 });
+      ring(position, 1.6, 0xd8d0c8, { life: 0.22 });
+      rocks(position, 10, { speed: 1.6, lift: 3.4, size: 0.14, color: 0xa8a0ac, y: 1 });
+    },
+    stoneOff(position) {
+      rocks(position, 16, { speed: 3, lift: 2, size: 0.17, color: 0x8c8494, y: 1.3 });
+      smoke(at(position, 0.4), 4, 0x9d96b4, { size: 0.9, push: 1.4, alpha: 0.3 });
+    },
+    // About twenty times a second, while a blow can be caught.
+    fistReady({ x, z }, yaw) {
+      sprite({ tile: TILE.glow, x: x + Math.cos(yaw) * 0.55, y: 1.05, z: z - Math.sin(yaw) * 0.55, life: 0.14, size: 0.42, end: 0.28, color: 0xffd060, alpha: 0.7 });
+    },
     // Health spent on a cut.
     bloodPaid(position) {
       sparks(at(position, 1), 3, 0xff4a4a, { speed: 1.6, lift: 2, life: 0.45, size: 0.09, fade: DARK_BLOOD });
@@ -248,5 +293,5 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
     },
   };
 
-  return { CHARGES, RELEASES, effects };
+  return { CHARGES, RELEASES, ZONES, effects };
 }

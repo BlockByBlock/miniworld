@@ -38,7 +38,7 @@ test('it says how much there is, when it is full, and when it costs something', 
   assert.ok(shown(sniper, { aim: steps }).isFull);
 
   const charge = shown(inBranch('beastmaster', 'Aqua Master'), { charges: 3 });
-  assert.match(charge.note, /^You take \+\d+%$/);
+  assert.deepEqual([charge.value, charge.note], ['×3', '']);
 
   const time = inBranch('mage', 'Time');
   const { seconds, learns } = time.kit.chain.at(-1);

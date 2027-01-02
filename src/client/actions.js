@@ -181,7 +181,7 @@ export function useAction(slot, aimed = aimFor(slot)) {
   if (isSpell(ability)) {
     playSfx(`cast-${CAST_SOUNDS[ability.icon] ?? ability.projectile ?? 'fire'}`);
   }
-  if (ability.kind === 'jump') startHop(ability.follows ? BOUNCE_HEIGHT : JUMP_HEIGHT, windup);
+  if (ability.kind === 'jump' || ability.kind === 'leap') startHop(ability.follows ? BOUNCE_HEIGHT : JUMP_HEIGHT, windup);
   // An animal goes for somebody in one leap.
   if (ability.rush && player.shape && target) startHop(1.4, windup);
   combat.begin(slot);

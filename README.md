@@ -154,7 +154,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Mage | Frost | Shard, shard, Ice Spear | Every hit fills a cold bar on the enemy. The fuller it is, the slower and weaker they are, and once it is full they freeze solid for a second, bosses too. The spear hits ice three times as hard, and the ice stays. Your skills bring the cold to the rest of the room. |
 | Mage | Time | Pulse, pulse, Rewind | Everything you did to the room in the last seconds happens to it again, at once. It starts slowly, and remembers more with every Rewind of a fight. Easy. |
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
-| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, which makes blows against you a little harder, and the Storm Ray spends them. You have to stay close. |
+| Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, and the Storm Ray spends them. You have to stay close. |
 | Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, quick shots can slow, steady hands shove enemies back, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
@@ -162,8 +162,11 @@ three, and the second and third row open with 4 and 10 points in the branch. One
 every second row is a new ability on a key of its own, and Frost has another in the third. Each skill has three levels, for 1,
 2, and 3 points, and at the third it becomes one of two things. Click on anything in the
 tree, and the panel beside it says what it does, with what the next level changes in bold.
-A skill that only fits another way to fight sleeps until its branch leads, and its panel
-says so. New keys always work, except for Tomorrow, which needs Time.
+The first row helps whichever branch leads: some of its skills then do something else, and
+the panel says what. New keys always work, too, and so does at least one of the two
+other skills in every second row, and at least one skill in every third row, though a few of
+those need another skill first. Any other that only fits its own way to fight sleeps until
+its branch leads, and its panel says so.
 
 A whole run reaches level 30 and earns 58 points, and one more each for the three
 fights at the bell and the six champions.

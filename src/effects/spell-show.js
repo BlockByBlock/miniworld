@@ -31,7 +31,7 @@ export function createSpellShow(fx, { flash }) {
   const hunt = createHuntShow(fx, strokes, { flash });
   const sea = createSeaShow(fx, strokes, { flash });
   const druid = createDruidShow(fx, strokes, { flash });
-  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...mage.ZONES, ...druid.ZONES } });
+  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...berserker.ZONES, ...mage.ZONES, ...druid.ZONES } });
 
   // --- Wind-ups: energy gathering before the ability goes off --------------
 

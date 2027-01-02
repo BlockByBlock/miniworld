@@ -150,12 +150,25 @@ export function styleBranch(hero, learned) {
   return first;
 }
 
-// Whether a skill does nothing for now, because it belongs to another way to fight.
-// Some also work with an ability that any hero of this kind can have.
-export function isAsleep(hero, learned, skill) {
-  if (!skill.onlyWith || styleBranch(hero, learned) === branchOf(hero, skill.id)) return false;
-  return !skill.onlyWith.some((id) => skillLevel(learned, id) > 0);
+// The skill as it is while this branch leads. What changes its own way to fight can do
+// something else for the others, see `elsewhere` in the data: the same ids and names, with
+// other words and levels, and `leads` says for whom.
+export function skillAs(skill, leading) {
+  const part = skill.elsewhere?.find(({ paths }) => paths.includes(leading?.name));
+  if (!part) return skill;
+  const { elsewhere, onlyWith, ...rest } = skill;
+  return {
+    ...rest, text: part.text, levels: part.levels, versions: skill.versions.map((version, index) => ({ ...version, ...part.versions[index] })), leads: leading,
+  };
 }
+
+// Whether what a skill does for its own way to fight works now. Some also work with an
+// ability that any hero of this kind can have.
+export const isAtHome = (hero, learned, { id, onlyWith }) => !onlyWith || styleBranch(hero, learned) === branchOf(hero, id)
+  || onlyWith.some((other) => skillLevel(learned, other) > 0);
+
+// Whether a skill does nothing for now, because it belongs to another way to fight.
+export const isAsleep = (hero, learned, skill) => !isAtHome(hero, learned, skill) && !skillAs(skill, styleBranch(hero, learned)).leads;
 
 // Why the next level of a skill cannot be learned now, or null when it can. A skill
 // waits for its row, and one that improves what another brings waits for that one, too.

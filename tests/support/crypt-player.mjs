@@ -20,6 +20,14 @@ export const BUILDS = Object.entries(WORLD_DATA.heroes.roster).flatMap(([heroId,
   }));
 }));
 
+// Somebody who mixes: every skill of the first row of their own branch, then those of both
+// others, and only then the rest. Nobody turns into half an animal, so there is no Druid.
+export const MIXED_BUILDS = BUILDS.filter(({ heroId }) => !WORLD_DATA.heroes.roster[heroId].forms).map((build) => {
+  const { tree } = WORLD_DATA.heroes.roster[build.heroId];
+  const first = build.plan.branches.flatMap((index) => tree[index].skills.filter(({ row }) => row === 0).map(({ id }) => id));
+  return { ...build, plan: { ...build.plan, first }, label: `${build.label}/mixed` };
+});
+
 // Fights every room with real abilities, noticing two of every three marks on
 // the floor. Nobody dodges while an ability winds up and furniture is missing,
 // so this compares heroes with each other; it does not say how hard the game is.

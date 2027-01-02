@@ -22,6 +22,8 @@ const LUNGE_SECONDS = 0.2;
 const LUNGE_STOPS = 1.3;
 const CALM_SECONDS = 1.2;
 const NEXT_BOULDER_SECONDS = 0.32;
+// So soon after the second blow comes one that nobody has to press a key for.
+const THIRD_BLOW_SECONDS = 0.16;
 // How far from a landing its stones stand.
 const STONES_FROM = 1.9;
 // Nobody is left, so the axes come home by themselves.
@@ -57,7 +59,16 @@ export const createBerserkerState = () => ({
   stoneCount: 0,
   // No jump yet since the last fight.
   isFresh: true,
+  // What some skills do while another way to fight leads: Bloodfeasts and Recalls so far,
+  // seconds left as stone, until the next blow can be caught, and until the leap is back.
+  thirds: 0,
+  skinTimer: 0,
+  catchWait: 0,
+  leapWait: 0,
 });
+
+// The move that ends the chain. It and all that follow it count as the third press.
+const isFinisher = ({ feastPct, kind }) => Boolean(feastPct) || kind === 'recall' || kind === 'jump';
 
 // `core` is what styles.js shares with every hero's styles.
 export function createBerserkerStyles({
@@ -68,16 +79,39 @@ export function createBerserkerStyles({
   // Some kinds of madness feel no pain.
   const isSafe = () => (now().mad?.safeLeft ?? 0) > 0;
 
-  // What makes this kind of blow harder, whoever it hits.
-  function bonusFor({ family, kind }) {
-    const { axes, cuts } = getKit().passives;
-    if (family === 'cut') return cuts?.damagePct ?? 0;
-    if (family !== 'axe') return 0;
-    const caught = axes?.grip && kind !== 'recall' ? axes.grip.pct * Math.min(axes.grip.max, now().flown.length) : 0;
-    return (axes?.damagePct ?? 0) + caught;
+  // Whether a move of key 1 comes before the third press or belongs to it. Null when it is none.
+  function pressOf({ id }) {
+    const { chain } = getKit();
+    const at = chain.findIndex((move) => move.id === id);
+    if (at < 0) return null;
+    return at < chain.findIndex(isFinisher) ? 'opening' : 'finish';
   }
 
-  const reachOf = ({ family }) => (family === 'axe' ? getKit().passives.axes?.reach ?? 0 : 0);
+  // What makes this kind of blow harder, whoever it hits.
+  function bonusFor(ability) {
+    const { axes, opening, finish } = getKit().passives;
+    const { family, kind } = ability;
+    const press = pressOf(ability);
+    let bonus = 0;
+    if (opening && (press === 'opening' || kind === 'axeStorm')) bonus += opening.damagePct;
+    // The free cuts of madness go with it.
+    if (finish && (press === 'finish' || kind === 'madness')) bonus += finish.damagePct;
+    if (family === 'axe' && axes?.grip && kind !== 'recall') bonus += axes.grip.pct * Math.min(axes.grip.max, now().flown.length);
+    return bonus;
+  }
+
+  function finishingBleed(ability) {
+    const bleed = getKit().passives.finish?.bleed;
+    return bleed && (pressOf(ability) === 'finish' || ability.kind === 'madness') ? bleed : null;
+  }
+
+  // Axes fly farther, and the blows of the other ways reach a little farther before the third press.
+  function reachOf(ability) {
+    const { opening } = getKit().passives;
+    if (!opening?.reach) return 0;
+    if (ability.family === 'axe') return opening.reach;
+    return pressOf(ability) === 'opening' ? opening.meleeReach ?? 0 : 0;
+  }
 
   // One that eats grows for the rest of the run.
   function fedTimes() {
@@ -225,7 +259,7 @@ export function createBerserkerStyles({
 
   // --- Thrower ---------------------------------------------------------------------
 
-  function throwAxe(cast, target, { scale = 1, delay = 0 } = {}) {
+  function throwAxe(cast, target, { scale = 1, delay = 0, stun = null } = {}) {
     const combat = now();
     const { splitter } = getKit().passives.axes ?? {};
     combat.axeCount += 1;
@@ -234,7 +268,7 @@ export function createBerserkerStyles({
     const isLucky = Boolean(splitter) && comesUp(id, splitter.chance);
     const seconds = FIRST_AXE_SECONDS + delay + distanceBetween(heroSpot(), { x, z }) / AXE_SPEED;
     emit('axe-thrown', { id, ability: cast.ability, target, delay, seconds, isLucky });
-    fight.later('axe', cast, seconds, { id, targetId: target.id, x, z, scale, isLucky });
+    fight.later('axe', cast, seconds, { id, targetId: target.id, x, z, scale, isLucky, stun });
   }
 
   // One hand or two, at one enemy or at several.
@@ -264,6 +298,7 @@ export function createBerserkerStyles({
     if (target) {
       emit('axe-hit', { ability, target, isLucky });
       fight.hit(cast, target, { scale });
+      if (event.stun && !target.dead) fight.stun(target, event.stun);
       if (isLucky && !target.dead && !target.boss) fight.pushAway(target, 'hero', splitter.push);
     }
     for (const enemy of behind) if (enemy !== target) fight.hit(cast, enemy, { scale });
@@ -271,7 +306,9 @@ export function createBerserkerStyles({
       emit('bounced', { slot: cast.slot, ability, path: [target, next] });
       fight.hit(cast, next, { scale: scale * ability.jumpsPct });
     }
-    lieDown(event.id, x, z);
+    // Without a Recall, nobody would pick it up again.
+    if (getKit().style.comesAlong?.[ability.id]) emit('axe-gone', { id: event.id });
+    else lieDown(event.id, x, z);
   }
 
   // Around the feet of whoever it hit, never two on the same spot.
@@ -284,14 +321,20 @@ export function createBerserkerStyles({
   }
 
   // How many of these axes pass each enemy between their spot and the hero.
-  function strikeAlong(cast, spots, blow) {
+  function strikeAlong(cast, spots, blow, heavy = null) {
     const hero = heroSpot();
     const passes = new Map();
     for (const { x, z } of spots) {
       const line = { x0: x, z0: z, x1: hero.x, z1: hero.z };
       for (const enemy of fight.enemiesAlong(line, blow.width)) passes.set(enemy, (passes.get(enemy) ?? 0) + 1);
     }
-    for (const [enemy, count] of passes) fight.hit(cast, enemy, { blow, scale: count });
+    for (const [enemy, count] of passes) fight.hit(cast, enemy, { blow, scale: count * (heavy?.times ?? 1) });
+    if (!heavy || passes.size === 0) return;
+    // Once for each, however many axes went through them.
+    const [first] = passes.keys();
+    emit('skull-bash', { target: first, radius: heavy.radius ?? 0 });
+    const dazed = new Set([...passes.keys(), ...heavy.radius ? fight.enemiesNear('hero', heavy.radius) : []]);
+    for (const enemy of dazed) if (!enemy.dead) fight.stun(enemy, heavy.stun);
   }
 
   // Everything on the floor comes home, through whoever is in its way.
@@ -301,12 +344,12 @@ export function createBerserkerStyles({
     combat.axes = [];
     if (spots.length === 0) return;
     emit('axes-home', { ability: cast.ability, axes: spots, seconds: AXE_HOME_SECONDS });
-    fight.later('axes-home', cast, AXE_HOME_SECONDS * 0.7, { spots });
+    fight.later('axes-home', cast, AXE_HOME_SECONDS * 0.7, { spots, heavy: cast.heavy ?? null });
   }
 
-  function axesAreHome(cast, { spots }) {
+  function axesAreHome(cast, { spots, heavy }) {
     const { ability } = cast;
-    strikeAlong(cast, spots, ability.home ?? ability);
+    strikeAlong(cast, spots, ability.home ?? ability, heavy);
     now().flown = spots;
     const { grip } = getKit().passives.axes ?? {};
     if (grip?.healPct) fight.healHero(getState().playerMaxHp * grip.healPct * spots.length, 'Strong Catch');
@@ -377,12 +420,33 @@ export function createBerserkerStyles({
     Object.assign(combat, { axes: [], flown: [], quiet: 0 });
   }
 
+  // --- a third blow by itself ----------------------------------------------------------
+
+  // A cut and a throw come with one more, and the third press does not have to wait for it.
+  function followUp(cast, target) {
+    if (getKit().passives.thrice && target && cast.ability.id === getKit().chain[1].id) fight.later('third-blow', cast, THIRD_BLOW_SECONDS, { targetId: target.id });
+  }
+
+  // It costs no health, and its axe lies down with the others.
+  function strikeAThirdTime(cast, { targetId }) {
+    const { thrice } = getKit().passives;
+    const { ability } = cast;
+    const target = byId(targetId) ?? fight.enemiesNear('hero', ability.range + reachOf(ability)).find(({ awake }) => awake);
+    if (!thrice || !target) return;
+    emit('third-blow', { ability, target });
+    const strong = { ...cast, power: cast.power * thrice.times, isFollowUp: true };
+    if (ability.kind === 'throw') throwAxe(strong, target, { stun: thrice.stun });
+    else fight.strikeAgain({ ...strong, ability: { ...ability, stun: thrice.stun } }, target);
+  }
+
   // --- Earthshaker -------------------------------------------------------------------
 
   // One bash in a few is something special. Returns what, or null.
-  function luckyBash({ family }) {
+  function luckyBash({ ability, heavy }) {
+    // A Bloodfeast can crack skulls, too, see released().
+    if (heavy) return heavy;
     const { skull } = getKit().style;
-    if (family !== 'bash') return null;
+    if (ability.family !== 'bash') return null;
     const combat = now();
     combat.bashCount += 1;
     return skull && comesUp(combat.bashCount, skull.chance) ? skull : null;
@@ -450,11 +514,13 @@ export function createBerserkerStyles({
   function armorPct() {
     const { rock, landed } = getKit().style;
     const shaking = Math.max((rock?.pct ?? 0) * now().tremor, now().mad?.armorPct ?? 0);
-    return 1 - (1 - shaking) * (1 - (now().landedTimer > 0 ? landed?.armorPct ?? 0 : 0));
+    const stone = now().skinTimer > 0 ? getKit().passives.stoneSkin?.armorPct ?? 0 : 0;
+    return 1 - (1 - shaking) * (1 - (now().landedTimer > 0 ? landed?.armorPct ?? 0 : 0)) * (1 - stone);
   }
 
   // Whoever hits a hero while the ground shakes hurts themselves.
-  const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().tremor;
+  const thorns = () => (getKit().style.rock?.thorns?.damage ?? 0) * now().tremor
+    + (now().skinTimer > 0 ? getKit().passives.stoneSkin?.thorns?.damage ?? 0 : 0);
 
   function land(cast) {
     const { ability } = cast;
@@ -507,6 +573,7 @@ export function createBerserkerStyles({
     const { start } = getKit().style;
     const combat = now();
     combat.isFresh = true;
+    combat.leapWait = 0;
     if (!start) return;
     combat.step = openingStep();
     if (combat.tremor < start.tremor) shakeGround(start.tremor - combat.tremor);
@@ -548,15 +615,103 @@ export function createBerserkerStyles({
     if (jump && !chain[now().step % chain.length].follows) prime(jump.id);
   }
 
+  // --- what some skills do while another way to fight leads ------------------------
+
+  // The first press of a fight, and later whenever it is back.
+  const isLeapReady = () => Boolean(getKit().passives.leap) && now().isFresh;
+
+  function leapIn(cast) {
+    const { ability } = cast;
+    const combat = now();
+    combat.isFresh = false;
+    combat.leapWait = ability.readyAgain ?? 0;
+    const spot = heroSpot();
+    emit('leap-landed', { ...spot, ability, radius: ability.radius });
+    for (const enemy of fight.enemiesNear('hero', ability.radius)) fight.hit(cast, enemy);
+  }
+
+  // An axe that is thrown on top of everything else, and does not stay on the floor.
+  // `what` names the passive that has its numbers.
+  function hurlAxe(what, target) {
+    const combat = now();
+    combat.axeCount += 1;
+    const id = combat.axeCount;
+    const seconds = FIRST_AXE_SECONDS + distanceBetween(heroSpot(), positionOf(target)) / AXE_SPEED;
+    emit('axe-thrown', { id, ability: null, target, delay: 0, seconds, isLucky: what === 'hurl' });
+    fight.later('hurled', castOf({ slot: 'attack' }), seconds, { id, what, targetId: target.id });
+  }
+
+  function hurledArrives(cast, { id, what, targetId }) {
+    emit('axe-gone', { id });
+    const numbers = getKit().passives[what];
+    const target = byId(targetId);
+    if (!numbers || !target) return;
+    const ability = { ...numbers, name: 'Hurled Axe', kind: 'hurl', family: 'axe', icon: 'throwAxe', color: '#ffb46a' };
+    emit('axe-hit', { ability, target, isLucky: what === 'hurl' });
+    fight.hit({ ...cast, ability }, target);
+    if (numbers.push && !target.dead && !target.boss) fight.pushAway(target, 'hero', numbers.push);
+  }
+
+  // What a press of key 1 brings on top. It may leave its mark on the cast.
+  function released(cast) {
+    const { ability, slot, echo } = cast;
+    if (slot !== 'attack' || echo) return;
+    const { secondSkull, stoneSkin, hurl } = getKit().passives;
+    const combat = now();
+    const isFeast = Boolean(ability.feastPct);
+    const isRecall = ability.kind === 'recall';
+    // A Recall with nothing on the floor hits nobody.
+    if (secondSkull && (isFeast || (isRecall && combat.axes.length > 0))) {
+      combat.thirds += 1;
+      if (combat.thirds % secondSkull.every === 0) cast.heavy = secondSkull;
+    }
+    if (stoneSkin && (isFeast || isRecall)) {
+      combat.skinTimer = stoneSkin.seconds;
+      emit('stone-skin', { seconds: stoneSkin.seconds });
+    }
+    if (hurl && (isFeast || ability.id === 'jump')) {
+      const targets = fight.enemiesNear('hero', hurl.range).filter(({ awake }) => awake).reverse().slice(0, hurl.axes);
+      for (const target of targets) hurlAxe('hurl', target);
+    }
+  }
+
+  // Now and then a blow is caught in the air, and answered.
+  function meetBlow({ attacker }) {
+    const { catching } = getKit().passives;
+    const combat = now();
+    if (!catching || combat.catchWait > 0 || !attacker || attacker.dead) return false;
+    combat.catchWait = catching.every;
+    emit('blow-caught', { attacker });
+    if (catching.healPct) fight.healHero(getState().playerMaxHp * catching.healPct, 'Strong Catch');
+    hurlAxe('catching', attacker);
+    return true;
+  }
+
+  function tickTimers(delta) {
+    const combat = now();
+    combat.catchWait = Math.max(0, combat.catchWait - delta - EPSILON);
+    if (combat.skinTimer > 0) {
+      combat.skinTimer = Math.max(0, combat.skinTimer - delta - EPSILON);
+      if (combat.skinTimer === 0) emit('stone-crumbled', {});
+    }
+    if (combat.leapWait > 0) {
+      combat.leapWait = Math.max(0, combat.leapWait - delta - EPSILON);
+      if (combat.leapWait === 0) combat.isFresh = true;
+    }
+  }
+
   // --- together ----------------------------------------------------------------------
 
   const MOVES = {
+    leap: leapIn,
     throw: throwAxes, recall, rethrow: (cast) => rethrow(cast), jump: land, madness: goMad, axeStorm: startStorm, boulder: throwBoulder,
   };
 
   // What was still on its way.
   const EVENTS = {
     axe: axeArrives,
+    hurled: hurledArrives,
+    'third-blow': strikeAThirdTime,
     'axes-home': axesAreHome,
     'axes-out': axesAreOut,
     'axes-back': axesAreBack,
@@ -587,6 +742,7 @@ export function createBerserkerStyles({
 
   function tick(delta) {
     now().landedTimer = Math.max(0, now().landedTimer - delta);
+    tickTimers(delta);
     tickMadness(delta);
     tickStorm(delta);
     tidyUp(delta);
@@ -611,11 +767,16 @@ export function createBerserkerStyles({
     if (!style.rubble) combat.stones = [];
     if (!chain.some(({ costPct }) => costPct)) winBack(1, 'Bloodfeast');
     if (!getKit().loaned.madness) combat.feasts = 0;
+    const { secondSkull, stoneSkin, catching, leap } = getKit().passives;
+    if (!secondSkull) combat.thirds = 0;
+    if (!stoneSkin) combat.skinTimer = 0;
+    if (!catching) combat.catchWait = 0;
+    if (!leap) combat.leapWait = 0;
     // In the middle of a fight nobody gets a second head start.
-    if (style.start && !fight.living().some(({ awake }) => awake)) getReady();
+    if ((style.start || leap) && !fight.living().some(({ awake }) => awake)) getReady();
   }
 
   return {
-    EVENTS, MOVES, armorPct, bashed, bonusFor, feast, forget, getReady, isBusy, isSafe, killed, luckyBash, openingStep, pay, power, reachOf, rest, size, thorns, tick,
+    EVENTS, MOVES, armorPct, bashed, bonusFor, feast, finishingBleed, followUp, forget, getReady, isBusy, isLeapReady, isSafe, killed, luckyBash, meetBlow, openingStep, pay, power, reachOf, released, rest, size, thorns, tick,
   };
 }

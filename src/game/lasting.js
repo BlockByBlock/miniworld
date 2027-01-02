@@ -58,10 +58,11 @@ export function createLasting({ getState, getKit, positionOf, field, emit, fight
     if (fight.ofStyle(event, cast)) return;
     switch (event.type) {
       case 'flurry': {
-        const target = byId(event.targetId);
+        // Some go on to whoever is closest when the first one has fallen.
+        const target = byId(event.targetId) ?? (ability.flurry?.onward ? fight.enemiesNear('hero', ability.range).find(({ awake }) => awake) : null);
         if (!target) break;
         emit('flurry', { slot, ability, target, index: event.index });
-        fight.strikeAgain(cast, target);
+        fight.strikeAgain({ ...cast, isFollowUp: true }, target);
         break;
       }
       case 'knell': {

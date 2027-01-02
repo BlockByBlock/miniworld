@@ -124,7 +124,9 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         fights += 1;
         const enemies = [[0, 2], [1.5, 2.5], [-3, 5], [5, -4]].map(([x, z], index) => foe(x, z, { awake: true, hp: (branch.forms ? 900 : 300) * 10 ** index, maxHp: branch.forms ? 1e6 : 1e5 }));
         for (const enemy of enemies) embody(enemy);
-        const learned = skills.flatMap(({ id, versions }) => [id, id, ...versions.slice(pick, pick + 1).map((version) => `${id}.${version.id}`)]);
+        // Its own skills, and those of other branches that do something else for this one.
+        const abroad = tree.flatMap((other) => other.skills).filter(({ elsewhere }) => elsewhere?.some(({ paths }) => paths.includes(branch.name)));
+        const learned = [...skills, ...abroad].flatMap(({ id, versions }) => [id, id, ...versions.slice(pick, pick + 1).map((version) => `${id}.${version.id}`)]);
         // Whoever can become an animal does so in the end.
         const animal = form ? null : tree.find(({ forms }) => forms)?.forms[0].body;
         if (animal) learned.push(animal);
@@ -144,6 +146,15 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         });
         for (const type of Object.keys(drawing)) known.add(type);
         let read = 0;
+        const draw = () => {
+          for (const companion of state.companions) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
+          for (; read < events.length; read += 1) {
+            const { type, ...details } = events[read];
+            if (!drawing[type]) continue;
+            drawing[type](details);
+            played.add(type);
+          }
+        };
         for (let step = 0; step < 90; step += 1) {
           const target = enemies.find(({ dead }) => !dead);
           if (target) for (const slot of ['skill1', 'skill2', 'skill3', 'skill4', 'signature', 'interrupt', 'attack']) use(slot, target);
@@ -159,13 +170,17 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           }
           if (step === 60 && animal) assert.equal(combat.changeForm(animal), null);
           pass(0.25);
-          for (const companion of state.companions) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
-          for (; read < events.length; read += 1) {
-            const { type, ...details } = events[read];
-            if (!drawing[type]) continue;
-            drawing[type](details);
-            played.add(type);
-          }
+          draw();
+        }
+        // Last, at arm's length with key 1 alone, and now and then a parry.
+        for (let step = 0; step < 24; step += 1) {
+          const target = enemies.find(({ dead }) => !dead);
+          state.playerHp = state.playerMaxHp;
+          enemies.forEach((enemy, index) => Object.assign(enemy, { x: index * 0.6 - 0.9, z: 2 }));
+          if (target && step % 8 === 4 && use('interrupt', target) === 'used') combat.hurt('hero', 1, { attacker: target });
+          if (target) use('attack', target);
+          pass(0.75);
+          draw();
         }
         assert.ok(drawn.sprites > 0);
       }

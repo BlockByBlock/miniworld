@@ -349,8 +349,6 @@ export function createAquaStyles({
     meetBlow,
     weaknessOf: (attacker) => (attacker?.soakedTimer > 0 ? passives().dive?.weakPct ?? 0 : 0),
     armorPct: () => passives().rayGuard?.armorPct ?? 0,
-    // Whoever is full of lightning feels every blow more.
-    exposedPct: () => (getKit().style.charge?.exposedPct ?? 0) * now().charges,
     followUp,
     forget,
     isTorpedo,

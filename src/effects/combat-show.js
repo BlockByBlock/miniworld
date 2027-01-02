@@ -11,6 +11,7 @@ const WORDS_MS = 900;
 const MANY_FLAMES = 6;
 // Meters from the middle of the clock on the floor to its edge.
 const REWIND_CLOCK = 3.6;
+const UNDO_CLOCK = 1.8;
 // Where an animal would stand to strike an enemy, in meters from it.
 const BEAST_STANDS = 1.8;
 // Two full turns while the whirlwind lasts.
@@ -52,9 +53,10 @@ export function createCombatShow({
       const isAnimal = isBite || ability.icon === 'claws';
       if (isBite) show.torn(target.root.position, index);
       else if (isAnimal) show.clawed(at(), yawTo(target.root.position), index);
+      else if (ability.icon === 'shieldBash') show.echoed(target.root.position);
       else if (ability.arcDegrees) show.slashed(target.root.position, index);
       else show.stabbed(at(), yawTo(target.root.position), index);
-      playSfx(ability.icon === 'fangs' ? 'wolf-bite' : isAnimal ? 'claws' : 'sword');
+      playSfx(ability.icon === 'fangs' ? 'wolf-bite' : isAnimal ? 'claws' : ability.icon === 'shieldBash' ? 'bash' : 'sword');
       shake(0.1, 0.8);
     },
 
@@ -138,6 +140,16 @@ export function createCombatShow({
       playSfx('fed');
     },
 
+    'third-blow'({ ability, target }) {
+      show.thirdBlow(at(), target.root.position, ability);
+      playSfx(ability.sound);
+    },
+
+    // What another skill brings after the third press. Nobody swings for it, so it is heard.
+    'comes-along'({ ability }) {
+      playSfx(ability.sound);
+    },
+
     'axe-thrown'(thrown) {
       arms.axeThrown(thrown, at());
     },
@@ -206,6 +218,28 @@ export function createCombatShow({
       show.jumpLanded({ x, y: 0, z }, radius, { tremor, isFull });
       playSfx(isFull ? 'meteor' : 'crash');
       shake(0.16 + tremor * 0.03 + (isFull ? 0.12 : 0), 1.6 + tremor * 0.2);
+    },
+
+    'leap-landed'({ x, z, radius }) {
+      show.jumpLanded({ x, y: 0, z }, radius, { tremor: 0, isFull: false });
+      playSfx('crash');
+      shake(0.16, 1.6);
+    },
+
+    'stone-skin'({ seconds }) {
+      show.stoneOn(at(), seconds);
+      playSfx('tremor');
+    },
+
+    'stone-crumbled'() {
+      show.stoneOff(at());
+    },
+
+    'blow-caught'() {
+      show.axesCaught(at(), 4);
+      text(at(), 'CAUGHT!', '#ffd08a', hero().height + 0.6);
+      playSfx('caught');
+      shake(0.12, 1);
     },
 
     'skull-bash'({ target, radius }) {
@@ -288,6 +322,29 @@ export function createCombatShow({
       playSfx('shield-struck');
     },
 
+    faith() {
+      show.faithHealed(at());
+    },
+
+    sprung() {
+      show.encored(at());
+      shout('SPRUNG!', '#fff0b8', 0.9);
+    },
+
+    'wide-answer'({ reach }) {
+      show.answeredWide(at(), hero().root.rotation.y, reach);
+    },
+
+    dazzled({ enemy }) {
+      show.shone(enemy.root.position, enemy.height);
+    },
+
+    'grand-entrance'() {
+      show.entered(at());
+      shout('GRAND ENTRANCE!', '#ffe08a', 0.9);
+      playSfx('light');
+    },
+
     'shield-full'() {
       show.shieldFilled(at(), hero().root.rotation.y);
       shout('SHIELD FULL!', '#cad8ff', 0.3);
@@ -363,7 +420,9 @@ export function createCombatShow({
 
     // --- the spells of a Mage, see style-mage.js ---
 
-    fireball({ x, z, radius }) {
+    // In a jump ahead, several land on the same spot in the same moment.
+    fireball({ x, z, radius, isRepeat }) {
+      if (isRepeat) return;
       show.fireballLanded({ x, y: 0, z }, radius);
       shake(0.12, 1.1);
     },
@@ -379,6 +438,17 @@ export function createCombatShow({
 
     'fire-jumps'({ from, to }) {
       show.fireJumped(from.root.position, to.root.position);
+    },
+
+    // A Wildfire, see style-wildfire.js.
+    'set-ablaze'({ enemy }) {
+      show.caughtFire(enemy.root.position);
+      playSfx('fire-impact');
+    },
+
+    wildfire({ enemies }) {
+      for (const { root } of enemies) show.flared(root.position);
+      playSfx('wildfire');
     },
 
     'too-hot'({ enemy }) {
@@ -484,7 +554,8 @@ export function createCombatShow({
       playSfx('ward-burst');
     },
 
-    rewind({ enemies }) {
+    rewind({ enemies, isRepeat }) {
+      if (isRepeat) return;
       magic.turnBack(at(), REWIND_CLOCK);
       show.rewound(at(), enemies.map(({ root }) => root.position));
       shake(0.14, 1.3);
@@ -502,7 +573,7 @@ export function createCombatShow({
 
     'is-ahead'({ ability }) {
       show.arrivedAhead(at());
-      shout(`${ability.seconds} SECONDS LATER`, '#e4d2ff', 0.9, 'boss');
+      shout(`${ability.times} COMBOS AT ONCE`, '#e4d2ff', 0.9, 'boss');
       playSfx('seconds-later');
       shake(0.24, 2);
     },
@@ -514,6 +585,22 @@ export function createCombatShow({
     'self-throws'({ companion: { actor, definition }, target }) {
       actor.play([definition.clips.attack], { once: true, force: true, speed: 2.9 });
       show.selfThrew(actor.root.position, target.root.position);
+    },
+
+    'warm-spark'({ enemy }) {
+      show.warmSparked(enemy.root.position, at());
+    },
+
+    // Undo, away from Rewind: a small clock turns back around the hero.
+    undone() {
+      magic.turnBack(at(), UNDO_CLOCK);
+      show.undid(at());
+      shout('UNDONE', '#e4d2ff', 0.8);
+      playSfx('rewind');
+    },
+
+    'paid-back'({ enemy }) {
+      show.paidBack(at(), enemy.root.position);
     },
 
     // --- the hunt of a Beastmaster, see style-beastmaster.js ---

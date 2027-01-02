@@ -7,7 +7,7 @@ import {
   ABILITY_SLOTS, bodiesOf, needsTarget, newSlotOf, resolveKit, skillText, styleText, traitText, ultimatePicture, ultimateText,
 } from './game/heroes.js';
 import {
-  ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent,
+  ROW_POINTS, VERSION_LEVEL, levelsUpTo, normalizeLearned, pathTo, pointsSpent, skillAs,
 } from './game/skill-tree.js';
 import { MOST_STONES } from './game/style-berserker.js';
 import { PROJECTILES } from './game/world-rules.js';
@@ -77,7 +77,7 @@ const ABILITY_FIELDS = {
   burn: wound({ adds: optional(isFlag) }),
   bleed: wound({ adds: optional(isFlag) }),
   // Who else it hits, and where.
-  flurry: shape({ count: isCount, every: isPositive }),
+  flurry: shape({ count: isCount, every: isPositive, onward: optional(isFlag) }),
   again: shape({ after: isPositive, pct: isPositive }),
   // Which enemies it hits harder.
   execute: shape({ below: isShare, pct: isPositive }),
@@ -158,6 +158,8 @@ const ABILITY_FIELDS = {
   // How often the cracks of a jump go off again, and how hard next to the jump.
   aftershock: shape({ count: isCount, every: isPositive, pct: isShare }),
   follows: isFlag,
+  // After how many seconds the opening leap is ready again.
+  readyAgain: isPositive,
   // What a boulder does to everyone around where it breaks.
   shatter: shape({ radius: isPositive, pct: isShare }),
   speed: isPositive,
@@ -215,6 +217,7 @@ const KIND_NEEDS = {
   rethrow: ['damage', 'wardenDamage', 'family', 'width', 'times'],
   axeStorm: ['damage', 'wardenDamage', 'family', 'seconds', 'every', 'home'],
   jump: ['damage', 'wardenDamage', 'family', 'radius', 'perStep', 'rush'],
+  leap: ['damage', 'wardenDamage', 'radius', 'rush'],
   boulder: ['damage', 'wardenDamage', 'length', 'width', 'speed', 'count', 'tremor', 'bossTremor', 'shatter'],
   perfect: ['damage', 'wardenDamage'],
   moment: ['seconds'],
@@ -238,7 +241,7 @@ const KIND_NEEDS = {
   spear: ['damage', 'wardenDamage', 'projectile', 'vsIce'],
   chainFrost: ['damage', 'wardenDamage', 'projectile', 'jumps', 'jumpRadius', 'harderPct', 'every', 'cold', 'alone'],
   rewind: ['damage', 'wardenDamage', 'seconds'],
-  tomorrow: ['seconds', 'radius'],
+  tomorrow: ['times', 'radius'],
   howl: ['seconds'],
   stampede: ['damage', 'wardenDamage', 'count'],
   alpha: ['damage', 'wardenDamage', 'seconds', 'size', 'radius'],
@@ -280,7 +283,17 @@ const STYLE_FIELDS = {
   shield: shape({
     fills: isShare, crowd: isShare, most: isCount, radius: isPositive, armorPct: isShare, slowPct: isShare, echoPct: isPositive, faster: optional(isPositive), keeps: optional(isShare),
   }),
-  heavy: shape({ pct: isPositive }),
+  // Of a Bastion for bashes, of a Paladin for key 1 with all of the light, and of a Duelist
+  // for what a good parry earns, which with a `reach` hits everyone in front.
+  heavy: shape({ pct: isPositive, reach: optional(isPositive) }),
+  // The third blow of key 1 hits harder and heals, at most so much of all health.
+  faith: shape({ pct: isPositive, mendPct: isShare, most: optional(isShare) }),
+  // How many blows of somebody who was slammed, or met by a parry, miss.
+  dazzle: shape({ chance: isShare, seconds: isPositive, radius: optional(isPositive), healPct: optional(isShare) }),
+  // The first seconds of every fight.
+  entrance: shape({ pct: isPositive, seconds: isPositive }),
+  // How often a stab or a slash brings a perfect blow, more for each enemy this close.
+  spring: shape({ chance: isShare, crowd: optional(isShare), radius: optional(isPositive), again: optional(isShare) }),
   // `counts` is how many enemies an angry one counts for.
   taunt: shape({ seconds: isPositive, warden: isPositive, weakPct: isShare, counts: isCount }),
   // `from` is how full the shield has to be to reach everyone.
@@ -290,16 +303,21 @@ const STYLE_FIELDS = {
   rage: shape({ pct: isPositive, fullAt: isShare }),
   // The free cuts that follow a Bloodfeast now and then. Checked as an ability, with key 1.
   madness: isRecord,
-  // How much more every blow hurts for each Charge.
-  charge: shape({ exposedPct: isPositive }),
+  // What a skill of another way brings after the third press of key 1, by name. Each is checked
+  // as an ability, with key 1.
+  comesAlong: isRecord,
   // How much of a Paladin's light each enemy they hit gives, and a blow takes. How many
   // seconds it stays, how much harder all of it hits, and how much worse it is without any.
-  light: shape({ feeds: isShare, loses: isShare, holds: isPositive, harderPct: isPositive, exposedPct: isPositive }),
+  light: shape({
+    feeds: isShare, loses: isShare, holds: isPositive, harderPct: isPositive, exposedPct: isPositive,
+    faster: optional(isPositive), crowd: optional(isShare), radius: optional(isPositive), keeps: optional(isShare),
+  }),
   firstLight: shape({ start: isShare, lowTimes: optional(isPositive) }),
   // From how much of the light on enemies this close miss.
   bright: shape({ radius: isPositive, chance: isShare, from: isShare, feeds: optional(isShare) }),
+  // How many marks a good parry leaves on whoever it stopped, and every blow against the hero.
   judgement: blow({
-    most: isCount, splash: optional(shape({ radius: isPositive, pct: isShare })), bossPct: optional(isPositive), bossMarks: optional(isCount),
+    most: isCount, parry: optional(isCount), taken: optional(isCount), splash: optional(shape({ radius: isPositive, pct: isShare })), bossPct: optional(isPositive), bossMarks: optional(isCount),
   }),
   radiance: shape({ most: isPositive, armorPct: optional(isShare) }),
   flame: blow({ seconds: isPositive, max: isCount, burn: wound(), healPct: optional(isShare) }),
@@ -362,6 +380,13 @@ const PASSIVE_FIELDS = {
   // How much of the bar of everyone near fills when somebody freezes.
   // The chance that a shard's cold freezes somebody at once, and a champion or boss. For how
   // long, if not as long as always, and how much colder everyone around them gets.
+  // A Warm Heart elsewhere: health for everybody who freezes, or whom a Rewind hits, and what
+  // that does to them.
+  warmIce: shape({ healPct: isShare, bossPct: isShare, damage: optional(isPositive), wardenDamage: optional(isPositive) }),
+  warmRewind: shape({ healPct: isShare, damage: optional(isPositive), wardenDamage: optional(isPositive) }),
+  // Undo elsewhere: a blow that takes more than `above` of all health gives `share` of it back,
+  // once every `wait` seconds.
+  undoBlow: shape({ above: isShare, share: isShare, wait: isPositive, healPct: optional(isShare), paybackPct: optional(isPositive) }),
   flashFreeze: shape({ chance: isShare, big: isShare, freeze: optional(statusEffect), radius: optional(isPositive), share: optional(isShare) }),
   // How much of a spell comes back, and how much of a Rewind.
   echo: shape({ every: isCount, pct: isPositive, rewindPct: isShare }),
@@ -380,7 +405,21 @@ const PASSIVE_FIELDS = {
   // Missing this much health already gives all of that.
   lowHealthFullAt: isShare,
   scald: wound(),
-  cuts: shape({ damagePct: isPositive, bleed: optional(wound()) }),
+  // A fire that runs through a crowd: how long until each beat, how many of them somebody
+  // burns for, how far it jumps, and how hard it is at least and at most.
+  wildfire: shape({ every: isPositive, beats: isCount, radius: isPositive, least: blow({}), most: blow({}) }),
+  // Harder blows before the third press of key 1, or with it.
+  opening: shape({ damagePct: isPositive, reach: optional(isPositive), meleeReach: optional(isPositive) }),
+  finish: shape({ damagePct: isPositive, bleed: optional(wound()) }),
+  // What a Berserker's skills do while another way to fight leads.
+  secondSkull: shape({ every: isCount, times: isPositive, stun: statusEffect, radius: optional(isPositive) }),
+  // How many times as hard as the second blow the one is that follows it by itself.
+  thrice: shape({ times: isPositive, stun: optional(statusEffect) }),
+  stoneSkin: shape({ armorPct: isShare, seconds: isPositive, thorns: optional(shape({ damage: isPositive })) }),
+  // Checked as an ability, with key 1.
+  leap: isRecord,
+  hurl: blow({ axes: isCount, push: isPositive, range: isPositive }),
+  catching: blow({ every: isPositive, healPct: optional(isShare) }),
   firstCut: shape({ times: isPositive, splash: optional(shape({ radius: isPositive, pct: isPositive })) }),
   faster: shape({ pct: isPositive, max: isCount, seconds: isPositive, holds: optional(isFlag) }),
   fed: shape({
@@ -389,8 +428,6 @@ const PASSIVE_FIELDS = {
   // With `again`, the next Bloodfeast after a kill ends in madness.
   bloodlust: shape({ cuts: isCount, healPct: isShare, hotterPct: optional(isPositive), again: optional(isFlag) }),
   axes: shape({
-    damagePct: optional(isPositive),
-    reach: optional(isPositive),
     splitter: optional(shape({ chance: isShare, times: isPositive, push: isPositive })),
     hands: optional(shape({ more: isCount, pct: isPositive })),
     grip: optional(shape({ pct: isPositive, max: isCount, healPct: optional(isPositive) })),
@@ -462,7 +499,7 @@ const PASSIVE_FIELDS = {
   // How far back, how hard the shot after it is, how many steps it opens the weak spot, and
   // for how long after it nothing hurts. `escape` is how often a blow brings it, too, and `smoke`
   // stuns everyone who stood close, and slows them for a while after that.
-  hopBack: shape({ meters: isPositive, times: isPositive, steps: isCount, safe: optional(isPositive), escape: optional(isPositive), smoke: optional(shape({ radius: isPositive, stun: statusEffect, slowSeconds: isPositive })) }),
+  hopBack: shape({ meters: isPositive, times: isPositive, steps: optional(isCount), safe: optional(isPositive), escape: optional(isPositive), smoke: optional(shape({ radius: isPositive, stun: statusEffect, slowSeconds: isPositive })) }),
   // `armorPct` is how much less every blow hurts while a weak spot is open.
   holdStill: shape({ stun: statusEffect, armorPct: isShare, breaks: optional(isFlag) }),
   trophy: shape({ pct: isPositive, below: optional(isShare), lowPct: optional(isPositive) }),
@@ -632,8 +669,28 @@ function checkSkillLevel(path, level, companions, errors) {
 const hasLevels = (part, count) => Array.isArray(part?.levels) && part.levels.length === count;
 const levelsOf = (skill) => [skill, ...skill.versions].flatMap(({ levels }) => levels);
 
+// What a skill does for the other ways to fight: as many levels and versions as at home.
+function checkElsewhere(path, { elsewhere = [] }, companions, errors) {
+  if (!Array.isArray(elsewhere)) {
+    errors.add(path, 'expected a list');
+    return false;
+  }
+  return elsewhere.every((part, index) => {
+    const where = `${path}[${index}]`;
+    if (!Array.isArray(part?.paths) || !isText(part.text) || !hasLevels(part, VERSION_LEVEL - 1) || !Array.isArray(part.versions)
+      || part.versions.length !== VERSIONS || !part.versions.every((version) => isText(version.text) && hasLevels(version, 1))) {
+      errors.add(where, `needs paths, a text, ${VERSION_LEVEL - 1} levels, and ${VERSIONS} versions with a text and one more each`);
+      return false;
+    }
+    checkNames(where, part, ['paths', 'text', 'levels', 'versions'], 'unknown field', errors);
+    for (const version of part.versions) checkNames(`${where}.versions`, version, ['text', 'levels'], 'unknown field', errors);
+    levelsOf(part).forEach((level, step) => checkSkillLevel(`${where}.levels[${step}]`, level, companions, errors));
+    return true;
+  });
+}
+
 function checkSkill(path, skill, index, companions, errors) {
-  checkNames(path, skill, ['id', 'name', 'icon', 'row', 'improves', 'onlyWith', 'text', 'levels', 'versions'], 'unknown field', errors);
+  checkNames(path, skill, ['id', 'name', 'icon', 'row', 'improves', 'onlyWith', 'elsewhere', 'text', 'levels', 'versions'], 'unknown field', errors);
   for (const field of ['name', 'icon', 'text']) if (!isText(skill[field])) errors.add(`${path}.${field}`, 'expected a non-empty string');
   if (skill.row !== Math.floor(index / ROW_SKILLS)) errors.add(`${path}.row`, `expected ${ROW_SKILLS} skills in each row, from the first one down`);
   if (!hasLevels(skill, VERSION_LEVEL - 1) || !Array.isArray(skill.versions) || skill.versions.length !== VERSIONS
@@ -655,7 +712,7 @@ function checkSkill(path, skill, index, companions, errors) {
     version.levels.forEach((level, at) => checkSkillLevel(`${where}.levels[${at}]`, level, companions, errors));
   }
   if (skill.versions[0].id === skill.versions[1].id) errors.add(`${path}.versions`, 'need different ids');
-  return true;
+  return checkElsewhere(`${path}.elsewhere`, skill, companions, errors);
 }
 
 // What a skill says at each level: every blank filled in, and never the same twice.
@@ -784,6 +841,9 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
         if (skill.improves !== undefined && ![skill.improves].flat().every((id) => earlier.includes(id))) {
           errors.add(`${path}.tree.${skill.id}.improves`, 'expected an earlier skill of the same branch');
         }
+        const others = hero.tree.filter((other) => other !== branch).map(({ name }) => name);
+        const paths = Array.isArray(skill.elsewhere) ? skill.elsewhere.flatMap((part) => part?.paths ?? []) : [];
+        if (new Set(paths).size !== paths.length || !paths.every((name) => others.includes(name))) errors.add(`${path}.tree.${skill.id}.elsewhere`, 'expected each of the other branches once at most');
         if (skill.onlyWith?.some((id) => !ids.includes(id))) errors.add(`${path}.tree.${skill.id}.onlyWith`, 'unknown skill');
         complete = checkSkill(`${path}.tree.${skill.id}`, skill, index, companions, errors) && complete;
       });
@@ -807,7 +867,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       errors.add(`${path}.tree`, 'changes a companion this hero does not have');
       continue;
     }
-    for (const skill of skills) checkWords(`${path}.tree.${skill.id}`, heroes, hero, skill, errors);
+    const abroad = skills.flatMap((skill) => hero.tree.map((leading) => skillAs(skill, leading)).filter(({ leads }) => leads));
+    for (const skill of [...skills, ...abroad]) checkWords(`${path}.tree.${skill.id}${skill.leads ? `.${skill.leads.name}` : ''}`, heroes, hero, skill, errors);
     // Each skill at each of its levels in both versions, and then as much as fits
     // together, with every branch having the last word once.
     const everything = [0, 1, 2].flatMap((first) => [0, 1].map((step) => normalizeLearned(hero, [
@@ -817,6 +878,10 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       [],
       ...skills.flatMap((skill) => skill.versions.flatMap((version) => (
         Array.from({ length: VERSION_LEVEL }, (_, index) => pathTo(hero, skill.id, index + 1, version))))),
+      // And with another branch that leads, because more points are in its first row.
+      ...abroad.flatMap((skill) => skill.versions.flatMap((version) => Array.from({ length: VERSION_LEVEL }, (_, index) => [
+        ...skill.leads.skills.filter(({ row }) => row === 0).flatMap((own) => levelsUpTo(own, VERSION_LEVEL)), ...pathTo(hero, skill.id, index + 1, version),
+      ]))),
       ...everything,
     ];
     // Animals cost points, too, but only one egg hatches in a run.
@@ -841,6 +906,8 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
       if (kit.loaned.madness) checkAbility(`${kitPath}.style.madness`, kit.loaned.madness, errors);
       if (kit.style.madness && !isCount(kit.style.madness.feasts)) errors.add(`${kitPath}.style.madness.feasts`, 'expected a whole number of Bloodfeasts');
+      for (const id of Object.keys(kit.style.comesAlong ?? {})) checkAbility(`${kitPath}.style.comesAlong.${id}`, kit.loaned[id], errors);
+      if (kit.loaned.leap) checkAbility(`${kitPath}.leap`, kit.loaned.leap, errors);
       if (kit.loaned.giantSlam) checkAbility(`${kitPath}.giantSlam`, kit.loaned.giantSlam, errors);
       if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);
       for (const [kind, companion] of Object.entries(kit.companions)) checkCompanion(`${kitPath}.companions.${kind}`, companion, errors);
