@@ -303,6 +303,9 @@ const STYLE_FIELDS = {
   rage: shape({ pct: isPositive, fullAt: isShare }),
   // The free cuts that follow a Bloodfeast now and then. Checked as an ability, with key 1.
   madness: isRecord,
+  // What a skill of another way brings after the third press of key 1, by name. Each is checked
+  // as an ability, with key 1.
+  comesAlong: isRecord,
   // How much of a Paladin's light each enemy they hit gives, and a blow takes. How many
   // seconds it stays, how much harder all of it hits, and how much worse it is without any.
   light: shape({
@@ -903,6 +906,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (kit.loaned.shred) checkAbility(`${kitPath}.shred`, kit.loaned.shred, errors);
       if (kit.loaned.madness) checkAbility(`${kitPath}.style.madness`, kit.loaned.madness, errors);
       if (kit.style.madness && !isCount(kit.style.madness.feasts)) errors.add(`${kitPath}.style.madness.feasts`, 'expected a whole number of Bloodfeasts');
+      for (const id of Object.keys(kit.style.comesAlong ?? {})) checkAbility(`${kitPath}.style.comesAlong.${id}`, kit.loaned[id], errors);
       if (kit.loaned.leap) checkAbility(`${kitPath}.leap`, kit.loaned.leap, errors);
       if (kit.loaned.giantSlam) checkAbility(`${kitPath}.giantSlam`, kit.loaned.giantSlam, errors);
       if (kit.loaned.challenge) checkAbility(`${kitPath}.primalChallenge`, kit.loaned.challenge, errors);

@@ -155,7 +155,9 @@ skills stand in `row` 0, 1, and 2, which open with 0, 4, and 10 points in the br
 it would make the first few rooms too easy. A skill with `onlyWith` sleeps while another branch leads, unless the hero
 has one of the skills it names.
 What a skill does instead while another branch leads stands in its `elsewhere`, for the `paths`
-named there, and then it is awake (`skillAs()`). In the first row no skill may sleep.
+named there, and then it is awake (`skillAs()`). In the first row no skill may sleep. A whole
+move that comes along after the third press of key 1 stands in `comesAlong` of the style, see
+`src/game/style-along.js`.
 
 `learned` is a list in the order things were learned, such as `['wildfire', 'wildfire',
 'wildfire.everything_burns']`: one entry per level, and the third says which version it is.

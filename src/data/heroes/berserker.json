@@ -538,6 +538,48 @@
         },
         {
           "id": "last_throw", "name": "Last Throw", "icon": "lastThrow", "row": 2, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Blood", "Earthshaker"],
+              "text": "Every Bloodfeast or Jump also hurls an axe with all your strength at whoever is hurt worst within {comesAlong.last.range} metres, for {comesAlong.last.damage} damage.",
+              "levels": [
+                {
+                  "style": {
+                    "comesAlong": {
+                      "last": {
+                        "name": "Last Throw", "kind": "throw", "family": "axe", "icon": "lastThrow", "color": "#ff8a3d",
+                        "damage": 20, "wardenDamage": 10, "cooldown": 0.75, "range": 9, "windup": 0.24, "recovery": 0.6,
+                        "sound": "thrown-axe", "clip": "2H_Melee_Attack_Chop"
+                      }
+                    }
+                  }
+                },
+                { "style": { "comesAlong": { "last": { "damage": 28, "wardenDamage": 14 } } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every Bloodfeast or Jump also hurls an axe with all your strength at whoever is hurt worst within {comesAlong.last.range} metres, for {comesAlong.last.damage} damage. If they have less than {comesAlong.last.execute.below%} of their health, they take {comesAlong.last.execute.pct%} more.",
+                  "levels": [
+                    {
+                      "style": {
+                        "comesAlong": { "last": { "damage": 40, "wardenDamage": 20, "execute": { "below": 0.25, "pct": 0.5 } } }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "text": "Every Bloodfeast or Jump also hurls an axe with all your strength at whoever is hurt worst within {comesAlong.last.range} metres. It goes through everyone in its way for {comesAlong.last.damage} damage.",
+                  "levels": [
+                    {
+                      "style": {
+                        "comesAlong": { "last": { "damage": 34, "wardenDamage": 17, "through": { "length": 14, "width": 2.6 } } }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
           "text": "When your axes are home, you hurl one more with all your strength, for {moves.last.damage} damage.",
           "levels": [
             {
@@ -812,6 +854,72 @@
         },
         {
           "id": "earthquake", "name": "Earthquake", "icon": "earthquake", "row": 2, "onlyWith": [],
+          "elsewhere": [
+            {
+              "paths": ["Blood"],
+              "text": "Every Bloodfeast also cracks the floor around you. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres.",
+              "levels": [
+                {
+                  "style": {
+                    "comesAlong": {
+                      "earthquake": {
+                        "name": "Earthquake", "kind": "zone", "at": "hero", "icon": "earthquake", "color": "#ff8f4a",
+                        "damage": 5, "wardenDamage": 3, "radius": 4, "seconds": 2, "every": 0.5, "cooldown": 1, "range": 9,
+                        "windup": 0.2, "recovery": 0.5, "sound": "tremor-full", "clip": "2H_Melee_Attack_Chop"
+                      }
+                    }
+                  }
+                },
+                { "style": { "comesAlong": { "earthquake": { "damage": 8, "wardenDamage": 5 } } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every Bloodfeast also cracks the floor around you. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres.",
+                  "levels": [
+                    { "style": { "comesAlong": { "earthquake": { "damage": 11, "wardenDamage": 7, "radius": 6.5 } } } }
+                  ]
+                },
+                {
+                  "text": "Every Bloodfeast also cracks the floor around you. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres. It slows everyone on it, too.",
+                  "levels": [
+                    { "style": { "comesAlong": { "earthquake": { "damage": 6, "wardenDamage": 4, "seconds": 3.5, "slowSeconds": 1 } } } }
+                  ]
+                }
+              ]
+            },
+            {
+              "paths": ["Thrower"],
+              "text": "Every Recall also cracks the floor under your enemy. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres.",
+              "levels": [
+                {
+                  "style": {
+                    "comesAlong": {
+                      "earthquake": {
+                        "name": "Earthquake", "kind": "zone", "at": "target", "icon": "earthquake", "color": "#ff8f4a",
+                        "damage": 5, "wardenDamage": 3, "radius": 3, "seconds": 2, "every": 0.5, "cooldown": 1, "range": 9,
+                        "windup": 0.2, "recovery": 0.5, "sound": "tremor-full", "clip": "2H_Melee_Attack_Chop"
+                      }
+                    }
+                  }
+                },
+                { "style": { "comesAlong": { "earthquake": { "damage": 8, "wardenDamage": 5 } } } }
+              ],
+              "versions": [
+                {
+                  "text": "Every Recall also cracks the floor under your enemy. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres.",
+                  "levels": [
+                    { "style": { "comesAlong": { "earthquake": { "damage": 11, "wardenDamage": 7, "radius": 5.5 } } } }
+                  ]
+                },
+                {
+                  "text": "Every Recall also cracks the floor under your enemy. It shakes for {comesAlong.earthquake.seconds} seconds and deals {comesAlong.earthquake.damage/s} damage a second to everyone within {comesAlong.earthquake.radius} metres. It slows everyone on it, too.",
+                  "levels": [
+                    { "style": { "comesAlong": { "earthquake": { "damage": 9, "wardenDamage": 6, "seconds": 3.5, "slowSeconds": 1 } } } }
+                  ]
+                }
+              ]
+            }
+          ],
           "text": "Your landings reach {wider%} farther.",
           "levels": [{ "style": { "wider": 0.25 } }, { "style": { "wider": 0.45 } }],
           "versions": [

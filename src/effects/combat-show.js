@@ -145,6 +145,11 @@ export function createCombatShow({
       playSfx(ability.sound);
     },
 
+    // What another skill brings after the third press. Nobody swings for it, so it is heard.
+    'comes-along'({ ability }) {
+      playSfx(ability.sound);
+    },
+
     'axe-thrown'(thrown) {
       arms.axeThrown(thrown, at());
     },

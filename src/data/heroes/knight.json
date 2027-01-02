@@ -1035,6 +1035,23 @@
         },
         {
           "id": "verdict", "name": "Verdict", "icon": "verdict", "row": 2, "onlyWith": [], "improves": "judgement",
+          "elsewhere": [
+            {
+              "paths": ["Duelist", "Bastion"],
+              "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
+              "levels": [
+                { "style": { "judgement": { "bossPct": 0.5 } } },
+                { "style": { "judgement": { "bossPct": 0.8 } } }
+              ],
+              "versions": [
+                { "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.", "levels": [{ "style": { "judgement": { "bossPct": 1.6 } } }] },
+                {
+                  "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder, and every hit leaves {judgement.bossMarks} of them on a boss.",
+                  "levels": [{ "style": { "judgement": { "bossMarks": 2 } } }]
+                }
+              ]
+            }
+          ],
           "text": "The marks of your Judgement hit bosses {judgement.bossPct%} harder.",
           "levels": [
             { "style": { "judgement": { "bossPct": 0.5 } } },

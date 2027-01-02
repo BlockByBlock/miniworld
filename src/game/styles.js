@@ -6,6 +6,7 @@
 //
 // All of it lives in state.combat as plain data, so a run can be saved in the middle.
 
+import { createAlongStyles } from './style-along.js';
 import { createAquaState, createAquaStyles } from './style-aqua.js';
 import { createBastionState, createBastionStyles } from './style-bastion.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
@@ -90,7 +91,8 @@ export function createStyles(host) {
   const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
-  const all = [berserker, knight, bastion, paladin, mage, frost, time, wildfire, beastmaster, sniper, aqua, druid];
+  const along = createAlongStyles({ ...core, use: (cast, target) => use(cast, target) });
+  const all = [berserker, knight, bastion, paladin, mage, frost, time, wildfire, beastmaster, sniper, aqua, druid, along];
 
   // A move of key 1 that lands on all of them in the same moment, see jumpAhead() in
   // style-time.js. A Rewind and a Meteor reach who they always do.
@@ -163,7 +165,7 @@ export function createStyles(host) {
   const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...frost.MOVES, ...time.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...time.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...time.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS, ...along.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -213,6 +215,7 @@ export function createStyles(host) {
       sniper.followUp(cast, target);
       aqua.followUp(cast, target);
       druid.followUp(cast, target);
+      along.followUp(cast, target);
     },
     forget,
     giveUp,

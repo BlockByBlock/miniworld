@@ -522,6 +522,8 @@ export function createHeroScreen({
   // does something else for.
   function sleepNote({ kit }, branch, skill) {
     const leading = styleBranch(kit.hero, kit.learned);
+    // A few do the same for everyone.
+    if (skill.leads && skill.text === branch.skills.find(({ id }) => id === skill.id).text) return null;
     if (skill.leads) return `This is what it does while more of your points are in ${leading.name}. In ${branch.name}, it works differently.`;
     if (!leading || leading === branch || !isAsleep(kit.hero, kit.learned, skill)) return null;
     const others = kit.hero.tree.flatMap(({ skills }) => skills).filter(({ id }) => skill.onlyWith.includes(id)).map(({ name }) => name);

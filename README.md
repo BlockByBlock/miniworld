@@ -164,7 +164,8 @@ every second row is a new ability on a key of its own, and Frost has another in 
 tree, and the panel beside it says what it does, with what the next level changes in bold.
 The first row helps whichever branch leads: some of its skills then do something else, and
 the panel says what. New keys always work, too, and so does at least one of the two
-other skills in every second row. Any other that only fits its own way to fight sleeps until
+other skills in every second row, and at least one skill in every third row, though a few of
+those need another skill first. Any other that only fits its own way to fight sleeps until
 its branch leads, and its panel says so.
 
 A whole run reaches level 30 and earns 58 points, and one more each for the three

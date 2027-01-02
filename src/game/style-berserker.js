@@ -306,7 +306,9 @@ export function createBerserkerStyles({
       emit('bounced', { slot: cast.slot, ability, path: [target, next] });
       fight.hit(cast, next, { scale: scale * ability.jumpsPct });
     }
-    lieDown(event.id, x, z);
+    // Without a Recall, nobody would pick it up again.
+    if (getKit().style.comesAlong?.[ability.id]) emit('axe-gone', { id: event.id });
+    else lieDown(event.id, x, z);
   }
 
   // Around the feet of whoever it hit, never two on the same spot.

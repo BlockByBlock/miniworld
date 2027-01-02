@@ -230,6 +230,8 @@ export function resolveKit(heroes, choice) {
   if (sheet.passives.leap) loaned.leap = { ...plain, ...sheet.passives.leap, id: 'leap' };
   // Nobody presses a key to go mad.
   if (style.madness) loaned.madness = { ...plain, ...style.madness, id: 'madness' };
+  // Nor for what comes along with the third press, see style-along.js.
+  for (const [id, move] of Object.entries(style.comesAlong ?? {})) loaned[id] = { ...plain, ...move, id };
   // A giant does nothing but slam.
   const { slams } = sheet.abilities.skill2 ?? {};
   if (slams) loaned.giantSlam = { ...plain, ...slams, id: 'giantSlam' };

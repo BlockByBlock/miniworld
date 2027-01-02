@@ -478,6 +478,9 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { roster.berserker.tree[1].skills.find(({ id }) => id === 'skull_splitter').elsewhere[0].levels[0].passives.hurl.axes = 0.5; }, /hurl/],
     [({ roster }) => { roster.berserker.tree[1].skills.find(({ id }) => id === 'strong_catch').elsewhere[0].levels[0].passives.catching.every = -1; }, /catching/],
     [({ roster }) => { roster.berserker.tree[1].skills.find(({ id }) => id === 'iron_arm').elsewhere[0].levels[0].passives.opening.damagePct = 0; }, /opening/],
+    [({ roster }) => { delete roster.berserker.tree[1].skills.find(({ id }) => id === 'last_throw').elsewhere[0].levels[0].style.comesAlong.last.family; }, /comesAlong\.last\.family.*required/],
+    [({ roster }) => { roster.berserker.tree[2].skills.find(({ id }) => id === 'earthquake').elsewhere[0].levels[0].style.comesAlong.earthquake.at = 'anywhere'; }, /comesAlong\.earthquake\.at/],
+    [({ roster }) => { roster.knight.tree[2].skills.find(({ id }) => id === 'verdict').elsewhere[0].levels[0].style.judgement.bossPct = 0; }, /judgement/],
     [({ roster }) => { delete roster.knight.tree[2].style.moves.pillar.mendPct; }, /mendPct.*required/],
     [({ roster }) => { delete roster.knight.tree[2].skills[6].levels[0].style.moves.hammer.mendPct; }, /mendPct.*required/],
     // What a Sniper keeps enemies away with.

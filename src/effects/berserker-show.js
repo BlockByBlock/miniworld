@@ -114,6 +114,23 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
       flash(at(position, 1), 0xff3020, 1.6);
     },
   };
+  const ZONES = {
+    // The floor cracks open under somebody, and keeps on shaking.
+    earthquake: {
+      begin(zone, { radius, seconds }) {
+        const spot = { x: zone.x, y: 0, z: zone.z };
+        fissure(spot, radius * 0.9, { hot: 0xffe0a0, color: 0xff6a24, life: seconds });
+        ring(spot, radius, 0xff9a4a, { life: 0.4 });
+        rocks(spot, 7, { speed: radius, lift: 4, size: 0.17, color: 0xa08a86 });
+      },
+      linger(zone, { radius }) {
+        if (Math.random() > radius / 12) return;
+        const spot = { x: zone.x + random(-0.6, 0.6) * radius, y: 0, z: zone.z + random(-0.6, 0.6) * radius };
+        rocks(spot, 1, { speed: 1.2, lift: 3.4, size: 0.13, color: 0xa08a86 });
+        smoke(at(spot, 0.1), 1, 0x9d96b4, { size: 0.9, push: 1, alpha: 0.24 });
+      },
+    },
+  };
   RELEASES.thirdAxe = RELEASES.throwAxe;
   RELEASES.madness = RELEASES.goMad;
 
@@ -276,5 +293,5 @@ export function createBerserkerShow({ sprite, volume }, strokes, { flash }) {
     },
   };
 
-  return { CHARGES, RELEASES, effects };
+  return { CHARGES, RELEASES, ZONES, effects };
 }
