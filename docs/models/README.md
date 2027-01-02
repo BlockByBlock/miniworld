@@ -27,13 +27,15 @@ key there, and gives `src/asset-order.js` the place that shows it.
 | `biome/lotus.glb` | Rogue, issue 21 | The Blade Dancer's Lotus, which draws enemies and poisons them |
 | `chars/beasts/dino_collar.glb` | Canyon, issue 28 | An iron collar with a broken chain, for the gang's dinosaurs |
 | `weapons/pickaxe.glb`, `weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
+| `chars/enemies/outlaw.glb` | Bandit / Outlaw (KayKit-style) | A bandana-masked bandit in a belted vest, wide-brim hat, shoulder cape, and crooked-guard saber (`tools/kaykit/models/build_outlaw.py`) |
 
 How they fit in:
 
 - The people have the 23 bones of the heroes, so every clip in `hero_clips.glb` plays. The
   bone giant takes its clips from `skeleton_warrior.glb`.
-- All are painted with one color chart, and `villagers/vale.glb` carries it. Load `vale`
-  with them.
+- Most of the models above are painted with one color chart, and `villagers/vale.glb` carries
+  it (load `vale` with them). `chars/enemies/outlaw.glb` carries its own KayKit-style `8×4`
+  vertical-gradient atlas so it loads standalone.
 - Each is one draw call, or two where something glows.
 - Weapons have their grip at the origin and the blade up, like the others in `weapons/`.
   What a person holds in the model is part of the body.
@@ -66,5 +68,7 @@ without one keep their clothes.
 
 See [kaykit-style.md](./kaykit-style.md) for measured proportions, shading rules, and color
 ramps across all five bundled KayKit packs, `.claude/skills/kaykit-models/SKILL.md` for the
-step-by-step workflow, and `tools/kaykit/` for the reusable Blender library, reference
-unpacker, GLB budget validator, and side-by-side comparison renderer.
+step-by-step workflow, and `tools/kaykit/` for the reusable Blender library (`kaykit_kit.py`),
+reference unpacker (`unpack-ref.mjs`), GLB packer (`pack-model.mjs`), budget validator
+(`check-model.mjs`), side-by-side comparison renderer (`compare-render.py`), and worked
+example (`models/build_outlaw.py`).

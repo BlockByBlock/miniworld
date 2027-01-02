@@ -480,10 +480,12 @@ def add_kaykit_cape(mat, parts, tags, sw_cape, sw_trim=None, y_offset=0.0, cols=
         make_obj("CapeTrim", bm_sweep(pts, [(0.028, 0.032)] * 7, segs=4, subdivs=1), sw_trim, "spine", split_deg=45.0, **kw)
 
 
-def add_kaykit_belt(mat, parts, tags, sw_belt=(0, 6), sw_buckle=(1, 4), cols=8, rows=4):
+def add_kaykit_belt(mat, parts, tags, sw_belt=(0, 6), sw_buckle=(1, 4), radius_offset=0.0, cols=8, rows=4):
     """Build KayKit's chunky beveled leather belt and rectangular frame buckle."""
     kw = dict(mat=mat, parts=parts, tags=tags, cols=cols, rows=rows)
-    make_obj("Belt", bm_lathe([(0.345, 0.625), (0.405, 0.638), (0.405, 0.755), (0.345, 0.768)], segs=16, scale_x=1.01, scale_y=0.90),
+    r_in = 0.345 + radius_offset
+    r_out = 0.405 + radius_offset
+    make_obj("Belt", bm_lathe([(r_in, 0.625), (r_out, 0.638), (r_out, 0.755), (r_in, 0.768)], segs=16, scale_x=1.01, scale_y=0.90),
              sw_belt, "hips", grad_range=(0.62, 0.77), split_deg=48.0, **kw)
     bk = bmesh.new()
     for off, dim in (
@@ -493,7 +495,7 @@ def add_kaykit_belt(mat, parts, tags, sw_belt=(0, 6), sw_buckle=(1, 4), cols=8, 
     ):
         bmesh.ops.create_cube(bk, size=1.0, matrix=Matrix.Translation(off) @ Matrix.Diagonal((*dim, 1.0)))
     bmesh.ops.bevel(bk, geom=list(bk.edges), offset=0.008, segments=1, affect='EDGES', clamp_overlap=True)
-    make_obj("BeltBuckle", bk, sw_buckle, "hips", loc=(0, -0.375, 0.698), split_deg=40.0, **kw)
+    make_obj("BeltBuckle", bk, sw_buckle, "hips", loc=(0, -0.375 - radius_offset * 0.90, 0.698), split_deg=40.0, **kw)
 
 
 # ── RIG IMPORT & EXPORT ─────────────────────────────────────────────────────

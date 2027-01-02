@@ -52,7 +52,7 @@ Five models: `skeleton_warrior.glb`, `skeleton_rogue.glb`, `skeleton_mage.glb`, 
 
 Seven KayKit weapons: `sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb`, `skeleton_staff.glb`, `skeleton_axe.glb`.
 
-- **Origin & orientation:** Grip sits at `(0, 0, 0)`, blade/head points straight up (`+Z` in Blender / `+Y` in glTF). Mounted on `handslot.r` (`handslot.l` for shields/off-hand) in `src/bodies/actor.js`.
+- **Origin & orientation:** Grip sits at `(0, 0, 0)`, blade/head points straight up (`+Z` in Blender / `+Y` in glTF), and 1H/2H blades sit **broad-side in the X–Z plane** (facing the `-Y` front camera in Blender T-pose, matching `sword_1handed.glb` and `axe_2handed.glb`). Mounted on `handslot.r` (`handslot.l` for shields/off-hand) in `src/bodies/actor.js`.
 - **Dimensions & budgets:**
   - 1H sword (`sword_1handed`): `300` tris, `H = 1.78` (`z = -0.37..+1.41`).
   - 2H axe (`axe_2handed`): `508` tris, `W = 1.24`, `H = 1.72` (`z = -0.43..+1.29`).
@@ -98,7 +98,11 @@ Eleven village buildings (`156–3,819` tris, median `1,601`), built at **miniat
 
 ## 5. Tooling in `tools/kaykit/`
 
+General-purpose tools for creating, packing, validating, and visually comparing **any** KayKit-style model (heroes, NPCs, enemies, skeletons, weapons, props, or buildings):
+
 - `node tools/kaykit/unpack-ref.mjs <model> <out.glb> [--png <out.png>]` — unpacks any bundled GLB (meshopt + KTX2 + `extras.mapFrom`) for Blender import or inspection with zero extra npm packages.
 - `tools/kaykit/kaykit_kit.py` — reusable Blender 4.x library with KayKit constants, gradient atlas generator, primitives, head/arm/boot/cape/belt builders, repo rig loader, and GLB exporter.
+- `node tools/kaykit/pack-model.mjs <in.glb> <out.glb> [--map-from /assets/models/...] [--clips-from /assets/models/...] [--compress]` — packs a Blender-exported GLB for `public/assets/models/`, linking shared palettes/clips, compacting buffers, and optionally running meshopt compression (`gltf-transform` / `GLTF_TRANSFORM_BIN`).
 - `node tools/kaykit/check-model.mjs <model.glb> [--rig hero|skeleton23|skeleton41|static] [--kind hero|skeleton|weapon|prop|building]` — verifies triangle budget, file size, draw calls, material finish, and skeleton joint match.
-- `blender --background --python tools/kaykit/compare-render.py -- --model <new.glb> --ref chars/players/mage.glb [--ref-weapon weapons/staff.glb] --out dist/kaykit-compare` — renders 1:1 front, back, and close-up comparisons against any bundled KayKit model.
+- `blender --background --python tools/kaykit/compare-render.py -- --model <new.glb> [--model-weapon <w.glb>] --ref chars/players/mage.glb [--ref-weapon weapons/staff.glb] --out dist/kaykit-compare` — auto-unpacks compressed/shared-palette GLBs and renders 1:1 front, back, and close-up comparisons against any bundled KayKit model.
+- `tools/kaykit/models/build_outlaw.py` — complete worked example generator demonstrating how to compose a new character on top of `kaykit_kit.py` (`blender --background --python tools/kaykit/models/build_outlaw.py -- --out dist/models/outlaw.glb`).

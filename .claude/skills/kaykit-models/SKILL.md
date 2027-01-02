@@ -50,9 +50,10 @@ parts, tags = [], {}
 kk.add_kaykit_head(mat, parts, tags, expression="calm")
 kk.add_kaykit_arms(mat, parts, tags, sw_sleeve=(1, 0), sw_cuff=(1, 2), sw_cuff_rim=(1, 4))
 kk.add_kaykit_boots(mat, parts, tags)
-kk.add_kaykit_belt(mat, parts, tags)
+kk.add_kaykit_belt(mat, parts, tags, radius_offset=0.0)  # bump slightly over thick vests/coats
 kk.add_kaykit_cape(mat, parts, tags, sw_cape=(1, 2), sw_trim=(1, 4))
 # Add character-specific hair, tunic, headgear, and held weapon here...
+# See tools/kaykit/models/build_outlaw.py for a complete worked example.
 
 kk.join_and_export("MyHero", parts, tags, arm, "dist/tmp/my_hero.glb", "dist/tmp/my_hero.blend")
 ```
@@ -63,7 +64,7 @@ Rules to preserve KayKit's look:
 2. **Faces:** Use `add_kaykit_head` (matte charcoal oval eyes, smooth skin-toned button nose, subtle warm-tan mouth, open forehead). Do not add anime eye sparkle dots, pink blush ovals, or thick black mouth lines.
 3. **Chunky silhouettes:** Avoid spindly thin wires or tiny spikes; keep decorative bars, trims, and weapons bold enough to read from the isometric camera.
 4. **Single material when possible:** Match KayKit's `roughness = 0.5, metallic = 0.0` gradient-atlas look (`1` draw call). Only add a second `Glow` material if a glowing core/eye is required.
-5. **Palette sharing when shipping into the repo:** If the model belongs to the shared custom palette from PR #32, map UVs to `vale.glb`'s `16×16` chart (`cols=16, rows=16`), strip the duplicate image on pack, and set `extras.mapFrom: "/assets/models/chars/villagers/vale.glb"`.
+5. **Palette sharing when shipping into the repo:** If the model belongs to the shared custom palette from PR #32, map UVs to `vale.glb`'s `16×16` chart (`cols=16, rows=16`) and pack it with `tools/kaykit/pack-model.mjs --map-from /assets/models/chars/villagers/vale.glb`. Standalone models may carry their own `8×4` KayKit-style vertical-gradient atlas if total embedded textures remain well within `PERFORMANCE_BUDGET`.
 
 ## Step 3: Run Automated Budget & Rig Checks
 
@@ -85,10 +86,13 @@ Always render a side-by-side comparison and **open every PNG to inspect it**:
 ```sh
 blender --background --python tools/kaykit/compare-render.py -- \
   --model dist/tmp/my_hero.glb \
+  [--model-weapon dist/tmp/my_weapon.glb] \
   --ref chars/players/mage.glb \
   --ref-weapon weapons/staff.glb \
   --out dist/kaykit-compare
 ```
+
+`compare-render.py` automatically unpacks compressed or `extras.mapFrom` GLBs for both `--model` and `--ref`, so you can verify both raw Blender exports and final packed files in `public/assets/models/`.
 
 Inspect all three renders (`front.png`, `back.png`, `closeup.png`):
 
@@ -102,7 +106,11 @@ Fix any defects and re-render before finishing.
 
 When adding a finished model under `public/assets/models/`:
 
-1. Compress/pack it cleanly (meshopt + quantization, and `extras.mapFrom` if sharing a palette) and re-run `node tools/kaykit/check-model.mjs` on the final file.
+1. Pack and compress it with `tools/kaykit/pack-model.mjs` (pass `--compress` when `gltf-transform` or `GLTF_TRANSFORM_BIN` is available, `--map-from` if sharing a palette, and `--clips-from` if linking clips) and re-run `node tools/kaykit/check-model.mjs` on the final file:
+   ```sh
+   node tools/kaykit/pack-model.mjs dist/tmp/my_hero.glb public/assets/models/chars/enemies/my_hero.glb --compress
+   node tools/kaykit/check-model.mjs public/assets/models/chars/enemies/my_hero.glb --rig hero --kind hero
+   ```
 2. Add matching attribution entries in `ASSET_CREDITS.md` and `THIRD_PARTY_NOTICES.md` (recording that the mesh is original and which KayKit skeleton it uses, if any).
 3. Record waiting models in `docs/models/README.md`, or wire active ones into `src/data/assets.json` and `src/asset-order.js`.
 4. Run `npm run test:changed -- tests/*.test.mjs`, `npm run lint`, and follow `.claude/skills/verify/SKILL.md` in the real browser if the game loads the model.

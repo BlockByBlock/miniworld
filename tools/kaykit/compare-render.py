@@ -26,6 +26,7 @@ def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="Path to newly built GLB")
+    ap.add_argument("--model-weapon", default=None, help="Optional standalone weapon GLB mounted on model's handslot.r")
     ap.add_argument("--ref", default="chars/players/mage.glb", help="Bundled KayKit reference GLB")
     ap.add_argument("--ref-weapon", default=None, help="Optional bundled KayKit weapon mounted on handslot.r")
     ap.add_argument("--out", default=os.path.join(REPO_ROOT, "dist", "kaykit-compare"), help="Output folder")
@@ -125,15 +126,21 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         ref_glb = os.path.join(tmp, "ref.glb")
         subprocess.run(["node", UNPACK_SCRIPT, args.ref, ref_glb], check=True)
+        model_glb = os.path.join(tmp, "model.glb")
+        subprocess.run(["node", UNPACK_SCRIPT, os.path.abspath(args.model), model_glb], check=True)
         wep_glb = None
         if args.ref_weapon:
             wep_glb = os.path.join(tmp, "ref_weapon.glb")
             subprocess.run(["node", UNPACK_SCRIPT, args.ref_weapon, wep_glb], check=True)
+        model_wep_glb = None
+        if args.model_weapon:
+            model_wep_glb = os.path.join(tmp, "model_weapon.glb")
+            subprocess.run(["node", UNPACK_SCRIPT, os.path.abspath(args.model_weapon), model_wep_glb], check=True)
 
         # 1. Front 1:1 comparison
         scene = setup_scene(1500, 900, args.samples)
         z0 = import_at(ref_glb, x=-half, rz_deg=-12, weapon_glb=wep_glb)
-        z1 = import_at(os.path.abspath(args.model), x=half, rz_deg=12)
+        z1 = import_at(model_glb, x=half, rz_deg=12, weapon_glb=model_wep_glb)
         h = max(z0[1], z1[1], 1.2)
         mid = h * 0.48
         dist = max(4.2, h * 2.35)
@@ -144,7 +151,7 @@ def main():
         # 2. Back / 3/4 comparison
         scene = setup_scene(1500, 860, max(12, args.samples - 2))
         import_at(ref_glb, x=-half, rz_deg=160, weapon_glb=wep_glb)
-        import_at(os.path.abspath(args.model), x=half, rz_deg=-160)
+        import_at(model_glb, x=half, rz_deg=-160, weapon_glb=model_wep_glb)
         set_cam(scene, (0.0, -dist, mid + h * 0.32), (0.0, 0.0, mid), lens=44)
         scene.render.filepath = os.path.join(args.out, "back.png")
         bpy.ops.render.render(write_still=True)
@@ -153,7 +160,7 @@ def main():
         scene = setup_scene(1400, 820, args.samples)
         tight = min(half, 1.05)
         import_at(ref_glb, x=-tight, rz_deg=-6, weapon_glb=wep_glb)
-        import_at(os.path.abspath(args.model), x=tight, rz_deg=6)
+        import_at(model_glb, x=tight, rz_deg=6, weapon_glb=model_wep_glb)
         focus_z = h * 0.58
         set_cam(scene, (0.0, -max(2.6, h * 1.58), focus_z + 0.30), (0.0, 0.0, focus_z), lens=50)
         scene.render.filepath = os.path.join(args.out, "closeup.png")
