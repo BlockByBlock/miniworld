@@ -133,7 +133,7 @@ export function worthUsing(ability, distance) {
 
 // Every Rewind in a jump ahead repeats what came right before it, so that is when to jump.
 // Nightshade belongs to a Cheap Shot, and a Dark End is worth it once there are shadows to spend.
-const isTooEarly = ({ abilities, chain }, slot, { comingKind, hasStunned, shadows }) => {
+export const isTooEarly = ({ abilities, chain }, slot, { comingKind, hasStunned, shadows }) => {
   const { kind } = abilities[slot];
   if (kind === 'nightshade') return !hasStunned;
   if (kind === 'darkEnd') return shadows < ENOUGH_SHADOWS;

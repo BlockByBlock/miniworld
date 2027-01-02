@@ -2,7 +2,7 @@
 // the keyboard. A test that pressed them from outside would spend most of its
 // time on messages, several for every frame. player.mjs loads this file through
 // the test server, so it shares its modules with the game it plays.
-import { createDodger, createDuelist, nextSkill, nextUltimate, stepClear, worthUsing } from '../../src/game/delve-route.js';
+import { createDodger, createDuelist, isTimeForBombs, isTooEarly, nextSkill, nextUltimate, stepClear, worthUsing } from '../../src/game/delve-route.js';
 import { resolveKit } from '../../src/game/heroes.js';
 import { PARRY_USES } from '../../src/game/style-knight.js';
 import { formOf } from '../../src/game/skill-tree.js';
@@ -95,6 +95,9 @@ export async function follow(path) {
   const { mode } = state;
   let problem = null;
   let aside = 0;
+  let snags = 0;
+  const goal = path.at(-1);
+  const canWalk = (x, z) => game.canStand(x, z, PLAYER_CLEARANCE);
   for (let budget = 200 + path.length * 6; path.length > 0; budget -= 1) {
     const [next] = path;
     if (Math.hypot(next.x - state.position.x, next.z - state.position.z) < 0.3) {
@@ -106,13 +109,22 @@ export async function follow(path) {
       break;
     }
     const before = state.position;
-    steer(before, aside > 0 ? middleOf(state.roomId) : next);
+    // Every other time to another side: right behind a crate, the middle is no way out.
+    if (aside > 0 && snags % 2 === 0) hold(KEY_COMBINATIONS[(snags / 2) % KEY_COMBINATIONS.length].keys);
+    else steer(before, aside > 0 ? middleOf(state.roomId) : next);
     await frames();
     state = game.whereabouts();
     // The plan knows no closed gates. Whoever snags on one takes a few steps back
     // into the room, as a person would. Furniture in the way still stops them.
     const isSnagged = mode === 'dungeon' && Math.hypot(state.position.x - before.x, state.position.z - before.z) < 0.01;
-    aside = isSnagged && aside <= 0 ? 4 : aside - 1;
+    if (isSnagged && aside <= 0) {
+      aside = 4;
+      snags += 1;
+    } else {
+      aside -= 1;
+      // From there the old way may lead through the same crate.
+      if (aside === 0 && snags > 1) path = findWalkPath(canWalk, state.position, goal) ?? path;
+    }
     if (state.failed) problem = 'died';
     // Whoever came home is somewhere else now.
     if (state.failed || state.finished || state.mode !== mode) break;
@@ -142,7 +154,8 @@ export async function fight(dodges) {
   };
   const { hero } = view({ onlyHere: true });
   const kitAs = (animal) => resolveKit(WORLD_DATA.heroes, { ...hero, heroId: hero.id, animal });
-  let { abilities, keys } = kitAs(null);
+  let kit = kitAs(null);
+  let { abilities, keys } = kit;
   let animal = null;
   let changedAt = -Infinity;
   for (let turns = 0; turns < 6000; turns += 1) {
@@ -182,13 +195,17 @@ export async function fight(dodges) {
       await frames(2);
       continue;
     }
+    // What a Rogue has gathered, and whether Nightshade would burst now.
+    const { bombs, shadows, cheapTimer } = state.hero.effects;
+    if (isTimeForBombs(kit, { effects: { bombs }, standing: here })) press('f');
     // The ancient animal for a crowd or somebody big, while it lasts, and else the first one,
     // so that the ancient one has more left for the next fight.
     const animals = animalsNow();
     const body = animals.find(({ isNow }) => isNow)?.body ?? null;
     if (body !== animal) {
       animal = body;
-      ({ abilities, keys } = kitAs(animal));
+      kit = kitAs(animal);
+      ({ abilities, keys } = kit);
     }
     const isWorthIt = here.filter(({ dormant }) => !dormant).length > 2 || foe.boss || foe.champion;
     const best = [...animals].reverse().find(({ body: other, isReady, isNow }) => (isNow || isReady) && (isWorthIt || !formOf(roster[hero.id], other).lasts));
@@ -205,7 +222,8 @@ export async function fight(dodges) {
     } else hold([]);
 
     const ready = (slot) => state.ready.includes(slot);
-    const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], distance);
+    const isForLater = (slot) => ['nightshade', 'darkEnd'].includes(abilities[slot].kind) && isTooEarly(kit, slot, { shadows, hasStunned: cheapTimer > 0 });
+    const reaches = (slot) => ready(slot) && worthUsing(abilities[slot], distance) && !isForLater(slot);
     const next = [
       reaches('extra') && health < (abilities.extra.kind === 'heal' ? 0.65 : 0.85) && 'extra',
       ...['ultimate', 'signature', 'skill1', 'skill2', 'skill3', 'skill4', !isParrier && 'interrupt', 'attack'].map((slot) => reaches(slot) && slot),
