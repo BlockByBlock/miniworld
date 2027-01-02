@@ -1,15 +1,16 @@
-// What all three ways of a Rogue share: getting behind somebody at once, the Cheap Shot,
+// What all three ways of a Rogue share: getting behind somebody at once, the Cheap Steal,
 // Nightshade with its poison, and the smoke that a skill makes of it. Each way has a file of
 // its own: style-dancer.js, style-shadow.js, and style-assassin.js. styles.js says which move
 // comes next, and combat.js owns the rules of a single blow. No THREE, no DOM.
 
+import { packDrafts } from './gear.js';
 import { distanceBetween, isAhead, pointAlong, turnToward } from './lines.js';
 
 // How close to somebody the hero comes out of a leap.
 export const BESIDE = 1.3;
 // A little further out, so that somebody who goes all around an enemy can be seen.
 const AROUND = 1.7;
-// Nightshade belongs to the Cheap Shot for this long.
+// Nightshade belongs to the Cheap Steal for this long.
 export const CHEAP_SECONDS = 2;
 // The third hit of each way. Many skills come with it, whichever it is.
 const THIRD_HITS = new Set(['risingSpin', 'backstab', 'savage']);
@@ -20,7 +21,7 @@ export const isThirdHit = (ability) => THIRD_HITS.has(ability?.kind);
 export const byLuck = (count, chance) => (count * count * 0.6180339887 + count * 0.4142135624) % 1 < chance;
 
 export const createRogueState = () => ({
-  // Whoever the last Cheap Shot stunned, and for how long Nightshade bursts from them.
+  // Whoever the last Cheap Steal stunned, and for how long Nightshade bursts from them.
   cheapId: null,
   cheapTimer: 0,
   // Smoke on the floor, { x, z, radius, left }.
@@ -31,7 +32,7 @@ export const createRogueState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createRogueStyles({
-  getKit, positionOf, field, emit, fight, now, heroSpot, byId, comesUp,
+  getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, comesUp,
 }) {
   const passives = () => getKit().passives;
 
@@ -72,7 +73,7 @@ export function createRogueStyles({
   // Undefined leaves the choice to combat.js.
   function choose({ kind }, near) {
     const awake = near.filter((enemy) => enemy.awake);
-    if (kind === 'cheapShot') return heaviest(awake.length > 0 ? awake : near) ?? undefined;
+    if (kind === 'cheapSteal') return heaviest(awake.length > 0 ? awake : near) ?? undefined;
     if (kind === 'nightshade' && now().cheapTimer > 0) return near.find(({ id }) => id === now().cheapId);
     // Nobody is woken up for this.
     if (kind === 'assassinate' && near.length > 0 && awake.length === 0) return null;
@@ -82,10 +83,13 @@ export function createRogueStyles({
   // --- key 2 and key 3 -------------------------------------------------------------------
 
   const MOVES = {
-    cheapShot(cast, target) {
+    cheapSteal(cast, target) {
       blinkTo(spotBeside(target, { isBehind: true }), target);
       Object.assign(now(), { cheapId: target.id, cheapTimer: CHEAP_SECONDS });
-      emit('cheap-shot', { ability: cast.ability, target });
+      emit('cheap-steal', { ability: cast.ability, target });
+      // There is nothing to take from straw.
+      const drafts = target.isPracticeDummy ? 0 : packDrafts(getState(), cast.ability.drafts);
+      if (drafts > 0) emit('draft-stolen', { target, drafts });
       fight.hit(cast, target);
     },
     nightshade(cast, target) {

@@ -307,7 +307,7 @@ const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'leap', 'madness', 'axeStorm', 'boulder',
   'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow',
   'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
-  'cheapShot', 'nightshade', 'risingSpin', 'backstab', 'savage', 'bladeWaltz', 'shadowRealm', 'darkEnd', 'assassinate',
+  'cheapSteal', 'nightshade', 'risingSpin', 'backstab', 'savage', 'bladeWaltz', 'shadowRealm', 'darkEnd', 'assassinate',
 ]);
 
 export function needsTarget(ability) {

@@ -896,7 +896,9 @@ test('the Bell Keeper and those the bell wakes fall to any hero, and are worth t
         while (core.interact().kind === 'loot');
       }
       const { gear, drafts } = core.describe().player;
-      assert.deepEqual([gear.weapon.itemId, gear.armour, gear.relic, drafts], ['rustedBlade', null, null, 5]);
+      // A Rogue has stolen some on top of these.
+      assert.deepEqual([gear.weapon.itemId, gear.armour, gear.relic, drafts - player.drafts], ['rustedBlade', null, null, 5]);
+      if (heroId !== 'rogue') assert.equal(player.drafts, 0);
       for (const { id } of tree[0].skills.slice(0, 3)) assert.equal(core.learnSkill(id).ok, true, id);
       assert.equal(core.describe().hero.pointsLeft, 0);
 

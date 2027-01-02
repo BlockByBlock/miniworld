@@ -21,9 +21,9 @@ export function createRogueEvents({
     circled({ from, to, target }) {
       show.circled(spot(from), spot(to), target.root.position);
     },
-    'cheap-shot'({ target }) {
+    'cheap-steal'({ target }) {
       show.struckFromBehind(target.root.position, yawTo(target.root.position), target.height);
-      over(target, 'CHEAP SHOT!', '#ffe08a');
+      over(target, 'CHEAP STEAL!', '#ffe08a');
       shake(0.14, 1.1);
     },
     nightshade({ center, isBurst, radius }) {

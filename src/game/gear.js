@@ -139,12 +139,19 @@ export function pullOf(drop, carrier, items) {
   return 0;
 }
 
+// Packs as many drafts as still fit, and returns how many did.
+export function packDrafts(carrier, count) {
+  const packed = Math.min(count, MOST_DRAFTS - carrier.drafts);
+  carrier.drafts += packed;
+  return packed;
+}
+
 // Picks something up. Returns the relic that has to make room for it, or null. What
 // is no better than the new one in any way is no use to anybody, so it is just gone.
 export function takeUp(carrier, { itemId, value }, items) {
   const { kind } = items[itemId];
   if (kind === 'draft') {
-    carrier.drafts += 1;
+    packDrafts(carrier, 1);
     return null;
   }
   const before = carrier.gear[kind];

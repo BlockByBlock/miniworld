@@ -109,7 +109,7 @@ export function createRogueShow({ sprite, volume }, strokes, { flash }) {
       flare(ahead(hero, yaw, 0.8, CHEST), 3.4, SHADE, { tile: TILE.burst, life: 0.3 });
       sigil(hero, 1.8, SIGIL.void, SHADE, { appear: 0.08, life: 0.6, spin: 5, core: 0xffffff });
     },
-    cheapShot({ hero }) {
+    cheapSteal({ hero }) {
       puff(hero, SMOKE, 3);
       ring(hero, 1, 0xfff0d0, { life: 0.24 });
       sigil(hero, 0.9, SIGIL.hush, 0xffe08a, { appear: 0.06, life: 0.3, core: 0xffffff, alpha: 0.6 });

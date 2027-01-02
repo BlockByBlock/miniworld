@@ -208,6 +208,7 @@ export function createDancerStyles({
     waltz.next += cast.ability.every;
     waltz.left -= 1;
     fight.hit(cast, target);
+    fight.healHero(getState().playerMaxHp * cast.ability.healPct, cast.ability.name);
     if (now().waltz?.left <= 0) endWaltz();
   }
 

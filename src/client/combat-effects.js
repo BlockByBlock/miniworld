@@ -27,7 +27,7 @@ import {
 } from './building.js';
 import { isEnemyAccessible, livingEnemiesInRoom, moveActorWithinMap } from './targeting.js';
 import { updateActionUi, updateHealthUi, updateProgressUi, updateTargetUi } from './hud.js';
-import { gearBonuses } from './gear.js';
+import { gearBonuses, showGear } from './gear.js';
 import { createLootVisual, spawnFind, spawnLootDrop } from './loot.js';
 import { livingIn } from './places.js';
 import { spawnBurst, spawnSpellProjectile, spinHero, startHop } from './ability-visuals.js';
@@ -332,6 +332,12 @@ const COMBAT_EFFECTS = {
       if (!guide.willSay('point')) queueToast(enemy.wave > 1 ? 'Another skill point. Press K to use it.' : 'Your first skill point. Press K and learn a skill with it.', 5200);
       syncHeroPresentation();
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
+  },
+
+  'draft-stolen'({ target, drafts }) {
+    spawnCombatText(target.root.position, `+${drafts} DRAFT`, ITEM_DEFS.healingDraft.color, target.height + 1.3);
+    showGear();
+    playSfx('pickup');
   },
 
   'draft-drunk'({ swift }) {

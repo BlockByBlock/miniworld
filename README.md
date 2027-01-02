@@ -82,7 +82,7 @@ one instead:
 | Key | Knight | Mage | Berserker | Beastmaster | Rogue |
 | --- | --- | --- | --- | --- | --- |
 | `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots | A chain of moves |
-| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot | Cheap Shot |
+| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot | Cheap Steal |
 | `F` | What a good parry is used for (a Duelist) | | | | Bombs go off (an Assassin) |
 | `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack | Nightshade |
 | `4` | | Heal | Bloodthirst | | |

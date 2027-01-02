@@ -13,14 +13,15 @@
       "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.7, "sound": "dagger"
     },
     "interrupt": {
-      "name": "Cheap Shot", "kind": "cheapShot", "icon": "cheapShot", "color": "#f2c65a",
-      "description": "Be behind the strongest enemy at once, or behind whoever casts a spell. Deal {damage} damage, stun them for {stun.seconds} seconds, interrupt their cast, and break their shield. Press key 3 right after it.",
-      "damage": 14, "wardenDamage": 11, "interrupts": true, "stun": { "seconds": 2, "warden": 1 }, "cooldown": 8,
-      "range": 12, "windup": 0.14, "recovery": 0.45, "clip": "Punch_A", "clipSpeed": 1.8, "sound": "cheap-shot"
+      "name": "Cheap Steal", "kind": "cheapSteal", "icon": "cheapSteal", "color": "#f2c65a",
+      "description": "Be behind the strongest enemy at once, or behind whoever casts a spell. Deal {damage} damage, steal a healing draft, stun them for {stun.seconds} seconds, interrupt their cast, and break their shield. Press key 3 right after it.",
+      "damage": 14, "wardenDamage": 11, "drafts": 1, "interrupts": true, "stun": { "seconds": 2, "warden": 1 },
+      "cooldown": 6, "range": 12, "windup": 0.14, "recovery": 0.45, "clip": "Punch_A", "clipSpeed": 1.8,
+      "sound": "cheap-steal"
     },
     "signature": {
       "name": "Nightshade", "kind": "nightshade", "icon": "nightshade", "color": "#9fe05a",
-      "description": "A fan of poisoned knives: {damage} damage, and {poison.damage} more over {poison.seconds} seconds. A mist stays there that poisons whoever is in it. Right after a Cheap Shot it bursts from the stunned enemy instead, and hits everyone within {burst.radius} metres for {burst.damage}.",
+      "description": "A fan of poisoned knives: {damage} damage, and {poison.damage} more over {poison.seconds} seconds. A mist stays there that poisons whoever is in it. Right after a Cheap Steal it bursts from the stunned enemy instead, and hits everyone within {burst.radius} metres for {burst.damage}.",
       "damage": 16, "wardenDamage": 12, "poison": { "damage": 24, "seconds": 6 }, "arcDegrees": 110, "radius": 3,
       "mist": {
         "damage": 3, "wardenDamage": 2, "radius": 3, "seconds": 4, "every": 1, "poison": { "damage": 24, "seconds": 6 }
@@ -271,14 +272,14 @@
         },
         {
           "id": "blade_waltz", "name": "Blade Waltz", "icon": "bladeWaltz", "row": 1,
-          "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile. Ready again after {skill1.cooldown} seconds.",
+          "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill1": {
                   "name": "Blade Waltz", "short": "Waltz", "kind": "bladeWaltz", "icon": "bladeWaltz", "color": "#ffb35c",
-                  "damage": 20, "wardenDamage": 15, "count": 6, "every": 0.26, "lunge": 10, "cooldown": 14, "range": 8,
-                  "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.8,
+                  "damage": 20, "wardenDamage": 15, "count": 6, "every": 0.26, "healPct": 0.06, "lunge": 10, "cooldown": 14,
+                  "range": 8, "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.8,
                   "sound": "waltz"
                 }
               }
@@ -288,12 +289,12 @@
           "versions": [
             {
               "id": "long_waltz", "name": "Three More Turns",
-              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile.",
+              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile.",
               "levels": [{ "abilities": { "skill1": { "count": 9, "damage": 28, "wardenDamage": 22 } } }]
             },
             {
               "id": "last_turn", "name": "Last Turn",
-              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile. It ends in one huge spin that hits everyone within {skill1.finale.radius} metres for {skill1.finale.damage}.",
+              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile. It ends in one huge spin that hits everyone within {skill1.finale.radius} metres for {skill1.finale.damage}.",
               "levels": [
                 {
                   "abilities": {
@@ -601,15 +602,15 @@
         },
         {
           "id": "shadow_realm", "name": "Shadow Realm", "icon": "shadowRealm", "row": 1,
-          "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+          "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill2": {
                   "name": "Shadow Realm", "short": "Realm", "kind": "shadowRealm", "icon": "shadowRealm", "color": "#9b6bff",
-                  "damage": 30, "wardenDamage": 24, "most": 10, "each": { "pct": 0.05, "armorPct": 0.03, "healPct": 0.04 },
-                  "cooldown": 10, "range": 9, "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4,
-                  "sound": "shadow-realm"
+                  "damage": 30, "wardenDamage": 24, "most": 10,
+                  "each": { "pct": 0.05, "armorPct": 0.03, "healPct": 0.2, "seconds": 6 }, "cooldown": 10, "range": 9,
+                  "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "shadow-realm"
                 }
               }
             },
@@ -618,13 +619,13 @@
           "versions": [
             {
               "id": "deep_realm", "name": "Bottomless",
-              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
               "levels": [{ "abilities": { "skill2": { "most": 14, "cooldown": 7.5, "damage": 46, "wardenDamage": 37 } } }]
             },
             {
               "id": "second_life", "name": "Second Life",
-              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill2": { "each": { "healPct": 0.08 }, "damage": 46, "wardenDamage": 37 } } }]
+              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill2": { "each": { "healPct": 0.28 }, "damage": 46, "wardenDamage": 37 } } }]
             }
           ]
         },

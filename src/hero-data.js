@@ -61,6 +61,8 @@ const ABILITY_FIELDS = {
   arcDegrees: isPositive,
   rush: isFlag,
   interrupts: isFlag,
+  // How many healing drafts the hero takes from whoever it hits.
+  drafts: isCount,
   breaksShields: isFlag,
   // How much of what a boss has marked on the floor gets past a parry.
   bossSpellPct: isShare,
@@ -203,9 +205,9 @@ const ABILITY_FIELDS = {
   cloud: zonePart({ radius: isPositive, poison: optional(wound()) }),
   // How long somebody hangs in the air.
   lifts: statusEffect,
-  // What each shadow on the counter does for the hero, how much harder each makes the blow that
-  // spends them, and how many of them stay.
-  each: shape({ pct: isPositive, armorPct: isShare, healPct: isShare }),
+  // What each shadow on the counter does for the hero, and within how many seconds it heals, how
+  // much harder each makes the blow that spends them, and how many of them stay.
+  each: shape({ pct: isPositive, armorPct: isShare, healPct: isShare, seconds: isPositive }),
   perShadow: blow({}),
   keeps: isCount,
   // An ultimate all around one enemy, where nobody can hurt the hero, until the last blow is
@@ -264,7 +266,7 @@ const KIND_NEEDS = {
   sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
   stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width'],
-  cheapShot: ['damage', 'wardenDamage', 'stun', 'interrupts'],
+  cheapSteal: ['damage', 'wardenDamage', 'drafts', 'stun', 'interrupts'],
   nightshade: ['damage', 'wardenDamage', 'arcDegrees', 'poison', 'mist', 'burst', 'cloud'],
   risingSpin: ['damage', 'wardenDamage', 'radius', 'lifts'],
   backstab: ['damage', 'wardenDamage'],

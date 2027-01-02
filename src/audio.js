@@ -654,7 +654,7 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.05, gain: 0.03, frequency: 2800 } },
     { tone: { frequency: 520, endFrequency: 260, duration: 0.06, gain: 0.014, type: 'triangle' } },
   ],
-  'cheap-shot': [
+  'cheap-steal': [
     { noise: { duration: 0.07, gain: 0.045, frequency: 900 } },
     { tone: { frequency: 300, endFrequency: 90, duration: 0.14, gain: 0.036, type: 'triangle' } },
   ],

@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
+import { MOST_DRAFTS } from '../src/game/gear.js';
 import {
   arena, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
@@ -35,7 +36,7 @@ const onPath = (first, ...others) => ({ heroId: 'rogue', learned: [first, ...oth
 
 // --- what all of them share -------------------------------------------------------------
 
-test('Cheap Shot gets behind whoever is biggest, stuns them, and breaks a cast', () => {
+test('Cheap Steal gets behind whoever is biggest, takes a draft, stuns them, and breaks a cast', () => {
   const [near, big] = [tank(0, 2, { maxHp: 1e5, hp: 1e5 }), tank(0, 8, { boss: true, tough: true })];
   const fight = arena(plain, [near, big]);
   const { interrupt } = fight.kit.abilities;
@@ -45,6 +46,16 @@ test('Cheap Shot gets behind whoever is biggest, stuns them, and breaks a cast',
   assert.ok(Math.cos(fight.hero.turn) < -0.99, 'and looking at them');
   assert.deepEqual([lost(big), lost(near)], [interrupt.wardenDamage, 0]);
   about(big.stunTimer, interrupt.stun.warden);
+  assert.equal(fight.state.drafts, interrupt.drafts, 'and a draft is gone');
+  fight.state.drafts = MOST_DRAFTS;
+  fight.state.actionCooldowns.interrupt = 0;
+  assert.equal(fight.use('interrupt', big), 'used');
+  assert.equal(fight.state.drafts, MOST_DRAFTS, 'no more than the bag holds');
+  assert.equal(fight.count('draft-stolen'), 1);
+  const straw = tank(0, 2, { isPracticeDummy: true });
+  const yard = arena(plain, [straw]);
+  assert.equal(yard.use('interrupt', straw), 'used');
+  assert.equal(yard.state.drafts, 0, 'nothing to take from straw');
 
   // Whoever casts comes first.
   const caster = tank(3, 5, { pendingEnemyAttack: { interruptible: true, remaining: 1 } });
@@ -188,10 +199,12 @@ test('Blade Waltz: from one to the next, and nothing can hurt the hero', () => {
   assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 10);
   const king = tank(0, 3, { boss: true });
   const duel = arena(having('blade_waltz'), [king]);
+  duel.state.playerHp = 10;
   duel.use('skill1', king);
   duel.pass(3);
   const waltz = duel.kit.abilities.skill1;
   about(lost(king), waltz.wardenDamage * waltz.count);
+  assert.equal(duel.state.playerHp, 10 + Math.round(duel.state.playerMaxHp * waltz.healPct) * waltz.count, 'every cut heals');
 });
 
 test('Crescendo: more crescents, the more there are to cut', () => {
@@ -317,9 +330,23 @@ test('Shadow Realm takes in everyone the hero stole, and each makes them stronge
   assert.equal(fight.use('skill2', target), 'used');
   assert.equal(fight.state.combat.shadows, 2);
   const { each } = fight.kit.abilities.skill2;
-  assert.equal(fight.state.playerHp, 50 + Math.round(fight.state.playerMaxHp * each.healPct * 2));
+  assert.equal(fight.state.playerHp, 50, 'not all at once');
   fight.state.combat.step = 0;
   about(press(fight, target) / first, 1 + 2 * each.pct);
+  const whole = fight.state.playerMaxHp * each.healPct;
+  fight.pass(each.seconds);
+  // It comes in whole points, so the last one may still be on its way.
+  const isHealedTo = (wanted) => assert.ok(Math.abs(fight.state.playerHp - wanted) <= 1, `${fight.state.playerHp} instead of ${wanted}`);
+  isHealedTo(50 + whole * 2);
+  // A second one comes on top of what is left of the first.
+  fight.state.playerHp = 10;
+  for (let cast = 0; cast < 2; cast += 1) {
+    fight.state.actionCooldowns.skill2 = 0;
+    assert.equal(fight.use('skill2', target), 'used');
+  }
+  fight.pass(each.seconds + 1);
+  const taken = fight.events.filter(({ type }) => type === 'shadow-realm').slice(1).reduce((sum, { from }) => sum + 1 + from.length, 0);
+  isHealedTo(Math.min(fight.state.playerMaxHp, 10 + whole * taken));
 });
 
 test('Dark End spends every shadow at once, and works without any', () => {
