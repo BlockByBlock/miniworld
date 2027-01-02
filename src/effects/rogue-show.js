@@ -5,7 +5,7 @@ import {
 } from './spell-strokes.js';
 
 // What the moves of a Rogue look like, keyed like the other effects by an ability's `icon`:
-// the silk and flowers of a Blade Dancer, the shadows, and the red lines of a Master Assassin.
+// the silk and flowers of a Blade Dancer, the shadows, and the red lines of an Assassin.
 
 const SUNSET = 0xff8f5c;
 const SILK = 0xffc46b;
@@ -336,7 +336,7 @@ export function createRogueShow({ sprite, volume }, strokes, { flash }) {
       underfoot(1, SIGIL.void, SHADE, { appear: 0.2, life: 0.9, spin: 2, core: PALE_SHADE, alpha: 0.6 });
     },
 
-    // --- Master Assassin ---------------------------------------------------------------
+    // --- Assassin ---------------------------------------------------------------
 
     // One of the stabs of a Savage Blow, or what they all leave behind.
     savaged(position, yaw, isLast) {

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// The bombs of a Master Assassin on the floor: one instanced mesh that is built once. The
+// The bombs of an Assassin on the floor: one instanced mesh that is built once. The
 // rules go on counting when there are more than it shows. Nothing here affects a fight.
 
 const MOST_BOMBS = 200;

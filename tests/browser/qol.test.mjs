@@ -489,9 +489,9 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
   ]);
 });
 
-test('a Master Assassin sets off their bombs with F or a click, and hears when there are none', { timeout: 90_000 }, async () => {
+test('an Assassin sets off their bombs with F or a click, and hears when there are none', { timeout: 90_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
-    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=rogue&branch=Master%20Assassin`);
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=rogue&branch=Assassin`);
     await game.frames(2);
     const counter = page.locator('[data-counter="bombs"]');
     const bombs = async () => Number(await counter.locator('strong').textContent());

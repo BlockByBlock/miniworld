@@ -1,10 +1,11 @@
-// The Master Assassin: critical stabs, bombs on the floor, and whatever makes them worse for
+// The Assassin: critical stabs, bombs on the floor, and whatever makes them worse for
 // the one enemy it is about.
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 
+import { normalizeLearned } from '../src/game/skill-tree.js';
 import {
-  arena, foe, lost, upTo,
+  arena, foe, heroes, lost, upTo,
 } from './support/arena.mjs';
 
 // Damage is always a whole number.
@@ -67,6 +68,28 @@ test('Assassinate strikes from behind, always critical, and the hero is back whe
   assert.deepEqual([fight.hero.x, fight.hero.z, fight.state.combat.bombs.length], [0, 0, 1]);
   const asleep = arena(having('assassinate'), [tank(0, 9, { awake: false })]);
   assert.equal(asleep.combat.pickTarget('skill4'), null, 'nobody is woken up for it');
+});
+
+test('Assassinate is what heals an Assassin, and nobody else, and Savage Blow does not', () => {
+  const target = tank(0, 3);
+  const fight = arena(having('assassinate'), [target]);
+  const { playerMaxHp } = fight.state;
+  fight.state.playerHp = 10;
+  assert.equal(fight.use('skill4', target), 'used');
+  assert.equal(fight.state.playerHp, 10 + Math.round(playerMaxHp * fight.kit.abilities.skill4.healPct));
+  fight.pass(1);
+  const before = fight.state.playerHp;
+  assert.ok(savage(fight, target) > 0);
+  assert.equal(fight.state.playerHp, before);
+
+  // The others know it too, but heal with their third hit already.
+  for (const branch of heroes.roster.rogue.tree.slice(0, 2)) {
+    const first = upTo('rogue', branch.skills[2].id, 3).learned;
+    const learned = normalizeLearned(heroes.roster.rogue, [...first, ...upTo('rogue', branch.skills[1].id, 3).learned, ...having('assassinate').learned]);
+    const { kit } = arena({ heroId: 'rogue', learned }, []);
+    assert.equal(kit.style.name, branch.name);
+    assert.ok(kit.abilities.skill4 && kit.abilities.skill4.healPct === undefined && kit.style.mends > 0);
+  }
 });
 
 test('Dagger Mastery: the next stab is likelier after every dull one, and on other ways every hit with key 1', () => {

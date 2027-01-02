@@ -133,7 +133,7 @@
               ]
             },
             {
-              "paths": ["Master Assassin"],
+              "paths": ["Assassin"],
               "text": "A Savage Blow slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres.",
               "levels": [
                 { "passives": { "throwDown": { "damage": 13, "wardenDamage": 9, "radius": 2.6 } } },
@@ -201,7 +201,7 @@
               ]
             },
             {
-              "paths": ["Master Assassin"],
+              "paths": ["Assassin"],
               "text": "After every Savage Blow, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
               "levels": [
                 { "passives": { "lightFeet": { "blows": 1, "hastePct": 0.05 } } },
@@ -498,7 +498,7 @@
               ]
             },
             {
-              "paths": ["Master Assassin"],
+              "paths": ["Assassin"],
               "text": "Whoever you hit with a Savage Blow is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
               "levels": [
                 { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } } },
@@ -582,7 +582,7 @@
               ]
             },
             {
-              "paths": ["Master Assassin"],
+              "paths": ["Assassin"],
               "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Savage Blow hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
               "levels": [
                 { "passives": { "vanish": { "share": 0.25, "within": 2, "seconds": 2, "times": 3, "wait": 15 } } },
@@ -736,11 +736,11 @@
       ]
     },
     {
-      "name": "Master Assassin", "challenge": "expert",
+      "name": "Assassin", "challenge": "expert",
       "style": {
-        "name": "Master Assassin",
-        "text": "Stab, stab, Savage Blow. A stab does {moves.cut1.damage} damage. A Savage Blow is {moves.savage.count} stabs at once into one enemy, for {moves.savage.damage} each, or {moves.savage.wardenDamage} against a boss. {stabs.chance%} of them are critical: they do {stabs.times} times the damage and drop a bomb. F sets off every bomb in the room, and they only hurt whoever stands close. Each Savage Blow heals you by {mends%} of your health.",
-        "mends": 0.075, "stabs": { "chance": 0.1, "times": 2 },
+        "name": "Assassin",
+        "text": "Stab, stab, Savage Blow. A stab does {moves.cut1.damage} damage. A Savage Blow is {moves.savage.count} stabs at once into one enemy, for {moves.savage.damage} each, or {moves.savage.wardenDamage} against a boss. {stabs.chance%} of them are critical: they do {stabs.times} times the damage and drop a bomb. F sets off every bomb in the room, and they only hurt whoever stands close.",
+        "stabs": { "chance": 0.1, "times": 2 },
         "moves": {
           "cut1": {
             "at": 1, "name": "Stab", "kind": "melee", "cooldown": 0.4, "range": 3.6, "windup": 0.13, "recovery": 0.38,
@@ -846,8 +846,8 @@
           ]
         },
         {
-          "id": "assassinate", "name": "Assassinate", "icon": "assassinate", "row": 1,
-          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+          "id": "assassinate", "name": "Assassinate", "icon": "assassinate", "row": 1, "onlyWith": [],
+          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
@@ -855,7 +855,7 @@
                   "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
                   "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
                   "cooldown": 4, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
-                  "clipSpeed": 2, "sound": "assassinate"
+                  "clipSpeed": 2, "sound": "assassinate", "healPct": 0.15
                 }
               }
             },
@@ -864,13 +864,44 @@
           "versions": [
             {
               "id": "no_rest", "name": "No Rest",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37 } } }]
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "levels": [
+                { "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37, "healPct": 0.09 } } }
+              ]
             },
             {
               "id": "one_is_enough", "name": "One Is Enough",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
               "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
+            }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Blade Dancer", "Shadow"],
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "levels": [
+                {
+                  "abilities": {
+                    "skill4": {
+                      "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
+                      "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
+                      "cooldown": 4, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
+                      "clipSpeed": 2, "sound": "assassinate"
+                    }
+                  }
+                },
+                { "abilities": { "skill4": { "damage": 33, "wardenDamage": 35 } } }
+              ],
+              "versions": [
+                {
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+                  "levels": [{ "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37 } } }]
+                },
+                {
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+                  "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
+                }
+              ]
             }
           ]
         },

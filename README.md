@@ -83,7 +83,7 @@ one instead:
 | --- | --- | --- | --- | --- | --- |
 | `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots | A chain of moves |
 | `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot | Cheap Shot |
-| `F` | What a good parry is used for (a Duelist) | | | | Bombs go off (a Master Assassin) |
+| `F` | What a good parry is used for (a Duelist) | | | | Bombs go off (an Assassin) |
 | `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack | Nightshade |
 | `4` | | Heal | Bloodthirst | | |
 | learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha | Blade Waltz |
@@ -158,7 +158,7 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, quick shots can slow, steady hands shove enemies back, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
 | Rogue | Blade Dancer | Cut, cut, Rising Spin | You dance from enemy to enemy through a crowd. The spin leaps into the middle of them, and a Lotus, a twin dancer, and blows that miss keep you alive there. |
 | Rogue | Shadow | Cut, cut, Backstab | The Backstab always comes from behind. Shadows that you steal fight for you, and those you take in are counted on the right of the screen, up to ten. Each makes you stronger, and Dark End throws all of them at one enemy. |
-| Rogue | Master Assassin | Stab, stab, Savage Blow | Six stabs at once into one enemy. Critical hits drop bombs, and `F` or a click on their counter sets off every bomb in the room. Assassinate strikes from behind and is back before anybody has seen it. Made for bosses. Expert. |
+| Rogue | Assassin | Stab, stab, Savage Blow | Six stabs at once into one enemy. Critical hits drop bombs, and `F` or a click on their counter sets off every bomb in the room. Assassinate strikes from behind, heals, and is back before anybody has seen it. Made for bosses. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in

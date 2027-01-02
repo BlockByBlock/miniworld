@@ -169,10 +169,12 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           if (step % 18 === 7 && target) for (const companion of state.companions) combat.hurt(companion, 1, { attacker: target });
           if (step === 50) {
             combat.setOffBombs();
-            // As many shadows as anybody can have, and then a blow that kills.
-            state.combat.shadows = 10;
           }
-          if (step === 52 && heroId === 'rogue') combat.hurt('hero', 1e4, { attacker: target });
+          // As many shadows as anybody can have, and a blow that kills. Some of them miss.
+          if (step >= 52 && step < 60 && heroId === 'rogue') {
+            state.combat.shadows = 10;
+            combat.hurt('hero', 1e4, { attacker: target });
+          }
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;

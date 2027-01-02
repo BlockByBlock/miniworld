@@ -1,5 +1,5 @@
 // The shader of two things that are hardly ever up: the dome of ice around a Mage and the black
-// stage of a Master Assassin. They share one, because every shader costs time at the start.
+// stage of an Assassin. They share one, because every shader costs time at the start.
 import * as THREE from 'three';
 
 const VERT = /* glsl */`

@@ -1,4 +1,4 @@
-// The Rogue: what all three ways share, the Blade Dancer, and the Shadow. The Master Assassin
+// The Rogue: what all three ways share, the Blade Dancer, and the Shadow. The Assassin
 // has tests/assassin.test.mjs.
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
@@ -399,6 +399,6 @@ test('shadows are gone with the fight', () => {
 test('what one way knows is worth something on the others', () => {
   for (const entry of ['throw_down', 'terror', 'vanish']) {
     const fight = arena(onPath('dagger_booster', 'dagger_booster', entry), []);
-    assert.equal(fight.kit.style.name, 'Master Assassin');
+    assert.equal(fight.kit.style.name, 'Assassin');
   }
 });

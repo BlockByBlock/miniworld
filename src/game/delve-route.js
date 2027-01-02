@@ -140,7 +140,7 @@ const isTooEarly = ({ abilities, chain }, slot, { comingKind, hasStunned, shadow
   return kind === 'tomorrow' && comingKind !== 'rewind' && chain.some((move) => move.kind === 'rewind');
 };
 
-// Whether a Master Assassin would set off the bombs now: as soon as they are enough for
+// Whether an Assassin would set off the bombs now: as soon as they are enough for
 // somebody, or else once there are a few, and with a Chain Reaction a few more.
 export function isTimeForBombs({ passives: { bomb, chainReaction } }, { effects: { bombs }, standing }) {
   if (bombs.length === 0) return false;

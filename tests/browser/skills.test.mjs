@@ -11,6 +11,9 @@ import { openGame } from './player.mjs';
 // The skills that put a new ability on the bar.
 const NEW_SLOTS = ['skill1', 'skill2', 'skill3', 'skill4'];
 
+// Whether its key does nothing while another way to fight leads.
+const sleepsElsewhere = ({ onlyWith, elsewhere }) => Boolean(onlyWith && !elsewhere);
+
 // What this hero learns here, and every key that is new with it. A Druid learns animals
 // instead, and each of those has keys 1 and 2 to itself.
 function lessonsOf(hero) {
@@ -21,10 +24,10 @@ function lessonsOf(hero) {
   // A key that sleeps in any other way to fight needs its branch to lead: it comes first, and
   // goes all the way down. A branch may also have two new keys.
   const taught = hero.tree.map(({ skills }) => ({ skills, keys: skills.filter((skill) => NEW_SLOTS.includes(newSlotOf(skill))) }))
-    .sort((first, second) => (second.keys[0].onlyWith ? 1 : 0) - (first.keys[0].onlyWith ? 1 : 0));
+    .sort((first, second) => Number(sleepsElsewhere(second.keys[0])) - Number(sleepsElsewhere(first.keys[0])));
   return {
     entries: taught.flatMap(({ skills, keys }) => {
-      const path = pathTo(hero, (keys[0].onlyWith ? skills : keys).at(-1).id);
+      const path = pathTo(hero, (sleepsElsewhere(keys[0]) ? skills : keys).at(-1).id);
       return [...path, ...keys.map(({ id }) => id).filter((id) => !path.includes(id))];
     }),
     uses: taught.flatMap(({ keys }) => keys).map((skill) => ({ slot: newSlotOf(skill) })),

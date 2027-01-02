@@ -1,4 +1,4 @@
-"""Build the Master Assassin's bomb: a vial of red powder that lies on the floor, many at once.
+"""Build the Assassin's bomb: a vial of red powder that lies on the floor, many at once.
 
 It matches the vials on the belt of shared/heroes/rogue_master_assassin.glb. One mesh and one
 material without a transform, so the game can draw all of them as one InstancedMesh.

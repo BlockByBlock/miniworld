@@ -717,7 +717,7 @@ export function createGameCore({
     return combat.pickUse(use) ? { ok: true, picked: state.combat.picked } : { ok: false, reason: 'not-learned' };
   }
 
-  // Every bomb a Master Assassin has dropped in this room goes off.
+  // Every bomb an Assassin has dropped in this room goes off.
   function setOffBombs() {
     if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
     const reason = combat.setOffBombs();

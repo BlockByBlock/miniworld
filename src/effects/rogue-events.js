@@ -157,7 +157,7 @@ export function createRogueEvents({
       playSfx('vanish');
     },
 
-    // --- Master Assassin ---
+    // --- Assassin ---
 
     'savage-blow'() {
       shake(0.1, 0.9);
