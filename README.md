@@ -9,8 +9,8 @@ coast road leads on to Saltgrave Shore and to the last hero who went below. By t
 the two come home, the dead are in the village, and they want something returned. A run
 takes about half an hour.
 
-- **Five heroes** play the same run differently: the Knight, Mage, Berserker,
-  Beastmaster, and Druid each have their own model, weapon, abilities, vitality, and skill tree.
+- **Six heroes** play the same run differently: the Knight, Mage, Berserker,
+  Beastmaster, Druid, and Rogue each have their own model, weapon, abilities, vitality, and skill tree.
 - **Every skill has a few levels,** and at the third it becomes one of two different things
   for the rest of the run. Nobody can afford them all, so two runs with the same hero differ.
 - **One ultimate per run** ends a fight on its own: the sky falls, time stops, or a pack of
@@ -79,18 +79,18 @@ action-bar slot, and the hero goes for the closest enemy, walking up to it first
 when needed. Hold `1` or `Space` to keep attacking. Click an enemy to go for that
 one instead:
 
-| Key | Knight | Mage | Berserker | Beastmaster |
-| --- | --- | --- | --- | --- |
-| `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots |
-| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot |
-| `F` | What a good parry is used for (a Duelist) | | | |
-| `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack |
-| `4` | | Heal | Bloodthirst | |
-| learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha |
-| learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray |
-| learned | Sanctuary | Tomorrow | Boulder | Giant Crossbow |
-| learned | | Chain Frost | | |
-| `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot |
+| Key | Knight | Mage | Berserker | Beastmaster | Rogue |
+| --- | --- | --- | --- | --- | --- |
+| `1` attack | A chain of moves | A chain of moves | A chain of moves | A chain of shots | A chain of moves |
+| `2` interrupt | Shield Bash (a Duelist: Parry) | Frostbolt | Skullcrack | Silencing Shot | Cheap Shot |
+| `F` | What a good parry is used for (a Duelist) | | | | Bombs go off (a Master Assassin) |
+| `3` earned | Whirlwind Cleave | Gravity Well | Blood Frenzy | Call the Pack | Nightshade |
+| `4` | | Heal | Bloodthirst | | |
+| learned | Perfect Moment | Dragon's Breath | Go Mad | The Alpha | Blade Waltz |
+| learned | Iron Giant | Blizzard | Axe Frenzy | Storm Ray | Shadow Realm |
+| learned | Sanctuary | Tomorrow | Boulder | Giant Crossbow | Dark End |
+| learned | | Chain Frost | | | Assassinate |
+| `R` one of three | Storm of Swords, Hammer from Heaven, Avenging Angel | The Sky Falls, Endless Winter, Time Stop | Blood Moon, The Giant's Axe, World Breaker | The Wild Hunt, Jaws of the Storm, The Perfect Shot | Curtain Call, The Abyss, Asura Strike |
 
 A Duelist parries with `2`, picks with `F`, and strikes with `1`. After a good parry, the next
 press of `1` within 8 seconds is whichever of these three is lit above the skill bar. `F` moves
@@ -101,12 +101,12 @@ on to the next, or click on one:
   anything, `1` goes on with the chain, and the Spell Breaker waits.
 - Shield Slam, a rush that stuns for longer and breaks a shield, but no spell.
 
-Learned skills go on the next free keys, in the order you learn them: from `4` on for the Knight
-and the Beastmaster, and from `5` on for the others.
+Learned skills go on the next free keys, in the order you learn them: from `4` on for the Knight,
+the Beastmaster, and the Rogue, and from `5` on for the others.
 
 The hero is locked once a run starts. Key `3` is earned by clearing the first
-guarded room. The Berserker has the most vitality (180), then the Knight (135), and the
-Beastmaster (108) and the Mage (90) have to keep their distance. Every run starts fresh.
+guarded room. The Berserker has the most vitality (180), then the Knight (135) and the Rogue
+(130), and the Beastmaster (108) and the Mage (90) have to keep their distance. Every run starts fresh.
 
 The Druid (130) starts on two feet, with thorns, roots, and healing. Two of the three branches
 have animals to turn into:
@@ -156,6 +156,9 @@ with an animal. Every press is the next move of a chain, which the dots on the k
 | Beastmaster | Pack Leader | Shot, shot, howl | The howl makes your animals wild: for a moment they bite twice as fast. Easy. |
 | Beastmaster | Aqua Master | Shot, shot, Shark Bite | An electric shark at your side instead of the wolf, and a ray and a dolphin that come and go. Every attack leaves a Charge, and the Storm Ray spends them. You have to stay close. |
 | Beastmaster | Sniper | Quick shots, then one big bolt | Every quick shot at the same enemy opens its weak spot a step. After five, a big bolt goes right into it. Shooting at somebody else closes it, and a blow closes one step. A twin of straw and a sturdy wolf can draw the blows, quick shots can slow, steady hands shove enemies back, and with Hop Back they leap out of a crowd and leave a smoke bomb in it. Made for bosses, not for a crowd. Expert. |
+| Rogue | Blade Dancer | Cut, cut, Rising Spin | You dance from enemy to enemy through a crowd. The spin leaps into the middle of them, and a Lotus, a twin dancer, and blows that miss keep you alive there. |
+| Rogue | Shadow | Cut, cut, Backstab | The Backstab always comes from behind. Shadows that you steal fight for you, and those you take in are counted on the right of the screen, up to ten. Each makes you stronger, and Dark End throws all of them at one enemy. |
+| Rogue | Master Assassin | Stab, stab, Savage Blow | Six stabs at once into one enemy. Critical hits drop bombs, and `F` or a click on their counter sets off every bomb in the room. Assassinate strikes from behind and is back before anybody has seen it. Made for bosses. Expert. |
 
 Skills add moves to the chain, up to six, or make it stronger. They stand in three rows of
 three, and the second and third row open with 4 and 10 points in the branch. One skill in

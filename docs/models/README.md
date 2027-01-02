@@ -20,17 +20,10 @@ key there, and gives `src/asset-order.js` the place that shows it.
 | `shared/heroes/dragon_knight_gold.glb` | Dark and Dragon Knight, issue 22 | Before a path leads |
 | `shared/heroes/dark_knight.glb` | Dark and Dragon Knight, issue 22 | When the dark path leads: an iron skull with horns, and souls burning in a cage of ribs |
 | `shared/heroes/dragon_knight.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads: the head of a dragon for a helmet, wings, a tail, and claws that burn. The claws are its hands, so it holds no weapon |
-| `shared/heroes/rogue_shadow.glb` | Rogue, issue 21 | When Shadow leads: a hood, purple eyes, and a cape that turns to smoke |
-| `shared/heroes/rogue_blade_dancer.glb` | Rogue, issue 21 | When the Blade Dancer leads: silk in the colors of a sunset, a lotus, and bare feet |
-| `shared/heroes/rogue_master_assassin.glb` | Rogue's third path, issue 21 | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
-| `shared/weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
-| `shared/weapons/shadow_dagger.glb`, `shared/weapons/dancer_blade.glb` | Rogue, issue 21 | For Shadow and for the Blade Dancer, one for each hand |
-| `shared/weapons/assassin_bomb.glb` | Rogue, issue 21 | The Master Assassin's bomb. Lies on the floor, many at once, so draw all of them as one `InstancedMesh`. Unlike the other weapons it has its origin in the middle of its underside (`tools/kaykit/models/build_assassin_bomb.py`) |
 | `shared/weapons/soul_scythe.glb` | Dark and Dragon Knight, issue 22 | For `dark_knight.glb`. Taller than the knight |
 | `shared/weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
 | `shared/weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
 | `shared/props/job_board.glb` | Jobs, issue 27 | For the square. An easy, a fair, and a dangerous job, with a green, a gold, and a red seal |
-| `shared/props/lotus.glb` | Rogue, issue 21 | The Blade Dancer's Lotus, which draws enemies and poisons them |
 | `shared/beasts/dino_collar.glb` | Canyon, issue 28 | An iron collar with a broken chain, for the gang's dinosaurs |
 | `shared/weapons/pickaxe.glb`, `shared/weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
 | `creatures/raiders/outlaw.glb` | Bandit / Outlaw (KayKit-style) | A bandana-masked bandit in a belted vest, wide-brim hat, shoulder cape, and crooked-guard saber (`tools/kaykit/models/build_outlaw.py`) |
@@ -64,14 +57,15 @@ three, `knight_duelist.glb`, `knight_bastion.glb`, and `knight_paladin.glb`. So 
 Berserker: `berserker_blood.glb`, `berserker_thrower.glb`, and `berserker_earthshaker.glb`,
 the Mage: `mage_fire.glb`, `mage_frost.glb`, and `mage_time.glb`, the Beastmaster:
 `beastmaster_pack_leader.glb`, `beastmaster_aqua_master.glb`, and `beastmaster_sniper.glb`,
-and the Druid: `druid_nature.glb`, `druid_predator.glb`, and `druid_guardian.glb`. A branch
+the Druid: `druid_nature.glb`, `druid_predator.glb`, and `druid_guardian.glb`, and the Rogue:
+`rogue_blade_dancer.glb`, `rogue_shadow.glb`, and `rogue_master_assassin.glb`. A branch
 without one leaves the hero in their own clothes.
 
 - `height` keeps the person as tall as before, so a helmet, a halo, or a bare head changes it.
   It is the height of the new model times 1.85 / 2.543 for a Knight, 2.0 / 2.398 for a
-  Berserker, 1.95 / 2.655 for a Mage, 1.9 / 2.275 for a Beastmaster, and 2.15 / 2.7545 for
-  a Druid, the scales of `knight.glb`, `barbarian.glb`, `mage.glb`, `ranger.glb`, and
-  `druid.glb`.
+  Berserker, 1.95 / 2.655 for a Mage, 1.9 / 2.275 for a Beastmaster, 2.15 / 2.7545 for
+  a Druid, and 1.9 / 2.1804 for a Rogue, the scales of `knight.glb`, `barbarian.glb`,
+  `mage.glb`, `ranger.glb`, `druid.glb`, and `rogue.glb`.
 - A weapon without `stow` stays in the hand between fights.
 - `upright` is for a tall shield. The moves of the heroes turn a shield on its side, and this
   one stays on its feet.
