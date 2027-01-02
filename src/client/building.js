@@ -38,6 +38,8 @@ import { assets } from '../models.js';
 import { PERFORMANCE_BUDGET } from '../optimization-contracts.js';
 import { createOverrun } from '../scenery/overrun.js';
 import { showDeeds } from '../ui/run-panels.js';
+import { createRogueProps } from '../effects/rogue-props.js';
+import { createAsuraStage } from '../effects/asura-stage.js';
 import { createSeaProps, SEA_MODELS } from '../effects/sea-props.js';
 import { createSeaMaterial, createShore } from '../scenery/shore.js';
 import { createSnowDome } from '../effects/snow-dome.js';
@@ -182,6 +184,8 @@ export let huntProps = null;
 export let seaProps = null;
 export let ultimateProps = null;
 export let ultimateShow = null;
+export let rogueProps = null;
+export let asuraStage = null;
 export let combatShow = null;
 export let projectilePool = null;
 export let hitFlash = null;
@@ -502,6 +506,20 @@ export const guide = createGuide({
   },
 });
 
+// A bomb stands out a little in the dark, because where it lies matters.
+function bombModel() {
+  let shape;
+  let material;
+  const { scene } = assets.get('assassinBomb');
+  scene.updateMatrixWorld(true);
+  scene.traverse((part) => {
+    if (!part.isMesh) return;
+    shape = part.geometry.clone().applyMatrix4(part.matrixWorld);
+    material = finishes.crypt.glowing(part.material, 0xa82a10);
+  });
+  return { shape, material };
+}
+
 // Ravenrest, the heroes, and everything they can show in front of the practice
 // target. Enough to start playing.
 export function buildVillage() {
@@ -540,9 +558,11 @@ export function buildVillage() {
   berserkerProps = createBerserkerProps({
     parent: combatFxRoot, modelOf: (key) => assets.get(key).scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
+  rogueProps = createRogueProps({ parent: combatFxRoot, ...bombModel() });
   ultimateProps = createUltimateProps(noiseTexture);
+  asuraStage = createAsuraStage(spellTextures.asura);
   ultimateShow = createUltimateShow({
-    fx: spellFx, props: ultimateProps, wolves: ghostPack, sea: seaProps, show: spellShow,
+    fx: spellFx, props: ultimateProps, wolves: ghostPack, sea: seaProps, show: spellShow, stage: asuraStage,
     flash: flashRoom, shake: addCameraFeedback, playSfx, isReducedMotion: () => settings.reducedMotion,
   });
   combatShow = createCombatShow({
@@ -553,6 +573,7 @@ export function buildVillage() {
     dome: snowDome,
     hunt: huntProps,
     sea: seaProps,
+    bombs: rogueProps,
     text: spawnCombatText,
     playSfx,
     shake: addCameraFeedback,
@@ -561,7 +582,7 @@ export function buildVillage() {
     grown: () => state.companions.filter((companion) => isActive(companion) && combat.isAlpha(companion)),
     spotOf: positionOf,
   });
-  combatFxRoot.add(spellFx.group, bladeTrail.mesh, ghostPack.group, ultimateProps.group);
+  combatFxRoot.add(spellFx.group, bladeTrail.mesh, ghostPack.group, ultimateProps.group, asuraStage.mesh);
   dungeonScene.add(combatFxRoot);
   hitFlash = createHitFlashController();
   hostileReticle = createHostileReticle(dungeonScene);

@@ -19,6 +19,7 @@ import { isTargetableDummy, isTargetableEnemy, selectedTarget } from './targetin
 import { combat } from './combat-effects.js';
 import { aimFor } from './actions.js';
 import { updateParryPicks } from './parry-picks.js';
+import { updateCounters } from './counters.js';
 
 // What the human has left, also while they are an animal.
 export const humanHp = () => (state.combat.animal ? Math.max(1, Math.round(combat.vitalityOf(null) * kit.humanMaxHp)) : state.playerHp);
@@ -58,6 +59,7 @@ export function updateHealthUi() {
     ['giant', 'Iron Giant', 'is-light'],
     ['dome', 'Snow Queen', 'is-frozen'],
     ['snared', 'Webbed', 'is-danger'],
+    ['vanished', 'Vanished', 'is-light'],
   ];
   const counted = [
     ['ALPHA', kit.passives.alphaWolf ? Math.min(kit.passives.alphaWolf.most, effect.crowd) : 0],
@@ -70,6 +72,7 @@ export function updateHealthUi() {
     ['HARDER BITES', kit.passives.neverEnough ? effect.wildKills : 0],
     ['STEADY', kit.passives.steady ? effect.steady : 0],
     ['HEAVY', effect.weight],
+    ['NEXT BLOW MISSES', kit.passives.lightFeet ? effect.feet : 0],
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);
@@ -84,6 +87,7 @@ export function updateHealthUi() {
   }
   setHtml(playerStatus, chips.join(''));
   showPower(isRunUnderWay(state) ? powerMeter(kit, effect) : null);
+  updateCounters();
 }
 
 export function updateProgressUi() {
@@ -101,6 +105,8 @@ const STATUS_CHIPS = [
   ['angryTimer', 'ANGRY', 'is-danger'],
   ['burnTimer', 'BURN', 'is-burning'],
   ['bleedTimer', 'BLEED', 'is-danger'],
+  ['poisonTimer', 'POISON', 'is-poison'],
+  ['fearTimer', 'TERRIFIED', 'is-light'],
 ];
 
 // What the hero has left on an enemy.

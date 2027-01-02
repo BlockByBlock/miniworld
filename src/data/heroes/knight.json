@@ -350,22 +350,22 @@
           ]
         },
         {
-          "id": "encore", "name": "Encore", "icon": "encore", "row": 2, "onlyWith": ["perfect_moment"],
-          "text": "When a perfect blow kills, your next move is another perfect blow, it hits {encore.harderPct%} harder, and the kill heals {encore.healPct%} of your health.",
+          "id": "bravo", "name": "Bravo", "icon": "bravo", "row": 2, "onlyWith": ["perfect_moment"],
+          "text": "When a perfect blow kills, your next move is another perfect blow, it hits {bravo.harderPct%} harder, and the kill heals {bravo.healPct%} of your health.",
           "levels": [
-            { "passives": { "encore": { "harderPct": 0.26, "healPct": 0.02 } } },
-            { "passives": { "encore": { "harderPct": 0.52, "healPct": 0.03 } } }
+            { "passives": { "bravo": { "harderPct": 0.26, "healPct": 0.02 } } },
+            { "passives": { "bravo": { "harderPct": 0.52, "healPct": 0.03 } } }
           ],
           "versions": [
             {
               "id": "standing_ovation", "name": "Standing Ovation",
-              "text": "When a perfect blow kills, your next move is another perfect blow. Each one in a row hits {encore.harderPct%} harder than the last, and every kill heals {encore.healPct%} of your health.",
-              "levels": [{ "passives": { "encore": { "grows": true } } }]
+              "text": "When a perfect blow kills, your next move is another perfect blow. Each one in a row hits {bravo.harderPct%} harder than the last, and every kill heals {bravo.healPct%} of your health.",
+              "levels": [{ "passives": { "bravo": { "grows": true } } }]
             },
             {
               "id": "take_a_bow", "name": "Take a Bow",
-              "text": "When a perfect blow kills, your next move is another perfect blow. It hits {encore.harderPct%} harder, and the kill heals {encore.healPct%} of your health.",
-              "levels": [{ "passives": { "encore": { "harderPct": 0.9, "healPct": 0.05 } } }]
+              "text": "When a perfect blow kills, your next move is another perfect blow. It hits {bravo.harderPct%} harder, and the kill heals {bravo.healPct%} of your health.",
+              "levels": [{ "passives": { "bravo": { "harderPct": 0.9, "healPct": 0.05 } } }]
             }
           ]
         },

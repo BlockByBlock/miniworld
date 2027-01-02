@@ -28,7 +28,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 185);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 194);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -66,8 +66,8 @@ test('exposes the runtime content contracts', () => {
   assert.deepEqual(itemsOf('armour'), ['burialShroud', 'barkhideVest', 'drownedMail', 'tyrantPlate', 'captainsCoat']);
   assert.equal(itemsOf('relic').length, 15);
   assert.deepEqual(Object.keys(WORLD_DATA.difficulties), ['standard', 'heroic']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid']);
-  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf', 'oldTree']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.roster), ['knight', 'mage', 'berserker', 'beastmaster', 'druid', 'rogue']);
+  assert.deepEqual(Object.keys(WORLD_DATA.heroes.companions), ['wolf', 'secondWolf', 'thirdWolf', 'bull', 'stag', 'soldier', 'strawTwin', 'pastSelf', 'oldTree', 'lotusFlower', 'dancingTwin', 'shade', 'clone']);
   const bosses = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss && !champion).map(([id]) => id);
   assert.deepEqual(bosses, ['tyrant', 'gulper', 'warden', 'drake', 'motherGall', 'fathom', 'captain', 'risenWarden']);
   const homes = Object.entries(WORLD_DATA.encounters)
@@ -312,14 +312,11 @@ test('the models that wait for their chapter fit the bones, the colors, and the 
     'creatures/monsters': ['strong_demon'],
     'creatures/undead': ['bone_giant'],
     'shared/villagers': ['harbor_trader', 'lost_traveler'],
-    'shared/heroes': [
-      'necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dark_knight', 'dragon_knight',
-      'rogue_shadow', 'rogue_blade_dancer', 'rogue_master_assassin',
-    ],
+    'shared/heroes': ['necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dark_knight', 'dragon_knight'],
   };
   const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/${folder}/${name}.glb`));
-  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe', 'assassin_bomb'].map((name) => `/assets/models/shared/weapons/${name}.glb`);
-  things.push('/assets/models/shared/props/job_board.glb', '/assets/models/shared/props/lotus.glb', '/assets/models/shared/beasts/dino_collar.glb');
+  const things = ['scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'soul_scythe'].map((name) => `/assets/models/shared/weapons/${name}.glb`);
+  things.push('/assets/models/shared/props/job_board.glb', '/assets/models/shared/beasts/dino_collar.glb');
   for (const url of [...people, ...things]) {
     const header = headerOf(url);
     if (people.includes(url)) assert.deepEqual(bonesOf(header), bones, `${url} has other bones`);
@@ -611,6 +608,7 @@ test('rejects heroes that would break or quietly do nothing in a fight', () => {
     [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.wait = 1; }, /snowQueen: has to go before the next one comes/],
     [({ roster }) => { frostSkill(roster, 'snow_queen').levels[0].passives.snowQueen.chance = 0.99; }, /snowQueen: has to be likeliest when nearly dead/],
     [({ companions }) => { companions.soldier.behind = 2; }, /soldier\.behind/],
+    [({ companions }) => { companions.shade.leaves = 'feathers'; }, /shade\.leaves/],
     [({ companions }) => { companions.strawTwin.role = 'striker'; }, /strawTwin.speed: is required/],
     [({ companions }) => { delete companions.strawTwin.taunts; }, /strawTwin.taunts: is required/],
     [({ companions }) => { delete companions.pastSelf.taunts; }, /pastSelf.taunts: is required/],

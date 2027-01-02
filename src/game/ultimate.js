@@ -55,7 +55,7 @@ export const secondsOf = (ability) => endOf(ability, timelineOf(ability));
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, damageEnemy,
 //        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady,
-//        growGreat, shrinkBack, bonusAgainst }
+//        growGreat, shrinkBack, bonusAgainst, fillShadows, stepUp, stepBack }
 export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   const now = () => getState().combat.ultimate;
   function abilityNow() {
@@ -123,6 +123,15 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     now().middle = { x: middle.x + dx * share, z: middle.z + dz * share };
   }
 
+  const SIZES = { foe: 0, tough: 1, boss: 2 };
+  // Whoever is hardest to bring down: the one that all but the last blow of some are for.
+  function strongest() {
+    return fight.living().reduce((best, enemy) => {
+      const more = best ? SIZES[sizeOf(enemy)] - SIZES[sizeOf(best)] || enemy.maxHp - best.maxHp : 1;
+      return more > 0 ? enemy : best;
+    }, null);
+  }
+
   // A rehearsal costs nothing and hits nobody.
   function start(turn, { isRehearsal = false } = {}) {
     const { combat } = getState();
@@ -133,15 +142,21 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     };
     const ability = abilityNow();
     if (!isRehearsal) fight.growGreat();
+    const main = ability.duel && !isRehearsal ? strongest() : null;
+    if (main) {
+      combat.ultimate.mainId = main.id;
+      fight.stepUp(main);
+    }
     emit('ultimate', {
-      ability, x, z, turn, seconds: secondsOf(ability), isRehearsal, middle: ability.drag ? combat.ultimate.middle : null,
+      ability, x, z, turn, seconds: secondsOf(ability), isRehearsal, middle: ability.drag ? combat.ultimate.middle : null, main,
     });
   }
 
   // Everyone in the room, or only those in front of the hero.
   function caught(part) {
-    const { turn, x, z } = now();
-    const { front } = abilityNow();
+    const { turn, x, z, mainId } = now();
+    const { duel, front } = abilityNow();
+    if (duel && part === 'blow') return fight.living().filter(({ id }) => id === mainId);
     if (!front || part === 'again') return fight.living();
     return fight.living().filter((enemy) => {
       const point = positionOf(enemy);
@@ -156,7 +171,9 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     if (now().isRehearsal) return;
     if (ability.healPct) fight.healEveryone(ability.healPct, ability.name);
     let lost = 0;
-    for (const enemy of enemies) lost += strike(enemy, ability, pct, { tick: part === 'blow' && (ability.count ?? 1) > 1 });
+    // Whoever it was not for until now gets all of it at once.
+    const shareFor = ({ id }) => (ability.duel && id !== now()?.mainId ? 1 : pct);
+    for (const enemy of enemies) lost += strike(enemy, ability, shareFor(enemy), { tick: part === 'blow' && (ability.count ?? 1) > 1 });
     if (ability.lifestealPct) fight.healEveryone((lost * ability.lifestealPct) / getState().playerMaxHp, ability.name);
   }
 
@@ -259,10 +276,15 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
     if (now() && time >= endOf(ability, blows)) end();
   }
 
-  function end() {
+  function end({ isLeaving = false } = {}) {
     if (!now()) return;
     fight.shrinkBack();
+    const { mainId, x, z } = now();
+    const isFilling = abilityNow()?.fills && !now().isRehearsal && fight.living().length > 0;
     getState().combat.ultimate = null;
+    if (isFilling) fight.fillShadows();
+    // Back to where it began.
+    if (mainId !== undefined && !isLeaving) fight.stepBack({ x, z });
     for (const enemy of fight.living()) enemy.held = 0;
     emit('ultimate-over', {});
   }

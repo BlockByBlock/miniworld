@@ -1,21 +1,25 @@
 // How a hero fights with key 1 once a branch has given them a style: a chain of
 // different moves, one after the other. What each hero's moves do, and what they leave
-// behind, is in a file for each hero, such as style-mage.js. A Knight and a
-// Beastmaster have more than one. combat.js owns the rules
+// behind, is in a file for each hero, such as style-mage.js. Some have more than
+// one. combat.js owns the rules
 // of a single blow. No THREE, no DOM.
 //
 // All of it lives in state.combat as plain data, so a run can be saved in the middle.
 
 import { createAlongStyles } from './style-along.js';
 import { createAquaState, createAquaStyles } from './style-aqua.js';
+import { createAssassinState, createAssassinStyles } from './style-assassin.js';
 import { createBastionState, createBastionStyles } from './style-bastion.js';
 import { createBeastmasterState, createBeastmasterStyles } from './style-beastmaster.js';
 import { createBerserkerState, createBerserkerStyles } from './style-berserker.js';
+import { createDancerState, createDancerStyles } from './style-dancer.js';
 import { createDruidState, createDruidStyles } from './style-druid.js';
 import { createFrostState, createFrostStyles } from './style-frost.js';
 import { createKnightState, createKnightStyles } from './style-knight.js';
 import { createMageState, createMageStyles } from './style-mage.js';
 import { createPaladinState, createPaladinStyles } from './style-paladin.js';
+import { createRogueState, createRogueStyles } from './style-rogue.js';
+import { createShadowState, createShadowStyles } from './style-shadow.js';
 import { createSniperState, createSniperStyles } from './style-sniper.js';
 import { createTimeState, createTimeStyles } from './style-time.js';
 import { createWildfireState, createWildfireStyles } from './style-wildfire.js';
@@ -48,6 +52,10 @@ export function createStyleState() {
     ...createSniperState(),
     ...createAquaState(),
     ...createDruidState(),
+    ...createRogueState(),
+    ...createDancerState(),
+    ...createShadowState(),
+    ...createAssassinState(),
   };
 }
 
@@ -91,8 +99,18 @@ export function createStyles(host) {
   const sniper = createSniperStyles(core);
   const aqua = createAquaStyles(core);
   const druid = createDruidStyles(core);
+  const rogue = createRogueStyles(core);
+  // What a Rogue knows comes with the third hit, whichever way it is theirs.
+  function afterThird(cast, target) {
+    for (const way of [dancer, shadow, assassin]) way.follow(cast, target);
+    fight.trickle(getState().playerMaxHp * (getKit().style.mends ?? 0), cast.ability.name);
+  }
+  const ofRogue = { ...core, ...rogue, afterThird };
+  const dancer = createDancerStyles(ofRogue);
+  const shadow = createShadowStyles(ofRogue);
+  const assassin = createAssassinStyles(ofRogue);
   const along = createAlongStyles({ ...core, use: (cast, target) => use(cast, target) });
-  const all = [berserker, knight, bastion, paladin, mage, frost, time, wildfire, beastmaster, sniper, aqua, druid, along];
+  const all = [berserker, knight, bastion, paladin, mage, frost, time, wildfire, beastmaster, sniper, aqua, druid, rogue, dancer, shadow, assassin, along];
 
   // A move of key 1 that lands on all of them in the same moment, see jumpAhead() in
   // style-time.js. A Rewind and a Meteor reach who they always do.
@@ -158,14 +176,14 @@ export function createStyles(host) {
     combat.tempoTimer = faster.seconds;
   }
   const hastePct = () => now().tempo * (getKit().passives.faster?.pct ?? 0) + (getKit().style.hastePct ?? 0)
-    + time.hastePct() + sniper.hastePct() + druid.hastePct();
+    + time.hastePct() + sniper.hastePct() + druid.hastePct() + dancer.hastePct() + assassin.hastePct();
 
   // --- together ----------------------------------------------------------------------
 
-  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...frost.MOVES, ...time.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES };
+  const MOVES = { ...berserker.MOVES, ...knight.MOVES, ...bastion.MOVES, ...paladin.MOVES, ...mage.MOVES, ...frost.MOVES, ...time.MOVES, ...beastmaster.MOVES, ...sniper.MOVES, ...aqua.MOVES, ...druid.MOVES, ...rogue.MOVES, ...dancer.MOVES, ...shadow.MOVES, ...assassin.MOVES };
   const isMove = ({ kind }) => Object.hasOwn(MOVES, kind);
   const use = (cast, target) => MOVES[cast.ability.kind](cast, target);
-  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...time.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS, ...along.EVENTS };
+  const EVENTS = { ...berserker.EVENTS, ...bastion.EVENTS, ...paladin.EVENTS, ...mage.EVENTS, ...frost.EVENTS, ...time.EVENTS, ...beastmaster.EVENTS, ...sniper.EVENTS, ...aqua.EVENTS, ...dancer.EVENTS, ...assassin.EVENTS, ...along.EVENTS };
   const handles = (type) => Object.hasOwn(EVENTS, type);
   const happen = (cast, event) => EVENTS[event.type](cast, event);
 
@@ -195,7 +213,18 @@ export function createStyles(host) {
     ...sniper,
     ...aqua,
     bit: druid.bit,
-    bonusAgainst: druid.bonusAgainst,
+    bonusAgainst: (enemy, slot) => druid.bonusAgainst(enemy, slot) + assassin.bonusAgainst(enemy, slot),
+    // Who a Rogue goes for.
+    choose: rogue.choose,
+    blinkTo: rogue.blinkTo,
+    spotBeside: rogue.spotBeside,
+    companionFell: shadow.companionFell,
+    companionGone: dancer.companionGone,
+    companionStruck: dancer.companionStruck,
+    fillShadows: shadow.fillShadows,
+    isGone: shadow.isGone,
+    moreOn: (enemy) => frost.moreOn(enemy) + shadow.moreOn(enemy),
+    setOffBombs: assassin.setOffBombs,
     // Whoever is hit pays for it.
     answer(attacker, info) {
       frost.answer(attacker);
@@ -215,6 +244,7 @@ export function createStyles(host) {
       sniper.followUp(cast, target);
       aqua.followUp(cast, target);
       druid.followUp(cast, target);
+      dancer.followUp(cast);
       along.followUp(cast, target);
     },
     forget,
@@ -222,7 +252,7 @@ export function createStyles(host) {
     handles,
     happen,
     hastePct,
-    isBusy: () => berserker.isBusy() || mage.isBusy() || time.isAhead() || druid.isBusy(),
+    isBusy: () => berserker.isBusy() || mage.isBusy() || time.isAhead() || druid.isBusy() || dancer.isBusy(),
     hurtBy(amount, info) {
       frost.hurtBy(amount);
       time.hurtBy(amount, info);
@@ -231,6 +261,7 @@ export function createStyles(host) {
       paladin.hurtBy();
       druid.hurtBy(info);
       sniper.hurtBy(info);
+      shadow.hurtBy(amount, info);
     },
     isAhead: time.isAhead,
     isMove,
@@ -242,7 +273,7 @@ export function createStyles(host) {
     stopRunning: druid.stopRunning,
     promiseCrit: druid.promiseCrit,
     // How many times as hard the next hit with key 1 is.
-    takeCrit: druid.takeCrit,
+    takeCrit: (target, ability) => druid.takeCrit(target) * shadow.takeAmbush(ability),
     bonusFor: (ability) => berserker.bonusFor(ability) + bastion.bonusFor(ability) + paladin.bonusFor(ability),
     // How fast time passes for an enemy.
     paceOf: (enemy) => time.paceOf(enemy) * frost.paceOf(enemy) * bastion.paceOf(enemy),
@@ -265,28 +296,33 @@ export function createStyles(host) {
       now().blows += 1;
       // What meets a raised sword is parried, and never simply misses.
       if (knight.isSwordUp()) return knight.meetBlow(info) || aqua.meetBlow(info);
-      return paladin.meetBlow(info) || knight.missesDazzled(info) || knight.meetBlow(info) || aqua.meetBlow(info) || berserker.meetBlow(info);
+      return paladin.meetBlow(info) || knight.missesDazzled(info) || knight.meetBlow(info) || aqua.meetBlow(info) || berserker.meetBlow(info)
+        || shadow.meetBlow(info) || rogue.meetBlow(info) || assassin.meetBlow(info) || dancer.meetBlow(info);
     },
     // How much of a blow gets past what the hero holds in front of them.
-    pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword(),
-    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || time.isAhead(),
+    pastCrest: (info) => druid.pastCrest(info) * bastion.behindShield(info) * knight.pastSword() * dancer.pastFeint(info),
+    isSafe: () => berserker.isSafe() || knight.isSafe() || bastion.isSafe() || time.isAhead() || dancer.isSafe() || assassin.isSafe(),
     // Only what the hero struck down feeds them, and any kill keeps the animals wild.
     killed({ source, ability }, victim) {
       if (source !== 'companion') berserker.killed(victim, { ability });
       beastmaster.killed();
       sniper.killed(victim);
       druid.killed(victim);
+      shadow.killed(victim);
     },
     landed: sniper.landed,
     moveTaken,
     nextMove,
-    power: () => berserker.power() + knight.power() + paladin.power() + time.power() + aqua.power() + druid.power(),
+    power: () => berserker.power() + knight.power() + paladin.power() + time.power() + aqua.power() + druid.power() + dancer.power() + shadow.power(),
     quicken,
     reachOf: (ability) => berserker.reachOf(ability) + sniper.reachOf(ability),
-    restPaceOf: druid.restPaceOf,
+    restPaceOf: (enemy) => druid.restPaceOf(enemy) * shadow.restPaceOf(enemy),
     rest() {
       berserker.rest();
       time.rest();
+      dancer.rest();
+      shadow.rest();
+      assassin.rest();
     },
     fastest: druid.fastest,
     setOut,
@@ -296,9 +332,10 @@ export function createStyles(host) {
       frost.struck(enemy, lost, info);
       paladin.struck(enemy, lost, info);
       bastion.struck(enemy, lost, info);
+      shadow.struck(enemy, lost, info);
     },
     tick,
-    timesFor: (ability, enemy) => sniper.timesFor(ability, enemy) * knight.timesFor(ability),
+    timesFor: (ability, enemy) => sniper.timesFor(ability, enemy) * knight.timesFor(ability) * assassin.timesFor(ability, enemy),
     use,
     // How much weaker this enemy hits.
     weaknessOf: (attacker) => 1 - (1 - frost.weaknessOf(attacker)) * (1 - druid.weaknessOf(attacker)) * (1 - bastion.weaknessOf(attacker)) * (1 - aqua.weaknessOf(attacker)),

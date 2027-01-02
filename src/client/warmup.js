@@ -9,8 +9,8 @@ import { companionActors, enemies, heroActors, state } from './session.js';
 import { camera, clickMarkers, combatFxRoot, drawGame, renderer, scene, townScene } from './stage.js';
 import { player } from './hero.js';
 import {
-  berserkerProps, bladeTrail, building, cryptParticles, frostCages, gateFx, ghostPack, hitFlash, hostileReticle,
-  huntProps, knightProps, mageProps, projectilePool, seaMaterial, seaProps, snowDome, telegraphPool, ultimateProps,
+  asuraStage, berserkerProps, bladeTrail, building, cryptParticles, frostCages, gateFx, ghostPack, hitFlash, hostileReticle,
+  huntProps, knightProps, mageProps, projectilePool, rogueProps, seaMaterial, seaProps, snowDome, telegraphPool, ultimateProps,
 } from './building.js';
 import { createLootModel } from './loot.js';
 
@@ -24,7 +24,7 @@ function createLootSamples() {
 
 // Shows or hides what waits for its moment, parked at y = -100.
 function parkHeroEffects(visible) {
-  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, snowDome, huntProps, seaProps, frostCages, ultimateProps, projectilePool]) pool.setPrewarmVisible(visible);
+  for (const pool of [bladeTrail, ghostPack, berserkerProps, knightProps, mageProps, snowDome, huntProps, seaProps, frostCages, rogueProps, ultimateProps, asuraStage, projectilePool]) pool.setPrewarmVisible(visible);
 }
 
 // Those whose shapes come out of the models of the first journey, after the village has

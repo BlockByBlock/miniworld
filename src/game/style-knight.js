@@ -77,7 +77,7 @@ export function createKnightStyles({
   }
 
   function strikePerfectly(cast, target) {
-    const { encore, finisher, perfectDefense } = passives();
+    const { bravo, finisher, perfectDefense } = passives();
     const combat = now();
     const { harderPct: harder = 0, isExtra: wasExtra, isReward } = combat.taken ?? {};
     const wasSprung = wasExtra && !isReward && combat.extra?.isSprung;
@@ -99,10 +99,10 @@ export function createKnightStyles({
     }
     combat.encores = target.dead ? combat.encores + 1 : 0;
     if (wasSprung && spring?.again) trySpring(spring.again);
-    if (!encore || !target.dead) return;
-    combat.extra = { harderPct: encore.harderPct * (encore.grows ? combat.encores : 1) };
-    healShare(encore.healPct, 'Encore');
-    emit('encore', { count: combat.encores });
+    if (!bravo || !target.dead) return;
+    combat.extra = { harderPct: bravo.harderPct * (bravo.grows ? combat.encores : 1) };
+    healShare(bravo.healPct, 'Bravo');
+    emit('bravo', { count: combat.encores });
   }
 
   function startMoment({ ability }) {

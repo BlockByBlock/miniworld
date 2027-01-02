@@ -15,6 +15,7 @@ import { createFoeEffects } from '../src/effects/foe-effects.js';
 import { createHuntShow } from '../src/effects/hunt-show.js';
 import { createKnightShow } from '../src/effects/knight-show.js';
 import { createMageShow } from '../src/effects/mage-show.js';
+import { createRogueShow } from '../src/effects/rogue-show.js';
 import { createSeaShow } from '../src/effects/sea-show.js';
 import { createSkillShow } from '../src/effects/skill-show.js';
 import { mergeCharacter } from '../src/bodies/character-merge.js';
@@ -48,7 +49,7 @@ test('no two effects share a name, or one of them would never be seen', () => {
   const light = { flash() {} };
   const { CHARGES, ...skills } = createSkillShow(fx, strokes, { ...light, zones: {} });
   const parts = [
-    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow, createDruidShow].map((create) => create(fx, strokes, light).effects),
+    ...[createKnightShow, createBerserkerShow, createMageShow, createHuntShow, createSeaShow, createDruidShow, createRogueShow].map((create) => create(fx, strokes, light).effects),
     createFoeEffects(fx, strokes, light), skills,
   ];
   const names = parts.flatMap(Object.keys);
@@ -138,7 +139,7 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         const spot = { x: 0, y: 1, z: 0 };
         const props = new Proxy({}, { get: (_, name) => () => (name === 'isGiant' ? state.combat.giant > 0 : spot) });
         const drawing = createCombatShow({
-          show, arms: props, light: props, magic: props, dome: props, hunt: props, sea: props,
+          show, arms: props, light: props, magic: props, dome: props, hunt: props, sea: props, bombs: props,
           text: ({ x, z }, words) => assert.ok(Number.isFinite(x + z) && !/undefined|NaN/.test(words), `${heroId} says ${words}`),
           playSfx: loud, shake: (strength) => assert.ok(Number.isFinite(strength)), spin() {}, hero: () => body,
           grown: () => state.companions.filter(combat.isAlpha),
@@ -147,7 +148,9 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
         for (const type of Object.keys(drawing)) known.add(type);
         let read = 0;
         const draw = () => {
-          for (const companion of state.companions) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
+          // Whoever came and went since the last time was there, too.
+          const called = events.slice(read).flatMap(({ companion }) => companion ?? []);
+          for (const companion of new Set([...state.companions, ...called])) embody(Object.assign(companion, { definition: fight.kit.companions[companion.kind], play() {} }));
           for (; read < events.length; read += 1) {
             const { type, ...details } = events[read];
             if (!drawing[type]) continue;
@@ -161,6 +164,15 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           // No help later on, when somebody has to come close to dying.
           if (target && step < 30) use('extra', target);
           if (step % 9 === 4 && target) combat.hurt('hero', state.playerMaxHp * 0.6, { attacker: target, isSpell: step % 18 === 13 });
+          // Something marked on the floor, and a blow for whoever stands beside the hero.
+          if (step % 9 === 6 && target) combat.hurt('hero', 1, { attacker: target, isMark: true });
+          if (step % 18 === 7 && target) for (const companion of state.companions) combat.hurt(companion, 1, { attacker: target });
+          if (step === 50) {
+            combat.setOffBombs();
+            // As many shadows as anybody can have, and then a blow that kills.
+            state.combat.shadows = 10;
+          }
+          if (step === 52 && heroId === 'rogue') combat.hurt('hero', 1e4, { attacker: target });
           // Nobody dies of that for good, and nobody gets away.
           if (step % 9 === 8) {
             if (state.playerHp <= 0) state.playerHp = state.playerMaxHp;
@@ -182,12 +194,15 @@ test('whatever happens in a fight of any hero can be drawn, and has a sound', ()
           pass(0.75);
           draw();
         }
+        // And the room is clear.
+        combat.roomCleared(enemies[0]);
+        draw();
         assert.ok(drawn.sprites > 0);
       }
     }
   }
   // These take an ultimate, many kills, luck, a boss, or somebody who is hurt or in the way.
-  const rare = ['awed', 'axes-out', 'blinded', 'bolt-blocked', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended'];
+  const rare = ['awed', 'axes-out', 'blinded', 'bolt-blocked', 'devoured', 'enemy-held', 'fed', 'flurry', 'mended', 'vanish-ready'];
   assert.deepEqual([...known].filter((type) => !played.has(type) && !rare.includes(type)), []);
 });
 
@@ -197,6 +212,7 @@ test('every ultimate fills the room from its first moment to its last, and leave
       const { drawn, fx, show } = stage();
       const ultimateShow = createUltimateShow({
         fx, show, props: { start() {}, end() {}, update() {}, clear() {} }, wolves: { pour() {}, lead() {} }, sea: { swim() {} },
+        stage: { isDark: false, begin() {}, stab() {}, light() {}, lift() {}, update() {}, clear() {} },
         flash() {}, shake() {}, playSfx() {}, isReducedMotion: () => false,
       });
       const enemies = [foe(0, 5, { hp: 9e4, maxHp: 9e4, tough: true })];

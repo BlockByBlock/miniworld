@@ -110,6 +110,18 @@ export function moveHero(x, z) {
   if (spot) player.glide = { dx: spot.x - from.x, dz: spot.z - from.z, left: DASH_SECONDS };
 }
 
+// There at once, whatever is in between. freeSpot() in foes.js has looked for the floor.
+export function blinkHero(x, z) {
+  player.glide = null;
+  player.root.position.x = x;
+  player.root.position.z = z;
+}
+
+// The same spot where the hero can stand there, for the village, and else where they are.
+export function clearSpotNear(x, z) {
+  return isWalkable(x, z, DUNGEON_ACTOR_PADDING) ? { x, z } : { x: player.root.position.x, z: player.root.position.z };
+}
+
 function updateGlide(delta) {
   const { glide } = player;
   const share = Math.min(1, delta / DASH_SECONDS);

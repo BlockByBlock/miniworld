@@ -6,6 +6,7 @@ import { createFoeEffects } from './foe-effects.js';
 import { createHuntShow } from './hunt-show.js';
 import { createKnightShow } from './knight-show.js';
 import { createMageShow } from './mage-show.js';
+import { createRogueShow } from './rogue-show.js';
 import { createSeaShow } from './sea-show.js';
 import { createSkillShow } from './skill-show.js';
 import {
@@ -26,12 +27,13 @@ export function createSpellShow(fx, { flash }) {
   } = strokes;
   // The moves of every fighting style, see styles.js.
   const knight = createKnightShow(fx, strokes, { flash });
+  const rogue = createRogueShow(fx, strokes, { flash });
   const berserker = createBerserkerShow(fx, strokes, { flash });
   const mage = createMageShow(fx, strokes, { flash });
   const hunt = createHuntShow(fx, strokes, { flash });
   const sea = createSeaShow(fx, strokes, { flash });
   const druid = createDruidShow(fx, strokes, { flash });
-  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...berserker.ZONES, ...mage.ZONES, ...druid.ZONES } });
+  const { CHARGES: SKILL_CHARGES, ...skillEffects } = createSkillShow(fx, strokes, { flash, zones: { ...knight.ZONES, ...berserker.ZONES, ...mage.ZONES, ...druid.ZONES, ...rogue.ZONES } });
 
   // --- Wind-ups: energy gathering before the ability goes off --------------
 
@@ -265,8 +267,8 @@ export function createSpellShow(fx, { flash }) {
     },
   };
 
-  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...hunt.CHARGES, ...sea.CHARGES, ...druid.CHARGES, ...SKILL_CHARGES, ...CHARGES };
-  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...hunt.RELEASES, ...sea.RELEASES, ...druid.RELEASES, ...RELEASES };
+  const allCharges = { ...knight.CHARGES, ...berserker.CHARGES, ...mage.CHARGES, ...hunt.CHARGES, ...sea.CHARGES, ...druid.CHARGES, ...rogue.CHARGES, ...SKILL_CHARGES, ...CHARGES };
+  const allReleases = { ...knight.RELEASES, ...berserker.RELEASES, ...mage.RELEASES, ...hunt.RELEASES, ...sea.RELEASES, ...druid.RELEASES, ...rogue.RELEASES, ...RELEASES };
 
   // --- Things that happen to enemies and the hero ----------------------------
 
@@ -278,6 +280,7 @@ export function createSpellShow(fx, { flash }) {
     ...hunt.effects,
     ...sea.effects,
     ...druid.effects,
+    ...rogue.effects,
     ...createFoeEffects(fx, strokes, { flash }),
     setDensity: strokes.setDensity,
     charge(look, hero, yaw, windup, target) {

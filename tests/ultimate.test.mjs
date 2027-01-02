@@ -33,9 +33,9 @@ function play(fight, seconds) {
   }
 }
 
-test('there are fifteen ultimates, no two alike, and a hero starts without one', () => {
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 15);
-  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 15);
+test('there are eighteen ultimates, no two alike, and a hero starts without one', () => {
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.id)).size, 18);
+  assert.equal(new Set(EVERY.map(({ ultimate }) => ultimate.name)).size, 18);
   for (const { heroId, ultimate } of EVERY) {
     assert.equal(arena({ heroId, learned: [] }, []).kit.abilities.ultimate, undefined);
     assert.equal(arena(having(heroId, ultimate.id), []).kit.abilities.ultimate.name, ultimate.name);
@@ -144,9 +144,9 @@ for (const { heroId, ultimate } of EVERY) {
   test(`${name} empties a room, and takes what it says from whoever is too big`, () => {
     const fight = room(heroId, id);
     const { ability, enemies, state } = fight;
+    const { x } = fight.hero;
     assert.equal(fight.use('ultimate'), 'used');
     assert.deepEqual([lost(enemies.front), lost(enemies.tough)], [0, 0], 'first the pose');
-    const { x } = fight.hero;
     play(fight, secondsOf(ability) + 0.1);
     // Some last longer for whoever is swallowed.
     play(fight, state.combat.ultimate?.extra ?? 0);
@@ -173,7 +173,9 @@ for (const { heroId, ultimate } of EVERY) {
     const blows = timelineOf(ultimate);
     const whole = blows.reduce((sum, { pct }) => sum + pct, 0) + (ultimate.form ? 1 - ultimate.again.pct : 0);
     assert.ok(Math.abs(whole - 1) < 1e-9, `all of it together is ${whole}`);
-    assert.equal(blows.at(-1).part, ultimate.stop ? 'finale' : 'again');
+    assert.equal(blows.at(-1).part, ultimate.again ? 'again' : 'finale');
+    // Where the greatest blow comes last, somebody big was worth the wait.
+    if (!ultimate.again) assert.ok(ultimate.stop || ultimate.spares);
     // But for the arrow, which is meant for bosses, and the shark, which is there to swallow them.
     if (id === 'perfectShot') assert.ok(ultimate.share.foe < 1 && ultimate.share.boss > 0.3);
     else assert.ok(ultimate.share.foe * (id === 'jawsOfTheStorm' ? 1 : 1 - (ultimate.again?.pct ?? 0)) >= 1);

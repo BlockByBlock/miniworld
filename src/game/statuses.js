@@ -2,11 +2,11 @@
 // THREE, no DOM. Everything is plain data on the enemy, so it can be saved.
 
 // Wounds that take health for a while.
-export const WOUNDS = Object.freeze(['burn', 'bleed']);
+export const WOUNDS = Object.freeze(['burn', 'bleed', 'poison']);
 const WOUND_TICK_SECONDS = 0.5;
 const EPSILON = 1e-6;
 const TIMERS = [
-  'frozenTimer', 'coldTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer', 'angryTimer', 'soakedTimer',
+  'frozenTimer', 'coldTimer', 'stunTimer', 'slowTimer', 'rootTimer', 'exposeTimer', 'dazeTimer', 'flameTimer', 'hotTimer', 'heldTimer', 'angryTimer', 'soakedTimer', 'fearTimer',
 ];
 
 // Where each wound is kept on an enemy. Made once, because every enemy is asked
@@ -71,7 +71,7 @@ export function wound(target, kind, { damage, seconds, adds = false }) {
 }
 
 // Most are not, and everyone is asked every frame.
-export const isWounded = (target) => !target.dead && (target.burnTimer > 0 || target.bleedTimer > 0);
+export const isWounded = (target) => !target.dead && (target.burnTimer > 0 || target.bleedTimer > 0 || target.poisonTimer > 0);
 
 // Advances a wound and returns the whole damage due this step (0 between ticks).
 // Fractions carry over to the next tick, so a full wound deals exactly the

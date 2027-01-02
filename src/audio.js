@@ -649,6 +649,86 @@ export const SFX_RECIPES = {
     { noise: { duration: 0.32, gain: 0.06, frequency: 380 } },
     { tone: { frequency: 84, endFrequency: 40, duration: 0.42, gain: 0.06, type: 'triangle' } },
   ],
+  // The Rogue.
+  dagger: [
+    { noise: { duration: 0.05, gain: 0.03, frequency: 2800 } },
+    { tone: { frequency: 520, endFrequency: 260, duration: 0.06, gain: 0.014, type: 'triangle' } },
+  ],
+  'cheap-shot': [
+    { noise: { duration: 0.07, gain: 0.045, frequency: 900 } },
+    { tone: { frequency: 300, endFrequency: 90, duration: 0.14, gain: 0.036, type: 'triangle' } },
+  ],
+  nightshade: [
+    { noise: { duration: 0.09, gain: 0.034, frequency: 3200 } },
+    { tone: { frequency: 240, endFrequency: 120, duration: 0.3, gain: 0.02, type: 'sine' } },
+  ],
+  'rising-spin': [
+    { noise: { duration: 0.22, gain: 0.036, frequency: 2000 } },
+    { tone: { frequency: 420, endFrequency: 980, duration: 0.24, gain: 0.018, type: 'sine' } },
+  ],
+  waltz: [
+    { tone: { frequency: 660, endFrequency: 990, duration: 0.18, gain: 0.02, type: 'sine' } },
+    { tone: { frequency: 880, endFrequency: 1320, duration: 0.3, gain: 0.014, type: 'triangle' } },
+    { noise: { duration: 0.2, gain: 0.024, frequency: 2200 } },
+  ],
+  lotus: [
+    { tone: { frequency: 740, endFrequency: 1108, duration: 0.34, gain: 0.018, type: 'sine' } },
+    { tone: { frequency: 1480, endFrequency: 1760, duration: 0.2, gain: 0.008, type: 'triangle' } },
+  ],
+  slipped: [
+    { noise: { duration: 0.1, gain: 0.022, frequency: 1700 } },
+  ],
+  backstab: [
+    { noise: { duration: 0.07, gain: 0.04, frequency: 2400 } },
+    { tone: { frequency: 180, endFrequency: 62, duration: 0.2, gain: 0.04, type: 'triangle' } },
+  ],
+  shade: [
+    { tone: { frequency: 150, endFrequency: 90, duration: 0.3, gain: 0.018, type: 'sine' } },
+    { noise: { duration: 0.16, gain: 0.012, frequency: 500 } },
+  ],
+  'shade-bursts': [
+    { noise: { duration: 0.18, gain: 0.034, frequency: 700 } },
+    { tone: { frequency: 200, endFrequency: 60, duration: 0.26, gain: 0.03, type: 'triangle' } },
+  ],
+  'shadow-realm': [
+    { tone: { frequency: 90, endFrequency: 260, duration: 0.5, gain: 0.036, type: 'sine' } },
+    { noise: { duration: 0.34, gain: 0.026, frequency: 620 } },
+  ],
+  'dark-end': [
+    { tone: { frequency: 70, endFrequency: 28, duration: 0.7, gain: 0.08, type: 'sine' } },
+    { tone: { frequency: 260, endFrequency: 52, duration: 0.3, gain: 0.034, type: 'sawtooth' } },
+    { noise: { duration: 0.3, gain: 0.05, frequency: 800 } },
+  ],
+  vanish: [
+    { noise: { duration: 0.3, gain: 0.032, frequency: 1100 } },
+    { tone: { frequency: 520, endFrequency: 130, duration: 0.34, gain: 0.018, type: 'sine' } },
+  ],
+  'savage-blow': [
+    { noise: { duration: 0.06, gain: 0.04, frequency: 3400 } },
+    { tone: { frequency: 880, endFrequency: 330, duration: 0.09, gain: 0.022, type: 'sawtooth' } },
+  ],
+  critical: [
+    { tone: { frequency: 1240, endFrequency: 620, duration: 0.09, gain: 0.022, type: 'triangle' } },
+    { noise: { duration: 0.05, gain: 0.03, frequency: 3600 } },
+  ],
+  assassinate: [
+    { noise: { duration: 0.05, gain: 0.05, frequency: 4200 } },
+    { tone: { frequency: 1760, endFrequency: 220, duration: 0.16, gain: 0.026, type: 'triangle' } },
+    { tone: { frequency: 110, endFrequency: 36, duration: 0.4, gain: 0.07, type: 'sine' } },
+  ],
+  'bomb-drops': [
+    { tone: { frequency: 620, endFrequency: 410, duration: 0.05, gain: 0.014, type: 'triangle' } },
+    { tone: { frequency: 310, endFrequency: 260, duration: 0.07, gain: 0.01, type: 'sine' } },
+  ],
+  bomb: [
+    { noise: { duration: 0.24, gain: 0.06, frequency: 900 } },
+    { tone: { frequency: 130, endFrequency: 38, duration: 0.34, gain: 0.06, type: 'sine' } },
+  ],
+  'many-bombs': [
+    { noise: { duration: 0.35, gain: 0.1, frequency: 1100 } },
+    { tone: { frequency: 110, endFrequency: 26, duration: 0.8, gain: 0.11, type: 'sine' } },
+    { tone: { frequency: 190, endFrequency: 50, duration: 0.4, gain: 0.05, type: 'triangle' } },
+  ],
   'ultimate-hit': [
     { tone: { frequency: 96, endFrequency: 24, duration: 1.4, gain: 0.12, type: 'sine' } },
     { tone: { frequency: 150, endFrequency: 40, duration: 0.6, gain: 0.05, type: 'triangle' } },

@@ -8,6 +8,7 @@ import berserker from './heroes/berserker.json' with { type: 'json' };
 import druid from './heroes/druid.json' with { type: 'json' };
 import knight from './heroes/knight.json' with { type: 'json' };
 import mage from './heroes/mage.json' with { type: 'json' };
+import rogue from './heroes/rogue.json' with { type: 'json' };
 import heroes from './heroes/shared.json' with { type: 'json' };
 import guide from './guide.json' with { type: 'json' };
 import items from './items.json' with { type: 'json' };
@@ -27,5 +28,5 @@ export default {
   tales,
   guide,
   // The hero screen shows them in this order.
-  heroes: { ...heroes, roster: { knight, mage, berserker, beastmaster, druid } },
+  heroes: { ...heroes, roster: { knight, mage, berserker, beastmaster, druid, rogue } },
 };

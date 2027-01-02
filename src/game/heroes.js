@@ -9,8 +9,8 @@ import {
 } from './skill-tree.js';
 
 // In the order of the action bar: what every hero starts with, the one thing more that
-// some do, and what a run gives them. What is learned is empty until then, and only the
-// Mage has more than three of those.
+// some do, and what a run gives them. What is learned is empty until then, and only a
+// Mage and a Rogue have more than three of those.
 export const ABILITY_SLOTS = Object.freeze([
   'attack', 'interrupt', 'signature', 'extra', 'skill1', 'skill2', 'skill3', 'skill4', 'ultimate',
 ]);
@@ -307,6 +307,7 @@ const AIMED = new Set([
   'melee', 'bolt', 'blast', 'throw', 'recall', 'rethrow', 'jump', 'leap', 'madness', 'axeStorm', 'boulder',
   'perfect', 'slam', 'pillar', 'hammer', 'fireball', 'meteor', 'breath', 'spear', 'rewind', 'tomorrow',
   'chainFrost', 'howl', 'stampede', 'sharkBite', 'bigBolt', 'crush', 'devour', 'crack', 'ram', 'shred', 'impale',
+  'cheapShot', 'nightshade', 'risingSpin', 'backstab', 'savage', 'bladeWaltz', 'shadowRealm', 'darkEnd', 'assassinate',
 ]);
 
 export function needsTarget(ability) {

@@ -76,6 +76,7 @@ const ABILITY_FIELDS = {
   expose: shape({ pct: isPositive, seconds: isPositive, warden: optional(isPositive), max: optional(isPositive) }),
   burn: wound({ adds: optional(isFlag) }),
   bleed: wound({ adds: optional(isFlag) }),
+  poison: wound({ adds: optional(isFlag) }),
   // Who else it hits, and where.
   flurry: shape({ count: isCount, every: isPositive, onward: optional(isFlag) }),
   again: shape({ after: isPositive, pct: isPositive }),
@@ -196,6 +197,21 @@ const ABILITY_FIELDS = {
   // How much longer the great ray stays for every Charge, and how much harder it hits.
   perCharge: isPositive,
   chargePct: isPositive,
+  // The mist of a Nightshade, the blow that bursts from somebody stunned, and its bigger cloud.
+  mist: zonePart({ radius: isPositive, poison: optional(wound()) }),
+  burst: blow({ radius: isPositive, poison: optional(wound()) }),
+  cloud: zonePart({ radius: isPositive, poison: optional(wound()) }),
+  // How long somebody hangs in the air.
+  lifts: statusEffect,
+  // What each shadow on the counter does for the hero, how much harder each makes the blow that
+  // spends them, and how many of them stay.
+  each: shape({ pct: isPositive, armorPct: isShare, healPct: isShare }),
+  perShadow: blow({}),
+  keeps: isCount,
+  // An ultimate against one enemy, until the last blow is for everybody, and one that fills
+  // the counter.
+  duel: isFlag,
+  fills: isFlag,
 };
 const ABILITY_BASICS = [
   'name', 'kind', 'icon', 'color', 'description', 'range', 'windup', 'recovery', 'clip',
@@ -248,10 +264,20 @@ const KIND_NEEDS = {
   sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
   stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width'],
+  cheapShot: ['damage', 'wardenDamage', 'stun', 'interrupts'],
+  nightshade: ['damage', 'wardenDamage', 'arcDegrees', 'poison', 'mist', 'burst', 'cloud'],
+  risingSpin: ['damage', 'wardenDamage', 'radius', 'lifts'],
+  backstab: ['damage', 'wardenDamage'],
+  savage: ['damage', 'wardenDamage', 'count', 'every'],
+  bladeWaltz: ['damage', 'wardenDamage', 'count', 'every', 'lunge'],
+  shadowRealm: ['damage', 'wardenDamage', 'most', 'each'],
+  darkEnd: ['damage', 'wardenDamage', 'perShadow', 'stun'],
+  assassinate: ['damage', 'wardenDamage', 'stun'],
   bigBow: ['damage', 'toughPct', 'seconds', 'bolts', 'armorPct'],
 };
 // What else comes with a way to fight, besides its moves.
 const isSwimmer = (value) => value === 'shark';
+const isRemains = (value) => value === 'petals' || value === 'smoke';
 const STYLE_FIELDS = {
   name: isText,
   text: isText,
@@ -335,6 +361,10 @@ const STYLE_FIELDS = {
   brittle: shape({ pct: isPositive, most: isCount, splinter: optional(blow({ radius: isPositive, cold: isPositive })) }),
   cleanBreak: shape({ below: isShare, times: isPositive }),
   guarded: isFlag,
+  // How often a stab of a Savage Blow is critical, and how many times as hard it is then.
+  stabs: shape({ chance: isShare, times: isPositive }),
+  // What the third hit of a Rogue gives back, as a share of all health.
+  mends: isShare,
   // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
   aim: shape({ steps: isCount, times: isPositive }),
   // Who comes by itself to draw the blows, for how long, and how often, and how much less every
@@ -360,7 +390,7 @@ const PASSIVE_FIELDS = {
   // How many times as hard the reward of a parry or a Shield Bash hits, and what it gives back.
   answer: shape({ times: isPositive, healPct: isShare }),
   duel: shape({ pct: isPositive, max: isCount, keeps: optional(isShare) }),
-  encore: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
+  bravo: shape({ harderPct: isPositive, healPct: optional(isShare), grows: optional(isFlag) }),
   finisher: shape({ below: isShare, times: isPositive }),
   perfectDefense: shape({ seconds: isPositive, healPct: optional(isShare) }),
   tooHot: blow({ radius: isPositive, push: isPositive, throwPct: isShare, wait: isPositive, flames: isCount, expose: optional(shape({ pct: isPositive, seconds: isPositive, warden: isPositive })) }),
@@ -508,6 +538,35 @@ const PASSIVE_FIELDS = {
   // `push` is how far every shot shoves an enemy once the hero has stood still for `most` shots,
   // and `armorPct` how much less every blow hurts meanwhile.
   steady: shape({ pct: isPositive, most: isCount, push: isPositive, armorPct: optional(isShare) }),
+  // What a Rogue knows. First what each of the bombs does that all go off together.
+  bomb: blow({ name: isText, icon: isText, color: isColor, radius: isPositive }),
+  throwDown: blow({ radius: isPositive, stun: optional(statusEffect) }),
+  lightFeet: shape({ blows: isCount, hastePct: isPositive, stumble: optional(statusEffect) }),
+  feint: shape({ every: isPositive, pct: isShare }),
+  // `wait` begins when the flower is gone.
+  lotus: shape({ kind: isText, seconds: isPositive, wait: isPositive, poison: wound(), petals: optional(blow({ radius: isPositive })) }),
+  crescendo: blow({ chance: isShare, crowd: isShare, most: isShare, radius: isPositive, again: optional(isFlag) }),
+  // `growsPct` is how much harder each spin in a row is.
+  encore: shape({ chance: isShare, most: isCount, growsPct: optional(isPositive) }),
+  grandFinale: shape({ pct: isPositive, armorPct: isShare, radius: isPositive }),
+  troupe: shape({ kind: isText, chance: isShare, seconds: isPositive, most: isCount }),
+  stolenShadow: shape({ kind: isText, chance: isShare, seconds: isPositive, most: isCount }),
+  terror: shape({ seconds: isPositive, pct: isPositive, slowPct: isShare, healPct: optional(isShare), radius: optional(isPositive) }),
+  grudge: blow({ radius: isPositive, killTimes: isShare, scares: optional(shape({ seconds: isPositive, pct: isPositive, slowPct: isShare })) }),
+  // Who loses this much of all health within so many seconds is gone for a while.
+  vanish: shape({ share: isShare, within: isPositive, seconds: isPositive, times: isPositive, wait: isPositive }),
+  shadowClone: shape({ kind: isText, chance: isShare, seconds: isPositive, most: isCount }),
+  tradingPlaces: shape({ costs: isCount, healPct: isShare, wait: isPositive, stun: optional(statusEffect) }),
+  nightfall: shape({ from: isCount, pct: isShare, radius: isPositive }),
+  daggers: shape({ start: isShare, more: isShare, times: isPositive }),
+  smoke: shape({ miss: isShare, bossMiss: isShare, seconds: isPositive, radius: isPositive, critPct: optional(isShare) }),
+  booster: shape({ pct: isPositive, third: optional(shape({ pct: isPositive, seconds: isPositive })) }),
+  boomerang: blow({ every: isPositive, backTimes: isPositive }),
+  chainReaction: shape({ pct: isPositive, most: isPositive, pile: optional(shape({ from: isCount, times: isPositive })) }),
+  intoSmoke: shape({ pct: isPositive, bombs: isCount, lays: optional(isFlag) }),
+  shifter: shape({ chance: isShare, readies: optional(isFlag) }),
+  // `spare` is how many others do not matter, and `onlyStrike` keeps it to Assassinate.
+  alone: shape({ pct: isPositive, spare: optional(isCount), onlyStrike: optional(isFlag) }),
 };
 const COMPANION_FIELDS = {
   name: isText,
@@ -537,8 +596,14 @@ const COMPANION_FIELDS = {
   untouchable: isFlag,
   // Comes only for a while, when a skill calls it.
   visits: isFlag,
+  // No enemy goes for it.
+  unnoticed: isFlag,
+  // Every so many blows, one hits everybody around.
+  spins: blow({ every: isCount, radius: isPositive }),
   // Comes out of the floor like a plant: it has no clips, and never turns.
   grows: isFlag,
+  // What is left of it when it goes, and what it comes out of.
+  leaves: isRemains,
   // The weapon in its hand.
   holds: isText,
   // The sea animal that is drawn in its place, see sea-props.js.
@@ -598,7 +663,7 @@ const WALKER_NEEDS = ['speed', 'attackCooldown', 'windup'];
 const FIGHTER_NEEDS = [...WALKER_NEEDS, 'damage', 'wardenDamage', 'attackRange'];
 const ROLE_NEEDS = { striker: FIGHTER_NEEDS, protector: FIGHTER_NEEDS, healer: [...WALKER_NEEDS, 'healPct'], decoy: ['taunts', 'visits'] };
 const OWN_NEEDS = [
-  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'taunts', 'behind', 'untouchable', 'visits', 'grows', 'holds', 'swims', 'shelter',
+  ...FIGHTER_NEEDS, 'healPct', 'tint', 'charge', 'mendsAll', 'push', 'taunts', 'behind', 'untouchable', 'visits', 'unnoticed', 'spins', 'grows', 'leaves', 'holds', 'swims', 'shelter',
 ];
 const HERO_PARTS = ['weapons', 'companions', 'passives', 'abilities', 'style', 'animals', 'forms', 'tree'];
 // How many seconds an animal rests after it has fallen, and what share of its health any of
@@ -941,6 +1006,11 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       if (secondSelf && kit.companions[secondSelf.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.secondSelf`, 'has to call a decoy');
       if (treeHelp && kit.companions[treeHelp.kind]?.role !== 'decoy') errors.add(`${kitPath}.passives.treeHelp`, 'has to call a decoy');
       if (treeHelp && treeHelp.seconds >= treeHelp.wait) errors.add(`${kitPath}.passives.treeHelp`, 'has to go before the next one comes');
+      // Whoever a skill calls has to be there to come, and only for a while.
+      for (const name of ['lotus', 'troupe', 'stolenShadow', 'shadowClone']) {
+        const called = kit.passives[name];
+        if (called && !kit.companions[called.kind]?.visits) errors.add(`${kitPath}.passives.${name}`, 'has to call somebody who only visits');
+      }
       const { twin, companion } = kit.style;
       if (twin && kit.companions[twin.kind]?.role !== 'decoy') errors.add(`${kitPath}.style.twin`, 'has to call a decoy');
       if (twin && twin.seconds >= twin.every) errors.add(`${kitPath}.style.twin`, 'has to go before the next one comes');

@@ -57,6 +57,13 @@ function findClip(clips, patterns) {
   });
 }
 
+// What only glows needs no light, and then shares the shader of everything else that does.
+const ownMaterial = (material) => (
+  material.isMeshStandardMaterial && !material.map && material.emissive.getHex() !== 0
+    ? new THREE.MeshBasicMaterial({ color: material.emissive.clone() })
+    : material.clone()
+);
+
 export function attachEquipment(visual, assetKey, boneName, { scale = 1, position = [0, 0, 0], rotation = [0, 0, 0] } = {}) {
   const attachmentNames = [boneName, boneName.replace(/[._]/g, '')];
   const attachmentPoint = attachmentNames.map((name) => visual.getObjectByName(name)).find(Boolean);
@@ -66,16 +73,11 @@ export function attachEquipment(visual, assetKey, boneName, { scale = 1, positio
   equipment.position.set(...position);
   equipment.rotation.set(...rotation);
   equipment.scale.setScalar(scale);
-  const equipmentMaterial = (material) => (
-    material.isMeshStandardMaterial && !material.map && material.emissive.getHex() !== 0
-      ? new THREE.MeshBasicMaterial({ color: material.emissive.clone() })
-      : material.clone()
-  );
   equipment.traverse((child) => {
     if (!child.isMesh) return;
     child.userData.skipHitFlash = true;
-    if (Array.isArray(child.material)) child.material = child.material.map(equipmentMaterial);
-    else if (child.material) child.material = equipmentMaterial(child.material);
+    if (Array.isArray(child.material)) child.material = child.material.map(ownMaterial);
+    else if (child.material) child.material = ownMaterial(child.material);
   });
   attachmentPoint.add(equipment);
   return equipment;
@@ -103,6 +105,12 @@ function createHealthNameplate({ name, type }) {
 function dressUp({ scene }, height, weapons) {
   const visual = SkeletonUtils.clone(scene);
   alignVisualToGround(visual, height);
+  // A part that no bone moves, such as the inside of a flower.
+  visual.traverse((part) => {
+    if (!part.isMesh || part.isSkinnedMesh || part.material.map || !part.material.emissive?.getHex()) return;
+    part.material = ownMaterial(part.material);
+    part.userData.skipHitFlash = true;
+  });
   installCharacterRimGlow(visual);
   const { main, off } = weapons ?? {};
   const handWeapon = main ? attachEquipment(visual, main.assetKey, 'handslot.r') : null;

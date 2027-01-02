@@ -61,3 +61,8 @@ dedicated to the public domain under CC0 1.0.
 
 `public/assets/favicon.svg` and `public/assets/vfx/sigils.webp` were drawn for this
 game and contain nothing by anyone else.
+
+`public/assets/vfx/asura.webp` was drawn for this game by `tools/draw-asura.mjs`. Its five
+characters are written with the font Yuji Boku by Kinuta Font Factory, which is under the SIL
+Open Font License 1.1. That license lets anybody draw pictures with the font, and the font
+itself is not part of this repository.

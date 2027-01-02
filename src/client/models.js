@@ -16,12 +16,12 @@ export let noiseTexture = null;
 
 async function loadTextures() {
   const loader = new THREE.TextureLoader();
-  const [particles, sigils, noise] = await Promise.all(['particles', 'sigils', 'noise'].map((name) => (
+  const [particles, sigils, noise, asura] = await Promise.all(['particles', 'sigils', 'noise', 'asura'].map((name) => (
     loader.loadAsync(assetUrl(`/assets/vfx/${name}.webp`)))));
   noise.wrapS = THREE.RepeatWrapping;
   noise.wrapT = THREE.RepeatWrapping;
   noiseTexture = noise;
-  spellTextures = { particles, sigils, noise };
+  spellTextures = { particles, sigils, noise, asura };
 }
 
 const VILLAGE_ASSETS = villageAssets(WORLD_DATA);
