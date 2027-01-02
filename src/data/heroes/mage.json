@@ -79,6 +79,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "mageFire", "height": 1.978,
+        "weapons": { "main": { "assetKey": "fireStaff" } }
+      },
       "ultimate": {
         "id": "skyFalls", "name": "The Sky Falls", "short": "Sky Falls", "icon": "skyFalls", "color": "#ff6a2c",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
@@ -358,6 +362,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "mageFrost", "height": 1.64,
+        "weapons": { "main": { "assetKey": "frostStaff" } }
+      },
       "ultimate": {
         "id": "endlessWinter", "name": "Endless Winter", "short": "Winter", "icon": "blizzard", "color": "#9fe3ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Spellcast_Raise", "clipSpeed": 1.6,
@@ -608,6 +616,10 @@
             "windup": 0.28, "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 2.6, "sound": "rewind"
           }
         }
+      },
+      "look": {
+        "assetKey": "mageTime", "height": 2.091,
+        "weapons": { "main": { "assetKey": "timeStaff" } }
       },
       "ultimate": {
         "id": "timeStop", "name": "Time Stop", "short": "Time Stop", "icon": "timeStop", "color": "#c9a2ff",

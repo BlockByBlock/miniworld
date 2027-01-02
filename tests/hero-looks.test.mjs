@@ -10,17 +10,18 @@ import { assets } from '../src/models.js';
 import { PERFORMANCE_BUDGET } from '../src/optimization-contracts.js';
 import { validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
-const { knight, berserker, mage } = WORLD_DATA.heroes.roster;
-const looks = [knight, berserker].flatMap(({ tree }) => tree.map(({ look }) => look));
+const { knight, berserker, mage, druid } = WORLD_DATA.heroes.roster;
+const dressedHeroes = [knight, berserker, mage];
+const looks = dressedHeroes.flatMap(({ tree }) => tree.map(({ look }) => look));
 const worn = [...new Set(looks.flatMap(({ assetKey, weapons }) => [assetKey, ...Object.values(weapons).map((weapon) => weapon.assetKey)]))];
 
-test('the ultimate decides what the Knight and the Berserker wear', () => {
-  for (const hero of [knight, berserker]) {
+test('the ultimate decides what the Knight, the Berserker, and the Mage wear', () => {
+  for (const hero of dressedHeroes) {
     assert.equal(dressedFor(hero, null), null);
     for (const branch of hero.tree) assert.equal(dressedFor(hero, branch.ultimate.id), branch);
   }
   // Nobody has drawn the others yet.
-  assert.equal(dressedFor(mage, mage.tree[0].ultimate.id), null);
+  assert.equal(dressedFor(druid, druid.tree[0].ultimate.id), null);
 });
 
 test('the looks fit the bones of the heroes, stay light, and share the one color chart', () => {

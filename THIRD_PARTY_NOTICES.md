@@ -37,7 +37,8 @@ can move alike.
 What the Knight wears for each branch, `knight_duelist.glb`, `knight_bastion.glb`, and
 `knight_paladin.glb`, was made for this game around parts of the KayKit Knight. What the
 Berserker wears, `berserker_blood.glb`, `berserker_thrower.glb`, and
-`berserker_earthshaker.glb`, was made the same way around parts of the KayKit Barbarian.
+`berserker_earthshaker.glb`, was made the same way around parts of the KayKit Barbarian. Of
+the KayKit Mage, `mage_fire.glb`, `mage_frost.glb`, and `mage_time.glb` have only the face.
 
 ## Pictures made for this game
 
