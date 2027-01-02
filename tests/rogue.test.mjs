@@ -107,6 +107,22 @@ test('Rising Spin: everyone around, and the one it was for hangs in the air', ()
   assert.ok(fight.hero.z > 2 && fight.hero.z < 4, 'the hero leaps there');
   about(target.stunTimer, spin.lifts.seconds);
   assert.equal(beside.stunTimer, 0);
+  // Out of reach from the leap to the landing, and no longer.
+  const { playerHp } = fight.state;
+  const isHurt = () => {
+    fight.state.playerHp = playerHp;
+    fight.combat.hurt('hero', 10, { attacker: beside });
+    return fight.state.playerHp < playerHp;
+  };
+  assert.equal(isHurt(), false);
+  fight.pass(0.5);
+  assert.equal(isHurt(), true);
+  Object.assign(fight.state.combat, { step: 2 });
+  fight.state.actionCooldowns.attack = 0;
+  fight.combat.begin('attack');
+  assert.equal(isHurt(), false, 'already on the way');
+  fight.pass(1);
+  assert.equal(isHurt(), true, 'even if nothing came of it');
   const king = tank(0, 2, { boss: true });
   const against = arena(having('feint'), [king]);
   third(against, king);
@@ -130,25 +146,32 @@ test('Throw Down: the one in the air comes down on somebody else', () => {
   assert.ok(only.stunTimer > 0.7);
 });
 
-test('Light Feet: ordinary blows miss, and what is marked on the floor does not', () => {
+test('Light Feet: now and then the next hit is a third hit again, whoever leads', () => {
   for (const learned of [['light_feet'], ['terror', 'terror', 'light_feet'], ['dagger_booster', 'dagger_booster', 'light_feet']]) {
     const target = tank(0, 2);
     const fight = arena({ heroId: 'rogue', learned }, [target]);
-    third(fight, target);
-    fight.pass(0.4);
-    fight.combat.hurt('hero', 10, { attacker: target, isMark: true });
-    assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 10, learned[0]);
-    fight.combat.hurt('hero', 10, { attacker: target });
-    assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 10, learned[0]);
-    fight.combat.hurt('hero', 10, { attacker: target });
-    assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 20, 'only one of them');
+    const last = fight.kit.chain.at(-1).id;
+    let [thirds, twice] = [0, 0];
+    for (let blow = 0; blow < 300; blow += 1) {
+      const isThird = fight.combat.abilityFor('attack').id === last;
+      press(fight, target);
+      const isNext = fight.combat.abilityFor('attack').id === last;
+      if (!isThird) continue;
+      thirds += 1;
+      twice += isNext;
+    }
+    assert.ok(Math.abs(twice / thirds - fight.kit.passives.lightFeet.chance) < 0.08, `${learned[0]}: ${twice} of ${thirds}`);
+    assert.equal(fight.count('third-again'), twice);
   }
-  const target = tank(0, 2);
+  // Whoever was hit stumbles, and a spin that comes by itself counts for nothing.
+  const target = tank(0, 2, { boss: true });
   const fight = arena(having('trip_up'), [target]);
-  third(fight, target);
-  target.stunTimer = 0;
-  fight.combat.hurt('hero', 10, { attacker: target });
-  about(target.stunTimer, 1.2);
+  for (let blow = 0; blow < 40 && !fight.count('third-again'); blow += 1) {
+    target.stunTimer = 0;
+    press(fight, target);
+  }
+  assert.equal(fight.count('third-again'), 1);
+  assert.ok(target.stunTimer > 0);
 });
 
 test('Feint: now and then a heavy blow is half as bad, or nothing at all', () => {
@@ -199,12 +222,10 @@ test('Blade Waltz: from one to the next, and nothing can hurt the hero', () => {
   assert.equal(fight.state.playerHp, fight.state.playerMaxHp - 10);
   const king = tank(0, 3, { boss: true });
   const duel = arena(having('blade_waltz'), [king]);
-  duel.state.playerHp = 10;
   duel.use('skill1', king);
   duel.pass(3);
   const waltz = duel.kit.abilities.skill1;
   about(lost(king), waltz.wardenDamage * waltz.count);
-  assert.equal(duel.state.playerHp, 10 + Math.round(duel.state.playerMaxHp * waltz.healPct) * waltz.count, 'every cut heals');
 });
 
 test('Crescendo: more crescents, the more there are to cut', () => {
@@ -326,27 +347,11 @@ test('Shadow Realm takes in everyone the hero stole, and each makes them stronge
   for (let blow = 0; blow < 12 && !fight.count('shadow-stolen'); blow += 1) press(fight, target);
   const here = fight.state.companions.filter(({ down }) => !down).length;
   assert.equal(here, 1);
-  fight.state.playerHp = 50;
   assert.equal(fight.use('skill2', target), 'used');
   assert.equal(fight.state.combat.shadows, 2);
   const { each } = fight.kit.abilities.skill2;
-  assert.equal(fight.state.playerHp, 50, 'not all at once');
   fight.state.combat.step = 0;
   about(press(fight, target) / first, 1 + 2 * each.pct);
-  const whole = fight.state.playerMaxHp * each.healPct;
-  fight.pass(each.seconds);
-  // It comes in whole points, so the last one may still be on its way.
-  const isHealedTo = (wanted) => assert.ok(Math.abs(fight.state.playerHp - wanted) <= 1, `${fight.state.playerHp} instead of ${wanted}`);
-  isHealedTo(50 + whole * 2);
-  // A second one comes on top of what is left of the first.
-  fight.state.playerHp = 10;
-  for (let cast = 0; cast < 2; cast += 1) {
-    fight.state.actionCooldowns.skill2 = 0;
-    assert.equal(fight.use('skill2', target), 'used');
-  }
-  fight.pass(each.seconds + 1);
-  const taken = fight.events.filter(({ type }) => type === 'shadow-realm').slice(1).reduce((sum, { from }) => sum + 1 + from.length, 0);
-  isHealedTo(Math.min(fight.state.playerMaxHp, 10 + whole * taken));
 });
 
 test('Dark End spends every shadow at once, and works without any', () => {
@@ -401,6 +406,20 @@ test('Nightfall: with enough shadows every hit reaches whoever stands close', ()
   const hit = press(fight, target);
   about(lost(near), hit * fight.kit.passives.nightfall.pct);
   assert.equal(lost(far), 0);
+});
+
+test('only drafts heal a Rogue, but for the last blow of Trading Places', () => {
+  const healing = [];
+  const look = (value, path) => {
+    if (typeof value !== 'object' || value === null) return;
+    for (const [key, inner] of Object.entries(value)) {
+      if (key === 'tradingPlaces') continue;
+      if (/heal|mend|regen|lifesteal/i.test(key)) healing.push(`${path}.${key}`);
+      look(inner, `${path}.${key}`);
+    }
+  };
+  look(heroes.roster.rogue, 'rogue');
+  assert.deepEqual(healing, []);
 });
 
 test('The Abyss fills the counter, if somebody is still standing', () => {

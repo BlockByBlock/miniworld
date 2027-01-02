@@ -205,9 +205,9 @@ const ABILITY_FIELDS = {
   cloud: zonePart({ radius: isPositive, poison: optional(wound()) }),
   // How long somebody hangs in the air.
   lifts: statusEffect,
-  // What each shadow on the counter does for the hero, and within how many seconds it heals, how
-  // much harder each makes the blow that spends them, and how many of them stay.
-  each: shape({ pct: isPositive, armorPct: isShare, healPct: isShare, seconds: isPositive }),
+  // What each shadow on the counter does for the hero, how much harder each makes the blow that
+  // spends them, and how many of them stay.
+  each: shape({ pct: isPositive, armorPct: isShare }),
   perShadow: blow({}),
   keeps: isCount,
   // An ultimate all around one enemy, where nobody can hurt the hero, until the last blow is
@@ -541,7 +541,8 @@ const PASSIVE_FIELDS = {
   // What a Rogue knows. First what each of the bombs does that all go off together.
   bomb: blow({ name: isText, icon: isText, color: isColor, radius: isPositive }),
   throwDown: blow({ radius: isPositive, stun: optional(statusEffect) }),
-  lightFeet: shape({ blows: isCount, hastePct: isPositive, stumble: optional(statusEffect) }),
+  // How often a third hit comes twice.
+  lightFeet: shape({ chance: isShare, hastePct: isPositive, stumble: optional(statusEffect) }),
   feint: shape({ every: isPositive, pct: isShare }),
   // `wait` begins when the flower is gone.
   lotus: shape({ kind: isText, seconds: isPositive, wait: isPositive, poison: wound(), petals: optional(blow({ radius: isPositive })) }),
@@ -551,7 +552,7 @@ const PASSIVE_FIELDS = {
   grandFinale: shape({ pct: isPositive, armorPct: isShare, radius: isPositive }),
   troupe: shape({ kind: isText, chance: isShare, seconds: isPositive, most: isCount }),
   stolenShadow: shape({ kind: isText, chance: isShare, seconds: isPositive, most: isCount }),
-  terror: shape({ seconds: isPositive, pct: isPositive, slowPct: isShare, healPct: optional(isShare), radius: optional(isPositive) }),
+  terror: shape({ seconds: isPositive, pct: isPositive, slowPct: isShare, radius: optional(isPositive) }),
   grudge: blow({ radius: isPositive, killTimes: isShare, scares: optional(shape({ seconds: isPositive, pct: isPositive, slowPct: isShare })) }),
   // Who loses this much of all health within so many seconds is gone for a while.
   vanish: shape({ share: isShare, within: isPositive, seconds: isPositive, times: isPositive, wait: isPositive }),

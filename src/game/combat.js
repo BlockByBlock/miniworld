@@ -69,7 +69,7 @@ const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'ringWait', 'dome', 'domeWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
   'swift', 'shellWait', 'swordUp', 'reward', 'entrance', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'treeWait', 'challengeWait', 'undoWait',
-  'cheapTimer', 'feintWait', 'lotusWait', 'splashWait', 'vanished', 'vanishWait', 'ambushTimer', 'tradeWait', 'strikeTimer', 'boostTimer', 'stepWait',
+  'cheapTimer', 'feintWait', 'lotusWait', 'spinTimer', 'splashWait', 'vanished', 'vanishWait', 'ambushTimer', 'tradeWait', 'strikeTimer', 'boostTimer', 'stepWait',
 ];
 
 export function createCombatState() {

@@ -39,7 +39,7 @@ export const createAssassinState = () => ({
 
 // `core` is what styles.js shares with every hero's styles.
 export function createAssassinStyles({
-  getState, getKit, positionOf, field, emit, fight, now, heroSpot, byId, comesUp, blinkTo, spotBeside, isInSmoke, laySmoke, afterThird,
+  getKit, positionOf, field, emit, fight, now, heroSpot, byId, comesUp, blinkTo, spotBeside, isInSmoke, laySmoke, afterThird,
 }) {
   const passives = () => getKit().passives;
   const isKeyOne = ({ id }) => getKit().chain.some((move) => move.id === id);
@@ -143,7 +143,6 @@ export function createAssassinStyles({
       fight.hit(cast, target, { bonus: isHidden ? intoSmoke.pct : 0 });
       for (let index = 0; index < (isHidden ? intoSmoke.bombs : 1); index += 1) dropBomb(target);
       if (intoSmoke?.lays) laySmoke(positionOf(target));
-      if (cast.ability.healPct) fight.healHero(getState().playerMaxHp * cast.ability.healPct, cast.ability.name);
       fight.later('backAgain', cast, STRIKE_SECONDS, from);
     },
   };

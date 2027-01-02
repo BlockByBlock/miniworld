@@ -20,9 +20,6 @@ const NOT_BLOWS = new Set(['bomb', 'ultimate']);
 export const createShadowState = () => ({
   // How many shadows the hero has taken in during this fight.
   shadows: 0,
-  // What those last taken in still heal, and for how long.
-  mending: 0,
-  mendingLeft: 0,
   // Hits that could steal one, and third hits that could leave one of the hero.
   steals: 0,
   clones: 0,
@@ -72,9 +69,6 @@ export function createShadowStyles({
       emit('shadow-realm', { ability, target, from });
       for (const spot of from) burst(spot);
       gather(1 + taken.length);
-      // Little by little, or most of it would be lost on somebody who is hardly hurt.
-      now().mending += getState().playerMaxHp * ability.each.healPct * (1 + taken.length);
-      now().mendingLeft = ability.each.seconds;
     },
 
     darkEnd(cast, target) {
@@ -128,8 +122,6 @@ export function createShadowStyles({
     if (info.source !== 'hero' || info.tick && !info.isFollowUp || info.isSplash || NOT_BLOWS.has(info.slot)) return;
     steal(enemy, lost);
     splash(enemy, lost, info);
-    const { terror } = passives();
-    if (terror?.healPct && enemy.fearTimer > 0) fight.trickle(getState().playerMaxHp * terror.healPct, 'Feed on Fear');
   }
 
   // A weak copy of whoever is hit, as long as they live. A boss gives none, but the hero takes
@@ -243,17 +235,7 @@ export function createShadowStyles({
   const moreOn = (enemy) => (enemy.fearTimer > 0 ? fear()?.pct ?? 0 : 0);
   const restPaceOf = (enemy) => (enemy.fearTimer > 0 ? 1 - (fear()?.slowPct ?? 0) : 1);
 
-  function mend(delta) {
-    const combat = now();
-    if (combat.mending <= 0) return;
-    const amount = combat.mending * Math.min(1, delta / combat.mendingLeft);
-    combat.mending -= amount;
-    combat.mendingLeft -= delta;
-    fight.trickle(amount, 'Shadow Realm');
-  }
-
   function tick(delta) {
-    mend(delta);
     const combat = now();
     const { vanish } = passives();
     if (combat.losses.length === 0) return;

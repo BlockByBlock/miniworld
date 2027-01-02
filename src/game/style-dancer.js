@@ -20,10 +20,14 @@ const SWEEP_AGAIN_SECONDS = 0.22;
 const CLOSE = 1.7;
 
 export const createDancerState = () => ({
-  // Blows that will miss, and seconds until the next heavy one is only half as bad.
-  feet: 0,
+  // Third hits that could come twice, and whether this one does.
+  steps: 0,
+  isAgain: false,
+  // Seconds until the next heavy blow is only half as bad.
   feintWait: 0,
   lotusWait: 0,
+  // How long nothing can hurt the hero, because they spin.
+  spinTimer: 0,
   // Hits with key 1, and third hits, each counted for what they can bring.
   swings: 0,
   spins: 0,
@@ -51,8 +55,14 @@ export function createDancerStyles({
     return field.freeSpot(x, z);
   }
 
+  // From the leap on, and not only from the blow.
+  function setOut(move) {
+    if (move?.kind === 'risingSpin') now().spinTimer = move.windup + LIFT_SECONDS;
+  }
+
   function spin(cast, target, nth = 0) {
     const { ability } = cast;
+    now().spinTimer = LIFT_SECONDS;
     const from = heroSpot();
     const landing = landingBy(target);
     if (landing !== from) field.moveHero(landing.x, landing.z);
@@ -112,7 +122,20 @@ export function createDancerStyles({
       const { x, z } = positionOf(target);
       fight.later('throwDown', cast, LIFT_SECONDS, { targetId: target.id, x, z, isLifted: cast.ability.kind === 'risingSpin' && !target.boss });
     }
-    if (lightFeet) now().feet = lightFeet.blows;
+    // Not for the spins that come by themselves.
+    if (!lightFeet || now().taken?.move !== cast.move) return;
+    now().steps += 1;
+    if (!byLuck(now().steps, lightFeet.chance)) return;
+    now().isAgain = true;
+    emit('third-again', { target });
+    if (lightFeet.stumble && !target.dead) fight.stun(target, lightFeet.stumble);
+  }
+
+  // Whether the move that is just over comes next, too.
+  function takeAgain() {
+    const { isAgain } = now();
+    now().isAgain = false;
+    return isAgain;
   }
 
   // It grows where the hero took off, and whoever strikes at it is poisoned.
@@ -208,7 +231,6 @@ export function createDancerStyles({
     waltz.next += cast.ability.every;
     waltz.left -= 1;
     fight.hit(cast, target);
-    fight.healHero(getState().playerMaxHp * cast.ability.healPct, cast.ability.name);
     if (now().waltz?.left <= 0) endWaltz();
   }
 
@@ -223,17 +245,10 @@ export function createDancerStyles({
 
   // --- blows against the hero ---------------------------------------------------------------
 
-  // Too quick for an ordinary blow. What is marked on the floor does not care.
+  // A feint that is learned well lets nothing through.
   function meetBlow(info) {
-    const { attacker, isMark } = info;
-    const { feint, lightFeet } = passives();
+    const { feint } = passives();
     const combat = now();
-    if (lightFeet && combat.feet > 0 && !isMark) {
-      combat.feet -= 1;
-      emit('danced-aside', { enemy: attacker });
-      if (lightFeet.stumble && attacker && !attacker.dead) fight.stun(attacker, lightFeet.stumble);
-      return true;
-    }
     if (feint?.pct !== 1 || !isHeavy(info) || combat.feintWait > 0) return false;
     combat.feintWait = feint.every;
     emit('feinted', { share: 1 });
@@ -268,7 +283,6 @@ export function createDancerStyles({
   function forget() {
     const combat = now();
     if (combat.waltz && getKit().abilities[combat.waltz.slot]?.kind !== 'bladeWaltz') combat.waltz = null;
-    if (!passives().lightFeet) combat.feet = 0;
   }
 
   return {
@@ -282,11 +296,12 @@ export function createDancerStyles({
     forget,
     hastePct: () => passives().lightFeet?.hastePct ?? 0,
     isBusy: () => now().waltz !== null,
-    isSafe: () => now().waltz !== null,
+    isSafe: () => now().waltz !== null || now().spinTimer > 0,
     meetBlow,
     pastFeint,
     power,
-    rest() { now().feet = 0; },
+    setOut,
+    takeAgain,
     tick,
   };
 }

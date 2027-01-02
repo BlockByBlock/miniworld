@@ -16,7 +16,7 @@
       "name": "Cheap Steal", "kind": "cheapSteal", "icon": "cheapSteal", "color": "#f2c65a",
       "description": "Be behind the strongest enemy at once, or behind whoever casts a spell. Deal {damage} damage, steal a healing draft, stun them for {stun.seconds} seconds, interrupt their cast, and break their shield. Press key 3 right after it.",
       "damage": 14, "wardenDamage": 11, "drafts": 1, "interrupts": true, "stun": { "seconds": 2, "warden": 1 },
-      "cooldown": 6, "range": 12, "windup": 0.14, "recovery": 0.45, "clip": "Punch_A", "clipSpeed": 1.8,
+      "cooldown": 8, "range": 12, "windup": 0.14, "recovery": 0.45, "clip": "Punch_A", "clipSpeed": 1.8,
       "sound": "cheap-steal"
     },
     "signature": {
@@ -50,21 +50,21 @@
       "name": "Blade Dancer", "challenge": "expert",
       "style": {
         "name": "Blade Dancer",
-        "text": "Cut, cut, and a Rising Spin. A cut hits everyone in front of you for {moves.cut1.damage} damage. Then you leap at an enemy, spin through everyone within {moves.spin.radius} metres for {moves.spin.damage}, and pull the one you leapt at into the air. Nobody lifts a boss.",
+        "text": "Cut, cut, and a Rising Spin. A cut hits everyone in front of you for {moves.cut1.damage} damage. Then you leap at an enemy, spin through everyone within {moves.spin.radius} metres for {moves.spin.damage}, and pull the one you leapt at into the air. Nobody lifts a boss. Nothing can hurt you while you spin.",
         "moves": {
           "cut1": {
             "at": 1, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "dancerCut", "color": "#ffb35c", "damage": 13, "wardenDamage": 11,
+            "sound": "dagger", "icon": "dancerCut", "color": "#ffb35c", "damage": 17, "wardenDamage": 14,
             "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.7, "arcDegrees": 130
           },
           "cut2": {
             "at": 2, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "dancerCut", "color": "#ffb35c", "damage": 13, "wardenDamage": 11,
+            "sound": "dagger", "icon": "dancerCut", "color": "#ffb35c", "damage": 17, "wardenDamage": 14,
             "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.7, "arcDegrees": 130
           },
           "spin": {
             "at": 3, "name": "Rising Spin", "short": "Spin", "kind": "risingSpin", "icon": "risingSpin", "color": "#ff8f5c",
-            "damage": 27, "wardenDamage": 27, "radius": 3.4, "lifts": { "seconds": 0.55, "warden": 0.1 }, "cooldown": 0.68,
+            "damage": 35, "wardenDamage": 35, "radius": 3.4, "lifts": { "seconds": 0.55, "warden": 0.1 }, "cooldown": 0.68,
             "range": 5.5, "windup": 0.2, "recovery": 0.55, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.3,
             "sound": "rising-spin"
           }
@@ -86,14 +86,14 @@
           "id": "throw_down", "name": "Throw Down", "icon": "throwDown", "row": 0, "onlyWith": [],
           "text": "Whoever a Rising Spin lifts is thrown at the others, and everyone within {throwDown.radius} metres takes {throwDown.damage} damage more. Nobody lifts a boss, so you come down on it yourself.",
           "levels": [
-            { "passives": { "throwDown": { "damage": 13, "wardenDamage": 9, "radius": 2.6 } } },
-            { "passives": { "throwDown": { "damage": 20, "wardenDamage": 14 } } }
+            { "passives": { "throwDown": { "damage": 17, "wardenDamage": 12, "radius": 2.6 } } },
+            { "passives": { "throwDown": { "damage": 26, "wardenDamage": 18 } } }
           ],
           "versions": [
             {
               "id": "wide_landing", "name": "Wide Landing",
               "text": "Whoever a Rising Spin lifts is thrown at the others, and everyone within {throwDown.radius} metres takes {throwDown.damage} damage more. Nobody lifts a boss, so you come down on it yourself.",
-              "levels": [{ "passives": { "throwDown": { "damage": 24, "wardenDamage": 17, "radius": 4.2 } } }]
+              "levels": [{ "passives": { "throwDown": { "damage": 31, "wardenDamage": 22, "radius": 4.2 } } }]
             },
             {
               "id": "hard_landing", "name": "Hard Landing",
@@ -101,7 +101,7 @@
               "levels": [
                 {
                   "passives": {
-                    "throwDown": { "damage": 27, "wardenDamage": 19, "stun": { "seconds": 1, "warden": 0.25 } }
+                    "throwDown": { "damage": 35, "wardenDamage": 25, "stun": { "seconds": 1, "warden": 0.25 } }
                   }
                 }
               ]
@@ -112,20 +112,20 @@
               "paths": ["Shadow"],
               "text": "A Backstab slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres.",
               "levels": [
-                { "passives": { "throwDown": { "damage": 13, "wardenDamage": 9, "radius": 2.6 } } },
-                { "passives": { "throwDown": { "damage": 20, "wardenDamage": 14 } } }
+                { "passives": { "throwDown": { "damage": 17, "wardenDamage": 12, "radius": 2.6 } } },
+                { "passives": { "throwDown": { "damage": 26, "wardenDamage": 18 } } }
               ],
               "versions": [
                 {
                   "text": "A Backstab slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres.",
-                  "levels": [{ "passives": { "throwDown": { "damage": 24, "wardenDamage": 17, "radius": 4.2 } } }]
+                  "levels": [{ "passives": { "throwDown": { "damage": 31, "wardenDamage": 22, "radius": 4.2 } } }]
                 },
                 {
                   "text": "A Backstab slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres. All of them are stunned for {throwDown.stun.seconds|a second|two seconds}.",
                   "levels": [
                     {
                       "passives": {
-                        "throwDown": { "damage": 27, "wardenDamage": 19, "stun": { "seconds": 1, "warden": 0.25 } }
+                        "throwDown": { "damage": 35, "wardenDamage": 25, "stun": { "seconds": 1, "warden": 0.25 } }
                       }
                     }
                   ]
@@ -136,20 +136,20 @@
               "paths": ["Assassin"],
               "text": "A Savage Blow slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres.",
               "levels": [
-                { "passives": { "throwDown": { "damage": 13, "wardenDamage": 9, "radius": 2.6 } } },
-                { "passives": { "throwDown": { "damage": 20, "wardenDamage": 14 } } }
+                { "passives": { "throwDown": { "damage": 17, "wardenDamage": 12, "radius": 2.6 } } },
+                { "passives": { "throwDown": { "damage": 26, "wardenDamage": 18 } } }
               ],
               "versions": [
                 {
                   "text": "A Savage Blow slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres.",
-                  "levels": [{ "passives": { "throwDown": { "damage": 24, "wardenDamage": 17, "radius": 4.2 } } }]
+                  "levels": [{ "passives": { "throwDown": { "damage": 31, "wardenDamage": 22, "radius": 4.2 } } }]
                 },
                 {
                   "text": "A Savage Blow slams its target down: it takes {throwDown.damage} damage more, and so does everyone within {throwDown.radius} metres. All of them are stunned for {throwDown.stun.seconds|a second|two seconds}.",
                   "levels": [
                     {
                       "passives": {
-                        "throwDown": { "damage": 27, "wardenDamage": 19, "stun": { "seconds": 1, "warden": 0.25 } }
+                        "throwDown": { "damage": 35, "wardenDamage": 25, "stun": { "seconds": 1, "warden": 0.25 } }
                       }
                     }
                   ]
@@ -160,62 +160,74 @@
         },
         {
           "id": "light_feet", "name": "Light Feet", "icon": "lightFeet", "row": 0, "onlyWith": [],
-          "text": "After every Rising Spin, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
+          "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Rising Spin is a Rising Spin again. You strike {lightFeet.hastePct%} faster with key 1.",
           "levels": [
-            { "passives": { "lightFeet": { "blows": 1, "hastePct": 0.05 } } },
-            { "passives": { "lightFeet": { "hastePct": 0.1 } } }
+            { "passives": { "lightFeet": { "chance": 0.2, "hastePct": 0.05 } } },
+            { "passives": { "lightFeet": { "chance": 0.25, "hastePct": 0.1 } } }
           ],
           "versions": [
             {
               "id": "two_steps", "name": "Two Steps",
-              "text": "After every Rising Spin, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
-              "levels": [{ "passives": { "lightFeet": { "blows": 2, "hastePct": 0.13 } } }]
+              "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Rising Spin is a Rising Spin again. You strike {lightFeet.hastePct%} faster with key 1.",
+              "levels": [{ "passives": { "lightFeet": { "chance": 0.4, "hastePct": 0.13 } } }]
             },
             {
               "id": "trip_up", "name": "Trip Up",
-              "text": "After every Rising Spin, the next blow misses you, unless it is marked on the floor, and whoever struck stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
+              "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Rising Spin is a Rising Spin again, and whoever you just hit stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
               "levels": [
-                { "passives": { "lightFeet": { "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 } } }
+                {
+                  "passives": {
+                    "lightFeet": { "chance": 0.3, "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 }
+                  }
+                }
               ]
             }
           ],
           "elsewhere": [
             {
               "paths": ["Shadow"],
-              "text": "After every Backstab, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
+              "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Backstab is a Backstab again. You strike {lightFeet.hastePct%} faster with key 1.",
               "levels": [
-                { "passives": { "lightFeet": { "blows": 1, "hastePct": 0.05 } } },
-                { "passives": { "lightFeet": { "hastePct": 0.1 } } }
+                { "passives": { "lightFeet": { "chance": 0.2, "hastePct": 0.05 } } },
+                { "passives": { "lightFeet": { "chance": 0.25, "hastePct": 0.1 } } }
               ],
               "versions": [
                 {
-                  "text": "After every Backstab, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
-                  "levels": [{ "passives": { "lightFeet": { "blows": 2, "hastePct": 0.13 } } }]
+                  "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Backstab is a Backstab again. You strike {lightFeet.hastePct%} faster with key 1.",
+                  "levels": [{ "passives": { "lightFeet": { "chance": 0.4, "hastePct": 0.13 } } }]
                 },
                 {
-                  "text": "After every Backstab, the next blow misses you, unless it is marked on the floor, and whoever struck stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
+                  "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Backstab is a Backstab again, and whoever you just hit stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
                   "levels": [
-                    { "passives": { "lightFeet": { "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 } } }
+                    {
+                      "passives": {
+                        "lightFeet": { "chance": 0.3, "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 }
+                      }
+                    }
                   ]
                 }
               ]
             },
             {
               "paths": ["Assassin"],
-              "text": "After every Savage Blow, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
+              "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Savage Blow is a Savage Blow again. You strike {lightFeet.hastePct%} faster with key 1.",
               "levels": [
-                { "passives": { "lightFeet": { "blows": 1, "hastePct": 0.05 } } },
-                { "passives": { "lightFeet": { "hastePct": 0.1 } } }
+                { "passives": { "lightFeet": { "chance": 0.2, "hastePct": 0.05 } } },
+                { "passives": { "lightFeet": { "chance": 0.25, "hastePct": 0.1 } } }
               ],
               "versions": [
                 {
-                  "text": "After every Savage Blow, the next {lightFeet.blows|blow misses|two blows miss} you, unless it is marked on the floor. You strike {lightFeet.hastePct%} faster with key 1.",
-                  "levels": [{ "passives": { "lightFeet": { "blows": 2, "hastePct": 0.13 } } }]
+                  "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Savage Blow is a Savage Blow again. You strike {lightFeet.hastePct%} faster with key 1.",
+                  "levels": [{ "passives": { "lightFeet": { "chance": 0.4, "hastePct": 0.13 } } }]
                 },
                 {
-                  "text": "After every Savage Blow, the next blow misses you, unless it is marked on the floor, and whoever struck stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
+                  "text": "{lightFeet.chance%} of the time, your next hit with key 1 after a Savage Blow is a Savage Blow again, and whoever you just hit stumbles for {lightFeet.stumble.seconds} seconds. You strike {lightFeet.hastePct%} faster with key 1.",
                   "levels": [
-                    { "passives": { "lightFeet": { "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 } } }
+                    {
+                      "passives": {
+                        "lightFeet": { "chance": 0.3, "stumble": { "seconds": 1.2, "warden": 0.3 }, "hastePct": 0.13 }
+                      }
+                    }
                   ]
                 }
               ]
@@ -246,16 +258,16 @@
             {
               "companions": ["lotusFlower"],
               "passives": {
-                "lotus": { "kind": "lotusFlower", "seconds": 4, "wait": 15, "poison": { "damage": 22, "seconds": 4 } }
+                "lotus": { "kind": "lotusFlower", "seconds": 4, "wait": 15, "poison": { "damage": 29, "seconds": 4 } }
               }
             },
-            { "passives": { "lotus": { "seconds": 5, "wait": 12, "poison": { "damage": 32 } } } }
+            { "passives": { "lotus": { "seconds": 5, "wait": 12, "poison": { "damage": 42 } } } }
           ],
           "versions": [
             {
               "id": "long_bloom", "name": "Long Bloom",
               "text": "A lotus grows where you take off for a Rising Spin, and stands for {lotus.seconds} seconds. Enemies go for it, and whoever strikes it is poisoned for {lotus.poison.damage} damage. {lotus.wait} seconds after it is gone, there can be another.",
-              "levels": [{ "passives": { "lotus": { "seconds": 8, "wait": 9, "poison": { "damage": 42 } } } }]
+              "levels": [{ "passives": { "lotus": { "seconds": 8, "wait": 9, "poison": { "damage": 55 } } } }]
             },
             {
               "id": "petal_storm", "name": "Petal Storm",
@@ -263,7 +275,7 @@
               "levels": [
                 {
                   "passives": {
-                    "lotus": { "poison": { "damage": 38 }, "petals": { "damage": 46, "wardenDamage": 32, "radius": 5 } }
+                    "lotus": { "poison": { "damage": 49 }, "petals": { "damage": 60, "wardenDamage": 42, "radius": 5 } }
                   }
                 }
               ]
@@ -272,34 +284,34 @@
         },
         {
           "id": "blade_waltz", "name": "Blade Waltz", "icon": "bladeWaltz", "row": 1,
-          "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile. Ready again after {skill1.cooldown} seconds.",
+          "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile. Ready again after {skill1.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill1": {
                   "name": "Blade Waltz", "short": "Waltz", "kind": "bladeWaltz", "icon": "bladeWaltz", "color": "#ffb35c",
-                  "damage": 20, "wardenDamage": 15, "count": 6, "every": 0.26, "healPct": 0.06, "lunge": 10, "cooldown": 14,
-                  "range": 8, "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.8,
+                  "damage": 26, "wardenDamage": 20, "count": 6, "every": 0.26, "lunge": 10, "cooldown": 14, "range": 8,
+                  "windup": 0.14, "recovery": 0.4, "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.8,
                   "sound": "waltz"
                 }
               }
             },
-            { "abilities": { "skill1": { "damage": 26, "wardenDamage": 20, "cooldown": 12 } } }
+            { "abilities": { "skill1": { "damage": 34, "wardenDamage": 26, "cooldown": 12 } } }
           ],
           "versions": [
             {
               "id": "long_waltz", "name": "Three More Turns",
-              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile.",
-              "levels": [{ "abilities": { "skill1": { "count": 9, "damage": 28, "wardenDamage": 22 } } }]
+              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile.",
+              "levels": [{ "abilities": { "skill1": { "count": 9, "damage": 36, "wardenDamage": 29 } } }]
             },
             {
               "id": "last_turn", "name": "Last Turn",
-              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Each cut heals you by {skill1.healPct%} of your health, and nothing can hurt you meanwhile. It ends in one huge spin that hits everyone within {skill1.finale.radius} metres for {skill1.finale.damage}.",
+              "text": "Leap from enemy to enemy {skill1.count} times, or at the same one again and again, and cut each for {skill1.damage} damage. Nothing can hurt you meanwhile. It ends in one huge spin that hits everyone within {skill1.finale.radius} metres for {skill1.finale.damage}.",
               "levels": [
                 {
                   "abilities": {
                     "skill1": {
-                      "damage": 28, "wardenDamage": 22, "finale": { "damage": 75, "wardenDamage": 56, "radius": 9 }
+                      "damage": 36, "wardenDamage": 29, "finale": { "damage": 98, "wardenDamage": 73, "radius": 9 }
                     }
                   }
                 }
@@ -313,21 +325,21 @@
           "levels": [
             {
               "passives": {
-                "crescendo": { "chance": 0.1, "crowd": 0.05, "most": 0.4, "damage": 16, "wardenDamage": 11, "radius": 4 }
+                "crescendo": { "chance": 0.1, "crowd": 0.05, "most": 0.4, "damage": 21, "wardenDamage": 14, "radius": 4 }
               }
             },
-            { "passives": { "crescendo": { "damage": 23, "wardenDamage": 16 } } }
+            { "passives": { "crescendo": { "damage": 30, "wardenDamage": 21 } } }
           ],
           "versions": [
             {
               "id": "wide_crescent", "name": "Full Moon",
               "text": "{crescendo.chance%} of your hits with key 1 go on in a wide crescent, which hits everyone within {crescendo.radius} metres for {crescendo.damage} damage. Each further enemy there makes it {crescendo.crowd%} likelier, up to {crescendo.most%}.",
-              "levels": [{ "passives": { "crescendo": { "damage": 32, "wardenDamage": 23, "radius": 5.5 } } }]
+              "levels": [{ "passives": { "crescendo": { "damage": 42, "wardenDamage": 30, "radius": 5.5 } } }]
             },
             {
               "id": "there_and_back", "name": "There and Back",
               "text": "{crescendo.chance%} of your hits with key 1 go on in a wide crescent, and sweep back again. Each of them hits everyone within {crescendo.radius} metres for {crescendo.damage} damage. Each further enemy there makes it {crescendo.crowd%} likelier, up to {crescendo.most%}.",
-              "levels": [{ "passives": { "crescendo": { "damage": 24, "wardenDamage": 17, "again": true } } }]
+              "levels": [{ "passives": { "crescendo": { "damage": 31, "wardenDamage": 22, "again": true } } }]
             }
           ]
         },
@@ -404,17 +416,17 @@
         "moves": {
           "cut1": {
             "at": 1, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "shadowCut", "color": "#b794ff", "damage": 19, "wardenDamage": 19,
+            "sound": "dagger", "icon": "shadowCut", "color": "#b794ff", "damage": 24, "wardenDamage": 24,
             "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.7
           },
           "cut2": {
             "at": 2, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "shadowCut", "color": "#b794ff", "damage": 19, "wardenDamage": 19,
+            "sound": "dagger", "icon": "shadowCut", "color": "#b794ff", "damage": 24, "wardenDamage": 24,
             "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.7
           },
           "backstab": {
-            "at": 3, "name": "Backstab", "kind": "backstab", "icon": "backstab", "color": "#9b6bff", "damage": 64,
-            "wardenDamage": 64, "cooldown": 0.68, "range": 6, "windup": 0.2, "recovery": 0.55,
+            "at": 3, "name": "Backstab", "kind": "backstab", "icon": "backstab", "color": "#9b6bff", "damage": 80,
+            "wardenDamage": 80, "cooldown": 0.68, "range": 6, "windup": 0.2, "recovery": 0.55,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.4, "sound": "backstab"
           }
         }
@@ -438,11 +450,11 @@
             {
               "companions": ["shade"],
               "passives": { "stolenShadow": { "kind": "shade", "chance": 0.2, "seconds": 10, "most": 5 } },
-              "companionStats": { "shade": { "damage": 5, "wardenDamage": 4 } }
+              "companionStats": { "shade": { "damage": 6, "wardenDamage": 5 } }
             },
             {
               "passives": { "stolenShadow": { "chance": 0.25 } },
-              "companionStats": { "shade": { "damage": 7, "wardenDamage": 5 } }
+              "companionStats": { "shade": { "damage": 9, "wardenDamage": 6 } }
             }
           ],
           "versions": [
@@ -454,7 +466,7 @@
             {
               "id": "darker_shadows", "name": "Darker Than Night",
               "text": "{stolenShadow.chance%} of your hits steal the shadow of an enemy. It fights for you for {stolenShadow.seconds} seconds and does {shade.damage} damage with every blow. Each enemy has one, and {stolenShadow.most} can stand at once. A boss keeps its own, and adds one to your counter instead.",
-              "levels": [{ "companionStats": { "shade": { "damage": 14, "wardenDamage": 10 } } }]
+              "levels": [{ "companionStats": { "shade": { "damage": 18, "wardenDamage": 12 } } }]
             }
           ]
         },
@@ -468,8 +480,8 @@
           "versions": [
             {
               "id": "feed_on_fear", "name": "Feed on Fear",
-              "text": "Whoever you hit with a Backstab is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. Every hit on somebody scared heals you by {terror.healPct%} of your health.",
-              "levels": [{ "passives": { "terror": { "pct": 0.22, "healPct": 0.006 } } }]
+              "text": "Whoever you hit with a Backstab is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
+              "levels": [{ "passives": { "terror": { "pct": 0.3 } } }]
             },
             {
               "id": "dread", "name": "Dread",
@@ -487,8 +499,8 @@
               ],
               "versions": [
                 {
-                  "text": "Whoever you leap at with a Rising Spin is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. Every hit on somebody scared heals you by {terror.healPct%} of your health.",
-                  "levels": [{ "passives": { "terror": { "pct": 0.22, "healPct": 0.006 } } }]
+                  "text": "Whoever you leap at with a Rising Spin is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
+                  "levels": [{ "passives": { "terror": { "pct": 0.3 } } }]
                 },
                 {
                   "text": "Whoever you leap at with a Rising Spin is scared for {terror.seconds} seconds, and so is everyone within {terror.radius} metres of it: they take {terror.pct%} more damage, and attack {terror.slowPct%} more slowly.",
@@ -505,8 +517,8 @@
               ],
               "versions": [
                 {
-                  "text": "Whoever you hit with a Savage Blow is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. Every hit on somebody scared heals you by {terror.healPct%} of your health.",
-                  "levels": [{ "passives": { "terror": { "pct": 0.22, "healPct": 0.006 } } }]
+                  "text": "Whoever you hit with a Savage Blow is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
+                  "levels": [{ "passives": { "terror": { "pct": 0.3 } } }]
                 },
                 {
                   "text": "Whoever you hit with a Savage Blow is scared for {terror.seconds} seconds, and so is everyone within {terror.radius} metres of it: they take {terror.pct%} more damage, and attack {terror.slowPct%} more slowly.",
@@ -520,14 +532,14 @@
           "id": "grudge", "name": "Grudge", "icon": "grudge", "row": 0,
           "text": "A shadow that is destroyed or taken in bursts, and hits everyone within {grudge.radius} metres for {grudge.damage} damage. So does whoever you kill, but only {grudge.killTimes%} as hard.",
           "levels": [
-            { "passives": { "grudge": { "damage": 16, "wardenDamage": 11, "radius": 3, "killTimes": 0.6 } } },
-            { "passives": { "grudge": { "damage": 24, "wardenDamage": 16 } } }
+            { "passives": { "grudge": { "damage": 20, "wardenDamage": 14, "radius": 3, "killTimes": 0.6 } } },
+            { "passives": { "grudge": { "damage": 30, "wardenDamage": 20 } } }
           ],
           "versions": [
             {
               "id": "wide_grudge", "name": "Long Memory",
               "text": "A shadow that is destroyed or taken in bursts, and hits everyone within {grudge.radius} metres for {grudge.damage} damage. So does whoever you kill, but only {grudge.killTimes%} as hard.",
-              "levels": [{ "passives": { "grudge": { "damage": 30, "wardenDamage": 20, "radius": 4.8 } } }]
+              "levels": [{ "passives": { "grudge": { "damage": 38, "wardenDamage": 25, "radius": 4.8 } } }]
             },
             {
               "id": "haunted", "name": "Haunted",
@@ -535,7 +547,7 @@
               "levels": [
                 {
                   "passives": {
-                    "grudge": { "damage": 30, "wardenDamage": 20, "scares": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } }
+                    "grudge": { "damage": 38, "wardenDamage": 25, "scares": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } }
                   }
                 }
               ]
@@ -602,30 +614,30 @@
         },
         {
           "id": "shadow_realm", "name": "Shadow Realm", "icon": "shadowRealm", "row": 1,
-          "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+          "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Until the fight is over, you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill2": {
                   "name": "Shadow Realm", "short": "Realm", "kind": "shadowRealm", "icon": "shadowRealm", "color": "#9b6bff",
-                  "damage": 30, "wardenDamage": 24, "most": 10,
-                  "each": { "pct": 0.05, "armorPct": 0.03, "healPct": 0.2, "seconds": 6 }, "cooldown": 10, "range": 9,
-                  "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4, "sound": "shadow-realm"
+                  "damage": 38, "wardenDamage": 30, "most": 10, "each": { "pct": 0.05, "armorPct": 0.03 }, "cooldown": 10,
+                  "range": 9, "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4,
+                  "sound": "shadow-realm"
                 }
               }
             },
-            { "abilities": { "skill2": { "damage": 40, "wardenDamage": 32, "cooldown": 9 } } }
+            { "abilities": { "skill2": { "damage": 50, "wardenDamage": 40, "cooldown": 9 } } }
           ],
           "versions": [
             {
               "id": "deep_realm", "name": "Bottomless",
-              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill2": { "most": 14, "cooldown": 7.5, "damage": 46, "wardenDamage": 37 } } }]
+              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Until the fight is over, you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill2": { "most": 14, "cooldown": 7.5, "damage": 58, "wardenDamage": 46 } } }]
             },
             {
-              "id": "second_life", "name": "Second Life",
-              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Each heals {skill2.each.healPct%} of your health over {skill2.each.seconds} seconds, and until the fight is over you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill2": { "each": { "healPct": 0.28 }, "damage": 46, "wardenDamage": 37 } } }]
+              "id": "second_life", "name": "Second Skin",
+              "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Until the fight is over, you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill2": { "each": { "armorPct": 0.05 }, "damage": 58, "wardenDamage": 46 } } }]
             }
           ]
         },
@@ -661,7 +673,7 @@
               "abilities": {
                 "skill3": {
                   "name": "Dark End", "short": "Dark End", "kind": "darkEnd", "icon": "darkEnd", "color": "#7a45ff",
-                  "damage": 30, "wardenDamage": 26, "perShadow": { "damage": 19, "wardenDamage": 17 },
+                  "damage": 38, "wardenDamage": 32, "perShadow": { "damage": 24, "wardenDamage": 21 },
                   "stun": { "seconds": 1.5, "warden": 0.6 }, "cooldown": 6, "range": 10, "windup": 0.22, "recovery": 0.5,
                   "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1.6, "sound": "dark-end"
                 }
@@ -669,7 +681,7 @@
             },
             {
               "abilities": {
-                "skill3": { "damage": 40, "wardenDamage": 34, "perShadow": { "damage": 25, "wardenDamage": 22 } }
+                "skill3": { "damage": 50, "wardenDamage": 42, "perShadow": { "damage": 31, "wardenDamage": 28 } }
               }
             }
           ],
@@ -680,7 +692,7 @@
               "levels": [
                 {
                   "abilities": {
-                    "skill3": { "damage": 50, "wardenDamage": 44, "perShadow": { "damage": 37, "wardenDamage": 33 } }
+                    "skill3": { "damage": 62, "wardenDamage": 55, "perShadow": { "damage": 46, "wardenDamage": 41 } }
                   }
                 }
               ]
@@ -688,7 +700,7 @@
             {
               "id": "not_the_end", "name": "Not the End",
               "text": "Send all of your shadows at one enemy, for {skill3.damage} damage and {skill3.perShadow.damage} more for each on your counter, and stun it for {skill3.stun.seconds} seconds. {skill3.keeps|One comes|Two come|Three come} back to you. You can click the counter, too.",
-              "levels": [{ "abilities": { "skill3": { "keeps": 3, "perShadow": { "damage": 28, "wardenDamage": 25 } } } }]
+              "levels": [{ "abilities": { "skill3": { "keeps": 3, "perShadow": { "damage": 35, "wardenDamage": 31 } } } }]
             }
           ]
         },
@@ -846,7 +858,7 @@
         },
         {
           "id": "assassinate", "name": "Assassinate", "icon": "assassinate", "row": 1, "onlyWith": [],
-          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
@@ -854,7 +866,7 @@
                   "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
                   "color": "#ff3b3b", "damage": 36, "wardenDamage": 38, "stun": { "seconds": 1, "warden": 0.5 },
                   "cooldown": 3, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
-                  "clipSpeed": 2, "sound": "assassinate", "healPct": 0.15
+                  "clipSpeed": 2, "sound": "assassinate"
                 }
               }
             },
@@ -863,19 +875,19 @@
           "versions": [
             {
               "id": "no_rest", "name": "No Rest",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 48, "wardenDamage": 50, "healPct": 0.1 } } }]
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 48, "wardenDamage": 50 } } }]
             },
             {
               "id": "one_is_enough", "name": "One Is Enough",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
               "levels": [{ "abilities": { "skill4": { "damage": 72, "wardenDamage": 76 } } }]
             }
           ],
           "elsewhere": [
             {
               "paths": ["Blade Dancer", "Shadow"],
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
@@ -883,7 +895,7 @@
                       "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
                       "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
                       "cooldown": 3, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
-                      "clipSpeed": 2, "sound": "assassinate", "healPct": 0.15
+                      "clipSpeed": 2, "sound": "assassinate"
                     }
                   }
                 },
@@ -891,13 +903,11 @@
               ],
               "versions": [
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
-                  "levels": [
-                    { "abilities": { "skill4": { "cooldown": 2, "damage": 35, "wardenDamage": 37, "healPct": 0.1 } } }
-                  ]
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+                  "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 35, "wardenDamage": 37 } } }]
                 },
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
                   "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
                 }
               ]

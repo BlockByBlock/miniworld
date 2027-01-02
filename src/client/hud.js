@@ -72,7 +72,6 @@ export function updateHealthUi() {
     ['HARDER BITES', kit.passives.neverEnough ? effect.wildKills : 0],
     ['STEADY', kit.passives.steady ? effect.steady : 0],
     ['HEAVY', effect.weight],
-    ['NEXT BLOW MISSES', kit.passives.lightFeet ? effect.feet : 0],
     ['DUEL', kit.passives.duel ? Math.min(kit.passives.duel.max, effect.streak) : 0],
   ];
   if (effect.plates) chips.push(`<span class="status-chip is-danger">BLOOD PLATES ${effect.plates.left.toFixed(1)}s</span>`);

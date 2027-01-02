@@ -151,6 +151,7 @@ export function createStyles(host) {
     knight.lowerSword();
     const isReward = knight.rewardMove() !== null;
     combat.taken = { move: comingMove(), isReward, isExtra: isReward || berserker.isLeapReady() || knight.isExtra() || bastion.isSafe() || sniper.isBowUp() || druid.prey() !== null || druid.isPutOff(getKit().chain[combat.step % getKit().chain.length]), harderPct: knight.harderPct() };
+    dancer.setOut(getKit().chain.find(({ id }) => id === combat.taken.move));
   }
   const moveTaken = () => now().taken?.move ?? null;
   const giveUp = () => { now().taken = null; };
@@ -161,7 +162,8 @@ export function createStyles(host) {
     const combat = now();
     // A Bastion skips the slam until the shield is full, so its next step follows from the move.
     const at = getKit().style.shield ? chain.findIndex(({ id }) => id === combat.taken?.move) : combat.step;
-    if (!combat.taken?.isExtra) combat.step = (at + 1) % chain.length;
+    const isAgain = dancer.takeAgain();
+    if (!combat.taken?.isExtra && !isAgain) combat.step = (at + 1) % chain.length;
     combat.taken = null;
     combat.chainTimer = CHAIN_SECONDS;
   }
@@ -320,7 +322,6 @@ export function createStyles(host) {
     rest() {
       berserker.rest();
       time.rest();
-      dancer.rest();
       shadow.rest();
       assassin.rest();
     },

@@ -96,9 +96,9 @@ export function createRogueEvents({
       playSfx('blade-rush');
       shake(0.28, 2);
     },
-    'danced-aside'() {
+    'third-again'() {
       show.sidestepped(at());
-      if (saysAgain('aside')) shout('DODGED', '#ffc46b', 0.5);
+      shout('AGAIN!', '#ffc46b', 0.5);
       playSfx('slipped');
     },
     feinted({ share }) {
