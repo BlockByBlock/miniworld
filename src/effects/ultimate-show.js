@@ -50,7 +50,7 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 // wolves  the ghost pack
 // sea     the ray, the shark, and the dolphins, from sea-props.js
 // show    the other spell effects
-// stage   the black screen of Asura Strike, from asura-stage.js
+// stage   the red dusk of Asura Strike, from asura-stage.js
 export function createUltimateShow({
   fx, props, wolves, sea, show, stage, flash, shake, playSfx, isReducedMotion,
 }) {
@@ -994,6 +994,10 @@ export function createUltimateShow({
     // How far the camera has stepped back, from 0 to 1.
     get distance() {
       return now && !isReducedMotion() ? 1 : 0;
+    },
+    // Where the camera looks instead of at a hero who is on every side of somebody, or null.
+    get focus() {
+      return now?.around ?? null;
     },
     // `hero` is the hero's root and `room` where its walls are.
     begin({

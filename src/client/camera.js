@@ -26,8 +26,9 @@ export function updateCamera(delta) {
   camera.position.sub(state.cameraOffset);
   state.cameraOffset.set(0, 0, 0);
   const followFactor = 1 - Math.pow(0.0005, delta);
-  const shiftX = (player.root.position.x - controls.target.x) * followFactor;
-  const shiftZ = (player.root.position.z - controls.target.z) * followFactor;
+  const { x, z } = ultimateShow?.focus ?? player.root.position;
+  const shiftX = (x - controls.target.x) * followFactor;
+  const shiftZ = (z - controls.target.z) * followFactor;
   controls.target.x += shiftX;
   controls.target.z += shiftZ;
   camera.position.x += shiftX;

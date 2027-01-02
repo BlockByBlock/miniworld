@@ -18,6 +18,9 @@ export function createRogueEvents({
     blinked({ from, to }) {
       show.stepped(spot(from), spot(to));
     },
+    circled({ from, to, target }) {
+      show.circled(spot(from), spot(to), target.root.position);
+    },
     'cheap-shot'({ target }) {
       show.struckFromBehind(target.root.position, yawTo(target.root.position), target.height);
       over(target, 'CHEAP SHOT!', '#ffe08a');

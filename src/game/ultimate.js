@@ -12,6 +12,10 @@ export const POSE_SECONDS = 0.6;
 const POSE_PACE = 0.1;
 // Nothing gets through from the first moment until the first great blow.
 export const SAFE_SECONDS = 1.5;
+// Whoever goes around one enemy is somewhere else with every second blow, and five of these
+// turns draw a star around them.
+const BLOWS_A_STEP = 2;
+const STAR_TURN = (Math.PI * 4) / 5;
 const SLOW_SWING = 1.5;
 // How long the hero can go on with it after the last blow.
 const TAIL_SECONDS = 0.6;
@@ -55,7 +59,7 @@ export const secondsOf = (ability) => endOf(ability, timelineOf(ability));
 
 // fight  what combat.js offers: { abilityFor, living, enemiesNear, damageEnemy,
 //        hitShield, leaveStatuses, leaveWounds, healEveryone, drawIn, getReady,
-//        growGreat, shrinkBack, bonusAgainst, fillShadows, stepUp, stepBack }
+//        growGreat, shrinkBack, bonusAgainst, fillShadows, stepUp, stepAround, stepBack }
 export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   const now = () => getState().combat.ultimate;
   function abilityNow() {
@@ -167,6 +171,9 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   function blow({ part, index, pct }) {
     const ability = abilityNow();
     const enemies = caught(part);
+    if (now().mainId !== undefined && part === 'blow' && index % BLOWS_A_STEP === 0 && enemies.length > 0) {
+      fight.stepAround(enemies[0], now().turn + (1 + index / BLOWS_A_STEP) * STAR_TURN);
+    }
     emit('ultimate-blow', { ability, part, index, enemies });
     if (now().isRehearsal) return;
     if (ability.healPct) fight.healEveryone(ability.healPct, ability.name);
@@ -243,7 +250,8 @@ export function createUltimate({ getState, getKit, positionOf, emit, fight }) {
   }
 
   const isPosing = () => Boolean(now()) && now().time < POSE_SECONDS;
-  const isSafe = () => Boolean(now()) && now().time < SAFE_SECONDS;
+  // Nobody can strike at somebody who is on every side of an enemy at once.
+  const isSafe = () => Boolean(now()) && (now().time < SAFE_SECONDS || now().mainId !== undefined);
   // How fast time passes for the enemies.
   const foePace = () => (isStopped() ? 0 : isPosing() ? POSE_PACE : 1);
 

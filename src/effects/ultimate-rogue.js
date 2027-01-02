@@ -3,12 +3,12 @@ import { REVEAL, SIGIL } from './spell-shapes.js';
 import { TAU, at, random } from './spell-strokes.js';
 
 // What the three ultimates of a Rogue look like. ultimate-show.js adds them to those of every
-// other hero, and asura-stage.js is the black screen of the last one.
+// other hero, and asura-stage.js is the red dusk of the last one.
 
 export const ROGUE_LIGHTS = {
   curtainCall: { sky: 0x382048, ground: 0x0c060c, fill: 0.16, moon: 0xffc080, key: 0.08, fog: 0x060307, lamp: 0xffb060, power: 44 },
   abyss: { sky: 0x4a22a0, ground: 0x0a0418, fill: 0.34, moon: 0xa078ff, key: 0.2, fog: 0x050210, lamp: 0x8a4cff, power: 32 },
-  asuraStrike: { sky: 0x801010, ground: 0x180204, fill: 0.3, moon: 0xff5040, key: 0.3, fog: 0x0c0102, lamp: 0xff2a1c, power: 38 },
+  asuraStrike: { sky: 0xc05050, ground: 0x401418, fill: 1.1, moon: 0xffb0a0, key: 1.3, fog: 0x1c0406, lamp: 0xff4a34, power: 44 },
 };
 
 const HANDS = 14;
@@ -154,26 +154,27 @@ export function createRogueUltimates({
       },
     },
 
-    // Nothing but the stabs, and the words between them.
+    // A red dusk, stabs from every side, and the words between them.
     asuraStrike: {
       begin({ hero, main }) {
         const foe = main ?? ground(hero);
         sigil(hero, 1.6, SIGIL.blood, 0xff2f2f, { appear: 0.1, life: 0.6, core: 0xffffff });
         flare(at(hero, 1.2), 4, 0xff4030, { life: 0.3 });
         now().foe = ground(foe);
+        now().around = main ? now().foe : null;
         now().letters = 0;
       },
       tick() {
         const { ability, time, foe, isLit } = now();
-        // Dark shortly before the first stab, and until the last one.
+        // Dim shortly before the first stab, and until the last one.
         if (!stage.isDark && !isLit && time > ability.first * 0.45) stage.begin(foe);
         if (time < ability.first || time > lastBlow() - 0.45) return;
-        times(isReducedMotion() ? 1 : 3, (index) => crossScreen({ isWild: index === 2 }));
+        times(isReducedMotion() ? 1 : 2, (index) => crossScreen({ isWild: index === 1 }));
       },
       blow({ part, index, enemies }) {
         const { hero, reach, foe } = now();
         if (part === 'blow') {
-          times(isReducedMotion() ? 1 : 3, () => crossScreen());
+          crossScreen();
           if (index % STABS_PER_LETTER === 0 && now().letters < 4) {
             stage.light(now().letters);
             now().letters += 1;

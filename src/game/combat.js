@@ -245,6 +245,7 @@ export function createCombat({
       bonusAgainst: styles.bonusAgainst,
       fillShadows: styles.fillShadows,
       stepUp: (enemy) => styles.blinkTo(styles.spotBeside(enemy), enemy),
+      stepAround: styles.circle,
       stepBack: styles.blinkTo,
       getReady: () => { for (const slot of Object.keys(getState().actionCooldowns)) makeReady(slot); },
     },

@@ -148,6 +148,15 @@ export function createRogueShow({ sprite, volume }, strokes, { flash }) {
       puff(to, color, 2);
       streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, color, { y: CHEST, width: 0.5, life: 0.2, alpha: 0.7 });
     },
+    // From one side of somebody to another, and a stab right through them from there.
+    circled(from, to, { x, z }) {
+      const yaw = Math.atan2(x - to.x, z - to.z);
+      const through = { x0: to.x, z0: to.z, x1: x + Math.sin(yaw) * 1.8, z1: z + Math.cos(yaw) * 1.8 };
+      puff(from, DEEP_BLOOD, 2);
+      streak({ x0: from.x, z0: from.z, x1: to.x, z1: to.z }, BLOOD, { y: CHEST, width: 0.5, life: 0.24, alpha: 0.7 });
+      streak(through, BLOOD, { y: CHEST, width: 0.8, life: 0.26 });
+      streak(through, 0xffffff, { y: CHEST, width: 0.24, life: 0.2 });
+    },
     struckFromBehind(position, yaw, height) {
       const head = { x: position.x, y: height * 0.85, z: position.z };
       flare(head, 2.6, 0xffe9a8, { tile: TILE.burst, life: 0.26, turn: random(0, TAU) });

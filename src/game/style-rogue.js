@@ -7,6 +7,8 @@ import { distanceBetween, isAhead, pointAlong, turnToward } from './lines.js';
 
 // How close to somebody the hero comes out of a leap.
 export const BESIDE = 1.3;
+// A little further out, so that somebody who goes all around an enemy can be seen.
+const AROUND = 1.7;
 // Nightshade belongs to the Cheap Shot for this long.
 export const CHEAP_SECONDS = 2;
 // The third hit of each way. Many skills come with it, whichever it is.
@@ -48,6 +50,16 @@ export function createRogueStyles({
     field.blinkHero(x, z);
     if (target) field.turnHero(turnToward({ x, z }, positionOf(target)));
     emit('blinked', { from, to: { x, z } });
+  }
+
+  // To another side of somebody, in the middle of an ultimate.
+  function circle(target, turn) {
+    const from = heroSpot();
+    const aim = pointAlong(positionOf(target), turn, AROUND);
+    const to = field.freeSpot(aim.x, aim.z);
+    field.blinkHero(to.x, to.z);
+    field.turnHero(turnToward(to, positionOf(target)));
+    emit('circled', { from, to, target });
   }
 
   // --- who an ability picks ------------------------------------------------------------
@@ -128,5 +140,5 @@ export function createRogueStyles({
     if (!passives().smoke) now().smokes = [];
   }
 
-  return { MOVES, blinkTo, choose, forget, isInSmoke, laySmoke, meetBlow, spotBeside, tick };
+  return { MOVES, blinkTo, choose, circle, forget, isInSmoke, laySmoke, meetBlow, spotBeside, tick };
 }

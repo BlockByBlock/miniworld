@@ -39,7 +39,7 @@ test('Savage Blow is six stabs into one enemy, and now and then one is critical'
 });
 
 test('all bombs go off together, and only hurt whoever stands close', () => {
-  const [target, near, far] = [tank(0, 2), tank(2, 2), tank(9, 2)];
+  const [target, near, far] = [tank(0, 2), tank(1.5, 2), tank(9, 2)];
   const fight = arena(having('dagger_booster'), [target, near, far]);
   const { bomb } = fight.kit.passives;
   assert.equal(fight.combat.setOffBombs(), 'no-bombs');
@@ -235,7 +235,20 @@ test('Asura Strike: all of it into the strongest, the rest with the last blow, a
   assert.ok(Math.abs(fight.hero.z - king.z) < 2, 'beside the strongest');
   fight.pass(ability.first + ability.every * 5);
   assert.ok(lost(king) > 0 && lost(small) === 0);
-  fight.pass(5);
+  // All around them, and nothing gets through until it is over.
+  const sides = new Set();
+  let strikes = 0;
+  while (fight.state.combat.ultimate) {
+    assert.ok(Math.hypot(fight.hero.x - king.x, fight.hero.z - king.z) < 2);
+    sides.add(Math.round((Math.atan2(fight.hero.x - king.x, fight.hero.z - king.z) * 5) / Math.PI / 2));
+    fight.combat.hurt('hero', 500, { attacker: king });
+    strikes += 1;
+    fight.pass(0.05);
+  }
+  assert.ok(strikes > 40 && sides.size >= 5, `${strikes} strikes, ${sides.size} sides`);
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp);
+  fight.combat.hurt('hero', 5, { attacker: king });
+  assert.ok(fight.state.playerHp < fight.state.playerMaxHp, 'and no longer than that');
   assert.ok(small.dead);
   about(lost(king) / king.maxHp, ability.share.boss);
   assert.deepEqual([fight.hero.x, fight.hero.z], [0, 0]);

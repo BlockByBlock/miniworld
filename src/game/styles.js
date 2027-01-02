@@ -217,6 +217,7 @@ export function createStyles(host) {
     // Who a Rogue goes for.
     choose: rogue.choose,
     blinkTo: rogue.blinkTo,
+    circle: rogue.circle,
     spotBeside: rogue.spotBeside,
     companionFell: shadow.companionFell,
     companionGone: dancer.companionGone,

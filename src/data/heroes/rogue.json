@@ -3,7 +3,7 @@
   "color": "#b98ae6", "portrait": "/assets/images/portraits/rogue.webp", "assetKey": "rogue", "height": 1.9, "maxHp": 130,
   "weapons": { "main": { "assetKey": "dagger" }, "off": { "assetKey": "dagger" } },
   "passives": {
-    "bomb": { "name": "Bombs", "icon": "bombs", "color": "#ff5a3c", "damage": 15, "wardenDamage": 11, "radius": 3 }
+    "bomb": { "name": "Bombs", "icon": "bombs", "color": "#ff5a3c", "damage": 15, "wardenDamage": 11, "radius": 2 }
   },
   "abilities": {
     "attack": {
@@ -46,7 +46,7 @@
   },
   "tree": [
     {
-      "name": "Blade Dancer", "challenge": "normal",
+      "name": "Blade Dancer", "challenge": "expert",
       "style": {
         "name": "Blade Dancer",
         "text": "Cut, cut, and a Rising Spin. A cut hits everyone in front of you for {moves.cut1.damage} damage. Then you leap at an enemy, spin through everyone within {moves.spin.radius} metres for {moves.spin.damage}, and pull the one you leapt at into the air. Nobody lifts a boss. Each spin heals you by {mends%} of your health.",
@@ -397,7 +397,7 @@
       ]
     },
     {
-      "name": "Shadow", "challenge": "normal",
+      "name": "Shadow", "challenge": "expert",
       "style": {
         "name": "Shadow",
         "text": "Cut, cut, Backstab. A cut does {moves.cut1.damage} damage. For a Backstab you are behind your enemy at once, from up to {moves.backstab.range} metres away, and stab for {moves.backstab.damage}, or {moves.backstab.wardenDamage} against a boss. Your skills steal shadows, and the counter on the right shows how many you have taken in. Each Backstab heals you by {mends%} of your health.",
@@ -765,7 +765,7 @@
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Dualwield_Melee_Attack_Chop",
         "clipSpeed": 1.2, "sound": "ultimate", "share": { "foe": 1.5, "tough": 0.5, "boss": 0.2 }, "first": 0.7, "count": 20,
         "every": 0.09, "duel": true, "spares": true, "finale": { "after": 0.75, "pct": 0.35 },
-        "description": "You are in front of your strongest enemy, and everything goes black. More stabs than anybody could count, and then one last one that goes through the whole room: ordinary enemies fall, big ones lose half of their health, and a boss a fifth."
+        "description": "The light goes red, and you are on every side of your strongest enemy at once. More stabs than anybody could count, and nothing can hurt you meanwhile. Then one last one goes through the whole room: ordinary enemies fall, big ones lose half of their health, and a boss a fifth."
       },
       "skills": [
         {

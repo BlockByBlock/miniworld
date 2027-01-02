@@ -184,6 +184,13 @@ const COMBAT_EFFECTS = {
     ultimateShow.blow({ part, index, enemies: enemies.map(({ root }) => root.position) });
   },
 
+  // A new stab from every side.
+  circled(details) {
+    const { clip } = kit.abilities.ultimate;
+    player.play([clip], { once: true, force: true, speed: 3 });
+    combatShow?.circled(details);
+  },
+
   'ultimate-sweep'({ turn, enemies, isSingle }) {
     ultimateShow.sweep({ turn, isSingle, enemies: enemies.map(({ root }) => root.position) });
   },

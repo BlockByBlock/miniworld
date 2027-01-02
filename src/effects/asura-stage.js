@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createStageMaterial } from './dome-and-stage.js';
 
-// The black screen of Asura Strike: red and white stabs all over it, and brushed characters
+// The red dusk of Asura Strike: red and white stabs all over it, and brushed characters
 // that light up around a ring. Everything on it is one instanced mesh that lies flat on the
 // picture, in front of the room, so it is a single draw call and costs nothing otherwise.
 
@@ -19,7 +19,9 @@ const CORNERS = [[-0.64, 0.37], [0.64, 0.37], [-0.64, -0.39], [0.64, -0.39]];
 // It gets dark and light again this fast.
 const DARK_SECONDS = 0.22;
 const LIGHT_SECONDS = 0.45;
-const DARKNESS = 0.96;
+const RING_LIGHT = 0.55;
+// Whatever happens in the room can still be seen.
+const DARKNESS = 0.2;
 
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
 
@@ -65,7 +67,7 @@ export function createAsuraStage(sheet) {
     put([0, 0, 1, 1], [0, DESIGN.cover, dark * DARKNESS, 0]);
     // The ring turns slowly, and lets go last.
     const fading = lightAge === null ? 1 : clamp01(1.6 - lightAge * 1.6);
-    if (lit[0] !== null) put([0, 0, 0.62, 0.62], [age * -0.5, DESIGN.sheet, fading * clamp01(lit[0] * 5), 0], RING);
+    if (lit[0] !== null) put([0, 0, 0.62, 0.62], [age * -0.5, DESIGN.sheet, RING_LIGHT * fading * clamp01(lit[0] * 5), 0], RING);
     for (const stab of stabs) {
       if (stab.age >= stab.life) continue;
       const share = stab.age / stab.life;

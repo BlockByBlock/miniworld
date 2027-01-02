@@ -208,8 +208,8 @@ const ABILITY_FIELDS = {
   each: shape({ pct: isPositive, armorPct: isShare, healPct: isShare }),
   perShadow: blow({}),
   keeps: isCount,
-  // An ultimate against one enemy, until the last blow is for everybody, and one that fills
-  // the counter.
+  // An ultimate all around one enemy, where nobody can hurt the hero, until the last blow is
+  // for everybody, and one that fills the counter.
   duel: isFlag,
   fills: isFlag,
 };
