@@ -625,7 +625,7 @@ def add_kaykit_belt(mat, parts, tags, sw_belt=(0, 6), sw_buckle=(1, 4), radius_o
 
 
 # ── RIG IMPORT & EXPORT ─────────────────────────────────────────────────────
-def load_rig_from_repo(ref_model="chars/players/mage.glb"):
+def load_rig_from_repo(ref_model="shared/heroes/mage.glb"):
     """Unpack an in-game KayKit model into a temp file and keep only its clean Armature."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp_glb = os.path.join(tmp, "rig_ref.glb")

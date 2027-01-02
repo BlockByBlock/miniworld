@@ -22,7 +22,7 @@ export const bossCard = createBossCard({
   picture: (src) => showPicture($('#boss-card-picture'), src),
   name: $('#boss-card-name'),
   title: $('#boss-card-title'),
-  pictureOf: ({ profileKey }) => `/assets/bosses/large/${profileKey}.webp`,
+  pictureOf: ({ profileKey }) => `/assets/images/bosses/large/${profileKey}.webp`,
 });
 
 export function spawnCombatText(position, text, color = '#f3d093', height = 1.55, kind = 'callout') {
@@ -34,7 +34,7 @@ export function updateCombatTexts(delta) {
 }
 
 // Every boss and champion has a picture. A test checks that.
-const portraitOf = ({ profileKey }) => `/assets/bosses/${profileKey}.webp`;
+const portraitOf = ({ profileKey }) => `/assets/images/bosses/${profileKey}.webp`;
 
 let bossShown = null;
 export function forgetBoss() {

@@ -1,9 +1,10 @@
 // Loads models and textures, a few at a time.
 import * as THREE from 'three';
+import { assetUrl } from '../asset-url.js';
 import { attachEquipment } from '../bodies/actor.js';
 import { HELD, villageAssets } from '../asset-order.js';
 import { mergeCharacter } from '../bodies/character-merge.js';
-import { assets, linkSharedParts } from '../models.js';
+import { assets, disposeUnusedAssets, linkSharedParts } from '../models.js';
 import { SEA_MODELS } from '../effects/sea-props.js';
 import { WORLD_DATA } from '../world-data.js';
 import { ASSETS } from './world.js';
@@ -16,7 +17,7 @@ export let noiseTexture = null;
 async function loadTextures() {
   const loader = new THREE.TextureLoader();
   const [particles, sigils, noise] = await Promise.all(['particles', 'sigils', 'noise'].map((name) => (
-    loader.loadAsync(`/assets/vfx/${name}.webp`))));
+    loader.loadAsync(assetUrl(`/assets/vfx/${name}.webp`)))));
   noise.wrapS = THREE.RepeatWrapping;
   noise.wrapT = THREE.RepeatWrapping;
   noiseTexture = noise;
@@ -33,7 +34,7 @@ export async function loadVillageModels() {
   setLoading(0.05, 'Calling the cryptwalker');
   await Promise.all([loadTextures(), ...entries.map(async ([key, url]) => {
     try {
-      assets.set(key, await loader.loadAsync(url));
+      assets.set(key, await loader.loadAsync(assetUrl(url)));
     } catch (error) {
       failed = true;
       throw error;
@@ -52,7 +53,7 @@ const MODELS_PER_STEP = 4;
 export function* loadModels(keys) {
   const missing = [...keys].filter((key) => !assets.has(key));
   const files = missing.map(async (key) => {
-    const answer = await fetch(ASSETS[key]);
+    const answer = await fetch(assetUrl(ASSETS[key]));
     if (!answer.ok) throw new Error(`${ASSETS[key]} answered ${answer.status}.`);
     return answer.arrayBuffer();
   });
@@ -70,4 +71,8 @@ export function* loadModels(keys) {
     if (!inParts.has(key)) mergeCharacter(assets.get(key).scene);
     yield;
   }
+}
+
+export function unloadModels(keepKeys, options) {
+  return disposeUnusedAssets(keepKeys, options);
 }

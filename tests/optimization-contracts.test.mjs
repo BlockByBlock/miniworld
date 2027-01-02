@@ -16,10 +16,17 @@ import {
   drawnCorner,
   evaluateAssetBudget,
   evaluateFrameBudget,
+  evaluateJourneyAssetBudget,
   frameIntervalMsForCap,
   shouldStepFrame,
   waitForProfileTarget,
 } from '../src/optimization-contracts.js';
+import {
+  cryptAssets,
+  ravenrestAssets,
+  shoreAssets,
+  villageAssets,
+} from '../src/asset-order.js';
 import {
   isInterruptibleAttack,
   projectileFlightSeconds,
@@ -194,6 +201,31 @@ test('bundled assets stay within the 10-year-old PC asset budget', () => {
 
   const report = evaluateAssetBudget([...glbs, ...images], PERFORMANCE_BUDGET);
   assert.equal(report.ok, true, `Asset budget violations:\n${report.violations.join('\n')}`);
+});
+
+test('village and per-journey model sets stay within their stage budgets', () => {
+  const bytesOf = (keys) => {
+    const urls = new Set([...keys].map((key) => WORLD_DATA.assets[key]));
+    let total = 0;
+    for (const url of urls) total += statSync(fileURLToPath(new URL(`../public${url}`, import.meta.url))).size;
+    return total;
+  };
+  const live = evaluateJourneyAssetBudget({
+    villageBytes: bytesOf(villageAssets(WORLD_DATA)),
+    journeys: {
+      crypt: bytesOf(cryptAssets(WORLD_DATA)),
+      shore: bytesOf(shoreAssets(WORLD_DATA)),
+      ravenrest: bytesOf(ravenrestAssets(WORLD_DATA)),
+    },
+  }, PERFORMANCE_BUDGET);
+  assert.equal(live.ok, true, `Journey asset budget violations:\n${live.violations.join('\n')}`);
+
+  const over = evaluateJourneyAssetBudget({
+    villageBytes: PERFORMANCE_BUDGET.maxVillageModelBytes + 1,
+    journeys: { canyon: PERFORMANCE_BUDGET.maxJourneyModelBytes + 1 },
+  }, PERFORMANCE_BUDGET);
+  assert.equal(over.ok, false);
+  assert.equal(over.violations.length, 2);
 });
 
 test('client source respects the 10-year-old PC forward-rendering and DOM guardrails', () => {

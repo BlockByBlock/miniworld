@@ -1,7 +1,7 @@
 {
   "name": "Blacksmith",
   "base": "sturdy",
-  "rig": "chars/players/barbarian.glb",
+  "rig": "shared/heroes/barbarian.glb",
   "expression": "smile",
   "palette": {
     "hair": ["#5e3622", "#29140b"],

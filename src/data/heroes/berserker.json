@@ -2,7 +2,7 @@
   "name": "Berserker",
   "tagline": "Strikes first, asks nobody. Every branch is another way to fight.",
   "color": "#f08a45",
-  "portrait": "/assets/portraits/berserker.webp",
+  "portrait": "/assets/images/portraits/berserker.webp",
   "assetKey": "barbarian",
   "height": 2.0,
   "maxHp": 180,

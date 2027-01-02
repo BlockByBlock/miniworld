@@ -11,8 +11,8 @@ Every KayKit pack in the game shares the same core craft rules:
   - **Hard edges and bevels stay crisp via `EdgeSplit` (`40°–55°`)**: buckles, metallic clasps, belt straps, trim rims, weapon guards, book covers, armor plates, stone blocks, and wood plank ends.
   - Avoid flat-shading whole characters (`use_smooth = False` everywhere makes them look rigid/blocky) and avoid high-poly smooth tubes/thin wires (makes them look like soft vinyl toys).
 - **Single vertical-gradient texture atlas:**
-  - KayKit textures are `512×512` grids of clean vertical color ramps (brighter on top, richer shadow on the bottom): `8×4` for Adventurers/Weapons, shared pack atlases for Skeletons (`skeleton_golem.glb` / `skeleton_mage.glb`), Dungeon (`dungeon/barrel_small_stack.glb`), Halloween (`dungeon/arch_gate.glb`), and Medieval Hexagon (`biome/hex_blacksmith.glb`).
-  - Custom models built for PR #32's chapter packs can alternatively UV-map to the shared `16×16` `painted_colors` atlas carried by `chars/villagers/vale.glb` (via `extras.mapFrom`).
+  - KayKit textures are `512×512` grids of clean vertical color ramps (brighter on top, richer shadow on the bottom): `8×4` for Adventurers/Weapons, shared pack atlases for Skeletons (`creatures/undead/skeleton_golem.glb` / `skeleton_mage.glb`), Dungeon (`themes/crypt/barrel_small_stack.glb`), Halloween (`themes/crypt/arch_gate.glb`), and Medieval Hexagon (`themes/village/hex_blacksmith.glb`).
+  - Custom models built for PR #32's chapter packs can alternatively UV-map to the shared `16×16` `painted_colors` atlas carried by `shared/villagers/vale.glb` (via `extras.mapFrom`).
 - **Principled BSDF finish:**
   - Characters, weapons, and village hex buildings: `roughness = 0.5`, `metallic = 0.0`.
   - Dungeon and Halloween scenery: `roughness = 0.45–0.60`, `metallic = 0.0` (the game replaces static scenery shaders at load time with `src/scenery/stone-finish.js`).
@@ -22,7 +22,7 @@ Every KayKit pack in the game shares the same core craft rules:
 
 All coordinates below are in **Blender Z-up space** (`+Z` up, character facing `-Y`, `+X` character's left, `-X` character's right), which glTF export converts to Three.js Y-up (`+Y` up, facing `+Z`).
 
-### A. Adventurer Heroes (`chars/players/`)
+### A. Adventurer Heroes (`shared/heroes/`)
 
 Seven models: `knight.glb`, `ranger.glb`, `rogue.glb`, `rogue_hooded.glb`, `mage.glb`, `barbarian.glb`, `druid.glb` (+ clips in `hero_clips.glb`).
 
@@ -40,7 +40,7 @@ Seven models: `knight.glb`, `ranger.glb`, `rogue.glb`, `rogue_hooded.glb`, `mage
 | **Legs & boots** | `x = ±0.171`, `z = 0.00–0.53`, boot front `y = -0.28` | Rounded smooth leather toes with contoured soles (not flat rectangular slabs) |
 | **Cape** | `x ∈ [-0.49, +0.49]`, `z ∈ [0.08, 1.21]` | Smooth curved low-poly shield silhouette reaching near the boots |
 
-### B. Skeletons (`chars/enemies/skeleton_*.glb`)
+### B. Skeletons (`creatures/undead/skeleton_*.glb`)
 
 Five models: `skeleton_warrior.glb`, `skeleton_rogue.glb`, `skeleton_mage.glb`, `skeleton_minion.glb`, `skeleton_golem.glb`.
 
@@ -48,7 +48,7 @@ Five models: `skeleton_warrior.glb`, `skeleton_rogue.glb`, `skeleton_mage.glb`, 
 - **Boss golem (`skeleton_golem.glb`):** `7,156` tris, `W = 5.83`, `H = 4.23` (`~2×` hero height).
 - **Rigs:** `warrior`, `rogue`, and `golem` use the **23-bone** skeleton; `mage` and `minion` use the **41-bone** skeleton (extra finger/cloth bones). Separate `Eyes` mesh carries glow, and `Jaw` is a separate lower-skull mesh.
 
-### C. Weapons (`weapons/`)
+### C. Weapons (`shared/weapons/`)
 
 Seven KayKit weapons: `sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb`, `crossbow_2handed.glb`, `staff.glb`, `skeleton_staff.glb`, `skeleton_axe.glb`.
 
@@ -60,18 +60,18 @@ Seven KayKit weapons: `sword_1handed.glb`, `shield_square.glb`, `axe_2handed.glb
   - Shield (`shield_square`): `262` tris, `W = 0.88`, `H = 1.19` (`z = -0.60..+0.60`).
   - Crossbow (`crossbow_2handed`): `792` tris, `W = 1.22`, `D = 1.44`, `H = 0.48`.
 
-### D. Dungeon Remastered & Halloween Bits (`dungeon/*.glb`, `biome/kcas_*.glb`)
+### D. Dungeon Remastered & Halloween Bits (`themes/crypt/*.glb`, `themes/village/*.glb`, `themes/forest/*.glb`, `shared/props/*.glb`)
 
 Fifty-eight models (`44–2,212` tris, median `390`), built on a **1.0 / 2.0 / 4.0 m modular grid**:
 
 - **Walls & gates:** `wall.glb` (`4.00 × 1.00 × 4.00`, `494` tris), `wall_corner.glb` (`443` tris), `arch_gate.glb` (`4.22 × 0.77 × 4.41`, `868` tris), `column.glb` (`0.70 × 0.70 × 1.40`, `44` tris).
 - **Large props & structures:** `crypt.glb` (`6.00 × 8.00 × 8.00`, `952` tris), `bookcase_double.glb` (`4.00 × 0.50 × 3.00`, `236` tris), `table_long_decorated_a.glb` (`2.06 × 4.00 × 1.89`, `1,961` tris), `tree_pine_orange_large.glb` (`4.76 × 4.16 × 7.48`, `318` tris).
 - **Medium props:** `chest.glb` & `chest_mimic.glb` (`1.70 × 1.45 × 1.30`, `728–1,072` tris), `barrel_small_stack.glb` (`1.85 × 1.00 × 1.77`, `1,149` tris), `gravestone.glb` (`1.40 × 0.40 × 1.60`, `271` tris), `pumpkin_orange.glb` (`1.00 × 1.00 × 0.70`, `306` tris), `skull.glb` (`0.92 × 0.91 × 0.90`, `344` tris).
-- **Texture sharing:** Dungeon Remastered shares `dungeon_texture` from `dungeon/barrel_small_stack.glb`; Halloween Bits shares `halloweenbits_texture` from `dungeon/arch_gate.glb`.
+- **Texture sharing:** Dungeon Remastered shares `dungeon_texture` from `themes/crypt/barrel_small_stack.glb`; Halloween Bits shares `halloweenbits_texture` from `themes/crypt/arch_gate.glb`.
 
-### E. Medieval Hexagon Pack (`biome/hex_*.glb`, `hexr_*.glb`)
+### E. Medieval Hexagon Pack (`themes/village/hex_*.glb`, `hexr_*.glb`, `themes/shore/hex_ship_blue.glb`)
 
-Eleven village buildings (`156–3,819` tris, median `1,601`), built at **miniature hex-tile scale** (`W ≈ 0.65–1.29`, `H ≈ 0.83–1.65`; `hex_ship_blue.glb` is `1.00 × 2.26 × 2.24`), `roughness = 0.5`, `metallic = 0.0`, all sharing `hexagons_medieval` from `biome/hex_blacksmith.glb`.
+Eleven village buildings (`156–3,819` tris, median `1,601`), built at **miniature hex-tile scale** (`W ≈ 0.65–1.29`, `H ≈ 0.83–1.65`; `hex_ship_blue.glb` is `1.00 × 2.26 × 2.24`), `roughness = 0.5`, `metallic = 0.0`, all sharing `hexagons_medieval` from `themes/village/hex_blacksmith.glb`.
 
 ## 3. Core Color Ramps (Sampled From Bundled KayKit Atlases)
 
@@ -107,5 +107,5 @@ General-purpose tools for creating, assembling, packing, validating, and visuall
 - `tools/kaykit/kaykit_kit.py` — low-level Blender 4.x geometry, gradient atlas, rig loader, and GLB export primitives underlying the modular part libraries.
 - `node tools/kaykit/pack-model.mjs <in.glb> <out.glb> [--map-from /assets/models/...] [--clips-from /assets/models/...] [--compress]` — packs a Blender-exported GLB for `public/assets/models/`, linking shared palettes/clips, compacting buffers, and optionally running meshopt compression (`gltf-transform` / `GLTF_TRANSFORM_BIN`).
 - `node tools/kaykit/check-model.mjs <model.glb> [--rig hero|skeleton23|skeleton41|static] [--kind hero|skeleton|weapon|prop|building]` — verifies triangle budget, file size, draw calls, material finish, and skeleton joint match.
-- `blender --background --python tools/kaykit/compare-render.py -- --model <new.glb> [--model-weapon <w.glb>] --ref chars/players/mage.glb [--ref-weapon weapons/staff.glb] --out dist/kaykit-compare` — auto-unpacks compressed/shared-palette GLBs and renders 1:1 front, back, and close-up comparisons against any bundled KayKit model.
+- `blender --background --python tools/kaykit/compare-render.py -- --model <new.glb> [--model-weapon <w.glb>] --ref shared/heroes/mage.glb [--ref-weapon shared/weapons/staff.glb] --out dist/kaykit-compare` — auto-unpacks compressed/shared-palette GLBs and renders 1:1 front, back, and close-up comparisons against any bundled KayKit model.
 - `tools/kaykit/recipes/` (`outlaw.json`, `town_guard.json`, `herbalist.json`) & `tools/kaykit/models/build_outlaw.py` — declarative character recipes showing how distinct archetypes share the same base body and swappable part catalog.

@@ -29,8 +29,11 @@ export const PERFORMANCE_BUDGET = Object.freeze({
   maxCombatGeometryGrowth: 0,
 
   // Bundled GLB asset ceilings (disk size, per-model geometry, textures). The
-  // total stays under the 20 MB that web game portals accept for mobile.
+  // total stays under the 20 MB that web game portals accept for mobile, while
+  // per-stage ceilings keep initial load and each journey lean as areas grow.
   maxTotalAssetBytes: 16 * 1024 * 1024,
+  maxVillageModelBytes: 4 * 1024 * 1024,
+  maxJourneyModelBytes: 10 * 1024 * 1024,
   maxSingleAssetBytes: 1024 * 1024,
   maxSingleModelTriangles: 10_000,
   maxEmbeddedTextures: 64,
@@ -259,6 +262,19 @@ export function evaluateAssetBudget(entries, budget = PERFORMANCE_BUDGET) {
     },
     violations,
   };
+}
+
+export function evaluateJourneyAssetBudget({ villageBytes, journeys }, budget = PERFORMANCE_BUDGET) {
+  const violations = [];
+  if (Number.isFinite(villageBytes) && villageBytes > budget.maxVillageModelBytes) {
+    violations.push(`Village models ${villageBytes} bytes exceed budget ${budget.maxVillageModelBytes}.`);
+  }
+  for (const [name, bytes] of Object.entries(journeys ?? {})) {
+    if (Number.isFinite(bytes) && bytes > budget.maxJourneyModelBytes) {
+      violations.push(`Journey "${name}" models ${bytes} bytes exceed budget ${budget.maxJourneyModelBytes}.`);
+    }
+  }
+  return { ok: violations.length === 0, violations };
 }
 
 export function createCryptProfile() {

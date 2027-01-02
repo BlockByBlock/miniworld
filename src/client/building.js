@@ -1,7 +1,7 @@
 // Builds the village and each journey out of the level data, and takes a journey down again.
 import * as THREE from 'three';
 import { Actor } from '../bodies/actor.js';
-import { cryptAssets, ravenrestAssets, shoreAssets } from '../asset-order.js';
+import { cryptAssets, pinnedAssets, ravenrestAssets, shoreAssets } from '../asset-order.js';
 import { playSfx } from '../audio.js';
 import { createBakedShade, releaseShadeShaders } from '../scenery/baked-shade.js';
 import { createBerserkerProps } from '../effects/berserker-props.js';
@@ -80,7 +80,7 @@ import { combat, positionOf } from './combat-effects.js';
 import { buildCompanionActors } from './companions.js';
 import { flashRoom } from './actions.js';
 import { addCameraFeedback, aimCameraAtHero } from './camera.js';
-import { loadModels, noiseTexture, spellTextures } from './models.js';
+import { loadModels, noiseTexture, spellTextures, unloadModels } from './models.js';
 import { prepareJourneyGraphics } from './warmup.js';
 import { diagnostics } from './test-hooks.js';
 
@@ -713,7 +713,7 @@ export function startBuilding(journey) {
 
 // Takes down everything of the journey that is over, because nobody goes back there
 // in this run. What was beaten and opened still counts.
-export function leaveJourney(journey) {
+export function leaveJourney(journey, nextJourney = null) {
   behind.foes.push(...enemies.map(({ id, profileKey, roomId, calledBy, champion, dead }) => ({ id, profileKey, roomId, calledBy, champion, dead })));
   behind.openedChests.push(...state.chests.filter(({ opened }) => opened).map(({ id }) => id));
   const roots = [...enemies, ...tales.people].map(({ root }) => root);
@@ -750,6 +750,8 @@ export function leaveJourney(journey) {
       if (geometry && !lent.has(geometry)) geometry.dispose();
     });
   }
+  const nextAssets = nextJourney && JOURNEY_ASSETS[nextJourney] ? JOURNEY_ASSETS[nextJourney](WORLD_DATA) : [];
+  unloadModels(pinnedAssets(WORLD_DATA, nextAssets), { extraKeptGeometries: [gateFx.sharedGeometry] });
 }
 
 // Nothing else happens meanwhile, so all the time goes into what comes next. The card goes

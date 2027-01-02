@@ -1,10 +1,10 @@
 // The card for whatever somebody says, or has written down.
 
 const PORTRAITS = {
-  Wren: '/assets/npcs/wren.webp',
-  'Ranger Rowan': '/assets/npcs/rowan.webp',
-  'Guard Elin': '/assets/npcs/elin.webp',
-  'Tinker Vale': '/assets/npcs/vale.webp',
+  Wren: '/assets/images/npcs/wren.webp',
+  'Ranger Rowan': '/assets/images/npcs/rowan.webp',
+  'Guard Elin': '/assets/images/npcs/elin.webp',
+  'Tinker Vale': '/assets/images/npcs/vale.webp',
 };
 
 // `showPicture(image, src)` changes a picture without showing the last one first, and
@@ -34,7 +34,7 @@ export function createDialogue({ card, name, copy, actions: buttons, portrait, c
     const face = PORTRAITS[npcName];
     if (face) showPicture(portrait, face);
     portrait.classList.toggle('is-hidden', !face);
-    const picture = chart ? '/assets/scenes/chart.webp' : note ? '/assets/scenes/torn-note.webp' : null;
+    const picture = chart ? '/assets/images/scenes/chart.webp' : note ? '/assets/images/scenes/torn-note.webp' : null;
     if (picture) {
       showPicture(sheet, picture);
       sheet.alt = chart

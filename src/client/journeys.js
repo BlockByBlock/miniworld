@@ -1,4 +1,5 @@
 // Setting out, arriving, and coming home, and the cards that cover the game meanwhile.
+import { assetUrl } from '../asset-url.js';
 import { playSfx } from '../audio.js';
 import { setShare, setText } from '../ui/dom.js';
 import { clearStatuses } from '../game/statuses.js';
@@ -72,24 +73,25 @@ export const npcInReach = () => whoAnswers(townNpcs.filter((npc) => isInVillage(
 // How the hero sets out on each journey: what the screen says meanwhile, and which
 // way they look when they arrive.
 export const DEPARTURES = {
-  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0, art: '/assets/scenes/crypt.webp' },
-  shore: { eyebrow: 'LEAVING RAVENREST', title: 'Down to the shore…', label: 'Clearing the coast road', back: 'Finding the way back to the shore', facing: -Math.PI / 2, art: '/assets/scenes/shore.webp' },
-  ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI, art: '/assets/scenes/overrun.webp' },
+  crypt: { eyebrow: 'LEAVING RAVENREST', title: 'Below the hill…', label: 'Opening the crypt', back: 'Finding the way back down', facing: 0, art: '/assets/images/scenes/crypt.webp' },
+  shore: { eyebrow: 'LEAVING RAVENREST', title: 'Down to the shore…', label: 'Clearing the coast road', back: 'Finding the way back to the shore', facing: -Math.PI / 2, art: '/assets/images/scenes/shore.webp' },
+  ravenrest: { eyebrow: 'THE ROAD HOME', title: 'Smoke over Ravenrest…', label: 'Running the last mile', back: 'Finding the way back to Ravenrest', facing: Math.PI, art: '/assets/images/scenes/overrun.webp' },
 };
 
 // Until a new picture is there, nothing shows, rather than the one before it.
 export function showPicture(image, src) {
-  if (image.getAttribute('src') === src) return;
+  const url = assetUrl(src);
+  if (image.getAttribute('src') === url) return;
   image.style.visibility = 'hidden';
   image.onload = () => { image.style.visibility = ''; };
-  image.src = src;
+  image.src = url;
 }
 
 // Back in the village, while the coast road is being built.
-const HOME_AGAIN = { eyebrow: 'THE ROAD HOME', title: 'Back to Ravenrest…', label: 'Walking up the hill', art: '/assets/scenes/ravenrest.webp' };
+const HOME_AGAIN = { eyebrow: 'THE ROAD HOME', title: 'Back to Ravenrest…', label: 'Walking up the hill', art: '/assets/images/scenes/ravenrest.webp' };
 
 export function showDeparture(progress, { eyebrow, title, art }, label) {
-  storyPicture.show(art);
+  storyPicture.show(assetUrl(art));
   loadingScreen.querySelector('.eyebrow').textContent = eyebrow;
   loadingScreen.querySelector('h2').textContent = title;
   setLoading(progress, label);
@@ -105,7 +107,7 @@ function expectDeparture() {
   const departure = DEPARTURES[state.chapter];
   if (state.mode !== 'town' || !departure || !showsPictures()) return;
   nextPicture ??= new Image();
-  nextPicture.src = departure.art;
+  nextPicture.src = assetUrl(departure.art);
 }
 
 // The game is back once there is something to see, or it would come back black.
@@ -280,7 +282,7 @@ function comeHome() {
   combat.leaveBehind();
   clearCombatView();
   state.chapter = JOURNEYS[over].then;
-  leaveJourney(over);
+  leaveJourney(over, state.chapter);
   if (state.chapter !== 'home') startBuilding(state.chapter);
   standInVillage();
   // Nobody can rest in a village that burns.

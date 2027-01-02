@@ -1,0 +1,395 @@
+{
+  "admiralMusket": [
+    "vale"
+  ],
+  "aquaMaster": [
+    "vale"
+  ],
+  "banner": [
+    "townBarrel"
+  ],
+  "bannerBlue": [
+    "townBarrel"
+  ],
+  "bannerShield": [
+    "townBarrel"
+  ],
+  "bannerWhite": [
+    "townBarrel"
+  ],
+  "bastionShield": [
+    "vale"
+  ],
+  "bastionSword": [
+    "vale"
+  ],
+  "bellKeeper": [
+    "skeletonWarrior",
+    "vale"
+  ],
+  "berserkerBlood": [
+    "vale"
+  ],
+  "berserkerEarthshaker": [
+    "vale"
+  ],
+  "berserkerThrower": [
+    "vale"
+  ],
+  "bloodAxe": [
+    "vale"
+  ],
+  "boneB": [
+    "boneA"
+  ],
+  "boneC": [
+    "archGate"
+  ],
+  "boneCaller": [
+    "skeletonMage",
+    "vale"
+  ],
+  "bookcase": [
+    "townBarrel"
+  ],
+  "bookcaseEmpty": [
+    "townBarrel"
+  ],
+  "brokenFloorA": [
+    "barrelStack"
+  ],
+  "brokenFloorB": [
+    "barrelStack"
+  ],
+  "brokenTable": [
+    "barrelStack"
+  ],
+  "candleShelf": [
+    "townBarrel"
+  ],
+  "candleTriple": [
+    "barrelStack"
+  ],
+  "cannon": [
+    "anchor"
+  ],
+  "chest": [
+    "barrelStack"
+  ],
+  "chestGold": [
+    "barrelStack"
+  ],
+  "clawStaff": [
+    "vale"
+  ],
+  "coffin": [
+    "boneA"
+  ],
+  "coinStack": [
+    "townBarrel"
+  ],
+  "column": [
+    "townBarrel"
+  ],
+  "crateStack": [
+    "barrelStack"
+  ],
+  "crypt": [
+    "archGate"
+  ],
+  "deadTree": [
+    "archGate"
+  ],
+  "dock": [
+    "anchor"
+  ],
+  "dockBroken": [
+    "anchor"
+  ],
+  "drownedBosun": [
+    "skeletonWarrior",
+    "vale"
+  ],
+  "drownedCaptain": [
+    "skeletonWarrior",
+    "vale"
+  ],
+  "drownedDeckhand": [
+    "skeletonWarrior",
+    "vale"
+  ],
+  "drownedGunner": [
+    "skeletonWarrior",
+    "vale"
+  ],
+  "druidGuardian": [
+    "vale"
+  ],
+  "druidNature": [
+    "vale"
+  ],
+  "druidPredator": [
+    "vale"
+  ],
+  "duelistShield": [
+    "vale"
+  ],
+  "duelistSword": [
+    "vale"
+  ],
+  "dustAcolyte": [
+    "skeletonMage",
+    "vale"
+  ],
+  "earthshakerMaul": [
+    "vale"
+  ],
+  "elin": [
+    "vale"
+  ],
+  "feastTable": [
+    "townBarrel"
+  ],
+  "fireStaff": [
+    "vale"
+  ],
+  "floorTile": [
+    "barrelStack"
+  ],
+  "flowerStaff": [
+    "vale"
+  ],
+  "frostStaff": [
+    "vale"
+  ],
+  "goldRocks": [
+    "townBarrel"
+  ],
+  "grate": [
+    "townBarrel"
+  ],
+  "graveCross": [
+    "archGate"
+  ],
+  "graveRinger": [
+    "skeletonMage",
+    "vale"
+  ],
+  "gravestone": [
+    "boneA"
+  ],
+  "haybale": [
+    "archGate"
+  ],
+  "hullHouse": [
+    "anchor"
+  ],
+  "jackOLantern": [
+    "archGate"
+  ],
+  "keg": [
+    "townBarrel"
+  ],
+  "knightBastion": [
+    "vale"
+  ],
+  "knightDuelist": [
+    "vale"
+  ],
+  "knightPaladin": [
+    "vale"
+  ],
+  "longboat": [
+    "anchor"
+  ],
+  "mageFire": [
+    "vale"
+  ],
+  "mageFrost": [
+    "vale"
+  ],
+  "mageTime": [
+    "vale"
+  ],
+  "mimic": [
+    "townBarrel"
+  ],
+  "motherGall": [
+    "vale"
+  ],
+  "openGrave": [
+    "archGate"
+  ],
+  "packLeader": [
+    "vale"
+  ],
+  "paladinShield": [
+    "vale"
+  ],
+  "paladinSword": [
+    "vale"
+  ],
+  "palmA": [
+    "anchor"
+  ],
+  "palmB": [
+    "anchor"
+  ],
+  "palmC": [
+    "anchor"
+  ],
+  "pillar": [
+    "barrelStack"
+  ],
+  "pineOrange": [
+    "archGate"
+  ],
+  "pineYellow": [
+    "archGate"
+  ],
+  "pineYellowMedium": [
+    "archGate"
+  ],
+  "plaque": [
+    "boneA"
+  ],
+  "postLantern": [
+    "archGate"
+  ],
+  "postSkull": [
+    "archGate"
+  ],
+  "powderBram": [
+    "vale"
+  ],
+  "pumpkin": [
+    "archGate"
+  ],
+  "ribcage": [
+    "boneA"
+  ],
+  "rockB": [
+    "rockA"
+  ],
+  "rockC": [
+    "rockA"
+  ],
+  "rowan": [
+    "vale"
+  ],
+  "rubbleHalf": [
+    "barrelStack"
+  ],
+  "rubbleLarge": [
+    "townBarrel"
+  ],
+  "sailingShip": [
+    "townBlacksmith"
+  ],
+  "scarecrow": [
+    "archGate"
+  ],
+  "scopedCrossbow": [
+    "vale"
+  ],
+  "shrine": [
+    "boneA"
+  ],
+  "skeletonAxe": [
+    "skeletonMage"
+  ],
+  "skeletonMinion": [
+    "skeletonMage"
+  ],
+  "skeletonRogue": [
+    "skeletonGolem",
+    "skeletonWarrior"
+  ],
+  "skeletonShield": [
+    "skeletonGolem"
+  ],
+  "skeletonWarrior": [
+    "skeletonGolem"
+  ],
+  "skull": [
+    "boneA"
+  ],
+  "skullCandle": [
+    "boneA"
+  ],
+  "sniper": [
+    "vale"
+  ],
+  "spikes": [
+    "townBarrel"
+  ],
+  "stairs": [
+    "townBarrel"
+  ],
+  "sword": [
+    "shield"
+  ],
+  "swordShield": [
+    "barrelStack"
+  ],
+  "tailStaff": [
+    "vale"
+  ],
+  "throwerAxe": [
+    "vale"
+  ],
+  "timeStaff": [
+    "vale"
+  ],
+  "torch": [
+    "townBarrel"
+  ],
+  "townArcheryRange": [
+    "townBlacksmith"
+  ],
+  "townBench": [
+    "townBarrel"
+  ],
+  "townChurch": [
+    "townBlacksmith"
+  ],
+  "townHomeA": [
+    "townBlacksmith"
+  ],
+  "townHomeB": [
+    "townBlacksmith"
+  ],
+  "townMarket": [
+    "townBlacksmith"
+  ],
+  "townTarget": [
+    "townBlacksmith"
+  ],
+  "townTavern": [
+    "townBlacksmith"
+  ],
+  "townWell": [
+    "townBlacksmith"
+  ],
+  "townWindmill": [
+    "townBlacksmith"
+  ],
+  "wall": [
+    "barrelStack"
+  ],
+  "wallCorner": [
+    "townBarrel"
+  ],
+  "wolfCrossbow": [
+    "vale"
+  ],
+  "wrecker": [
+    "vale"
+  ],
+  "wreckerBrute": [
+    "vale"
+  ],
+  "wren": [
+    "vale"
+  ]
+}

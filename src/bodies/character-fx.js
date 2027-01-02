@@ -74,8 +74,15 @@ totalEmissiveRadiance += uRimColor * 0.24 * uRimBoost *
 export function installCharacterRimGlow(root) {
   root.traverse((child) => {
     if (!child.isMesh || !child.material) return;
-    if (Array.isArray(child.material)) child.material.forEach(patchRimGlowMaterial);
-    else patchRimGlowMaterial(child.material);
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      // Unify FrontSide skeletons with DoubleSide heroes/custom models so both share
+      // the same compiled WebGL shader programs (map and glow variants).
+      if (child.isSkinnedMesh && material.isMeshStandardMaterial && !material.vertexColors && (material.map || material.emissive.getHex() !== 0)) {
+        material.side = THREE.DoubleSide;
+      }
+      patchRimGlowMaterial(material);
+    }
   });
 }
 

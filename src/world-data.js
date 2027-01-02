@@ -25,6 +25,7 @@ import { DUNGEON_ACTOR_PADDING } from './movement-contracts.js';
 
 const SECTION_SHAPES = {
   assets: 'object',
+  assetDeps: 'object',
   actions: 'object',
   items: 'object',
   enemyProfiles: 'object',
@@ -620,6 +621,54 @@ function validateAssetReferences(assets, assetPaths, errors) {
   }
 }
 
+function validateAssetDeps(assetDeps, assets, errors) {
+  if (!isRecord(assetDeps)) return;
+  for (const [id, deps] of Object.entries(assetDeps)) {
+    const path = `assetDeps.${id}`;
+    if (!hasOwn(assets, id)) {
+      errors.add(path, `unknown asset ${id}`);
+      continue;
+    }
+    if (!Array.isArray(deps) || deps.length === 0) {
+      errors.add(path, 'expected a non-empty array of lender asset keys');
+      continue;
+    }
+    const seen = new Set();
+    for (const [index, dep] of deps.entries()) {
+      if (typeof dep !== 'string' || !hasOwn(assets, dep)) {
+        errors.add(`${path}[${index}]`, `unknown lender asset ${dep}`);
+      } else if (dep === id) {
+        errors.add(`${path}[${index}]`, 'asset cannot depend on itself');
+      } else if (seen.has(dep)) {
+        errors.add(`${path}[${index}]`, `duplicate lender asset ${dep}`);
+      } else {
+        seen.add(dep);
+      }
+    }
+  }
+  // Reject cycles so withLenders() and lender disposal have a well-defined graph.
+  const state = new Map();
+  const visit = (key) => {
+    const mark = state.get(key);
+    if (mark === 1) return true;
+    if (mark === 2) return false;
+    state.set(key, 1);
+    const deps = assetDeps[key];
+    if (Array.isArray(deps)) {
+      for (const dep of deps) {
+        if (typeof dep === 'string' && hasOwn(assets, dep) && visit(dep)) {
+          errors.add(`assetDeps.${key}`, `cyclic dependency through ${dep}`);
+          state.set(key, 2);
+          return false;
+        }
+      }
+    }
+    state.set(key, 2);
+    return false;
+  };
+  for (const key of Object.keys(assetDeps)) visit(key);
+}
+
 function validateActorRecord(path, record, assets, errors) {
   if (!isRecord(record)) {
     errors.add(path, 'expected an object');
@@ -791,6 +840,7 @@ function validateWorldDataInternal(raw, options, errors) {
   if (assetPaths !== undefined && !(assetPaths instanceof Set)) errors.add('options.assetPaths', 'expected a Set when supplied');
   const knownPaths = assetPaths instanceof Set ? assetPaths : undefined;
   validateAssetReferences(assets, knownPaths, errors);
+  validateAssetDeps(raw.assetDeps, assets, errors);
   // The most champions that any run can hold, and whoever else is worth a skill point.
   const pointsOf = (foes) => foes.filter(([key] = []) => profiles[key]?.champion === true).length
     + new Set(foes.filter(([key] = []) => profiles[key]?.teaches === true).map(([, , , wave = 1]) => wave)).size;

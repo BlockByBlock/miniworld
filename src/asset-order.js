@@ -12,15 +12,29 @@ const SCENERY = ['crypt', 'townWindmill', 'townChurch', 'pineOrange', 'pineYello
 const ANIMALS = ['wolf', 'bull'];
 // What a hero can already do in front of the practice target.
 const SHOWS = ['heroClips', 'axe'];
-// Their pictures are painted on the models above.
-const LENDERS = ['shield', 'archGate', 'townBlacksmith', 'townBarrel', 'boneA', 'barrelStack'];
 
-export function villageAssets({ town, heroes }) {
+// Adds every model whose picture or animation clips any key in `keys` borrows,
+// transitively, using the manifest in src/data/asset-deps.json.
+export function withLenders(keys, assetDeps = {}) {
+  const result = new Set(keys);
+  const queue = [...result];
+  while (queue.length > 0) {
+    const key = queue.pop();
+    for (const lender of assetDeps[key] ?? []) {
+      if (result.has(lender)) continue;
+      result.add(lender);
+      queue.push(lender);
+    }
+  }
+  return result;
+}
+
+export function villageAssets({ town, heroes, assetDeps }) {
   const worn = Object.values(heroes.roster).flatMap(({ assetKey, weapons }) => [
     assetKey, ...Object.values(weapons).map((weapon) => weapon.assetKey),
   ]);
   const standing = [...town.placements, ...town.npcs].map(({ assetKey }) => assetKey);
-  return new Set([...standing, ...worn, ...SCENERY, ...ANIMALS, ...SHOWS, ...LENDERS]);
+  return withLenders([...standing, ...worn, ...SCENERY, ...ANIMALS, ...SHOWS], assetDeps);
 }
 
 // What enemies hold: who, what, and in which hand.
@@ -41,9 +55,6 @@ const HOMESTEADS = [
   // The dead who only stand and look.
   'skeletonMinion',
 ];
-// The plain skeletons are painted with the golem's picture. Everyone made for this game is
-// painted with Vale's. The dead move like the warrior or like the mage, whom nobody sees.
-const FOE_LENDERS = ['skeletonGolem', 'vale', 'skeletonWarrior', 'skeletonMage'];
 
 // Who walks where `isThere` says yes to the region.
 function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
@@ -58,11 +69,26 @@ const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = 
   ...Object.values(forms), ...tree.flatMap(({ look }) => (look ? [look, ...Object.values(look.weapons)] : [])),
 ].map(({ assetKey }) => assetKey));
 
+// Models that stay resident across journeys: the village, heroes, forms/looks,
+// companions, sea props, shared chests, plus anything `extra` needs, and all lenders.
+export function pinnedAssets(world, extra = []) {
+  const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
+  return withLenders([
+    ...villageAssets(world),
+    ...formsOf(world),
+    ...beasts,
+    ...SEA,
+    'chest',
+    'chestGold',
+    ...extra,
+  ], world.assetDeps);
+}
+
 // Everything but what only the shore shows.
 export function cryptAssets(world) {
   const here = foesIn(world, (region) => region !== 'shore');
   const onlyThere = new Set([...COAST, ...[...foesIn(world, (region) => region === 'shore')].filter((key) => !here.has(key) && !formsOf(world).includes(key))]);
-  return new Set(Object.keys(world.assets).filter((key) => !onlyThere.has(key)));
+  return withLenders(Object.keys(world.assets).filter((key) => !onlyThere.has(key)), world.assetDeps);
 }
 
 // Everything one place shows, for a run that goes on there: nobody has been in the
@@ -73,7 +99,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...FOE_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
+  return withLenders([...extra, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold'], world.assetDeps);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);

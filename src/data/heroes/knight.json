@@ -2,7 +2,7 @@
   "name": "Knight",
   "tagline": "Stands in the middle of a crowd and laughs. Every branch is another way to do it.",
   "color": "#e8806f",
-  "portrait": "/assets/portraits/knight.webp",
+  "portrait": "/assets/images/portraits/knight.webp",
   "assetKey": "knight",
   "height": 1.85,
   "maxHp": 135,
