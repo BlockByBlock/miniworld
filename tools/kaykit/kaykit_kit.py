@@ -9,9 +9,16 @@ import math
 import os
 import subprocess
 import tempfile
-import bpy
-import bmesh
-from mathutils import Euler, Matrix, Vector
+try:
+    import bpy
+    import bmesh
+    from mathutils import Euler, Matrix, Vector
+except ImportError:
+    bpy = None
+    bmesh = None
+    Euler = None
+    Matrix = None
+    Vector = None
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 UNPACK_SCRIPT = os.path.join(REPO_ROOT, "tools", "kaykit", "unpack-ref.mjs")
@@ -393,31 +400,150 @@ def bm_sweep(pts, radii, segs=8, subdivs=1, cap_start=True, cap_end=True, ref_up
 
 
 # ── REUSABLE KAYKIT HERO BODY BUILDERS ──────────────────────────────────────
+def bm_kaykit_nose():
+    """Sloped KayKit nose bridge blending smoothly out of the upper face down to a soft beveled tip."""
+    bm = bmesh.new()
+    # Cross-section stations from top bridge (flush at y=-0.435) -> protruding tip -> tucked underside
+    stations = [
+        # (z, y_back, y_front, half_w_back, half_w_front)
+        (1.615, -0.410, -0.448, 0.056, 0.036),
+        (1.560, -0.412, -0.486, 0.068, 0.048),
+        (1.512, -0.412, -0.506, 0.076, 0.056),
+        (1.482, -0.410, -0.484, 0.066, 0.046),
+        (1.464, -0.410, -0.448, 0.048, 0.030),
+    ]
+    rings = []
+    for z, yb, yf, wb, wf in stations:
+        ym = 0.5 * (yb + yf)
+        wm = max(wb, wf) * 0.96
+        rings.append([
+            bm.verts.new((-wb, yb, z)),
+            bm.verts.new((-wm, ym, z)),
+            bm.verts.new((-wf, yf, z)),
+            bm.verts.new((+wf, yf, z)),
+            bm.verts.new((+wm, ym, z)),
+            bm.verts.new((+wb, yb, z)),
+        ])
+    for k in range(len(rings) - 1):
+        r0, r1 = rings[k], rings[k + 1]
+        n = len(r0)
+        for i in range(n):
+            ni = (i + 1) % n
+            bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def bm_kaykit_mouth(expression="calm"):
+    """Flush two-lip KayKit mouth wedge matching real Mage/Knight/Rogue lip crease geometry."""
+    bm = bmesh.new()
+    # Slight curve across X, flush with skull front (y ~ -0.448..-0.456), crisp center lip crease
+    xs = [-0.092, -0.048, 0.0, 0.048, 0.092]
+    if expression == "smile":
+        zc_curve = [1.421, 1.412, 1.409, 1.412, 1.421]
+    elif expression == "stern":
+        zc_curve = [1.407, 1.415, 1.418, 1.415, 1.407]
+    else:
+        zc_curve = [1.414, 1.413, 1.412, 1.413, 1.414]
+
+    # 4 vertical profile rows: top edge (flush), upper-lip ridge, center crease, lower-lip edge
+    prof = [
+        (+0.015, -0.436),
+        (+0.004, -0.454),
+        (-0.002, -0.442),
+        (-0.016, -0.451),
+        (-0.022, -0.436),
+    ]
+    grid = []
+    for dz, y_base in prof:
+        row = []
+        for x, zc in zip(xs, zc_curve):
+            # Pull corners slightly back to follow curved jaw surface
+            t_edge = (abs(x) / 0.092) ** 2
+            y = y_base + 0.014 * t_edge
+            scale_h = 1.0 - 0.55 * t_edge
+            row.append(bm.verts.new((x, y, zc + dz * scale_h)))
+        grid.append(row)
+    for r in range(len(grid) - 1):
+        for i in range(len(xs) - 1):
+            bm.faces.new((grid[r][i], grid[r][i + 1], grid[r + 1][i + 1], grid[r + 1][i]))
+    # Close back into skull so manifold
+    for i in range(len(xs) - 1):
+        bm.faces.new((grid[-1][i], grid[-1][i + 1], grid[0][i + 1], grid[0][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
+def bm_kaykit_brow(sx, expression="calm"):
+    """Chunky KayKit flat-beveled brow block matching real Knight/Mage/Rogue eyebrows."""
+    bm = bmesh.new()
+    # 4 stations along X from inner brow to temple, following curved forehead
+    if expression == "stern":
+        pts = [
+            (sx * 0.105, -0.446, 1.706, 0.030),
+            (sx * 0.180, -0.442, 1.732, 0.036),
+            (sx * 0.255, -0.415, 1.744, 0.034),
+            (sx * 0.312, -0.372, 1.730, 0.024),
+        ]
+    elif expression == "smile":
+        pts = [
+            (sx * 0.112, -0.446, 1.732, 0.028),
+            (sx * 0.185, -0.442, 1.750, 0.033),
+            (sx * 0.258, -0.414, 1.742, 0.030),
+            (sx * 0.312, -0.372, 1.720, 0.022),
+        ]
+    else:
+        pts = [
+            (sx * 0.108, -0.446, 1.722, 0.029),
+            (sx * 0.184, -0.442, 1.740, 0.034),
+            (sx * 0.256, -0.414, 1.736, 0.031),
+            (sx * 0.312, -0.372, 1.718, 0.023),
+        ]
+    rings = []
+    for x, yf, z, hz in pts:
+        yb = yf + 0.060
+        rings.append([
+            bm.verts.new((x, yf, z - hz)),
+            bm.verts.new((x, yf, z + hz)),
+            bm.verts.new((x, yb, z + hz)),
+            bm.verts.new((x, yb, z - hz)),
+        ])
+    for k in range(len(rings) - 1):
+        r0, r1 = rings[k], rings[k + 1]
+        for i in range(4):
+            ni = (i + 1) % 4
+            bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]) if sx > 0 else (r0[ni], r0[i], r1[i], r1[ni]))
+    bm.faces.new(list(reversed(rings[0])) if sx > 0 else rings[0])
+    bm.faces.new(rings[-1] if sx > 0 else list(reversed(rings[-1])))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.010, segments=1, affect='EDGES', clamp_overlap=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm
+
+
 def add_kaykit_head(mat, parts, tags, sw_skin=(0, 0), sw_eye=(0, 1), sw_brow=(2, 1), sw_mouth=(0, 2),
-                    expression="calm", cols=8, rows=4):
-    """Build KayKit-proportioned head, ears, matte oval eyes, brows, rounded button nose, and subtle mouth."""
+                    expression="calm", eye_style="classic", cols=8, rows=4):
+    """Build KayKit-matched head, ears, flush faceted eyes, chunky brows, sloped nose bridge, and flush lip crease."""
     kw = dict(mat=mat, parts=parts, tags=tags, cols=cols, rows=rows)
-    make_obj("HeadSkull", bm_superblock(*HERO["head_radii"], u_segs=18, v_segs=12, exp_xy=0.72, exp_z=0.74, taper_z=0.04),
+    make_obj("HeadSkull", bm_superblock(*HERO["head_radii"], u_segs=14, v_segs=10, exp_xy=0.64, exp_z=0.68, taper_z=0.04),
              sw_skin, "head", loc=HERO["head_center"], grad_range=(1.22, 1.96), split_deg=None, **kw)
     for sx, side in ((1, "L"), (-1, "R")):
-        make_obj(f"Ear_{side}", bm_superblock(0.088, 0.068, 0.132, u_segs=12, v_segs=8, exp_xy=0.78, exp_z=0.80),
-                 sw_skin, "head", loc=(sx * HERO["ear_x"], 0.015, HERO["ear_z"]), rot=(0, sx * 0.08, -sx * 0.16),
+        make_obj(f"Ear_{side}", bm_superblock(0.088, 0.064, 0.132, u_segs=10, v_segs=6, exp_xy=0.72, exp_z=0.76),
+                 sw_skin, "head", loc=(sx * HERO["ear_x"], 0.012, HERO["ear_z"]), rot=(0, sx * 0.08, -sx * 0.16),
                  grad_range=(1.36, 1.68), split_deg=None, **kw)
-        make_obj(f"Eye_{side}", bm_superblock(0.056, 0.036, 0.070, u_segs=12, v_segs=8, exp_xy=0.82, exp_z=0.82),
-                 sw_eye, "head", loc=(sx * HERO["eye_x"], HERO["eye_y"], HERO["eye_z"]),
-                 rot=(0, 0, sx * 0.16), solid_v=0.35, split_deg=None, **kw)
-        if expression == "stern":
-            b_pts = [(sx * 0.095, -0.448, 1.710), (sx * 0.195, -0.445, 1.750), (sx * 0.295, -0.398, 1.740)]
-        else:
-            b_pts = [(sx * 0.105, -0.448, 1.725), (sx * 0.195, -0.445, 1.755), (sx * 0.295, -0.398, 1.722)]
-        make_obj(f"Brow_{side}", bm_sweep(b_pts, [(0.028, 0.026), (0.034, 0.030), (0.022, 0.022)], segs=8, subdivs=2),
-                 sw_brow, "head", solid_v=0.35, split_deg=60.0, **kw)
-    make_obj("Nose", bm_superblock(*HERO["nose_radii"], u_segs=14, v_segs=10, exp_xy=0.88, exp_z=0.90),
-             sw_skin, "head", loc=HERO["nose_pos"], grad_range=(1.44, 1.62), split_deg=None, **kw)
-    dz = -0.014 if expression == "smile" else (0.010 if expression == "stern" else -0.004)
-    m_pts = [(-0.088, -0.440, 1.414), (0.0, -0.454, 1.414 + dz), (0.088, -0.440, 1.414)]
-    make_obj("Mouth", bm_sweep(m_pts, [(0.008, 0.012), (0.012, 0.016), (0.008, 0.012)], segs=6, subdivs=2),
-             sw_mouth, "head", solid_v=0.45, split_deg=None, **kw)
+        # Flush low-poly oval eye (matches Knight/Mage y_front ~ -0.452 instead of bulging outward)
+        make_obj(f"Eye_{side}", bm_superblock(0.050, 0.026, 0.062, u_segs=10, v_segs=6, exp_xy=0.68, exp_z=0.68),
+                 sw_eye, "head", loc=(sx * 0.190, -0.428, 1.606),
+                 rot=(0, 0, sx * 0.14), solid_v=0.30, split_deg=50.0, **kw)
+        if eye_style == "lash":
+            make_obj(f"EyeLash_{side}", bm_box(0.036, 0.024, 0.022, bevel=0.004),
+                     sw_eye, "head", loc=(sx * 0.236, -0.418, 1.644),
+                     rot=(0, 0, sx * 0.24), solid_v=0.30, split_deg=44.0, **kw)
+        make_obj(f"Brow_{side}", bm_kaykit_brow(sx, expression=expression),
+                 sw_brow, "head", solid_v=0.38, split_deg=42.0, **kw)
+    make_obj("Nose", bm_kaykit_nose(), sw_skin, "head", grad_range=(1.44, 1.64), split_deg=None, **kw)
+    make_obj("Mouth", bm_kaykit_mouth(expression=expression), sw_mouth, "head", solid_v=0.45, split_deg=38.0, **kw)
 
 
 def add_kaykit_arms(mat, parts, tags, sw_sleeve, sw_cuff, sw_skin=(0, 0), sw_cuff_rim=None, cols=8, rows=4):
@@ -516,20 +642,31 @@ def load_rig_from_repo(ref_model="chars/players/mage.glb"):
         return arm
 
 
-def join_and_export(name, parts, tags, arm, out_glb, out_blend=None, glow_parts=None):
+def join_and_export(name, parts, tags, arm, out_glb, out_blend=None, glow_parts=None, save_unjoined_blend=False):
     """Assign bone vertex groups, join body (and optional glow) into 1-2 draw calls, and export GLB."""
-    def finish_group(objs, mesh_name):
-        if not objs:
-            return None
+    def prepare_parts(objs):
         for o in objs:
             if arm is not None:
-                vg = o.vertex_groups.new(name=tags.get(o.name, "spine"))
+                vg = o.vertex_groups.get(tags.get(o.name, "spine")) or o.vertex_groups.new(name=tags.get(o.name, "spine"))
                 vg.add(list(range(len(o.data.vertices))), 1.0, 'REPLACE')
             bpy.ops.object.select_all(action='DESELECT')
             bpy.context.view_layer.objects.active = o
             o.select_set(True)
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
             o.select_set(False)
+            if save_unjoined_blend and arm is not None:
+                mod = o.modifiers.get("Armature") or o.modifiers.new("Armature", 'ARMATURE')
+                mod.object = arm
+                o.parent = arm
+
+    def join_group(objs, mesh_name):
+        if not objs:
+            return None
+        for o in objs:
+            mod = o.modifiers.get("Armature")
+            if mod:
+                o.modifiers.remove(mod)
+            o.parent = None
         bpy.ops.object.select_all(action='DESELECT')
         for o in objs:
             o.select_set(True)
@@ -545,12 +682,22 @@ def join_and_export(name, parts, tags, arm, out_glb, out_blend=None, glow_parts=
             joined.parent = arm
         return joined
 
-    body = finish_group(parts, f"{name}_Body" if arm else name)
-    glow = finish_group(glow_parts or [], f"{name}_Glow")
+    glow_list = list(glow_parts or [])
+    prepare_parts(parts)
+    prepare_parts(glow_list)
 
     os.makedirs(os.path.dirname(os.path.abspath(out_glb)), exist_ok=True)
-    if out_blend:
+    if out_blend and save_unjoined_blend:
+        os.makedirs(os.path.dirname(os.path.abspath(out_blend)), exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+
+    body = join_group(parts, f"{name}_Body" if arm else name)
+    glow = join_group(glow_list, f"{name}_Glow")
+
+    if out_blend and not save_unjoined_blend:
+        os.makedirs(os.path.dirname(os.path.abspath(out_blend)), exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=out_blend)
+
     bpy.ops.export_scene.gltf(
         filepath=out_glb,
         export_format='GLB',

@@ -1,0 +1,34 @@
+{
+  "name": "Herbalist",
+  "base": "slender",
+  "rig": "chars/players/mage.glb",
+  "expression": "calm",
+  "palette": {
+    "hair": ["#b66c3e", "#5e2e16"],
+    "brows": ["#804626", "#422010"],
+    "primary": ["#447a4c", "#1e3e27"],
+    "secondary": ["#4a3c34", "#241c18"],
+    "accent": ["#d99438", "#804718"],
+    "cloth": ["#f2ebd9", "#bdb39b"],
+    "leather": ["#a66945", "#66341e"],
+    "leather_dark": ["#6e4129", "#3c1f12"],
+    "gold": ["#f3c657", "#a66820"],
+    "wood": ["#9e633c", "#522d19"],
+    "olive": ["#74a85a", "#325c28"],
+    "arcane": ["#b8e36b", "#2d926e"],
+    "amber": ["#ffeb94", "#e38724"]
+  },
+  "parts": {
+    "hair": "parted_bob",
+    "headgear": "hood",
+    "torso": "long_robe",
+    "arms": "robe_sleeves",
+    "legs": "leather_boots",
+    "shoulders": "mantle",
+    "waist": ["belt_buckle"],
+    "hips": ["hip_tome", "back_flask"],
+    "back": "backpack",
+    "hand_r": "staff",
+    "hand_l": "lantern"
+  }
+}

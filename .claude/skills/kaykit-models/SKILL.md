@@ -32,36 +32,36 @@ Inspect any reference directly in Blender by unpacking it to a temp path:
 node tools/kaykit/unpack-ref.mjs chars/players/mage.glb dist/tmp/ref_mage.glb --png dist/tmp/ref_mage.png
 ```
 
-## Step 2: Build the Model Using `tools/kaykit/kaykit_kit.py`
+## Step 2: Assemble From the Modular Base + Swappable Parts (or Add a Part)
 
-Write a self-contained Blender generator script that imports `tools/kaykit/kaykit_kit.py`:
+Prefer the modular character assembler (`tools/kaykit/assemble.py`) so every character shares the same KayKit base body, automatic body-zone masking (`nose`/`mouth`/`ears`/`brows`/`thighs`), hat/hood hair tucking, layered outfit clearances, and semantic palette roles:
 
-```python
-import os, sys
-sys.path.insert(0, os.path.abspath("tools/kaykit"))
-import kaykit_kit as kk
+```sh
+# 1. Inspect available swappable parts (instant, no Blender needed):
+python3 tools/kaykit/assemble.py --list-parts
 
-kk.clear_scene()
-tex = kk.generate_gradient_atlas("dist/tmp/my_hero_tex.png")
-mat = kk.get_material("my_hero", tex)  # roughness=0.5, metallic=0.0
-arm = kk.load_rig_from_repo("chars/players/mage.glb")
+# 2. Validate a ~30-line JSON recipe (see tools/kaykit/recipes/outlaw.json, town_guard.json, herbalist.json):
+python3 tools/kaykit/assemble.py --recipe tools/kaykit/recipes/my_char.json --validate
 
-parts, tags = [], {}
-kk.add_kaykit_head(mat, parts, tags, expression="calm")
-kk.add_kaykit_arms(mat, parts, tags, sw_sleeve=(1, 0), sw_cuff=(1, 2), sw_cuff_rim=(1, 4))
-kk.add_kaykit_boots(mat, parts, tags)
-kk.add_kaykit_belt(mat, parts, tags, radius_offset=0.0)  # bump slightly over thick vests/coats
-kk.add_kaykit_cape(mat, parts, tags, sw_cape=(1, 2), sw_trim=(1, 4))
-# Add character-specific hair, tunic, headgear, and held weapon here...
-# See tools/kaykit/models/build_outlaw.py for a complete worked example.
-
-kk.join_and_export("MyHero", parts, tags, arm, "dist/tmp/my_hero.glb", "dist/tmp/my_hero.blend")
+# 3. Assemble into a 1-draw-call GLB (+ optional pre-join editable .blend and manifest):
+blender --background --python tools/kaykit/assemble.py -- \
+  --recipe tools/kaykit/recipes/my_char.json \
+  --out dist/tmp/my_char.glb \
+  --blend dist/tmp/my_char.blend \
+  --manifest dist/tmp/my_char.manifest.json
 ```
+
+Useful modes in `assemble.py`:
+- **Quick CLI swaps:** `--set headgear=wizard_hat --set hand_r=staff --color primary=#2e6b4e`
+- **Clean base mannequin for sculpting:** `--base-only --out dist/tmp/base.glb --blend dist/tmp/base.blend`
+- **Standalone weapon export (grip at origin, blade `+Z`):** `--weapon cutlass --out dist/tmp/cutlass.glb`
+- **Hybrid GLB kitbashing:** add an `"attachments": [{"glb": "weapons/staff.glb", "bone": "handslot.r", "loc": [...], "rot": [...], "scale": 1.0}]` array to any recipe.
+- **New reusable wardrobe/gear:** if a character needs a piece not yet in `tools/kaykit/parts/`, register a new `@register_part(...)` builder in `parts/hair.py`, `parts/headgear.py`, `parts/outfits.py`, `parts/accessories.py`, or `parts/weapons.py` using `tools/kaykit/kaykit_kit.py` primitives so future models can reuse it too!
 
 Rules to preserve KayKit's look:
 
 1. **Shading:** Keep organic and cylindrical shapes smooth (`split_deg=None` or `50–55°`) and let `EdgeSplit` (`40–48°`) sharpen true bevels, buckles, trims, and caps. Never flat-shade an entire character.
-2. **Faces:** Use `add_kaykit_head` (matte charcoal oval eyes, smooth skin-toned button nose, subtle warm-tan mouth, open forehead). Do not add anime eye sparkle dots, pink blush ovals, or thick black mouth lines.
+2. **Faces:** Let `parts/base_body.py` (or `add_kaykit_head`) build faces (matte charcoal oval eyes, smooth skin-toned button nose, subtle warm-tan mouth, open forehead). Declare `hides_zones` on masks/helmets instead of pushing cloth outward. Do not add anime eye sparkle dots, pink blush ovals, or thick black mouth lines.
 3. **Chunky silhouettes:** Avoid spindly thin wires or tiny spikes; keep decorative bars, trims, and weapons bold enough to read from the isometric camera.
 4. **Single material when possible:** Match KayKit's `roughness = 0.5, metallic = 0.0` gradient-atlas look (`1` draw call). Only add a second `Glow` material if a glowing core/eye is required.
 5. **Palette sharing when shipping into the repo:** If the model belongs to the shared custom palette from PR #32, map UVs to `vale.glb`'s `16×16` chart (`cols=16, rows=16`) and pack it with `tools/kaykit/pack-model.mjs --map-from /assets/models/chars/villagers/vale.glb`. Standalone models may carry their own `8×4` KayKit-style vertical-gradient atlas if total embedded textures remain well within `PERFORMANCE_BUDGET`.

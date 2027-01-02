@@ -1,5 +1,6 @@
-// Checks the KayKit reference unpacker, GLB packer, and budget/rig validator against bundled game models.
+// Checks the KayKit reference unpacker, GLB packer, modular character assembler, and budget/rig validator.
 import { strict as assert } from 'node:assert';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -88,4 +89,41 @@ test('pack-model links shared mapFrom/clipsFrom and compacts dropped image buffe
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('modular assembler lists swappable parts, validates recipes, and catches conflicts', () => {
+  const catalog = JSON.parse(execFileSync('python3', ['tools/kaykit/assemble.py', '--list-parts'], { encoding: 'utf8' }));
+  for (const slot of ['base', 'hair', 'headgear', 'facewear', 'torso', 'arms', 'legs', 'shoulders', 'waist', 'hips', 'back', 'weapon']) {
+    assert.ok(Array.isArray(catalog[slot]) && catalog[slot].length > 0, `slot '${slot}' should expose modular parts`);
+  }
+
+  for (const [file, expectedHair, expectedZones] of [
+    ['tools/kaykit/recipes/outlaw.json', 'hat', ['mouth', 'nose']],
+    ['tools/kaykit/recipes/town_guard.json', 'hidden', ['brows', 'ears']],
+    ['tools/kaykit/recipes/herbalist.json', 'hooded', ['ears', 'thighs']],
+    ['tools/kaykit/recipes/blacksmith.json', 'full', []],
+    ['tools/kaykit/recipes/apprentice.json', 'hat', []],
+  ]) {
+    const res = JSON.parse(execFileSync('python3', ['tools/kaykit/assemble.py', '--recipe', file, '--validate'], { encoding: 'utf8' }));
+    assert.equal(res.valid, true, `${file} should validate cleanly`);
+    assert.equal(res.hair_mode, expectedHair);
+    assert.deepEqual(res.hidden_zones, expectedZones);
+    assert.ok(res.clearance.waist_r > 0, `${file} should propagate outerwear waist clearance`);
+  }
+
+  // Conflicting headgear must be rejected
+  const conflict = spawnSync('python3', [
+    'tools/kaykit/assemble.py', '--recipe', 'tools/kaykit/recipes/outlaw.json',
+    '--set', 'headgear=slouch_hat,wizard_hat', '--validate',
+  ], { encoding: 'utf8' });
+  assert.notEqual(conflict.status, 0);
+  assert.match(conflict.stdout, /conflicts with/);
+
+  // Unknown part ID must be rejected
+  const badPart = spawnSync('python3', [
+    'tools/kaykit/assemble.py', '--recipe', 'tools/kaykit/recipes/outlaw.json',
+    '--set', 'torso=nonexistent_armor', '--validate',
+  ], { encoding: 'utf8' });
+  assert.notEqual(badPart.status, 0);
+  assert.match(badPart.stdout, /Unknown part/);
 });

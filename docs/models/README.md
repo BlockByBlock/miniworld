@@ -83,7 +83,8 @@ without one leaves the hero in their own clothes.
 
 See [kaykit-style.md](./kaykit-style.md) for measured proportions, shading rules, and color
 ramps across all five bundled KayKit packs, `.claude/skills/kaykit-models/SKILL.md` for the
-step-by-step workflow, and `tools/kaykit/` for the reusable Blender library (`kaykit_kit.py`),
-reference unpacker (`unpack-ref.mjs`), GLB packer (`pack-model.mjs`), budget validator
-(`check-model.mjs`), side-by-side comparison renderer (`compare-render.py`), and worked
-example (`models/build_outlaw.py`).
+step-by-step workflow, and `tools/kaykit/` for the modular base-character & swappable parts
+assembler (`assemble.py`, `character_builder.py`, `parts/`, `recipes/`), low-level Blender
+primitives (`kaykit_kit.py`), reference unpacker (`unpack-ref.mjs`), GLB packer
+(`pack-model.mjs`), budget validator (`check-model.mjs`), and side-by-side comparison renderer
+(`compare-render.py`).
