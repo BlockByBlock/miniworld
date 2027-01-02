@@ -3,7 +3,7 @@
   "color": "#b98ae6", "portrait": "/assets/images/portraits/rogue.webp", "assetKey": "rogue", "height": 1.9, "maxHp": 130,
   "weapons": { "main": { "assetKey": "dagger" }, "off": { "assetKey": "dagger" } },
   "passives": {
-    "bomb": { "name": "Bombs", "icon": "bombs", "color": "#ff5a3c", "damage": 15, "wardenDamage": 11, "radius": 2 }
+    "bomb": { "name": "Bombs", "icon": "bombs", "color": "#ff5a3c", "damage": 15, "wardenDamage": 11, "radius": 1.2 }
   },
   "abilities": {
     "attack": {
@@ -744,17 +744,17 @@
         "moves": {
           "cut1": {
             "at": 1, "name": "Stab", "kind": "melee", "cooldown": 0.4, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "redStab", "color": "#ff6b5c", "damage": 14, "wardenDamage": 14,
+            "sound": "dagger", "icon": "redStab", "color": "#ff6b5c", "damage": 18, "wardenDamage": 17,
             "clip": "1H_Melee_Attack_Slice_Diagonal", "clipSpeed": 1.7
           },
           "cut2": {
             "at": 2, "name": "Stab", "kind": "melee", "cooldown": 0.4, "range": 3.6, "windup": 0.13, "recovery": 0.38,
-            "sound": "dagger", "icon": "redStab", "color": "#ff6b5c", "damage": 14, "wardenDamage": 14,
+            "sound": "dagger", "icon": "redStab", "color": "#ff6b5c", "damage": 18, "wardenDamage": 17,
             "clip": "1H_Melee_Attack_Slice_Horizontal", "clipSpeed": 1.7
           },
           "savage": {
             "at": 3, "name": "Savage Blow", "short": "Savage", "kind": "savage", "icon": "savageBlow", "color": "#ff3b3b",
-            "damage": 9, "wardenDamage": 10, "count": 6, "every": 0.055, "cooldown": 0.68, "range": 3.6, "windup": 0.16,
+            "damage": 12, "wardenDamage": 12, "count": 6, "every": 0.055, "cooldown": 0.68, "range": 3.6, "windup": 0.16,
             "recovery": 0.55, "clip": "Dualwield_Melee_Attack_Chop", "clipSpeed": 1.6, "sound": "savage-blow"
           }
         }
@@ -847,45 +847,43 @@
         },
         {
           "id": "assassinate", "name": "Assassinate", "icon": "assassinate", "row": 1, "onlyWith": [],
-          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+          "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
           "levels": [
             {
               "abilities": {
                 "skill4": {
                   "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
-                  "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
-                  "cooldown": 4, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
+                  "color": "#ff3b3b", "damage": 36, "wardenDamage": 38, "stun": { "seconds": 1, "warden": 0.5 },
+                  "cooldown": 3, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
                   "clipSpeed": 2, "sound": "assassinate", "healPct": 0.15
                 }
               }
             },
-            { "abilities": { "skill4": { "damage": 33, "wardenDamage": 35 } } }
+            { "abilities": { "skill4": { "damage": 46, "wardenDamage": 48 } } }
           ],
           "versions": [
             {
               "id": "no_rest", "name": "No Rest",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
-              "levels": [
-                { "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37, "healPct": 0.09 } } }
-              ]
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 48, "wardenDamage": 50, "healPct": 0.1 } } }]
             },
             {
               "id": "one_is_enough", "name": "One Is Enough",
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health, drops a bomb, and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "levels": [{ "abilities": { "skill4": { "damage": 72, "wardenDamage": 76 } } }]
             }
           ],
           "elsewhere": [
             {
               "paths": ["Blade Dancer", "Shadow"],
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
                     "skill4": {
                       "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
                       "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
-                      "cooldown": 4, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
+                      "cooldown": 3, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
                       "clipSpeed": 2, "sound": "assassinate"
                     }
                   }
@@ -894,11 +892,11 @@
               ],
               "versions": [
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
-                  "levels": [{ "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37 } } }]
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+                  "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 35, "wardenDamage": 37 } } }]
                 },
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
                   "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
                 }
               ]

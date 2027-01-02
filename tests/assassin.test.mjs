@@ -39,11 +39,12 @@ test('Savage Blow is six stabs into one enemy, and now and then one is critical'
 });
 
 test('all bombs go off together, and only hurt whoever stands close', () => {
-  const [target, near, far] = [tank(0, 2), tank(1.5, 2), tank(9, 2)];
+  const [target, near, far] = [tank(0, 2), tank(1.5, 2), tank(3, 2)];
   const fight = arena(having('dagger_booster'), [target, near, far]);
   const { bomb } = fight.kit.passives;
   assert.equal(fight.combat.setOffBombs(), 'no-bombs');
-  plant(fight, [0, 2], [-2, 2], [0, 3]);
+  // Two of them lie between the first two, and one on the other side.
+  plant(fight, [0.7, 2], [0.8, 2], [-1, 2]);
   assert.equal(fight.combat.setOffBombs(), null);
   assert.deepEqual([target, near, far].map(lost), [3 * bomb.damage, 2 * bomb.damage, 0]);
   assert.equal(fight.state.combat.bombs.length, 0);
@@ -66,6 +67,11 @@ test('Assassinate strikes from behind, always critical, and the hero is back whe
   assert.equal(fight.state.playerHp, fight.state.playerMaxHp);
   fight.pass(0.5);
   assert.deepEqual([fight.hero.x, fight.hero.z, fight.state.combat.bombs.length], [0, 0, 1]);
+  fight.combat.hurt('hero', 40, { attacker: target });
+  assert.equal(fight.state.playerHp, fight.state.playerMaxHp, 'nor right after');
+  fight.pass(0.4);
+  fight.combat.hurt('hero', 40, { attacker: target });
+  assert.ok(fight.state.playerHp < fight.state.playerMaxHp, 'but no longer than that');
   const asleep = arena(having('assassinate'), [tank(0, 9, { awake: false })]);
   assert.equal(asleep.combat.pickTarget('skill4'), null, 'nobody is woken up for it');
 });

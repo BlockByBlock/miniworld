@@ -12,6 +12,8 @@ const BOMB_NEAR = 0.45;
 const BOMB_FAR = 0.95;
 // Assassinate: how long until the hero is back where they stood.
 export const STRIKE_SECONDS = 0.3;
+// Nobody can hurt the hero from the strike until this long after they are back.
+const SAFE_AFTER_SECONDS = 0.5;
 // Through somebody, and back.
 const STEP_OUT_SECONDS = 0.14;
 const STEP_BACK_SECONDS = 0.36;
@@ -135,7 +137,7 @@ export function createAssassinStyles({
       const from = heroSpot();
       const { intoSmoke } = passives();
       const isHidden = Boolean(intoSmoke) && isInSmoke('hero');
-      now().strikeTimer = STRIKE_SECONDS + 0.1;
+      now().strikeTimer = STRIKE_SECONDS + SAFE_AFTER_SECONDS;
       blinkTo(spotBeside(target, { isBehind: true }), target);
       emit('assassinate', { ability: cast.ability, target, from, isHidden });
       fight.hit(cast, target, { bonus: isHidden ? intoSmoke.pct : 0 });
