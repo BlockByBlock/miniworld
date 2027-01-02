@@ -316,7 +316,7 @@ test('the models that wait for their chapter fit the bones, the colors, and the 
     ],
   };
   const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/chars/${folder}/${name}.glb`));
-  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe'].map((name) => `/assets/models/weapons/${name}.glb`);
+  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe', 'assassin_bomb'].map((name) => `/assets/models/weapons/${name}.glb`);
   things.push('/assets/models/biome/job_board.glb', '/assets/models/biome/lotus.glb', '/assets/models/chars/beasts/dino_collar.glb');
   for (const url of [...people, ...things]) {
     const header = headerOf(url);

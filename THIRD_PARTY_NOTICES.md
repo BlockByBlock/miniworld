@@ -46,6 +46,9 @@ have only the face of the KayKit Ranger, and `druid_nature.glb`, `druid_predator
 parts of the KayKit hooded Rogue, and `rogue_blade_dancer.glb` and `rogue_master_assassin.glb`
 have only the face of the KayKit Rogue.
 
+The Master Assassin's bomb, `public/assets/models/weapons/assassin_bomb.glb`, was made for this
+game and contains nothing by anyone else.
+
 ## Pictures made for this game
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,

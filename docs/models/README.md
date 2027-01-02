@@ -22,9 +22,10 @@ key there, and gives `src/asset-order.js` the place that shows it.
 | `chars/players/dragon_knight.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads: the head of a dragon for a helmet, wings, a tail, and claws that burn. The claws are its hands, so it holds no weapon |
 | `chars/players/rogue_shadow.glb` | Rogue, issue 21 | When Shadow leads: a hood, purple eyes, and a cape that turns to smoke |
 | `chars/players/rogue_blade_dancer.glb` | Rogue, issue 21 | When the Blade Dancer leads: silk in the colors of a sunset, a lotus, and bare feet |
-| `chars/players/rogue_master_assassin.glb` | Rogue, perhaps a third path one day | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
+| `chars/players/rogue_master_assassin.glb` | Rogue's third path, issue 21 | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
 | `weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
 | `weapons/shadow_dagger.glb`, `weapons/dancer_blade.glb` | Rogue, issue 21 | For Shadow and for the Blade Dancer, one for each hand |
+| `weapons/assassin_bomb.glb` | Rogue, issue 21 | The Master Assassin's bomb. Lies on the floor, many at once, so draw all of them as one `InstancedMesh`. Unlike the other weapons it has its origin in the middle of its underside (`tools/kaykit/models/build_assassin_bomb.py`) |
 | `weapons/soul_scythe.glb` | Dark and Dragon Knight, issue 22 | For `dark_knight.glb`. Taller than the knight |
 | `weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
 | `weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
