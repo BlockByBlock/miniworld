@@ -3,7 +3,7 @@
 Every weapon is authored in canonical local weapon space (grip at (0, 0, 0),
 blade/head pointing +Z, broad-side in the X-Z plane) so it works BOTH:
   - Mounted directly in a character's hand_r / hand_l slot (weighted to handslot.r/l)
-  - Exported standalone via `assemble.py --weapon <id>` for public/assets/models/weapons/
+  - Exported standalone via `assemble.py --weapon <id>` for public/assets/models/shared/weapons/
 """
 
 import math

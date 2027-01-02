@@ -60,7 +60,7 @@ export function finishRun(success) {
     ['Attacks Dodged', stats.attacksDodged],
   ]);
   if (success) {
-    showPicture(endArt, '/assets/scenes/dawn.webp');
+    showPicture(endArt, '/assets/images/scenes/dawn.webp');
     endArt.alt = 'Morning dawn over Ravenrest with the rejoined crown resting on a mossy stone monument';
     endArt.classList.remove('is-hidden');
     endEyebrow.textContent = state.difficulty === 'heroic' ? 'HEROIC DELVE COMPLETE' : 'DELVE COMPLETE';

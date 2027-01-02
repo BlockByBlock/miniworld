@@ -1,3 +1,4 @@
+import { assetUrl } from '../asset-url.js';
 import { element } from './dom.js';
 import { eggPicture } from './egg-picture.js';
 import { ABILITY_ICONS } from './hud-fx.js';
@@ -59,7 +60,7 @@ function setPressed(node, className, isOn) {
 
 function picture(src, width, height) {
   const node = element('img');
-  node.src = src;
+  node.src = assetUrl(src);
   node.alt = '';
   node.width = width;
   node.height = height;

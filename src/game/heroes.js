@@ -114,7 +114,7 @@ export const skillText = (heroes, hero, skill, at) => (
   fillText(textOf(skill, at.level, at.version), flatten(sheetOf(heroes, hero, skill, at))));
 
 // A picture of an ultimate, taken in the game itself.
-export const ultimatePicture = ({ id }) => `/assets/ultimates/${id}.webp`;
+export const ultimatePicture = ({ id }) => `/assets/images/ultimates/${id}.webp`;
 
 // What an ultimate does, in words.
 export const ultimateText = (heroes, ultimate, heroLevel) => (

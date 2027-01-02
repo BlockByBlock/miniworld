@@ -3,8 +3,8 @@
 Usage:
   blender --background --python tools/kaykit/compare-render.py -- \\
     --model path/to/new.glb \\
-    --ref chars/players/mage.glb \\
-    [--ref-weapon weapons/staff.glb] \\
+    --ref shared/heroes/mage.glb \\
+    [--ref-weapon shared/weapons/staff.glb] \\
     [--out dist/kaykit-check] \\
     [--samples 16]
 """
@@ -27,7 +27,7 @@ def parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, help="Path to newly built GLB")
     ap.add_argument("--model-weapon", default=None, help="Optional standalone weapon GLB mounted on model's handslot.r")
-    ap.add_argument("--ref", default="chars/players/mage.glb", help="Bundled KayKit reference GLB")
+    ap.add_argument("--ref", default="shared/heroes/mage.glb", help="Bundled KayKit reference GLB")
     ap.add_argument("--ref-weapon", default=None, help="Optional bundled KayKit weapon mounted on handslot.r")
     ap.add_argument("--out", default=os.path.join(REPO_ROOT, "dist", "kaykit-compare"), help="Output folder")
     ap.add_argument("--samples", type=int, default=16, help="Cycles CPU samples per render")

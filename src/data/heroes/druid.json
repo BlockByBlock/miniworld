@@ -1,7 +1,7 @@
 {
   "name": "Druid",
   "tagline": "Heals with the power of nature, or becomes the animal: a wolf or a bull that grows into a dinosaur.",
-  "color": "#9ccb4a", "portrait": "/assets/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
+  "color": "#9ccb4a", "portrait": "/assets/images/portraits/druid.webp", "assetKey": "druid", "height": 2.15,
   "maxHp": 130, "weapons": { "main": { "assetKey": "staff" } }, "animals": { "rest": 90, "recoverPct": 0.5 },
   "forms": {
     "wolf": {

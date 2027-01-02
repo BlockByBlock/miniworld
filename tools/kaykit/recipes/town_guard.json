@@ -1,7 +1,7 @@
 {
   "name": "TownGuard",
   "base": "sturdy",
-  "rig": "chars/players/knight.glb",
+  "rig": "shared/heroes/knight.glb",
   "expression": "stern",
   "palette": {
     "steel": ["#cfd7df", "#6c7682"],

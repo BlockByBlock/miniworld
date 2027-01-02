@@ -2,7 +2,7 @@
   "name": "Mage",
   "tagline": "Burns whole rooms, freezes whoever comes close, or makes it all happen twice.",
   "color": "#a78bf0",
-  "portrait": "/assets/portraits/mage.webp",
+  "portrait": "/assets/images/portraits/mage.webp",
   "assetKey": "mage",
   "height": 1.95,
   "maxHp": 90,

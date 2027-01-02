@@ -66,11 +66,16 @@ export function attachEquipment(visual, assetKey, boneName, { scale = 1, positio
   equipment.position.set(...position);
   equipment.rotation.set(...rotation);
   equipment.scale.setScalar(scale);
+  const equipmentMaterial = (material) => (
+    material.isMeshStandardMaterial && !material.map && material.emissive.getHex() !== 0
+      ? new THREE.MeshBasicMaterial({ color: material.emissive.clone() })
+      : material.clone()
+  );
   equipment.traverse((child) => {
     if (!child.isMesh) return;
     child.userData.skipHitFlash = true;
-    if (Array.isArray(child.material)) child.material = child.material.map((material) => material.clone());
-    else if (child.material) child.material = child.material.clone();
+    if (Array.isArray(child.material)) child.material = child.material.map(equipmentMaterial);
+    else if (child.material) child.material = equipmentMaterial(child.material);
   });
   attachmentPoint.add(equipment);
   return equipment;

@@ -32,9 +32,9 @@ test('loads the canonical registry and derives runtime maps', () => {
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
-      wall: '/assets/models/dungeon/wall.glb',
-      wallCorner: '/assets/models/dungeon/wall_corner.glb',
-      banner: '/assets/models/dungeon/banner_red.glb',
+      wall: '/assets/models/themes/crypt/wall.glb',
+      wallCorner: '/assets/models/themes/crypt/wall_corner.glb',
+      banner: '/assets/models/themes/crypt/banner_red.glb',
     },
   );
   assert.equal(Object.keys(WORLD_DATA.actions).length, 9);
@@ -308,16 +308,18 @@ test('the models that wait for their chapter fit the bones, the colors, and the 
   const bonesOf = ({ nodes, skins }) => skins[0].joints.map((joint) => nodes[joint].name).sort();
   const bones = bonesOf(headerOf(WORLD_DATA.assets.vale));
   const waiting = {
-    enemies: ['digger', 'blaster', 'handler', 'paymaster', 'foreman', 'strong_demon', 'bone_giant'],
-    villagers: ['harbor_trader', 'lost_traveler'],
-    players: [
+    'creatures/raiders': ['digger', 'blaster', 'handler', 'paymaster', 'foreman'],
+    'creatures/monsters': ['strong_demon'],
+    'creatures/undead': ['bone_giant'],
+    'shared/villagers': ['harbor_trader', 'lost_traveler'],
+    'shared/heroes': [
       'necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dark_knight', 'dragon_knight',
       'rogue_shadow', 'rogue_blade_dancer', 'rogue_master_assassin',
     ],
   };
-  const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/chars/${folder}/${name}.glb`));
-  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe'].map((name) => `/assets/models/weapons/${name}.glb`);
-  things.push('/assets/models/biome/job_board.glb', '/assets/models/biome/lotus.glb', '/assets/models/chars/beasts/dino_collar.glb');
+  const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/${folder}/${name}.glb`));
+  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe'].map((name) => `/assets/models/shared/weapons/${name}.glb`);
+  things.push('/assets/models/shared/props/job_board.glb', '/assets/models/shared/props/lotus.glb', '/assets/models/shared/beasts/dino_collar.glb');
   for (const url of [...people, ...things]) {
     const header = headerOf(url);
     if (people.includes(url)) assert.deepEqual(bonesOf(header), bones, `${url} has other bones`);
@@ -422,7 +424,7 @@ test('all canonical asset files exist under public', () => {
   validateWorldData(WORLD_DATA.raw, { assetPaths: publicAssetPaths });
   // An ultimate has its picture under its own name.
   const unseen = new Set(publicAssetPaths);
-  unseen.delete('/assets/ultimates/timeStop.webp');
+  unseen.delete('/assets/images/ultimates/timeStop.webp');
   assert.throws(() => validateWorldData(WORLD_DATA.raw, { assetPaths: unseen }), /timeStop\.id.*does not exist/);
   // Pictures that the page and the code name themselves.
   const named = [clientSource(), ...['../index.html', '../src/ui/dialogue.js'].map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))].flatMap((text) => text.match(/\/assets\/[\w/-]+\.(?:webp|svg|png)/g));
@@ -430,8 +432,19 @@ test('all canonical asset files exist under public', () => {
   for (const path of named) assert.ok(publicAssetPaths.has(path), path);
 
   const copy = structuredClone(WORLD_DATA.raw);
-  copy.heroes.roster.mage.portrait = '/assets/portraits/wizard.webp';
+  copy.heroes.roster.mage.portrait = '/assets/images/portraits/wizard.webp';
   assert.throws(() => validateWorldData(copy, { assetPaths: publicAssetPaths }), /mage\.portrait.*does not exist/);
+});
+
+test('rejects broken, self-referencing, duplicate, or cyclic assetDeps entries', () => {
+  refuses([
+    [(copy) => { copy.assetDeps.unknownModel = ['vale']; }, /assetDeps\.unknownModel.*unknown asset/],
+    [(copy) => { copy.assetDeps.knight = []; }, /assetDeps\.knight.*non-empty array/],
+    [(copy) => { copy.assetDeps.knight = ['missingLender']; }, /assetDeps\.knight\[0\].*unknown lender/],
+    [(copy) => { copy.assetDeps.knight = ['knight']; }, /assetDeps\.knight\[0\].*cannot depend on itself/],
+    [(copy) => { copy.assetDeps.knight = ['vale', 'vale']; }, /assetDeps\.knight\[1\].*duplicate lender/],
+    [(copy) => { copy.assetDeps.knight = ['mage']; copy.assetDeps.mage = ['knight']; }, /assetDeps\..*cyclic dependency/],
+  ]);
 });
 
 test('rejects invalid geometry and missing progression records', () => {
@@ -697,7 +710,7 @@ test('no two skills, versions, or ultimates of a hero share a name', () => {
 test('every boss and champion has a title, and a picture for the health bar and for the card, and no picture is left over', () => {
   const grand = Object.entries(WORLD_DATA.enemyProfiles).filter(([, { boss, champion }]) => boss || champion);
   for (const [key, { title }] of grand) assert.ok(title, `${key} has no title`);
-  for (const folder of ['/assets/bosses', '/assets/bosses/large']) {
+  for (const folder of ['/assets/images/bosses', '/assets/images/bosses/large']) {
     const pictures = readdirSync(publicPath(folder)).filter((name) => name.endsWith('.webp'));
     assert.deepEqual(pictures.sort(), grand.map(([key]) => `${key}.webp`).sort(), folder);
   }

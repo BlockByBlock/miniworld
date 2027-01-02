@@ -1,7 +1,7 @@
 {
   "name": "Apprentice",
   "base": { "id": "slender", "eye_style": "lash" },
-  "rig": "chars/players/mage.glb",
+  "rig": "shared/heroes/mage.glb",
   "expression": "calm",
   "palette": {
     "hair": ["#46394f", "#1b1521"],

@@ -1,6 +1,7 @@
 // Everything that is data and not code, put together from the files beside this one.
 // src/world-data.js checks it, and is where the game reads it from.
 import assets from './assets.json' with { type: 'json' };
+import assetDeps from './asset-deps.json' with { type: 'json' };
 import enemyProfiles from './enemies.json' with { type: 'json' };
 import beastmaster from './heroes/beastmaster.json' with { type: 'json' };
 import berserker from './heroes/berserker.json' with { type: 'json' };
@@ -19,6 +20,7 @@ export default {
   ...rules,
   ...map,
   assets,
+  assetDeps,
   items,
   enemyProfiles,
   town,
