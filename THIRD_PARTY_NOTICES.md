@@ -41,7 +41,10 @@ Berserker wears, `berserker_blood.glb`, `berserker_thrower.glb`, and
 the KayKit Mage, `mage_fire.glb`, `mage_frost.glb`, and `mage_time.glb` have only the face.
 `beastmaster_pack_leader.glb`, `beastmaster_aqua_master.glb`, and `beastmaster_sniper.glb`
 have only the face of the KayKit Ranger, and `druid_nature.glb`, `druid_predator.glb`, and
-`druid_guardian.glb` only the face and fringe of the KayKit Druid.
+`druid_guardian.glb` only the face and fringe of the KayKit Druid. `dark_knight.glb` and
+`dragon_knight.glb` were made around parts of the KayKit Paladin, `rogue_shadow.glb` around
+parts of the KayKit hooded Rogue, and `rogue_blade_dancer.glb` and `rogue_master_assassin.glb`
+have only the face of the KayKit Rogue.
 
 ## Pictures made for this game
 

@@ -20,7 +20,14 @@ key there, and gives `src/asset-order.js` the place that shows it.
 | `chars/players/dragon_knight_gold.glb` | Dark and Dragon Knight, issue 22 | Before a path leads |
 | `chars/players/dragon_knight_dark.glb` | Dark and Dragon Knight, issue 22 | When the dark path leads |
 | `chars/players/dragon_knight_dragon.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads |
+| `chars/players/dark_knight.glb` | Dark and Dragon Knight, issue 22 | The later and much wilder look for the dark path: an iron skull with horns, and souls burning in a cage of ribs |
+| `chars/players/dragon_knight.glb` | Dark and Dragon Knight, issue 22 | The later and much wilder look for the dragon path: the head of a dragon for a helmet, wings, a tail, and claws that burn. The claws are its hands, so it holds no weapon |
+| `chars/players/rogue_shadow.glb` | Rogue, issue 21 | When Shadow leads: a hood, purple eyes, and a cape that turns to smoke |
+| `chars/players/rogue_blade_dancer.glb` | Rogue, issue 21 | When the Blade Dancer leads: silk in the colors of a sunset, a lotus, and bare feet |
+| `chars/players/rogue_master_assassin.glb` | Rogue, perhaps a third path one day | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
 | `weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
+| `weapons/shadow_dagger.glb`, `weapons/dancer_blade.glb` | Rogue, issue 21 | For Shadow and for the Blade Dancer, one for each hand |
+| `weapons/soul_scythe.glb` | Dark and Dragon Knight, issue 22 | For `dark_knight.glb`. Taller than the knight |
 | `weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
 | `weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
 | `biome/job_board.glb` | Jobs, issue 27 | For the square. An easy, a fair, and a dangerous job, with a green, a gold, and a red seal |
