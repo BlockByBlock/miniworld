@@ -371,7 +371,7 @@
       },
       "look": {
         "assetKey": "aquaMaster", "height": 2.21,
-        "weapons": { "main": { "assetKey": "tridentCrossbow" } }
+        "weapons": { "main": { "assetKey": "admiralMusket" } }
       },
       "ultimate": {
         "id": "jawsOfTheStorm", "name": "Jaws of the Storm", "short": "Jaws", "icon": "jawsOfTheStorm",
