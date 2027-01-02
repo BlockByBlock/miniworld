@@ -214,6 +214,8 @@ export function* createShore({
   const sea = new THREE.Mesh(coast.water, seaMaterial);
   sea.name = 'shore-sea';
   sea.userData.castsNoShade = true;
+  // After what stands or floats on it, so hidden water costs nothing.
+  sea.renderOrder = 1;
   group.add(meadow.ground, meadow.grass, sea);
   yield;
 

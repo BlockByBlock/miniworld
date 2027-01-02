@@ -214,7 +214,7 @@ function* buildCryptRooms() {
   }
   for (const corridor of zonesIn('crypt', MAP.corridors)) {
     buildZoneRenderGroup(corridor, () => {
-      addBox({
+      const bed = addBox({
         x: (corridor.minX + corridor.maxX) / 2,
         y: -0.055,
         z: (corridor.minZ + corridor.maxZ) / 2,
@@ -223,6 +223,8 @@ function* buildCryptRooms() {
         depth: corridor.maxZ - corridor.minZ + 0.4,
         material: corridorMaterial,
       });
+      // Under the tiles, and so after them: only the gaps are left to draw.
+      bed.renderOrder = 2;
       const floorPlacements = [];
       tileZone(corridor, floorPlacements);
       createFloorTiles(floorPlacements);

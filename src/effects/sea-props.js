@@ -287,7 +287,7 @@ export function createSeaProps({ parent, noise }) {
             geometry.setAttribute(`normal${pose}`, normal);
           });
           const part = { geometry, poses };
-          takePose(part, 0);
+          takePose(part, animal.pose);
           return part;
         });
       }

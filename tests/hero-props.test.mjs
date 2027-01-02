@@ -299,6 +299,16 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   assert.ok(shares.size > 20 && [...shares].every((share) => share >= 0 && share < 1));
   assert.deepEqual(corners(), uploads);
   assert.equal(mesh('rayBelly').material.uniforms.uShare, material.uniforms.uShare, 'the belly bends with the back');
+  assert.equal(mesh('storm').material.uniforms.uShare, material.uniforms.uShare, 'the storm ray bends with the others');
+
+  // Fighting in the village before the models arrive can advance the stroke past pose 0.
+  const lateParent = new THREE.Group();
+  const late = createSeaProps({ parent: lateParent, noise: new THREE.Texture() });
+  for (let frame = 0; frame < 15; frame += 1) late.update(0.02, hero, { guards: 1, guardRadius: 3.5 });
+  late.buildAnimals({ ray, shark, dolphin });
+  const { position: builtPosition, position0, position1 } = lateParent.getObjectByName('sea-ray').geometry.attributes;
+  assert.notEqual(builtPosition, position0, 'starts on the stroke pose, not back at 0');
+  assert.equal(builtPosition, position1);
 });
 
 test('a place that is behind the hero keeps no flames and no lamps', () => {
