@@ -280,6 +280,25 @@ test('the animals of an Aqua Master swim where the fight says, and are gone when
   props.clear();
   swim(0.02);
   assert.deepEqual(props.count(), nobody, 'all at once');
+
+  // They really swim, from one pose to the next, and the processor leaves every corner alone:
+  // moving them all by hand cost it half as much again as everything else it draws.
+  const { geometry, material } = mesh('ray');
+  const corners = () => Object.values(geometry.attributes).map(({ version }) => version);
+  const uploads = corners();
+  const poses = new Set();
+  const shares = new Set();
+  for (let frame = 0; frame < 90; frame += 1) {
+    swim(0.02, { guards: 1, guardRadius: 3.5 });
+    const { position, aNextPosition } = geometry.attributes;
+    assert.notEqual(position, aNextPosition);
+    poses.add(position);
+    shares.add(material.uniforms.uShare.value);
+  }
+  assert.equal(poses.size, 8);
+  assert.ok(shares.size > 20 && [...shares].every((share) => share >= 0 && share < 1));
+  assert.deepEqual(corners(), uploads);
+  assert.equal(mesh('rayBelly').material.uniforms.uShare, material.uniforms.uShare, 'the belly bends with the back');
 });
 
 test('a place that is behind the hero keeps no flames and no lamps', () => {

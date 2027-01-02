@@ -5,18 +5,25 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // an arrow, feathers, roots, and a rock or a moon. Each is one instanced mesh that
 // is built once, all share one shader, and nothing is drawn while none is there.
 
+// Something that moves, such as the animals in sea-props.js, brings the pose that comes
+// next as well, and `uShare` says how far it is on the way there.
 const VERT = /* glsl */ `
+  attribute vec3 aNextPosition;
+  attribute vec3 aNextNormal;
+  uniform float uShare;
   varying vec3 vNormalOut;
   varying vec3 vNormalIn;
   varying vec3 vToCamera;
   varying vec3 vAt;
   void main() {
     mat4 place = modelMatrix * instanceMatrix;
-    vec4 world = place * vec4(position, 1.0);
-    vNormalOut = normalize(mat3(place) * normal);
-    vNormalIn = normal;
+    vec3 corner = mix(position, aNextPosition, uShare);
+    vec3 side = mix(normal, aNextNormal, uShare);
+    vec4 world = place * vec4(corner, 1.0);
+    vNormalOut = normalize(mat3(place) * side);
+    vNormalIn = side;
     vToCamera = normalize(cameraPosition - world.xyz);
-    vAt = position;
+    vAt = corner;
     gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
@@ -198,7 +205,7 @@ const SHAPES = {
 export function createLightMesh({ shape, most, noise, time }) {
   const uniforms = {
     uNoise: { value: noise }, uTime: time, uColor: { value: new THREE.Color() }, uDeep: { value: new THREE.Color() },
-    uVein: { value: new THREE.Color() }, uVeins: { value: 1 }, uGone: { value: 0 }, uSolid: { value: 1 }, uGrain: { value: 0.2 },
+    uVein: { value: new THREE.Color() }, uVeins: { value: 1 }, uGone: { value: 0 }, uSolid: { value: 1 }, uGrain: { value: 0.2 }, uShare: { value: 0 },
   };
   const mesh = new THREE.InstancedMesh(shape, new THREE.ShaderMaterial({
     name: 'ultimate-prop',

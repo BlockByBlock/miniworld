@@ -62,12 +62,10 @@ function updateLastingEffects(delta) {
   if (kit.passives.catching && effect.catchWait === 0) spellShow.fistReady(position, player.root.rotation.y);
   if (effect.plates) spellShow.regrowing(position);
   if (effect.wildTimer > 0) spellShow.stillWild(position);
-  if (kit.passives.tooHot && state.combatStarted) spellShow.hotToTouch(position);
   for (const { companion, root } of companionActors) {
     if (!companion || companion.down) continue;
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
     else if (effect.wild > 0) spellShow.feral(root.position);
-    if (companion.definition.shelter) spellShow.sheltered(root.position);
     if (companion.definition.grows) spellShow.treeStands(root.position);
   }
   for (const zone of effect.zones) {
