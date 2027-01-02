@@ -21,7 +21,7 @@ export function heroCounters(kit, combat) {
     });
   }
   // Nobody else drops any, and for them there is nothing to set off.
-  if (kit.style.stabs || ofKind(kit, 'assassinate')) {
+  if (kit.style.stabs) {
     const count = combat.bombs.length;
     counters.push({
       id: 'bombs', name: 'Bombs', count, most: null, icon: 'bombs', color: '#ff7a5c', slot: null, key: 'F', isArmed: count > 0, title: 'Set off every bomb in the room.',

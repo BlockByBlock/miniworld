@@ -75,9 +75,10 @@ export function createAssassinStyles({
 
   // --- bombs -----------------------------------------------------------------------------------
 
-  // On free floor, close to whoever was hit. Nobody needs one once the room is empty.
+  // On free floor, close to whoever was hit. Nobody needs one once the room is empty, and
+  // the other ways have none.
   function dropBomb(enemy) {
-    if (fight.living().length === 0) return;
+    if (!getKit().style.stabs || fight.living().length === 0) return;
     const combat = now();
     combat.bombCount += 1;
     const far = BOMB_NEAR + (BOMB_FAR - BOMB_NEAR) * ((combat.bombCount * 0.6180339887) % 1);

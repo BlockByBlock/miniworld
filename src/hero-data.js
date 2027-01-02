@@ -563,7 +563,7 @@ const PASSIVE_FIELDS = {
   booster: shape({ pct: isPositive, third: optional(shape({ pct: isPositive, seconds: isPositive })) }),
   boomerang: blow({ every: isPositive, backTimes: isPositive }),
   chainReaction: shape({ pct: isPositive, most: isPositive, pile: optional(shape({ from: isCount, times: isPositive })) }),
-  intoSmoke: shape({ pct: isPositive, bombs: isCount, lays: optional(isFlag) }),
+  intoSmoke: shape({ pct: isPositive, bombs: optional(isCount), lays: optional(isFlag) }),
   shifter: shape({ chance: isShare, readies: optional(isFlag) }),
   // `spare` is how many others do not matter, and `onlyStrike` keeps it to Assassinate.
   alone: shape({ pct: isPositive, spare: optional(isCount), onlyStrike: optional(isFlag) }),

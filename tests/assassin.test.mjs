@@ -70,7 +70,7 @@ test('Assassinate strikes from behind, always critical, and the hero is back whe
   assert.equal(asleep.combat.pickTarget('skill4'), null, 'nobody is woken up for it');
 });
 
-test('Assassinate is what heals an Assassin, and nobody else, and Savage Blow does not', () => {
+test('Assassinate heals an Assassin and drops a bomb, and does neither for the others', () => {
   const target = tank(0, 3);
   const fight = arena(having('assassinate'), [target]);
   const { playerMaxHp } = fight.state;
@@ -89,6 +89,14 @@ test('Assassinate is what heals an Assassin, and nobody else, and Savage Blow do
     const { kit } = arena({ heroId: 'rogue', learned }, []);
     assert.equal(kit.style.name, branch.name);
     assert.ok(kit.abilities.skill4 && kit.abilities.skill4.healPct === undefined && kit.style.mends > 0);
+    assert.doesNotMatch(kit.abilities.skill4.description, /bomb|heals/i);
+    // Nor do they have any bombs, not even from the smoke.
+    const victim = tank(0, 3);
+    const other = arena({ heroId: 'rogue', learned: [...learned, ...upTo('rogue', 'into_the_smoke').learned.filter((entry) => !learned.includes(entry))] }, [victim]);
+    assert.equal(other.use('skill4', victim), 'used');
+    other.pass(1);
+    assert.ok(lost(victim) > 0);
+    assert.deepEqual([other.state.combat.bombs.length, other.combat.setOffBombs()], [0, 'no-bombs']);
   }
 });
 

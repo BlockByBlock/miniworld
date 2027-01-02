@@ -878,7 +878,7 @@
           "elsewhere": [
             {
               "paths": ["Blade Dancer", "Shadow"],
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
@@ -894,11 +894,11 @@
               ],
               "versions": [
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
                   "levels": [{ "abilities": { "skill4": { "cooldown": 2.5, "damage": 35, "wardenDamage": 37 } } }]
                 },
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It drops a bomb and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. F sets off all bombs. Ready again after {skill4.cooldown} seconds.",
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile. Ready again after {skill4.cooldown} seconds.",
                   "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
                 }
               ]
@@ -964,7 +964,7 @@
           ]
         },
         {
-          "id": "chain_reaction", "name": "Chain Reaction", "icon": "chainReaction", "row": 1,
+          "id": "chain_reaction", "name": "Chain Reaction", "icon": "chainReaction", "row": 1, "onlyWith": [],
           "text": "Every bomb that goes off makes all of them {chainReaction.pct%} stronger, up to {chainReaction.most%}.",
           "levels": [
             { "passives": { "chainReaction": { "pct": 0.05, "most": 1 } } },
@@ -985,6 +985,7 @@
         },
         {
           "id": "into_the_smoke", "name": "Into the Smoke", "icon": "intoTheSmoke", "row": 2, "improves": "smokescreen",
+          "onlyWith": [],
           "text": "From inside your smoke, Assassinate hits {intoSmoke.pct%} harder and drops {intoSmoke.bombs|one bomb|two bombs|three bombs}.",
           "levels": [
             { "passives": { "intoSmoke": { "pct": 0.5, "bombs": 2 } } },
@@ -1000,6 +1001,23 @@
               "id": "smoke_trail", "name": "Smoke Trail",
               "text": "From inside your smoke, Assassinate hits {intoSmoke.pct%} harder and drops {intoSmoke.bombs|one bomb|two bombs|three bombs}. Every Assassinate leaves new smoke where it strikes.",
               "levels": [{ "passives": { "intoSmoke": { "pct": 0.7, "lays": true } } }]
+            }
+          ],
+          "elsewhere": [
+            {
+              "paths": ["Blade Dancer", "Shadow"],
+              "text": "From inside your smoke, Assassinate hits {intoSmoke.pct%} harder.",
+              "levels": [{ "passives": { "intoSmoke": { "pct": 0.5 } } }, { "passives": { "intoSmoke": { "pct": 0.65 } } }],
+              "versions": [
+                {
+                  "text": "From inside your smoke, Assassinate hits {intoSmoke.pct%} harder.",
+                  "levels": [{ "passives": { "intoSmoke": { "pct": 1 } } }]
+                },
+                {
+                  "text": "From inside your smoke, Assassinate hits {intoSmoke.pct%} harder. Every Assassinate leaves new smoke where it strikes.",
+                  "levels": [{ "passives": { "intoSmoke": { "pct": 0.7, "lays": true } } }]
+                }
+              ]
             }
           ]
         },

@@ -20,10 +20,12 @@ test('only a Rogue has them, each for what their skills gather', () => {
   }
   const ids = (entry) => shown(arena(entry ? upTo('rogue', entry) : { heroId: 'rogue', learned: [] }, [])).map(({ id }) => id);
   assert.deepEqual([ids(null), ids('throw_down'), ids('stolen_shadow'), ids('dagger_mastery')], [[], [], ['shadows'], ['bombs']]);
-  // A key skill of another path brings its counter along.
+  // A key skill of another path brings its counter along, but bombs are for the Assassin alone.
   const dancer = upTo('rogue', 'throw_down', 3).learned;
   const both = arena({ heroId: 'rogue', learned: normalizeLearned(roster.rogue, [...upTo('rogue', 'shadow_realm', 1).learned, ...upTo('rogue', 'assassinate', 1).learned, ...dancer]) }, []);
-  assert.deepEqual(shown(both).map(({ id }) => id), ['shadows', 'bombs']);
+  assert.equal(both.kit.style.name, 'Shadow');
+  assert.equal(both.kit.abilities.skill4.kind, 'assassinate');
+  assert.deepEqual(shown(both).map(({ id }) => id), ['shadows']);
 });
 
 test('the shadows can be clicked once there is something to spend them on', () => {
