@@ -128,6 +128,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "druidNature", "height": 2.313,
+        "weapons": { "main": { "assetKey": "flowerStaff" } }
+      },
       "ultimate": {
         "id": "forestWrath", "name": "Wrath of the Forest", "icon": "forestWrath", "color": "#7fe08a",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -487,6 +491,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "druidPredator", "height": 1.981,
+        "weapons": { "main": { "assetKey": "clawStaff" } }
+      },
       "ultimate": {
         "id": "trex", "name": "T. rex", "icon": "trex", "color": "#ff8a4a", "kind": "ultimate", "range": 0,
         "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1, "sound": "ultimate",
@@ -662,6 +670,10 @@
             "sunder": { "pct": 0.2, "seconds": 5, "warden": 5 }
           }
         }
+      },
+      "look": {
+        "assetKey": "druidGuardian", "height": 2.383,
+        "weapons": { "main": { "assetKey": "tailStaff" } }
       },
       "ultimate": {
         "id": "stegosaurus", "name": "Stegosaurus", "icon": "stegosaurus", "color": "#e0b45a",

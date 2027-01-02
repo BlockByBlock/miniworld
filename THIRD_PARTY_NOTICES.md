@@ -40,7 +40,8 @@ Berserker wears, `berserker_blood.glb`, `berserker_thrower.glb`, and
 `berserker_earthshaker.glb`, was made the same way around parts of the KayKit Barbarian. Of
 the KayKit Mage, `mage_fire.glb`, `mage_frost.glb`, and `mage_time.glb` have only the face.
 `beastmaster_pack_leader.glb`, `beastmaster_aqua_master.glb`, and `beastmaster_sniper.glb`
-have only the face of the KayKit Ranger.
+have only the face of the KayKit Ranger, and `druid_nature.glb`, `druid_predator.glb`, and
+`druid_guardian.glb` only the face and fringe of the KayKit Druid.
 
 ## Pictures made for this game
 

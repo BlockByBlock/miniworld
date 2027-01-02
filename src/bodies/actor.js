@@ -214,9 +214,14 @@ export class Actor {
 
   // Puts on one of them, or their first clothes again with null. Says whether anything changed.
   wearLook(name) {
-    if (this.look === name || this.shape || (name !== null && !this.looks.has(name))) return false;
-    this.looks.set(this.look, this.ownBody());
+    if (this.look === name || (name !== null && !this.looks.has(name))) return false;
+    this.looks.set(this.look, this.shape ? this.person : this.ownBody());
     this.look = name;
+    if (this.shape) {
+      // An animal wears no clothes. The person does, once they are back.
+      this.person = this.looks.get(name);
+      return true;
+    }
     this.enter(this.looks.get(name));
     this.setWeaponSheathed(this.weaponSheathed, { force: true });
     this.play(['idle'], { force: true });
@@ -267,6 +272,7 @@ export class Actor {
     if (!this.shape) this.person = this.ownBody();
     this.enter(next);
     this.shape = name === null ? null : next;
+    this.setWeaponSheathed(this.weaponSheathed, { force: true });
     this.play(['idle'], { force: true });
     return true;
   }

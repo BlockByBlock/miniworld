@@ -10,8 +10,8 @@ import { assets } from '../src/models.js';
 import { PERFORMANCE_BUDGET } from '../src/optimization-contracts.js';
 import { validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
-const { knight, berserker, mage, beastmaster, druid } = WORLD_DATA.heroes.roster;
-const dressedHeroes = [knight, berserker, mage, beastmaster];
+const dressedHeroes = Object.values(WORLD_DATA.heroes.roster);
+const { knight, berserker, druid } = WORLD_DATA.heroes.roster;
 const looks = dressedHeroes.flatMap(({ tree }) => tree.map(({ look }) => look));
 const worn = [...new Set(looks.flatMap(({ assetKey, weapons }) => [assetKey, ...Object.values(weapons).map((weapon) => weapon.assetKey)]))];
 
@@ -20,8 +20,6 @@ test('the ultimate decides what a hero wears', () => {
     assert.equal(dressedFor(hero, null), null);
     for (const branch of hero.tree) assert.equal(dressedFor(hero, branch.ultimate.id), branch);
   }
-  // Nobody has drawn the others yet.
-  assert.equal(dressedFor(druid, druid.tree[0].ultimate.id), null);
 });
 
 test('the looks fit the bones of the heroes, stay light, and share the one color chart', () => {
@@ -115,6 +113,31 @@ test('the Knight changes clothes and weapons, and back again', () => {
   assert.equal(actor.visual, plain.visual);
   assert.equal(actor.handWeapon, plain.handWeapon);
   assert.equal(actor.height, knight.height);
+});
+
+test('a Druid who dresses as an animal wears it once they are back', () => {
+  const actor = dressed(druid);
+  for (const [name, body] of Object.entries(druid.forms)) {
+    assets.set(body.assetKey, standIn());
+    actor.addShape(name, body);
+  }
+  const plain = actor.visual;
+  actor.takeShape('wolf');
+  const wolf = actor.visual;
+  assert.equal(actor.wearLook('Predator'), true);
+  assert.equal(actor.visual, wolf);
+  assert.equal(actor.height, druid.forms.wolf.height);
+  actor.takeShape('trex');
+  actor.takeShape(null);
+  assert.equal(actor.height, druid.tree[1].look.height);
+  assert.ok(actor.holder.visible && actor.handWeapon.visible);
+  actor.takeShape('wolf');
+  actor.wearLook(null);
+  actor.takeShape(null);
+  assert.equal(actor.visual, plain);
+  assert.ok(actor.holder.visible);
+  assert.equal([...actor.shapes.values()].filter(({ holder }) => holder.visible).length, 0);
+  assert.equal(actor.looks.get('Predator').holder.visible, false);
 });
 
 test('a tower shield stays on its feet, however the arm turns', () => {
