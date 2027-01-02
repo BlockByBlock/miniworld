@@ -195,7 +195,7 @@ export function* createForest({
   const meadow = yield* createMeadow({
     shade, noise, area, light, palette: PALETTE,
     field: {
-      west: region.minX - 6, east: region.maxX + 4, north: region.minZ - 4, south: region.maxZ + 4, square: 20, tufts: 1150, seed: 97, blossoms: BLOSSOMS,
+      west: region.minX - 6, east: region.maxX + 4, north: region.minZ - 4, south: region.maxZ + 4, square: 20, tufts: 805, seed: 97, blossoms: BLOSSOMS,
       grow(x, z) {
         const distance = nearest(x, z);
         if (distance > 9) return 0;
