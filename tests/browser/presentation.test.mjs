@@ -150,7 +150,7 @@ test('the village and the crypt both render within budget, with every message re
         const card = document.querySelector('#dialogue-card');
         card.classList.add('has-chart');
         card.classList.remove('is-hidden');
-        await Promise.all([show('#dialogue-portrait', '/assets/npcs/wren.webp'), show('#dialogue-chart', '/assets/scenes/chart.webp')]);
+        await Promise.all([show('#dialogue-portrait', '/assets/images/npcs/wren.webp'), show('#dialogue-chart', '/assets/images/scenes/chart.webp')]);
         const first = card.getBoundingClientRect();
         return ['#toast', '.hud-top', '#ability-strip'].filter((selector) => {
           const second = document.querySelector(selector).getBoundingClientRect();

@@ -16,7 +16,8 @@
     "balance": "node tools/balance.mjs",
     "test:headless": "node tools/crypt-headless.mjs",
     "test:browser": "node tools/test-browser.mjs",
-    "test:playthrough": "FIGHT_EVERY_ROOM=1 node --test tests/browser/delve.test.mjs"
+    "test:playthrough": "FIGHT_EVERY_ROOM=1 node --test tests/browser/delve.test.mjs",
+    "sync:assets": "node tools/sync-asset-deps.mjs"
   },
   "dependencies": {
     "three": "^0.178.0"

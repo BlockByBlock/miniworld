@@ -36,54 +36,65 @@ const SPIDER_CLIPS = ['Spider_Attack', 'Spider_Death', 'Spider_Idle', 'Spider_Ju
 const BEAST_CLIPS = ['Attack', 'Attack_Headbutt', 'Death', 'Gallop', 'Idle_HitReact_Left', 'Walk', 'Idle_2', 'Idle'];
 
 const JOBS = [
-  { from: 'chars/players/knight.glb', to: 'chars/players/hero_clips.glb', clips: HERO_CLIPS, clipsOnly: true },
+  { from: 'chars/players/knight.glb', to: 'shared/heroes/hero_clips.glb', clips: HERO_CLIPS, clipsOnly: true },
   ...['knight', 'ranger', 'rogue', 'rogue_hooded', 'mage', 'barbarian', 'druid'].map((name) => ({
-    from: `chars/players/${name}.glb`, to: `chars/players/${name}.glb`, clips: [],
+    from: `chars/players/${name}.glb`, to: `shared/heroes/${name}.glb`, clips: [],
   })),
   ...['mage', 'warrior', 'golem'].map((name) => ({
-    from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: ENEMY_CLIPS,
+    from: `chars/enemies/skeleton_${name}.glb`, to: `creatures/undead/skeleton_${name}.glb`, clips: ENEMY_CLIPS,
   })),
   // These two move exactly as the other two do.
   ...[['minion', 'mage'], ['rogue', 'warrior']].map(([name, twin]) => ({
-    from: `chars/enemies/skeleton_${name}.glb`, to: `chars/enemies/skeleton_${name}.glb`, clips: [], clipsFrom: `chars/enemies/skeleton_${twin}.glb`,
+    from: `chars/enemies/skeleton_${name}.glb`, to: `creatures/undead/skeleton_${name}.glb`, clips: [], clipsFrom: `creatures/undead/skeleton_${twin}.glb`,
   })),
-  ...['demon', 'ghost', 'glubevolved', 'tribal', 'dragonevolved'].map((name) => ({
-    from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: FLYER_CLIPS,
+  { from: 'creatures/ghost.glb', to: 'creatures/undead/ghost.glb', clips: FLYER_CLIPS },
+  ...['demon', 'glubevolved', 'tribal', 'dragonevolved'].map((name) => ({
+    from: `creatures/${name}.glb`, to: `creatures/monsters/${name}.glb`, clips: FLYER_CLIPS,
   })),
   ...['demonalt', 'frog', 'orc'].map((name) => ({
-    from: `creatures/${name}.glb`, to: `chars/enemies/${name}.glb`, clips: WALKER_CLIPS,
+    from: `creatures/${name}.glb`, to: `creatures/monsters/${name}.glb`, clips: WALKER_CLIPS,
   })),
-  { from: 'creatures/spider.glb', to: 'chars/enemies/spider.glb', clips: SPIDER_CLIPS },
-  { from: 'creatures/goblin.glb', to: 'chars/enemies/goblin.glb', clips: ['Attack', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Run', 'Walk'] },
-  { from: 'creatures/crabenemy.glb', to: 'chars/enemies/crabenemy.glb', clips: ['Bite_Front', 'Bite_InPlace', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Walk'] },
-  { from: 'creatures/velociraptor.glb', to: 'chars/enemies/velociraptor.glb', clips: ['Velociraptor_Attack', 'Velociraptor_Death', 'Velociraptor_Idle', 'Velociraptor_Jump', 'Velociraptor_Run', 'Velociraptor_Walk'] },
-  { from: 'creatures/wolf.glb', to: 'chars/beasts/wolf.glb', clips: BEAST_CLIPS },
-  { from: 'creatures/bull.glb', to: 'chars/beasts/bull.glb', clips: BEAST_CLIPS },
-  { from: 'creatures/stag.glb', to: 'chars/beasts/stag.glb', clips: BEAST_CLIPS },
+  { from: 'creatures/spider.glb', to: 'creatures/monsters/spider.glb', clips: SPIDER_CLIPS },
+  { from: 'creatures/goblin.glb', to: 'creatures/monsters/goblin.glb', clips: ['Attack', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Run', 'Walk'] },
+  { from: 'creatures/crabenemy.glb', to: 'creatures/monsters/crabenemy.glb', clips: ['Bite_Front', 'Bite_InPlace', 'Death', 'HitRecieve', 'Idle', 'Jump', 'Walk'] },
+  { from: 'creatures/velociraptor.glb', to: 'creatures/monsters/velociraptor.glb', clips: ['Velociraptor_Attack', 'Velociraptor_Death', 'Velociraptor_Idle', 'Velociraptor_Jump', 'Velociraptor_Run', 'Velociraptor_Walk'] },
+  { from: 'creatures/wolf.glb', to: 'shared/beasts/wolf.glb', clips: BEAST_CLIPS },
+  { from: 'creatures/bull.glb', to: 'shared/beasts/bull.glb', clips: BEAST_CLIPS },
+  { from: 'creatures/stag.glb', to: 'shared/beasts/stag.glb', clips: BEAST_CLIPS },
   ...['manta_ray', 'shark', 'dolphin'].map((name) => ({
-    from: `biome/sea_${name}.glb`, to: `chars/beasts/sea_${name}.glb`, clips: ['Swim'],
+    from: `biome/sea_${name}.glb`, to: `shared/beasts/sea_${name}.glb`, clips: ['Swim'],
   })),
   ...['axe_2handed', 'crossbow_2handed', 'staff', 'shield_square', 'skeleton_staff', 'skeleton_axe'].map((name) => ({
-    from: `weapons/${name}.glb`, to: `weapons/${name}.glb`, clips: [],
+    from: `weapons/${name}.glb`, to: `shared/weapons/${name}.glb`, clips: [],
   })),
+  ...['tree_pine_orange_large', 'tree_pine_yellow_large', 'tree_pine_yellow_medium', 'tree_dead_large'].map((name) => ({
+    from: `dungeon/${name}.glb`, to: `themes/forest/${name}.glb`, clips: [],
+  })),
+  ...['pumpkin_orange', 'pumpkin_orange_jackolantern', 'post_lantern', 'scarecrow', 'haybale'].map((name) => ({
+    from: `dungeon/${name}.glb`, to: `themes/village/${name}.glb`, clips: [],
+  })),
+  { from: 'dungeon/chest_mimic.glb', to: 'creatures/monsters/chest_mimic.glb', clips: [] },
   ...[
-    'tree_pine_orange_large', 'tree_pine_yellow_large', 'tree_pine_yellow_medium', 'tree_dead_large',
-    'pumpkin_orange', 'pumpkin_orange_jackolantern', 'post_lantern', 'scarecrow', 'haybale',
     'bookcase_double', 'gravestone', 'grave_a', 'shrine_candles', 'plaque_candles', 'post_skull', 'ribcage',
     'banner_patternc_blue', 'banner_patterna_white', 'banner_shield_red', 'sword_shield',
     'coin_stack_large', 'rocks_gold', 'keg_decorated',
-    'chest_mimic', 'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated',
+    'floor_tile_big_spikes', 'floor_tile_big_grate', 'stairs_wide', 'pillar_decorated',
     'table_long_decorated_a', 'shelf_small_candles', 'floor_dirt_grave',
-  ].map((name) => ({ from: `dungeon/${name}.glb`, to: `dungeon/${name}.glb`, clips: [] })),
+  ].map((name) => ({ from: `dungeon/${name}.glb`, to: `themes/crypt/${name}.glb`, clips: [] })),
   ...['mushroom', 'rock_1', 'rock_2', 'rock_3'].map((name) => ({
-    from: `foliage/${name}.glb`, to: `foliage/${name}.glb`, clips: [],
+    from: `foliage/${name}.glb`, to: `themes/forest/${name}.glb`, clips: [],
+  })),
+  ...['hexr_windmill', 'hexr_church'].map((name) => ({
+    from: `biome/${name}.glb`, to: `themes/village/${name}.glb`, clips: [],
+  })),
+  ...['camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll'].map((name) => ({
+    from: `biome/${name}.glb`, to: `themes/forest/${name}.glb`, clips: [],
   })),
   ...[
-    'hexr_windmill', 'hexr_church', 'camp_tent', 'camp_fire_pit', 'camp_signpost', 'camp_bedroll',
     'beach_palm_1', 'beach_palm_2', 'beach_palm_3', 'beach_rock_sand_a', 'beach_rock_sand_b', 'beach_rock_sand_c',
     'beach_dock', 'beach_dock_broken', 'beach_cannon', 'beach_anchor', 'beach_house', 'beach_ship', 'hex_ship_blue',
-  ].map((name) => ({ from: `biome/${name}.glb`, to: `biome/${name}.glb`, clips: [] })),
-  { from: 'props/rowboat.glb', to: 'props/rowboat.glb', clips: [] },
+  ].map((name) => ({ from: `biome/${name}.glb`, to: `themes/shore/${name}.glb`, clips: [] })),
+  { from: 'props/rowboat.glb', to: 'themes/shore/rowboat.glb', clips: [] },
 ];
 
 function readGlb(path) {

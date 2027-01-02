@@ -1,7 +1,7 @@
 {
   "name": "Outlaw",
   "base": "adventurer",
-  "rig": "chars/players/rogue.glb",
+  "rig": "shared/heroes/rogue.glb",
   "expression": "stern",
   "palette": {
     "steel": ["#d8e1e8", "#6d7884"],

@@ -2,7 +2,7 @@
   "name": "Beastmaster",
   "tagline": "Leads a wild pack, commands electric beasts of the sea, or shoots one huge bolt through them all.",
   "color": "#74c8a0",
-  "portrait": "/assets/portraits/beastmaster.webp",
+  "portrait": "/assets/images/portraits/beastmaster.webp",
   "assetKey": "ranger",
   "height": 1.9,
   "maxHp": 108,

@@ -1,13 +1,15 @@
 // The card that shows who is coming, for a moment, when a boss or a champion wakes. The
 // fight waits behind it. The next key or click ends it early, and does in the game what
 // it always does.
+import { assetUrl } from '../asset-url.js';
+
 export const CARD_SECONDS = Object.freeze({ in: 0.2, hold: 0.8, out: 0.2 });
 const ALL_SECONDS = CARD_SECONDS.in + CARD_SECONDS.hold + CARD_SECONDS.out;
 // Whoever runs into the room is still pressing keys, and has not seen anything yet.
 export const UNSKIPPED_SECONDS = 0.4;
 
 // `root` holds the picture, the name, and the title. `load(src)` fetches a picture ahead.
-export function createBossCard({ root, picture, name, title, pictureOf, load = (src) => { new Image().src = src; } }) {
+export function createBossCard({ root, picture, name, title, pictureOf, load = (src) => { new Image().src = assetUrl(src); } }) {
   // How long it has been up, or null.
   let shown = null;
   // Everyone who has been introduced in this run.

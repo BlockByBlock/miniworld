@@ -10,9 +10,9 @@ import { readGlb, resolveModelPath } from './unpack-ref.mjs';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const RIG_REFS = {
-  hero: 'chars/players/mage.glb',
-  skeleton23: 'chars/enemies/skeleton_warrior.glb',
-  skeleton41: 'chars/enemies/skeleton_mage.glb',
+  hero: 'shared/heroes/mage.glb',
+  skeleton23: 'creatures/undead/skeleton_warrior.glb',
+  skeleton41: 'creatures/undead/skeleton_mage.glb',
 };
 
 const TRI_GUIDES = {

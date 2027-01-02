@@ -149,7 +149,7 @@ def resolve_recipe(recipe):
         return {"errors": ["Recipe must be a JSON object"]}
 
     name = recipe.get("name") or "Character"
-    rig = recipe.get("rig", "chars/players/rogue.glb")
+    rig = recipe.get("rig", "shared/heroes/rogue.glb")
     expression = recipe.get("expression", "calm")
     if expression not in ("calm", "stern", "smile"):
         errors.append(f"Invalid expression '{expression}' (expected calm, stern, or smile)")

@@ -305,7 +305,7 @@ test("Runner's Flask: a draft makes the hero faster for a while", () => {
 });
 
 test('every item has a picture, and those that share one differ in color', () => {
-  const folder = new URL('../public/assets/items/', import.meta.url);
+  const folder = new URL('../public/assets/images/items/', import.meta.url);
   const ids = Object.keys(items);
   assert.deepEqual([...new Set(ids.map((itemId) => itemPicture(itemId).split('/').at(-1)))].sort(), readdirSync(folder).sort());
   const looks = ids.map((itemId) => itemPicture(itemId) + items[itemId].color);
@@ -330,7 +330,7 @@ test('a slot keeps its outline until the picture is there, and never shows an ol
   made[0].dispatchEvent(new Event('load'));
   assert.equal(node.shown, null, 'that one is gone again');
   made[1].dispatchEvent(new Event('load'));
-  assert.equal(node.shown.src, '/assets/items/glaive.webp');
+  assert.equal(node.shown.src, '/assets/images/items/glaive.webp');
   showItem(node, null, 'weapon');
   assert.ok(node.innerHTML.startsWith('<svg') && !node.dataset.item);
 });

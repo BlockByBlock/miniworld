@@ -126,12 +126,22 @@ export function writeGlb(filePath, gltf, binary) {
   writeFileSync(filePath, Buffer.concat([header, json, binHeader, bin]));
 }
 
+let cachedAssetMap = null;
+function assetMap() {
+  if (!cachedAssetMap) {
+    cachedAssetMap = JSON.parse(readFileSync(join(REPO_ROOT, 'src', 'data', 'assets.json'), 'utf8'));
+  }
+  return cachedAssetMap;
+}
+
 export function resolveModelPath(input) {
   if (isAbsolute(input) && existsSync(input)) return input;
+  const fromKey = assetMap()[input];
+  const normalized = fromKey ?? input;
   for (const candidate of [
-    resolve(REPO_ROOT, input),
-    join(PUBLIC_ROOT, input.replace(/^\/+/, '')),
-    join(MODELS_ROOT, input.replace(/^\/+/, '')),
+    resolve(REPO_ROOT, normalized),
+    join(PUBLIC_ROOT, normalized.replace(/^\/+/, '')),
+    join(MODELS_ROOT, normalized.replace(/^\/+/, '')),
   ]) {
     if (existsSync(candidate)) return candidate;
   }

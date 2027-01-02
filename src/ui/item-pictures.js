@@ -1,5 +1,6 @@
 // What an item looks like in every panel. Some share a picture, and the color of each one,
 // behind it and around it, tells them apart.
+import { assetUrl } from '../asset-url.js';
 import { KIND_ICONS } from './hud-fx.js';
 
 const SHARED = {
@@ -25,14 +26,14 @@ const SHARED = {
 };
 
 // Everything else has one of its own.
-export const itemPicture = (itemId) => `/assets/items/${SHARED[itemId] ?? itemId}.webp`;
+export const itemPicture = (itemId) => `/assets/images/items/${SHARED[itemId] ?? itemId}.webp`;
 
 function createPicture(src) {
   const picture = new Image();
   picture.alt = '';
   picture.draggable = false;
   picture.decoding = 'sync';
-  picture.src = src;
+  picture.src = assetUrl(src);
   return picture;
 }
 

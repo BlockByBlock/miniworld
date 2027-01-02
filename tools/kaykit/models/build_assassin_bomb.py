@@ -1,6 +1,6 @@
 """Build the Master Assassin's bomb: a vial of red powder that lies on the floor, many at once.
 
-It matches the vials on the belt of chars/players/rogue_master_assassin.glb. One mesh and one
+It matches the vials on the belt of shared/heroes/rogue_master_assassin.glb. One mesh and one
 material without a transform, so the game can draw all of them as one InstancedMesh.
 
 Usage (Blender, or plain python3 with the bpy package):
@@ -18,8 +18,8 @@ import bpy
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 TOOLS = os.path.join(REPO_ROOT, "tools", "kaykit")
-DEFAULT_OUT = os.path.join(REPO_ROOT, "public", "assets", "models", "weapons", "assassin_bomb.glb")
-CHART = "chars/villagers/vale.glb"
+DEFAULT_OUT = os.path.join(REPO_ROOT, "public", "assets", "models", "shared", "weapons", "assassin_bomb.glb")
+CHART = "shared/villagers/vale.glb"
 
 sys.path.insert(0, TOOLS)
 import kaykit_kit as kk

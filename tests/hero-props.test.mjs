@@ -131,7 +131,7 @@ test('a boulder is gone where it shatters, and the stones of a jump stand as lon
 test('the animals of an Aqua Master swim where the fight says, and are gone when it is over', async () => {
   globalThis.self ??= globalThis;
   const load = async (name) => {
-    const { buffer, byteOffset, byteLength } = await readFile(new URL(`../public/assets/models/chars/beasts/sea_${name}.glb`, import.meta.url));
+    const { buffer, byteOffset, byteLength } = await readFile(new URL(`../public/assets/models/shared/beasts/sea_${name}.glb`, import.meta.url));
     return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer.slice(byteOffset, byteOffset + byteLength), '');
   };
   const [ray, shark, dolphin] = await Promise.all(['manta_ray', 'shark', 'dolphin'].map(load));

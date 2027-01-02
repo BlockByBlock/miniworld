@@ -6,44 +6,45 @@ key there, and gives `src/asset-order.js` the place that shows it.
 
 | Model, in `public/assets/models/` | For | What it is |
 | --- | --- | --- |
-| `chars/enemies/digger.glb` | Canyon, issue 28 | Heavy, with a pickaxe |
-| `chars/enemies/blaster.glb` | Canyon, issue 28 | Throws dynamite |
-| `chars/enemies/handler.glb` | Canyon, issue 28 | Leads a dinosaur on a chain |
-| `chars/enemies/paymaster.glb` | Canyon, issue 28 | Keeps the money: a purse, a ledger, a chest |
-| `chars/enemies/foreman.glb` | Canyon, issue 28 | The boss, with a whip for his dinosaur |
-| `chars/villagers/harbor_trader.glb` | Harbor, issue 27 | Sells from a big pack |
-| `chars/villagers/lost_traveler.glb` | Escort jobs, issue 27 | Somebody to bring home |
-| `chars/players/necromancer.glb` | Necromancer, issue 31 | The hero |
-| `chars/players/necromancer_devil.glb` | Necromancer, issue 31 | What the hero rises as: the same crown, hair, and robe in tatters |
-| `chars/enemies/bone_giant.glb` | Necromancer, issue 31 | One big helper made of bones |
-| `chars/enemies/strong_demon.glb` | Necromancer, issue 31 | One big helper in broken chains |
-| `chars/players/dragon_knight_gold.glb` | Dark and Dragon Knight, issue 22 | Before a path leads |
-| `chars/players/dark_knight.glb` | Dark and Dragon Knight, issue 22 | When the dark path leads: an iron skull with horns, and souls burning in a cage of ribs |
-| `chars/players/dragon_knight.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads: the head of a dragon for a helmet, wings, a tail, and claws that burn. The claws are its hands, so it holds no weapon |
-| `chars/players/rogue_shadow.glb` | Rogue, issue 21 | When Shadow leads: a hood, purple eyes, and a cape that turns to smoke |
-| `chars/players/rogue_blade_dancer.glb` | Rogue, issue 21 | When the Blade Dancer leads: silk in the colors of a sunset, a lotus, and bare feet |
-| `chars/players/rogue_master_assassin.glb` | Rogue's third path, issue 21 | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
-| `weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
-| `weapons/shadow_dagger.glb`, `weapons/dancer_blade.glb` | Rogue, issue 21 | For Shadow and for the Blade Dancer, one for each hand |
-| `weapons/assassin_bomb.glb` | Rogue, issue 21 | The Master Assassin's bomb. Lies on the floor, many at once, so draw all of them as one `InstancedMesh`. Unlike the other weapons it has its origin in the middle of its underside (`tools/kaykit/models/build_assassin_bomb.py`) |
-| `weapons/soul_scythe.glb` | Dark and Dragon Knight, issue 22 | For `dark_knight.glb`. Taller than the knight |
-| `weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
-| `weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
-| `biome/job_board.glb` | Jobs, issue 27 | For the square. An easy, a fair, and a dangerous job, with a green, a gold, and a red seal |
-| `biome/lotus.glb` | Rogue, issue 21 | The Blade Dancer's Lotus, which draws enemies and poisons them |
-| `chars/beasts/dino_collar.glb` | Canyon, issue 28 | An iron collar with a broken chain, for the gang's dinosaurs |
-| `weapons/pickaxe.glb`, `weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
-| `chars/enemies/outlaw.glb` | Bandit / Outlaw (KayKit-style) | A bandana-masked bandit in a belted vest, wide-brim hat, shoulder cape, and crooked-guard saber (`tools/kaykit/models/build_outlaw.py`) |
+| `creatures/raiders/digger.glb` | Canyon, issue 28 | Heavy, with a pickaxe |
+| `creatures/raiders/blaster.glb` | Canyon, issue 28 | Throws dynamite |
+| `creatures/raiders/handler.glb` | Canyon, issue 28 | Leads a dinosaur on a chain |
+| `creatures/raiders/paymaster.glb` | Canyon, issue 28 | Keeps the money: a purse, a ledger, a chest |
+| `creatures/raiders/foreman.glb` | Canyon, issue 28 | The boss, with a whip for his dinosaur |
+| `shared/villagers/harbor_trader.glb` | Harbor, issue 27 | Sells from a big pack |
+| `shared/villagers/lost_traveler.glb` | Escort jobs, issue 27 | Somebody to bring home |
+| `shared/heroes/necromancer.glb` | Necromancer, issue 31 | The hero |
+| `shared/heroes/necromancer_devil.glb` | Necromancer, issue 31 | What the hero rises as: the same crown, hair, and robe in tatters |
+| `creatures/undead/bone_giant.glb` | Necromancer, issue 31 | One big helper made of bones |
+| `creatures/monsters/strong_demon.glb` | Necromancer, issue 31 | One big helper in broken chains |
+| `shared/heroes/dragon_knight_gold.glb` | Dark and Dragon Knight, issue 22 | Before a path leads |
+| `shared/heroes/dark_knight.glb` | Dark and Dragon Knight, issue 22 | When the dark path leads: an iron skull with horns, and souls burning in a cage of ribs |
+| `shared/heroes/dragon_knight.glb` | Dark and Dragon Knight, issue 22 | When the dragon path leads: the head of a dragon for a helmet, wings, a tail, and claws that burn. The claws are its hands, so it holds no weapon |
+| `shared/heroes/rogue_shadow.glb` | Rogue, issue 21 | When Shadow leads: a hood, purple eyes, and a cape that turns to smoke |
+| `shared/heroes/rogue_blade_dancer.glb` | Rogue, issue 21 | When the Blade Dancer leads: silk in the colors of a sunset, a lotus, and bare feet |
+| `shared/heroes/rogue_master_assassin.glb` | Rogue's third path, issue 21 | An old master with half a mask of iron. The blades at the wrists are part of the body, so it holds no weapon |
+| `shared/weapons/dagger.glb` | Rogue, issue 21 | One for each hand |
+| `shared/weapons/shadow_dagger.glb`, `shared/weapons/dancer_blade.glb` | Rogue, issue 21 | For Shadow and for the Blade Dancer, one for each hand |
+| `shared/weapons/assassin_bomb.glb` | Rogue, issue 21 | The Master Assassin's bomb. Lies on the floor, many at once, so draw all of them as one `InstancedMesh`. Unlike the other weapons it has its origin in the middle of its underside (`tools/kaykit/models/build_assassin_bomb.py`) |
+| `shared/weapons/soul_scythe.glb` | Dark and Dragon Knight, issue 22 | For `dark_knight.glb`. Taller than the knight |
+| `shared/weapons/scythe.glb` | Dark and Dragon Knight, issue 22 | |
+| `shared/weapons/dragon_wings.glb` | Dark and Dragon Knight, issue 22 | Hangs on the `chest` bone. The origin is between the shoulder blades |
+| `shared/props/job_board.glb` | Jobs, issue 27 | For the square. An easy, a fair, and a dangerous job, with a green, a gold, and a red seal |
+| `shared/props/lotus.glb` | Rogue, issue 21 | The Blade Dancer's Lotus, which draws enemies and poisons them |
+| `shared/beasts/dino_collar.glb` | Canyon, issue 28 | An iron collar with a broken chain, for the gang's dinosaurs |
+| `shared/weapons/pickaxe.glb`, `shared/weapons/dynamite.glb` | Canyon, issue 28 | To drop, to throw, or to lay on the ground. The digger and the blaster already hold their own |
+| `creatures/raiders/outlaw.glb` | Bandit / Outlaw (KayKit-style) | A bandana-masked bandit in a belted vest, wide-brim hat, shoulder cape, and crooked-guard saber (`tools/kaykit/models/build_outlaw.py`) |
 
 How they fit in:
 
 - The people have the 23 bones of the heroes, so every clip in `hero_clips.glb` plays. The
   bone giant takes its clips from `skeleton_warrior.glb`.
-- Most of the models above are painted with one color chart, and `villagers/vale.glb` carries
-  it (load `vale` with them). `chars/enemies/outlaw.glb` carries its own KayKit-style `8×4`
+- Most of the models above are painted with one color chart, and `shared/villagers/vale.glb` carries
+  it (run `npm run sync:assets` after adding a model to `assets.json` so `asset-deps.json` pulls
+  its lenders automatically). `creatures/raiders/outlaw.glb` carries its own KayKit-style `8×4`
   vertical-gradient atlas so it loads standalone.
 - Each is one draw call, or two where something glows.
-- Weapons have their grip at the origin and the blade up, like the others in `weapons/`.
+- Weapons have their grip at the origin and the blade up, like the others in `shared/weapons/`.
   What a person holds in the model is part of the body.
 
 The collar is a ring as wide as a neck. Hang it on a dinosaur's `Neck` bone with these:

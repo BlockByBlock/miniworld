@@ -29,7 +29,7 @@ notice; [ASSET_CREDITS.md](./ASSET_CREDITS.md) records where each file came from
 That includes the hooded rogue, `rogue_hooded.glb`, from the same KayKit pack as the
 other heroes.
 
-The villagers in `public/assets/models/chars/villagers/`, the Wreckers, the drowned crew, the
+The villagers in `public/assets/models/shared/villagers/`, the Wreckers, the drowned crew, the
 casters of the crypt, the Bell Keeper, and the models in [docs/models](./docs/models/README.md) were made for this
 game. Only their skeleton is by someone else: it is the one of the KayKit heroes, so that they
 can move alike.
@@ -46,15 +46,15 @@ have only the face of the KayKit Ranger, and `druid_nature.glb`, `druid_predator
 parts of the KayKit hooded Rogue, and `rogue_blade_dancer.glb` and `rogue_master_assassin.glb`
 have only the face of the KayKit Rogue.
 
-The Master Assassin's bomb, `public/assets/models/weapons/assassin_bomb.glb`, was made for this
+The Master Assassin's bomb, `public/assets/models/shared/weapons/assassin_bomb.glb`, was made for this
 game and contains nothing by anyone else.
 
 ## Pictures made for this game
 
-The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,
-`public/assets/scenes/`, `public/assets/npcs/`, `public/assets/bosses/`,
-`public/assets/items/`, `public/assets/mercenary/`, and `public/assets/key-art.jpg` were made for this game with Gemini Nano Banana
-(`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
+The pictures in `public/assets/images/portraits/`, `public/assets/images/ultimates/`,
+`public/assets/images/scenes/`, `public/assets/images/npcs/`, `public/assets/images/bosses/`,
+`public/assets/images/items/`, `public/assets/images/mercenary/`, and `public/assets/key-art.jpg`
+were made for this game with Gemini Nano Banana (`gemini-nano-banana-3`) from text prompts. The portraits, ultimate cards, and
 key art also started from pictures of the hero and animal models above, so
 their characters resemble those that Kay Lousberg and Quaternius designed and
 dedicated to the public domain under CC0 1.0.

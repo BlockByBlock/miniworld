@@ -1,3 +1,4 @@
+import { assetUrl } from '../asset-url.js';
 import { element, setLabel, setText } from './dom.js';
 import { GEAR_KINDS, MOST_DRAFTS, itemText, pieceNumber, pieceText } from '../game/gear.js';
 import { showItem } from './item-pictures.js';
@@ -185,7 +186,7 @@ export function createGearScreen({
       const { hero, gear, drafts: draftsLeft, drinkBlock, canPutDown } = getContext();
       if (heroName.textContent !== hero.name) {
         heroName.textContent = hero.name;
-        portrait.src = hero.portrait;
+        portrait.src = assetUrl(hero.portrait);
         figure.style.setProperty('--hero-color', hero.color);
       }
       for (const kind of GEAR_KINDS) showTile(kind, gear[kind], canPutDown);

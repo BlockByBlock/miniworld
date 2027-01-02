@@ -20,9 +20,9 @@ export const DEFEATS = {
   ravenrest: { title: 'Ravenrest falls', last: 'The last window goes dark.' },
 };
 export const DEFEAT_ART = {
-  crypt: '/assets/scenes/defeat-crypt.webp',
-  shore: '/assets/scenes/defeat-shore.webp',
-  ravenrest: '/assets/scenes/defeat-ravenrest.webp',
+  crypt: '/assets/images/scenes/defeat-crypt.webp',
+  shore: '/assets/images/scenes/defeat-shore.webp',
+  ravenrest: '/assets/images/scenes/defeat-ravenrest.webp',
 };
 const OUTCOMES = [
   {
