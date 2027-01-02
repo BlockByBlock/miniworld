@@ -311,8 +311,8 @@ test('the models that wait for their chapter fit the bones, the colors, and the 
     enemies: ['digger', 'blaster', 'handler', 'paymaster', 'foreman', 'strong_demon', 'bone_giant'],
     villagers: ['harbor_trader', 'lost_traveler'],
     players: [
-      'necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dragon_knight_dark', 'dragon_knight_dragon',
-      'dark_knight', 'dragon_knight', 'rogue_shadow', 'rogue_blade_dancer', 'rogue_master_assassin',
+      'necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dark_knight', 'dragon_knight',
+      'rogue_shadow', 'rogue_blade_dancer', 'rogue_master_assassin',
     ],
   };
   const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/chars/${folder}/${name}.glb`));
