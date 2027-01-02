@@ -180,7 +180,7 @@ export function createTimeStyles({ getState, getKit, positionOf, field, emit, fi
 
   // When the enemy it was meant for falls, whoever is closest to the hero is next.
   function landNext(ahead, { range, radius }) {
-    const target = byId(ahead.targetId) ?? fight.enemiesNear('hero', range + radius)[0];
+    const target = byId(ahead.targetId) ?? fight.enemiesNear('hero', range + radius).find(({ awake }) => awake);
     const cast = castOf({ slot: 'attack', move: ahead.blows[ahead.next] });
     ahead.next += 1;
     if (!target || !cast.ability) return;

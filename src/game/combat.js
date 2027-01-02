@@ -154,6 +154,8 @@ export function createCombat({
     const id = move ?? styles.comingMove();
     return chain.find((one) => one.id === id) ?? loaned[id];
   }
+  // The one the hero is getting ready for. For key 1 that can be another than comes next by now.
+  const abilityUnderWay = (slot) => abilityFor(slot, slot === 'attack' ? styles.moveTaken() : null);
   const living = () => listEnemies().filter((enemy) => !enemy.dead && canReach(enemy));
   const distanceTo = (enemy, from = 'hero') => distanceBetween(positionOf(from), positionOf(enemy));
 
@@ -1513,6 +1515,7 @@ export function createCombat({
 
   return {
     abilityFor,
+    abilityUnderWay,
     begin,
     blockReason,
     changeBlock,

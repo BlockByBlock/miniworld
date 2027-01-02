@@ -335,7 +335,7 @@ test('Mage: a jump to tomorrow lands the whole combo so many times, whichever wa
 });
 
 test('Mage: the blows of tomorrow go on with whoever is left, and the stairs end them', () => {
-  const [weak, strong] = [foe(0, 5, { hp: 10, maxHp: 10 }), tank(0, 9)];
+  const [weak, strong] = [foe(0, 5, { hp: 10, maxHp: 10 }), tank(0, 9, { awake: true })];
   const fight = arena(upTo('mage', 'tomorrow'), [weak, strong]);
   fight.use('skill3', weak);
   fight.pass(JUMP_SECONDS + 0.05);

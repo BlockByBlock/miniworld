@@ -431,7 +431,7 @@ export function createBerserkerStyles({
   function strikeAThirdTime(cast, { targetId }) {
     const { thrice } = getKit().passives;
     const { ability } = cast;
-    const target = byId(targetId) ?? fight.enemiesNear('hero', ability.range + reachOf(ability))[0];
+    const target = byId(targetId) ?? fight.enemiesNear('hero', ability.range + reachOf(ability)).find(({ awake }) => awake);
     if (!thrice || !target) return;
     emit('third-blow', { ability, target });
     const strong = { ...cast, power: cast.power * thrice.times, isFollowUp: true };
@@ -670,7 +670,7 @@ export function createBerserkerStyles({
       emit('stone-skin', { seconds: stoneSkin.seconds });
     }
     if (hurl && (isFeast || ability.id === 'jump')) {
-      const targets = fight.enemiesNear('hero', hurl.range).reverse().slice(0, hurl.axes);
+      const targets = fight.enemiesNear('hero', hurl.range).filter(({ awake }) => awake).reverse().slice(0, hurl.axes);
       for (const target of targets) hurlAxe('hurl', target);
     }
   }

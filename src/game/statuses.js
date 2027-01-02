@@ -38,7 +38,7 @@ export function clearStatuses(target) {
   target.impaled = false;
   // The flames a Mage has set on it.
   target.flames = 0;
-  // How many beats of a Wildfire it still burns for, and which fire it was in last.
+  // How many beats of a Wildfire it still burns for, and which fire it is in.
   target.ablaze = 0;
   target.fireId = 0;
   // How full of cold it is, from 0 to 1, and how often that has frozen it. Whether it was ever

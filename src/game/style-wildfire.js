@@ -5,8 +5,8 @@
 const EPSILON = 1e-9;
 
 export const createWildfireState = () => ({
-  // The fires that still burn somebody: { id, in }, with the seconds until the next beat. Who
-  // burns, and in which of them, is on the enemies.
+  // The fires that still burn somebody: { id, in, burnt }, with the seconds until the next beat
+  // and the ids of everyone it has lit. Who burns, and in which of them, is on the enemies.
   fires: [],
   fireCount: 0,
   // How often a fire has hurt somebody, which settles how hard it does the next time.
@@ -20,14 +20,18 @@ export function createWildfireStyles({ getKit, emit, fight, now, castOf, spread 
 
   function light(enemy, fire) {
     Object.assign(enemy, { ablaze: rules().beats, fireId: fire.id });
+    fire.burnt.push(enemy.id);
   }
 
-  // Whoever burns already has enough of it.
-  function ignite(enemy) {
-    if (!rules() || !enemy || enemy.dead || enemy.ablaze > 0) return;
+  // When the blow that lights them has killed them, it is whoever stood closest. Whoever burns
+  // already has enough of it.
+  function ignite(target) {
+    if (!rules() || !target) return;
+    const enemy = target.dead ? fight.enemiesNear(target, rules().radius)[0] : target;
+    if (!enemy || enemy.ablaze > 0) return;
     const combat = now();
     combat.fireCount += 1;
-    const fire = { id: combat.fireCount, in: rules().every };
+    const fire = { id: combat.fireCount, in: rules().every, burnt: [] };
     combat.fires.push(fire);
     light(enemy, fire);
     emit('set-ablaze', { enemy });
@@ -39,9 +43,11 @@ export function createWildfireStyles({ getKit, emit, fight, now, castOf, spread 
     const { radius, least, most } = rules();
     const burning = fight.living().filter((enemy) => burnsIn(enemy, fire));
     const caught = new Map();
+    // It counts as the first move of key 1. A Rewind would not remember what it did itself.
+    const cast = castOf({ slot: 'attack', move: getKit().chain[0].id });
     for (const from of burning) {
       for (const enemy of fight.enemiesNear(from, radius, from)) {
-        if (!(enemy.ablaze > 0) && enemy.fireId !== fire.id && !caught.has(enemy)) caught.set(enemy, from);
+        if (!(enemy.ablaze > 0) && !fire.burnt.includes(enemy.id) && !caught.has(enemy)) caught.set(enemy, from);
       }
     }
     for (const enemy of burning) {
@@ -49,7 +55,7 @@ export function createWildfireStyles({ getKit, emit, fight, now, castOf, spread 
       const share = spread(now().burnCount);
       const between = (field) => least[field] + (most[field] - least[field]) * share;
       enemy.ablaze -= 1;
-      fight.hit(castOf({ slot: 'attack' }), enemy, { blow: { damage: between('damage'), wardenDamage: between('wardenDamage') }, tick: true, statuses: false });
+      fight.hit(cast, enemy, { blow: { damage: between('damage'), wardenDamage: between('wardenDamage') }, tick: true, statuses: false });
     }
     if (burning.length > 0) emit('wildfire', { enemies: burning });
     for (const [enemy, from] of caught) {

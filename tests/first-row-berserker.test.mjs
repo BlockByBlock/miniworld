@@ -207,9 +207,34 @@ test('Head Start elsewhere: the first press of a fight is a leap, and the chain 
   assert.equal(start('Earthshaker', ['head_start'], []).kit.loaned.leap, undefined);
 });
 
+test('Head Start elsewhere: a leap that is ready again does not change the move that is under way', () => {
+  const target = tank(0, 7);
+  const fight = start('Thrower', three('head_start', 'leftovers'), [target]);
+  swing(fight, target);
+  const { readyAgain } = fight.kit.loaned.leap;
+  fight.pass(readyAgain - 0.1);
+  fight.state.actionCooldowns.attack = 0;
+  const { id } = fight.combat.abilityFor('attack');
+  fight.combat.begin('attack');
+  fight.pass(0.2);
+  assert.equal(fight.combat.abilityFor('attack').id, 'leap');
+  assert.equal(fight.combat.abilityUnderWay('attack').id, id);
+  assert.ok(!fight.combat.abilityUnderWay('attack').rush);
+});
+
+test('Skull Splitter elsewhere: nobody who sleeps is woken by the axe', () => {
+  for (const [way, id] of [['Blood', 'bloodfeast'], ['Earthshaker', 'jump']]) {
+    const [close, asleep] = [tank(0, 2), tank(0, -8, { awake: false })];
+    const fight = start(way, ['skull_splitter'], [close, asleep]);
+    press(fight, close, id);
+    fight.pass(0.5);
+    assert.deepEqual([asleep.awake, lost(asleep)], [false, 0], way);
+  }
+});
+
 test('Skull Splitter elsewhere: an axe for the farthest, which does not stay', () => {
   for (const [way, id] of [['Blood', 'bloodfeast'], ['Earthshaker', 'jump']]) {
-    const [close, far, beyond] = [tank(0, 2), tank(0, -8), tank(0, -14)];
+    const [close, far, beyond] = [tank(0, 2, { awake: true }), tank(0, -8, { awake: true }), tank(0, -14, { awake: true })];
     const fight = start(way, ['skull_splitter'], [close, far, beyond]);
     press(fight, close, id);
     fight.pass(0.5);
@@ -218,14 +243,14 @@ test('Skull Splitter elsewhere: an axe for the farthest, which does not stay', (
     assert.equal(lost(beyond), 0);
     assert.deepEqual([fight.state.combat.axes.length, fight.count('axe-landed'), fight.count('axe-gone')], [0, 0, 1]);
 
-    const [beside, boss] = [tank(0, 2), tank(0, -8, { boss: true })];
+    const [beside, boss] = [tank(0, 2, { awake: true }), tank(0, -8, { awake: true, boss: true })];
     const against = start(way, ['skull_splitter'], [beside, boss]);
     press(against, beside, id);
     against.pass(0.5);
     near(lost(boss), against.kit.passives.hurl.wardenDamage, way);
     assert.equal(boss.z, -8, 'bosses do not fly');
   }
-  const pair = [tank(0, 2), tank(0, -7), tank(0, -8)];
+  const pair = [tank(0, 2, { awake: true }), tank(0, -7, { awake: true }), tank(0, -8, { awake: true })];
   const two = start('Blood', three('skull_splitter', 'every_other'), pair);
   press(two, pair[0], 'bloodfeast');
   two.pass(0.5);

@@ -134,6 +134,45 @@ test('Wildfire: somebody who burns is not lit twice, and it goes out with the sk
   assert.deepEqual([target.ablaze, beside.ablaze, fight.state.combat.fires], [0, 0, []]);
 });
 
+test('Wildfire: two fires do not hand a crowd back and forth', () => {
+  // Where they used to go on for ever.
+  const crowd = [[4, 7], [-2, 3], [1, 3], [-2, 3]].map(([x, z]) => tank(x, z));
+  const fight = arena(led('mage', 'Frost', 'wildfire'), crowd);
+  const { every, beats } = fight.kit.passives.wildfire;
+  swing(fight, crowd[0], 3);
+  fight.pass(every);
+  swing(fight, crowd[3], 3);
+  assert.equal(fight.state.combat.fires.length, 2);
+  fight.pass(every * 2 * crowd.length * beats);
+  assert.deepEqual([crowd.map(({ ablaze }) => ablaze), fight.state.combat.fires], [[0, 0, 0, 0], []]);
+});
+
+test('Wildfire: when the third press kills, whoever stood closest burns instead', () => {
+  for (const name of ['Frost', 'Time']) {
+    const [weak, close, farther] = [tank(0, 5), tank(2, 5), tank(4, 5)];
+    const fight = arena(led('mage', name, 'wildfire'), [farther, close, weak]);
+    swing(fight, weak, 2);
+    weak.hp = 1;
+    swing(fight, weak);
+    assert.deepEqual([weak.dead, close.ablaze, farther.ablaze], [true, fight.kit.passives.wildfire.beats, 0], name);
+  }
+});
+
+test('Wildfire: a Rewind remembers what has burnt, whatever comes next', () => {
+  for (const before of [0, 2]) {
+    const target = tank(0, 5);
+    const fight = arena(led('mage', 'Time', 'wildfire'), [target]);
+    swing(fight, target, 3);
+    swing(fight, target, before);
+    fight.state.combat.pending = [];
+    target.past = [];
+    const already = lost(target);
+    fight.pass(fight.kit.passives.wildfire.every);
+    assert.ok(lost(target) > already);
+    near(target.past.reduce((sum, { amount }) => sum + amount, 0), lost(target) - already, `after ${before} pulses`);
+  }
+});
+
 test('Judgement, Bastion: bashes and whoever hits the hero leave marks, and the Slam sets them off', () => {
   for (const entry of ['judgement', 'judgement.final_judgement']) {
     const [target, other] = [tank(0, 2), tank(0, -2)];
