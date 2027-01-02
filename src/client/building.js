@@ -203,6 +203,8 @@ function* buildCryptRooms() {
       createFloorTiles(floorPlacements);
       const bed = new THREE.Mesh(new THREE.PlaneGeometry(room.maxX - room.minX + 0.4, room.maxZ - room.minZ + 0.4).rotateX(-Math.PI / 2), mortar);
       bed.position.set((room.minX + room.maxX) / 2, -0.06, (room.minZ + room.maxZ) / 2);
+      // Under the tiles, and so after them: only the gaps are left to draw.
+      bed.renderOrder = 2;
       zoneRenderGroups.get(room.id).add(bed);
       buildRoomWalls(room);
       decorateRoom(room);
@@ -212,7 +214,7 @@ function* buildCryptRooms() {
   }
   for (const corridor of zonesIn('crypt', MAP.corridors)) {
     buildZoneRenderGroup(corridor, () => {
-      addBox({
+      const bed = addBox({
         x: (corridor.minX + corridor.maxX) / 2,
         y: -0.055,
         z: (corridor.minZ + corridor.maxZ) / 2,
@@ -221,6 +223,8 @@ function* buildCryptRooms() {
         depth: corridor.maxZ - corridor.minZ + 0.4,
         material: corridorMaterial,
       });
+      // Under the tiles, and so after them: only the gaps are left to draw.
+      bed.renderOrder = 2;
       const floorPlacements = [];
       tileZone(corridor, floorPlacements);
       createFloorTiles(floorPlacements);

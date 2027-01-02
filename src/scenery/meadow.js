@@ -109,6 +109,8 @@ function createGround(uniforms, { minX, maxX, minZ, maxZ }) {
   ground.name = 'meadow-ground';
   ground.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
   ground.userData.castsNoShade = true;
+  // After everything that stands on it, so nobody pays for ground that is hidden.
+  ground.renderOrder = 1;
   return ground;
 }
 

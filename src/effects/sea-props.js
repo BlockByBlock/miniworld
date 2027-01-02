@@ -81,10 +81,7 @@ function bakeSwim({ scene, animations }, across) {
   return poses[0].map((first, number) => ({
     isBelly: first.name === 'Bottom',
     index: first.index,
-    poses: poses.map((parts) => {
-      const part = parts[number].translate(-middle.x, -middle.y, -middle.z).scale(scale, scale, scale);
-      return { position: part.attributes.position.array, normal: part.attributes.normal.array };
-    }),
+    poses: poses.map((parts) => parts[number].translate(-middle.x, -middle.y, -middle.z).scale(scale, scale, scale).attributes),
   }));
 }
 
@@ -98,15 +95,18 @@ export function createSeaProps({ parent, noise }) {
     parent.add(mesh);
     return mesh;
   };
-  // Their shapes come later, see `buildAnimals`.
-  const animals = Object.fromEntries(Object.entries(KINDS).map(([kind, { most, pace }]) => [kind, {
-    back: build(kind, new THREE.BufferGeometry(), most),
-    belly: build(`${kind}Belly`, new THREE.BufferGeometry(), most),
-    most, pace, count: 0, stroke: 0, parts: [],
-  }]));
+  // Their shapes come later, see `buildAnimals`. `share` is how far all of a kind are from
+  // one pose to the next.
+  const animals = Object.fromEntries(Object.entries(KINDS).map(([kind, { most, pace }]) => {
+    const share = { value: 0 };
+    const [back, belly] = [kind, `${kind}Belly`].map((name) => build(name, new THREE.BufferGeometry(), most));
+    for (const { material } of [back, belly]) material.uniforms.uShare = share;
+    return [kind, { back, belly, most, pace, share, count: 0, stroke: 0, pose: 0, parts: [] }];
+  }));
   // The Storm Ray is the same shape as the others, and lets the light through.
   const stormMesh = build('storm', animals.ray.back.geometry, 1);
   stormMesh.material.depthWrite = false;
+  stormMesh.material.uniforms.uShare = animals.ray.share;
   const tridentMesh = build('trident', tridentShape(), 2);
   const meshes = [...Object.values(animals).flatMap(({ back, belly }) => [back, belly]), stormMesh, tridentMesh];
 
@@ -136,19 +136,24 @@ export function createSeaProps({ parent, noise }) {
     animal.count += 1;
   }
 
-  // Moves every corner of an animal on along its stroke. The numbers go into the same
-  // arrays every time.
-  function flex({ parts, stroke }) {
-    const at = (stroke % 1) * POSES;
-    const [one, share] = [Math.floor(at) % POSES, at % 1];
-    for (const { geometry, poses } of parts) {
-      const [from, to] = [poses[one], poses[(one + 1) % POSES]];
-      for (const name of ['position', 'normal']) {
-        const { array } = geometry.attributes[name];
-        for (let index = 0; index < array.length; index += 1) array[index] = from[name][index] + (to[name][index] - from[name][index]) * share;
-        geometry.attributes[name].needsUpdate = true;
-      }
-    }
+  // From this pose to the one after it. Both are on the graphics card already.
+  function takePose({ geometry, poses }, pose) {
+    const [now, next] = [poses[pose], poses[(pose + 1) % POSES]];
+    geometry.setAttribute('position', now.position);
+    geometry.setAttribute('normal', now.normal);
+    geometry.setAttribute('aNextPosition', next.position);
+    geometry.setAttribute('aNextNormal', next.normal);
+  }
+
+  // Moves an animal on along its stroke. The shader bends the body, so this costs the same
+  // however many corners it has.
+  function flex(animal) {
+    const at = (animal.stroke % 1) * POSES;
+    const pose = Math.floor(at) % POSES;
+    animal.share.value = at % 1;
+    if (pose === animal.pose) return;
+    animal.pose = pose;
+    for (const part of animal.parts) takePose(part, pose);
   }
 
   function swim(kind, life, pose) {
@@ -275,8 +280,15 @@ export function createSeaProps({ parent, noise }) {
         animal.parts = bakeSwim(models[kind], KINDS[kind].across).map(({ isBelly, index, poses }) => {
           const { geometry } = isBelly ? animal.belly : animal.back;
           geometry.setIndex(index);
-          for (const name of ['position', 'normal']) geometry.setAttribute(name, new THREE.BufferAttribute(poses[0][name].slice(), 3).setUsage(THREE.DynamicDrawUsage));
-          return { geometry, poses };
+          // Under names of their own, so all of them go to the graphics card with the first
+          // one, and none in the middle of a fight.
+          poses.forEach(({ position, normal }, pose) => {
+            geometry.setAttribute(`position${pose}`, position);
+            geometry.setAttribute(`normal${pose}`, normal);
+          });
+          const part = { geometry, poses };
+          takePose(part, animal.pose);
+          return part;
         });
       }
     },

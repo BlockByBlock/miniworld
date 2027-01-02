@@ -1,5 +1,5 @@
 import { FACING, TILE } from './spell-fx.js';
-import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
+import { REVEAL, SIGIL } from './spell-shapes.js';
 import {
   TAU, ahead, alongLine, at, random,
 } from './spell-strokes.js';
@@ -29,6 +29,8 @@ const BLOOD = 0xff4a3a;
 const DEEP_BLOOD = 0x6a0a08;
 // client/ability-visuals.js asks for a new spike every half a second.
 const SPIKE_SECONDS = 0.95;
+// A Healing Grove lights up once in this many of its twenty turns a second.
+const BREATH_EVERY = 11;
 const DUST = 0x9d8f7c;
 const CHEST = 1;
 
@@ -303,10 +305,13 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
     },
   };
 
+  // How often the grove under way was topped up.
+  let breaths = 0;
   const ZONES = {
     // Warm light, and blossoms that open in it. Nothing here has a point.
     healingGrove: {
       begin(zone, { radius, seconds, follow }) {
+        breaths = 0;
         const life = seconds + 0.2;
         const spot = { x: zone.x, y: 0, z: zone.z };
         flash(at(spot, 1.2), GOLD, 1.4);
@@ -324,15 +329,17 @@ export function createDruidShow({ sprite, chunk, decal, volume }, strokes, { fla
           const flower = ahead(spot, (index / total) * TAU + random(-0.2, 0.2), radius * (index % 2 === 0 ? 0.82 : 0.48), 0.3);
           blossom(flower, random(0.75, 1.1), seconds, index * 0.04);
         });
-        // A veil of light that rises along the edge.
+        // A veil of light that rises along the edge. One over all of the floor as well would cost
+        // more than everything else here, and the light on the floor outshines it.
         volume({ x: zone.x, z: zone.z, radius: radius * 0.94, end: radius * 0.98, height: 2, life, spin: 0.15, rise: 0.9, coarseness: 3, thickness: 0.5, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.3 });
-        volume({ form: FORM.dome, x: zone.x, z: zone.z, radius: radius * 0.9, end: radius, height: 0.5, life, spin: 0.2, rise: 0.4, coarseness: 3, thickness: 0.28, rim: 1, color: PALE_GOLD, deep: DEEP_GOLD, alpha: 0.32 });
       },
       linger(zone, { radius }) {
         const spot = { x: zone.x, y: 0.2, z: zone.z };
         motes(spot, 1, Math.random() < 0.5 ? GOLD : PALE_GOLD, { radius, rise: 2.2, life: 1.3, size: 0.34 });
-        // The light on the floor breathes.
-        if (Math.random() < 0.2) sprite({ tile: TILE.disc, facing: FACING.floor, x: zone.x, y: 0.2, z: zone.z, life: 1.6, size: radius * 2, end: radius * 2.3, turn: random(0, TAU), color: GOLD, fade: 0xff9a5a, alpha: 0.2 });
+        // The light on the floor breathes. Each of these covers the whole grove, so no more than
+        // three ever lie on top of each other.
+        if (breaths % BREATH_EVERY === 0) sprite({ tile: TILE.disc, facing: FACING.floor, x: zone.x, y: 0.2, z: zone.z, life: 1.6, size: radius * 2, end: radius * 2.3, turn: random(0, TAU), color: GOLD, fade: 0xff9a5a, alpha: 0.44 });
+        breaths += 1;
         if (Math.random() < 0.4) motes(spot, 1, BLOOM, { radius, rise: 1.5, life: 1.4, tile: TILE.flame, size: 0.32, spin: 3 });
       },
     },

@@ -198,6 +198,8 @@ export function createWorldBuilder({
       const tiles = new THREE.InstancedMesh(floorTileGeometry, finishFloor(child.material), placements.length);
       tiles.name = 'instanced-floor-tiles';
       tiles.userData.castsNoShade = true;
+      // After everything that stands on them, so nobody pays for floor that is hidden.
+      tiles.renderOrder = 1;
       placements.forEach(({ x, z }, index) => {
         // Turned and settled a little differently, so the pattern does not repeat.
         const turn = Math.abs(Math.round(x * 7.3 + z * 11.9)) % 4;

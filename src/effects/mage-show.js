@@ -302,12 +302,6 @@ export function createMageShow({ sprite, chunk, decal, volume }, strokes, { flas
       flare(at(to, CHEST), 1.4, 0xffb050, { tile: TILE.burst, delay: seconds });
       flames(at(to, 0.8), 3, { radius: 0.3, size: 0.7, delay: seconds });
     },
-    // Embers off the hero, whom nobody should touch.
-    hotToTouch(position) {
-      if (Math.random() < 0.4) flames(at(position, 0.1), 1, { radius: 0.8, rise: 2, size: 0.5, life: 0.5 });
-      if (Math.random() < 0.1) sparks(at(position, 0.4), 1, 0xffb050, { speed: 1, lift: 3.4, gravity: 3, life: 0.7, size: 0.08 });
-    },
-
     // A Warm Heart: a little spark from somebody to the hero.
     warmSparked(from, to) {
       const seconds = 0.35;

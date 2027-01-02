@@ -476,9 +476,6 @@ export function createSpellShow(fx, { flash }) {
         turn: random(0, TAU), spin: random(-0.12, 0.12), color, alpha: 0.13, additive: 0.55,
       });
     },
-    sheltered(position) {
-      motes(at(position, 0.2), 1, 0x8ff0b2, { radius: 0.7, rise: 1.7, life: 0.9 });
-    },
     burning(position) {
       flames(at(position, 0.3), 1, { radius: 0.4, rise: 2, size: 0.75, life: 0.5 });
       if (Math.random() < 0.15) smoke(at(position, 1.4), 1, 0x2a2228, { size: 0.8, alpha: 0.3, rise: 1.4 });
