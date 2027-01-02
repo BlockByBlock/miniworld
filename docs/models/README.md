@@ -46,3 +46,10 @@ The collar is a ring as wide as a neck. Hang it on a dinosaur's `Neck` bone with
 | T. rex | `[-0.0033, -0.0002, -0.0267]` | `[0, 1, 0, 0.0002]` | `[0.6533, 0.693, 0.735]` |
 | Triceratops | `[-0.0117, 0.2802, 0.1054]` | `[0, 0.9999, 0, -0.0156]` | `[1.0325, 1.0613, 1.0908]` |
 | Stegosaurus | `[-0.0057, 0.756, -0.0399]` | `[0, 1, 0, -0.0083]` | `[0.35, 0.4287, 0.525]` |
+
+## Making new models in the KayKit style
+
+See [kaykit-style.md](./kaykit-style.md) for measured proportions, shading rules, and color
+ramps across all five bundled KayKit packs, `.claude/skills/kaykit-models/SKILL.md` for the
+step-by-step workflow, and `tools/kaykit/` for the reusable Blender library, reference
+unpacker, GLB budget validator, and side-by-side comparison renderer.
