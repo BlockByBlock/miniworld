@@ -138,6 +138,8 @@ function chainOf(attack, moves) {
 
 // Every body a side has: the animals on their keys, and the great one of its ultimate.
 export const bodiesOf = ({ forms = [], great }) => (great ? [...forms, great] : forms);
+// The branch a hero is dressed for, because its ultimate is theirs, or null.
+export const dressedFor = ({ tree }, ultimateId) => tree.find(({ look, ultimate }) => look && ultimate.id === ultimateId) ?? null;
 
 // What key 1 of an animal starts from, because nothing of the hero's own is in its blow.
 const barePaws = ({ name, text }) => ({ name, description: text });

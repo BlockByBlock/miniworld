@@ -217,6 +217,9 @@ export function updateAbilityVisuals(delta) {
   });
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
+  // The Avenging Angel brings a halo of its own.
+  const hasHalo = !combat.form();
+  for (const part of player.halo) part.visible = hasHalo;
   bladeTrail.update(delta, player.handWeapon, player.root.position);
   updateLastingEffects(delta);
 }

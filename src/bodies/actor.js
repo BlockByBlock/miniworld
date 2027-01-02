@@ -93,6 +93,31 @@ function createHealthNameplate({ name, type }) {
   return { element: plate, healthFill, shield, shieldFill, cold, coldFill, cast, castLabel, castFill };
 }
 
+// The model of a person with what they hold, in a holder of its own. Only a weapon with
+// somewhere to go is put away between fights.
+function dressUp({ scene }, height, weapons) {
+  const visual = SkeletonUtils.clone(scene);
+  alignVisualToGround(visual, height);
+  installCharacterRimGlow(visual);
+  const { main, off } = weapons ?? {};
+  const handWeapon = main ? attachEquipment(visual, main.assetKey, 'handslot.r') : null;
+  const backWeapon = main?.stow ? attachEquipment(visual, main.assetKey, 'chest', { scale: 1.05, ...main.stow }) : null;
+  const offHand = off ? attachEquipment(visual, off.assetKey, 'handslot.l') : null;
+  if (offHand && off.upright) offHand.rotation.order = 'ZYX';
+  // Because an actor can have more than one body, and Three.js works out the bones of an
+  // invisible one too.
+  const holder = new VisibilityGroup();
+  holder.add(visual);
+  return { visual, holder, height, handWeapon, backWeapon, offHand, isOffHandUpright: Boolean(off?.upright), halo: [] };
+}
+
+// What goes with a body, and changes when an actor gets another one.
+const BODY_PARTS = ['holder', 'visual', 'mixer', 'clips', 'actions', 'height', 'handWeapon', 'backWeapon', 'offHand', 'isOffHandUpright', 'halo'];
+
+// How far a tall shield turns its front forward while the arm hangs down.
+const SHIELD_TURN = 0.35;
+const handTurn = new THREE.Quaternion();
+
 export function createTownNameplate({ name, role }) {
   const plate = element(
     'div', 'town-nameplate is-hidden', null,
@@ -125,27 +150,9 @@ export class Actor {
     this.root = new VisibilityGroup();
     this.root.userData.actor = this;
     this.root.position.copy(position);
-    this.visual = SkeletonUtils.clone(source.scene);
-    alignVisualToGround(this.visual, height);
-    installCharacterRimGlow(this.visual);
-    this.handWeapon = null;
-    this.backWeapon = null;
+    Object.assign(this, dressUp(source, height, weapons));
     this.weaponSheathed = false;
-    if (weapons?.main) {
-      const { assetKey: weaponKey, stow } = weapons.main;
-      this.handWeapon = attachEquipment(this.visual, weaponKey, 'handslot.r');
-      // Only a weapon with somewhere to go is put away between fights.
-      if (stow) {
-        this.backWeapon = attachEquipment(this.visual, weaponKey, 'chest', { scale: 1.05, ...stow });
-        this.setWeaponSheathed(true);
-      }
-    }
-    this.offHand = null;
-    if (weapons?.off) this.offHand = attachEquipment(this.visual, weapons.off.assetKey, 'handslot.l');
-    // In a holder of its own, because an actor can have more than one body, and Three.js
-    // works out the bones of an invisible one too.
-    this.holder = new VisibilityGroup();
-    this.holder.add(this.visual);
+    this.setWeaponSheathed(true);
     this.root.add(this.holder);
     sceneRoot.add(this.root);
 
@@ -171,7 +178,9 @@ export class Actor {
     this.hitFlashTimer = 0;
     this.deathTimer = 0;
     this.deathBurstTriggered = false;
-    this.height = height;
+    // The same person in other clothes, and which of them they wear, or null.
+    this.looks = new Map();
+    this.look = null;
     // The animals this actor can turn into, and the one it is now, or null.
     this.shapes = new Map();
     this.shape = null;
@@ -190,6 +199,28 @@ export class Actor {
         ? createTownNameplate(this)
         : null;
     this.play(type === 'player' ? ['idle'] : ['idle_combat', 'idle']);
+  }
+
+  // The same person, dressed another way. `look` is one of a branch in data/heroes.
+  addLook(name, look) {
+    const source = assets.get(look.assetKey);
+    if (this.looks.has(name) || !source) return;
+    const body = dressUp(source, look.height, look.weapons);
+    body.visual.traverse((part) => { if (part.isSkinnedMesh && !part.material.map) body.halo.push(part); });
+    body.holder.visible = false;
+    this.root.add(body.holder);
+    this.looks.set(name, { ...this.ownBody(), ...body, mixer: new THREE.AnimationMixer(body.visual), actions: new Map() });
+  }
+
+  // Puts on one of them, or their first clothes again with null. Says whether anything changed.
+  wearLook(name) {
+    if (this.look === name || this.shape || (name !== null && !this.looks.has(name))) return false;
+    this.looks.set(this.look, this.ownBody());
+    this.look = name;
+    this.enter(this.looks.get(name));
+    this.setWeaponSheathed(this.weaponSheathed, { force: true });
+    this.play(['idle'], { force: true });
+    return true;
   }
 
   // Another body in the same place. `body` is one of the forms of a hero in data/heroes.
@@ -216,31 +247,46 @@ export class Actor {
     });
   }
 
-  // What has to change with the body.
   ownBody() {
-    const { holder, visual, mixer, clips, actions, height } = this;
-    return { name: null, holder, visual, mixer, clips, actions, height };
+    return Object.fromEntries(BODY_PARTS.map((part) => [part, this[part]]));
+  }
+
+  // Goes on in another body, and leaves the one before it.
+  enter(next) {
+    this.currentAction?.stop();
+    this.holder.visible = false;
+    for (const part of BODY_PARTS) this[part] = next[part];
+    Object.assign(this, { currentAction: null, currentClipName: '', raisedFor: 0 });
+    this.holder.visible = true;
   }
 
   // Turns into one of them, or back with null. Says whether anything changed.
   takeShape(name) {
     const next = name === null ? this.person : this.shapes.get(name);
     if (!next || (this.shape?.name ?? null) === name) return false;
-    this.person ??= this.ownBody();
-    this.currentAction?.stop();
-    this.holder.visible = false;
-    const { holder, visual, mixer, clips, actions, height } = next;
-    Object.assign(this, { holder, visual, mixer, clips, actions, height, shape: name === null ? null : next, currentAction: null, currentClipName: '', raisedFor: 0 });
-    holder.visible = true;
+    if (!this.shape) this.person = this.ownBody();
+    this.enter(next);
+    this.shape = name === null ? null : next;
     this.play(['idle'], { force: true });
     return true;
   }
 
-  setWeaponSheathed(sheathed) {
-    if (!this.backWeapon || this.weaponSheathed === sheathed) return;
+  setWeaponSheathed(sheathed, { force = false } = {}) {
+    if (!this.backWeapon || (!force && this.weaponSheathed === sheathed)) return;
     this.weaponSheathed = sheathed;
     if (this.handWeapon) this.handWeapon.visible = !sheathed;
     this.backWeapon.visible = sheathed;
+  }
+
+  // The moves of the heroes swing a shield along with the arm. A tall one stays on its feet.
+  keepShieldUpright() {
+    const { x, y, z, w } = this.offHand.parent.getWorldQuaternion(handTurn);
+    // How far up the two sides of the hand point that the shield can turn to.
+    const across = 2 * (x * y + w * z);
+    const along = 1 - 2 * (x * x + z * z);
+    const reach = Math.hypot(across, along);
+    if (reach < 0.2) return;
+    this.offHand.rotation.set(0, -SHIELD_TURN * Math.abs(across / reach), -Math.atan2(across, along));
   }
 
   actionFor(clip) {
@@ -306,6 +352,7 @@ export class Actor {
       if (animationInterval <= 0 || this.animationAccumulator >= animationInterval) {
         this.mixer.update(this.animationAccumulator);
         this.animationAccumulator = 0;
+        if (this.isOffHandUpright) this.keepShieldUpright();
       }
     }
     // foes.js keeps time for enemies.

@@ -53,8 +53,10 @@ function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
   return new Set([...profiles, ...called].map(({ assetKey }) => assetKey));
 }
 
-// The animals a hero can turn into, wherever they are.
-const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = {} }) => Object.values(forms).map(({ assetKey }) => assetKey));
+// The animals a hero can turn into, and what they wear and hold for a branch, wherever they are.
+const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = {}, tree }) => [
+  ...Object.values(forms), ...tree.flatMap(({ look }) => (look ? [look, ...Object.values(look.weapons)] : [])),
+].map(({ assetKey }) => assetKey));
 
 // Everything but what only the shore shows.
 export function cryptAssets(world) {

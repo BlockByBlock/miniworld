@@ -94,6 +94,13 @@
           }
         }
       },
+      "look": {
+        "assetKey": "knightDuelist", "height": 1.667,
+        "weapons": {
+          "main": { "assetKey": "duelistSword" },
+          "off": { "assetKey": "duelistShield" }
+        }
+      },
       "ultimate": {
         "id": "swordStorm", "name": "Storm of Swords", "short": "Sword Storm", "icon": "swordStorm", "color": "#cfe0ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "2H_Melee_Attack_Chop", "clipSpeed": 1,
@@ -372,6 +379,13 @@
           }
         }
       },
+      "look": {
+        "assetKey": "knightBastion", "height": 1.784,
+        "weapons": {
+          "main": { "assetKey": "bastionSword" },
+          "off": { "assetKey": "bastionShield", "upright": true }
+        }
+      },
       "ultimate": {
         "id": "heavenHammer", "name": "Hammer from Heaven", "short": "Hammer", "icon": "heavenHammer", "color": "#cad8ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -599,6 +613,13 @@
             "damage": 34, "wardenDamage": 24, "radius": 1.5, "mendPct": 0.06, "cooldown": 0.75, "range": 6, "windup": 0.26,
             "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
           }
+        }
+      },
+      "look": {
+        "assetKey": "knightPaladin", "height": 2.041,
+        "weapons": {
+          "main": { "assetKey": "paladinSword" },
+          "off": { "assetKey": "paladinShield" }
         }
       },
       "ultimate": {

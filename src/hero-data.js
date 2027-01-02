@@ -521,6 +521,8 @@ const BODY = shape({
   // When the blow falls in its own attack, in seconds.
   contact: optional(isPositive),
 });
+// What the hero wears and holds once the ultimate of a branch is theirs.
+const LOOK = { assetKey: isText, height: isPositive, weapons: isRecord };
 const TRAIT = shape({ name: isText, icon: isText, text: isText, passives: isRecord });
 // What a path makes of the hero, from this level on, and on which key.
 const FORM_FIELDS = {
@@ -574,6 +576,8 @@ const SKILL_SLOTS = ABILITY_SLOTS.filter((slot) => slot !== 'ultimate');
 const WEAPON = shape({
   assetKey: isText,
   stow: optional(shape({ position: isVector, rotation: isVector })),
+  // A tall shield, which stays on its feet however the arm moves.
+  upright: optional((value) => value === true),
 });
 
 function checkNames(path, record, allowed, message, errors) {
@@ -722,10 +726,13 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     checkNames(path, hero, [...Object.keys(HERO_FIELDS), ...HERO_PARTS], 'unknown field', errors);
     checkAsset(`${path}.assetKey`, hero.assetKey);
     if (assetPaths && !assetPaths.has(hero.portrait)) errors.add(`${path}.portrait`, `path does not exist: ${hero.portrait}`);
-    for (const [slot, weapon] of Object.entries(hero.weapons ?? {})) {
-      if (!['main', 'off'].includes(slot) || !WEAPON(weapon)) errors.add(`${path}.weapons.${slot}`, 'has an invalid value');
-      else checkAsset(`${path}.weapons.${slot}.assetKey`, weapon.assetKey);
-    }
+    const checkWeapons = (where, weapons) => {
+      for (const [slot, weapon] of Object.entries(weapons ?? {})) {
+        if (!['main', 'off'].includes(slot) || !WEAPON(weapon)) errors.add(`${where}.${slot}`, 'has an invalid value');
+        else checkAsset(`${where}.${slot}.assetKey`, weapon.assetKey);
+      }
+    };
+    checkWeapons(`${path}.weapons`, hero.weapons);
     for (const kind of hero.companions ?? []) {
       if (!Object.hasOwn(companions, kind)) errors.add(`${path}.companions`, `unknown companion ${kind}`);
     }
@@ -757,7 +764,13 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
     if (heroId === heroes.default && hero.tree.find(({ name }) => name === heroes.firstPath)?.challenge !== 'easy') errors.add('heroes.firstPath', 'has to be an easy way to fight of the first hero, because beginners are sent to it');
     let complete = true;
     for (const branch of hero.tree) {
-      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'look', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
+      if (branch.look !== undefined) {
+        const where = `${path}.tree.${branch.name}.look`;
+        checkFields(where, branch.look, LOOK, Object.keys(LOOK), errors);
+        checkAsset(`${where}.assetKey`, branch.look?.assetKey);
+        checkWeapons(`${where}.weapons`, branch.look?.weapons);
+      }
       // What a good parry earns takes the place of what was on key 2.
       const { instead, reward } = branch.style;
       if (Boolean(instead) !== Boolean(reward)) {

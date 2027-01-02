@@ -34,6 +34,9 @@ casters of the crypt, the Bell Keeper, and the models in [docs/models](./docs/mo
 game. Only their skeleton is by someone else: it is the one of the KayKit heroes, so that they
 can move alike.
 
+What the Knight wears for each branch, `knight_duelist.glb`, `knight_bastion.glb`, and
+`knight_paladin.glb`, was made for this game around parts of the KayKit Knight.
+
 ## Pictures made for this game
 
 The pictures in `public/assets/portraits/`, `public/assets/ultimates/`,

@@ -158,9 +158,12 @@ export function* prepareJourneyGraphics() {
   // kind is enough, because the others share its shape.
   const kinds = new Map(enemies.map((enemy) => [enemy.assetKey, enemy]));
   // The white flash of a hit needs its own copy of every coat, armor of iron included.
-  prepareShield(heroActors.get('knight'));
-  prepareIron(heroActors.get('knight'));
-  for (const { shapes } of heroActors.values()) for (const shape of shapes.values()) hitFlash.prepare(shape);
+  const knight = heroActors.get('knight');
+  for (const body of [knight, ...knight.looks.values()]) {
+    prepareShield(body);
+    prepareIron(body);
+  }
+  for (const { shapes, looks } of heroActors.values()) for (const body of [...shapes.values(), ...looks.values()]) hitFlash.prepare(body);
   for (const actor of [...heroActors.values(), ...companionActors, ...new Map(enemies.map((enemy) => [enemy.profileKey, enemy])).values()]) hitFlash.prepare(actor);
   yield;
   for (const { root } of [...companionActors.filter((actor) => !actor.companion), ...kinds.values()]) {
