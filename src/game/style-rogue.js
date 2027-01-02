@@ -24,6 +24,8 @@ export const createRogueState = () => ({
   // Whoever the last Cheap Steal stunned, and for how long Nightshade bursts from them.
   cheapId: null,
   cheapTimer: 0,
+  // Times there was a draft to steal.
+  thefts: 0,
   // Smoke on the floor, { x, z, radius, left }.
   smokes: [],
   // Blows that came at the hero in the smoke.
@@ -82,14 +84,19 @@ export function createRogueStyles({
 
   // --- key 2 and key 3 -------------------------------------------------------------------
 
+  function stealDraft(target, chance) {
+    // There is nothing to take from straw.
+    if (target.isPracticeDummy) return;
+    now().thefts += 1;
+    if (byLuck(now().thefts, chance) && packDrafts(getState(), 1) > 0) emit('draft-stolen', { target });
+  }
+
   const MOVES = {
     cheapSteal(cast, target) {
       blinkTo(spotBeside(target, { isBehind: true }), target);
       Object.assign(now(), { cheapId: target.id, cheapTimer: CHEAP_SECONDS });
       emit('cheap-steal', { ability: cast.ability, target });
-      // There is nothing to take from straw.
-      const drafts = target.isPracticeDummy ? 0 : packDrafts(getState(), cast.ability.drafts);
-      if (drafts > 0) emit('draft-stolen', { target, drafts });
+      stealDraft(target, cast.ability.draftChance);
       fight.hit(cast, target);
     },
     nightshade(cast, target) {

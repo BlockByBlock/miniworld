@@ -14,8 +14,8 @@
     },
     "interrupt": {
       "name": "Cheap Steal", "kind": "cheapSteal", "icon": "cheapSteal", "color": "#f2c65a",
-      "description": "Be behind the strongest enemy at once, or behind whoever casts a spell. Deal {damage} damage, steal a healing draft, stun them for {stun.seconds} seconds, interrupt their cast, and break their shield. Press key 3 right after it.",
-      "damage": 14, "wardenDamage": 11, "drafts": 1, "interrupts": true, "stun": { "seconds": 2, "warden": 1 },
+      "description": "Be behind the strongest enemy at once, or behind whoever casts a spell. Deal {damage} damage, stun them for {stun.seconds} seconds, interrupt their cast, and break their shield. {draftChance%} of the time you also steal a healing draft. Press key 3 right after it.",
+      "damage": 14, "wardenDamage": 11, "draftChance": 0.3, "interrupts": true, "stun": { "seconds": 2, "warden": 1 },
       "cooldown": 8, "range": 12, "windup": 0.14, "recovery": 0.45, "clip": "Punch_A", "clipSpeed": 1.8,
       "sound": "cheap-steal"
     },
@@ -474,7 +474,7 @@
           "id": "terror", "name": "Terror", "icon": "terror", "row": 0, "onlyWith": [],
           "text": "Whoever you hit with a Backstab is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
           "levels": [
-            { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } } },
+            { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.5 } } },
             { "passives": { "terror": { "seconds": 5, "pct": 0.2 } } }
           ],
           "versions": [
@@ -494,7 +494,7 @@
               "paths": ["Blade Dancer"],
               "text": "Whoever you leap at with a Rising Spin is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
               "levels": [
-                { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } } },
+                { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.5 } } },
                 { "passives": { "terror": { "seconds": 5, "pct": 0.2 } } }
               ],
               "versions": [
@@ -512,7 +512,7 @@
               "paths": ["Assassin"],
               "text": "Whoever you hit with a Savage Blow is scared for {terror.seconds} seconds: it takes {terror.pct%} more damage, and attacks {terror.slowPct%} more slowly. So is a boss.",
               "levels": [
-                { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.3 } } },
+                { "passives": { "terror": { "seconds": 4, "pct": 0.15, "slowPct": 0.5 } } },
                 { "passives": { "terror": { "seconds": 5, "pct": 0.2 } } }
               ],
               "versions": [
@@ -558,19 +558,19 @@
           "id": "vanish", "name": "Vanish", "icon": "vanish", "row": 1, "onlyWith": [],
           "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Backstab hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
           "levels": [
-            { "passives": { "vanish": { "share": 0.25, "within": 2, "seconds": 2, "times": 3, "wait": 15 } } },
-            { "passives": { "vanish": { "seconds": 2.5, "wait": 13 } } }
+            { "passives": { "vanish": { "share": 0.15, "within": 2, "seconds": 2, "times": 3, "wait": 10 } } },
+            { "passives": { "vanish": { "seconds": 2.5, "wait": 9 } } }
           ],
           "versions": [
             {
               "id": "long_gone", "name": "Long Gone",
               "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Backstab hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-              "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 12 } } }]
+              "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 8 } } }]
             },
             {
               "id": "from_nowhere", "name": "Out of Nowhere",
               "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Backstab hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-              "levels": [{ "passives": { "vanish": { "times": 4, "wait": 12 } } }]
+              "levels": [{ "passives": { "vanish": { "times": 4, "wait": 8 } } }]
             }
           ],
           "elsewhere": [
@@ -578,17 +578,17 @@
               "paths": ["Blade Dancer"],
               "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Rising Spin hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
               "levels": [
-                { "passives": { "vanish": { "share": 0.25, "within": 2, "seconds": 2, "times": 3, "wait": 15 } } },
-                { "passives": { "vanish": { "seconds": 2.5, "wait": 13 } } }
+                { "passives": { "vanish": { "share": 0.15, "within": 2, "seconds": 2, "times": 3, "wait": 10 } } },
+                { "passives": { "vanish": { "seconds": 2.5, "wait": 9 } } }
               ],
               "versions": [
                 {
                   "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Rising Spin hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-                  "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 12 } } }]
+                  "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 8 } } }]
                 },
                 {
                   "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Rising Spin hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-                  "levels": [{ "passives": { "vanish": { "times": 4, "wait": 12 } } }]
+                  "levels": [{ "passives": { "vanish": { "times": 4, "wait": 8 } } }]
                 }
               ]
             },
@@ -596,17 +596,17 @@
               "paths": ["Assassin"],
               "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Savage Blow hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
               "levels": [
-                { "passives": { "vanish": { "share": 0.25, "within": 2, "seconds": 2, "times": 3, "wait": 15 } } },
-                { "passives": { "vanish": { "seconds": 2.5, "wait": 13 } } }
+                { "passives": { "vanish": { "share": 0.15, "within": 2, "seconds": 2, "times": 3, "wait": 10 } } },
+                { "passives": { "vanish": { "seconds": 2.5, "wait": 9 } } }
               ],
               "versions": [
                 {
                   "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Savage Blow hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-                  "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 12 } } }]
+                  "levels": [{ "passives": { "vanish": { "seconds": 3.5, "wait": 8 } } }]
                 },
                 {
                   "text": "Lose {vanish.share%} of your health within {vanish.within} seconds, and you are gone for {vanish.seconds} seconds. Nobody finds you, but what is marked on the floor already still hits. Your next Savage Blow hits {vanish.times} times as hard, and if it kills, you can vanish again at once. Else it takes {vanish.wait} seconds.",
-                  "levels": [{ "passives": { "vanish": { "times": 4, "wait": 12 } } }]
+                  "levels": [{ "passives": { "vanish": { "times": 4, "wait": 8 } } }]
                 }
               ]
             }
@@ -620,7 +620,7 @@
               "abilities": {
                 "skill2": {
                   "name": "Shadow Realm", "short": "Realm", "kind": "shadowRealm", "icon": "shadowRealm", "color": "#9b6bff",
-                  "damage": 38, "wardenDamage": 30, "most": 10, "each": { "pct": 0.05, "armorPct": 0.03 }, "cooldown": 10,
+                  "damage": 38, "wardenDamage": 30, "most": 10, "each": { "pct": 0.05, "armorPct": 0.05 }, "cooldown": 10,
                   "range": 9, "windup": 0.2, "recovery": 0.45, "clip": "Spellcast_Raise", "clipSpeed": 2.4,
                   "sound": "shadow-realm"
                 }
@@ -637,7 +637,7 @@
             {
               "id": "second_life", "name": "Second Skin",
               "text": "Tear the shadow out of an enemy for {skill2.damage} damage, and take it in with every copy and clone in the room. Until the fight is over, you deal {skill2.each.pct%} more damage and take {skill2.each.armorPct%} less for each. You can hold {skill2.most}. Ready again after {skill2.cooldown} seconds.",
-              "levels": [{ "abilities": { "skill2": { "each": { "armorPct": 0.05 }, "damage": 58, "wardenDamage": 46 } } }]
+              "levels": [{ "abilities": { "skill2": { "each": { "armorPct": 0.07 }, "damage": 58, "wardenDamage": 46 } } }]
             }
           ]
         },

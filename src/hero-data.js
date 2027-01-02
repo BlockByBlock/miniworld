@@ -61,8 +61,8 @@ const ABILITY_FIELDS = {
   arcDegrees: isPositive,
   rush: isFlag,
   interrupts: isFlag,
-  // How many healing drafts the hero takes from whoever it hits.
-  drafts: isCount,
+  // How often the hero takes a healing draft from whoever it hits.
+  draftChance: isShare,
   breaksShields: isFlag,
   // How much of what a boss has marked on the floor gets past a parry.
   bossSpellPct: isShare,
@@ -266,7 +266,7 @@ const KIND_NEEDS = {
   sharkBite: ['damage', 'wardenDamage', 'length', 'width'],
   stormRay: ['damage', 'wardenDamage', 'seconds', 'every', 'perCharge'],
   bigBolt: ['damage', 'wardenDamage', 'family', 'length', 'width'],
-  cheapSteal: ['damage', 'wardenDamage', 'drafts', 'stun', 'interrupts'],
+  cheapSteal: ['damage', 'wardenDamage', 'draftChance', 'stun', 'interrupts'],
   nightshade: ['damage', 'wardenDamage', 'arcDegrees', 'poison', 'mist', 'burst', 'cloud'],
   risingSpin: ['damage', 'wardenDamage', 'radius', 'lifts'],
   backstab: ['damage', 'wardenDamage'],

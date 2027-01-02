@@ -334,8 +334,8 @@ const COMBAT_EFFECTS = {
     } else if (enemy.boss) setToast(`${enemy.name} falls!`, 2600);
   },
 
-  'draft-stolen'({ target, drafts }) {
-    spawnCombatText(target.root.position, `+${drafts} DRAFT`, ITEM_DEFS.healingDraft.color, target.height + 1.3);
+  'draft-stolen'({ target }) {
+    spawnCombatText(target.root.position, '+1 DRAFT', ITEM_DEFS.healingDraft.color, target.height + 1.3);
     showGear();
     playSfx('pickup');
   },

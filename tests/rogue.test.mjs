@@ -36,7 +36,7 @@ const onPath = (first, ...others) => ({ heroId: 'rogue', learned: [first, ...oth
 
 // --- what all of them share -------------------------------------------------------------
 
-test('Cheap Steal gets behind whoever is biggest, takes a draft, stuns them, and breaks a cast', () => {
+test('Cheap Steal gets behind whoever is biggest, stuns them, and breaks a cast', () => {
   const [near, big] = [tank(0, 2, { maxHp: 1e5, hp: 1e5 }), tank(0, 8, { boss: true, tough: true })];
   const fight = arena(plain, [near, big]);
   const { interrupt } = fight.kit.abilities;
@@ -46,21 +46,30 @@ test('Cheap Steal gets behind whoever is biggest, takes a draft, stuns them, and
   assert.ok(Math.cos(fight.hero.turn) < -0.99, 'and looking at them');
   assert.deepEqual([lost(big), lost(near)], [interrupt.wardenDamage, 0]);
   about(big.stunTimer, interrupt.stun.warden);
-  assert.equal(fight.state.drafts, interrupt.drafts, 'and a draft is gone');
-  fight.state.drafts = MOST_DRAFTS;
-  fight.state.actionCooldowns.interrupt = 0;
-  assert.equal(fight.use('interrupt', big), 'used');
-  assert.equal(fight.state.drafts, MOST_DRAFTS, 'no more than the bag holds');
-  assert.equal(fight.count('draft-stolen'), 1);
-  const straw = tank(0, 2, { isPracticeDummy: true });
-  const yard = arena(plain, [straw]);
-  assert.equal(yard.use('interrupt', straw), 'used');
-  assert.equal(yard.state.drafts, 0, 'nothing to take from straw');
 
   // Whoever casts comes first.
   const caster = tank(3, 5, { pendingEnemyAttack: { interruptible: true, remaining: 1 } });
   const other = arena(plain, [tank(0, 2, { boss: true }), caster]);
   assert.equal(other.combat.pickTarget('interrupt'), caster);
+});
+
+test('Cheap Steal takes a draft now and then, from anybody but straw', () => {
+  const steal = (target, times, drafts = 0) => {
+    const fight = arena(plain, [target], { drafts });
+    for (let count = 0; count < times; count += 1) {
+      fight.state.actionCooldowns.interrupt = 0;
+      assert.equal(fight.use('interrupt', target), 'used');
+      if (fight.state.drafts === MOST_DRAFTS && drafts < MOST_DRAFTS) fight.state.drafts = 0;
+    }
+    return fight;
+  };
+  const fight = steal(tank(0, 2), 400);
+  const { draftChance } = fight.kit.abilities.interrupt;
+  const stolen = fight.count('draft-stolen');
+  assert.ok(Math.abs(stolen / 400 - draftChance) < 0.04, `${stolen} of 400`);
+  const full = steal(tank(0, 2), 20, MOST_DRAFTS);
+  assert.deepEqual([full.state.drafts, full.count('draft-stolen')], [MOST_DRAFTS, 0], 'no more than the bag holds');
+  assert.equal(steal(tank(0, 2, { isPracticeDummy: true }), 20).state.drafts, 0);
 });
 
 test('Nightshade poisons a fan and leaves a mist, and bursts from whoever was just stunned', () => {
