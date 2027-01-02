@@ -65,7 +65,8 @@ export function linkSharedParts(urls) {
     model.scene.traverse(({ material }) => {
       if (!material) return;
       if (material.userData.mapFrom) {
-        borrowers.push(material);
+        // Whoever has a picture already may be on screen, and is left alone.
+        if (!material.map) borrowers.push(material);
       } else if (material.map) {
         mapByRef.set(key, material.map);
         mapByRef.set(url, material.map);
@@ -81,11 +82,12 @@ export function linkSharedParts(urls) {
 
 const TEXTURE_SLOTS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap'];
 
-function collectResources(root, geometries, textures) {
+function collectResources(root, geometries, textures, kept) {
   root?.traverse((node) => {
     if (node.geometry) geometries.add(node.geometry);
     const materials = Array.isArray(node.material) ? node.material : node.material ? [node.material] : [];
     for (const material of materials) {
+      kept.add(material);
       for (const slot of TEXTURE_SLOTS) {
         if (material[slot]) textures.add(material[slot]);
       }
@@ -99,8 +101,9 @@ export function disposeUnusedAssets(keepKeys, { extraKeptGeometries = [] } = {})
   const keep = keepKeys instanceof Set ? keepKeys : new Set(keepKeys);
   const keptGeometries = new Set(extraKeptGeometries);
   const keptTextures = new Set();
+  const keptMaterials = new Set();
   for (const [key, model] of assets.entries()) {
-    if (keep.has(key)) collectResources(model.scene, keptGeometries, keptTextures);
+    if (keep.has(key)) collectResources(model.scene, keptGeometries, keptTextures, keptMaterials);
   }
   const disposedGeometries = new Set();
   const disposedTextures = new Set();
@@ -124,7 +127,7 @@ export function disposeUnusedAssets(keepKeys, { extraKeptGeometries = [] } = {})
             texture.dispose?.();
           }
         }
-        if (!disposedMaterials.has(material)) {
+        if (!keptMaterials.has(material) && !disposedMaterials.has(material)) {
           disposedMaterials.add(material);
           material.dispose?.();
         }

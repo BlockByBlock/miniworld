@@ -118,11 +118,22 @@ test('linkSharedParts resolves both URLs and logical asset keys, and disposeUnus
   assert.equal(borrowerMat.map, sharedTex);
   assert.deepEqual(loadedAssets.get('borrower').animations, [clip]);
 
+  // The next journey links again, and must not touch what is already on screen.
+  const { version } = borrowerMat;
+  linkSharedParts({ lender: '/assets/models/shared/lender.glb', borrower: '/assets/models/themes/crypt/borrower.glb' });
+  assert.equal(borrowerMat.version, version, 'a model that has its picture is not prepared again');
+
+  // Two models may wear the same material, and one of them stays.
+  let sharedMatDisposed = 0;
+  lenderMat.addEventListener('dispose', () => { sharedMatDisposed += 1; });
+  standaloneScene.add(new THREE.Mesh(keptGeo, lenderMat));
+
   const evicted = disposeUnusedAssets(new Set(['lender']));
   assert.deepEqual(evicted.sort(), ['borrower', 'standalone']);
   assert.equal(loadedAssets.has('lender'), true);
   assert.equal(loadedAssets.has('borrower'), false);
   assert.equal(sharedTexDisposed, 0, 'lender texture must never be disposed when borrower is evicted');
+  assert.equal(sharedMatDisposed, 0, 'a material that a kept model wears must stay');
   assert.equal(keptGeoDisposed, 0);
   assert.equal(evictedGeoDisposed, 1);
   assert.equal(privateTexDisposed, 1);

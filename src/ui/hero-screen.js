@@ -171,7 +171,7 @@ export function createHeroScreen({
     const { kit, canThinkAgain, inTown } = context;
     const node = element('header', 'hero-header is-run');
     const face = element('span', 'hero-face');
-    face.style.backgroundImage = `url(${kit.hero.portrait})`;
+    face.style.backgroundImage = `url(${assetUrl(kit.hero.portrait)})`;
     const copy = element('div', 'hero-who');
     copy.append(title(kit.hero.name), levelLine(context));
     if (canThinkAgain) copy.append(element('p', '', 'You are home, so you can take back any level and spend its points again.'));
@@ -847,7 +847,7 @@ export function createHeroScreen({
     for (const branch of kit.hero.tree) {
       const column = element('section', 'hero-branch');
       column.style.setProperty('--branch-color', branch.ultimate.color);
-      column.style.setProperty('--branch-art', `url(${ultimatePicture(branch.ultimate)})`);
+      column.style.setProperty('--branch-art', `url(${assetUrl(ultimatePicture(branch.ultimate))})`);
       const name = opener('hero-branch-name', `style-${branch.name}`);
       const label = element('em', 'hero-challenge', CHALLENGE[branch.challenge][0]);
       label.dataset.challenge = branch.challenge;

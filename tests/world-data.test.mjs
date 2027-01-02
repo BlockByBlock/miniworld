@@ -436,6 +436,18 @@ test('all canonical asset files exist under public', () => {
   assert.throws(() => validateWorldData(copy, { assetPaths: publicAssetPaths }), /mage\.portrait.*does not exist/);
 });
 
+test('the credits and the notices only name files that are there', () => {
+  const there = readdirSync(publicPath('/assets'), { recursive: true }).map((file) => `/assets/${file.replaceAll('\\', '/')}`);
+  for (const name of ['ASSET_CREDITS.md', 'THIRD_PARTY_NOTICES.md']) {
+    const text = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+    for (const [, path] of text.matchAll(/`public(\/assets\/[^`]*)`/g)) {
+      // A star stands for any name, and a folder for whatever is in it.
+      const wanted = new RegExp(`^${path.split('*').map((part) => part.replaceAll('.', '\\.')).join('[^/]*')}${path.endsWith('/') ? '' : '$'}`);
+      assert.ok(there.some((known) => wanted.test(known)), `${name} names public${path}`);
+    }
+  }
+});
+
 test('rejects broken, self-referencing, duplicate, or cyclic assetDeps entries', () => {
   refuses([
     [(copy) => { copy.assetDeps.unknownModel = ['vale']; }, /assetDeps\.unknownModel.*unknown asset/],
