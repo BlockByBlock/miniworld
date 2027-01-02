@@ -35,7 +35,9 @@ game. Only their skeleton is by someone else: it is the one of the KayKit heroes
 can move alike.
 
 What the Knight wears for each branch, `knight_duelist.glb`, `knight_bastion.glb`, and
-`knight_paladin.glb`, was made for this game around parts of the KayKit Knight.
+`knight_paladin.glb`, was made for this game around parts of the KayKit Knight. What the
+Berserker wears, `berserker_blood.glb`, `berserker_thrower.glb`, and
+`berserker_earthshaker.glb`, was made the same way around parts of the KayKit Barbarian.
 
 ## Pictures made for this game
 

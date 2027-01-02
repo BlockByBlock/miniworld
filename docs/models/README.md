@@ -53,16 +53,19 @@ The collar is a ring as wide as a neck. Hang it on a dinosaur's `Neck` bone with
 
 Once the ultimate of a branch is the hero's, they wear the `look` of that branch in
 `src/data/heroes/`: a whole body, a weapon, and something for the other hand. The Knight has
-three, `knight_duelist.glb`, `knight_bastion.glb`, and `knight_paladin.glb`, and heroes
-without one keep their clothes.
+three, `knight_duelist.glb`, `knight_bastion.glb`, and `knight_paladin.glb`. So has the
+Berserker: `berserker_blood.glb`, `berserker_thrower.glb`, and `berserker_earthshaker.glb`.
+Heroes without one keep their clothes.
 
 - `height` keeps the person as tall as before, so a helmet, a halo, or a bare head changes it.
-  It is the height of the new model times 1.85 / 2.543, the scale of `knight.glb`.
+  It is the height of the new model times 1.85 / 2.543 for a Knight and 2.0 / 2.398 for a
+  Berserker, the scales of `knight.glb` and `barbarian.glb`.
 - A weapon without `stow` stays in the hand between fights.
 - `upright` is for a tall shield. The moves of the heroes turn a shield on its side, and this
   one stays on its feet.
-- What shines on the body itself, such as the Paladin's halo, goes dark during an ultimate
-  that changes the hero's form.
+- `flies` is for an axe that is thrown: those in the air and on the floor look like it.
+- `halo` says that what shines on the body is a halo, and it goes dark during an ultimate that
+  changes the hero's form. Glowing eyes stay lit.
 
 ## Making new models in the KayKit style
 

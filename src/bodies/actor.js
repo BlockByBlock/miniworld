@@ -108,11 +108,11 @@ function dressUp({ scene }, height, weapons) {
   // invisible one too.
   const holder = new VisibilityGroup();
   holder.add(visual);
-  return { visual, holder, height, handWeapon, backWeapon, offHand, isOffHandUpright: Boolean(off?.upright), halo: [] };
+  return { visual, holder, height, handWeapon, backWeapon, offHand, isOffHandUpright: Boolean(off?.upright), flying: main?.flies ? main.assetKey : null, halo: [] };
 }
 
 // What goes with a body, and changes when an actor gets another one.
-const BODY_PARTS = ['holder', 'visual', 'mixer', 'clips', 'actions', 'height', 'handWeapon', 'backWeapon', 'offHand', 'isOffHandUpright', 'halo'];
+const BODY_PARTS = ['holder', 'visual', 'mixer', 'clips', 'actions', 'height', 'handWeapon', 'backWeapon', 'offHand', 'isOffHandUpright', 'flying', 'halo'];
 
 // How far a tall shield turns its front forward while the arm hangs down.
 const SHIELD_TURN = 0.35;
@@ -206,7 +206,7 @@ export class Actor {
     const source = assets.get(look.assetKey);
     if (this.looks.has(name) || !source) return;
     const body = dressUp(source, look.height, look.weapons);
-    body.visual.traverse((part) => { if (part.isSkinnedMesh && !part.material.map) body.halo.push(part); });
+    if (look.halo) body.visual.traverse((part) => { if (part.isSkinnedMesh && !part.material.map) body.halo.push(part); });
     body.holder.visible = false;
     this.root.add(body.holder);
     this.looks.set(name, { ...this.ownBody(), ...body, mixer: new THREE.AnimationMixer(body.visual), actions: new Map() });

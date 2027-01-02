@@ -202,6 +202,7 @@ export function updateAbilityVisuals(delta) {
   ultimateShow.update(delta, state.combat.ultimate?.middle);
   // An ultimate can make a giant of anybody, and some grow with every kill.
   growToward(player.root, combat.size(), delta);
+  berserkerProps.throwing(player.flying);
   berserkerProps.update(delta, player.root.position, state.combat.stones);
   knightProps.update(delta, player.root);
   chargeShield(player, combat.filledShield(), state.elapsed);

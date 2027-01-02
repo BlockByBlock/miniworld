@@ -522,7 +522,11 @@ const BODY = shape({
   contact: optional(isPositive),
 });
 // What the hero wears and holds once the ultimate of a branch is theirs.
-const LOOK = { assetKey: isText, height: isPositive, weapons: isRecord };
+const LOOK = {
+  assetKey: isText, height: isPositive, weapons: isRecord,
+  // What shines on the body is a halo, which goes dark while an ultimate brings its own.
+  halo: optional((value) => value === true),
+};
 const TRAIT = shape({ name: isText, icon: isText, text: isText, passives: isRecord });
 // What a path makes of the hero, from this level on, and on which key.
 const FORM_FIELDS = {
@@ -578,6 +582,8 @@ const WEAPON = shape({
   stow: optional(shape({ position: isVector, rotation: isVector })),
   // A tall shield, which stays on its feet however the arm moves.
   upright: optional((value) => value === true),
+  // The axes that a Berserker throws look like this one.
+  flies: optional((value) => value === true),
 });
 
 function checkNames(path, record, allowed, message, errors) {
@@ -767,7 +773,7 @@ export function validateHeroes(heroes, assets, errors, { assetPaths, champions =
       checkNames(`${path}.tree.${branch.name}`, branch, ['name', 'challenge', 'style', 'look', 'forms', 'great', 'ultimate', 'skills'], 'unknown field', errors);
       if (branch.look !== undefined) {
         const where = `${path}.tree.${branch.name}.look`;
-        checkFields(where, branch.look, LOOK, Object.keys(LOOK), errors);
+        checkFields(where, branch.look, LOOK, ['assetKey', 'height', 'weapons'], errors);
         checkAsset(`${where}.assetKey`, branch.look?.assetKey);
         checkWeapons(`${where}.weapons`, branch.look?.weapons);
       }

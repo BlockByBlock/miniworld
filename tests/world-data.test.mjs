@@ -28,7 +28,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 161);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 167);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {

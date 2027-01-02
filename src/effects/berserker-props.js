@@ -42,7 +42,8 @@ function buildRock() {
 function buildAxe(model) {
   model.updateMatrixWorld(true);
   let source = null;
-  model.traverse((part) => { if (part.isMesh) source ??= part; });
+  // Without the lines that glow on some.
+  model.traverse((part) => { if (part.isMesh && part.material.map) source ??= part; });
   const geometry = source.geometry.clone();
   // The model comes packed into whole numbers, which have no room for being moved.
   for (const name of ['position', 'normal']) {
@@ -60,10 +61,20 @@ function buildAxe(model) {
 
 const ease = (share) => share * share;
 
-// `finish` turns the material of the axe into the one that everything here wears.
-export function createBerserkerProps({ parent, axeModel, finish }) {
-  const { geometry, material } = buildAxe(axeModel);
-  const surface = finish(material);
+const USUAL_AXE = 'axe';
+
+// `modelOf` gives the model of an axe by its name. `finish` turns its material into the
+// one that flies. The rocks wear that of the usual axe.
+export function createBerserkerProps({ parent, modelOf, finish }) {
+  const kinds = new Map();
+  const axeOf = (name) => {
+    if (!kinds.has(name)) {
+      const { geometry, material } = buildAxe(modelOf(name));
+      kinds.set(name, { geometry, material: finish(material) });
+    }
+    return kinds.get(name);
+  };
+  const { geometry, material: surface } = axeOf(USUAL_AXE);
   const build = (shape, count, name) => {
     const mesh = new THREE.InstancedMesh(shape, surface, count);
     mesh.name = name;
@@ -192,6 +203,8 @@ export function createBerserkerProps({ parent, axeModel, finish }) {
   const spotTo = new THREE.Vector3();
 
   return {
+    // Which axe is thrown from now on: the one that the hero holds, or the usual one.
+    throwing(name) { Object.assign(axeMesh, axeOf(name ?? USUAL_AXE)); },
     axeThrown({ id, target, delay, seconds, isLucky }, hero) {
       const axe = free();
       axe.id = id;

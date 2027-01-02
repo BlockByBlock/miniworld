@@ -7,7 +7,7 @@
   "height": 1.85,
   "maxHp": 135,
   "weapons": {
-    "main": { "assetKey": "sword", "stow": { "position": [0.06, 0.18, -0.18], "rotation": [1.5708, 0, -0.18] } },
+    "main": { "assetKey": "sword", "stow": { "position": [-0.34, 0.14, -0.5], "rotation": [-0.06, 0, -2.3] } },
     "off": { "assetKey": "shield" }
   },
   "abilities": {
@@ -616,7 +616,7 @@
         }
       },
       "look": {
-        "assetKey": "knightPaladin", "height": 2.041,
+        "assetKey": "knightPaladin", "height": 2.041, "halo": true,
         "weapons": {
           "main": { "assetKey": "paladinSword" },
           "off": { "assetKey": "paladinShield" }

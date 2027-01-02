@@ -10,13 +10,15 @@ import { assets } from '../src/models.js';
 import { PERFORMANCE_BUDGET } from '../src/optimization-contracts.js';
 import { validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
-const { knight, mage } = WORLD_DATA.heroes.roster;
-const looks = knight.tree.map(({ look }) => look);
-const worn = looks.flatMap(({ assetKey, weapons }) => [assetKey, weapons.main.assetKey, weapons.off.assetKey]);
+const { knight, berserker, mage } = WORLD_DATA.heroes.roster;
+const looks = [knight, berserker].flatMap(({ tree }) => tree.map(({ look }) => look));
+const worn = [...new Set(looks.flatMap(({ assetKey, weapons }) => [assetKey, ...Object.values(weapons).map((weapon) => weapon.assetKey)]))];
 
-test('the ultimate decides what the Knight wears', () => {
-  assert.equal(dressedFor(knight, null), null);
-  for (const branch of knight.tree) assert.equal(dressedFor(knight, branch.ultimate.id), branch);
+test('the ultimate decides what the Knight and the Berserker wear', () => {
+  for (const hero of [knight, berserker]) {
+    assert.equal(dressedFor(hero, null), null);
+    for (const branch of hero.tree) assert.equal(dressedFor(hero, branch.ultimate.id), branch);
+  }
   // Nobody has drawn the others yet.
   assert.equal(dressedFor(mage, mage.tree[0].ultimate.id), null);
 });
@@ -52,6 +54,7 @@ test('rejects a look without a body, a size, or weapons that exist', () => {
     [(look) => { look.height = 0; }, /tree\.Duelist\.look\.height/],
     [(look) => { look.weapons.off.assetKey = 'nothing'; }, /tree\.Duelist\.look\.weapons\.off\.assetKey/],
     [(look) => { look.weapons.off.upright = 'yes'; }, /tree\.Duelist\.look\.weapons\.off/],
+    [(look) => { look.halo = 1; }, /tree\.Duelist\.look\.halo/],
     [(look) => { look.cape = true; }, /tree\.Duelist\.look\.cape/],
   ];
   for (const [change, message] of mistakes) {
@@ -81,17 +84,17 @@ function standIn({ hasHalo = false } = {}) {
   return { scene, animations: [] };
 }
 
-function dressedKnight() {
+function dressed(hero) {
   assets.set('heroClips', { animations: [new THREE.AnimationClip('Idle', 1, [])] });
-  const held = Object.values(knight.weapons).map(({ assetKey }) => assetKey);
-  for (const key of ['knight', ...held, ...worn]) assets.set(key, standIn({ hasHalo: key === 'knightPaladin' }));
-  const actor = new Actor({ ...knight, type: 'player', position: new THREE.Vector3(), sceneRoot: new THREE.Group() });
-  for (const { name, look } of knight.tree) actor.addLook(name, look);
+  const held = Object.values(hero.weapons).map(({ assetKey }) => assetKey);
+  for (const key of [hero.assetKey, ...held, ...worn]) assets.set(key, standIn({ hasHalo: ['knightPaladin', 'berserkerBlood'].includes(key) }));
+  const actor = new Actor({ ...hero, type: 'player', position: new THREE.Vector3(), sceneRoot: new THREE.Group() });
+  for (const { name, look } of hero.tree) actor.addLook(name, look);
   return actor;
 }
 
 test('the Knight changes clothes and weapons, and back again', () => {
-  const actor = dressedKnight();
+  const actor = dressed(knight);
   const plain = { visual: actor.visual, handWeapon: actor.handWeapon };
   assert.equal(actor.wearLook('Nobody'), false);
   assert.equal(actor.wearLook('Paladin'), true);
@@ -114,7 +117,7 @@ test('the Knight changes clothes and weapons, and back again', () => {
 });
 
 test('a tower shield stays on its feet, however the arm turns', () => {
-  const actor = dressedKnight();
+  const actor = dressed(knight);
   actor.wearLook('Bastion');
   const hand = actor.offHand.parent;
   for (let turn = -3; turn <= 3; turn += 0.5) {
@@ -124,4 +127,25 @@ test('a tower shield stays on its feet, however the arm turns', () => {
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(actor.offHand.getWorldQuaternion(new THREE.Quaternion()));
     assert.ok(up.y > 0.99, `${turn}: ${up.y}`);
   }
+});
+
+test('the Berserker has an axe in each hand as a Thrower, and keeps the red eyes of Blood in an ultimate', () => {
+  const actor = dressed(berserker);
+  assert.equal(actor.offHand, null);
+  assert.equal(actor.flying, null);
+  actor.wearLook('Thrower');
+  assert.ok(actor.handWeapon && actor.offHand);
+  assert.equal(actor.flying, 'throwerAxe');
+  actor.wearLook('Blood');
+  assert.equal(actor.offHand, null);
+  assert.equal(actor.flying, null);
+  // Only a halo makes way for that of an angel.
+  assert.deepEqual(actor.halo, []);
+});
+
+test('the sword of the Knight hangs behind them between fights, clear of their chest', () => {
+  const { position, rotation } = knight.weapons.main.stow;
+  const blade = new THREE.Vector3(0, 1.41, 0).applyEuler(new THREE.Euler(...rotation)).add(new THREE.Vector3(...position));
+  for (const { z } of [blade, new THREE.Vector3(...position)]) assert.ok(z < -0.35, `${z}`);
+  assert.ok(blade.y < position[1]);
 });
