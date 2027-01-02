@@ -72,6 +72,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "packLeader", "height": 1.909,
+        "weapons": { "main": { "assetKey": "wolfCrossbow" } }
+      },
       "ultimate": {
         "id": "wildHunt", "name": "The Wild Hunt", "short": "Wild Hunt", "icon": "wildHunt", "color": "#a9d8ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -365,6 +369,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "aquaMaster", "height": 2.21,
+        "weapons": { "main": { "assetKey": "tridentCrossbow" } }
+      },
       "ultimate": {
         "id": "jawsOfTheStorm", "name": "Jaws of the Storm", "short": "Jaws", "icon": "jawsOfTheStorm",
         "color": "#5fe0ff", "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer",
@@ -611,6 +619,10 @@
             "windup": 0.3, "recovery": 0.55, "clip": "2H_Ranged_Shoot", "clipSpeed": 1.1, "sound": "big-bolt"
           }
         }
+      },
+      "look": {
+        "assetKey": "sniper", "height": 1.982,
+        "weapons": { "main": { "assetKey": "scopedCrossbow" } }
       },
       "ultimate": {
         "id": "perfectShot", "name": "The Perfect Shot", "short": "Perfect Shot", "icon": "perfectShot", "color": "#fff0b8",

@@ -10,12 +10,12 @@ import { assets } from '../src/models.js';
 import { PERFORMANCE_BUDGET } from '../src/optimization-contracts.js';
 import { validateWorldData, WORLD_DATA } from '../src/world-data.js';
 
-const { knight, berserker, mage, druid } = WORLD_DATA.heroes.roster;
-const dressedHeroes = [knight, berserker, mage];
+const { knight, berserker, mage, beastmaster, druid } = WORLD_DATA.heroes.roster;
+const dressedHeroes = [knight, berserker, mage, beastmaster];
 const looks = dressedHeroes.flatMap(({ tree }) => tree.map(({ look }) => look));
 const worn = [...new Set(looks.flatMap(({ assetKey, weapons }) => [assetKey, ...Object.values(weapons).map((weapon) => weapon.assetKey)]))];
 
-test('the ultimate decides what the Knight, the Berserker, and the Mage wear', () => {
+test('the ultimate decides what a hero wears', () => {
   for (const hero of dressedHeroes) {
     assert.equal(dressedFor(hero, null), null);
     for (const branch of hero.tree) assert.equal(dressedFor(hero, branch.ultimate.id), branch);
