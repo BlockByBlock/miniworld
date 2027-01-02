@@ -49,8 +49,7 @@
       "name": "Blade Dancer", "challenge": "expert",
       "style": {
         "name": "Blade Dancer",
-        "text": "Cut, cut, and a Rising Spin. A cut hits everyone in front of you for {moves.cut1.damage} damage. Then you leap at an enemy, spin through everyone within {moves.spin.radius} metres for {moves.spin.damage}, and pull the one you leapt at into the air. Nobody lifts a boss. Each spin heals you by {mends%} of your health.",
-        "mends": 0.035,
+        "text": "Cut, cut, and a Rising Spin. A cut hits everyone in front of you for {moves.cut1.damage} damage. Then you leap at an enemy, spin through everyone within {moves.spin.radius} metres for {moves.spin.damage}, and pull the one you leapt at into the air. Nobody lifts a boss.",
         "moves": {
           "cut1": {
             "at": 1, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
@@ -400,8 +399,7 @@
       "name": "Shadow", "challenge": "expert",
       "style": {
         "name": "Shadow",
-        "text": "Cut, cut, Backstab. A cut does {moves.cut1.damage} damage. For a Backstab you are behind your enemy at once, from up to {moves.backstab.range} metres away, and stab for {moves.backstab.damage}, or {moves.backstab.wardenDamage} against a boss. Your skills steal shadows, and the counter on the right shows how many you have taken in. Each Backstab heals you by {mends%} of your health.",
-        "mends": 0.1,
+        "text": "Cut, cut, Backstab. A cut does {moves.cut1.damage} damage. For a Backstab you are behind your enemy at once, from up to {moves.backstab.range} metres away, and stab for {moves.backstab.damage}, or {moves.backstab.wardenDamage} against a boss. Your skills steal shadows, and the counter on the right shows how many you have taken in.",
         "moves": {
           "cut1": {
             "at": 1, "name": "Cut", "kind": "melee", "cooldown": 0.42, "range": 3.6, "windup": 0.13, "recovery": 0.38,
@@ -876,7 +874,7 @@
           "elsewhere": [
             {
               "paths": ["Blade Dancer", "Shadow"],
-              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+              "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
               "levels": [
                 {
                   "abilities": {
@@ -884,7 +882,7 @@
                       "name": "Assassinate", "short": "Assassinate", "kind": "assassinate", "icon": "assassinate",
                       "color": "#ff3b3b", "damage": 26, "wardenDamage": 28, "stun": { "seconds": 1, "warden": 0.5 },
                       "cooldown": 3, "range": 12, "windup": 0.12, "recovery": 0.42, "clip": "1H_Melee_Attack_Chop",
-                      "clipSpeed": 2, "sound": "assassinate"
+                      "clipSpeed": 2, "sound": "assassinate", "healPct": 0.15
                     }
                   }
                 },
@@ -892,11 +890,13 @@
               ],
               "versions": [
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
-                  "levels": [{ "abilities": { "skill4": { "cooldown": 2, "damage": 35, "wardenDamage": 37 } } }]
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+                  "levels": [
+                    { "abilities": { "skill4": { "cooldown": 2, "damage": 35, "wardenDamage": 37, "healPct": 0.1 } } }
+                  ]
                 },
                 {
-                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
+                  "text": "Be behind an enemy at once, strike its weak spot for {skill4.damage} damage, always critical and so at least twice as hard, and be back where you were. It heals you by {skill4.healPct%} of your health and stuns the enemy for {skill4.stun.seconds|a second|two seconds}. Nothing can hurt you meanwhile, nor for half a second after. Ready again after {skill4.cooldown} seconds.",
                   "levels": [{ "abilities": { "skill4": { "damage": 52, "wardenDamage": 55 } } }]
                 }
               ]

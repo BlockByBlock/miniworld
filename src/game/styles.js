@@ -103,7 +103,6 @@ export function createStyles(host) {
   // What a Rogue knows comes with the third hit, whichever way it is theirs.
   function afterThird(cast, target) {
     for (const way of [dancer, shadow, assassin]) way.follow(cast, target);
-    fight.trickle(getState().playerMaxHp * (getKit().style.mends ?? 0), cast.ability.name);
   }
   const ofRogue = { ...core, ...rogue, afterThird };
   const dancer = createDancerStyles(ofRogue);

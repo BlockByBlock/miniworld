@@ -363,8 +363,6 @@ const STYLE_FIELDS = {
   guarded: isFlag,
   // How often a stab of a Savage Blow is critical, and how many times as hard it is then.
   stabs: shape({ chance: isShare, times: isPositive }),
-  // What the third hit of a Rogue gives back, as a share of all health.
-  mends: isShare,
   // How many quick shots open a weak spot, and how many times as hard a big bolt into it is.
   aim: shape({ steps: isCount, times: isPositive }),
   // Who comes by itself to draw the blows, for how long, and how often, and how much less every

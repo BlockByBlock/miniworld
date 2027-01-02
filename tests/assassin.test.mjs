@@ -76,7 +76,7 @@ test('Assassinate strikes from behind, always critical, and the hero is back whe
   assert.equal(asleep.combat.pickTarget('skill4'), null, 'nobody is woken up for it');
 });
 
-test('Assassinate heals an Assassin and drops a bomb, and does neither for the others', () => {
+test('Assassinate heals whoever knows it, no third hit does, and only an Assassin has bombs', () => {
   const target = tank(0, 3);
   const fight = arena(having('assassinate'), [target]);
   const { playerMaxHp } = fight.state;
@@ -88,18 +88,26 @@ test('Assassinate heals an Assassin and drops a bomb, and does neither for the o
   assert.ok(savage(fight, target) > 0);
   assert.equal(fight.state.playerHp, before);
 
-  // The others know it too, but heal with their third hit already.
+  // The others heal with it as well, and with nothing else.
   for (const branch of heroes.roster.rogue.tree.slice(0, 2)) {
     const first = upTo('rogue', branch.skills[2].id, 3).learned;
     const learned = normalizeLearned(heroes.roster.rogue, [...first, ...upTo('rogue', branch.skills[1].id, 3).learned, ...having('assassinate').learned]);
     const { kit } = arena({ heroId: 'rogue', learned }, []);
     assert.equal(kit.style.name, branch.name);
-    assert.ok(kit.abilities.skill4 && kit.abilities.skill4.healPct === undefined && kit.style.mends > 0);
-    assert.doesNotMatch(kit.abilities.skill4.description, /bomb|heals/i);
+    assert.match(kit.abilities.skill4.description, /heals you by 15%/);
+    assert.doesNotMatch(kit.abilities.skill4.description, /bomb/i);
     // Nor do they have any bombs, not even from the smoke.
     const victim = tank(0, 3);
     const other = arena({ heroId: 'rogue', learned: [...learned, ...upTo('rogue', 'into_the_smoke').learned.filter((entry) => !learned.includes(entry))] }, [victim]);
+    other.state.playerHp = 10;
+    for (let press = 0; press < 3; press += 1) {
+      assert.equal(other.use('attack', victim), 'used');
+      other.pass(0.8);
+    }
+    assert.equal(other.count(branch === heroes.roster.rogue.tree[0] ? 'rising-spin' : 'backstab'), 1);
+    assert.equal(other.state.playerHp, 10);
     assert.equal(other.use('skill4', victim), 'used');
+    assert.equal(other.state.playerHp, 10 + Math.round(other.state.playerMaxHp * other.kit.abilities.skill4.healPct));
     other.pass(1);
     assert.ok(lost(victim) > 0);
     assert.deepEqual([other.state.combat.bombs.length, other.combat.setOffBombs()], [0, 'no-bombs']);
