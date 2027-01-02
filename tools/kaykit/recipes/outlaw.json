@@ -1,0 +1,35 @@
+{
+  "name": "Outlaw",
+  "base": "adventurer",
+  "rig": "chars/players/rogue.glb",
+  "expression": "stern",
+  "palette": {
+    "steel": ["#d8e1e8", "#6d7884"],
+    "iron": ["#66707a", "#2b3138"],
+    "hair": ["#6c3f26", "#30170c"],
+    "leather_dark": ["#6e3f2b", "#3a1d13"],
+    "cloth": ["#f3ecdf", "#bbb19e"],
+    "primary": ["#505766", "#232833"],
+    "secondary": ["#423c47", "#1e1b24"],
+    "lining": ["#3b5a66", "#1a2e38"],
+    "bronze": ["#d48d44", "#7a4218"],
+    "wood": ["#a8643c", "#542a16"],
+    "brows": ["#4a2818", "#1f0f08"],
+    "olive": ["#5f8048", "#2d4521"],
+    "accent": ["#d83931", "#73161e"],
+    "feather": ["#f5ab3d", "#a85118"]
+  },
+  "parts": {
+    "hair": "tousled_short",
+    "headgear": "slouch_hat",
+    "facewear": "bandana_mask",
+    "torso": "open_vest",
+    "arms": "bracer_sleeves",
+    "legs": "buckled_boots",
+    "shoulders": "asymmetric_leather",
+    "waist": ["belt_buckle", "waist_sash", "bandolier"],
+    "hips": ["hip_pouch_r", "back_satchel", "back_flask"],
+    "hand_r": "cutlass",
+    "hand_l": "dagger_reverse"
+  }
+}

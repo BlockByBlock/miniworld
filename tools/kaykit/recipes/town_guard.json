@@ -1,0 +1,28 @@
+{
+  "name": "TownGuard",
+  "base": "sturdy",
+  "rig": "chars/players/knight.glb",
+  "expression": "stern",
+  "palette": {
+    "steel": ["#cfd7df", "#6c7682"],
+    "iron": ["#58616b", "#262b31"],
+    "primary": ["#3662a8", "#192d57"],
+    "secondary": ["#3a3b45", "#1c1d24"],
+    "accent": ["#c9382e", "#6b151e"],
+    "gold": ["#f8cd5c", "#b06e22"],
+    "leather": ["#965b3c", "#582c1d"],
+    "leather_dark": ["#633825", "#351b11"]
+  },
+  "parts": {
+    "headgear": "knight_helm",
+    "torso": "cuirass",
+    "arms": "armored_sleeves",
+    "legs": "armored_greaves",
+    "shoulders": "knight_pauldrons",
+    "waist": ["belt_buckle"],
+    "hips": ["hip_pouch_r"],
+    "back": "shield_cape",
+    "hand_r": "sword_1h",
+    "hand_l": "round_shield"
+  }
+}

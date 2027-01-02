@@ -339,9 +339,9 @@ function armorFor(material) {
   return armor;
 }
 
-// Makes the copies beforehand, so none is made in a fight.
-export function prepareIron(actor) {
-  actor.visual.traverse(({ material }) => { if (isCloth(material)) armorFor(material); });
+// Makes the copies beforehand, so none is made in a fight. An actor, or one of their looks.
+export function prepareIron({ visual }) {
+  visual.traverse(({ material }) => { if (isCloth(material)) armorFor(material); });
 }
 
 export function wearIron(actor, isIron) {
@@ -365,11 +365,12 @@ const shieldSteel = new WeakMap();
 
 // A copy of its steel, because every guard carries the same. Before prepareIron(), so that
 // the shield of a giant gets iron of its own, too.
-export function prepareShield(actor) {
-  if (!actor.offHand || shieldSteel.has(actor)) return;
+export function prepareShield({ offHand }) {
+  if (!offHand || shieldSteel.has(offHand)) return;
   const copies = new Map();
-  actor.offHand.traverse((part) => {
-    if (!part.isMesh) return;
+  offHand.traverse((part) => {
+    // What shines on a shield by itself goes on doing so.
+    if (!part.isMesh || !isCloth(part.material)) return;
     const { material } = part;
     if (!copies.has(material)) {
       const copy = material.clone();
@@ -379,13 +380,13 @@ export function prepareShield(actor) {
     }
     part.material = copies.get(material);
   });
-  shieldSteel.set(actor, [...copies.values()]);
+  shieldSteel.set(offHand, [...copies.values()]);
 }
 
 // `share` is how full it is. All of it makes the shield pulse.
 export function chargeShield(actor, share, time) {
   const glow = share >= 1 ? 1 + Math.sin(time * 9) * 0.25 : share * share * 0.7;
-  for (const steel of shieldSteel.get(actor) ?? []) {
+  for (const steel of shieldSteel.get(actor.offHand) ?? []) {
     steel.emissiveIntensity = glow;
     const armor = armors.get(steel);
     if (armor) armor.emissiveIntensity = glow;

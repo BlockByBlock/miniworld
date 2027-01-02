@@ -1,0 +1,29 @@
+{
+  "name": "Blacksmith",
+  "base": "sturdy",
+  "rig": "chars/players/barbarian.glb",
+  "expression": "smile",
+  "palette": {
+    "hair": ["#5e3622", "#29140b"],
+    "brows": ["#4a2818", "#200f08"],
+    "cloth": ["#d8ccb8", "#9e917e"],
+    "primary": ["#5a4032", "#2d1d16"],
+    "secondary": ["#3d383c", "#1c191d"],
+    "leather": ["#9c5736", "#5c2b19"],
+    "leather_dark": ["#5e3322", "#30170e"],
+    "steel": ["#cfd7de", "#69737d"],
+    "iron": ["#5c636b", "#262a2f"],
+    "gold": ["#e8b54a", "#945a1a"],
+    "wood": ["#a6653d", "#542a16"]
+  },
+  "parts": {
+    "hair": "tousled_short",
+    "facial_hair": "beard_full",
+    "torso": "apron_tunic",
+    "arms": "bracer_sleeves",
+    "legs": "leather_boots",
+    "waist": ["belt_buckle"],
+    "hips": ["hip_pouch_r"],
+    "hand_r": "hand_axe"
+  }
+}

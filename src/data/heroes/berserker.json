@@ -74,6 +74,10 @@
           }
         }
       },
+      "look": {
+        "assetKey": "berserkerBlood", "height": 1.855,
+        "weapons": { "main": { "assetKey": "bloodAxe" } }
+      },
       "ultimate": {
         "id": "bloodMoon", "name": "Blood Moon", "short": "Blood Moon", "icon": "bloodMoon", "color": "#ff3b3b",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -296,6 +300,13 @@
             "wardenDamage": 3, "width": 1.5, "cooldown": 0.6, "range": 9, "windup": 0.14, "recovery": 0.5,
             "clip": "Spellcast_Raise", "clipSpeed": 2, "sound": "thrown-axe"
           }
+        }
+      },
+      "look": {
+        "assetKey": "berserkerThrower", "height": 2.063,
+        "weapons": {
+          "main": { "assetKey": "throwerAxe", "flies": true },
+          "off": { "assetKey": "throwerAxe" }
         }
       },
       "ultimate": {
@@ -647,6 +658,10 @@
             "aftershock": { "count": 2, "every": 1.2, "pct": 0.2 }
           }
         }
+      },
+      "look": {
+        "assetKey": "berserkerEarthshaker", "height": 2.0,
+        "weapons": { "main": { "assetKey": "earthshakerMaul" } }
       },
       "ultimate": {
         "id": "worldBreaker", "name": "World Breaker", "short": "Breaker", "icon": "worldBreaker", "color": "#ff7a2f",

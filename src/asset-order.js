@@ -25,12 +25,8 @@ export function villageAssets({ town, heroes }) {
 
 // What enemies hold: who, what, and in which hand.
 export const HELD = [
-  ['skeletonMage', 'skeletonStaff', 'handslot.r'],
   ['skeletonMinion', 'skeletonAxe', 'handslot.r'],
   ['skeletonShield', 'shield', 'handslot.l'],
-  ['wrecker', 'sword', 'handslot.r'],
-  ['wreckerBrute', 'axe', 'handslot.r'],
-  ['drownedCaptain', 'sword', 'handslot.r'],
 ];
 
 // Between and around the coves. Nothing else shows these.
@@ -45,8 +41,9 @@ const HOMESTEADS = [
   // The dead who only stand and look.
   'skeletonMinion',
 ];
-// Every skeleton is painted with its picture.
-const SKELETON_LENDERS = ['skeletonGolem'];
+// The plain skeletons are painted with the golem's picture. Everyone made for this game is
+// painted with Vale's. The dead move like the warrior or like the mage, whom nobody sees.
+const FOE_LENDERS = ['skeletonGolem', 'vale', 'skeletonWarrior', 'skeletonMage'];
 
 // Who walks where `isThere` says yes to the region.
 function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
@@ -56,8 +53,10 @@ function foesIn({ rooms, encounters, enemyProfiles }, isThere) {
   return new Set([...profiles, ...called].map(({ assetKey }) => assetKey));
 }
 
-// The animals a hero can turn into, wherever they are.
-const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = {} }) => Object.values(forms).map(({ assetKey }) => assetKey));
+// The animals a hero can turn into, and what they wear and hold for a branch, wherever they are.
+const formsOf = ({ heroes }) => Object.values(heroes.roster).flatMap(({ forms = {}, tree }) => [
+  ...Object.values(forms), ...tree.flatMap(({ look }) => (look ? [look, ...Object.values(look.weapons)] : [])),
+].map(({ assetKey }) => assetKey));
 
 // Everything but what only the shore shows.
 export function cryptAssets(world) {
@@ -74,7 +73,7 @@ function assetsOf(world, place, extra) {
     .map(({ op, asset }) => asset ?? { tent: 'tent', standingStone: 'rockB' }[op]).filter(Boolean);
   const held = HELD.filter(([holder]) => foes.has(holder)).map(([, weapon]) => weapon);
   const beasts = Object.values(world.heroes.companions).map(({ assetKey }) => assetKey);
-  return new Set([...extra, ...SKELETON_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
+  return new Set([...extra, ...FOE_LENDERS, ...foes, ...furniture, ...held, ...beasts, ...formsOf(world), ...SEA, 'chest', 'chestGold']);
 }
 
 export const shoreAssets = (world) => assetsOf(world, 'shore', COAST);

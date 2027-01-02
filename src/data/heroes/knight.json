@@ -7,7 +7,7 @@
   "height": 1.85,
   "maxHp": 135,
   "weapons": {
-    "main": { "assetKey": "sword", "stow": { "position": [0.06, 0.18, -0.18], "rotation": [1.5708, 0, -0.18] } },
+    "main": { "assetKey": "sword", "stow": { "position": [-0.34, 0.14, -0.5], "rotation": [-0.06, 0, -2.3] } },
     "off": { "assetKey": "shield" }
   },
   "abilities": {
@@ -92,6 +92,13 @@
             "range": 3.9, "windup": 0.22, "recovery": 0.55, "sound": "perfect", "damage": 43, "wardenDamage": 68,
             "clip": "1H_Melee_Attack_Chop", "clipSpeed": 1.2
           }
+        }
+      },
+      "look": {
+        "assetKey": "knightDuelist", "height": 1.667,
+        "weapons": {
+          "main": { "assetKey": "duelistSword" },
+          "off": { "assetKey": "duelistShield" }
         }
       },
       "ultimate": {
@@ -410,6 +417,13 @@
           }
         }
       },
+      "look": {
+        "assetKey": "knightBastion", "height": 1.784,
+        "weapons": {
+          "main": { "assetKey": "bastionSword" },
+          "off": { "assetKey": "bastionShield", "upright": true }
+        }
+      },
       "ultimate": {
         "id": "heavenHammer", "name": "Hammer from Heaven", "short": "Hammer", "icon": "heavenHammer", "color": "#cad8ff",
         "kind": "ultimate", "range": 0, "windup": 0.05, "recovery": 0.9, "clip": "Cheer", "clipSpeed": 1,
@@ -713,6 +727,13 @@
             "damage": 34, "wardenDamage": 24, "radius": 1.5, "mendPct": 0.06, "cooldown": 0.75, "range": 6, "windup": 0.26,
             "recovery": 0.55, "clip": "Spellcast_Raise", "clipSpeed": 1.6, "sound": "pillar"
           }
+        }
+      },
+      "look": {
+        "assetKey": "knightPaladin", "height": 2.041, "halo": true,
+        "weapons": {
+          "main": { "assetKey": "paladinSword" },
+          "off": { "assetKey": "paladinShield" }
         }
       },
       "ultimate": {

@@ -1,5 +1,5 @@
 {
-  "name": "Ranger Rowan", "role": "Hunter", "assetKey": "ranger", "height": 1.85,
+  "name": "Ranger Rowan", "role": "Hunter", "assetKey": "rowan", "height": 1.82,
   "spots": {
     "gate": [[2.9, 21.9], [-2.9, 21.9]],
     "aside": [[6.4, 15], [12.6, 1.6], [-12.6, 1.6]],

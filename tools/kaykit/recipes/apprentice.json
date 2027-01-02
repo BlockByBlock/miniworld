@@ -1,0 +1,29 @@
+{
+  "name": "Apprentice",
+  "base": { "id": "slender", "eye_style": "lash" },
+  "rig": "chars/players/mage.glb",
+  "expression": "calm",
+  "palette": {
+    "hair": ["#46394f", "#1b1521"],
+    "brows": ["#382d40", "#16111c"],
+    "primary": ["#3d6ea8", "#1a3057"],
+    "secondary": ["#2c354f", "#141929"],
+    "accent": ["#e37c39", "#873818"],
+    "gold": ["#c7d0d9", "#6b747d"],
+    "leather": ["#b56d48", "#6e3422"],
+    "leather_dark": ["#78442e", "#3d1e14"],
+    "wood": ["#b37148", "#63321e"],
+    "arcane": ["#6be3d4", "#1d7a8c"]
+  },
+  "parts": {
+    "hair": "parted_bob",
+    "headgear": "wizard_hat",
+    "torso": "tunic",
+    "arms": "cuffed_sleeves",
+    "legs": "buckled_boots",
+    "waist": ["belt_buckle"],
+    "hips": ["hip_tome", "hip_pouch_r"],
+    "back": "shield_cape",
+    "hand_r": "staff"
+  }
+}

@@ -113,6 +113,9 @@ the single source of truth and is enforced by
   change that reaches many areas.
 - For anything a player can see or do, follow `.claude/skills/verify/SKILL.md`.
   Tests check few panels, at one window size, and never judge how it looks.
+- When creating or revising 3D models in Blender, follow
+  `.claude/skills/kaykit-models/SKILL.md` and `docs/models/kaykit-style.md`, using
+  `tools/kaykit/` to match the bundled KayKit assets and verify side-by-side renders.
 - For documentation-only changes, `git diff --check` is enough.
 - If a check looks wrong, say so instead of loosening it. Report what still
   fails and what you could not check.

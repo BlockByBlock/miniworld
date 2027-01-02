@@ -28,7 +28,7 @@ function refuses(mistakes, part = (copy) => copy) {
 test('loads the canonical registry and derives runtime maps', () => {
   assert.equal(WORLD_DATA.rooms.length, 44);
   assert.equal(WORLD_DATA.corridors.length, 43);
-  assert.equal(Object.keys(WORLD_DATA.assets).length, 142);
+  assert.equal(Object.keys(WORLD_DATA.assets).length, 185);
   assert.deepEqual(
     Object.fromEntries(Object.entries(WORLD_DATA.assets).filter(([id]) => ['wall', 'wallCorner', 'banner'].includes(id))),
     {
@@ -276,6 +276,57 @@ test('rejects malformed town NPCs', () => {
   const copy = structuredClone(WORLD_DATA.raw);
   delete copy.town.npcs;
   assert.throws(() => check(copy), /town\.npcs.*array/i);
+});
+
+test('the people of the village look like themselves everywhere, and like no hero and no enemy', () => {
+  const { town, tales, guide, heroes, enemyProfiles } = WORLD_DATA;
+  const looks = new Map();
+  for (const { name, assetKey, height } of [...town.npcs, ...tales.filter(({ kind }) => kind === 'person'), guide]) {
+    if (!looks.has(name)) looks.set(name, { assetKey, height });
+    assert.deepEqual({ assetKey, height }, looks.get(name), `${name} looks different somewhere`);
+  }
+  const models = [...looks.values()].map(({ assetKey }) => WORLD_DATA.assets[assetKey]);
+  assert.equal(new Set(models).size, looks.size, 'two of them share a body');
+  const taken = new Set([...Object.values(heroes.roster), ...Object.values(enemyProfiles)].map(({ assetKey }) => WORLD_DATA.assets[assetKey]));
+  assert.deepEqual(models.filter((model) => taken.has(model)), []);
+});
+
+test('the Wreckers, the drowned crew, the casters of the crypt, and the Bell Keeper each have a body nobody else has', () => {
+  const { heroes, enemyProfiles, assets } = WORLD_DATA;
+  const everyone = [...Object.values(heroes.roster), ...Object.values(enemyProfiles)];
+  for (const key of ['cutthroat', 'brute', 'powderBram', 'motherGall', 'captain', 'deckhand', 'bosun', 'gunner', 'bellKeeper', 'pulser', 'support', 'caller']) {
+    const model = assets[enemyProfiles[key].assetKey];
+    assert.equal(everyone.filter(({ assetKey }) => assets[assetKey] === model).length, 1, `someone else looks like ${key}`);
+  }
+});
+
+test('the models that wait for their chapter fit the bones, the colors, and the clips of the others', () => {
+  const headerOf = (url) => {
+    const file = readFileSync(publicPath(url));
+    return JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
+  };
+  const bonesOf = ({ nodes, skins }) => skins[0].joints.map((joint) => nodes[joint].name).sort();
+  const bones = bonesOf(headerOf(WORLD_DATA.assets.vale));
+  const waiting = {
+    enemies: ['digger', 'blaster', 'handler', 'paymaster', 'foreman', 'strong_demon', 'bone_giant'],
+    villagers: ['harbor_trader', 'lost_traveler'],
+    players: [
+      'necromancer', 'necromancer_devil', 'dragon_knight_gold', 'dark_knight', 'dragon_knight',
+      'rogue_shadow', 'rogue_blade_dancer', 'rogue_master_assassin',
+    ],
+  };
+  const people = Object.entries(waiting).flatMap(([folder, names]) => names.map((name) => `/assets/models/chars/${folder}/${name}.glb`));
+  const things = ['dagger', 'scythe', 'pickaxe', 'dynamite', 'dragon_wings', 'shadow_dagger', 'dancer_blade', 'soul_scythe'].map((name) => `/assets/models/weapons/${name}.glb`);
+  things.push('/assets/models/biome/job_board.glb', '/assets/models/biome/lotus.glb', '/assets/models/chars/beasts/dino_collar.glb');
+  for (const url of [...people, ...things]) {
+    const header = headerOf(url);
+    if (people.includes(url)) assert.deepEqual(bonesOf(header), bones, `${url} has other bones`);
+    assert.deepEqual(header.images ?? [], [], `${url} carries a picture of its own`);
+    const lenders = header.materials.map(({ extras }) => extras?.mapFrom).filter(Boolean);
+    assert.deepEqual(lenders, [WORLD_DATA.assets.vale], url);
+    const { clipsFrom } = header.asset.extras ?? {};
+    if (clipsFrom) assert.ok(headerOf(clipsFrom).animations.length, `${clipsFrom} has no clips`);
+  }
 });
 
 test('somebody in the village can always move the story on', () => {

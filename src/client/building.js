@@ -538,7 +538,7 @@ export function buildVillage() {
   huntProps = createHuntProps({ parent: combatFxRoot, noise: noiseTexture });
   seaProps = createSeaProps({ parent: combatFxRoot, noise: noiseTexture });
   berserkerProps = createBerserkerProps({
-    parent: combatFxRoot, axeModel: assets.get('axe').scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
+    parent: combatFxRoot, modelOf: (key) => assets.get(key).scene.clone(true), finish: (material) => finishes.crypt.glowing(material, 0x3d3026),
   });
   ultimateProps = createUltimateProps(noiseTexture);
   ultimateShow = createUltimateShow({

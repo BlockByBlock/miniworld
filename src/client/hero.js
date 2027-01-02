@@ -1,7 +1,8 @@
 // The hero: who they are, what they have learned, how they look, and the hero screen.
 import { playSfx } from '../audio.js';
+import { wearIron } from '../bodies/character-fx.js';
 import { setLabel } from '../ui/dom.js';
-import { canFill, learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
+import { canFill, dressedFor, learnedInTurn, newSlotOf, normalizeHeroChoice, SLOT_KEYS } from '../game/heroes.js';
 import {
   canLearnMore, couldOpenAnother, findSkill, formOf, giantAhead, hasForm, hatchLevel, learnBlock, leastForUltimate,
   openUltimates, pointsLeft as pointsLeftFor, progressFrom, progressOf, skillLevel, ULTIMATE_LEVEL, ultimateBlock,
@@ -167,11 +168,28 @@ export function buildHeroActors() {
   }
 }
 
-// The animals they can turn into, as soon as their models are there.
+// The animals they can turn into and the clothes of their branches, as soon as their
+// models are there.
 export function buildHeroShapes() {
-  for (const [heroId, { forms = {} }] of Object.entries(HEROES.roster)) {
-    for (const [name, body] of Object.entries(forms)) heroActors.get(heroId).addShape(name, body);
+  for (const [heroId, { forms = {}, tree }] of Object.entries(HEROES.roster)) {
+    const actor = heroActors.get(heroId);
+    for (const [name, body] of Object.entries(forms)) actor.addShape(name, body);
+    for (const { name, look } of tree) if (look) actor.addLook(name, look);
   }
+  if (player) syncLook({ atOnce: true });
+}
+
+// Whoever has the ultimate of a branch is dressed for it.
+export function syncLook({ atOnce = false } = {}) {
+  const wanted = dressedFor(kit.hero, state.ultimateId)?.name ?? null;
+  if (player.look === wanted) return;
+  endHop();
+  stopWhirl();
+  wearIron(player, false);
+  // The flash of a hit belongs to the clothes it began on.
+  hitFlash?.clear();
+  if (!player.wearLook(wanted) || atOnce) return;
+  spellShow.earned(player.root.position, kit.abilities.ultimate.color);
 }
 
 // The body on the screen follows the rules, whatever changed it: a key, an ultimate, or
@@ -203,6 +221,7 @@ export function showHeroActor() {
   }
   player = actor;
   (state.mode === 'town' ? townScene : scene).add(player.root);
+  syncLook({ atOnce: true });
   player.setWeaponSheathed(true);
   player.play(['idle'], { force: true });
 }
@@ -271,6 +290,7 @@ export function changeSkills(learned) {
   // A wind-up ends with the skill it belongs to.
   if (player.pendingAction && !kit.abilities[player.pendingAction]) stopHeroAction();
   combat.kitChanged();
+  syncLook();
   syncHeroPresentation();
   saveCheckpoint();
   updateHealthUi();

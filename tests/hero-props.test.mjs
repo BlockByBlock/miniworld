@@ -79,7 +79,7 @@ test('iron needs no shader of its own, neither on the hero nor on their sword', 
 
 test('axes that were cleared away are out of sight at once, and remember nobody', () => {
   const parent = new THREE.Group();
-  const props = createBerserkerProps({ parent, axeModel: actorIn(clothes()).visual, finish: (material) => material });
+  const props = createBerserkerProps({ parent, modelOf: () => actorIn(clothes()).visual, finish: (material) => material });
   const hero = new THREE.Vector3();
   const target = { root: new THREE.Group(), dead: false };
   target.root.position.set(0, 0, 6);
@@ -94,8 +94,28 @@ test('axes that were cleared away are out of sight at once, and remember nobody'
   assert.deepEqual(props.count(), { axes: 0, rocks: 0 });
 });
 
+test('the axes that fly are those that the hero holds', () => {
+  const parent = new THREE.Group();
+  const made = [];
+  const modelOf = (name) => {
+    made.push(name);
+    const { visual, part } = actorIn(clothes());
+    part.material.name = name;
+    return visual;
+  };
+  const props = createBerserkerProps({ parent, modelOf, finish: (material) => material });
+  const axes = parent.getObjectByName('style-axes');
+  const rocks = parent.getObjectByName('style-rocks');
+  for (const [name, wanted] of [[null, 'axe'], ['throwerAxe', 'throwerAxe'], ['throwerAxe', 'throwerAxe'], [null, 'axe']]) {
+    props.throwing(name);
+    assert.equal(axes.material.name, wanted);
+    assert.equal(rocks.material.name, 'axe');
+  }
+  assert.deepEqual(made, ['axe', 'throwerAxe'], 'each is built once');
+});
+
 test('a boulder is gone where it shatters, and the stones of a jump stand as long as the fight says', () => {
-  const props = createBerserkerProps({ parent: new THREE.Group(), axeModel: actorIn(clothes()).visual, finish: (material) => material });
+  const props = createBerserkerProps({ parent: new THREE.Group(), modelOf: () => actorIn(clothes()).visual, finish: (material) => material });
   const hero = new THREE.Vector3();
   const rocksWith = (stones, delta = 0.1) => {
     props.update(delta, hero, stones);
