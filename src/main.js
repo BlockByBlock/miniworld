@@ -4,7 +4,7 @@ import { runAll } from './in-steps.js';
 import { loadItemPictures } from './ui/item-pictures.js';
 import { clearCheckpoint, hasOutdatedCheckpoint, storyFromCheckpoint } from './save-game.js';
 import {
-  abilitySlots, canvas, draftSlot, endNewGameButton, formSlots, gearSlots, heroButton, loadingFill, loadingLabel,
+  abilitySlots, canvas, counterButtons, draftSlot, endNewGameButton, formSlots, gearSlots, heroButton, loadingFill, loadingLabel,
   parryPicks, pauseNewGameButton, restartButton,
 } from './client/page.js';
 import { ITEM_DEFS, regionOf } from './client/world.js';
@@ -44,6 +44,7 @@ import { combat, foes } from './client/combat-effects.js';
 import { updateCompanions } from './client/companions.js';
 import { useAction, useForm } from './client/actions.js';
 import { pickUse } from './client/parry-picks.js';
+import { useCounter } from './client/counters.js';
 import { updatePlayer, updateWeaponState } from './client/motion.js';
 import { updateFoeBody } from './client/foes.js';
 import { updateCamera } from './client/camera.js';
@@ -205,6 +206,12 @@ parryPicks.forEach((button) => {
   button.addEventListener('click', () => {
     pickUse(button.dataset.pick);
     // Or the space bar would pick it again.
+    button.blur();
+  });
+});
+counterButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    useCounter(button.dataset.counter);
     button.blur();
   });
 });

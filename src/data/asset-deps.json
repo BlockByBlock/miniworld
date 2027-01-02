@@ -5,6 +5,9 @@
   "aquaMaster": [
     "vale"
   ],
+  "assassinBomb": [
+    "vale"
+  ],
   "banner": [
     "townBarrel"
   ],
@@ -96,6 +99,12 @@
   ],
   "crypt": [
     "archGate"
+  ],
+  "dagger": [
+    "vale"
+  ],
+  "dancerBlade": [
+    "vale"
   ],
   "deadTree": [
     "archGate"
@@ -202,6 +211,9 @@
   "longboat": [
     "anchor"
   ],
+  "lotus": [
+    "vale"
+  ],
   "mageFire": [
     "vale"
   ],
@@ -274,6 +286,15 @@
   "rockC": [
     "rockA"
   ],
+  "rogueDancer": [
+    "vale"
+  ],
+  "rogueMaster": [
+    "vale"
+  ],
+  "rogueShadow": [
+    "vale"
+  ],
   "rowan": [
     "vale"
   ],
@@ -290,6 +311,9 @@
     "archGate"
   ],
   "scopedCrossbow": [
+    "vale"
+  ],
+  "shadowDagger": [
     "vale"
   ],
   "shrine": [

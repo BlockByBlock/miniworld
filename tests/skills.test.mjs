@@ -570,7 +570,7 @@ test('Knight, Duelist: a good parry is worth a Perfect Blow right away', () => {
   assert.deepEqual([fight.state.combat.reward, fight.state.combat.step, nextMove(fight)], [0, 0, 'stab'], 'once, and the chain goes on where it was');
 
   // When the next blow is a perfect one anyway, the reward waits for the one after it.
-  const show = parriedInTime(upTo('knight', 'encore'), [target]);
+  const show = parriedInTime(upTo('knight', 'bravo'), [target]);
   show.state.combat.extra = { harderPct: 0.5 };
   const extra = lost(target);
   press(show, target);
@@ -770,12 +770,12 @@ test('Knight, Duelist: a second perfect blow, one that ends it, and one more for
   }
 
   const crowd = [foe(0, 2, { hp: 1 }), foe(1, 2, { hp: 1 }), tank(0, 2.5)];
-  const show = arena(upTo('knight', 'encore.standing_ovation'), crowd);
+  const show = arena(upTo('knight', 'bravo.standing_ovation'), crowd);
   show.state.combat.step = 2;
   swing(show, crowd[0], 1);
   swing(show, crowd[1], 1);
-  assert.equal(show.count('encore'), 2);
-  const { harderPct } = show.kit.passives.encore;
+  assert.equal(show.count('bravo'), 2);
+  const { harderPct } = show.kit.passives.bravo;
   about(press(show, crowd[2]), moveOf(show, 'perfect').damage * (1 + 2 * harderPct), 'each one harder than the last');
   assert.equal(show.combat.abilityFor('attack').id, 'stab', 'nobody fell, so the chain goes on');
 });

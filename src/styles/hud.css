@@ -250,6 +250,12 @@ h1 {
   color: #bfe7fa;
 }
 
+.status-chip.is-poison {
+  border-color: rgba(159, 224, 90, 0.5);
+  background: rgba(70, 120, 32, 0.28);
+  color: #d0f4a4;
+}
+
 .status-chip.is-burning {
   border-color: rgba(255, 134, 72, 0.55);
   background: rgba(181, 74, 34, 0.26);

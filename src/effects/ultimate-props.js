@@ -182,6 +182,20 @@ function handShape() {
   return join([flat, rod(0.12, 0.14, 0.24, 8)]);
 }
 
+// A hand on a long arm that reaches out of the floor, its fingers bent forward.
+function clawShape() {
+  const finger = (x, lean, long) => join([
+    rod(0.09, 0.12, long, 5).translate(0, long / 2, 0),
+    new THREE.ConeGeometry(0.09, long * 0.9, 5).translate(0, long * 0.42, 0).rotateX(0.85).translate(0, long * 0.96, 0),
+  ]).rotateX(0.35).rotateZ(-lean).translate(x, 2.15, 0.04);
+  return join([
+    rod(0.2, 0.4, 2, 6).translate(0, 0.8, 0),
+    new THREE.OctahedronGeometry(0.42).scale(1, 0.95, 0.5).translate(0, 1.95, 0),
+    finger(-0.27, -0.3, 0.5), finger(-0.09, -0.1, 0.62), finger(0.1, 0.1, 0.6), finger(0.28, 0.3, 0.48),
+    finger(0.34, 1.1, 0.4).translate(0, -0.35, 0.04),
+  ]);
+}
+
 // How many of each can be there at once.
 const SHAPES = {
   sword: [swordShape, 12],
@@ -192,6 +206,7 @@ const SHAPES = {
   root: [rootShape, 16],
   orb: [orbShape, 1],
   hand: [handShape, 2],
+  claw: [clawShape, 14],
 };
 
 // Many of one thing made of light. `time` is shared by everything that shimmers.

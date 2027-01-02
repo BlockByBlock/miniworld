@@ -1,0 +1,110 @@
+/* The shadows and the bombs of a Rogue: two buttons where others have the bar for what they build up. */
+
+.hero-counters {
+  top: 502px;
+  right: 28px;
+  display: flex;
+  gap: 8px;
+  width: 240px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.hero-counter {
+  --ability-color: #b794ff;
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 7px;
+  min-width: 0;
+  padding: 7px 9px 8px;
+  border: 1px solid rgba(235, 217, 179, 0.2);
+  border-radius: 13px;
+  background: rgba(20, 18, 31, 0.88);
+  color: var(--ability-color);
+  text-align: left;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.counter-icon {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  opacity: 0.6;
+}
+
+.counter-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.counter-name {
+  overflow: hidden;
+  color: var(--ability-color);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.counter-value {
+  justify-self: start;
+  color: #8f8c9a;
+  font-size: 25px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  transform-origin: 0 60%;
+}
+
+.counter-value.is-up {
+  animation: power-up 0.26s ease-out;
+}
+
+.counter-value.is-up-again {
+  animation: power-up-again 0.26s ease-out;
+}
+
+.hero-counter kbd {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  min-width: 18px;
+  min-height: 17px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+/* A click, or the key, would do something now. */
+.hero-counter.is-armed {
+  border-color: var(--ability-color);
+}
+
+.hero-counter.is-armed .counter-icon {
+  opacity: 1;
+}
+
+.hero-counter.is-armed .counter-value,
+.hero-counter.is-full .counter-value {
+  color: #fff8e6;
+  text-shadow: 0 0 14px var(--ability-color);
+}
+
+.hero-counter.is-full {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ability-color) 55%, transparent);
+}
+
+.hero-counter.is-armed:hover,
+.hero-counter.is-armed:focus-visible {
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.hero-counter:not(.is-armed) {
+  cursor: default;
+}

@@ -69,6 +69,7 @@ const TIMERS = [
   'frenzy', 'lifesteal', 'snared', 'chainTimer', 'tempoTimer', 'moment', 'safe', 'giant', 'glow', 'soldierWait', 'ringWait', 'dome', 'domeWait',
   'wild', 'alpha', 'bow', 'hopWait', 'twinWait', 'rayWait', 'diveWait', 'zapWait', 'rayRest', 'seaPause',
   'swift', 'shellWait', 'swordUp', 'reward', 'entrance', 'changeWait', 'redTimer', 'hideTimer', 'wildTimer', 'openerTimer', 'partingWait', 'treeWait', 'challengeWait', 'undoWait',
+  'cheapTimer', 'feintWait', 'lotusWait', 'splashWait', 'vanished', 'vanishWait', 'ambushTimer', 'tradeWait', 'strikeTimer', 'boostTimer', 'stepWait',
 ];
 
 export function createCombatState() {
@@ -126,7 +127,8 @@ export function createCombatState() {
 //                  it lands
 // companionHost    movement callbacks for stepCompanions()
 // placeCompanion(companion)  gives a new or returning companion its position
-// field            { moveHero(x, z), turnHero(turn), steering(), which is where the player
+// field            { moveHero(x, z), blinkHero(x, z), which is there at once, freeSpot(x, z),
+//                  the free floor closest to a point, turnHero(turn), steering(), which is where the player
 //                  wants an animal to run that runs by itself, or null, pushEnemy(enemy, dx, dz),
 //                    putCompanion(companion, x, z), runCompanion(companion, dx, dz),
 //                    isInRoom(companion) says whether it is in the room with the hero, and
@@ -241,6 +243,10 @@ export function createCombat({
       growGreat,
       shrinkBack,
       bonusAgainst: styles.bonusAgainst,
+      fillShadows: styles.fillShadows,
+      stepUp: (enemy) => styles.blinkTo(styles.spotBeside(enemy), enemy),
+      stepAround: styles.circle,
+      stepBack: styles.blinkTo,
       getReady: () => { for (const slot of Object.keys(getState().actionCooldowns)) makeReady(slot); },
     },
   });
@@ -305,6 +311,8 @@ export function createCombat({
     const caster = abilityFor(slot).interrupts
       && near.find((enemy) => isInterruptibleAttack(enemy.pendingEnemyAttack) && within(enemy, reach));
     if (caster) return caster;
+    const chosen = styles.choose(abilityFor(slot), near.filter((enemy) => within(enemy, reach)));
+    if (chosen !== undefined) return chosen;
     return within(current, reach + FOLLOW_DISTANCE) ? current : near[0] ?? null;
   }
 
@@ -374,7 +382,7 @@ export function createCombat({
       }
     }
     const cast = {
-      slot, move: slot === 'attack' && getKit().chain ? ability.id : null, ability, echo, power: isOwnMove ? power * styles.takeCrit(target) : power,
+      slot, move: slot === 'attack' && getKit().chain ? ability.id : null, ability, echo, power: isOwnMove ? power * styles.takeCrit(target, ability) : power,
     };
     emit('released', { slot, ability, target, echo });
     if (!echo) countUse(cast, target);
@@ -1141,13 +1149,13 @@ export function createCombat({
   // or all the beasts.
   function victimsFor(enemy) {
     const { companions } = getKit();
-    const others = getState().companions.filter((companion) => isActive(companion) && !companions[companion.kind].untouchable);
+    const others = getState().companions.filter((companion) => isActive(companion) && !companions[companion.kind].untouchable && !companions[companion.kind].unnoticed);
     const loud = others.filter(({ kind }) => companions[kind].taunts);
     const heard = loud.filter((companion) => distanceTo(enemy, companion) <= companions[companion.kind].taunts);
     if (heard.length > 0) return heard;
     const reach = styles.guardReach();
     if (reach > 0 && others.some((companion) => distanceTo(enemy, companion) <= reach)) return others;
-    return styles.isUnseen(enemy) || styles.isCowed(enemy) ? others : ['hero', ...others];
+    return styles.isGone() || styles.isUnseen(enemy) || styles.isCowed(enemy) ? others : ['hero', ...others];
   }
 
   // `victim` is 'hero' or a companion. `info.attacker` is the enemy who struck.
@@ -1214,10 +1222,12 @@ export function createCombat({
     const amount = Math.max(1, Math.round(raw));
     companion.hp = Math.max(0, companion.hp - amount);
     emit('companion-hit', { companion, amount, ...info });
+    styles.companionStruck(companion, info);
     if (companion.hp > 0) return;
     companion.down = true;
     companion.windup = 0;
     emit('companion-down', { companion });
+    styles.companionFell(companion);
   }
 
   // --- companions ----------------------------------------------------------
@@ -1338,9 +1348,11 @@ export function createCombat({
 
   // One that charges runs right through everybody on its way, and throws them in the air.
   function companionStrike(companion, target) {
-    const { charge } = getKit().companions[companion.kind];
+    const { charge, spins } = getKit().companions[companion.kind];
     if (!charge) {
-      bite(companion, target);
+      companion.blows = (companion.blows ?? 0) + 1;
+      if (spins && companion.blows % spins.every === 0) spinAround(companion, spins);
+      else bite(companion, target);
       return;
     }
     const from = { x: positionOf(companion).x, z: positionOf(companion).z };
@@ -1357,8 +1369,13 @@ export function createCombat({
     }
   }
 
-  function bite(companion, target) {
-    const definition = getKit().companions[companion.kind];
+  // A dancer does what the hero does.
+  function spinAround(companion, spins) {
+    emit('companion-spins', { companion, radius: spins.radius });
+    for (const enemy of enemiesNear(companion, spins.radius)) bite(companion, enemy, { ...getKit().companions[companion.kind], ...spins });
+  }
+
+  function bite(companion, target, definition = getKit().companions[companion.kind]) {
     damageEnemy(target, (target.boss ? definition.wardenDamage : definition.damage) * styles.biteTimes(target), {
       source: 'companion', companion, definition, label: 'companion',
     });
@@ -1423,6 +1440,7 @@ export function createCombat({
       companions.splice(companions.indexOf(companion), 1);
       // An enemy may still be swinging at it.
       companion.down = true;
+      styles.companionGone(companion);
       emit('companion-left', { companion });
     }
     host ??= {
@@ -1486,8 +1504,8 @@ export function createCombat({
   // the stairs.
   function leaveBehind() {
     lasting.leaveBehind();
-    Object.assign(getState().combat, { axes: [], flown: [], stones: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, tree: null, flowers: [], ahead: null, fires: [] });
-    ultimate.end();
+    Object.assign(getState().combat, { axes: [], flown: [], stones: [], mad: null, storm: null, taken: null, breath: null, ram: null, rampage: null, prey: null, tree: null, flowers: [], ahead: null, fires: [], bombs: [], smokes: [], waltz: null });
+    ultimate.end({ isLeaving: true });
     focus = null;
   }
 
@@ -1554,6 +1572,7 @@ export function createCombat({
     pickUse: styles.pickUse,
     streakTimes: styles.streakTimes,
     canBreak: styles.canBreak,
+    setOffBombs: styles.setOffBombs,
     pickTarget,
     reachFor,
     recoveryFor,

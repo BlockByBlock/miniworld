@@ -336,6 +336,16 @@ export function createGameCore({
         state.playerX = point.x;
         state.playerZ = point.z;
       },
+      // There is no furniture here, so any floor of the room is free.
+      freeSpot(x, z) {
+        const room = this.room();
+        if (!room) return { x, z };
+        return { x: Math.min(room.maxX - 1, Math.max(room.minX + 1, x)), z: Math.min(room.maxZ - 1, Math.max(room.minZ + 1, z)) };
+      },
+      blinkHero(x, z) {
+        state.playerX = x;
+        state.playerZ = z;
+      },
       pushHero(dx, dz) {
         this.moveHero(state.playerX + dx, state.playerZ + dz);
       },
@@ -705,6 +715,13 @@ export function createGameCore({
   // What a Duelist uses the next good parry for, see PARRY_USES, or the next one in turn.
   function pickUse(use) {
     return combat.pickUse(use) ? { ok: true, picked: state.combat.picked } : { ok: false, reason: 'not-learned' };
+  }
+
+  // Every bomb an Assassin has dropped in this room goes off.
+  function setOffBombs() {
+    if (state.mode !== 'dungeon' || state.finished || state.failed) return { ok: false, reason: 'not-in-dungeon' };
+    const reason = combat.setOffBombs();
+    return reason ? { ok: false, reason } : { ok: true };
   }
 
   function setHero(heroId) {
@@ -1112,17 +1129,22 @@ export function createGameCore({
   // What someone in a fight has in view. They look several times a second, and copying
   // everything in describe() each time would take longer than the fight.
   function describeFight(roomId = state.currentRoomId) {
-    const { aimId, animal, prey, rampage, reward, swordUp, turned } = state.combat;
+    const {
+      aimId, animal, bombs, cheapTimer, prey, rampage, reward, shadows, swordUp, turned,
+    } = state.combat;
     return {
       failed: state.failed,
       player: { x: state.playerX, z: state.playerZ, hp: state.playerHp, maxHp: state.playerMaxHp, drafts: state.drafts },
-      effects: { aimId, animal, prey, comingKind: combat.abilityFor('attack').kind, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned },
+      effects: {
+        aimId, animal, prey, comingKind: combat.abilityFor('attack').kind, rampage: rampage && { hits: { ...rampage.hits } }, reward, hasParried: swordUp > 0 && turned,
+        shadows, hasStunned: cheapTimer > 0, bombs: bombs.map(({ x, z }) => ({ x, z })),
+      },
       parryWait: state.actionCooldowns.interrupt,
       swings: foes.swings(),
       threats: foes.threats().map(({ shapes, remaining, label, byBoss }) => ({ shapes, remaining, label, byBoss })),
       standing: state.enemies.filter((enemy) => !enemy.dead && enemy.roomId === roomId)
-        .map(({ id, x, z, dormant, calledBy, boss, champion, profileKey, pendingEnemyAttack }) => ({
-          id, x, z, dormant, calledBy, boss, champion, profileKey, isCasting: isInterruptibleAttack(pendingEnemyAttack),
+        .map(({ id, x, z, hp, dormant, calledBy, boss, champion, profileKey, pendingEnemyAttack }) => ({
+          id, x, z, hp, dormant, calledBy, boss, champion, profileKey, isCasting: isInterruptibleAttack(pendingEnemyAttack),
         })),
     };
   }
@@ -1226,6 +1248,7 @@ export function createGameCore({
     putDown,
     useAction,
     pickUse,
+    setOffBombs,
     drink,
     setDifficulty,
     setHero,

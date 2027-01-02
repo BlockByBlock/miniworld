@@ -33,7 +33,7 @@ import { livingIn } from './places.js';
 import { spawnBurst, spawnSpellProjectile, spinHero, startHop } from './ability-visuals.js';
 import { spawnCombatText } from './overhead.js';
 import { cancelApproach } from './actions.js';
-import { moveHero, steerByHand, walkInSteps } from './motion.js';
+import { blinkHero, clearSpotNear, moveHero, steerByHand, walkInSteps } from './motion.js';
 import { freeSpot } from './foes.js';
 import { addCameraFeedback } from './camera.js';
 import { finishRun } from './endings.js';
@@ -86,6 +86,8 @@ export const combat = createCombat({
   placeCompanion: companionBodies.place,
   field: {
     moveHero,
+    blinkHero,
+    freeSpot: (x, z) => (state.mode === 'dungeon' ? freeSpot(ZONE_BY_ID.get(state.currentRoomId), x, z) : clearSpotNear(x, z)),
     pushHero: (dx, dz) => walkInSteps(player, dx, dz),
     heroTurn: () => player.root.rotation.y,
     turnHero(turn) { player.root.rotation.y = turn; },
@@ -106,9 +108,16 @@ export const combat = createCombat({
 });
 
 const isDecoy = ({ definition }) => definition.role === 'decoy';
-// What is left of one that only draws the blows: straw flies, a tree withers, and somebody
-// from the past fades away, who is the only one a Mage ever has.
+// What is left of one that only stood in for somebody: petals, dark smoke, or straw. A tree
+// withers, and somebody from the past fades away, who is the only one a Mage ever has.
 function comesApart({ actor: { root }, definition }, { quiet = false } = {}) {
+  const { leaves } = definition;
+  if (leaves) {
+    if (leaves === 'smoke') spellShow.shadeFaded(root.position);
+    else spellShow.petalsFell(root.position);
+    if (!quiet) playSfx(leaves === 'smoke' ? 'shade' : 'lotus');
+    return;
+  }
   if (definition.role !== 'decoy') return;
   const isSelf = kit.heroId === 'mage';
   if (definition.grows) spellShow.treeWithered(root.position);
@@ -120,7 +129,7 @@ const foesHere = () => livingEnemiesInRoom(state.currentRoomId).map(({ root }) =
 
 // How high a Sniper leaps after the big bolt.
 const HOP_HEIGHT = 0.8;
-const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a' };
+const WOUND_COLORS = { burn: '#ff8c42', bleed: '#ff5a5a', poison: '#9fe05a' };
 
 const COMBAT_EFFECTS = {
   missed({ ability }) {
@@ -166,13 +175,20 @@ const COMBAT_EFFECTS = {
   ultimate(details) {
     const { ability } = details;
     skipRehearsal();
-    ultimateShow.begin({ ...details, sharkSize: combat.sharkSize() }, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
+    ultimateShow.begin({ ...details, sharkSize: combat.sharkSize(), main: details.main?.root.position }, player.root, ZONE_BY_ID.get(state.currentRoomId), foesHere());
     moodLighting.cast(ultimateShow.light);
     spawnCombatText(player.root.position, ability.name.toUpperCase(), ability.color, player.height + 1.4, 'ultimate');
   },
 
   'ultimate-blow'({ part, index, enemies }) {
     ultimateShow.blow({ part, index, enemies: enemies.map(({ root }) => root.position) });
+  },
+
+  // A new stab from every side.
+  circled(details) {
+    const { clip } = kit.abilities.ultimate;
+    player.play([clip], { once: true, force: true, speed: 3 });
+    combatShow?.circled(details);
   },
 
   'ultimate-sweep'({ turn, enemies, isSingle }) {
@@ -388,7 +404,8 @@ const COMBAT_EFFECTS = {
   },
 
   'companion-up'({ companion }) {
-    if (!state.loaded || isDecoy(companion)) return;
+    // Whoever leaves something behind also comes in a way of their own.
+    if (!state.loaded || isDecoy(companion) || companion.definition.leaves) return;
     const { position } = companion.actor.root;
     if (companion.definition.swims) spellShow.surfaced(position);
     else spellShow.arrived(position, 0x63e6a4);
@@ -397,16 +414,19 @@ const COMBAT_EFFECTS = {
   'companion-hit'({ companion, amount }) {
     const { actor, definition } = companion;
     spawnCombatText(actor.root.position, `-${amount}`, '#f0b9a0', actor.height + 0.2, 'damage');
-    if (definition.grows) spellShow.treeShook(actor.root.position);
-    else if (!companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
+    if (definition.leaves === 'petals') spellShow.petalsFell(actor.root.position, 4);
+    else if (definition.grows) spellShow.treeShook(actor.root.position);
+    if (!definition.grows && !companion.down && actor.attackLock <= 0) actor.play([definition.clips.hit], { once: true, force: true });
   },
 
   'companion-down'({ companion }) {
     const { actor, definition } = companion;
     if (!definition.grows) actor.play([definition.clips.death], { once: true, force: true });
-    actor.deathTimer = definition.grows ? 0.4 : 1.4;
-    if (isDecoy(companion)) comesApart(companion);
+    actor.deathTimer = definition.grows || definition.leaves ? 0.4 : 1.4;
+    if (isDecoy(companion) || definition.leaves) comesApart(companion);
     else playSfx('beast-down');
+    // They come and go all the time.
+    if (definition.leaves) return;
     spawnCombatText(actor.root.position, `${definition.name.toUpperCase()} DOWN`, '#f19b87', actor.height + 0.5);
     if (companion.remaining === null) {
       setToast(state.signatureUnlocked

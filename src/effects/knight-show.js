@@ -191,7 +191,7 @@ export function createKnightShow({ sprite, decal, volume }, strokes, { flash }) 
     swordIsUp(hero, yaw, hasTurned) {
       greatShield(ahead(hero, yaw, 0.8, 1.15), yaw, { size: 1.45, end: 1.5, life: 0.12, color: hasTurned ? GOLD : STEEL });
     },
-    encored(position) {
+    cheered(position) {
       motes(at(position, 0.4), 12, 0xffe08a, { radius: 0.9, rise: 3, tile: TILE.star, size: 0.24, spin: 4 });
       ring(position, 1.6, 0xffe08a, { life: 0.4 });
     },

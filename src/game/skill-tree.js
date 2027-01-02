@@ -208,11 +208,20 @@ export const canLearnMore = (hero, progress) => skillsOf(hero)
   .some((skill) => nextEntries(progress.learned, skill).some((entry) => learnBlock(hero, progress, entry) === null))
   || formsOf(hero).some(({ body }) => learnBlock(hero, progress, body) === null);
 
+// Skills that had another name in an older save. A hero who has one of the old name keeps it.
+const RENAMED = { encore: 'bravo' };
+function nameNow(hero, entry) {
+  if (typeof entry !== 'string' || findSkill(hero, entry)) return entry;
+  const [skillId, ...rest] = entry.split('.');
+  return Object.hasOwn(RENAMED, skillId) ? [RENAMED[skillId], ...rest].join('.') : entry;
+}
+
 // Keeps what this hero can really have learned: known skills, no higher than they
 // go, and each one only after what it needs.
 export function normalizeLearned(hero, learned) {
   const kept = [];
-  for (const entry of Array.isArray(learned) ? learned : []) {
+  for (const saved of Array.isArray(learned) ? learned : []) {
+    const entry = nameNow(hero, saved);
     if (typeof entry === 'string' && learnBlock(hero, { learned: kept, points: Infinity }, entry) === null) kept.push(entry);
   }
   return kept;

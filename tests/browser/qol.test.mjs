@@ -489,6 +489,40 @@ test('a click opens a chest, from afar as well, but not in the middle of a fight
   ]);
 });
 
+test('an Assassin sets off their bombs with F or a click, and hears when there are none', { timeout: 90_000 }, async () => {
+  await withBrowserPage(async ({ page, origin }) => {
+    const game = await openGame(page, `${origin}/?e2e&scene=forestCamp&hero=rogue&branch=Assassin`);
+    await game.frames(2);
+    const counter = page.locator('[data-counter="bombs"]');
+    const bombs = async () => Number(await counter.locator('strong').textContent());
+    assert.equal(await page.locator('[data-counter="shadows"]').isVisible(), false, 'shadows are for another path');
+    // It says that it is disabled then, but a click still gets an answer.
+    await counter.click({ force: true });
+    await game.frames(2);
+    assert.match((await game.view()).toast, /No bombs lie here yet/);
+
+    // Key 1 walks up to somebody, and key 4 always drops one.
+    const drop = () => page.evaluate(() => window.__play.until(() => {
+      window.__cryptTest.restoreHero();
+      for (const slot of ['attack', 'skill4']) window.__cryptTest.useAction(slot);
+      return document.querySelector('[data-counter="bombs"] strong').textContent !== '0';
+    }, { frames: 300 }));
+    for (const setOff of [() => page.keyboard.press('f'), () => counter.click()]) {
+      assert.ok(await drop());
+      // A blow that is still under way may drop another one.
+      await game.frames(30);
+      assert.ok(await bombs() > 0);
+      const { position } = await game.view();
+      await setOff();
+      await game.frames(1);
+      assert.equal(await bombs(), 0);
+      const after = await game.view();
+      assert.ok(Math.hypot(after.position.x - position.x, after.position.z - position.z) < 1, 'a click there is no click on the floor');
+      await game.frames(30);
+    }
+  });
+});
+
 test('a Duelist picks with F or a click what a good parry is used for, and key 1 is that', { timeout: 90_000 }, async () => {
   await withBrowserPage(async ({ page, origin }) => {
     const game = await openGame(page, `${origin}/?e2e&scene=wardenKeep&hero=knight&branch=Duelist`);

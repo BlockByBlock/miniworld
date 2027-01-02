@@ -3,6 +3,7 @@ import { FORM, REVEAL, SIGIL } from './spell-shapes.js';
 import {
   TAU, ahead, alongLine, at, createStrokes, random, spotIn,
 } from './spell-strokes.js';
+import { ROGUE_LIGHTS, createRogueUltimates } from './ultimate-rogue.js';
 
 // What the ultimates look like, keyed by an ability's `look`. The room goes
 // dark and takes on the ultimate's own light, the camera steps back, and something
@@ -18,6 +19,7 @@ const SHARK_TOP = 7;
 
 // The light of the room while each of them lasts, and of the lamps in it.
 const LIGHTS = {
+  ...ROGUE_LIGHTS,
   skyFalls: { sky: 0xff3210, ground: 0x4a0a04, fill: 0.55, moon: 0xff5a1c, key: 0.7, fog: 0x2c0502, lamp: 0xff5a1c, power: 46 },
   endlessWinter: { sky: 0x7fc4ff, ground: 0x16364a, fill: 0.42, moon: 0xaee0ff, key: 0.36, fog: 0x0c2a40, lamp: 0x8fd8ff, power: 34 },
   timeStop: { sky: 0x7a5cc8, ground: 0x181030, fill: 0.6, moon: 0xcdb4ff, key: 0.45, fog: 0x0e0720, lamp: 0xa070ff, power: 34 },
@@ -48,8 +50,9 @@ const clamp01 = (value) => Math.min(1, Math.max(0, value));
 // wolves  the ghost pack
 // sea     the ray, the shark, and the dolphins, from sea-props.js
 // show    the other spell effects
+// stage   the red dusk of Asura Strike, from asura-stage.js
 export function createUltimateShow({
-  fx, props, wolves, sea, show, flash, shake, playSfx, isReducedMotion,
+  fx, props, wolves, sea, show, stage, flash, shake, playSfx, isReducedMotion,
 }) {
   const { sprite, chunk, decal, volume } = fx;
   const strokes = createStrokes(fx);
@@ -133,6 +136,10 @@ export function createUltimateShow({
   // --- each of them ----------------------------------------------------------------
 
   const SHOWS = {
+    ...createRogueUltimates({
+      now: () => now, strokes, fx, props, show, stage, flash, shake, playSfx, isReducedMotion, summon, blast, quake, somewhere, inside, lastBlow,
+    }),
+
     skyFalls: {
       begin({ ability }) {
         summon(0xff4a14, 0xffe0a0, SIGIL.fire);
@@ -988,9 +995,13 @@ export function createUltimateShow({
     get distance() {
       return now && !isReducedMotion() ? 1 : 0;
     },
+    // Where the camera looks instead of at a hero who is on every side of somebody, or null.
+    get focus() {
+      return now?.around ?? null;
+    },
     // `hero` is the hero's root and `room` where its walls are.
     begin({
-      ability, turn, seconds, middle, sharkSize,
+      ability, turn, seconds, middle, sharkSize, main,
     }, hero, room, enemies) {
       strokes.setDensity(isReducedMotion() ? 0.45 : 1);
       const { x, z } = hero.position;
@@ -1003,7 +1014,7 @@ export function createUltimateShow({
         return Math.min(max - margin, Math.max(min + margin, value));
       };
       now = {
-        look: ability.id, ability, turn, seconds, middle, sharkSize, room, reach, enemies, heroBody: hero, hero: hero.position, time: 0,
+        look: ability.id, ability, turn, seconds, middle, sharkSize, main: main && { x: main.x, y: 0, z: main.z }, room, reach, enemies, heroBody: hero, hero: hero.position, time: 0,
         center: { x: nearest(x, minX, maxX, halfX), y: 0, z: nearest(z, minZ, maxZ, halfZ) },
         // How big something flat can be.
         fit: Math.min(reach, Math.max(halfX, halfZ), Math.min(halfX, halfZ) * 1.25),
@@ -1020,15 +1031,18 @@ export function createUltimateShow({
       if (now) SHOWS[now.look].sweep(details);
     },
     over() {
+      stage.lift();
       now = null;
     },
     clear() {
       now = null;
       props.clear();
+      stage.clear();
     },
     // `middle` is where a storm that drags everyone along is by now.
     update(delta, middle = null) {
       props.update(delta);
+      stage.update(delta);
       if (!now) return;
       if (middle && now.eye) {
         Object.assign(now.eye, inside(middle));

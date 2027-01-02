@@ -11,7 +11,7 @@ import { isRunActive } from './playing.js';
 import { player } from './hero.js';
 import {
   berserkerProps, bladeTrail, frostCages, ghostPack, huntProps, knightProps, mageProps, moodLighting, projectilePool,
-  seaProps, snowDome, spellShow, townDummy, ultimateShow,
+  rogueProps, seaProps, snowDome, spellShow, townDummy, ultimateShow,
 } from './building.js';
 import { isDisguised } from './overhead.js';
 import { combat } from './combat-effects.js';
@@ -68,8 +68,10 @@ function updateLastingEffects(delta) {
     if (combat.isAlpha(companion)) spellShow.enormous(root.position);
     else if (effect.wild > 0) spellShow.feral(root.position);
     if (companion.definition.shelter) spellShow.sheltered(root.position);
-    if (companion.definition.grows) spellShow.treeStands(root.position);
+    if (companion.definition.grows && !companion.definition.leaves) spellShow.treeStands(root.position);
   }
+  for (const smoke of effect.smokes) spellShow.smokeHangs(smoke);
+  if (effect.vanished > 0) spellShow.stillUnseen(position);
   for (const zone of effect.zones) {
     const ability = combat.abilityFor(zone.slot, zone.move);
     if (ability) spellShow.linger(zone.part ?? ability.icon, zone, rulesOfZone(zone, ability));
@@ -84,6 +86,8 @@ function updateLastingEffects(delta) {
     if (enemy.awake && kit.style.shield && combat.paceOf(enemy) < 0.95) spellShow.pressed(enemy.root.position, position);
     if (enemy.burnTimer > 0) spellShow.burning(enemy.root.position);
     if (enemy.ablaze > 0) spellShow.ablaze(enemy.root.position);
+    if (enemy.poisonTimer > 0) spellShow.stillPoisoned(enemy.root.position);
+    if (enemy.fearTimer > 0) spellShow.stillScared(enemy.root.position, enemy.height);
     if (enemy.bleedTimer > 0) spellShow.bleeding(enemy.root.position);
     if (enemy.rootTimer > 0 && !kit.hero.forms) spellShow.heldFast(enemy.root.position);
     if (enemy.exposeTimer > 0 && kit.passives.dive) spellShow.soaked(enemy.root.position, enemy.height);
@@ -180,9 +184,11 @@ export function stopHeroAction() {
   snowDome.clear();
   huntProps.clear();
   seaProps.clear();
+  rogueProps.clear();
   wearIron(player, false);
   chargeShield(player, 0, 0);
   player.glide = null;
+  player.visual.visible = true;
   stopWhirl();
   endHop();
   dungeonLights.endFlash();
@@ -220,6 +226,8 @@ export function updateAbilityVisuals(delta) {
   seaProps.update(delta, player.root, {
     guards: kit.passives.rayGuard?.count ?? 0, guardRadius: kit.passives.rayGuard?.radius, room: state.mode === 'dungeon' ? ZONE_BY_ID.get(state.currentZoneId) : null, friends: companionActors,
   });
+  rogueProps.update(delta, state.combat.bombs.length);
+  player.visual.visible = !(state.combat.vanished > 0);
   frostCages.update(delta, state.elapsed, foesShown(), (position) => spawnBurst(position, 0xbfefff, 14));
   wearIron(player, state.combat.giant > 0);
   // The Avenging Angel brings a halo of its own.

@@ -28,10 +28,16 @@ export function* buildCompanionActors({ early }) {
   // Nobody has a soldier from the start, and a Bastion may call two at once.
   const calls = skills.flatMap(({ passives }) => passives?.reinforcement ?? []);
   visitors[calls.find(({ kind }) => kind).kind] = Math.max(...calls.map(({ count = 1 }) => count)) - 1;
+  // How many copies of somebody a skill may have standing at once.
+  const named = skills.flatMap(({ passives = {} }) => Object.entries(passives));
+  for (const [name, { kind }] of named) {
+    if (!used.has(kind) || name === 'reinforcement') continue;
+    visitors[kind] = Math.max(...named.map(([other, { most = 1 }]) => (other === name ? most : 1))) - 1;
+  }
   for (const kind of used) {
     if (first.includes(kind) !== early) continue;
     const {
-      assetKey, name, height, color, tint, holds, grows,
+      assetKey, name, height, color, tint, holds, grows, leaves,
     } = HEROES.companions[kind];
     const coats = new Map();
     for (let index = 0; index < 1 + (visitors[kind] ?? 0); index += 1) {
@@ -44,7 +50,7 @@ export function* buildCompanionActors({ early }) {
       actor.leap = null;
       actor.companion = null;
       // Every tree that the game has is an autumn tree.
-      if (grows) dye(actor, new THREE.Color(color));
+      if (grows && !leaves) dye(actor, new THREE.Color(color));
       else if (tint) carveOutOf(actor, { color: tint, glow: color, light: 0.03 });
       // Dark coats vanish against the crypt floor without a little light of their own.
       else wearOwnCoat(actor, coats, { glow: color });

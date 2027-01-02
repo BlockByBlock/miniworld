@@ -23,6 +23,7 @@ import { interact, openChest } from './interactions.js';
 import { bossCard } from './overhead.js';
 import { combat } from './combat-effects.js';
 import { pickUse } from './parry-picks.js';
+import { hasBombs, setOffBombs } from './counters.js';
 import { cancelApproach, practiceTarget, useAction, useForm } from './actions.js';
 
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -145,7 +146,10 @@ function onKeyDown(event) {
     event.preventDefault();
   }
   if (key === 'e' && !event.repeat) interact();
-  if (key === 'f' && shortcut) pickUse();
+  if (key === 'f' && shortcut) {
+    if (hasBombs()) setOffBombs();
+    else pickUse();
+  }
   if (key === 'escape' && !event.repeat && (state.mode === 'dungeon' || selectedTarget)) clearSelectedTarget();
   if (event.code === 'Space' && (state.mode === 'dungeon' || practiceTarget())) {
     heldAttackKey = event.code;

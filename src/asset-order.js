@@ -11,7 +11,7 @@ const SCENERY = ['crypt', 'townWindmill', 'townChurch', 'pineOrange', 'pineYello
 // The farm animals borrow the Beastmaster's models.
 const ANIMALS = ['wolf', 'bull'];
 // What a hero can already do in front of the practice target.
-const SHOWS = ['heroClips', 'axe'];
+const SHOWS = ['heroClips', 'axe', 'assassinBomb'];
 
 // Adds every model whose picture or animation clips any key in `keys` borrows,
 // transitively, using the manifest in src/data/asset-deps.json.

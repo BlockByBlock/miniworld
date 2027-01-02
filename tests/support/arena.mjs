@@ -76,6 +76,8 @@ export function arena(choice, enemies, fields = {}, {
     placeCompanion: (companion) => Object.assign(companion, hero),
     field: {
       moveHero: (x, z) => Object.assign(hero, { x, z }),
+      blinkHero: (x, z) => Object.assign(hero, { x, z }),
+      freeSpot: (x, z) => ({ x, z }),
       pushHero: (dx, dz) => Object.assign(hero, { x: hero.x + dx, z: hero.z + dz }),
       heroTurn: () => hero.turn ?? 0,
       turnHero(turn) { hero.turn = turn; },

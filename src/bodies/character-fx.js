@@ -404,7 +404,7 @@ export function chargeShield(actor, share, time) {
 // holds what those who look alike have in common.
 export function wearOwnCoat(actor, coats, { glow }) {
   actor.visual.traverse((part) => {
-    if (!part.isMesh || !part.material) return;
+    if (!part.isMesh || !part.material?.emissive) return;
     if (!coats.has(part.material)) {
       const coat = part.material.clone();
       coat.emissive.set(glow);
@@ -421,6 +421,11 @@ export function carveOutOf(actor, { color, glow, light }) {
   actor.visual.traverse((part) => {
     if (!part.isMesh) return;
     part.material = part.material.clone();
+    // Eyes that shine by themselves go on shining, in the color of the glow.
+    if (!part.material.emissive) {
+      part.material.color.set(glow);
+      return;
+    }
     part.material.color.set(color).multiplyScalar(1.7);
     part.material.metalness = 0;
     part.material.roughness = 0.2;

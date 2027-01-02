@@ -1,6 +1,8 @@
 // How what combat.js reports looks and sounds, where that is all there is to it.
 // Whatever also changes the run, the panels, or an actor is in client/combat-effects.js.
 
+import { createRogueEvents } from './rogue-events.js';
+
 const IMPACT_SOUNDS = { silence: 'arrow-impact' };
 const STATUS_COLORS = {
   frozen: '#bfe7fa', stunned: '#ffe08a', pinned: '#f0e2c4',
@@ -19,10 +21,10 @@ export const WHIRL_SECONDS = 0.5;
 
 // `arms` are the axes and rocks of a Berserker, `light` the hammer of
 // a Knight, `magic` the spirits and the clock of a Mage, `dome` what stands around one, `hunt` the herd and the bolts of a
-// Beastmaster, and `sea` the ray, the shark, and the dolphin. `spin` turns the hero for some
+// Beastmaster, `sea` the ray, the shark, and the dolphin, and `bombs` those of a Rogue. `spin` turns the hero for some
 // seconds, and `spotOf` says where the hero, a beast, or an enemy stands.
 export function createCombatShow({
-  show, arms, light, magic, dome, hunt, sea, text, playSfx, shake, spin, hero, grown, spotOf,
+  show, arms, light, magic, dome, hunt, sea, bombs, text, playSfx, shake, spin, hero, grown, spotOf,
 }) {
   const at = () => hero().root.position;
   const yawTo = ({ x, z }) => Math.atan2(x - at().x, z - at().z);
@@ -36,6 +38,9 @@ export function createCombatShow({
   const shout = (words, color, height = 0.6, kind = 'callout') => text(at(), words, color, hero().height + height, kind);
 
   return {
+    ...createRogueEvents({
+      show, bombs, text, playSfx, shake, spotOf, at, yawTo, shout, saysAgain,
+    }),
 
     zone({ zone, ability, rules }) {
       show.zone(zone.part ?? ability.icon, zone, rules);
@@ -289,9 +294,9 @@ export function createCombatShow({
       shout(`${ability.name.toUpperCase()}!`, '#fff0b8', 0.6, 'boss');
     },
 
-    encore({ count }) {
-      show.encored(at());
-      shout(count > 1 ? `ENCORE ×${count}!` : 'ENCORE!', '#ffe08a', 0.9);
+    bravo({ count }) {
+      show.cheered(at());
+      shout(count > 1 ? `BRAVO ×${count}!` : 'BRAVO!', '#ffe08a', 0.9);
       playSfx('light');
     },
 
@@ -327,7 +332,7 @@ export function createCombatShow({
     },
 
     sprung() {
-      show.encored(at());
+      show.cheered(at());
       shout('SPRUNG!', '#fff0b8', 0.9);
     },
 

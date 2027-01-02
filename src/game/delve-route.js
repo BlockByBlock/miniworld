@@ -19,6 +19,10 @@ const SIP_SECONDS = 0.25;
 // How often somebody who parries looks for the next blow.
 const GLANCE_SECONDS = 0.05;
 const FIGHT_LOOP_GUARD = 6000;
+// How many shadows are enough for a Dark End, and how many bombs around somebody are.
+const ENOUGH_SHADOWS = 6;
+const FEW_BOMBS = 5;
+const MANY_BOMBS = 12;
 const gate = (corridorId) => ({ type: 'openGate', corridorId });
 const move = (x, z) => ({ type: 'moveTo', x, z });
 const clear = (roomId) => ({ type: 'clearRoom', roomId });
@@ -128,8 +132,25 @@ export function worthUsing(ability, distance) {
 }
 
 // Every Rewind in a jump ahead repeats what came right before it, so that is when to jump.
-const isTooEarly = ({ abilities, chain }, slot, { comingKind }) => (
-  abilities[slot].kind === 'tomorrow' && comingKind !== 'rewind' && chain.some(({ kind }) => kind === 'rewind'));
+// Nightshade belongs to a Cheap Shot, and a Dark End is worth it once there are shadows to spend.
+export const isTooEarly = ({ abilities, chain }, slot, { comingKind, hasStunned, shadows }) => {
+  const { kind } = abilities[slot];
+  if (kind === 'nightshade') return !hasStunned;
+  if (kind === 'darkEnd') return shadows < ENOUGH_SHADOWS;
+  return kind === 'tomorrow' && comingKind !== 'rewind' && chain.some((move) => move.kind === 'rewind');
+};
+
+// Whether an Assassin would set off the bombs now: as soon as they are enough for
+// somebody, or else once there are a few, and with a Chain Reaction a few more.
+export function isTimeForBombs({ passives: { bomb, chainReaction } }, { effects: { bombs }, standing }) {
+  if (bombs.length === 0) return false;
+  const enough = chainReaction ? MANY_BOMBS : FEW_BOMBS;
+  return standing.some((enemy) => {
+    const near = bombs.filter(({ x, z }) => Math.hypot(x - enemy.x, z - enemy.z) <= bomb.radius).length;
+    const each = enemy.boss ? bomb.wardenDamage : bomb.damage;
+    return near >= enough || (near > 0 && near * each >= enemy.hp);
+  });
+}
 
 // Who borrows time has a Frostbolt ready again while the last one still holds.
 const isStillHeld = ({ passives }, { frozenTimer, stunTimer }) => (
@@ -323,7 +344,9 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
     // Whoever is nearest, but a Sniper stays with the enemy whose weak spot is open,
     // as long as they can reach it.
     const { aimId } = view.effects;
-    const farness = (enemy) => (enemy.id === aimId && distanceTo(enemy) <= kit.abilities.attack.range ? 0 : distanceTo(enemy));
+    // Who wants to be alone with the boss gets rid of the others first.
+    const isInTheWay = ({ boss }) => Boolean(kit.passives.alone) && !boss;
+    const farness = (enemy) => (enemy.id === aimId && distanceTo(enemy) <= kit.abilities.attack.range ? 0 : distanceTo(enemy) - (isInTheWay(enemy) ? 20 : 0));
     const foes = standing.filter(({ dormant }) => !dormant).sort((first, second) => farness(first) - farness(second));
 
     const options = { speed: WORLD_DATA.player.speed, canStand: core.canStand };
@@ -337,6 +360,7 @@ export function fight(core, roomId, { dodges = 2, parries = 2, thirst = 0.5, onT
       pass(0.1);
       continue;
     }
+    if (isTimeForBombs(kit, view)) core.setOffBombs();
     const health = player.hp / player.maxHp;
     // A draft takes no time, so nobody dies with one left.
     if (health < thirst - 0.1 && player.drafts > 0) core.drink();
